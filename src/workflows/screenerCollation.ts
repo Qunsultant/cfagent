@@ -438,6 +438,29 @@ function formatKey(
   return undefined;
 }
 
+/** Issue #6744: linkage evidence from the shard's non-deepest stage outputs. */
+export interface ShardLinkageEvidence {
+  captureIds?: string[];
+  provider?: string;
+}
+
+function linkageFromStageOutputs(
+  feed: Record<string, unknown> | null,
+  deepest: Record<string, unknown> | null,
+): ShardLinkageEvidence {
+  const ids = [
+    stringField(feed, "feedRunId"),
+    stringField(feed, "artifactId"),
+    stringField(deepest, "inputRunId"),
+    stringField(deepest, "inputArtifactId"),
+  ].filter((id): id is string => id !== undefined);
+  const provider = stringField(feed, "sourceId") ?? stringField(deepest, "sourceId");
+  return {
+    ...(ids.length > 0 ? { captureIds: [...new Set(ids)] } : {}),
+    ...(provider ? { provider } : {}),
+  };
+}
+
 /**
  * Map one shard's deepest stage-output artifact + ledger entries
  * onto its ShardOutcome. Never invents completed: a shard
@@ -459,6 +482,7 @@ export function shardOutcomeFromStageOutputs(
   deepest: Record<string, unknown> | null,
   ledgerEntries: LedgerEntry[],
   expectedCountFromCommand?: number,
+  linkage: ShardLinkageEvidence = {},
 ): ShardOutcome {
   // Issue #5922: the generic delivery payload (6c) rides the
   // generate output as `payload`; the canonical leg map rides
@@ -600,10 +624,21 @@ export function shardOutcomeFromStageOutputs(
       : canonicalStatus === "failed"
         ? `Canonical report leg failed for "screener-report" (no canonical copy stored).`
         : undefined;
+  const formatsGenerated = Array.isArray(deepest.formatsGenerated)
+    ? deepest.formatsGenerated.filter((f): f is string => typeof f === "string" && f.length > 0)
+    : [];
+  const opportunities = hasPayload && Array.isArray(payload.opportunities) ? payload.opportunities : null;
   return {
     shardId,
     status: "completed",
     ...(timestamp ? { timestamp } : {}),
+    ...(linkage.captureIds ? { captureIds: linkage.captureIds } : {}),
+    ...(linkage.provider ? { provider: linkage.provider } : {}),
+    ...(stringField(deepest, "artifactId") ? { generatedArtifactId: stringField(deepest, "artifactId") } : {}),
+    ...(canonicalStatus ? { canonicalStatus } : {}),
+    ...(formatsGenerated.length > 0 ? { formatsGenerated } : {}),
+    ...(opportunities ? { opportunityCount: opportunities.length } : {}),
+    ...(stringField(payload ?? null, "universe") ? { universe: stringField(payload ?? null, "universe") } : {}),
     totalScanned: totalScanned as number,
     ...(typeof expectedCount === "number" ? { expectedCount } : {}),
     ...(typeof matchedCount === "number" ? { matchedCount } : {}),
@@ -1052,18 +1087,19 @@ export async function composeScreenerCollation(
   }
   const monolithUnitId =
     command.shards.length === 1 && unitIds.size === 1 ? [...unitIds][0] : null;
+  const outputFor = (kind: ScreenerNodeKind, lookupKey: string): Record<string, unknown> | null => {
+    const flatEntry = flat.get(kind);
+    if (flatEntry) return flatEntry;
+    const entry = maps.get(kind)?.[lookupKey];
+    return entry && typeof entry === "object" ? entry : null;
+  };
   for (const shard of command.shards) {
     const lookupKey = monolithUnitId ?? shard.shardId;
     const entries = ledgerForShard(view.stages, lookupKey);
     let deepest: Record<string, unknown> | null = null;
     for (const kind of SCREENER_STAGE_KINDS) {
-      const flatEntry = flat.get(kind);
-      if (flatEntry) {
-        deepest = flatEntry;
-        continue;
-      }
-      const entry = maps.get(kind)?.[lookupKey];
-      if (entry && typeof entry === "object") deepest = entry;
+      const entry = outputFor(kind, lookupKey);
+      if (entry) deepest = entry;
     }
     const shardOutcome = shardOutcomeFromStageOutputs(
       shard.shardId,
@@ -1074,6 +1110,9 @@ export async function composeScreenerCollation(
       // rides the command (its explicit symbols; absent for
       // universe shards, where the count stays unknown).
       shard.symbols?.length,
+      // Issue #6744: capture/provider linkage lives on the
+      // feed output, not the deepest (deliver) output.
+      linkageFromStageOutputs(outputFor("feed", lookupKey), deepest),
     );
     if (deepest === null && readErrors.size > 0 && !shardOutcome.error?.includes("never ran")) {
       // An artifact read failed and the shard has no other
@@ -1217,6 +1256,13 @@ export async function finalizeScreenerCollation(
             ...(o.csvKey ? { csvKey: o.csvKey } : {}),
             stored: o.stored ?? false,
             delivered: o.delivered ?? false,
+            ...(o.captureIds ? { captureIds: o.captureIds } : {}),
+            ...(o.provider ? { provider: o.provider } : {}),
+            ...(o.generatedArtifactId ? { generatedArtifactId: o.generatedArtifactId } : {}),
+            ...(o.canonicalStatus ? { canonicalStatus: o.canonicalStatus } : {}),
+            ...(o.formatsGenerated ? { formatsGenerated: o.formatsGenerated } : {}),
+            ...(o.opportunityCount !== undefined ? { opportunityCount: o.opportunityCount } : {}),
+            ...(o.universe ? { universe: o.universe } : {}),
             ...(o.storeError ? { storeError: o.storeError } : {}),
             ...(o.deliverError ? { deliverError: o.deliverError } : {}),
           },
@@ -1296,6 +1342,30 @@ export async function finalizeScreenerCollation(
           collation,
           childRunIds: collation.childRunIds ?? [],
           childReportIds: collation.childReportIds ?? [],
+          ...(command.shards.find((s) => s.universe)?.universe
+            ? { universe: command.shards.find((s) => s.universe)!.universe }
+            : outcomes.find((o) => o.universe)?.universe
+              ? { universe: outcomes.find((o) => o.universe)!.universe }
+              : {}),
+          ...(command.shards.some((s) => (s.symbols?.length ?? 0) > 0)
+            ? {
+                symbols: [
+                  ...new Set(
+                    command.shards.flatMap((s) =>
+                      (s.symbols ?? [])
+                        .map((v) =>
+                          typeof v === "string"
+                            ? v
+                            : typeof (v as { symbol?: unknown })?.symbol === "string"
+                              ? ((v as { symbol: string }).symbol)
+                              : null,
+                        )
+                        .filter((v): v is string => v !== null),
+                    ),
+                  ),
+                ],
+              }
+            : {}),
           createdAt: new Date(nowMs).toISOString(),
         },
         command.userLogin,

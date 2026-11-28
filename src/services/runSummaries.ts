@@ -349,7 +349,14 @@ export function runSummaryFromReport(hit: ScheduledReportHit): RunSummary {
   const success = body?.success;
   let resultCount: number | null = null;
   if (kind === "screener") {
-    resultCount = numOrNull(body?.matchedCount) ?? numOrNull(body?.report?.matchedCount);
+    // Issue #6744: generic parent rows carry opportunityCount
+    // (the actionable count; the generic chain has no matched
+    // notion) — the summary's result count reads it when no
+    // matchedCount was recorded.
+    resultCount =
+      numOrNull(body?.matchedCount) ??
+      numOrNull(body?.report?.matchedCount) ??
+      numOrNull(body?.opportunityCount);
   } else if (kind === "options_scanner") {
     resultCount =
       numOrNull(body?.withTrades) ??

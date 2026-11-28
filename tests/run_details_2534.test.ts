@@ -86,6 +86,54 @@ describe("run details: success run", () => {
   });
 });
 
+describe("run details: generic parent linkage (#6744)", () => {
+  it("a successful generic parent run shows no false missing artifact/capture", () => {
+    const detail = buildRunDetail(
+      summary({
+        kind: "screener",
+        source: "screener",
+        runId: "screener:manual:NASDAQ100:2026-11-28T14:49:37.265Z",
+        resultCount: 3,
+        pdfKey: null,
+        reportUrl: null,
+        xlsxKey: null,
+        xlsxUrl: null,
+        csvKey: null,
+        csvUrl: null,
+        pdfStatus: "generated",
+        xlsxStatus: "generated",
+        csvStatus: "generated",
+        scanRunId: null,
+        body: {
+          parentJobId: "screener:manual:NASDAQ100:2026-11-28T14:49:37.265Z",
+          captureIds: ["run:feed-1", "feed-art-1"],
+          provider: "alpaca",
+          totalScanned: 25,
+          opportunityCount: 3,
+          universe: "Nasdaq-100",
+          childReportIds: ["child-report-1"],
+          generatedArtifactIds: ["gen-art-1"],
+          stages: [
+            { stage: "feed", status: "completed", inputIds: [], outputIds: ["feed-art-1"], evidence: { captureIds: 2, provider: "alpaca" } },
+            { stage: "gather", status: "completed", inputIds: ["feed-art-1"], outputIds: ["feed-art-1"], evidence: {} },
+            { stage: "analysis", status: "completed", inputIds: ["feed-art-1"], outputIds: ["resultCount:3"], evidence: { resultCount: 3, totalScanned: 25 } },
+            { stage: "generation", status: "completed", inputIds: ["feed-art-1"], outputIds: ["gen-art-1"], evidence: { pdfStatus: "generated", xlsxStatus: "generated", csvStatus: "generated" } },
+            { stage: "recording", status: "completed", inputIds: ["gen-art-1"], outputIds: ["parent-report-1"], evidence: { reportId: "parent-report-1" } },
+            { stage: "delivery", status: "completed", inputIds: ["parent-report-1"], outputIds: [], evidence: { deliveredVia: "docs" } },
+          ],
+          deliveredVia: "docs",
+        },
+      }),
+    );
+    expect(detail.reasons.some((r) => r.code === "RUN_CAPTURE_MISSING")).toBe(false);
+    expect(detail.reasons.some((r) => r.code === "RUN_NO_ARTIFACT_RECORDED")).toBe(false);
+    expect(detail.stages.find((s) => s.stage === "generation")?.status).toBe("completed");
+    expect(detail.stages.find((s) => s.stage === "delivery")?.status).toBe("completed");
+    expect(detail.lineage.captureIds).toContain("feed-art-1");
+    expect(detail.request.find((f) => f.field === "universe")?.value).toBe("Nasdaq-100");
+  });
+});
+
 describe("run details: failed / empty run", () => {
   it("shows a specific why-no-data reason per failed format", () => {
     const detail = buildRunDetail(

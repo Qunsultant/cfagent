@@ -689,6 +689,18 @@ describe("dispatch switch (#4192)", () => {
     expect(c.shards[0]?.error).toBeUndefined();
     expect(c.storedShards).toEqual(["nasdaq100"]);
     expect(c.deliveredShards).toEqual(["nasdaq100"]);
+    // #6744: the generic chain's linkage evidence rides the
+    // shard outcome — capture ids/provider from the feed
+    // output, generated artifact + canonical evidence from
+    // the generate/deliver output — so the parent record can
+    // link what the stages actually produced.
+    expect(c.shards[0]?.captureIds?.length).toBeGreaterThan(0);
+    expect(c.shards[0]?.provider).toBeTruthy();
+    expect(c.shards[0]?.generatedArtifactId).toBeTruthy();
+    expect(c.shards[0]?.canonicalStatus).toBe("stored");
+    expect(c.shards[0]?.formatsGenerated).toEqual(expect.arrayContaining(["pdf", "csv"]));
+    expect(c.shards[0]?.opportunityCount).toBeTypeOf("number");
+    expect(c.shards[0]?.universe).toBeTruthy();
     expect(c.childRunIds).toHaveLength(1);
     // Five completed ledger transitions (generate rides the
     // analysis vocabulary stage; deliver names itself).
