@@ -21,7 +21,7 @@
  * these tests were written to the filed spec and first run
  * against the finished route — see the PR's test evidence.
  */
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   OTEL_CONFIG_ROUTE,
   buildEffectiveOtelConfig,
@@ -188,6 +188,26 @@ describe("handleOtelConfigRoutes — dispatch + gating", () => {
     });
     const { status } = await callJson(OTEL_CONFIG_ROUTE, deps, env);
     expect(status).toBe(500);
+  });
+
+  it("logs the swallowed admin-check error when the check throws (issue #6746)", async () => {
+    const thrown = new Error("membership store down");
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { deps, env } = buildDeps({
+        isPlatformAdmin: async () => {
+          throw thrown;
+        },
+      });
+      const { status } = await callJson(OTEL_CONFIG_ROUTE, deps, env);
+      expect(status).toBe(500);
+      expect(errorSpy).toHaveBeenCalled();
+      const [message, logged] = errorSpy.mock.calls[0] ?? [];
+      expect(String(message)).toContain("platform-admin check failed");
+      expect(logged).toBe(thrown);
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });
 

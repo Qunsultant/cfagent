@@ -29,7 +29,7 @@
  *  - compliance surfaces on the one observability surface (a
  *    third "slo" view on ObservabilityHome, never a new surface).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MeterProvider } from "@opentelemetry/sdk-metrics";
 import {
   SLO_P95_LATENCY_MAX_MS,
@@ -438,6 +438,27 @@ describe("SLO read endpoint (#5425)", () => {
     expect(res?.status).toBe(403);
     expect(audits).toHaveLength(1);
     expect((audits[0] as { decision: string }).decision).toBe("deny");
+  });
+
+  it("logs the swallowed admin-check error when the check throws (issue #6746)", async () => {
+    const thrown = new Error("membership store down");
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { deps } = sloDeps({
+        isPlatformAdmin: async () => {
+          throw thrown;
+        },
+      });
+      const { request, url } = sloRequest();
+      const res = await handleSloRoutes(request, {} as never, url, OTEL_SLO_ROUTE, deps);
+      expect(res?.status).toBe(500);
+      expect(errorSpy).toHaveBeenCalled();
+      const [message, logged] = errorSpy.mock.calls[0] ?? [];
+      expect(String(message)).toContain("platform-admin check failed");
+      expect(logged).toBe(thrown);
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it("fails closed with 500 when the audit record cannot be written", async () => {

@@ -156,6 +156,26 @@ describe("handleOtelArchiveRoutes — auth + admin gate", () => {
     const res = await call(OTEL_ARCHIVE_LIST_ROUTE, deps);
     expect(res?.status).toBe(500);
   });
+
+  it("logs the swallowed admin-check error when the check throws (issue #6746)", async () => {
+    const thrown = new Error("membership store down");
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { deps } = buildDeps({
+        isPlatformAdmin: async () => {
+          throw thrown;
+        },
+      });
+      const res = await call(OTEL_ARCHIVE_LIST_ROUTE, deps);
+      expect(res?.status).toBe(500);
+      expect(errorSpy).toHaveBeenCalled();
+      const [message, logged] = errorSpy.mock.calls[0] ?? [];
+      expect(String(message)).toContain("platform-admin check failed");
+      expect(logged).toBe(thrown);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
 });
 
 describe("handleOtelArchiveRoutes — list", () => {

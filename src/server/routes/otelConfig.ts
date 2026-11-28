@@ -498,10 +498,15 @@ export async function handleOtelConfigRoutes(
   let admin: boolean;
   try {
     admin = await deps.isPlatformAdmin(session, env);
-  } catch {
-    // The check itself failed — fail closed with 500 (the
-    // archive route's precedent), not a 403: the caller was
-    // not proven a non-admin, the verdict is unavailable.
+  } catch (caught) {
+    // Issue #6746 — the swallowed admin-check error names its
+    // cause (which store read threw, with its stack) in Workers
+    // Logs; the response stays the generic 500 and the gate
+    // stays fail-closed. The check itself failed — fail closed
+    // with 500 (the archive route's precedent), not a 403: the
+    // caller was not proven a non-admin, the verdict is
+    // unavailable.
+    console.error("otel config platform-admin check failed", caught);
     return jsonResponse(500, { error: "the platform-admin check failed" });
   }
   if (!admin) {
