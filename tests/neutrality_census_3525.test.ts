@@ -2846,6 +2846,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/plans/strategy-catalog-2026-11-26.md", "thinkorswim", 3],
   ["docs/plans/strategy-catalog-2026-11-26.md", "yahoo", 3],
   ["docs/plans/strategy-catalog-2026-11-26.md", "nasdaq", 1],
+  // #6604 (2026-11-28): INTEGRATION — the create-entry form's definition
+  // template in the Patterns panel carries the verified daily-bars provider
+  // (Yahoo only, per the strategy-catalog survey's verified universe/feed
+  // mapping). The provider id is catalog data provenance, not brand copy;
+  // changing it would falsify the seeded entries' data requirements.
+  ["src/client/PatternsPanel.tsx", "yahoo", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

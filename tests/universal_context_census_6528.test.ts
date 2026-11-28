@@ -32,7 +32,7 @@
  * NOT copied from the `3e516f1c` survey — the recount is
  * `~/workspace/6528-recount.md`; the seed reconciliation is
  * `docs/architecture/survey/6528-census-seed.md`):
- * - app-created: 211 = 131 itemized `*Context` rows (this baseline) − 1
+ * - app-created: 213 = 133 itemized `*Context` rows (this baseline) − 1
  *   alias row (`BrokerOrderRouteContext`, a type alias, not a shape) − 2
  *   config-named rows (counted inside the 77 instead) + 1
  *   `PlatformIdentity` (a counted non-`*Context*` name) + 77 config
@@ -59,6 +59,15 @@
  * accessor, action executor, loop-origin accessor, and goals-only flag;
  * reusing the broad `McpToolContext` would inject unrelated command,
  * database, session, and permission dependencies into this capability.
+ *
+ * Issue #6604 raises the baseline 211 → 213 with TWO rows in
+ * `src/agents/routes/catalog.ts`: `CatalogRouteContext` (route, CANONICAL
+ * — the route-module context for the catalog API, the same shape every
+ * other route module carries) and `ScreenerExecutionContext`
+ * (execution-identity, MIRROR — the structural mirror of the
+ * orchestrator's execution context, the schedules.ts / stockCopilot.ts /
+ * copilotChannels.ts idiom; routes do not import the orchestrator, so
+ * each route module carries its own mirror).
  * - platform-provided: 3 types (Workers `ExecutionContext` at
  *   `scheduled`/`queue`/`email`, `DurableObjectState` at 3 constructors,
  *   Agents-SDK `AgentContext`) — 5 rows in the survey's §1.6 table, 7
@@ -151,9 +160,9 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
 /** Recorded census data (see the header — 78 and 2 are recorded, not recomputed). */
 const RECORDED_CONFIG_TOTAL = 78;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 211;
+const RECORDED_APP_CREATED_TOTAL = 213;
 
-/** [file, name, kind, disposition] — shrink-only baseline (130 rows). */
+/** [file, name, kind, disposition] — shrink-only baseline (133 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agentic/chainExecutor.ts", "ChainExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/chatErrorFallback.ts", "ChatErrorFallbackContext", "di-ports", "CANONICAL"],
@@ -200,6 +209,8 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agents/routes/brokerReads.ts", "BrokerReadsRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/brokerRisk.ts", "BrokerRiskRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/brokerScreen.ts", "BrokerScreenRouteContext", "route", "CANONICAL"],
+  ["src/agents/routes/catalog.ts", "CatalogRouteContext", "route", "CANONICAL"],
+  ["src/agents/routes/catalog.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/routes/copilotChannels.ts", "CopilotChannelsRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/copilotChannels.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/routes/cronDispatchRecord.ts", "CronDispatchRecordRouteContext", "route", "CANONICAL"],
@@ -741,7 +752,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const [, , , reason] of EXCLUDED) {
       expect(reason.length).toBeGreaterThan(0);
     }
-    expect(BASELINE.length).toBe(131);
+    expect(BASELINE.length).toBe(133);
     expect(EXCLUDED.length).toBe(45);
   });
 });
