@@ -264,7 +264,7 @@ export function LeftNavBar({
           }}
           aria-label={`${brandTitle} home`}
         >
-          <NavIcons.NextGenLogo />
+          <NavIcons.SupraMark />
           {!collapsed && (
             <div className="brand-text-block">
               <span className="brand-main-title">{brandTitle}</span>
