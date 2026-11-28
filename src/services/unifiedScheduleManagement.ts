@@ -654,6 +654,14 @@ export interface UnifiedManagementDeps {
   store: UnifiedStoreLike;
   alarms: ScheduleAlarms;
   /**
+   * Issue #6722 — the paused-trigger switch, resolved by the caller
+   * from the managed setting (the start-paused precedent): when
+   * true, `triggerUnifiedSchedule` dispatches a paused record's own
+   * callback directly instead of refusing with 409. Absent (or
+   * false) keeps today's refusal — fail-closed.
+   */
+  allowPausedTrigger?: boolean;
+  /**
    * Issue #4351 — re-declare the code-declared scheduled tasks (the SDK's
    * `internal_reconcileScheduledTasks`). Resuming a DECLARED task arms nothing
    * itself: it flips the record to active and asks the declaration to

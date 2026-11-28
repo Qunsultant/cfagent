@@ -104,7 +104,7 @@ export interface ScheduledCallbackBroker {
  *
  * - `ScheduledAgentScheduleCallbackStub` — the 15 callback methods as
  *   they now live on ScheduledAgent. The orchestrator's methods are
- *   @deprecated shims forwarding through this stub, so an alarm armed
+ *   @deprecated shims forwarding through this stub (superseded by the ScheduledAgent callback methods), so an alarm armed
  *   on a per-user orchestrator instance keeps firing until item 3
  *   retires the old alarms.
  * - `OrchestratorScheduleExecutionStub` — the one non-recording
@@ -152,7 +152,7 @@ export interface OrchestratorScheduleExecutionStub {
  * watchdog as it now lives on ScheduledAgent. NOT a recorded
  * callback (it returns its sweep result directly); the
  * orchestrator's method is a @deprecated shim forwarding through
- * this stub, so an old watchdog alarm keeps sweeping until the
+ * this stub (superseded by ScheduledAgent.watchdogMissedSchedules), so an old watchdog alarm keeps sweeping until the
  * item-3 retirement cancels it.
  */
 export interface ScheduledAgentWatchdogStub {
