@@ -73,7 +73,6 @@ import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";
 import { createCaptureWiredFeedProvider } from "../services/feedProviderWiring";
 import { feedRunSettledObserverForEnv } from "../services/feedRunSettledObserverWiring";
 import { resolveFeedJobTimeouts } from "../services/feedJobTimeouts";
-import { resolveStageTimeoutMs } from "../services/stageTimeouts";
 import type { FeedStepDeps } from "../services/feedPipelineJobs";
 import { createEnrichedDatasetAdapter } from "../data/createEnrichedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
@@ -332,7 +331,9 @@ export function createJobPipelineWorkflowDeps(
     // control carries, so the execution deadline and the
     // global stage default are identical in both residencies.
     feedExecutionDeadlineMs: resolveFeedJobTimeouts(envStrings).executionMs,
-    stageTimeoutMs: resolveStageTimeoutMs(envStrings),
+    // Issue #6333 (N8): the global stage default resolves through
+    // the pipeline policy (settings > STAGE_TIMEOUT_MS > 600s) in
+    // the engine — no host-side injection to shadow it.
     // #3535/#3536/#3537/#3538/#3539: the workflow residency composes THE same step
     // registry as the ScheduledAgent host (one registry, every
     // residency — the composed registry includes the J1

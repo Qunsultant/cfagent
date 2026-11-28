@@ -135,7 +135,7 @@ import {
   resolveFeedJobTimeouts,
   withFeedDeadline,
 } from "./feedJobTimeouts";
-import { resolveStageTimeoutMs, resolveStageTimeoutMsForNode } from "./stageTimeouts";
+import { resolveStageTimeoutMsForNode } from "./stageTimeouts";
 import { FEED_JOB_CODES } from "./feedJobCodes";
 
 /**
@@ -4485,7 +4485,7 @@ export class JobPipelineControl {
     const injected = this.deps.stageTimeoutMs;
     return typeof injected === "number" && Number.isFinite(injected) && injected > 0
       ? injected
-      : resolveStageTimeoutMs({});
+      : this.policy.stageTimeoutMs;
   }
 
   private async clearStageDesired(jobId: string, stageId: string): Promise<void> {
@@ -4904,7 +4904,7 @@ export class JobPipelineControl {
       const items = node.inputs?.items ?? ctx.rootConfig.inputs.items;
       const unitOutputs = new Map<string, unknown>();
       while (next) {
-        const fanout = planStageFanout(next.stage, next.units);
+        const fanout = planStageFanout(next.stage, next.units, this.policy.maxParallelShards);
         const note = fanoutCapExceeded(fanout);
         if (note && !ctx.notes.includes(note)) ctx.notes.push(note);
         const execute = async (unit: { unitId: string }): Promise<void> => {
@@ -4955,7 +4955,7 @@ export class JobPipelineControl {
       const children = node.children ?? [];
       if (children.length > 0) {
         if (mode.concurrency === "parallel") {
-          const cap = stageMaxParallel(stage);
+          const cap = stageMaxParallel(stage, this.policy.maxParallelShards);
           const results: unknown[] = new Array(children.length);
           let nextChild = 0;
           const workers = Array.from(

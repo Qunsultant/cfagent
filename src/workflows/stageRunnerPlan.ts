@@ -149,8 +149,12 @@ export interface StageFanout {
  * stage's cap. The tail is returned, never dropped: the driver queues
  * it as the next round (or a second chain) and reports the cap.
  */
-export function planStageFanout(stage: StageRunnerStage, units: StageRunnerUnit[]): StageFanout {
-  const maxParallel = stageMaxParallel(stage);
+export function planStageFanout(
+  stage: StageRunnerStage,
+  units: StageRunnerUnit[],
+  policyCap?: number,
+): StageFanout {
+  const maxParallel = stageMaxParallel(stage, policyCap);
   return {
     stage,
     maxParallel,

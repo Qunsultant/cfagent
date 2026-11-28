@@ -88,6 +88,19 @@ export interface PipelinePolicy {
    * surfaced and settled instead of holding its run open.
    */
   stuckUnitAfterMs: number;
+  /**
+   * Issue #6333 (N8) — the global stage per-unit deadline default
+   * (the #4775 S1 bound). Resolved here so the settings map can
+   * tune it like every other pipeline knob; the env carrier stays
+   * STAGE_TIMEOUT_MS, the recorded default stays 600s.
+   */
+  stageTimeoutMs: number;
+  /**
+   * Issue #6333 (N8) — the parallel fan-out cap a stage executes
+   * under when it declares no maxParallel of its own (the
+   * DEFAULT_MAX_PARALLEL_SHARDS bound, now operator-tunable).
+   */
+  maxParallelShards: number;
 }
 
 export const DEFAULT_PIPELINE_POLICY: PipelinePolicy = {
@@ -115,6 +128,8 @@ export const DEFAULT_PIPELINE_POLICY: PipelinePolicy = {
   waitDefaultTimeoutMs: 3_600_000,
   sleepMaxDurationMs: 86_400_000,
   stuckUnitAfterMs: 1_800_000,
+  stageTimeoutMs: 600_000,
+  maxParallelShards: 4,
 };
 
 const ATTEMPTS_MIN = 1;
@@ -161,6 +176,8 @@ export const PIPELINE_POLICY_DEFAULTS: Record<string, string> = {
   "pipeline.waitDefaultTimeoutMs": String(DEFAULT_PIPELINE_POLICY.waitDefaultTimeoutMs),
   "pipeline.sleepMaxDurationMs": String(DEFAULT_PIPELINE_POLICY.sleepMaxDurationMs),
   "pipeline.stuckUnitAfterMs": String(DEFAULT_PIPELINE_POLICY.stuckUnitAfterMs),
+  "pipeline.stageTimeoutMs": String(DEFAULT_PIPELINE_POLICY.stageTimeoutMs),
+  "pipeline.maxParallelShards": String(DEFAULT_PIPELINE_POLICY.maxParallelShards),
 };
 
 /**
@@ -422,6 +439,26 @@ export function resolvePipelinePolicy(
       "PIPELINE_STUCK_UNIT_MS",
     ) ?? DEFAULT_PIPELINE_POLICY.stuckUnitAfterMs;
 
+  // Issue #6333 (N8) — the engine knobs resolve with the rest of
+  // the policy (settings beat env, both beat the recorded
+  // default). The stage deadline keeps its STAGE_TIMEOUT_MS env
+  // carrier (#4775 S1); the fan-out cap clamps to [1, 64] — a
+  // wider fan-out is a definition decision, not an operator knob.
+  const stageTimeoutMs =
+    parseIntClamped(
+      s("pipeline.stageTimeoutMs") ?? e("STAGE_TIMEOUT_MS"),
+      1_000,
+      WAIT_TIMEOUT_MAX_MS,
+      "STAGE_TIMEOUT_MS",
+    ) ?? DEFAULT_PIPELINE_POLICY.stageTimeoutMs;
+  const maxParallelShards =
+    parseIntClamped(
+      s("pipeline.maxParallelShards") ?? e("PIPELINE_MAX_PARALLEL_SHARDS"),
+      1,
+      64,
+      "PIPELINE_MAX_PARALLEL_SHARDS",
+    ) ?? DEFAULT_PIPELINE_POLICY.maxParallelShards;
+
   return {
     retry,
     notifications,
@@ -429,6 +466,8 @@ export function resolvePipelinePolicy(
     waitDefaultTimeoutMs,
     sleepMaxDurationMs,
     stuckUnitAfterMs,
+    stageTimeoutMs,
+    maxParallelShards,
   };
 }
 
@@ -461,6 +500,11 @@ export const PIPELINE_POLICY_SETTING_KEYS: ReadonlyArray<string> = [
   "pipeline.notify.webhook",
   "pipeline.notify.events",
   "pipeline.fetchTimeoutMs",
+  "pipeline.waitDefaultTimeoutMs",
+  "pipeline.sleepMaxDurationMs",
+  "pipeline.stuckUnitAfterMs",
+  "pipeline.stageTimeoutMs",
+  "pipeline.maxParallelShards",
 ];
 
 /**
@@ -509,6 +553,23 @@ export function validatePipelinePolicySetting(key: string, value: string): strin
     const n = Number(v);
     if (!Number.isFinite(n)) return `${key} must be a number`;
     if (n < JITTER_MIN || n > JITTER_MAX) return `${key} must be ${JITTER_MIN}..${JITTER_MAX}`;
+    return null;
+  }
+  if (key === "pipeline.maxParallelShards") {
+    const n = Number(v);
+    if (!Number.isFinite(n) || !Number.isInteger(n)) return `${key} must be a whole number`;
+    if (n < 1 || n > 64) return `${key} must be 1..64`;
+    return null;
+  }
+  if (
+    key === "pipeline.stageTimeoutMs" ||
+    key === "pipeline.waitDefaultTimeoutMs" ||
+    key === "pipeline.sleepMaxDurationMs" ||
+    key === "pipeline.stuckUnitAfterMs"
+  ) {
+    const n = Number(v);
+    if (!Number.isFinite(n) || !Number.isInteger(n)) return `${key} must be a whole number of milliseconds`;
+    if (n < 1_000 || n > WAIT_TIMEOUT_MAX_MS) return `${key} must be 1000..${WAIT_TIMEOUT_MAX_MS}`;
     return null;
   }
   if (key === "pipeline.fetchTimeoutMs") {

@@ -103,7 +103,6 @@ import {
   resolveFeedJobTimeouts,
   withFeedDeadline,
 } from "../services/feedJobTimeouts";
-import { resolveStageTimeoutMs } from "../services/stageTimeouts";
 import {
   ensureFeedPipelineJobs,
   FEED_PIPELINE_CATALOG,
@@ -586,10 +585,9 @@ export function createScheduledAgentPipelineControl(
     // (FEED_JOB_EXECUTION_MS, 240s when no knob is set), so the
     // host's whole-run deadline is operator-configurable.
     feedExecutionDeadlineMs: resolveFeedJobTimeouts(envStrings(ctx.env)).executionMs,
-    // Issue #4775 S1 — the global stage default resolves from env
-    // here too (STAGE_TIMEOUT_MS, 600s when no knob is set), so a
-    // stage with no node timeoutMs runs under the operator's bound.
-    stageTimeoutMs: resolveStageTimeoutMs(envStrings(ctx.env)),
+    // Issue #6333 (N8): the global stage default resolves through
+    // the pipeline policy (settings > STAGE_TIMEOUT_MS > 600s) in
+    // the engine — no host-side injection to shadow it.
     steps: createPipelineStepRegistry(
       feedDeps,
       enrichStepDepsForScheduledAgent(ctx),
