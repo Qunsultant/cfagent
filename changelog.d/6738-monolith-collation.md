@@ -1,0 +1,3 @@
+### Fixed
+
+- **Single-shard stock screens collate their generic stage outputs (#6738):** `composeScreenerCollation` now distinguishes a flat monolith stage-output artifact from a per-unit sharded map using the definition's effective execution shape instead of sniffing for a top-level `timestamp`. The generic chain's analyze/generate/deliver outputs carry no top-level timestamp, so a single-shard NASDAQ100 run previously stopped at the enrich output and failed with "Shard never reached analysis" despite completed stages. A single-shard NASDAQ100 dispatch pin covers the monolith path end to end. #CAIO-quns
