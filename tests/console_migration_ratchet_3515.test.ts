@@ -216,6 +216,15 @@
  * the structured form (spy console.info, parse the JSON event lines,
  * assert on operation + level + fields) — no behavior change.
  *
+ * #6746 (this slice) adds one deliberate `console.error` per
+ * observability route (`src/server/routes/otelArchive.ts`,
+ * `src/server/routes/otelConfig.ts`, `src/server/routes/otelSlo.ts`)
+ * — the swallowed platform-admin check error is logged with its
+ * stack so Workers Logs names the throwing store read. The
+ * structured-logger route is not available here (the #5587 ruling
+ * constrains new module loggers), so the three files enter
+ * REMAINING_PIN at ceiling 1 each; the remaining total is 5.
+ *
  * The pin is a ratchet, not a ban: files the migration has not reached
  * yet keep their counted uses as a ceiling (REMAINING_PIN — a file may
  * only go DOWN, never up, and a file absent from the table must be at
@@ -615,6 +624,11 @@ const MIGRATED_ZERO: readonly string[] = [
  */
 const REMAINING_PIN: Readonly<Record<string, number>> = {
   "src/observability/observabilityPorts.ts": 2,
+  // Issue #6746: one deliberate console.error per observability route
+  // (the swallowed platform-admin check error, logged with its stack).
+  "src/server/routes/otelArchive.ts": 1,
+  "src/server/routes/otelConfig.ts": 1,
+  "src/server/routes/otelSlo.ts": 1,
 };
 
 /** The structured logger's own console fallback — exactly 2 uses. */

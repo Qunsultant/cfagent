@@ -201,7 +201,12 @@ export async function handleOtelArchiveRoutes(
   let admin: boolean;
   try {
     admin = await deps.isPlatformAdmin(session, env);
-  } catch {
+  } catch (caught) {
+    // Issue #6746 — the swallowed admin-check error names its
+    // cause (which store read threw, with its stack) in Workers
+    // Logs; the response stays the generic 500 and the gate
+    // stays fail-closed.
+    console.error("otel archive platform-admin check failed", caught);
     const error = formatCatalogMessage(OBS_ARCHIVE_UNAVAILABLE, { reason: "the platform-admin check failed" });
     return jsonResponse(500, { error, code: OBS_ARCHIVE_UNAVAILABLE });
   }
