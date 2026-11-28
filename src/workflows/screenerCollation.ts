@@ -425,6 +425,10 @@ function formatKey(
   output: Record<string, unknown> | null,
   format: "pdf" | "xlsx" | "csv",
 ): string | undefined {
+  // Issue #6087: the generic generate output carries its
+  // per-format blob keys top-level (pdfKey/csvKey).
+  const topLevel = output?.[`${format}Key`];
+  if (typeof topLevel === "string" && topLevel.length > 0) return topLevel;
   const served = output?.servedReport as Record<string, unknown> | undefined;
   const formats = Array.isArray(served?.formats) ? (served.formats as Record<string, unknown>[]) : [];
   const servedKey = formats.find((f) => f.format === format)?.key;
