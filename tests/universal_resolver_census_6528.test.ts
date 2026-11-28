@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 627 fails;
+ *  - the resolver definition total above its baselined 629 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -158,6 +158,25 @@
  * schedules now, not daily due-checks inside the heartbeat tick —
  * so those questions no longer exist.
  *
+ * Issue #6722 (2026-11-28) moves the baseline 627 → 629 with TWO new
+ * rows and ONE move. The two new rows are the paused-trigger switch's
+ * resolvers, each the single home for a NEW question no existing
+ * resolver answers: `resolveScheduleAllowPausedTrigger`
+ * (`src/config/schedulePausedTrigger.ts`, standalone, CANONICAL) — the
+ * pure env/managed parse for the `schedule.allowPausedTrigger` switch,
+ * mirroring `resolveScheduleFiringEnabled`; and
+ * `resolveEffectiveSchedulePausedTriggerEnabled`
+ * (`src/services/scheduleControls.ts`, standalone, CANONICAL) — the
+ * effective value of that switch (managed > env > default OFF), the
+ * tenth `resolveEffective*` managed-leg resolver in that module,
+ * mirroring `resolveEffectiveScheduleFiringEnabled`. The move is
+ * `resolveFeedDispatchJobId`, from `src/agents/orchestrator/asyncJobs.ts`
+ * to `src/services/feedDispatchShape.ts` (standalone, CANONICAL) —
+ * the same question, moved home verbatim so the mesh doors can reuse
+ * the sweep's matcher without an orchestrator import cycle; the old
+ * row dies with the move, so the name exists nowhere else in the
+ * baseline and the move is net zero on the count.
+ *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
  *   (`brokerEnvironment.ts:105`), `resolveCanonicalWorkspacePath`
@@ -223,7 +242,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/agents/nlqOptionsStrategy.ts", "resolveScopeSymbols", "standalone", 1, "CANONICAL"],
   ["src/agents/nlqOptionsStrategy.ts", "resolveStrategyProfile", "standalone", 1, "DUPLICATE-NAME"],
   ["src/agents/orchestrator/asyncJobs.ts", "resolveAsyncJobMaxRuntimeMs", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/asyncJobs.ts", "resolveFeedDispatchJobId", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/asyncJobs.ts", "resolveFeedDispatchPipelineRunId", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/asyncJobs.ts", "resolveJobFailureCode", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/asyncJobs.ts", "resolveJobProvenance", "standalone", 1, "CANONICAL"],
@@ -423,6 +441,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/scheduleListModes.ts", "resolveScheduleListDefaultFilter", "standalone", 1, "CANONICAL"],
   ["src/config/scheduleListModes.ts", "resolveScheduleListFilters", "standalone", 1, "CANONICAL"],
   ["src/config/scheduleListModes.ts", "resolveScheduleListStatusFilters", "standalone", 1, "CANONICAL"],
+  ["src/config/schedulePausedTrigger.ts", "resolveScheduleAllowPausedTrigger", "standalone", 1, "CANONICAL"],
   ["src/config/scheduleRowModes.ts", "resolveScheduleRowColumns", "standalone", 1, "CANONICAL"],
   ["src/config/scheduleSections.ts", "resolveGoalScheduleDefaultSection", "standalone", 1, "CANONICAL"],
   ["src/config/scheduleSections.ts", "resolveGoalScheduleSections", "standalone", 1, "CANONICAL"],
@@ -636,6 +655,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/feedJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/feedJobs.ts", "resolveRunUniverse", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobs.ts", "resolveUniverseListWithHydration", "standalone", 1, "CANONICAL"],
+  ["src/services/feedDispatchShape.ts", "resolveFeedDispatchJobId", "standalone", 1, "CANONICAL"],
   ["src/services/feedPipelineJobs.ts", "resolveFeedJob", "standalone", 1, "CANONICAL"],
   ["src/services/feedPipelineJobs.ts", "resolveUniverseIndex", "standalone", 1, "CANONICAL"],
   ["src/services/generateJobs.ts", "resolveListKnob", "standalone", 1, "CANONICAL"],
@@ -703,6 +723,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/scheduleControls.ts", "resolveEffectiveScheduleFiringEnabled", "standalone", 1, "CANONICAL"],
   ["src/services/scheduleControls.ts", "resolveEffectiveScheduleFiringRateAlert", "standalone", 1, "CANONICAL"],
   ["src/services/scheduleControls.ts", "resolveEffectiveScheduleFloor", "standalone", 1, "CANONICAL"],
+  ["src/services/scheduleControls.ts", "resolveEffectiveSchedulePausedTriggerEnabled", "standalone", 1, "CANONICAL"],
   ["src/services/scheduleControls.ts", "resolveEffectiveScheduleStartPaused", "standalone", 1, "CANONICAL"],
   ["src/services/scheduleControls.ts", "resolveEffectiveStaleAsyncJobReap", "standalone", 1, "CANONICAL"],
   ["src/services/scheduleControls.ts", "resolveScheduleControlsView", "standalone", 1, "CANONICAL"],
@@ -1261,15 +1282,17 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 627 − 320 = 307 … 627 − 285 = 342
+    // Implied copies at the seeded total: 629 − 320 = 309 … 629 − 285 = 344
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
     //  #6101 moves 626 → 625: 2 retired projector resolvers + 1 added ledger-attribution resolver;
     //  #6101 step 8 moves 625 → 627 with TWO rows: `resolveLinkedJobRunId` and `resolveReportLink`
-    //  (`src/services/scheduledReports.ts`, standalone, CANONICAL).)
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(307);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(342);
+    //  (`src/services/scheduledReports.ts`, standalone, CANONICAL);
+    //  #6722 moves 627 → 629 with TWO new rows (the paused-trigger switch resolvers)
+    //  and ONE move (`resolveFeedDispatchJobId`, asyncJobs → feedDispatchShape, net zero).)
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(309);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(344);
   });
 
   it("no test-only or scripts-only resolver is counted as production", () => {
@@ -1328,12 +1351,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(627);
+    expect(baselineTotal).toBe(629);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(596);
+    expect(byKind.get("standalone")).toBe(598);
     expect(byKind.get("class-method")).toBe(18);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(4);

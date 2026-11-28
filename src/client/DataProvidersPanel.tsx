@@ -100,6 +100,27 @@ function feedStateTone(state: string): BadgeTone {
   return "neutral";
 }
 
+/**
+ * Issue #6722 — the stuck label for a feed job whose dispatch is
+ * stuck: "Stuck — running Xm old", aged from the pipeline's
+ * runStartedAt with the same thresholds as the snapshot age label
+ * below. Null when not stuck. The state stays "running", so Cancel
+ * keeps gating on state.
+ */
+function stuckFeedJobLabel(job: FeedJobView): string | null {
+  if (!job.pipeline?.stuck) return null;
+  const startedAt = job.pipeline.runStartedAt ?? null;
+  if (!startedAt) return "Stuck — running";
+  const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(startedAt)) / 1000));
+  const age =
+    seconds < 90
+      ? `${seconds}s old`
+      : seconds < 5400
+        ? `${Math.round(seconds / 60)}m old`
+        : `${(seconds / 3600).toFixed(1)}h old`;
+  return `Stuck — running ${age}`;
+}
+
 /** Badge tone for a feed-status chip: failed fails, stale warns, ready succeeds. */
 function feedStatusTone(tone: string): BadgeTone {
   if (tone === "failed") return "danger";
@@ -806,7 +827,7 @@ export function DataProvidersPanel() {
                   <Flex align="center" gap="2" wrap>
                     <strong>{job.label}</strong>
                     <Badge size="sm" tone={feedStateTone(state)}>
-                      {state}
+                      {stuckFeedJobLabel(job) ?? state}
                     </Badge>
                   </Flex>
                   <Stack gap="0" className="ui-meta">

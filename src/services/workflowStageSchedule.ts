@@ -200,6 +200,14 @@ export interface WorkflowStageScheduleAdapterDeps {
    * active (resume arms it); absent keeps the #6482 paused default.
    */
   startPaused?: boolean;
+  /**
+   * Issue #6722 — the paused-trigger switch's value, resolved by the
+   * caller from the managed setting (the start-paused precedent):
+   * when true, triggering a paused stage schedule dispatches its own
+   * callback directly instead of refusing with 409. Absent keeps
+   * today's refusal — fail-closed.
+   */
+  allowPausedTrigger?: boolean;
 }
 
 /**
@@ -211,7 +219,11 @@ export interface WorkflowStageScheduleAdapterDeps {
 export function createWorkflowStageScheduleAdapter(
   deps: WorkflowStageScheduleAdapterDeps,
 ): AgentWorkflowStageScheduleAdapter {
-  const management: UnifiedManagementDeps = { store: deps.store, alarms: deps.alarms };
+  const management: UnifiedManagementDeps = {
+    store: deps.store,
+    alarms: deps.alarms,
+    allowPausedTrigger: deps.allowPausedTrigger,
+  };
   const timingOf = (timing: AgentSdkTiming): ResolvedScheduleTiming => {
     if (timing.type === "cron") return { type: "cron", cron: timing.cron };
     if (timing.type === "interval") return { type: "interval", intervalSeconds: timing.intervalSeconds };
