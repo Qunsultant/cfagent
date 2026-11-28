@@ -63,14 +63,22 @@ describe("6752-P01 one partition decision", () => {
     expect(unitPartitionSymbols(ctx, ["NASDAQ100", "SP100", "SP500", "ETF"], SYMBOLS)).toBeNull();
   });
 
-  it("a partition-shard unit still partitions by index", () => {
-    const ctx = ctxWith("s1", [{ shardId: "s0" }, { shardId: "s1" }]);
+  it("a family partition-shard unit still partitions by index", () => {
+    const ctx = ctxWith("s1", ["s0", "s1"]);
     expect(unitPartitionSymbols(ctx, ["s0", "s1"], SYMBOLS)).toEqual(["BBB", "DDD", "FFF", "HHH"]);
   });
 
-  it("shard ids are read from shard-table rows when no configured keys ride", () => {
-    const ctx = ctxWith("s0", [{ shardId: "s0" }, { shardId: "s1" }]);
+  it("shard ids are read from string entries when no configured keys ride", () => {
+    const ctx = ctxWith("s0", ["s0", "s1"]);
     expect(unitPartitionSymbols(ctx, [], SYMBOLS)).toEqual(["AAA", "CCC", "EEE", "GGG"]);
+  });
+
+  it("a shard-table unit never re-partitions its already-scoped input", () => {
+    const ctx = ctxWith("s1", [
+      { shardId: "s0", symbols: ["AAA", "CCC"] },
+      { shardId: "s1", symbols: ["BBB", "DDD"] },
+    ]);
+    expect(unitPartitionSymbols(ctx, ["s0", "s1"], ["BBB", "DDD"])).toBeNull();
   });
 
   it("monolith never partitions", () => {
