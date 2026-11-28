@@ -1,6 +1,6 @@
 # ADR 0022: Data foundation repo-wide — one data-access layer behind ports, AOP transactions, dialect portability, intelligence substrate
 
-- Status: Accepted (user build directive 2026-10-29: "let's build the data foundation and then sentinel program" — G-1 and G-2 ruled as recommended below; the remaining gates stay open with their owners)
+- Status: Superseded by [ADR 0040](0040-d1-system-of-record.md) — D1 is the system of record for all durable application data; DO holds runtime state only. (Was Accepted 2026-10-29.)
 - Date: 2026-10-29
 - Deciders: #CDO-mha7 (design); owner ratification required for the gates in "Open gates"
 - Issue: #1976 (design survey: `SURVEY.md` in the issue record; section citations below are to it)

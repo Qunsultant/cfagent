@@ -6229,6 +6229,148 @@
         }
       ],
       "constraints": {}
+    },
+    "strategies": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "definition_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "gates_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "owner",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "strategy_versions": {
+      "columns": [
+        {
+          "name": "strategy_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "definition_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "gates_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "change_reason",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "strategy_id",
+            "version"
+          ]
+        }
+      }
+    },
+    "strategy_usage": {
+      "columns": [
+        {
+          "name": "strategy_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "strategy_version",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "run_ref",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "used_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "strategy_id",
+            "strategy_version",
+            "run_ref"
+          ]
+        }
+      }
     }
   },
   "indexes": {
@@ -6877,6 +7019,32 @@
       "columns": [
         "created_at ASC",
         "id ASC"
+      ],
+      "unique": false
+    },
+    "strategies_kind_status_idx": {
+      "table": "strategies",
+      "columns": [
+        "kind",
+        "status",
+        "created_at ASC",
+        "id ASC"
+      ],
+      "unique": false
+    },
+    "strategy_usage_run_ref_idx": {
+      "table": "strategy_usage",
+      "columns": [
+        "run_ref",
+        "strategy_id"
+      ],
+      "unique": false
+    },
+    "strategy_usage_strategy_used_idx": {
+      "table": "strategy_usage",
+      "columns": [
+        "strategy_id",
+        "used_at ASC"
       ],
       "unique": false
     }

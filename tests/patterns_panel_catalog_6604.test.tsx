@@ -1,0 +1,293 @@
+/** @vitest-environment jsdom */
+/**
+ * Issue #6604 (P0, #6593) — PatternsPanel pins: the panel reads the
+ * stock catalog from the catalog API (not the code read model),
+ * renders the #2884 read-model shape, and seeds through the
+ * create-entry form (draft → review → activate).
+ *
+ * Harness follows tests/approvals_panel.test.tsx: react-dom/client
+ * in jsdom, direct component renders, stubbed fetch.
+ */
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { PatternsPanel } from "../src/client/PatternsPanel";
+import type { CatalogEntry } from "../src/data/catalogPorts";
+import { P0_SEED_ENTRIES } from "./fixtures/catalog-p0-seed-entries";
+
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+
+let container: HTMLDivElement;
+let root: Root;
+
+async function flush(ms = 30) {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+}
+
+async function render(node: React.ReactNode) {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => {
+    root.render(node);
+  });
+  await flush();
+}
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+afterEach(() => {
+  if (root) root.unmount();
+  if (container) container.remove();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+function apiEntry(
+  input: (typeof P0_SEED_ENTRIES)[number],
+  status: "draft" | "active" = "draft",
+): CatalogEntry {
+  return {
+    ...input,
+    status,
+    version: 1,
+    createdAt: "2026-11-28T00:00:00.000Z",
+    updatedAt: "2026-11-28T00:00:00.000Z",
+  } as CatalogEntry;
+}
+
+type FetchCall = { url: string; method: string; body?: unknown };
+
+function mockFetch(state: {
+  entries: CatalogEntry[];
+  failListWith?: { status: number; error: string };
+}) {
+  const calls: FetchCall[] = [];
+  const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined;
+    calls.push({ url, method, body });
+    if (url.startsWith("/api/catalog/entries") && method === "GET") {
+      if (state.failListWith) {
+        return {
+          ok: false,
+          status: state.failListWith.status,
+          json: async () => ({ error: state.failListWith?.error }),
+        } as unknown as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ entries: state.entries }),
+      } as unknown as Response;
+    }
+    if (url === "/api/catalog/entries" && method === "POST") {
+      const created = {
+        ...(body as Record<string, unknown>),
+        version: 1,
+        createdAt: "2026-11-28T00:00:00.000Z",
+        updatedAt: "2026-11-28T00:00:00.000Z",
+      } as CatalogEntry;
+      state.entries.push(created);
+      return {
+        ok: true,
+        status: 201,
+        json: async () => ({ entry: created }),
+      } as unknown as Response;
+    }
+    const statusMatch = /\/api\/catalog\/entries\/([^/]+)\/status$/.exec(url);
+    if (statusMatch && method === "POST") {
+      const id = decodeURIComponent(statusMatch[1]);
+      const entry = state.entries.find((e) => e.id === id);
+      if (!entry) {
+        return {
+          ok: false,
+          status: 404,
+          json: async () => ({ error: "catalog_unknown_id" }),
+        } as unknown as Response;
+      }
+      entry.status = (body as { status: "active" }).status;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ entry }),
+      } as unknown as Response;
+    }
+    return { ok: true, status: 200, json: async () => ({}) } as unknown as Response;
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return { calls, fetchMock };
+}
+
+function setInputValue(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!;
+  act(() => {
+    setter.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function setTextareaValue(textarea: HTMLTextAreaElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(
+    window.HTMLTextAreaElement.prototype,
+    "value",
+  )!.set!;
+  act(() => {
+    setter.call(textarea, value);
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function clickButton(button: HTMLButtonElement) {
+  act(() => {
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+}
+
+function buttonsByText(text: string): HTMLButtonElement[] {
+  return Array.from(container.querySelectorAll("button")).filter(
+    (b) => b.textContent?.trim() === text,
+  );
+}
+
+describe("PatternsPanel (catalog API + seeding surface)", () => {
+  it("lists catalog entries from the API in the #2884 read-model shape", async () => {
+    const state = { entries: P0_SEED_ENTRIES.map((e) => apiEntry(e)) };
+    mockFetch(state);
+    await render(<PatternsPanel />);
+    await flush();
+    expect(container.textContent).toContain("Stock Trend / Breakout");
+    expect(container.textContent).toContain("Mean Reversion (dip)");
+    expect(container.textContent).toContain("Price above rising 50-day SMA");
+    // Guardrail shown, unmapped guardrail named — never converted.
+    expect(container.textContent).toContain("volumeRatioMin = 1.2");
+    expect(container.textContent).toContain("not mappable to a screen filter");
+    // Pending-P2 paired strategy is flagged, not hidden.
+    expect(container.textContent).toContain("paired strategy pending P2: bull_call_spread");
+  });
+
+  it("Apply hands the catalog-derived filter to the hub", async () => {
+    // The real API lists id-asc, so trend_breakout is last.
+    const state = {
+      entries: P0_SEED_ENTRIES.map((e) => apiEntry(e)).sort((a, b) =>
+        a.id.localeCompare(b.id),
+      ),
+    };
+    mockFetch(state);
+    const onApply = vi.fn();
+    await render(<PatternsPanel onApplyPattern={onApply} />);
+    await flush();
+    const applyButtons = buttonsByText("Apply to New Screen");
+    expect(applyButtons).toHaveLength(5);
+    clickButton(applyButtons[4]);
+    await flush();
+    expect(onApply).toHaveBeenCalledTimes(1);
+    const [filter, patternId, pattern] = onApply.mock.calls[0] as [
+      Record<string, unknown>,
+      string,
+      { id: string; version: string },
+    ];
+    expect(patternId).toBe("trend_breakout");
+    expect(filter).toEqual({ momentum: "bullish_breakout" });
+    expect(pattern.version).toBe("1");
+  });
+
+  it("an empty catalog shows the empty notice and the create form — no silent code fallback", async () => {
+    const state = { entries: [] as CatalogEntry[] };
+    mockFetch(state);
+    await render(<PatternsPanel />);
+    await flush();
+    expect(container.textContent).toContain("No catalog entries yet");
+    expect(container.textContent).toContain("Create catalog entry");
+    expect(container.textContent).not.toContain("Stock Trend / Breakout");
+  });
+
+  it("a failed list shows the named error and no entries", async () => {
+    const state = {
+      entries: [] as CatalogEntry[],
+      failListWith: { status: 503, error: "catalog_unavailable" },
+    };
+    mockFetch(state);
+    await render(<PatternsPanel />);
+    await flush();
+    expect(container.textContent).toContain("catalog_unavailable");
+    expect(container.textContent).not.toContain("Stock Trend / Breakout");
+  });
+
+  it("the form creates a draft through POST, then the draft is reviewed and activated", async () => {
+    const state = { entries: [] as CatalogEntry[] };
+    const { calls } = mockFetch(state);
+    await render(<PatternsPanel />);
+    await flush();
+
+    const meanReversion = P0_SEED_ENTRIES.find((e) => e.id === "mean_reversion")!;
+    setInputValue(
+      container.querySelector('input[aria-label="Canonical id"]') as HTMLInputElement,
+      "mean_reversion",
+    );
+    setInputValue(
+      container.querySelector('input[aria-label="Name"]') as HTMLInputElement,
+      "Mean Reversion (dip)",
+    );
+    setTextareaValue(
+      container.querySelector('textarea[aria-label="Definition (JSON)"]') as HTMLTextAreaElement,
+      JSON.stringify(meanReversion.definition, null, 2),
+    );
+    setTextareaValue(
+      container.querySelector('textarea[aria-label="Gates (JSON)"]') as HTMLTextAreaElement,
+      JSON.stringify(meanReversion.gates),
+    );
+    clickButton(buttonsByText("Create as draft")[0]);
+    await flush();
+
+    const post = calls.find((c) => c.url === "/api/catalog/entries" && c.method === "POST");
+    expect(post).toBeDefined();
+    expect(post?.body).toMatchObject({
+      id: "mean_reversion",
+      kind: "stock",
+      status: "draft",
+      owner: "cio",
+    });
+    expect(container.textContent).toContain("created as a draft");
+    expect(container.textContent).toContain("Mean Reversion (dip)");
+    expect(buttonsByText("Activate")).toHaveLength(1);
+
+    clickButton(buttonsByText("Activate")[0]);
+    await flush();
+    const statusCall = calls.find(
+      (c) => c.url === "/api/catalog/entries/mean_reversion/status" && c.method === "POST",
+    );
+    expect(statusCall?.body).toEqual({ status: "active" });
+    expect(container.textContent).toContain("activated");
+    expect(container.textContent).toContain("active · v1");
+  });
+
+  it("an invalid definition is rejected client-side with no POST", async () => {
+    const state = { entries: [] as CatalogEntry[] };
+    const { calls } = mockFetch(state);
+    await render(<PatternsPanel />);
+    await flush();
+    setInputValue(
+      container.querySelector('input[aria-label="Canonical id"]') as HTMLInputElement,
+      "mean_reversion",
+    );
+    setInputValue(
+      container.querySelector('input[aria-label="Name"]') as HTMLInputElement,
+      "Mean Reversion (dip)",
+    );
+    setTextareaValue(
+      container.querySelector('textarea[aria-label="Definition (JSON)"]') as HTMLTextAreaElement,
+      "not json",
+    );
+    clickButton(buttonsByText("Create as draft")[0]);
+    await flush();
+    expect(container.textContent).toContain("not valid JSON");
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
+  });
+});

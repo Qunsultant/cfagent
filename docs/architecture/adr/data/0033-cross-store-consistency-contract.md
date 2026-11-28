@@ -1,6 +1,6 @@
 # ADR 0033: Cross-store consistency contract — DO + D1 dual-write discipline and read-your-writes rules
 
-- Status: Accepted (user build directive 2026-11-16: priority queue — #4935 third after #4937/#4387; the 2026-11-12 "no build for now" hold applied only to the J-stack programme items and does not apply here)
+- Status: Superseded by [ADR 0040](0040-d1-system-of-record.md) for its rejected alternative (making D1 authoritative for execution state). (Was Accepted 2026-11-16.)
 - Date: 2026-11-16
 - Deciders: #clo-arsi (implementation); #CAIO-quns (filer, #4935)
 - Issue: #4935

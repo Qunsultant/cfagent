@@ -1583,6 +1583,23 @@ export const MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES: DataMigration = {
   name: "0093_job_run_record_identities",
   sql: d1MigrationSql(93),
 };
+/**
+ * Migration 0094 — the stock strategy catalog in D1 (issue #6604,
+ * P0 of #6593). Creates `strategies` (one row per canonical entry),
+ * `strategy_versions` (append-only version history; a parameter
+ * change creates a NEW row, history is never mutated), and
+ * `strategy_usage` (append-only usage per run, one row per
+ * (strategy_id, strategy_version, run_ref) — the primary key is the
+ * idempotency guarantee). No rows are seeded by this migration:
+ * seeding goes through the catalog UX (owner direction 2026-11-26),
+ * and usage starts empty (plan §3 D1). No batch/saga assumption is
+ * baked into these tables (#6642 owns the promotion-unit redesign).
+ */
+export const MIGRATION_0094_STRATEGY_CATALOG: DataMigration = {
+  version: 94,
+  name: "0094_strategy_catalog",
+  sql: d1MigrationSql(94),
+};
 export const MIGRATION_0082_REFERRAL_TRIAL_EXTENSION: DataMigration = {
   version: 82,
   name: "0082_referral_trial_extension",
@@ -1863,6 +1880,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE,
   MIGRATION_0092_UNIFIED_SCHEDULES_D1,
   MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
+  MIGRATION_0094_STRATEGY_CATALOG,
 ];
 
 function splitStatements(sqlText: string): string[] {

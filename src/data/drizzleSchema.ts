@@ -131,6 +131,79 @@ export const unifiedSchedules = sqliteTable("unified_schedules", {
 });
 
 /**
+ * Issue #6604 (P0, #6593) — the stock strategy catalog in D1.
+ * One row per canonical catalog entry (kind `stock` in P0; options
+ * entries are P2). `definition_json` carries the entry's parameters,
+ * data-requirements block, output contract, and labels; `gates_json`
+ * carries its entry guardrails. `status` is draft / active /
+ * disabled / deprecated / retired. A parameter change never mutates
+ * this row's history — it creates a new `strategy_versions` row
+ * (see below) and updates this row to the new version's content.
+ * Column names match migration 0094 exactly; the test pins the two
+ * together (slice-1 pattern).
+ */
+export const strategies = sqliteTable("strategies", {
+  id: text("id").primaryKey(),
+  kind: text("kind").notNull(),
+  name: text("name").notNull(),
+  status: text("status").notNull(),
+  definitionJson: text("definition_json").notNull(),
+  gatesJson: text("gates_json").notNull(),
+  owner: text("owner").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/**
+ * Issue #6604 (P0, #6593) — append-only version history for the
+ * catalog. A parameter change creates a NEW row (version = previous
+ * + 1); history is never mutated. Every result traces to
+ * strategy_id + version + the parameter values actually used.
+ * Grain: one row per (strategy_id, version).
+ */
+export const strategyVersions = sqliteTable(
+  "strategy_versions",
+  {
+    strategyId: text("strategy_id").notNull(),
+    version: integer("version").notNull(),
+    definitionJson: text("definition_json").notNull(),
+    gatesJson: text("gates_json").notNull(),
+    status: text("status").notNull(),
+    changeReason: text("change_reason"),
+    createdBy: text("created_by"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.strategyId, t.version] })],
+);
+
+/**
+ * Issue #6604 (P0, #6593) — append-only usage per run (plan §3 D6,
+ * option (a)). One row per (strategy_id, strategy_version, run_ref):
+ * every screen, evaluation, backtest, and paper run records the
+ * catalog ids it used, so usage-by-id queries and P4's lifecycle
+ * blocking ("remove is blocked while usage-by-id shows it in use")
+ * read from one place. The runs ledger is NOT reshaped to carry
+ * catalog usage. Grain is idempotent by primary key: re-recording
+ * the same run is a no-op (INSERT OR IGNORE). Usage starts empty
+ * at cutover (plan §3 D1) — no backfill of historical runs.
+ * `tenant_id` is the M-4 tenant scope; catalog definitions are
+ * platform-wide, per-run usage is tenant-scoped.
+ */
+export const strategyUsage = sqliteTable(
+  "strategy_usage",
+  {
+    strategyId: text("strategy_id").notNull(),
+    strategyVersion: integer("strategy_version").notNull(),
+    runRef: text("run_ref").notNull(),
+    tenantId: text("tenant_id"),
+    usedAt: text("used_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.strategyId, t.strategyVersion, t.runRef] }),
+  ],
+);
+
+/**
  * Issue #1688: agent_chain_audit projection table. Grain: one
  * row per lifecycle event (append-only; version is the
  * row-shape version, always 1, not a per-subject counter).
