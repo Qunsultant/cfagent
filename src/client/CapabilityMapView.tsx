@@ -2,7 +2,7 @@
  * SupraHub Capability Map (issue #6709).
  *
  * The home for the Supra capability names: company, platform, pipeline,
- * and the thirteen capabilities with their supports-today statuses and
+ * and the fourteen capabilities with their supports-today statuses and
  * app surfaces. Every name, definition, and status comes from the brand
  * manifest through the BrandPort (`src/config/brand.ts`) — this component
  * contains no hardcoded Supra literals, so a rename in the manifest
@@ -19,6 +19,7 @@ import {
   getBrandPort,
   type BrandCapability,
   type BrandCapabilityStatus,
+  type BrandUnmappedFeature,
 } from "../config/brand";
 import { navigateToTab, subscribeToRouteChanges } from "./router";
 import {
@@ -97,6 +98,9 @@ export function CapabilityMapView({ onNavigateTab }: CapabilityMapViewProps) {
         capability.description,
         capability.group,
         STATUS_LABEL[capability.status],
+        capability.supraStack.platform,
+        capability.supraStack.owner,
+        capability.supraStack.note ?? "",
         ...capability.surfaces.map((surface) => surface.label),
       ]
         .join(" ")
@@ -108,6 +112,11 @@ export function CapabilityMapView({ onNavigateTab }: CapabilityMapViewProps) {
   const pipelineNames = brand.pipeline
     .map((key) => capabilities.find((capability) => capability.key === key)?.displayName ?? key)
     .join(" → ");
+
+  const mapOnlyNames = capabilities
+    .filter((capability) => capability.surfaces.length === 0)
+    .map((capability) => capability.displayName)
+    .join(", ");
 
   const deepLinkTo = (capability: BrandCapability) => {
     navigateToTab("workflows", "capabilities", { capability: capability.key });
@@ -200,6 +209,19 @@ export function CapabilityMapView({ onNavigateTab }: CapabilityMapViewProps) {
             ),
           },
           {
+            key: "suprastack",
+            header: brand.supraStackLabel,
+            render: (capability) => (
+              <Stack gap="1">
+                <span>{capability.supraStack.platform}</span>
+                <span className="ui-muted">{capability.supraStack.owner}</span>
+                {capability.supraStack.note ? (
+                  <span className="ui-muted">{capability.supraStack.note}</span>
+                ) : null}
+              </Stack>
+            ),
+          },
+          {
             key: "surface",
             header: "App surface",
             render: (capability) =>
@@ -223,6 +245,47 @@ export function CapabilityMapView({ onNavigateTab }: CapabilityMapViewProps) {
           },
         ]}
       />
+
+      <Card>
+        <Stack gap="2">
+          <strong>Features without a capability</strong>
+          <p className="ui-m-0 ui-muted">
+            These nav features have no {brand.platform.name} capability yet. Map-only capabilities
+            (no user surface yet): {mapOnlyNames}.
+          </p>
+          <Table<BrandUnmappedFeature>
+            caption="Features without a capability"
+            rows={brand.unmappedFeatures}
+            rowKey={(feature) => feature.tab}
+            columns={[
+              {
+                key: "feature",
+                header: "Feature",
+                render: (feature) => (
+                  <Stack gap="1">
+                    <span>{feature.label}</span>
+                    {feature.note ? <span className="ui-muted">{feature.note}</span> : null}
+                  </Stack>
+                ),
+              },
+              {
+                key: "surface",
+                header: "App surface",
+                render: (feature) => (
+                  <Button
+                    variant="secondary"
+                    tone="subtle"
+                    size="sm"
+                    onClick={() => onNavigateTab(feature.tab)}
+                  >
+                    {feature.label} →
+                  </Button>
+                ),
+              },
+            ]}
+          />
+        </Stack>
+      </Card>
 
       <Notice tone="info" title="Product catalog names stay out of brand">
         Product catalog names are operator-set product identities, not brand names — the manifest

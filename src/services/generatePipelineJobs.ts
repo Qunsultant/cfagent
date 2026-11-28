@@ -40,6 +40,7 @@ import {
   runGenerateJob,
   GENERATE_JOB_CODES,
   type CanonicalReportStoreSeam,
+  type FormatAssetStoreSeam,
   type GenerateJobDefinition,
   type GenerateJobRegistry,
   type GenerateStatusView,
@@ -252,6 +253,8 @@ export interface GenerateStepDeps {
    * whose generated output persisted, the #2347 discipline).
    */
   canonicalReportStore?: CanonicalReportStoreSeam | null;
+  /** Issue #6087: format-asset seam (blob keys for downloads). */
+  formatAssetStore?: FormatAssetStoreSeam | null;
   /**
    * The job's currently configured shard keys (its definition's
    * processing.shards, read at run time — the feed wiring's
@@ -324,6 +327,7 @@ export function registerGenerateStep(
         analyzedStore: deps.analyzedStore,
         generatedStore: deps.generatedStore,
         canonicalReportStore: deps.canonicalReportStore ?? null,
+        formatAssetStore: deps.formatAssetStore ?? null,
       },
       def.id,
       {
@@ -344,6 +348,7 @@ export function registerGenerateStep(
           ? { criteria: ctx.params.filters as Record<string, unknown> }
           : {}),
         ...(symbols ? { symbols } : {}),
+        ...(ctx.shardKey ? { assetKeySuffix: ctx.shardKey } : {}),
       },
     );
     if (result.status === "failed") {
@@ -370,6 +375,7 @@ export function registerGenerateStep(
         inputArtifactId: result.inputArtifactId,
         inputRunId: result.inputRunId,
         reportsGenerated: result.reportsGenerated,
+        formatsGenerated: result.formatsGenerated,
         canonical: result.canonical,
         // Issue #5885 (6c): the deliver node reads these —
         // the payload rides as `payload`, the canonical row id
@@ -377,6 +383,10 @@ export function registerGenerateStep(
         // analysis run carries neither), so downstream readers
         // can tell "no payload" from "empty payload".
         ...(result.reportId ? { reportId: result.reportId } : {}),
+        // Issue #6087: per-format blob keys ride the output so
+        // the collation carries real download keys.
+        ...(result.formatKeys.pdf ? { pdfKey: result.formatKeys.pdf } : {}),
+        ...(result.formatKeys.csv ? { csvKey: result.formatKeys.csv } : {}),
         ...(result.deliveryPayload ? { payload: result.deliveryPayload } : {}),
       },
       descriptor: `generate ${def.sourceId}/${def.dataset}: ${result.received}/${result.requested} report formats persisted (artifact ${result.artifactId}, input run ${result.inputRunId})`,

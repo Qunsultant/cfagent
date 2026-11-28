@@ -62,6 +62,21 @@ function jobState(job: FeedJobView): string {
   return job.pipeline?.state ?? job.feed?.state ?? "unknown";
 }
 
+/**
+ * Issue #6722 — the stuck label for a feed job whose dispatch is
+ * stuck: "Stuck — running Xm old", aged from the pipeline's
+ * runStartedAt with the panel's existing age formatter. Null when
+ * not stuck. The state stays "running" (jobState above), so Cancel
+ * keeps gating on state.
+ */
+function stuckLabel(job: FeedJobView): string | null {
+  if (!job.pipeline?.stuck) return null;
+  const startedAt = job.pipeline.runStartedAt ?? null;
+  if (!startedAt) return "Stuck — running";
+  const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(startedAt)) / 1000));
+  return `Stuck — running ${ageLabel(seconds)}`;
+}
+
 function scheduleLabel(job: FeedJobView): string {
   const schedule = job.schedule ?? null;
   if (!schedule) return "unknown";
@@ -229,7 +244,7 @@ export function FeedsPanel() {
       {
         key: "state",
         header: "State",
-        render: (job) => <Badge tone={stateTone(jobState(job))} size="sm">{jobState(job)}</Badge>,
+        render: (job) => <Badge tone={stateTone(jobState(job))} size="sm">{stuckLabel(job) ?? jobState(job)}</Badge>,
       },
       {
         key: "lastRun",

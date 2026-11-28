@@ -242,7 +242,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     ).toBe(0);
   });
 
-  it("P05 screener: family is exactly 30", () => {
+  it("P05 screener: family is exactly 31", () => {
     // Deferred deterministic family, slice 3 (14) — `screener:${timestamp}`
     // run / generation ids, no fresh entropy:
     // - src/agents/nlq/execution.ts:160
@@ -263,13 +263,15 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   `screener:scheduled:${universe}:${sector}:${timestamp.slice(0, 16)}`
     // - src/workflows/stockScreenPlanner.ts:95 —
     //   `screener:manual:${universe}:${sector}:${timestamp}`
-    // Storage / client keys (9):
+    // Storage / client keys (10):
     // - src/agents/screener-agent.ts:857, 864, 867, 873 — `screener:${key}`
     // - src/agents/screenerAgentName.ts:19 — `screener:${userLogin}` (DO name)
     // - src/client/StockHub.tsx:459, 1207 — client replay / confirm fetch
     // - src/events/screenerPublishers.ts:286 — agent name
     // - src/services/shardExecutors.ts:1122 — report key
     //   `screener:${chain.chainId}:${format}`
+    // - src/services/generateJobs.ts — format-asset key (#6087)
+    //   `screener:${record.format}:${runId}${suffix}`
     // One literal-segment storage key (1):
     // - src/agents/orchestrator/scheduledCallbacks.ts:419 —
     //   `screener:scheduled:last-slot:${universe}`
@@ -285,7 +287,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`screener:/g),
       "screener: templates: a new one is a new screener-id mint outside the leaf",
-    ).toBe(30);
+    ).toBe(31);
   });
 
   it("P06 goal-screen: family is exactly 14", () => {

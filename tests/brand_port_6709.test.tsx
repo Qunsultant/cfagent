@@ -8,9 +8,9 @@
  * with zero app change). The CapabilityMapView renders from the port.
  *
  * Pins in this file:
- * - manifest shape: thirteen capabilities in draft order, statuses per
+ * - manifest shape: fourteen capabilities in draft order, statuses per
  *   docs/architecture/enterprise/supralab.md §4, pipeline, footer,
- *   handles, logo.
+ *   handles, logo, SupraStack mapping, unmapped features.
  * - port conformance: JsonBrandAdapter satisfies the BrandPort contract.
  * - validation: a bad manifest is rejected and the live one survives.
  * - brand census (runtime sources only): no Supra/NextGenTP/OpenAIMP
@@ -54,6 +54,7 @@ const CAPABILITY_KEYS = [
   "supracap",
   "suprapre",
   "supralin",
+  "suprasec",
 ];
 
 afterEach(() => {
@@ -61,7 +62,7 @@ afterEach(() => {
 });
 
 describe("brand manifest (issue #6709)", () => {
-  it("has thirteen capabilities in draft order, with the supralab §4 statuses", () => {
+  it("has fourteen capabilities in draft order, with the supralab §4 statuses", () => {
     const manifest = getBrandManifest();
     expect(manifest.version).toBe(1);
     expect(manifest.capabilities.map((capability) => capability.key)).toEqual(CAPABILITY_KEYS);
@@ -81,6 +82,7 @@ describe("brand manifest (issue #6709)", () => {
       supracap: "partial",
       suprapre: "partial",
       supralin: "partial",
+      suprasec: "partial",
     });
   });
 
@@ -94,16 +96,16 @@ describe("brand manifest (issue #6709)", () => {
     expect(manifest.platform.name).toBe("SupraHub");
     expect(manifest.platform.shortName).toBe("SupraHub");
     expect(manifest.platform.description).toBe(
-      "The platform — the boundary containing the thirteen capabilities below. It is not a fourteenth capability and not an executor.",
+      "The platform — the boundary containing the fourteen capabilities below. It is not a fifteenth capability and not an executor.",
     );
     expect(manifest.pipeline).toEqual(["supratap", "suprabox", "suprasim", "supraud", "supracap", "supraexe"]);
     expect(manifest.pipelineNote).toBe(
-      "SupraPre gates SupraExe · SupraLin observes all · SupraFlo is the only executor",
+      "SupraPre gates SupraExe · SupraSec guards the platform · SupraLin observes all · SupraFlo is the only executor",
     );
     // Footer is the CURRENT text — the proposed Supra wording is an
     // undecided owner decision and is never defaulted here.
     expect(manifest.emailFooter).toBe("OpenAIMP Agentic Trading Network • agent.openaimp.com");
-    expect(manifest.socialHandles).toHaveLength(11);
+    expect(manifest.socialHandles).toHaveLength(12);
     expect(manifest.socialHandles.map((handle) => handle.platform)).toEqual([
       "GitHub",
       "Discord",
@@ -116,8 +118,101 @@ describe("brand manifest (issue #6709)", () => {
       "Threads",
       "Instagram",
       "TikTok",
+      "WhatsApp",
     ]);
     expect(manifest.logo).toBeNull();
+    // SupraStack column header lives in the manifest: it is a brand
+    // string, so the map component must not hardcode it (census below).
+    expect(manifest.supraStackLabel).toBe("SupraStack");
+  });
+
+  it("pins the SupraStack mapping (proposed, platforms.md §§1–2) and the unmapped features", () => {
+    const manifest = getBrandManifest();
+    const byKey = new Map(manifest.capabilities.map((capability) => [capability.key, capability]));
+    expect(byKey.get("supraflo")?.supraStack).toEqual({
+      platform: "Technology platform",
+      owner: "CTO",
+      note: "Shared runtime — Generic workflow capability #3700; consumed by every platform",
+    });
+    expect(byKey.get("supratik")?.supraStack).toEqual({ platform: "Operations platform", owner: "COO" });
+    expect(byKey.get("supratap")?.supraStack).toEqual({
+      platform: "Data & knowledge platform",
+      owner: "CDO",
+    });
+    expect(byKey.get("suprabox")?.supraStack).toEqual({
+      platform: "Research platform",
+      owner: "Chief Research Officer",
+    });
+    expect(byKey.get("suprasim")?.supraStack).toEqual({
+      platform: "Research platform / Investment platform",
+      owner: "Chief Research Officer / CIO",
+    });
+    expect(byKey.get("supraud")?.supraStack).toEqual({
+      platform: "Risk platform",
+      owner: "CRO / Chief Quality (independent evaluation)",
+    });
+    expect(byKey.get("suprasyn")?.supraStack).toEqual({
+      platform: "AI, agent & improvement platform",
+      owner: "CAIO",
+    });
+    expect(byKey.get("supraexe")?.supraStack).toEqual({
+      platform: "Operations / trading platform",
+      owner: "COO",
+    });
+    expect(byKey.get("supracap")?.supraStack).toEqual({
+      platform: "Investment platform",
+      owner: "CIO (CFO, Finance)",
+    });
+    expect(byKey.get("suprapre")?.supraStack).toEqual({ platform: "Risk platform", owner: "CRO" });
+    expect(byKey.get("supralin")?.supraStack).toEqual({
+      platform: "Data & knowledge platform",
+      owner: "CDO (lineage) + CRO / audit",
+    });
+    expect(byKey.get("suprasec")?.supraStack).toEqual({
+      platform: "Security & trust platform",
+      owner: "CISO",
+    });
+    // Unmapped features: 14 with no capability + Stock Hub partial.
+    // SecurityHub is NOT listed — SupraSec claims it (see consistency
+    // pin below), so the 15-item draft list loses exactly that one.
+    expect(manifest.unmappedFeatures.map((feature) => feature.label)).toEqual([
+      "Agents",
+      "Assets Hub",
+      "Billing",
+      "Copilot Ideas",
+      "Checkout",
+      "Developer & MCP",
+      "Email & Slack Agents",
+      "Marketing Hub",
+      "Payment Assurance",
+      "Payments",
+      "Platform Admin",
+      "Product Hub",
+      "Revenue Analytics",
+      "Voice Trading Desk",
+      "Stock Hub",
+    ]);
+    expect(manifest.unmappedFeatures.find((feature) => feature.label === "Stock Hub")).toEqual({
+      label: "Stock Hub",
+      tab: "stock-hub",
+      note: "Partial — only its Research view is mapped (SupraBox); Stock Screener, Patterns, Opportunity Hunt, Presets are not.",
+    });
+    // Consistency: fully-unmapped tabs are claimed by no capability
+    // surface or route — the two lists partition the nav. A feature
+    // WITH a note is partial by design: its tab IS claimed, and the
+    // note says which views are not (Stock Hub: only Research mapped).
+    const claimedTabs = new Set<string>();
+    for (const capability of manifest.capabilities) {
+      for (const surface of capability.surfaces) claimedTabs.add(surface.tab);
+      if (capability.route) claimedTabs.add(capability.route.tab);
+    }
+    for (const feature of manifest.unmappedFeatures) {
+      if (feature.note) {
+        expect(claimedTabs.has(feature.tab), `${feature.label} is partial, its tab must be claimed`).toBe(true);
+      } else {
+        expect(claimedTabs.has(feature.tab), `${feature.label} (${feature.tab}) is claimed`).toBe(false);
+      }
+    }
   });
 
   it("pins the draft definitions and the map-only capabilities", () => {
@@ -132,6 +227,13 @@ describe("brand manifest (issue #6709)", () => {
       { label: "Docs & Reports", tab: "docs" },
       { label: "Search", tab: "search" },
     ]);
+    // SupraSec: Safety group, Partial, SecurityHub surface.
+    expect(byKey.get("suprasec")?.description).toBe(
+      "Security and trust — identity, access, membership, policy enforcement, and threat detection",
+    );
+    expect(byKey.get("suprasec")?.group).toBe("Safety");
+    expect(byKey.get("suprasec")?.route).toEqual({ tab: "security-hub" });
+    expect(byKey.get("suprasec")?.surfaces).toEqual([{ label: "SecurityHub", tab: "security-hub" }]);
     // Map-only by design: no user surface, no route.
     for (const key of ["supraque", "suprasyn"]) {
       expect(byKey.get(key)?.route).toBeNull();
@@ -163,7 +265,16 @@ describe("BrandPort conformance (issue #6709)", () => {
     badPipeline.pipeline = ["supratap", "no-such-capability"];
     expect(() => validateBrandManifest(badPipeline)).toThrow();
     expect(() => setBrandManifest(badPipeline)).toThrow();
-    expect(getBrandManifest().capabilities).toHaveLength(13);
+    expect(getBrandManifest().capabilities).toHaveLength(14);
+    const badStack = JSON.parse(JSON.stringify(ORIGINAL_MANIFEST)) as BrandManifest;
+    delete (badStack.capabilities[0] as unknown as Record<string, unknown>).supraStack;
+    expect(() => validateBrandManifest(badStack)).toThrow();
+    const badUnmapped = JSON.parse(JSON.stringify(ORIGINAL_MANIFEST)) as unknown as Record<
+      string,
+      unknown
+    >;
+    delete badUnmapped.unmappedFeatures;
+    expect(() => validateBrandManifest(badUnmapped)).toThrow();
   });
 });
 
@@ -179,6 +290,60 @@ describe("brand census (issue #6709)", () => {
         expect(source, `${file} must not hardcode ${literal}`).not.toContain(literal);
       }
     }
+  });
+
+  it("no NextGenTP literal in the brand seam, tokens, or landing (comments included)", () => {
+    // The seam reads the manifest now; its header comment, the tokens.css
+    // header comment, and the landing module must not carry the old name
+    // even in prose — a comment cannot consume the seam and goes stale.
+    for (const file of ["src/client/branding.ts", "src/client/tokens.css", "src/client/landing.ts"]) {
+      const source = readFileSync(file, "utf8");
+      expect(source, `${file} must not contain NextGenTP`).not.toContain("NextGenTP");
+      expect(source, `${file} must not contain NEXTGEN TP`).not.toContain("NEXTGEN TP");
+    }
+  });
+
+  it("SupraHub mark replaces the NextGenTP monogram on visible surfaces", () => {
+    // Owner direction 2026-11-28: no NextGenTP wording, monogram, logo,
+    // or anything visible. The header and the left nav render the SupraHub
+    // "SH" mark (SupraMark) in the NavIcons pattern; the old NextGenLogo
+    // definition and both render sites are gone. The landing page keeps
+    // its generic hexagon icon — it never was a NextGen mark.
+    for (const file of [
+      "src/client/components/NavigationMenu.tsx",
+      "src/client/components/LeftNavBar.tsx",
+    ]) {
+      const source = readFileSync(file, "utf8");
+      expect(source, `${file} must not contain NextGenLogo`).not.toContain("NextGenLogo");
+      expect(source, `${file} must not contain NextGenTP`).not.toContain("NextGenTP");
+      expect(source, `${file} must render SupraMark`).toContain("SupraMark");
+    }
+    const navIcons = readFileSync("src/client/components/NavigationMenu.tsx", "utf8");
+    expect(navIcons).toContain("SupraMark: () => (");
+    // Same tile and green as the old mark: 28x28, --color-success strokes.
+    expect(navIcons).toContain('width="28" height="28" viewBox="0 0 32 32"');
+    expect(navIcons).toContain("var(--color-success)");
+  });
+
+  it("index.html title and description match the manifest", () => {
+    const manifest = getBrandManifest();
+    const html = readFileSync("index.html", "utf8");
+    // index.html is static HTML, so the tagline's `&` is `&amp;` there.
+    const escapedTagline = manifest.platform.tagline.replace(/&/g, "&amp;");
+    expect(html).toContain(`<title>${manifest.platform.name} — ${escapedTagline}</title>`);
+    expect(html).toContain(`content="${manifest.platform.name}: ${escapedTagline}.`);
+  });
+
+  it("referral social links come from the manifest, not hardcoded URLs", () => {
+    // The manifest holds the 11 handle URLs; ReferralsTab must not carry
+    // its own copies. The blurb naming the OpenAIMP community stays —
+    // the handles point at OpenAIMP accounts (external identities).
+    const manifest = getBrandManifest();
+    const source = readFileSync("src/client/chat/tabs/ReferralsTab.tsx", "utf8");
+    for (const handle of manifest.socialHandles) {
+      expect(source, `ReferralsTab must not hardcode ${handle.url}`).not.toContain(handle.url);
+    }
+    expect(source).toContain("BRAND.name");
   });
 });
 
@@ -200,6 +365,7 @@ describe("rename drill (issue #6709)", () => {
       ["SupraCap", "RenamedCap"],
       ["SupraPre", "RenamedPre"],
       ["SupraLin", "RenamedLin"],
+      ["SupraSec", "RenamedSec"],
     ];
     let serialized = JSON.stringify(ORIGINAL_MANIFEST);
     for (const [oldName, newName] of replacements) {
@@ -221,6 +387,45 @@ describe("rename drill (issue #6709)", () => {
       for (const [oldName] of replacements) {
         expect(text).not.toContain(oldName);
       }
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+    }
+  });
+});
+
+describe("capability map renders SupraStack + unmapped (issue #6709)", () => {
+  it("shows the SupraStack column and the unmapped-features section", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(<CapabilityMapView onNavigateTab={() => {}} />);
+      });
+      const text = container.textContent ?? "";
+      // SupraStack column: header from the manifest + platform/owner values.
+      expect(text).toContain("SupraStack");
+      expect(text).toContain("Technology platform");
+      expect(text).toContain("Security & trust platform");
+      expect(text).toContain("CISO");
+      expect(text).toContain("Shared runtime — Generic workflow capability #3700");
+      // 14 capabilities render, including the new one.
+      expect(text).toContain("SupraSec");
+      expect(text).toContain("14 capabilities");
+      // Unmapped section: features with no capability + Stock Hub partial.
+      expect(text).toContain("Agents");
+      expect(text).toContain("Voice Trading Desk");
+      expect(text).toContain("Stock Hub");
+      expect(text).toContain("Partial — only its Research view is mapped");
+      // SecurityHub is claimed by SupraSec, so it appears exactly once
+      // (as SupraSec's surface) and never in the unmapped list.
+      expect(text.split("SecurityHub").length - 1).toBe(1);
+      // Map-only capabilities are named as such.
+      expect(text).toContain("SupraQue");
+      expect(text).toContain("No direct user surface — map only");
     } finally {
       await act(async () => {
         root.unmount();

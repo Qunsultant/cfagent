@@ -155,6 +155,11 @@ import {
 import type { JobDefinition, JobInstanceRecord } from "../../data/jobPipelinePorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createAsyncJobPorts } from "../../data/createAsyncJobPorts";
+import {
+  attachFeedJobDispatch,
+  type FeedJobDispatchReadBridge,
+} from "../orchestrator/meshDoors";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -165,6 +170,13 @@ export interface DataProviderRoutesContext {
   env: Env;
   /** The host Durable Object's storage SQL (the platform stores live there). */
   sql: SqlStorage;
+  /**
+   * Issue #6722 — the mas_async_jobs session (the orchestrator
+   * instance id, passed by the route dispatcher alongside the
+   * handler). The feed-jobs join reads the running dispatch rows
+   * for this session; absent → the views serve unjoined.
+   */
+  sessionId?: string;
   /**
    * #2303 (#1976 step 1): the data-layer ports. When the host
    * supplies them (production wiring — built from env.AGENT_DB
@@ -854,10 +866,32 @@ async function feedJobsFromList(
   providerId: DataProviderId,
   all: FeedJobSurfaceView[] | null,
 ): Promise<FeedJobSurfaceView[]> {
+  let rows: FeedJobSurfaceView[];
   if (all) {
     const mine = all.filter((v) => v.sourceId === providerId);
-    if (mine.length > 0) return mine;
+    if (mine.length > 0) {
+      rows = mine;
+    } else {
+      rows = await catalogFeedJobSurfaceViews(ctx, providerId);
+    }
+  } else {
+    rows = await catalogFeedJobSurfaceViews(ctx, providerId);
   }
+  // Issue #6722 — join the running dispatch rows into the served
+  // views so a stuck dispatch reads "running" with its stuck flag
+  // instead of the engine's "idle". Best-effort: no session id (or
+  // a failed read) serves the views unjoined; catalog-fallback rows
+  // (pipeline null) are returned unchanged by the join.
+  const bridge: FeedJobDispatchReadBridge | undefined = ctx.sessionId
+    ? { ports: createAsyncJobPorts(ctx.sql as never), sessionId: ctx.sessionId }
+    : undefined;
+  return rows.map((view) => attachFeedJobDispatch(ctx.env, view, bridge));
+}
+
+async function catalogFeedJobSurfaceViews(
+  ctx: DataProviderRoutesContext,
+  providerId: DataProviderId,
+): Promise<FeedJobSurfaceView[]> {
   const rows = await buildCatalogFeedJobSurfaceViews({
     providerId,
     registry: feedRegistryFor(ctx),

@@ -59,6 +59,7 @@
  * kind or format name in configuration — a configuration bug).
  */
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { base64ToBytes } from "./reportBlobStore";
 import { scrubFailureMessage, type DataProviderId, type IndexId } from "../trading";
 import {
   type AnalyzedDatasetArtifact,
@@ -886,6 +887,22 @@ export async function renderReportFormat(args: {
 /* The run                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Issue #6087 — the format-asset seam: persists a rendered
+ * format body under a blob key the existing report-serving
+ * routes can read (the reportBlobStore R2 layout). Host-bound
+ * where the blob store is configured; null/absent ⇒ no keys
+ * are recorded (the inline bodies in the generated artifact
+ * remain the only copy, exactly as before).
+ */
+export interface FormatAssetStoreSeam {
+  put(
+    key: string,
+    bytes: Uint8Array,
+    meta: { contentType: string; fileName: string },
+  ): Promise<void>;
+}
+
 export interface GenerateJobDeps {
   /** The analyzed-dataset store (the input copies). */
   analyzedStore: AnalyzedDatasetStore;
@@ -895,6 +912,8 @@ export interface GenerateJobDeps {
    *  where it fits; null/absent ⇒ each report's canonical leg
    *  is recorded not_wired with its coded reason. */
   canonicalReportStore?: CanonicalReportStoreSeam | null;
+  /** Issue #6087: the format-asset seam (blob keys for downloads). */
+  formatAssetStore?: FormatAssetStoreSeam | null;
 }
 
 export interface RunGenerateJobOptions {
@@ -923,6 +942,9 @@ export interface RunGenerateJobOptions {
    * exactly as the bespoke store stage did.
    */
   criteria?: Record<string, unknown>;
+  /** Issue #6087: shard suffix for format-asset keys, so
+   *  partitioned units of one run never overwrite each other. */
+  assetKeySuffix?: string;
 }
 
 export interface GenerateRunResult {
@@ -942,6 +964,14 @@ export interface GenerateRunResult {
   inputRunId: string | null;
   /** Reports generated (kinds, in configuration order). */
   reportsGenerated: string[];
+  /**
+   * Issue #6744: format names actually generated across the
+   * run's reports (unique, configuration order) — the
+   * parent-linkage evidence that distinguishes a generated
+   * inline format from one the generic chain never renders
+   * (e.g. XLSX), without fabricating blob keys (#6087).
+   */
+  formatsGenerated: string[];
   /** Canonical leg outcomes, per report kind. */
   canonical: Record<string, GeneratedCanonicalRecord["status"]>;
   /**
@@ -959,6 +989,14 @@ export interface GenerateRunResult {
    * step already reads.
    */
   deliveryPayload: Record<string, unknown> | null;
+  /**
+   * Issue #6087: per-format blob keys for the screener-report's
+   * rendered PDF/CSV assets (empty when the asset seam is
+   * unwired or the format did not generate). The collation
+   * carries these as pdfKey/csvKey — real blob keys the
+   * report-serving routes read, never the canonical row id.
+   */
+  formatKeys: { pdf?: string; csv?: string };
 }
 
 /** The canonical leg for one report: through the seam where a
@@ -1069,7 +1107,14 @@ export async function runGenerateJob(
   const finish = async (
     partial: Omit<
       GenerateRunResult,
-      "jobId" | "runId" | "artifactId" | "inputArtifactId" | "inputRunId" | "reportsGenerated" | "canonical"
+      | "jobId"
+      | "runId"
+      | "artifactId"
+      | "inputArtifactId"
+      | "inputRunId"
+      | "reportsGenerated"
+      | "formatsGenerated"
+      | "canonical"
     > & {
       reports: GeneratedReportRecord[];
       inputArtifact: AnalyzedDatasetArtifact | undefined;
@@ -1155,6 +1200,13 @@ export async function runGenerateJob(
       reportsGenerated: partial.reports
         .filter((r) => r.formats.some((f) => f.status === "generated"))
         .map((r) => r.kind),
+      formatsGenerated: [
+        ...new Set(
+          partial.reports.flatMap((r) =>
+            r.formats.filter((f) => f.status === "generated").map((f) => f.format),
+          ),
+        ),
+      ],
       canonical: Object.fromEntries(
         partial.reports.map((r) => [r.kind, r.canonical.status]),
       ) as Record<string, GeneratedCanonicalRecord["status"]>,
@@ -1162,6 +1214,7 @@ export async function runGenerateJob(
       // exists only there); finish only copies them through.
       reportId: partial.reportId,
       deliveryPayload: partial.deliveryPayload,
+      formatKeys: partial.formatKeys,
     };
   };
 
@@ -1182,6 +1235,7 @@ export async function runGenerateJob(
       inputArtifact: undefined,
       reportId: null,
       deliveryPayload: null,
+      formatKeys: {},
     });
   }
 
@@ -1205,6 +1259,7 @@ export async function runGenerateJob(
   // only for a screener-report.
   let reportId: string | null = null;
   let deliveryPayload: Record<string, unknown> | null = null;
+  const formatKeys: { pdf?: string; csv?: string } = {};
   for (const kind of reports) {
     const document = buildReportDocument({
       kind,
@@ -1237,6 +1292,38 @@ export async function runGenerateJob(
         trigger,
         finishedAt,
       });
+      // Issue #6087: persist the rendered PDF/CSV bodies as
+      // blob assets under the report-serving key family
+      // (screener:pdf:<id> → stocks/pdf/<id> in R2), so the
+      // run record's per-format downloads resolve. An unwired
+      // seam records no keys; a failed put is logged by name
+      // and the key stays absent — never fabricated.
+      if (deps.formatAssetStore) {
+        const suffix = opts.assetKeySuffix ? `:${opts.assetKeySuffix}` : "";
+        for (const record of formatRecords) {
+          if (record.status !== "generated") continue;
+          if (record.format !== "pdf" && record.format !== "csv") continue;
+          const key = `screener:${record.format}:${runId}${suffix}`;
+          const bytes =
+            record.format === "pdf"
+              ? base64ToBytes(record.bodyBase64 ?? "")
+              : new TextEncoder().encode(record.bodyText ?? "");
+          try {
+            await deps.formatAssetStore.put(key, bytes, {
+              contentType: record.contentType,
+              fileName: `screener-report-${runId}${suffix.replaceAll(":", "-")}.${record.format}`,
+            });
+            formatKeys[record.format] = key;
+          } catch (err) {
+            structuredLog.warn("GENERATE_FORMAT_ASSET_STORE_FAILED", {
+              message: `[generateJobs] format asset store failed for ${record.format} run ${runId}: ${err instanceof Error ? err.message : String(err)}`,
+              jobId: def.id,
+              runId,
+              format: record.format,
+            });
+          }
+        }
+      }
     }
     generatedReports.push({ kind, title: document.title, formats: formatRecords, canonical });
   }
@@ -1254,6 +1341,7 @@ export async function runGenerateJob(
     inputArtifact,
     reportId,
     deliveryPayload,
+    formatKeys,
   });
 }
 

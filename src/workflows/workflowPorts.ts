@@ -697,6 +697,23 @@ export interface ShardOutcome {
    * timeouts before creation, parent legs).
    */
   workflowRunId?: string;
+  /**
+   * Issue #6744: generic-chain linkage evidence the parent
+   * record carries so a successful run does not read as
+   * missing its capture/artifacts. References only: feed
+   * capture ids (feed run/artifact ids), the provider, the
+   * generated artifact id, the canonical leg status, the
+   * format names actually generated, the actionable
+   * opportunity count, and the universe label. Absent on
+   * bespoke outcomes that carry keys/counts directly.
+   */
+  captureIds?: string[];
+  provider?: string;
+  generatedArtifactId?: string;
+  canonicalStatus?: string;
+  formatsGenerated?: string[];
+  opportunityCount?: number;
+  universe?: string;
 }
 
 /** One lifecycle transition on the job's journal. */
@@ -814,6 +831,9 @@ export interface ParentScreenReportInput {
   collation: WorkflowCollation;
   childRunIds: string[];
   childReportIds: string[];
+  /** Issue #6744: the run's universe label / explicit symbols, when the command named them. */
+  universe?: string;
+  symbols?: string[];
   /** ISO timestamp for the parent row's created_at. */
   createdAt: string;
 }

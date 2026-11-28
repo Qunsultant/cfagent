@@ -40,6 +40,7 @@ import type { AgentContext } from "agents";
 import type { SqlStorage } from "../orm";
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
 import { filterUndeclaredTasks } from "../services/unifiedScheduleManagement";
+import { createFormatAssetStore } from "../services/reportBlobStore";
 import type {
   ThinkScheduledTasks,
   ThinkScheduledTaskContext,
@@ -390,6 +391,8 @@ export function generateStepDepsForScheduledAgent(
         return door.recordPipelineGenerateReport(input);
       },
     }),
+    // Issue #6087: format assets persist to R2 where bound.
+    formatAssetStore: createFormatAssetStore(ctx.env),
     shardsFor: (jobId) => shardsForPipelineJob(ctx, jobId),
   };
 }

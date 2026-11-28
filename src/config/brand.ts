@@ -2,7 +2,7 @@
  * Brand manifest reader + BrandPort (issue #6709).
  *
  * The SupraLab/SupraHub brand lives in `config/brand.json` — the single
- * source of truth for the company, platform, and thirteen capabilities.
+ * source of truth for the company, platform, and fourteen capabilities.
  * App code reads it ONLY through the `BrandPort` interface below; the
  * default adapter reads the JSON file. A D1 adapter can replace the JSON
  * adapter later with zero app change (the port contract is fixed here).
@@ -11,9 +11,10 @@
  * JSON, validate on every read, and expose a `setBrandManifest` override
  * seam for tests (rename-drill fixtures).
  *
- * Deliberately NOT migrated in this slice: `branding.ts`, `tokens.css`,
- * `index.html` title, the email footer, and referral/social copy reads —
- * those stay hardcoded for now and remain in #6709 for later slices.
+ * Brand consumers (`src/client/branding.ts`, `tokens.css`, `index.html`,
+ * the email footer, referral/social copy) read through this port; the
+ * map view (`CapabilityMapView`) renders capabilities, the SupraStack
+ * column, and the unmapped-features section from it.
  */
 
 import brandJson from "../../config/brand.json";
@@ -37,7 +38,17 @@ export interface BrandRoute {
   view?: string;
 }
 
-/** One of the thirteen SupraHub capabilities. */
+/** SupraStack mapping (proposed, derived from docs/agentic-org/platforms.md §§1–2). */
+export interface BrandStack {
+  /** Executive/domain platform, e.g. `Technology platform`. */
+  platform: string;
+  /** Owning executive, e.g. `CTO`. */
+  owner: string;
+  /** Optional qualifier, e.g. shared-runtime note. */
+  note?: string;
+}
+
+/** One of the fourteen SupraHub capabilities. */
 export interface BrandCapability {
   /** Stable key, lowercase, e.g. `supraflo`. Never renamed. */
   key: string;
@@ -59,6 +70,18 @@ export interface BrandCapability {
   status: BrandCapabilityStatus;
   /** App surfaces, in display order; empty when map-only by design. */
   surfaces: BrandSurfaceLink[];
+  /** SupraStack platform + owner (proposed, platforms.md §§1–2). */
+  supraStack: BrandStack;
+}
+
+/** One nav feature with no capability — rendered in the map's unmapped section. */
+export interface BrandUnmappedFeature {
+  /** Feature label, copied verbatim from `src/client/nav-config.json`. */
+  label: string;
+  /** Tab id the feature lives on. */
+  tab: string;
+  /** Optional qualifier, e.g. partial-mapping note. */
+  note?: string;
 }
 
 export interface BrandCompany {
@@ -94,6 +117,10 @@ export interface BrandManifest {
   /** Pipeline notes, from the #6709 capability-map draft. */
   pipelineNote: string;
   capabilities: BrandCapability[];
+  /** Nav features with no capability (SupraSec claims SecurityHub, so it is not listed). */
+  unmappedFeatures: BrandUnmappedFeature[];
+  /** Column header for the SupraStack mapping (a brand string, so it lives in the manifest). */
+  supraStackLabel: string;
   /**
    * Email footer, CURRENT text (the proposed Supra wording is an undecided
    * owner decision and is never defaulted here).
@@ -178,7 +205,19 @@ function validateCapability(value: unknown, index: number): BrandCapability {
     route: validateRoute(value.route, `${field}.route`),
     status: status as BrandCapabilityStatus,
     surfaces: parsedSurfaces,
+    supraStack: validateStack(value.supraStack, `${field}.supraStack`),
   };
+}
+
+function validateStack(value: unknown, field: string): BrandStack {
+  if (!isRecord(value)) throw new Error(`brand manifest: ${field} must be an object`);
+  const note = value.note;
+  if (note !== undefined && (typeof note !== "string" || note.trim().length === 0)) {
+    throw new Error(`brand manifest: ${field}.note must be a non-empty string when present`);
+  }
+  return note === undefined
+    ? { platform: requireString(value, "platform"), owner: requireString(value, "owner") }
+    : { platform: requireString(value, "platform"), owner: requireString(value, "owner"), note };
 }
 
 /** Validate an unknown value as a BrandManifest; throws on the first defect. */
@@ -213,6 +252,21 @@ export function validateBrandManifest(value: unknown): BrandManifest {
     if (!isRecord(entry)) throw new Error(`brand manifest: socialHandles[${index}] must be an object`);
     return { platform: requireString(entry, "platform"), url: requireString(entry, "url") };
   });
+  const unmappedFeatures = value.unmappedFeatures;
+  if (!Array.isArray(unmappedFeatures)) {
+    throw new Error("brand manifest: unmappedFeatures must be an array");
+  }
+  const parsedUnmapped: BrandUnmappedFeature[] = unmappedFeatures.map((entry, index) => {
+    const unmappedField = `unmappedFeatures[${index}]`;
+    if (!isRecord(entry)) throw new Error(`brand manifest: ${unmappedField} must be an object`);
+    const note = entry.note;
+    if (note !== undefined && (typeof note !== "string" || note.trim().length === 0)) {
+      throw new Error(`brand manifest: ${unmappedField}.note must be a non-empty string when present`);
+    }
+    return note === undefined
+      ? { label: requireString(entry, "label"), tab: requireString(entry, "tab") }
+      : { label: requireString(entry, "label"), tab: requireString(entry, "tab"), note };
+  });
   const logo = value.logo;
   if (logo !== null && typeof logo !== "string") {
     throw new Error("brand manifest: logo must be a string or null");
@@ -235,6 +289,8 @@ export function validateBrandManifest(value: unknown): BrandManifest {
     pipelineCaption: requireString(value, "pipelineCaption"),
     pipelineNote: requireString(value, "pipelineNote"),
     capabilities: parsedCapabilities,
+    unmappedFeatures: parsedUnmapped,
+    supraStackLabel: requireString(value, "supraStackLabel"),
     emailFooter: requireString(value, "emailFooter"),
     socialHandles: parsedHandles,
     logo,

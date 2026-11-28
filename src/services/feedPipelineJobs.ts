@@ -955,6 +955,18 @@ export interface FeedJobSurfaceView {
      * neither an error nor a detail.
      */
     lastError: string | null;
+    /**
+     * Issue #6722 — display derivation, set by the mesh-door join
+     * (attachFeedJobDispatch), never by the pipeline host: true
+     * when a running dispatch async-job row for this job carries
+     * the sweep's stuck claim (`stuck_alerted_at`) or has been
+     * running past the stuck-alert threshold. NOT a stored status
+     * and NOT a lifecycle state: `state` stays "running" and the
+     * panel renders "Stuck" for a stuck run. Absent = not stuck
+     * (older responses omit it; the client treats absent exactly
+     * like false).
+     */
+    stuck?: boolean;
     stages: JobStatusView["stages"];
   } | null;
   /** ISO time of the next scheduled firing, estimated as the

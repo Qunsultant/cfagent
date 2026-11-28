@@ -1,0 +1,3 @@
+### Fixed
+
+- **Parent stock-screen runs now record generic artifact/capture linkage (#6744):** collation carries feed capture ids/provider, generated artifact id, canonical status, generated format names, opportunity count, and universe from the generic chain into the parent canonical row; the parent body now records capture/count/stage evidence and truthful generated format statuses (inline formats keep null keys; per-format downloads remain #6087). Run summaries read the generic opportunity count, and run details no longer report missing artifacts when canonical linkage is recorded. #CAIO-quns

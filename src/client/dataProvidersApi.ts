@@ -194,6 +194,20 @@ export interface FeedJobView {
     lastRunAt: string | null;
     /** #6235 — terminal error/detail when the run stored no dataset artifact; absent on older responses. */
     lastError?: string | null;
+    /**
+     * Issue #6722 — when the instance's current run started; absent
+     * on older responses. The server sends it; the Feeds panel uses
+     * it for the stuck-run age.
+     */
+    runStartedAt?: string | null;
+    /**
+     * Issue #6722 — display derivation from the mesh-door join:
+     * true when a running dispatch async-job row for this job is
+     * stuck (sweep claim or past the stuck-alert threshold). The
+     * state stays "running" — stuck is a flag, never a state — so
+     * Cancel keeps gating on state. Absent = not stuck.
+     */
+    stuck?: boolean;
   } | null;
   nextScheduledRun: string | null;
   /** The stored schedule (#3530 scheduling-config). Optional here

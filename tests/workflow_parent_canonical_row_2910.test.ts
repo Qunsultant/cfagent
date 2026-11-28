@@ -605,6 +605,94 @@ describe("persistParentScreenReportCanonical (#2910)", () => {
     expect(await listScheduledReports(env, { userLogin: "alice", limit: 50 })).toHaveLength(1);
   });
 
+  it("records generic linkage evidence: capture, counts, stages, canonical formats (#6744)", async () => {
+    const { env } = d1Env();
+    const ctx = {
+      ensureTables: () => {
+        throw new Error("persistParentScreenReportCanonical must not touch the DO store (#6101)");
+      },
+      env,
+    } as unknown as ReportDispatchContext;
+    const collation = testCollation();
+    collation.reportKeys = [];
+    collation.xlsxKeys = [];
+    collation.csvKeys = [];
+    collation.stageTransitions = [
+      { stage: "feed", outcome: "completed", atMs: 1 },
+      { stage: "gather", outcome: "completed", atMs: 1 },
+      { stage: "analysis", outcome: "completed", atMs: 1 },
+      { stage: "deliver", outcome: "completed", atMs: 1 },
+    ];
+    collation.shards = [
+      {
+        shardId: "TECH",
+        status: "completed",
+        totalScanned: 10,
+        expectedCount: 10,
+        stored: true,
+        delivered: true,
+        reportId: "child-report-1",
+        captureIds: ["run:feed-1", "feed-art-1"],
+        provider: "alpaca",
+        generatedArtifactId: "gen-art-1",
+        canonicalStatus: "stored",
+        formatsGenerated: ["json", "markdown", "csv", "pdf"],
+        opportunityCount: 3,
+        universe: "Nasdaq-100",
+      },
+    ];
+    const stored = await persistParentScreenReportCanonical(ctx, {
+      jobId: "job-1",
+      userLogin: "alice",
+      trigger: "manual",
+      goalScreen: false,
+      collation,
+      childRunIds: ["screener:2026-10-26T12:00:00.000Z"],
+      childReportIds: ["child-report-1"],
+      createdAt: "2026-10-26T12:10:00.000Z",
+    });
+    expect(stored).not.toBeNull();
+    const row = await getCanonicalReport(env, stored!.reportId);
+    const body = JSON.parse(row!.body as string);
+    expect(body.captureIds).toEqual(expect.arrayContaining(["run:feed-1", "feed-art-1"]));
+    expect(body.provider).toBe("alpaca");
+    expect(body.totalScanned).toBe(10);
+    expect(body.opportunityCount).toBe(3);
+    expect(body.universe).toBe("Nasdaq-100");
+    expect(body.generatedArtifactIds).toEqual(["gen-art-1"]);
+    // Canonical generic formats are generated inline — the
+    // status says generated, the key stays null (#6087 owns
+    // per-format download keys; never fabricated here).
+    expect(body.pdfKey).toBeNull();
+    expect(body.formatsGenerated).toEqual(expect.arrayContaining(["pdf", "csv"]));
+    expect(body.pdfStatus).toBe("generated");
+    // The generic chain renders no XLSX — missing stays
+    // truthful; per-format downloads are #6087, not faked.
+    expect(body.xlsxStatus).toBe("missing");
+    expect(body.csvStatus).toBe("generated");
+    expect(body.stages.map((s: { stage: string; status: string }) => [s.stage, s.status])).toEqual([
+      ["feed", "completed"],
+      ["gather", "completed"],
+      ["analysis", "completed"],
+      ["generation", "completed"],
+      ["recording", "completed"],
+      ["delivery", "completed"],
+    ]);
+    const summary = runSummaryFromReport({
+      id: stored!.reportId,
+      runId: "job-1",
+      title: "Market screen (parent run) — manual",
+      source: "screener",
+      summary: "Parent screen run",
+      body: row!.body,
+      createdAt: "2026-10-26T12:10:00.000Z",
+      bodyR2Key: null,
+      fanoutOutcome: null,
+    });
+    expect(summary.resultCount).toBe(3);
+    expect(summary.pdfStatus).toBe("generated");
+  });
+
   it("refuses a row without an owning userLogin, without throwing", async () => {
     const { env } = d1Env();
     const ctx = {

@@ -330,6 +330,31 @@ export function screenerStageOutputKey(nodePath: string): string {
   return `${nodePath === "" ? "root" : nodePath}/stage-output`;
 }
 
+/**
+ * The effective execution shape per screener node kind: the
+ * node's own override merged over the definition's resolved
+ * mode — the same merge the engine applies when it composes
+ * a node's stage-output artifact (sharded → per-unit map,
+ * monolith → the single unit's output flat).
+ */
+function screenerNodeShapes(
+  definition: JobDefinition,
+): Map<ScreenerNodeKind, JobDefinition["config"]["executionMode"]["shape"]> {
+  const shapes = new Map<
+    ScreenerNodeKind,
+    JobDefinition["config"]["executionMode"]["shape"]
+  >();
+  const walk = (node: JobDefinition["root"]): void => {
+    shapes.set(
+      node.kind as ScreenerNodeKind,
+      node.executionMode?.shape ?? definition.config.executionMode.shape,
+    );
+    (node.children ?? []).forEach(walk);
+  };
+  walk(definition.root);
+  return shapes;
+}
+
 type StageOutputMap = Record<string, Record<string, unknown>>;
 
 interface LedgerEntry {
@@ -400,6 +425,10 @@ function formatKey(
   output: Record<string, unknown> | null,
   format: "pdf" | "xlsx" | "csv",
 ): string | undefined {
+  // Issue #6087: the generic generate output carries its
+  // per-format blob keys top-level (pdfKey/csvKey).
+  const topLevel = output?.[`${format}Key`];
+  if (typeof topLevel === "string" && topLevel.length > 0) return topLevel;
   const served = output?.servedReport as Record<string, unknown> | undefined;
   const formats = Array.isArray(served?.formats) ? (served.formats as Record<string, unknown>[]) : [];
   const servedKey = formats.find((f) => f.format === format)?.key;
@@ -411,6 +440,29 @@ function formatKey(
   const goalKey = goal?.[`${format}Key`];
   if (typeof goalKey === "string" && goalKey.length > 0) return goalKey;
   return undefined;
+}
+
+/** Issue #6744: linkage evidence from the shard's non-deepest stage outputs. */
+export interface ShardLinkageEvidence {
+  captureIds?: string[];
+  provider?: string;
+}
+
+function linkageFromStageOutputs(
+  feed: Record<string, unknown> | null,
+  deepest: Record<string, unknown> | null,
+): ShardLinkageEvidence {
+  const ids = [
+    stringField(feed, "feedRunId"),
+    stringField(feed, "artifactId"),
+    stringField(deepest, "inputRunId"),
+    stringField(deepest, "inputArtifactId"),
+  ].filter((id): id is string => id !== undefined);
+  const provider = stringField(feed, "sourceId") ?? stringField(deepest, "sourceId");
+  return {
+    ...(ids.length > 0 ? { captureIds: [...new Set(ids)] } : {}),
+    ...(provider ? { provider } : {}),
+  };
 }
 
 /**
@@ -434,6 +486,7 @@ export function shardOutcomeFromStageOutputs(
   deepest: Record<string, unknown> | null,
   ledgerEntries: LedgerEntry[],
   expectedCountFromCommand?: number,
+  linkage: ShardLinkageEvidence = {},
 ): ShardOutcome {
   // Issue #5922: the generic delivery payload (6c) rides the
   // generate output as `payload`; the canonical leg map rides
@@ -575,10 +628,21 @@ export function shardOutcomeFromStageOutputs(
       : canonicalStatus === "failed"
         ? `Canonical report leg failed for "screener-report" (no canonical copy stored).`
         : undefined;
+  const formatsGenerated = Array.isArray(deepest.formatsGenerated)
+    ? deepest.formatsGenerated.filter((f): f is string => typeof f === "string" && f.length > 0)
+    : [];
+  const opportunities = hasPayload && Array.isArray(payload.opportunities) ? payload.opportunities : null;
   return {
     shardId,
     status: "completed",
     ...(timestamp ? { timestamp } : {}),
+    ...(linkage.captureIds ? { captureIds: linkage.captureIds } : {}),
+    ...(linkage.provider ? { provider: linkage.provider } : {}),
+    ...(stringField(deepest, "artifactId") ? { generatedArtifactId: stringField(deepest, "artifactId") } : {}),
+    ...(canonicalStatus ? { canonicalStatus } : {}),
+    ...(formatsGenerated.length > 0 ? { formatsGenerated } : {}),
+    ...(opportunities ? { opportunityCount: opportunities.length } : {}),
+    ...(stringField(payload ?? null, "universe") ? { universe: stringField(payload ?? null, "universe") } : {}),
     totalScanned: totalScanned as number,
     ...(typeof expectedCount === "number" ? { expectedCount } : {}),
     ...(typeof matchedCount === "number" ? { matchedCount } : {}),
@@ -985,10 +1049,15 @@ export async function composeScreenerCollation(
   // Read each node's composed stage-output artifact; a read
   // failure is treated as absent for that node (the ledger
   // still names the failure) and recorded on the shard.
-  // Shape: a sharded run writes a per-unit map keyed by unit
-  // id; a monolith run writes the single unit's output FLAT
-  // (top-level `timestamp`, no per-unit wrapper) — sniffed
-  // per node, never assumed from the definition.
+  // Shape: the engine composes a sharded node's output as a
+  // per-unit map keyed by unit id and a monolith node's
+  // output FLAT (the single unit's output, no wrapper). The
+  // definition's effective shape per node is the contract —
+  // never a field sniff: the generic chain's flat outputs do
+  // not all carry a top-level `timestamp` (only enrich does),
+  // so sniffing for one misread monolith analyze/generate/
+  // deliver outputs as maps and lost their payload (#6738).
+  const shapes = screenerNodeShapes(view.definition);
   const maps = new Map<ScreenerNodeKind, StageOutputMap>();
   const flat = new Map<ScreenerNodeKind, Record<string, unknown>>();
   const readErrors = new Map<ScreenerNodeKind, string>();
@@ -998,7 +1067,7 @@ export async function composeScreenerCollation(
     try {
       const value = await deps.stores.artifacts.getArtifact(runId, screenerStageOutputKey(path));
       if (value && typeof value === "object") {
-        if (typeof (value as Record<string, unknown>).timestamp === "string") {
+        if (shapes.get(kind) === "monolith") {
           flat.set(kind, value as Record<string, unknown>);
         } else {
           maps.set(kind, value as StageOutputMap);
@@ -1022,18 +1091,19 @@ export async function composeScreenerCollation(
   }
   const monolithUnitId =
     command.shards.length === 1 && unitIds.size === 1 ? [...unitIds][0] : null;
+  const outputFor = (kind: ScreenerNodeKind, lookupKey: string): Record<string, unknown> | null => {
+    const flatEntry = flat.get(kind);
+    if (flatEntry) return flatEntry;
+    const entry = maps.get(kind)?.[lookupKey];
+    return entry && typeof entry === "object" ? entry : null;
+  };
   for (const shard of command.shards) {
     const lookupKey = monolithUnitId ?? shard.shardId;
     const entries = ledgerForShard(view.stages, lookupKey);
     let deepest: Record<string, unknown> | null = null;
     for (const kind of SCREENER_STAGE_KINDS) {
-      const flatEntry = flat.get(kind);
-      if (flatEntry) {
-        deepest = flatEntry;
-        continue;
-      }
-      const entry = maps.get(kind)?.[lookupKey];
-      if (entry && typeof entry === "object") deepest = entry;
+      const entry = outputFor(kind, lookupKey);
+      if (entry) deepest = entry;
     }
     const shardOutcome = shardOutcomeFromStageOutputs(
       shard.shardId,
@@ -1044,6 +1114,9 @@ export async function composeScreenerCollation(
       // rides the command (its explicit symbols; absent for
       // universe shards, where the count stays unknown).
       shard.symbols?.length,
+      // Issue #6744: capture/provider linkage lives on the
+      // feed output, not the deepest (deliver) output.
+      linkageFromStageOutputs(outputFor("feed", lookupKey), deepest),
     );
     if (deepest === null && readErrors.size > 0 && !shardOutcome.error?.includes("never ran")) {
       // An artifact read failed and the shard has no other
@@ -1187,6 +1260,13 @@ export async function finalizeScreenerCollation(
             ...(o.csvKey ? { csvKey: o.csvKey } : {}),
             stored: o.stored ?? false,
             delivered: o.delivered ?? false,
+            ...(o.captureIds ? { captureIds: o.captureIds } : {}),
+            ...(o.provider ? { provider: o.provider } : {}),
+            ...(o.generatedArtifactId ? { generatedArtifactId: o.generatedArtifactId } : {}),
+            ...(o.canonicalStatus ? { canonicalStatus: o.canonicalStatus } : {}),
+            ...(o.formatsGenerated ? { formatsGenerated: o.formatsGenerated } : {}),
+            ...(o.opportunityCount !== undefined ? { opportunityCount: o.opportunityCount } : {}),
+            ...(o.universe ? { universe: o.universe } : {}),
             ...(o.storeError ? { storeError: o.storeError } : {}),
             ...(o.deliverError ? { deliverError: o.deliverError } : {}),
           },
@@ -1266,6 +1346,30 @@ export async function finalizeScreenerCollation(
           collation,
           childRunIds: collation.childRunIds ?? [],
           childReportIds: collation.childReportIds ?? [],
+          ...(command.shards.find((s) => s.universe)?.universe
+            ? { universe: command.shards.find((s) => s.universe)!.universe }
+            : outcomes.find((o) => o.universe)?.universe
+              ? { universe: outcomes.find((o) => o.universe)!.universe }
+              : {}),
+          ...(command.shards.some((s) => (s.symbols?.length ?? 0) > 0)
+            ? {
+                symbols: [
+                  ...new Set(
+                    command.shards.flatMap((s) =>
+                      (s.symbols ?? [])
+                        .map((v) =>
+                          typeof v === "string"
+                            ? v
+                            : typeof (v as { symbol?: unknown })?.symbol === "string"
+                              ? ((v as { symbol: string }).symbol)
+                              : null,
+                        )
+                        .filter((v): v is string => v !== null),
+                    ),
+                  ),
+                ],
+              }
+            : {}),
           createdAt: new Date(nowMs).toISOString(),
         },
         command.userLogin,

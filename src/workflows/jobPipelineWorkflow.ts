@@ -25,6 +25,7 @@ import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../types";
 import { actorGateway } from "../services/cloudflareActorGateway";
+import { createFormatAssetStore } from "../services/reportBlobStore";
 import {
   getServiceUserLogin,
   SHARED_ORCHESTRATOR_INSTANCE,
@@ -136,6 +137,8 @@ export function generateStepDepsForWorkflow(
         return door.recordPipelineGenerateReport(input);
       },
     }),
+    // Issue #6087: format assets persist to R2 where bound.
+    formatAssetStore: createFormatAssetStore(env),
     shardsFor: async (jobId) =>
       (await stores.definitions.getDefinition(jobId))?.config.processing
         .shards ?? [],

@@ -105,6 +105,15 @@ import {
   type ScheduleFiringEnabledSource,
 } from "../config/scheduleFiringKillSwitch";
 import {
+  DEFAULT_SCHEDULE_ALLOW_PAUSED_TRIGGER,
+  SCHEDULE_ALLOW_PAUSED_TRIGGER_ENV_VAR,
+  SCHEDULE_ALLOW_PAUSED_TRIGGER_SETTING_KEY,
+  parseScheduleAllowPausedTrigger,
+  resolveScheduleAllowPausedTrigger,
+  scheduleAllowPausedTriggerSource,
+  type ScheduleAllowPausedTriggerSource,
+} from "../config/schedulePausedTrigger";
+import {
   DEFAULT_SCHEDULE_FIRING_RATE_ALERT_THRESHOLD,
   DEFAULT_SCHEDULE_FIRING_RATE_ALERT_WINDOW_MINUTES,
   SCHEDULE_FIRING_RATE_ALERT_THRESHOLD_ENV_VAR,
@@ -248,6 +257,38 @@ export function resolveEffectiveScheduleFiringEnabled(
     managed: managed ?? null,
     env: envValue ?? null,
     default: DEFAULT_SCHEDULE_FIRING_ENABLED,
+  };
+}
+
+/** The effective paused-trigger state with its source and the per-source values (for the home). */
+export interface EffectiveScheduleAllowPausedTrigger {
+  enabled: boolean;
+  source: ScheduleAllowPausedTriggerSource;
+  managed: boolean | null;
+  env: boolean | null;
+  default: boolean;
+}
+
+/**
+ * Issue #6722 — resolve the effective paused-trigger switch:
+ * managed > env carrier > default OFF (today's 409 stands when the
+ * switch is off). Mirrors the firing kill-switch resolver above.
+ */
+export function resolveEffectiveSchedulePausedTriggerEnabled(
+  sql: ScheduleControlsSql,
+  env: unknown,
+): EffectiveScheduleAllowPausedTrigger {
+  const managedRaw = readScheduleManagedSetting(sql, SCHEDULE_ALLOW_PAUSED_TRIGGER_SETTING_KEY);
+  const managed = parseScheduleAllowPausedTrigger(managedRaw ?? undefined);
+  const envValue = parseScheduleAllowPausedTrigger(
+    (env as Record<string, unknown> | undefined)?.[SCHEDULE_ALLOW_PAUSED_TRIGGER_ENV_VAR],
+  );
+  return {
+    enabled: resolveScheduleAllowPausedTrigger({ managed, env: envValue }),
+    source: scheduleAllowPausedTriggerSource({ managed, env: envValue }),
+    managed: managed ?? null,
+    env: envValue ?? null,
+    default: DEFAULT_SCHEDULE_ALLOW_PAUSED_TRIGGER,
   };
 }
 

@@ -93,6 +93,30 @@ export function r2KeyForStorageKey(key: string): string {
   return key;
 }
 
+/**
+ * Issue #6087 — the format-asset seam for generate steps:
+ * persists a rendered format body in R2 under the serving
+ * layout (r2KeyForStorageKey), so getReportPdf's R2 fallback
+ * serves it by key with no DO metadata pointer. Null when
+ * REPORTS_BUCKET is unbound (no keys recorded).
+ */
+export function createFormatAssetStore(
+  env: { REPORTS_BUCKET?: R2Bucket },
+): {
+  put(key: string, bytes: Uint8Array, meta: { contentType: string; fileName: string }): Promise<void>;
+} | null {
+  const store = createBlobStore(env);
+  if (!store) return null;
+  return {
+    put: async (key, bytes, meta) => {
+      await store.put(r2KeyForStorageKey(key), bytes, {
+        contentType: meta.contentType,
+        customMetadata: { fileName: meta.fileName },
+      });
+    },
+  };
+}
+
 export async function putReportPdf(
   env: { REPORTS_BUCKET?: R2Bucket },
   storage: BlobStorage,

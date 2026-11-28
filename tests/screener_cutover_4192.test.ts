@@ -329,6 +329,7 @@ interface CutoverHarness {
   barsCalls: string[];
   quoteCalls: string[];
   canonicalStored: unknown[];
+  formatAssets: Map<string, { bytes: Uint8Array; contentType: string; fileName: string }>;
   quotaCharges: { userLogin: string; runId: string }[];
   stockLegCalls: unknown[];
   optionsLegCalls: unknown[];
@@ -373,6 +374,7 @@ async function makeCutoverHarness(opts: {
   const barsCalls: string[] = [];
   const quoteCalls: string[] = [];
   const canonicalStored: unknown[] = [];
+  const formatAssets = new Map<string, { bytes: Uint8Array; contentType: string; fileName: string }>();
   const quotaCharges: { userLogin: string; runId: string }[] = [];
   const stockLegCalls: unknown[] = [];
   const optionsLegCalls: unknown[] = [];
@@ -509,6 +511,13 @@ async function makeCutoverHarness(opts: {
           opts.canonicalReportStore !== undefined
             ? opts.canonicalReportStore
             : storingCanonicalSeam(canonicalStored),
+        // Issue #6087: the format-asset leg persists rendered
+        // PDF/CSV bodies under blob keys the collation carries.
+        formatAssetStore: {
+          put: async (key: string, bytes: Uint8Array, meta: { contentType: string; fileName: string }) => {
+            formatAssets.set(key, { bytes, ...meta });
+          },
+        },
         shardsFor,
       },
       {
@@ -564,6 +573,7 @@ async function makeCutoverHarness(opts: {
     barsCalls,
     quoteCalls,
     canonicalStored,
+    formatAssets,
     quotaCharges,
     stockLegCalls,
     optionsLegCalls,
@@ -616,13 +626,19 @@ describe("dispatch switch (#4192)", () => {
     }
     expect(c.storedShards).toEqual(["s0", "s1"]);
     expect(c.deliveredShards).toEqual(["s0", "s1"]);
-    // No report keys on the generic chain: the formats are
-    // inline bodies in the generated artifact, not asset keys
-    // — the collation's keys are exactly the shards' keys.
+    // Issue #6087: generic-chain runs carry per-format
+    // download keys — the generate step persists rendered
+    // PDF/CSV bodies as blob assets and the collation carries
+    // their keys (exactly the shards' keys, non-empty).
     expect(c.reportKeys).toEqual(
       c.shards.map((s) => s.pdfKey).filter((k): k is string => typeof k === "string"),
     );
-    expect(c.reportKeys).toEqual([]);
+    expect(c.reportKeys.length).toBeGreaterThan(0);
+    expect(c.csvKeys?.length ?? 0).toBeGreaterThan(0);
+    for (const key of [...c.reportKeys, ...(c.csvKeys ?? [])]) {
+      expect(h.formatAssets.has(key)).toBe(true);
+      expect(h.formatAssets.get(key)!.bytes.length).toBeGreaterThan(0);
+    }
     expect(c.childRunIds).toHaveLength(2);
     expect(c.childRunIds?.every((id) => id.startsWith("screener:"))).toBe(true);
     expect(c.parentReport).toEqual({ stored: true, reportId: "parent-report-1" });
@@ -662,6 +678,58 @@ describe("dispatch switch (#4192)", () => {
     // The run is on the platform run-record machinery.
     expect(h.runStore.listByJob("screen-cutover-4192")).toHaveLength(1);
     expect(h.runStore.listByJob("screen-cutover-4192")[0]?.outcome).toBe("success");
+  });
+
+  it("dispatches a single-shard NASDAQ100 market screen through the monolith generic chain (#6738)", async () => {
+    const h = await makeCutoverHarness();
+    const command = marketCommand({
+      jobId: "screen-nasdaq100-6738",
+      shards: [
+        {
+          shardId: "nasdaq100",
+          universe: "NASDAQ100",
+          symbols: [listing("AAPL"), listing("NVDA")],
+        },
+      ],
+    });
+    const c = await runScreenerScreenOnEngine(fakeStep, dispatchDeps(h), command);
+
+    expect(c.lifecycle).toBe("ReportGenerated");
+    expect(c.qualified).toBe(false);
+    expect(c.coverage).toEqual({ evaluated: 2, considered: 2, ratio: 1 });
+    expect(c.shards).toHaveLength(1);
+    expect(c.shards[0]?.shardId).toBe("nasdaq100");
+    expect(c.shards[0]?.status).toBe("completed");
+    expect(c.shards[0]?.stored).toBe(true);
+    expect(c.shards[0]?.delivered).toBe(true);
+    expect(c.shards[0]?.error).toBeUndefined();
+    expect(c.storedShards).toEqual(["nasdaq100"]);
+    expect(c.deliveredShards).toEqual(["nasdaq100"]);
+    // #6744: the generic chain's linkage evidence rides the
+    // shard outcome — capture ids/provider from the feed
+    // output, generated artifact + canonical evidence from
+    // the generate/deliver output — so the parent record can
+    // link what the stages actually produced.
+    expect(c.shards[0]?.captureIds?.length).toBeGreaterThan(0);
+    expect(c.shards[0]?.provider).toBeTruthy();
+    expect(c.shards[0]?.generatedArtifactId).toBeTruthy();
+    expect(c.shards[0]?.canonicalStatus).toBe("stored");
+    expect(c.shards[0]?.formatsGenerated).toEqual(expect.arrayContaining(["pdf", "csv"]));
+    expect(c.shards[0]?.opportunityCount).toBeTypeOf("number");
+    expect(c.shards[0]?.universe).toBeTruthy();
+    expect(c.childRunIds).toHaveLength(1);
+    // Five completed ledger transitions (generate rides the
+    // analysis vocabulary stage; deliver names itself).
+    expect(c.stageTransitions.map((t) => [t.stage, t.outcome])).toEqual([
+      ["feed", "completed"],
+      ["gather", "completed"],
+      ["analysis", "completed"],
+      ["analysis", "completed"],
+      ["deliver", "completed"],
+    ]);
+    expect(h.canonicalStored).toHaveLength(1);
+    expect(h.delivered).toHaveLength(1);
+    expect(h.runStore.listByJob("screen-nasdaq100-6738")[0]?.outcome).toBe("success");
   });
 
   it("a store refusal is recorded on the collation, never a failed run", async () => {
@@ -1070,16 +1138,22 @@ async function seedComposedRun(
   await ensureScreenerJob(h.control, h.stores, command);
   const definition = await h.stores.definitions.getDefinition(jobId);
   if (!definition) throw new Error("definition missing after ensure");
-  // Persist the per-shard deliver outputs as the deliver node's
-  // composed stage-output map, exactly as the engine writes it.
+  // Persist the deliver outputs as the deliver node's composed
+  // stage-output, exactly as the engine writes it: a per-unit
+  // map under the sharded shape, the single unit's output flat
+  // under monolith (#6738).
   const composed: Record<string, unknown> = {};
   for (const shard of opts.shards ?? []) {
     if (shard.output) composed[shard.shardId] = shard.output;
   }
+  const stageOutput =
+    definition.config.executionMode.shape === "monolith"
+      ? ((opts.shards ?? []).find((shard) => shard.output)?.output ?? {})
+      : composed;
   await h.stores.artifacts.putArtifact(
     runId,
     `${vocabularyStageNodePath(definition, "deliver")}/stage-output`,
-    composed,
+    stageOutput,
   );
   // Persist the stage ledger the engine keeps on the instance.
   const units = (opts.shards ?? []).flatMap((shard) =>

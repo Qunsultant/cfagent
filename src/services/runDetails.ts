@@ -545,7 +545,17 @@ export function buildRunDetail(
         pushReason(classified, f.format, "feed", { connector: f.error ? `: ${f.error}` : "", provider: f.error ? `: ${f.error}` : "" }, { error: f.error ?? null, store });
       }
     } else if (!f.key && !f.url) {
-      pushReason("RUN_NO_ARTIFACT_RECORDED", f.format, "recording", { format: f.format }, { store, kind: summary.kind });
+      // Issue #6744: a generic run's artifact is its canonical
+      // report + generated artifact (inline formats, no blob
+      // keys — #6087 owns per-format downloads). When that
+      // linkage is recorded, "no artifact recorded" is false.
+      const canonicalEvidence =
+        f.status === "generated" ||
+        (Array.isArray(body?.childReportIds) && body.childReportIds.length > 0) ||
+        (Array.isArray(body?.generatedArtifactIds) && body.generatedArtifactIds.length > 0);
+      if (!canonicalEvidence) {
+        pushReason("RUN_NO_ARTIFACT_RECORDED", f.format, "recording", { format: f.format }, { store, kind: summary.kind });
+      }
     }
   }
   if (summary.resultCount === 0) {

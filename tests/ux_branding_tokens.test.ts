@@ -2,36 +2,42 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BRAND, type BrandConfig } from "../src/client/branding";
-import { BRAND as REEXPORTED_BRAND } from "../src/client/designTokens";
 import { renderLandingPage } from "../src/client/landing";
 
 const ROOT = join(__dirname, "..");
 
 describe("Thematic Branding Token Architecture (Issue #1297)", () => {
   it("exports a single canonical BRAND token configuration", () => {
+    // BRAND lives only in the branding.ts seam (derived from the manifest
+    // through the BrandPort). designTokens.ts no longer re-exports it
+    // (#6709: the re-export was dead — nothing imported BRAND through it).
     expect(BRAND).toBeDefined();
-    expect(REEXPORTED_BRAND).toBe(BRAND);
-    expect(BRAND.name).toBe("NextGenTP");
+    expect(BRAND.name).toBe("SupraHub");
     expect(typeof BRAND.tagline).toBe("string");
     expect(BRAND.tagline.length).toBeGreaterThan(5);
     expect(BRAND.badge).toBe("PRO");
-    expect(BRAND.copilotName).toBe("NextGenTP Agent Copilot");
-    expect(BRAND.searchName).toBe("NextGenTP Global Search");
+    expect(BRAND.copilotName).toBe("SupraHub Agent Copilot");
+    expect(BRAND.searchName).toBe("SupraHub Global Search");
+    // storagePrefix is a stable identifier (localStorage keys) — it never
+    // follows a rename.
     expect(BRAND.storagePrefix).toBe("nextgentp");
   });
 
   it("positions AI Search Agent as one agent in the multi-agent ecosystem, not the system brand", () => {
     expect(BRAND.ecosystem).toBeDefined();
-    expect(BRAND.ecosystem.systemName).toBe("NextGenTP");
+    expect(BRAND.ecosystem.systemName).toBe("SupraHub");
     expect(Array.isArray(BRAND.ecosystem.agents)).toBe(true);
     expect(BRAND.ecosystem.agents.length).toBeGreaterThanOrEqual(4);
+    for (const agent of BRAND.ecosystem.agents) {
+      expect(agent.name).not.toContain("NextGenTP");
+    }
 
     const searchAgent = BRAND.ecosystem.agents.find((a) => a.id === "ai_search");
     expect(searchAgent).toBeDefined();
     expect(searchAgent?.name).toContain("AI Search Agent");
     // Ensure the system name is NOT AI Search Agent
     expect(BRAND.name).not.toBe("AI Search Agent");
-    expect(BRAND.name).toBe("NextGenTP");
+    expect(BRAND.name).toBe("SupraHub");
 
     const orchestratorAgent = BRAND.ecosystem.agents.find((a) => a.id === "orchestrator");
     expect(orchestratorAgent).toBeDefined();
@@ -50,11 +56,20 @@ describe("Thematic Branding Token Architecture (Issue #1297)", () => {
     expect(customHtml).toContain("Why CustomEnterprise Outperforms");
   });
 
-  it("CSS foundation in tokens.css carries brand custom properties", () => {
+  it("dead brand tokens are gone: no --brand-* word tokens in tokens.css, no BRAND re-export in designTokens.ts", () => {
+    // #6709, corrected 2026-11-28 (code-verified): the three --brand-*
+    // tokens had zero consumers, and designTokens.ts line 2 only
+    // re-exported BRAND — nothing imports BRAND through designTokens and
+    // the generator has no brand handling. The brand words live only in
+    // the manifest + the branding.ts seam; the dead tokens are deleted,
+    // not renamed.
     const css = readFileSync(join(ROOT, "src", "client", "tokens.css"), "utf8");
-    expect(css).toContain("--brand-name:");
-    expect(css).toContain("--brand-tagline:");
-    expect(css).toContain("--brand-badge:");
+    expect(css).not.toContain("--brand-name:");
+    expect(css).not.toContain("--brand-tagline:");
+    expect(css).not.toContain("--brand-badge:");
+    const designTokens = readFileSync(join(ROOT, "src", "client", "designTokens.ts"), "utf8");
+    expect(designTokens).not.toContain('from "./branding"');
+    expect(designTokens).not.toContain("BRAND");
   });
 
   it("all primary UI components import and consume BRAND from the UX token architecture", () => {

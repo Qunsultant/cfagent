@@ -39,6 +39,7 @@ import { createEmailSender } from "../../services/cloudflareEmailSender";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { getBrandPort } from "../../config/brand";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -53,6 +54,20 @@ function escapeHtml(value: string): string {
     "\"": "&quot;",
     "'": "&#39;",
   })[character] || character);
+}
+
+/**
+ * Email footer from the brand manifest (#6709): the manifest value is
+ * "Name • origin". The template links the origin part; the name part is
+ * plain text. Byte-identical to the previous hardcoded footer while the
+ * manifest holds the current wording.
+ */
+function brandEmailFooter(): { name: string; origin: string } {
+  const footer = getBrandPort().getBrand().emailFooter;
+  const separator = " • ";
+  const index = footer.indexOf(separator);
+  if (index === -1) return { name: footer, origin: "agent.openaimp.com" };
+  return { name: footer.slice(0, index), origin: footer.slice(index + separator.length) };
 }
 
 export class ETradeEmailTradingService {
@@ -960,6 +975,7 @@ export class ETradeEmailTradingService {
    * Renders standard institutional dark-palette HTML email container
    */
   private renderEmailContainer(headerTitle: string, contentHtml: string): string {
+    const footer = brandEmailFooter();
     return `<!DOCTYPE html>
 <html>
 <head>
@@ -995,7 +1011,7 @@ export class ETradeEmailTradingService {
         ⚖️ <strong>Regulatory Compliance:</strong> Direct REST API execution over OAuth 1.0a. Strict Human-in-the-Loop protection enforced on all equity orders.
       </p>
       <p style="margin: 0;">
-        OpenAIMP Agentic Trading Network • <a href="${this.env.APP_BASE_URL || "https://agent.openaimp.com"}" style="color: ${SERVER_PALETTE.accent}; text-decoration: none;">agent.openaimp.com</a>
+        ${footer.name} • <a href="${this.env.APP_BASE_URL || "https://agent.openaimp.com"}" style="color: ${SERVER_PALETTE.accent}; text-decoration: none;">${footer.origin}</a>
       </p>
     </div>
   </div>
