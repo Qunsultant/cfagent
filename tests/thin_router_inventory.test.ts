@@ -543,6 +543,12 @@
  * bringing the pinned inventory to 510 entries (506 in this file
  * before the change); the delegation sequence is unchanged (same
  * handler, same position).
+ *
+ * Issue #6604 added two — GET/POST /api/catalog/entries (in
+ * handleCatalogRoutes, after handleStockCopilotRoutes, before
+ * handleCopilotChannelsRoutes; list and create share the path
+ * condition) — bringing the pinned inventory to 511 entries and the
+ * delegation sequence to 56 calls.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -608,6 +614,8 @@ const HANDLER_FILE: Record<string, string> = {
   "handleSchedulesRoutes": "schedules.ts",
   // Issue #3422: Stock Copilot status + pause/resume control.
   "handleStockCopilotRoutes": "stockCopilot.ts",
+  // Issue #6604: stock catalog in D1 (P0, #6593).
+  "handleCatalogRoutes": "catalog.ts",
   // Issue #3773: the chat surface's per-registration channel read.
   "handleCopilotChannelsRoutes": "copilotChannels.ts"
 };
@@ -667,6 +675,7 @@ const EXPECTED_DELEGATIONS = [
   "handleOrchestratorMigrationRoutes",
   "handleSchedulesRoutes",
   "handleStockCopilotRoutes",
+  "handleCatalogRoutes",
   "handleCopilotChannelsRoutes"
 ];
 
@@ -1239,6 +1248,11 @@ const EXPECTED_INVENTORY = [
   "handleStockCopilotRoutes :: endsWith(\"/stock-copilot/evaluate\")",
   "handleStockCopilotRoutes :: endsWith(\"/stock-copilot/control\")",
   "handleStockCopilotRoutes :: endsWith(\"/stock-copilot/proposals/file\")",
+  // Issue #6604: GET/POST /api/catalog/entries (in handleCatalogRoutes,
+  // after handleStockCopilotRoutes, before handleCopilotChannelsRoutes;
+  // list and create share the path condition, method-split).
+  "handleCatalogRoutes :: endsWith(\"/api/catalog/entries\")",
+  "handleCatalogRoutes :: endsWith(\"/api/catalog/entries\")",
   // Issue #3741: the one resolver's config read + write door
   // (in handleCopilotChannelsRoutes, declared first in the
   // handler; GET and POST share the path condition).
