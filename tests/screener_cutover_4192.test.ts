@@ -329,6 +329,7 @@ interface CutoverHarness {
   barsCalls: string[];
   quoteCalls: string[];
   canonicalStored: unknown[];
+  formatAssets: Map<string, { bytes: Uint8Array; contentType: string; fileName: string }>;
   quotaCharges: { userLogin: string; runId: string }[];
   stockLegCalls: unknown[];
   optionsLegCalls: unknown[];
@@ -373,6 +374,7 @@ async function makeCutoverHarness(opts: {
   const barsCalls: string[] = [];
   const quoteCalls: string[] = [];
   const canonicalStored: unknown[] = [];
+  const formatAssets = new Map<string, { bytes: Uint8Array; contentType: string; fileName: string }>();
   const quotaCharges: { userLogin: string; runId: string }[] = [];
   const stockLegCalls: unknown[] = [];
   const optionsLegCalls: unknown[] = [];
@@ -509,6 +511,13 @@ async function makeCutoverHarness(opts: {
           opts.canonicalReportStore !== undefined
             ? opts.canonicalReportStore
             : storingCanonicalSeam(canonicalStored),
+        // Issue #6087: the format-asset leg persists rendered
+        // PDF/CSV bodies under blob keys the collation carries.
+        formatAssetStore: {
+          put: async (key: string, bytes: Uint8Array, meta: { contentType: string; fileName: string }) => {
+            formatAssets.set(key, { bytes, ...meta });
+          },
+        },
         shardsFor,
       },
       {
@@ -564,6 +573,7 @@ async function makeCutoverHarness(opts: {
     barsCalls,
     quoteCalls,
     canonicalStored,
+    formatAssets,
     quotaCharges,
     stockLegCalls,
     optionsLegCalls,
@@ -616,13 +626,19 @@ describe("dispatch switch (#4192)", () => {
     }
     expect(c.storedShards).toEqual(["s0", "s1"]);
     expect(c.deliveredShards).toEqual(["s0", "s1"]);
-    // No report keys on the generic chain: the formats are
-    // inline bodies in the generated artifact, not asset keys
-    // — the collation's keys are exactly the shards' keys.
+    // Issue #6087: generic-chain runs carry per-format
+    // download keys — the generate step persists rendered
+    // PDF/CSV bodies as blob assets and the collation carries
+    // their keys (exactly the shards' keys, non-empty).
     expect(c.reportKeys).toEqual(
       c.shards.map((s) => s.pdfKey).filter((k): k is string => typeof k === "string"),
     );
-    expect(c.reportKeys).toEqual([]);
+    expect(c.reportKeys.length).toBeGreaterThan(0);
+    expect(c.csvKeys?.length ?? 0).toBeGreaterThan(0);
+    for (const key of [...c.reportKeys, ...(c.csvKeys ?? [])]) {
+      expect(h.formatAssets.has(key)).toBe(true);
+      expect(h.formatAssets.get(key)!.bytes.length).toBeGreaterThan(0);
+    }
     expect(c.childRunIds).toHaveLength(2);
     expect(c.childRunIds?.every((id) => id.startsWith("screener:"))).toBe(true);
     expect(c.parentReport).toEqual({ stored: true, reportId: "parent-report-1" });
