@@ -370,6 +370,7 @@ export function registerGenerateStep(
         inputArtifactId: result.inputArtifactId,
         inputRunId: result.inputRunId,
         reportsGenerated: result.reportsGenerated,
+        formatsGenerated: result.formatsGenerated,
         canonical: result.canonical,
         // Issue #5885 (6c): the deliver node reads these —
         // the payload rides as `payload`, the canonical row id

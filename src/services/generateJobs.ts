@@ -942,6 +942,14 @@ export interface GenerateRunResult {
   inputRunId: string | null;
   /** Reports generated (kinds, in configuration order). */
   reportsGenerated: string[];
+  /**
+   * Issue #6744: format names actually generated across the
+   * run's reports (unique, configuration order) — the
+   * parent-linkage evidence that distinguishes a generated
+   * inline format from one the generic chain never renders
+   * (e.g. XLSX), without fabricating blob keys (#6087).
+   */
+  formatsGenerated: string[];
   /** Canonical leg outcomes, per report kind. */
   canonical: Record<string, GeneratedCanonicalRecord["status"]>;
   /**
@@ -1069,7 +1077,14 @@ export async function runGenerateJob(
   const finish = async (
     partial: Omit<
       GenerateRunResult,
-      "jobId" | "runId" | "artifactId" | "inputArtifactId" | "inputRunId" | "reportsGenerated" | "canonical"
+      | "jobId"
+      | "runId"
+      | "artifactId"
+      | "inputArtifactId"
+      | "inputRunId"
+      | "reportsGenerated"
+      | "formatsGenerated"
+      | "canonical"
     > & {
       reports: GeneratedReportRecord[];
       inputArtifact: AnalyzedDatasetArtifact | undefined;
@@ -1155,6 +1170,13 @@ export async function runGenerateJob(
       reportsGenerated: partial.reports
         .filter((r) => r.formats.some((f) => f.status === "generated"))
         .map((r) => r.kind),
+      formatsGenerated: [
+        ...new Set(
+          partial.reports.flatMap((r) =>
+            r.formats.filter((f) => f.status === "generated").map((f) => f.format),
+          ),
+        ),
+      ],
       canonical: Object.fromEntries(
         partial.reports.map((r) => [r.kind, r.canonical.status]),
       ) as Record<string, GeneratedCanonicalRecord["status"]>,

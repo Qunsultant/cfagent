@@ -577,6 +577,96 @@ export async function persistParentScreenReportCanonical(
       key: keys && keys.length > 0 ? keys[0] : null,
       runFailed: !success,
     });
+  // Issue #6744: generic-chain linkage evidence aggregated
+  // from the shard outcomes — capture ids/provider, counts,
+  // generated artifact + canonical evidence, and the stage
+  // trace in the body.stages shape existing readers consume.
+  // Format statuses name a format generated only when the
+  // generate run actually rendered it (formatsGenerated);
+  // keys stay null for inline formats (#6087 owns downloads).
+  const captureIds = [...new Set(c.shards.flatMap((s) => s.captureIds ?? []))];
+  const provider = c.shards.find((s) => s.provider)?.provider ?? null;
+  const generatedArtifactIds = [
+    ...new Set(c.shards.map((s) => s.generatedArtifactId).filter((id): id is string => Boolean(id))),
+  ];
+  const formatsGenerated = [...new Set(c.shards.flatMap((s) => s.formatsGenerated ?? []))];
+  const canonicalStored = c.shards.some(
+    (s) => s.canonicalStatus === "stored" || s.canonicalStatus === "deduped",
+  );
+  const opportunityCount = c.shards.reduce((n, s) => n + (s.opportunityCount ?? 0), 0);
+  const hasOpportunityCount = c.shards.some((s) => s.opportunityCount !== undefined);
+  const genericFormatStatus = (format: string, keys: string[] | undefined): string =>
+    keys && keys.length > 0
+      ? "generated"
+      : success && canonicalStored && formatsGenerated.includes(format)
+        ? "generated"
+        : formatStatus(keys);
+  const pdfStatus = genericFormatStatus("pdf", c.reportKeys);
+  const xlsxStatus = genericFormatStatus("xlsx", c.xlsxKeys);
+  const csvStatus = genericFormatStatus("csv", c.csvKeys);
+  const transitionStatus = (...stages: string[]): string | null => {
+    const t = c.stageTransitions.find((x) => stages.includes(x.stage));
+    return t ? t.outcome : null;
+  };
+  const generationStatus =
+    pdfStatus === "generated" || csvStatus === "generated" || c.reportKeys.length > 0 || canonicalStored
+      ? "completed"
+      : success
+        ? "unknown"
+        : "failed";
+  const deliveryStatus =
+    c.deliveredShards.length > 0
+      ? "completed"
+      : c.deliverErrors && Object.keys(c.deliverErrors).length > 0
+        ? "failed"
+        : "unknown";
+  const stages = [
+    {
+      stage: "feed",
+      status: transitionStatus("feed") ?? (success ? "completed" : "failed"),
+      inputIds: [] as string[],
+      outputIds: captureIds,
+      evidence: { captureIds: captureIds.length, provider },
+    },
+    {
+      stage: "gather",
+      status: transitionStatus("gather") ?? (success ? "completed" : "failed"),
+      inputIds: captureIds,
+      outputIds: captureIds,
+      evidence: { captureIds: captureIds.length },
+    },
+    {
+      stage: "analysis",
+      status: transitionStatus("analysis") ?? (success ? "completed" : "failed"),
+      inputIds: captureIds,
+      outputIds: [] as string[],
+      evidence: {
+        resultCount: hasOpportunityCount ? opportunityCount : null,
+        totalScanned: c.coverage.evaluated,
+      },
+    },
+    {
+      stage: "generation",
+      status: generationStatus,
+      inputIds: captureIds,
+      outputIds: generatedArtifactIds,
+      evidence: { pdfStatus, xlsxStatus, csvStatus },
+    },
+    {
+      stage: "recording",
+      status: "completed",
+      inputIds: generatedArtifactIds,
+      outputIds: input.childReportIds,
+      evidence: { store: "mas_reports", reportId: input.childReportIds[0] ?? null },
+    },
+    {
+      stage: "delivery",
+      status: deliveryStatus,
+      inputIds: input.childReportIds,
+      outputIds: [] as string[],
+      evidence: { deliveredShards: c.deliveredShards.length },
+    },
+  ];
   const stored = await storeReportAtGenerationWithR2(ctx.env, {
     runId: input.jobId,
     generationId: input.jobId,
@@ -605,13 +695,25 @@ export async function persistParentScreenReportCanonical(
       storeErrors: c.storeErrors ?? {},
       deliverErrors: c.deliverErrors ?? {},
       runSource: input.goalScreen ? "goal" : "stock",
+      // Issue #6744: linkage evidence + stage trace (see above).
+      captureIds,
+      provider,
+      totalScanned: c.coverage.evaluated,
+      ...(hasOpportunityCount ? { opportunityCount } : {}),
+      ...(input.universe ?? c.shards.find((s) => s.universe)?.universe
+        ? { universe: input.universe ?? c.shards.find((s) => s.universe)!.universe }
+        : {}),
+      ...(input.symbols && input.symbols.length > 0 ? { symbols: input.symbols } : {}),
+      generatedArtifactIds,
+      formatsGenerated,
+      stages,
       pdfKey: c.reportKeys[0] ?? null,
-      pdfStatus: formatStatus(c.reportKeys),
+      pdfStatus,
       ...(success ? {} : { pdfError: c.error ?? "Parent run failed." }),
       xlsxKey: (c.xlsxKeys ?? [])[0] ?? null,
-      xlsxStatus: formatStatus(c.xlsxKeys),
+      xlsxStatus,
       csvKey: (c.csvKeys ?? [])[0] ?? null,
-      csvStatus: formatStatus(c.csvKeys),
+      csvStatus,
       error: c.error,
     },
     createdAt: input.createdAt,
