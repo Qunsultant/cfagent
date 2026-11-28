@@ -47,7 +47,7 @@ import {
 } from "./enrichJobs";
 import {
   createFeedStepRegistry,
-  feedShardSymbols,
+  unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,
   type FeedStepDeps,
 } from "./feedPipelineJobs";
@@ -360,9 +360,7 @@ async function runEnrichStepJob(
   // membership; the feed step's idiom).
   let symbols: string[] | undefined;
   if (ctx.shardKey) {
-    const shards =
-      (await deps.shardsFor?.(def.id)) ??
-      (Array.isArray(ctx.params.shards) ? (ctx.params.shards as string[]) : []);
+    const shards = (await deps.shardsFor?.(def.id)) ?? [];
     const input = await resolveFeedInputArtifact(
       deps.datasetStore,
       def.feedJobId,
@@ -375,7 +373,9 @@ async function runEnrichStepJob(
           .filter((s): s is string => typeof s === "string")
           .map((s) => s.toUpperCase())
       : [];
-    symbols = feedShardSymbols(inputSymbols, shards, ctx.shardKey) ?? undefined;
+    // Issue #6752 — the one partition decision: a universe
+    // shard enriches its whole input, never one partition.
+    symbols = unitPartitionSymbols(ctx, shards, inputSymbols) ?? undefined;
   }
 
   const result = await runEnrichJob(

@@ -656,6 +656,17 @@ export interface ShardOutcome {
   /** Symbols the shard actually evaluated (coverage numerator). */
   totalScanned?: number;
   matchedCount?: number;
+  /**
+   * Issue #6752: expected-vs-actual counts from the shard's
+   * feed evidence — symbols requested/received at feed, the
+   * full requested symbol set, and the report's row count.
+   * Absent when the feed output carries no such evidence
+   * (never fabricated).
+   */
+  requestedCount?: number;
+  receivedCount?: number;
+  reportRowCount?: number;
+  requestedSymbols?: string[];
   /** Canonical report reference for this shard (pdfKey), when one was stored. */
   pdfKey?: string;
   /** Issue #2080: the workbook/CSV keys this shard recorded. */

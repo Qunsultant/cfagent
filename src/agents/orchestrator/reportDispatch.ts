@@ -699,6 +699,15 @@ export async function persistParentScreenReportCanonical(
       captureIds,
       provider,
       totalScanned: c.coverage.evaluated,
+      // Issue #6752: expected-vs-actual counts on the run
+      // record — feed requested/received summed over shards,
+      // analyzed (coverage evaluated), and report rows.
+      counts: {
+        requested: c.shards.reduce((n, s) => n + (s.requestedCount ?? 0), 0),
+        received: c.shards.reduce((n, s) => n + (s.receivedCount ?? 0), 0),
+        analyzed: c.coverage.evaluated,
+        reportRows: c.shards.reduce((n, s) => n + (s.reportRowCount ?? 0), 0),
+      },
       ...(hasOpportunityCount ? { opportunityCount } : {}),
       ...(input.universe ?? c.shards.find((s) => s.universe)?.universe
         ? { universe: input.universe ?? c.shards.find((s) => s.universe)!.universe }

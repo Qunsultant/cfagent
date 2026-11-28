@@ -446,9 +446,18 @@ function formatKey(
 export interface ShardLinkageEvidence {
   captureIds?: string[];
   provider?: string;
+  /**
+   * Issue #6752: the feed's expected-vs-actual evidence —
+   * symbols requested/received and the full requested set.
+   * The universe shard's asked-to-consider count rides here
+   * (the command carries no symbol list for universe shards).
+   */
+  requestedCount?: number;
+  receivedCount?: number;
+  requestedSymbols?: string[];
 }
 
-function linkageFromStageOutputs(
+export function linkageFromStageOutputs(
   feed: Record<string, unknown> | null,
   deepest: Record<string, unknown> | null,
 ): ShardLinkageEvidence {
@@ -459,9 +468,21 @@ function linkageFromStageOutputs(
     stringField(deepest, "inputArtifactId"),
   ].filter((id): id is string => id !== undefined);
   const provider = stringField(feed, "sourceId") ?? stringField(deepest, "sourceId");
+  const requestedCount =
+    typeof feed?.requested === "number" ? feed.requested : undefined;
+  const receivedCount =
+    typeof feed?.received === "number" ? feed.received : undefined;
+  const requestedSymbols = Array.isArray(feed?.requestedSymbols)
+    ? feed.requestedSymbols.filter(
+        (s): s is string => typeof s === "string" && s.length > 0,
+      )
+    : [];
   return {
     ...(ids.length > 0 ? { captureIds: [...new Set(ids)] } : {}),
     ...(provider ? { provider } : {}),
+    ...(requestedCount !== undefined ? { requestedCount } : {}),
+    ...(receivedCount !== undefined ? { receivedCount } : {}),
+    ...(requestedSymbols.length > 0 ? { requestedSymbols } : {}),
   };
 }
 
@@ -580,7 +601,9 @@ export function shardOutcomeFromStageOutputs(
   const totalScanned = screenResult?.totalScanned ?? (hasPayload ? payload.totalScanned : undefined);
   const matchedCount = screenResult?.matchedCount;
   const expectedCount =
-    typeof deepest.expectedCount === "number" ? deepest.expectedCount : expectedCountFromCommand;
+    typeof deepest.expectedCount === "number"
+      ? deepest.expectedCount
+      : expectedCountFromCommand ?? linkage.requestedCount;
   if (screenResult !== undefined && screenResult !== null) {
     if (
       typeof totalScanned !== "number" ||
@@ -646,6 +669,13 @@ export function shardOutcomeFromStageOutputs(
     totalScanned: totalScanned as number,
     ...(typeof expectedCount === "number" ? { expectedCount } : {}),
     ...(typeof matchedCount === "number" ? { matchedCount } : {}),
+    // Issue #6752: expected-vs-actual counts on the outcome —
+    // feed requested/received, the full requested set, and the
+    // report's row count (the payload's opportunities).
+    ...(linkage.requestedCount !== undefined ? { requestedCount: linkage.requestedCount } : {}),
+    ...(linkage.receivedCount !== undefined ? { receivedCount: linkage.receivedCount } : {}),
+    ...(opportunities ? { reportRowCount: opportunities.length } : {}),
+    ...(linkage.requestedSymbols ? { requestedSymbols: linkage.requestedSymbols } : {}),
     ...(formatKey(deepest, "pdf") ? { pdfKey: formatKey(deepest, "pdf")! } : {}),
     ...(formatKey(deepest, "xlsx") ? { xlsxKey: formatKey(deepest, "xlsx")! } : {}),
     ...(formatKey(deepest, "csv") ? { csvKey: formatKey(deepest, "csv")! } : {}),
@@ -1351,25 +1381,30 @@ export async function finalizeScreenerCollation(
             : outcomes.find((o) => o.universe)?.universe
               ? { universe: outcomes.find((o) => o.universe)!.universe }
               : {}),
-          ...(command.shards.some((s) => (s.symbols?.length ?? 0) > 0)
-            ? {
-                symbols: [
-                  ...new Set(
-                    command.shards.flatMap((s) =>
-                      (s.symbols ?? [])
-                        .map((v) =>
-                          typeof v === "string"
-                            ? v
-                            : typeof (v as { symbol?: unknown })?.symbol === "string"
-                              ? ((v as { symbol: string }).symbol)
-                              : null,
-                        )
-                        .filter((v): v is string => v !== null),
-                    ),
-                  ),
-                ],
-              }
-            : {}),
+          // Issue #6752: the parent record carries the run's
+          // full requested symbol set — the command's explicit
+          // symbols when it named them, else the feed's resolved
+          // universe symbols from the shard outcomes. A universe
+          // run's record never presents one partition as the run.
+          ...(() => {
+            const symbols = [
+              ...new Set([
+                ...command.shards.flatMap((s) =>
+                  (s.symbols ?? [])
+                    .map((v) =>
+                      typeof v === "string"
+                        ? v
+                        : typeof (v as { symbol?: unknown })?.symbol === "string"
+                          ? ((v as { symbol: string }).symbol)
+                          : null,
+                    )
+                    .filter((v): v is string => v !== null),
+                ),
+                ...outcomes.flatMap((o) => o.requestedSymbols ?? []),
+              ]),
+            ];
+            return symbols.length > 0 ? { symbols } : {};
+          })(),
           createdAt: new Date(nowMs).toISOString(),
         },
         command.userLogin,
