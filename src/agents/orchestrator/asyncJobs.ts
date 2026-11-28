@@ -2232,6 +2232,52 @@ export async function retryFailedChainJobs(
   }
   return { chainId, retried, untouched, failures };
 }
+/**
+ * Issue #6715 — start a fresh feed dispatch for a manual HTTP
+ * retry before the retry wrapper is submitted. The retry
+ * executor then only awaits that dispatch, so its death after
+ * claim cannot lose the start.
+ */
+async function startFeedDispatchForHttpRetry(
+  ctx: AsyncJobsContext,
+  payload: Record<string, unknown>,
+): Promise<{ dispatchId: string; residency?: string }> {
+  const pathAndQuery = String(payload.pathAndQuery || "");
+  const headers = new Headers(payload.headers as HeadersInit);
+  headers.delete("x-feed-dispatch-id");
+  headers.delete("x-feed-residency");
+  headers.delete("x-feed-workflow-instance-id");
+  headers.set("x-feed-dispatch-start-only", "1");
+  const body = typeof payload.body === "string" ? payload.body : undefined;
+  const response = await ctx.routeRequest(
+    new Request(new URL(pathAndQuery, "https://agent.internal"), {
+      method: "POST",
+      headers,
+      body,
+    }),
+  );
+  const text = await response.text().catch(() => "");
+  let parsed: Record<string, unknown> | null = null;
+  try {
+    parsed = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+  } catch {
+    parsed = null;
+  }
+  const dispatchId =
+    typeof parsed?.dispatchId === "string" ? parsed.dispatchId.trim() : "";
+  const residency =
+    typeof parsed?.residency === "string" ? parsed.residency.trim() : "";
+  if (response.status === 202 && dispatchId) {
+    return { dispatchId, ...(residency ? { residency } : {}) };
+  }
+  const code = typeof parsed?.code === "string" && parsed.code ? parsed.code : "feed_dispatch_start_refused";
+  const error =
+    typeof parsed?.error === "string" && parsed.error
+      ? parsed.error
+      : text || "feed dispatch start was refused";
+  throw new Error(`${code}: ${error}`);
+}
+
 export async function retryAsyncJob(
   ctx: AsyncJobsContext,
   jobId: string,
@@ -2289,6 +2335,15 @@ export async function retryAsyncJob(
     );
   }
   payload.retryOf = jobId;
+  if (
+    String(row.capability) === "http.request" &&
+    isFeedDispatchShape(String(row.capability), payload)
+  ) {
+    const started = await startFeedDispatchForHttpRetry(ctx, payload);
+    payload.feedDispatchId = started.dispatchId;
+    if (started.residency) payload.feedResidency = started.residency;
+    delete payload.feedWorkflowInstanceId;
+  }
   const graph = jobGraphFields(row);
   const submission = {
     capability: String(row.capability),
@@ -2409,6 +2464,24 @@ if (job.capability === "http.request") {
   // notifications) to the tracked pipeline instead of firing its
   // own untracked publishers.
   headers.set("x-async-job-id", jobId);
+  // Issue #6715 — a queued feed dispatch carries the dispatch
+  // started before enqueue/claim; the replay awaits that
+  // dispatch and must never run start-only mode.
+  headers.delete("x-feed-dispatch-start-only");
+  const feedDispatchId =
+    typeof payload.feedDispatchId === "string" && payload.feedDispatchId.trim()
+      ? payload.feedDispatchId.trim()
+      : typeof payload.feedWorkflowInstanceId === "string" && payload.feedWorkflowInstanceId.trim()
+        ? payload.feedWorkflowInstanceId.trim()
+        : "";
+  if (feedDispatchId) {
+    headers.set("x-feed-dispatch-id", feedDispatchId);
+    const feedResidency =
+      typeof payload.feedResidency === "string" && payload.feedResidency.trim()
+        ? payload.feedResidency.trim()
+        : "workflow";
+    headers.set("x-feed-residency", feedResidency);
+  }
   const body = typeof payload.body === "string" ? payload.body : undefined;
   const response = await Promise.race([
     ctx.routeRequest(new Request(new URL(pathAndQuery, "https://agent.internal"), {

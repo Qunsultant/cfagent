@@ -19,23 +19,31 @@ dispatch. This document is pinned by
 `tests/feed_residency_decision_3992.test.ts`. Change the code, change
 this document in the same PR.
 
+**Amended by #6715 (2026-11-27).** Residency selection is
+configuration, not a one-way code guard: workflow/R2 remains the
+preferred default, host/R1 and in-memory/R3 are selectable through
+`FEED_JOB_RESIDENCY`, and the #4171 host refusal is superseded.
+Queued HTTP delivery starts the dispatch in the configured
+residency before the async wrapper is claimed, so executor death
+after claim cannot silently lose the start.
+
 ## Decision
 
-**ACTIVATE (feed jobs).** Feed jobs execute in workflow residency
-only. Dispatch (panel, schedule, Copilot) still enters through the
+**ACTIVATE (feed jobs).** Feed jobs execute in workflow residency by default.
+Dispatch (panel, schedule, Copilot) still enters through the
 ScheduledAgent Durable Object's doors (`runPipelineJob`,
 `runPipelineStage`, `resumePipelineJob`, `retryPipelineJob`,
 `controlPipelineStage`, `replayPipelineRun`, scheduled firings, and
 completion-trigger firings in `src/agents/scheduled-agent.ts` and
-`src/agents/scheduledTasksPipeline.ts`), but the ScheduledAgent host
-is now the control plane and dispatcher for feed jobs, never their
-executor: every feed dispatch starts a `JobPipelineWorkflow`
-instance through `dispatchFeedJobWorkflow` /
-`startPipelineJobWorkflow`, and the door awaits that specific
-instance's outcome. The host execution path for feed jobs is
-retired; the externalized `FEED_JOB_RESIDENCY` switch defaults to
-`workflow` and the retired `host` value refuses by name
-(`feed_job_host_residency_retired`).
+`src/agents/scheduledTasksPipeline.ts`). The externalized
+`FEED_JOB_RESIDENCY` switch selects the residency by configuration:
+`workflow` (R2, the preferred default) starts a
+`JobPipelineWorkflow` instance; `host` (R1) dispatches through the
+ScheduledAgent control plane over the same D1 stores; `in-memory`
+(R3) runs only on an explicitly composed in-memory control and
+refuses by name where no such control is composed. In every
+residency the door awaits that specific dispatch's outcome, and a
+dispatch creates its run durably or refuses by name.
 
 Non-feed pipeline jobs and composed chains are unchanged: they
 remain resident in the ScheduledAgent host. The legacy
@@ -127,11 +135,13 @@ each reason is answered by the activation, in order:
   wired the feed run-settled observer into the workflow deps
   through the shared env wiring before any feed dispatch moved, so
   no workflow-resident run settles invisible.
-- **"Two residencies means two truths" — one truth for feed jobs.**
-  Feed jobs have exactly one execution residency now. Definitions,
-  instances, run records, and dataset records are D1-resident in
-  both residencies (#6609), so no merge rule is needed: the
-  workflow reads and writes the same stores the host reads.
+- **"Two residencies means two truths" — one store truth, several
+  executors.** Feed jobs have one preferred execution residency
+  (workflow/R2) and configuration-selectable alternatives.
+  Definitions, instances, run records, and dataset records are
+  D1-resident in the workflow and host residencies (#6609), so no
+  merge rule is needed: the workflow reads and writes the same
+  stores the host reads.
 - **"Nothing is foreclosed" — the option was exercised.** The
   provisioned workflow, binding, and start path were activated
   under #4171, the follow-up issue this document named, after its
@@ -152,9 +162,11 @@ binding it returns `{}` with a warn log
 nothing; otherwise it builds one Think task declaration per registered
 (job, node) schedule from `control.registerSchedules` over the ensured
 definitions. Each task handler calls `dispatchScheduledPipelineJob`,
-which — for a feed job, since #4171 — starts a `JobPipelineWorkflow`
-instance carrying the firing's schedule id and the service login,
-and for any other job dispatches `control.runJob(jobId, { trigger:
+which — for a feed job — dispatches to the configured residency
+(workflow by default: a `JobPipelineWorkflow` instance carrying the
+firing's schedule id and the service login; host/in-memory by
+configuration through the control dispatch), and for any other job
+dispatches `control.runJob(jobId, { trigger:
 "scheduled" })` on the host. The handler's completion is deliberately
 voided (`.catch(() => undefined)`) at the declaration boundary — a
 throw there would invite a scheduler retry double-fire — so **the
@@ -206,21 +218,23 @@ investigated on its own evidence, not a reopening of this thread.
 
 ## Consequences
 
-- **What stays true.** Feed runs execute in workflow residency,
-  bounded per leg and whole-run, with exactly one terminal outcome
+- **What stays true.** Feed runs execute in workflow residency by
+  default, bounded per leg and whole-run, with exactly one terminal outcome
   per run and a truthful busy guard (PR-4). Host restarts settle
   host-resident orphaned runs by name (#4002) and leave
   workflow-resident runs to their workflows. The async-job
   executor's 90-minute deadline and stale reap remain the backstop.
   Non-feed pipeline jobs and chains remain host-resident.
 - **What changed.** The ScheduledAgent host is the feed control
-  plane and dispatcher, never the feed executor; the retired host
-  residency refuses by name. The workflow binding's concurrency is
+  plane and dispatcher, and the feed executor only when
+  `FEED_JOB_RESIDENCY=host` selects R1; #6715 superseded the #4171
+  one-way host refusal. The workflow binding's concurrency is
   sized at 32 for simultaneous multi-user invocations. The
-  activation is pinned by `tests/feed_residency_decision_3992.test.ts`
-  and `tests/feed_workflow_residency_4171.test.ts` — a future change
-  that reintroduces host feed execution fails those suites until
-  this document is amended in the same PR.
+  activation and the configuration-driven selection are pinned by
+  `tests/feed_residency_decision_3992.test.ts` and
+  `tests/feed_workflow_residency_4171.test.ts` — a future change
+  that hardcodes a residency again fails those suites until this
+  document is amended in the same PR.
 - **Revisit triggers.** Reopen the residency question — through a
   follow-up issue, not ad hoc — when any of these is observed:
   workflow-resident feed losses recurring despite the engine bounds;
@@ -230,5 +244,6 @@ investigated on its own evidence, not a reopening of this thread.
   which would be its own issue per family.
 - **The split.** The activation lives in #4171 ("Workflow-residency activation for pipeline runs", sub-issue of #3992): the observer
   prerequisite, the externalized dispatch switch, the parity pins,
-  the host-path retirement, and the concurrency sizing. The legacy
+  and the concurrency sizing; #6715 superseded its host-path
+  retirement with configuration-driven residency selection. The legacy
   `screener.feed` retirement stays with slice 7 (#5828).

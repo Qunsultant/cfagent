@@ -1,0 +1,3 @@
+### Fixed
+
+- **Feed dispatches no longer die stillborn in the async-job replay (#6715):** queued HTTP delivery now starts the feed dispatch in the request/door path before the `http.request` wrapper is submitted or claimed, stamps `feedDispatchId` + `feedResidency` into the wrapper payload, and the executor only awaits that dispatch. Sync delivery keeps the direct settled route path. The async-vs-sync selection remains the existing `HTTP_DELIVERY_MODE` configuration; feed residency is selected by `FEED_JOB_RESIDENCY` with workflow/R2 the preferred default and host/R1 and in-memory/R3 selectable by configuration, superseding the #4171 one-way host refusal. Manual retry of a failed HTTP feed dispatch starts a fresh dispatch before submitting its wrapper. #CAIO-quns

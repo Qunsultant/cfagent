@@ -688,6 +688,14 @@ export interface Env {
   // > user > global env > built-in) lives in
   // src/config/asyncJobModes.ts.
   HTTP_DELIVERY_MODE?: string;
+  // #4171/#6715 — feed-job residency selection (non-secret,
+  // owner-set). FEED_JOB_RESIDENCY: "workflow" (R2, the
+  // preferred default) | "host" (R1) | "in-memory" (R3),
+  // case-insensitive with padded values accepted. Resolution
+  // lives in src/services/feedJobResidency.ts; an undeclared
+  // value refuses by name. No production value is set here:
+  // unset resolves to workflow.
+  FEED_JOB_RESIDENCY?: string;
   // JOB_LIST_ENVELOPE: "count" | "nocount" (case-insensitive, padded
   // values accepted). Governs the LIST envelope only (MCP
   // list_async_jobs and REST GET /jobs). Built-in default = the

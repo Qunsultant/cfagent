@@ -258,6 +258,23 @@ export interface FeedPipelineDoorLike {
     jobId: string,
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
+  // #6715: queued delivery starts the feed dispatch in the
+  // configured residency before the async wrapper is claimed,
+  // then the wrapper awaits that dispatch. Optional so
+  // existing test doors keep the settled dispatch.
+  startFeedPipelineJobDispatch?(
+    jobId: string,
+    opts?: {
+      operation?: "run" | "resume" | "retry";
+      userLogin?: string;
+      runInputs?: Record<string, unknown>;
+    },
+  ): Promise<{ jobId: string; dispatchId: string; residency: string }>;
+  awaitFeedPipelineJobDispatch?(
+    jobId: string,
+    dispatchId: string,
+    residency?: string,
+  ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
   // #3530 (scheduling-config): reconfigure one job through the
   // engine (the schedule write path; returns the stored definition).
   configurePipelineJob(jobId: string, patch: unknown): Promise<JobDefinition>;
@@ -620,6 +637,55 @@ async function boundedFeedDispatch<T>(
   }
 }
 
+/**
+ * Issue #6715 — internal feed dispatch modes. The DO entry sets
+ * start-only after stripping any client-supplied instance id;
+ * the async executor sets the instance id from the queued
+ * payload. Neither header is a client contract.
+ */
+const FEED_DISPATCH_START_ONLY_HEADER = "x-feed-dispatch-start-only";
+const FEED_DISPATCH_ID_HEADER = "x-feed-dispatch-id";
+const FEED_RESIDENCY_HEADER = "x-feed-residency";
+
+function feedDispatchStartOnly(request: Request): boolean {
+  return request.headers.get(FEED_DISPATCH_START_ONLY_HEADER) === "1";
+}
+
+function feedDispatchId(request: Request): string | null {
+  const value = request.headers.get(FEED_DISPATCH_ID_HEADER);
+  return value && value.trim() ? value.trim() : null;
+}
+
+function feedDispatchResidency(request: Request): string | undefined {
+  const value = request.headers.get(FEED_RESIDENCY_HEADER);
+  return value && value.trim() ? value.trim() : undefined;
+}
+
+function feedStartUnavailableResponse(): Response {
+  return Response.json(
+    {
+      error:
+        "The pipeline host does not expose the feed dispatch start seam; the run was refused rather than queued behind an executor that could die before starting it.",
+      code: "FEED_JOB_NOT_CONFIGURED",
+    },
+    { status: 500 },
+  );
+}
+
+async function awaitFeedOutcome(
+  door: FeedPipelineDoorLike,
+  jobId: string,
+  dispatchId: string,
+  residency?: string,
+): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
+  if (!door.awaitFeedPipelineJobDispatch) {
+    throw new Error(
+      "FEED_JOB_NOT_CONFIGURED: the pipeline host does not expose the feed dispatch outcome seam; the started run's outcome cannot be read.",
+    );
+  }
+  return door.awaitFeedPipelineJobDispatch(jobId, dispatchId, residency);
+}
+
 /* ------------------------------------------------------------------ */
 /* #3578 — the feed-run route's convergence onto the door above:      */
 /* the outcome read + the refusal mapping onto S1's shapes            */
@@ -690,7 +756,7 @@ async function readRunInputs(request: Request): Promise<Record<string, unknown> 
 }
 
 function feedRunRefusalResponse(code: string | null, message: string): Response {
-  if (code === "FEED_JOB_NOT_CONFIGURED") {
+  if (code === "FEED_JOB_NOT_CONFIGURED" || code === "feed_job_in_memory_residency_unavailable") {
     return Response.json(
       { error: message, code: "FEED_JOB_NOT_CONFIGURED" },
       { status: 500 },
@@ -1238,17 +1304,49 @@ export async function handleDataProviderRoutes(
           { status: 500 },
         );
       }
+      if (feedDispatchStartOnly(request)) {
+        if (!door.startFeedPipelineJobDispatch) {
+          return feedStartUnavailableResponse();
+        }
+        try {
+          const runInputs = await readRunInputs(request);
+          const started = await boundedFeedDispatch(ctx, def.id, () =>
+            door.startFeedPipelineJobDispatch!(def.id, {
+              operation: "run",
+              userLogin: ctx.userLogin,
+              runInputs,
+            }),
+          );
+          return Response.json(
+            {
+              jobId: def.id,
+              dispatchId: started.dispatchId,
+              residency: started.residency,
+              status: "queued",
+            },
+            { status: 202 },
+          );
+        } catch (error) {
+          return feedRunRefusalResponse(
+            codedErrorOf(error),
+            error instanceof Error ? error.message : String(error),
+          );
+        }
+      }
       let outcome: { jobId: string; runId: string; state: string; error?: string };
       try {
         const runInputs = await readRunInputs(request);
+        const dispatchId = feedDispatchId(request);
         outcome = await boundedFeedDispatch(ctx, def.id, () =>
-          door.runPipelineJob(def.id, {
-            userLogin: ctx.userLogin,
-            // Issue #6682 — the request body carries the run inputs
-            // (universe/symbols/sources/…); the carrier binds them and
-            // refuses undeclared keys by name. No body ⇒ no inputs.
-            runInputs,
-          }),
+          dispatchId
+            ? awaitFeedOutcome(door, def.id, dispatchId, feedDispatchResidency(request))
+            : door.runPipelineJob(def.id, {
+                userLogin: ctx.userLogin,
+                // Issue #6682 — the request body carries the run inputs
+                // (universe/symbols/sources/…); the carrier binds them and
+                // refuses undeclared keys by name. No body ⇒ no inputs.
+                runInputs,
+              }),
         );
       } catch (error) {
         // The control plane refuses by name (already running, not
@@ -1468,12 +1566,40 @@ export async function handleDataProviderRoutes(
         );
       }
       try {
+        const isDispatchAction = action === "run" || action === "resume" || action === "retry";
+        if (isDispatchAction && feedDispatchStartOnly(request)) {
+          if (!door.startFeedPipelineJobDispatch) {
+            return feedStartUnavailableResponse();
+          }
+          const started = await boundedFeedDispatch(ctx, jobId, async () =>
+            door.startFeedPipelineJobDispatch!(jobId, {
+              operation: action as "run" | "resume" | "retry",
+              userLogin: ctx.userLogin,
+              ...(action === "run" ? { runInputs: await readRunInputs(request) } : {}),
+            }),
+          );
+          return Response.json(
+            {
+              jobId,
+              action,
+              dispatchId: started.dispatchId,
+              residency: started.residency,
+              status: "queued",
+            },
+            { status: 202 },
+          );
+        }
         // Issue #6710 — the dispatch ops (run/resume/retry) race
         // the caller-side door bound like the feed-run route;
         // pause/cancel are control ops and keep their direct
-        // door await.
-        const result =
-          action === "run"
+        // door await. Issue #6715 — a stamped dispatch id awaits
+        // that dispatch instead of starting a second one.
+        const dispatchId = isDispatchAction ? feedDispatchId(request) : null;
+        const result = dispatchId
+          ? await boundedFeedDispatch(ctx, jobId, () =>
+              awaitFeedOutcome(door, jobId, dispatchId, feedDispatchResidency(request)),
+            )
+          : action === "run"
             ? await boundedFeedDispatch(ctx, jobId, async () =>
                 door.runPipelineJob(jobId, {
                   userLogin: ctx.userLogin,
