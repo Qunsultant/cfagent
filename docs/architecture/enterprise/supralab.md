@@ -25,17 +25,18 @@ SupraLab (the company)
     ├── SupraExe   — broker order execution
     ├── SupraCap   — capital and position allocation
     ├── SupraPre   — risk limits, circuit breakers, kill switches
-    └── SupraLin   — run ledger, audit, lineage, observability
+    ├── SupraLin   — run ledger, audit, lineage, observability
+    └── SupraSec   — security and trust
 ```
 
 - **SupraLab** is the company. **SupraHub** is its platform — the boundary containing
-  the thirteen capabilities above. SupraHub is not a fourteenth capability and not an
+  the fourteen capabilities above. SupraHub is not a fifteenth capability and not an
   executor.
 - **SupraFlo** is the entire workflow capability: the j-stack core plus the
   residency/host/platform composition around it. **j-stack** names only the core
   inside SupraFlo (`JobPipelineControl` engine + stage runner + journal ports +
   aspects). The whole workflow capability is never called j-stack.
-- These thirteen names are canonical. Alias variants (SupraHypo, SupraMem, SupraEval,
+- These fourteen names are canonical. Alias variants (SupraHypo, SupraMem, SupraEval,
   SupraForge, SupraExec, SupraAlloc, SupraGuard, SupraTrace) are not used.
 
 ## 2. Capability definitions
@@ -55,6 +56,7 @@ SupraLab (the company)
 | SupraCap | Live Execution | Capital and position allocation across strategies | Allocation decisions | Does not place orders |
 | SupraPre | Safety & Audit | Deterministic pre-execution and real-time risk: limits, circuit breakers, kill switches | Risk refusals, by name | Guards refuse only on safety invariants; it is not a policy engine for trading decisions |
 | SupraLin | Safety & Audit | Run ledger, audit, lineage, observability | The trace from decision to record | Observes; never executes |
+| SupraSec | Safety & Audit | Security and trust: identity, access, membership, policy enforcement, threat detection | Identity, membership, policy state, access control | Guards the platform; security findings cannot be overruled by an agent seeking release (platforms.md §2, CISO) |
 
 ## 3. Relationship matrix
 
@@ -75,6 +77,7 @@ SupraLab (the company)
 - SupraTap → SupraBox / SupraSim → SupraAud → SupraCap → SupraExe
 - SupraPre gates SupraExe (pre-execution and real-time risk)
 - SupraLin observes every capability above
+- SupraSec guards every capability above (identity, access, policy enforcement)
 
 Non-edges: SupraTik never executes; SupraQue never executes. Scheduling and queues
 are doors/carriers into SupraFlo, not alternative executors.
@@ -96,6 +99,7 @@ are doors/carriers into SupraFlo, not alternative executors.
 | SupraCap | Partial | Position sizing exists; dynamic multi-strategy allocation incomplete |
 | SupraPre | Partial | Guards exist; full deterministic risk engine incomplete |
 | SupraLin | Partial | Ledger/audit/OTel exist; end-to-end lineage incomplete |
+| SupraSec | Partial | SecurityHub/IAAA live; threat detection and containment incomplete |
 
 ## 5. SupraFlo execution model (summary)
 
@@ -152,8 +156,8 @@ The execution-model report carries seven diagrams:
 4. UML sequence diagram — door → host → workflow → engine → step.
 5. SupraFlo capability diagram — Orchestration Core trio inside the SupraHub frame.
 6. Orchestration Core relationship diagram — SupraTik/SupraQue/SupraFlo directed edges.
-7. SupraHub capability map — all thirteen capabilities by layer with supports-today status.
+7. SupraHub capability map — all fourteen capabilities by layer with supports-today status.
 
-Only diagram 7 includes all thirteen capabilities; diagrams 5–6 show the
+Only diagram 7 includes all fourteen capabilities; diagrams 5–6 show the
 Orchestration Core trio; diagram 3 names SupraHub/SupraLab/SupraFlo; diagrams 1, 2,
 and 4 carry no Supra capability names.

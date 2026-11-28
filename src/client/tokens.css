@@ -1,5 +1,5 @@
 /**
- * NEXTGEN TP — CENTRAL DESIGN TOKEN SYSTEM (single source of truth, #137)
+ * CENTRAL DESIGN TOKEN SYSTEM (single source of truth, #137)
  *
  * Layers:
  * 1. Primitives (:root): palette-independent foundation values
@@ -29,11 +29,6 @@
   /* ==========================================================================
      1. PRIMITIVES — SCALES & FOUNDATIONS
      ========================================================================== */
-
-  /* Brand System Foundations — Single Source of Truth (Issue #1297) */
-  --brand-name: "NextGenTP";
-  --brand-tagline: "Autonomous Multi-Agent Options & Equity Trading Platform";
-  --brand-badge: "PRO";
 
   /* Typography Families — Enforced Universal Single Font (Inter) */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
