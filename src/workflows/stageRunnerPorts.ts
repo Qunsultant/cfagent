@@ -339,10 +339,15 @@ export function stagePacingTier(stage: StageRunnerStage): StagePacingTier {
   return stage.pacingTier ?? DEFAULT_STAGE_PACING_TIER;
 }
 
-/** The fan-out cap a stage executes under (1 for sequential). */
-export function stageMaxParallel(stage: StageRunnerStage): number {
+/**
+ * The fan-out cap a stage executes under (1 for sequential).
+ * Issue #6333 (N8): the fallback cap is the resolved pipeline
+ * policy value when the caller supplies one — the stage's own
+ * maxParallel still wins; absent both, the recorded default.
+ */
+export function stageMaxParallel(stage: StageRunnerStage, policyCap?: number): number {
   if (stage.execution !== "parallel") return 1;
-  return stage.maxParallel ?? DEFAULT_MAX_PARALLEL_SHARDS;
+  return stage.maxParallel ?? policyCap ?? DEFAULT_MAX_PARALLEL_SHARDS;
 }
 
 /** Default per-unit deadline, shared with the workflow shard budget. */
