@@ -10,7 +10,7 @@ import {
 
 describe("Autopilot Control Center & Policy Limits Cards (Issue #20)", () => {
   describe("Policy Limits Defaults & Specification", () => {
-    it("defines exact institutional default policy limits matching NextGenTP spec", () => {
+    it("defines exact institutional default policy limits matching SupraHub spec", () => {
       const defaultLimits: AutopilotPolicyLimits = {
         maxPositionPct: 10.0,
         cashReservePct: 5.0,

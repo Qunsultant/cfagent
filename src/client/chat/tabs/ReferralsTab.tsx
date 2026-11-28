@@ -17,7 +17,17 @@ import { FieldShell } from "../../components/ui/Field";
 import { Tabs, TabPanel } from "../../components/ui/Tabs";
 import { useUrlSyncedTabs } from "../../useUrlSyncedTabs";
 import { BRAND } from "../../branding";
+import { getBrandPort } from "../../../config/brand";
 import { CardHeader, Grid, SmallHeader } from "../../components/ui";
+
+/** Social handle URL from the brand manifest (#6709). The manifest holds all 12. */
+function socialHandleUrl(platform: string): string {
+  const handle = getBrandPort()
+    .getBrand()
+    .socialHandles.find((entry) => entry.platform === platform);
+  if (!handle) throw new Error(`brand manifest: missing social handle for ${platform}`);
+  return handle.url;
+}
 
 export interface ReferralsTabProps {
   activeShareRefId: string | null;
@@ -566,7 +576,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
               </div>
 
               <Grid autoFit minColumnWidth="sm" gap="2">
-                <a href="https://github.com/OpenAIMP/cfagent" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("GitHub")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>🐙</span>
@@ -578,7 +588,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
                     </div>
                   </Card>
                 </a>
-                <a href="https://discord.com" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("Discord")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>👾</span>
@@ -590,7 +600,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
                     </div>
                   </Card>
                 </a>
-                <a href="https://x.com/OpenAIMP" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("X")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>𝕏</span>
@@ -602,7 +612,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
                     </div>
                   </Card>
                 </a>
-                <a href="https://youtube.com/@OpenAIMP" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("YouTube")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>▶️</span>
@@ -614,7 +624,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
                     </div>
                   </Card>
                 </a>
-                <a href="https://t.me/OpenAIMP" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("Telegram")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>✈️</span>
@@ -626,7 +636,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
                     </div>
                   </Card>
                 </a>
-                <a href="https://linkedin.com/company/openaimp" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("LinkedIn")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>💼</span>
@@ -638,7 +648,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
                     </div>
                   </Card>
                 </a>
-                <a href="https://reddit.com/r/algotrading" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("Reddit")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>👽</span>
@@ -650,7 +660,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
                     </div>
                   </Card>
                 </a>
-                <a href="https://bsky.app/profile/openaimp.bsky.social" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("Bluesky")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>🦋</span>
@@ -662,7 +672,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
                     </div>
                   </Card>
                 </a>
-                <a href="https://threads.net/@openaimp" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("Threads")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>🧵</span>
@@ -674,7 +684,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
                     </div>
                   </Card>
                 </a>
-                <a href="https://instagram.com/openaimp" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("Instagram")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>📷</span>
@@ -686,7 +696,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
                     </div>
                   </Card>
                 </a>
-                <a href="https://tiktok.com/@openaimp" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("TikTok")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>🎵</span>
@@ -698,7 +708,7 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
                     </div>
                   </Card>
                 </a>
-                <a href="https://whatsapp.com" target="_blank" rel="noopener noreferrer" className="ui-plain-link">
+                <a href={socialHandleUrl("WhatsApp")} target="_blank" rel="noopener noreferrer" className="ui-plain-link">
                   <Card padding="none">
                     <div className="ui-row">
                       <span>💬</span>
