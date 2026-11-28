@@ -76,6 +76,7 @@ import {
   type CopilotNonDeclarationCause,
 } from "../../services/scheduleWatchdog";
 import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "./scheduleCallbackRunRecords";
+import type { ScheduledCallbackOutcome } from "./scheduledCallbacks";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import {
   filterUndeclaredTasks,
@@ -243,6 +244,20 @@ async function emitCopilotNotDeclared(
   });
 }
 
+/** Issue #3121 (SupraTik phase 1, item 4) — the args crossing the dispatch boundary for one copilot cycle execution. */
+export interface CopilotCycleExecutionArgs {
+  userLogin: string;
+  taskId: string;
+  scheduledFor: number;
+  occurrenceKey: string;
+  idempotencyKey: string;
+}
+
+/** Issue #3121 (SupraTik phase 1, item 4) — the typed RPC stub for the orchestrator's copilot-cycle execution entry point (`executeCopilotCycle`). */
+export interface OrchestratorCopilotExecutionStub {
+  executeCopilotCycle(args: CopilotCycleExecutionArgs): Promise<ScheduledCallbackOutcome>;
+}
+
 /**
  * Ports the copilot declaration receives from the class. Storage, ORM
  * and audit ownership stay in OrchestratorAgent; these are bound
@@ -260,6 +275,15 @@ export interface ScheduledTasksCopilotContext {
    *  omitted, the resolver composes the commercial store from env;
    *  tests inject the store directly. */
   commercial?: CommercialStore | null;
+  /**
+   * Issue #3121 (SupraTik phase 1, item 4) — dispatch seam: when
+   * present, the cycle execution runs through this port instead of
+   * locally — ScheduledAgent's handler supplies the RPC to the
+   * orchestrator's `executeCopilotCycle` entry point, where the
+   * cycle state lives. When absent, the wrapper runs the core
+   * locally (direct callers and the module tests).
+   */
+  executeCopilotCycle?: (args: CopilotCycleExecutionArgs) => Promise<ScheduledCallbackOutcome>;
   audit: (
     type: string,
     agent: "orchestrator",
@@ -268,48 +292,25 @@ export interface ScheduledTasksCopilotContext {
 }
 
 /**
- * Run one cycle for the instance's login. Best-effort by design — the
- * handler must never throw (a thrown handler invites engine retries
- * that could double-fire a cycle), and the cycle itself already
- * collects per-symbol failures into its result instead of throwing.
+ * Issue #3121 (SupraTik phase 1, item 4) — the cycle body, split out
+ * of the wrapper below so it can run on the host that owns the cycle
+ * state (the orchestrator) while the wrapper runs on the dispatch
+ * host (ScheduledAgent). The cycle itself already collects
+ * per-symbol failures into its result instead of throwing.
  */
-export async function runStockCopilotCycleForInstance(
+export async function runStockCopilotCycleCore(
   ctx: ScheduledTasksCopilotContext,
   executionContext: ScreenerExecutionContext,
   taskCtx: ThinkScheduledTaskContext,
-): Promise<void> {
+): Promise<ScheduledCallbackOutcome> {
+  // The entry point guards the no-sql case before calling here; this
+  // throw is the defensive backstop — the core's ports all read the
+  // sql of the ctx it runs against, so a missing handle cannot run.
   const sql = (ctx.agentCtx?.storage as unknown as { sql?: SqlStorage } | undefined)?.sql;
   if (!sql) {
-    // Issue #3788: the silent early return is now an auditable signal
-    // with a cause code, so "copilot never ran" is distinguishable
-    // from "copilot ran and did nothing".
-    ctx.audit("stock_copilot.no_sql_storage", "orchestrator", {
-      code: "no_sql_storage",
-      taskId: taskCtx.taskId,
-      userLogin: executionContext.userLogin,
-    });
-    return;
+    throw new Error("Stock Copilot cycle execution has no SQL storage");
   }
   const userLogin = executionContext.userLogin;
-  // Issue #3788: Think task firings are recorded in the runs ledger
-  // (recordScheduleCallbackRun, the orchestrator-schedule seam) with
-  // the cycle result's status mapped to the ledger outcome — "ok" is
-  // the only success, every refusal state is a skip. The per-firing
-  // stock_copilot.cycle audit still fires inside, unchanged. A cycle
-  // that throws records a failure and rethrows to the handler, whose
-  // catch audits it with a code.
-  // Issue #4001: ALL firing setup happens INSIDE the recorded
-  // callback below. Before this fix the selection / platform /
-  // sessions / universe resolution ran before the wrapper, so a
-  // throw in any of them skipped the ledger entirely and the firing
-  // died with zero trace (the 9:05 slot). Inside the wrapper, any
-  // such throw records a named failure ledger row.
-  await recordScheduleCallbackRun(
-    sql,
-    "stock-copilot-paper-cycle",
-    { scheduleId: STOCK_COPILOT_TASK_ID, trigger: "scheduled" },
-    { id: taskCtx.taskId },
-    async () => {
       // #3451: resolve the active broker + mode for this login from the
       // panel menu's selection model. The platform is constructed under
       // the SELECTED environment, so its own credential pair and base
@@ -423,6 +424,69 @@ export async function runStockCopilotCycleForInstance(
         entriesPlaced: result.entriesPlaced,
         exitsPlaced: result.exitsPlaced,
       });
+}
+
+/**
+ * Run one cycle for the instance's login. Best-effort by design — the
+ * handler must never throw (a thrown handler invites engine retries
+ * that could double-fire a cycle), and the cycle itself already
+ * collects per-symbol failures into its result instead of throwing.
+ *
+ * Issue #3121 (SupraTik phase 1, item 4) — the wrapper runs on the
+ * dispatch host (ScheduledAgent): the kill-switch + firing-rate reads
+ * land on ITS sql, and the D1 ledger row is written from there. The
+ * cycle itself runs where its state lives — through the
+ * `executeCopilotCycle` port (the orchestrator entry point) when the
+ * caller supplies it, or locally via `runStockCopilotCycleCore` when
+ * it does not (direct callers and the module tests).
+ */
+export async function runStockCopilotCycleForInstance(
+  ctx: ScheduledTasksCopilotContext,
+  executionContext: ScreenerExecutionContext,
+  taskCtx: ThinkScheduledTaskContext,
+): Promise<void> {
+  const sql = (ctx.agentCtx?.storage as unknown as { sql?: SqlStorage } | undefined)?.sql;
+  if (!sql) {
+    // Issue #3788: the silent early return is now an auditable signal
+    // with a cause code, so "copilot never ran" is distinguishable
+    // from "copilot ran and did nothing".
+    ctx.audit("stock_copilot.no_sql_storage", "orchestrator", {
+      code: "no_sql_storage",
+      taskId: taskCtx.taskId,
+      userLogin: executionContext.userLogin,
+    });
+    return;
+  }
+  const userLogin = executionContext.userLogin;
+  // Issue #3788: Think task firings are recorded in the runs ledger
+  // (recordScheduleCallbackRun, the orchestrator-schedule seam) with
+  // the cycle result's status mapped to the ledger outcome — "ok" is
+  // the only success, every refusal state is a skip. The per-firing
+  // stock_copilot.cycle audit still fires inside, unchanged. A cycle
+  // that throws records a failure and rethrows to the handler, whose
+  // catch audits it with a code.
+  // Issue #4001: ALL firing setup happens INSIDE the recorded
+  // callback below. Before this fix the selection / platform /
+  // sessions / universe resolution ran before the wrapper, so a
+  // throw in any of them skipped the ledger entirely and the firing
+  // died with zero trace (the 9:05 slot). Inside the wrapper, any
+  // such throw records a named failure ledger row.
+  await recordScheduleCallbackRun(
+    sql,
+    "stock-copilot-paper-cycle",
+    { scheduleId: STOCK_COPILOT_TASK_ID, trigger: "scheduled" },
+    { id: taskCtx.taskId },
+    async () => {
+      if (ctx.executeCopilotCycle) {
+        return ctx.executeCopilotCycle({
+          userLogin,
+          taskId: taskCtx.taskId,
+          scheduledFor: taskCtx.scheduledFor,
+          occurrenceKey: taskCtx.occurrenceKey,
+          idempotencyKey: taskCtx.idempotencyKey,
+        });
+      }
+      return runStockCopilotCycleCore(ctx, executionContext, taskCtx);
     },
     {
       // Issue #4001 (follow-up): the 13:05/14:05 firings ran cleanly

@@ -24,7 +24,9 @@
  * - 3394-P01: SDK-style firing per callback joins schedule <-> row.
  * - 3394-P02: no-schedule firing records explicit nulls per callback.
  * - 3394-P03: each of the five wrapper methods routes through
- *   recordScheduleCallbackRun (source pin, mirroring S3-P07).
+ *   recordScheduleCallbackRun (source pin, mirroring S3-P07) —
+ *   the wrappers live on ScheduledAgent since SupraTik phase 1
+ *   item 2, so the pin reads scheduled-agent.ts.
  */
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
@@ -127,13 +129,17 @@ describe("internal-callback SDK firings record a ledger row (#3394)", () => {
   });
 
   it("3394-P03: each internal-callback wrapper routes through recordScheduleCallbackRun", () => {
+    // Issue #3121 (SupraTik phase 1, item 2) — the wrappers moved
+    // from OrchestratorAgent to ScheduledAgent; the orchestrator's
+    // methods are thin forwarding shims now. The pin reads the new
+    // home (same re-pointing as the #4242 pins in item 3).
     const source = readFileSync(
-      new URL("../src/agents/orchestrator.ts", import.meta.url),
+      new URL("../src/agents/scheduled-agent.ts", import.meta.url),
       "utf-8",
     );
     for (const callback of INTERNAL_CALLBACKS) {
       const at = source.indexOf(`async ${callback}(`);
-      expect(at, `${callback} wrapper not found in orchestrator.ts`).toBeGreaterThan(-1);
+      expect(at, `${callback} wrapper not found in scheduled-agent.ts`).toBeGreaterThan(-1);
       const body = source.slice(at, at + 2500);
       expect(body).toContain("recordScheduleCallbackRun(");
     }

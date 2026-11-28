@@ -6,11 +6,14 @@
  * consumers import this helper and the port type, never a
  * store client.
  *
- * The table lives in the orchestrator instance's own storage;
- * construction executes NOTHING — the table's DDL runs only
- * through the port's ensureSchema (called by the orchestrator's
- * ensureTables composition and by delegates whose legacy shape
- * ensured on every call). The ORM composition root
+ * The table lives in the owning host instance's own storage —
+ * ScheduledAgent's since SupraTik phase 1 item 1 moved the schedule
+ * controls (and the kill-switch / firing reads) there; construction
+ * executes NOTHING — the table's DDL runs only through the port's
+ * ensureSchema (called by ScheduledAgent's ensureScheduleTables in
+ * onStart and per request, by the orchestrator's ensureTables
+ * composition for its remaining readers, and by delegates whose
+ * legacy shape ensured on every call). The ORM composition root
  * (createOrmPorts) and the strategy-cluster root
  * (createStrategyClusterPorts) also expose this port over the
  * same adapters for their families' consumers.

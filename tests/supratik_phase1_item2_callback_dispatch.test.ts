@@ -1,0 +1,417 @@
+/**
+ * Issue #3121 (SupraTik phase 1, item 2) — the alarm port + callback
+ * dispatch bound to ScheduledAgent.
+ *
+ * What this pins:
+ *  1. Each moved callback method records exactly one D1 run row on
+ *     this host (the wrapper's kill-switch / paused gate / ledger row)
+ *     and then RPCs the domain execution to the shared orchestrator
+ *     instance through `executeScheduleCallback` — once, with the
+ *     callback name and the firing payload.
+ *  2. `runPipelineJobSchedule` is the exception: its execution already
+ *     lived on this host behind the door, so it calls `runPipelineJob`
+ *     directly and never RPCs.
+ *  3. `retention` is the other exception: its execution is the
+ *     trigger-retention route fetch on the shared orchestrator.
+ *  4. The binding guard gates the four account-scoped callbacks
+ *     before any RPC: a refusal records a skipped run and never
+ *     executes. (The guard module is mocked here; the guard's own
+ *     broker validation is covered by the account-binding suites.)
+ *  5. The options duplicate-minute-slot suppression lives on this
+ *     host now: a second firing in the same minute records a skip
+ *     and never RPCs.
+ *  6. The sweeps return their result objects across the RPC envelope.
+ *
+ * Harness: the item-1 pattern — mocked `agents` base, a real
+ * ScheduledAgent over an in-memory SQLite SqlStorage + MockD1, SDK
+ * schedule methods stubbed on the instance, and a recording
+ * ORCHESTRATOR_AGENT namespace standing in for the shared instance.
+ */
+import { describe, it, expect, vi } from "vitest";
+
+vi.mock("agents", () => ({
+  routeAgentRequest: async () => null,
+  Agent: class MockAgent {
+    ctx: any;
+    env: any;
+    constructor(ctx: any, env: any) {
+      this.ctx = ctx;
+      this.env = env;
+    }
+  },
+}));
+vi.mock("../src/services/scheduledTasks", () => ({
+  ScheduledTasksService: vi.fn(),
+}));
+vi.mock("../src/security/storageRetention", () => ({
+  runStorageRetention: vi.fn(),
+}));
+vi.mock("../src/services/auditTamperAlert", () => ({
+  verifyStoredAuditChainAndAlert: vi.fn(() => ({
+    valid: true,
+    brokenIndex: null,
+    reason: null,
+    alertRecorded: false,
+  })),
+  verifyStoredAuditChainAndAlertD1: vi.fn(async () => ({
+    valid: true,
+    brokenIndex: null,
+    reason: null,
+    alertRecorded: false,
+  })),
+}));
+vi.mock("../src/security/etradeOAuth", () => ({
+  getStoredTokens: vi.fn(),
+  isTokenExpiredEt: vi.fn(() => false),
+  etradeIdentityFromLogin: vi.fn(async () => ({})),
+}));
+
+// The binding guard is mocked (see the item-1 file): the dispatch
+// tests pin the record + RPC, not the broker validation.
+const mockEnforceScheduleBinding = vi.hoisted(() => vi.fn());
+vi.mock("../src/agents/orchestrator/scheduleBindingGuard", () => ({
+  enforceScheduleBinding: mockEnforceScheduleBinding,
+  outcomeWithBinding: (outcome: any, binding: any) => ({
+    ...outcome,
+    brokerId: binding.brokerId,
+    mode: binding.mode,
+    ...(binding.modeSource ? { modeSource: binding.modeSource } : {}),
+  }),
+}));
+
+import { DatabaseSync } from "node:sqlite";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
+import { MockD1Database } from "./mock-d1";
+import { makeFakeSessionStore } from "./fake-session-store";
+import {
+  createD1JobRunRecordDb,
+  D1JobRunRecordStore,
+} from "../src/data/d1JobRunRecordAdapter";
+
+/** Minimal exec-only SqlStorage over in-memory SQLite (cf. item-1 file). */
+class SqliteTestStorage {
+  readonly sqlite = new DatabaseSync(":memory:");
+  exec(query: string, ...params: unknown[]): unknown[] {
+    const stmt = this.sqlite.prepare(query);
+    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
+      return stmt.all(...(params as never[])) as unknown[];
+    }
+    stmt.run(...(params as never[]));
+    return [];
+  }
+}
+
+function makeAgentHarness(extraEnv: Record<string, unknown> = {}) {
+  const store = new Map<string, unknown>();
+  const sql = new SqliteTestStorage();
+  const ctx = {
+    id: "scheduled-default",
+    storage: {
+      get: async (k: string) => (store.has(k) ? store.get(k) : undefined),
+      put: async (k: string, v: unknown) => void store.set(k, v),
+      sql,
+    },
+  };
+  const forwarded: Request[] = [];
+  const executeScheduleCallback = vi.fn(
+    async (_callback: string, _payload?: unknown) => ({
+      outcome: { outcome: "success", descriptor: "mocked execution" },
+    }),
+  );
+  const orchestratorNamespace = {
+    idFromName: (name: string) => name,
+    get: (_id: unknown) => ({
+      fetch: async (req: Request) => {
+        forwarded.push(req);
+        return new Response(JSON.stringify({ ok: true, delegated: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      },
+      executeScheduleCallback,
+    }),
+  };
+  const { namespace: sessionNamespace } = makeFakeSessionStore();
+  const d1 = new MockD1Database();
+  const env = {
+    AGENT_DB: d1,
+    ORCHESTRATOR_AGENT: orchestratorNamespace,
+    SESSION_STORE: sessionNamespace,
+    IAAA_PDP_ENABLED: "0",
+    ...extraEnv,
+  } as any;
+  mockEnforceScheduleBinding.mockResolvedValue({
+    ok: true,
+    tuple: { broker: "etrade", mode: "paper", accountType: "cash", accountId: "acct-1" },
+  });
+  const agent = new ScheduledAgent(ctx as any, env);
+  (agent as any).listSchedules = vi.fn(async () => []);
+  (agent as any).cancelSchedule = vi.fn(async () => true);
+  (agent as any).getScheduleById = vi.fn(async () => undefined);
+  (agent as any).schedule = vi.fn(async () => ({ id: "sched-stub-1" }));
+  (agent as any).scheduleEvery = vi.fn(async () => ({ id: "sched-every-stub-1" }));
+  return { agent, store, sql, forwarded, executeScheduleCallback, d1 };
+}
+
+async function listRunRows(d1: MockD1Database) {
+  const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
+  return store.listRecent(10);
+}
+
+describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121)", () => {
+  it("runPipelineJobSchedule records once and calls runPipelineJob directly — no execute RPC", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    const runPipelineJob = vi.fn(async () => ({ jobId: "job-1", runId: "run-1", state: "ok" }));
+    (agent as any).runPipelineJob = runPipelineJob;
+    await agent.runPipelineJobSchedule(
+      { jobId: "job-1", userLogin: "octocat", trigger: "scheduled" },
+      { id: "sched-pipeline-1" },
+    );
+    expect(runPipelineJob).toHaveBeenCalledTimes(1);
+    expect(runPipelineJob).toHaveBeenCalledWith("job-1", { userLogin: "octocat" });
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].operation).toBe("runPipelineJobSchedule");
+    expect(rows[0].outcome).toBe("success");
+  });
+
+  it("runPipelineJobSchedule without a jobId throws before recording", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    (agent as any).runPipelineJob = vi.fn();
+    await expect(agent.runPipelineJobSchedule({ userLogin: "octocat" }, { id: "sched-pipeline-2" })).rejects.toThrow(
+      /requires a jobId/,
+    );
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    expect(await listRunRows(d1)).toHaveLength(0);
+  });
+
+  it("runResearchSchedule without a login records a skip and never RPCs", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    await agent.runResearchSchedule({ jobId: "nightly-research" }, { id: "sched-research-1" });
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].operation).toBe("runResearchSchedule");
+    expect(rows[0].outcome).toBe("skipped");
+    expect(rows[0].detail).toMatch(/unowned scheduled research run/);
+  });
+
+  it("runResearchSchedule with a login resolves it into the execute RPC", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    await agent.runResearchSchedule(
+      { userLogin: "octocat", jobId: "nightly-research", trigger: "scheduled" },
+      { id: "sched-research-2" },
+    );
+    expect(executeScheduleCallback).toHaveBeenCalledTimes(1);
+    expect(executeScheduleCallback).toHaveBeenCalledWith(
+      "runResearchSchedule",
+      expect.objectContaining({ userLogin: "octocat", jobId: "nightly-research" }),
+    );
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].outcome).toBe("success");
+  });
+
+  it("autonomousMarketScreen records the guard's binding on the run row", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    await agent.autonomousMarketScreen({ userLogin: "octocat", universe: "NASDAQ100" }, { id: "sched-screen-1" });
+    expect(executeScheduleCallback).toHaveBeenCalledTimes(1);
+    expect(executeScheduleCallback).toHaveBeenCalledWith(
+      "autonomousMarketScreen",
+      expect.objectContaining({ userLogin: "octocat" }),
+    );
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].operation).toBe("autonomousMarketScreen");
+    expect(rows[0].outcome).toBe("success");
+    expect((rows[0] as any).brokerId).toBe("etrade");
+    expect((rows[0] as any).mode).toBe("paper");
+  });
+
+  it("a guard refusal records a skip and never executes (market screen)", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    mockEnforceScheduleBinding.mockResolvedValueOnce({
+      ok: false,
+      code: "FAILURE_ACCOUNT_BINDING_MISSING",
+      error: "Schedule payload carries no owner login.",
+      resolved: { brokerId: "etrade", mode: "paper" },
+    });
+    await agent.autonomousMarketScreen({ universe: "NASDAQ100" }, { id: "sched-screen-2" });
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].outcome).toBe("skipped");
+    expect(rows[0].detail).toMatch(/FAILURE_ACCOUNT_BINDING_MISSING/);
+  });
+
+  it("autonomousGoalScreen and autonomousStrategyDiscovery RPC the execution", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    await agent.autonomousGoalScreen({ userLogin: "octocat", goalKind: "momentum" }, { id: "sched-goal-1" });
+    await agent.autonomousStrategyDiscovery({ userLogin: "octocat" }, { id: "sched-discovery-1" });
+    expect(executeScheduleCallback).toHaveBeenCalledTimes(2);
+    expect(executeScheduleCallback).toHaveBeenNthCalledWith(
+      1,
+      "autonomousGoalScreen",
+      expect.objectContaining({ userLogin: "octocat" }),
+    );
+    expect(executeScheduleCallback).toHaveBeenNthCalledWith(
+      2,
+      "autonomousStrategyDiscovery",
+      expect.objectContaining({ userLogin: "octocat" }),
+    );
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.operation).sort()).toEqual([
+      "autonomousGoalScreen",
+      "autonomousStrategyDiscovery",
+    ]);
+  });
+
+  it("autonomousOptionsAnalysis suppresses a duplicate firing in the same minute", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    const payload = { userLogin: "octocat", thesis: "bullish", trigger: "scheduled" as const };
+    await agent.autonomousOptionsAnalysis(payload, { id: "sched-options-1" });
+    await agent.autonomousOptionsAnalysis(payload, { id: "sched-options-1" });
+    expect(executeScheduleCallback).toHaveBeenCalledTimes(1);
+    expect(executeScheduleCallback).toHaveBeenCalledWith(
+      "autonomousOptionsAnalysis",
+      expect.objectContaining({ userLogin: "octocat", thesis: "bullish" }),
+    );
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.outcome).sort()).toEqual(["skipped", "success"]);
+    expect(rows.find((r) => r.outcome === "skipped")?.detail).toMatch(/duplicate minute slot/);
+  });
+
+  it("autonomousOptionsAnalysis without a login skips before the guard and never RPCs", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    await agent.autonomousOptionsAnalysis({ thesis: "bullish", trigger: "scheduled" }, { id: "sched-options-2" });
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].outcome).toBe("skipped");
+    expect(rows[0].detail).toMatch(/unowned scheduled options screen/);
+  });
+
+  it("autoRenewETradeTokens, collectIvHistory, expireStaleOrderDraft, sendScheduledReminder, executeAsyncJob record success with their descriptors", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    await agent.autoRenewETradeTokens({ userLogin: "octocat" }, { id: "sched-renew-1" });
+    await agent.collectIvHistory({ userLogin: "octocat" }, { id: "sched-iv-1" });
+    await agent.expireStaleOrderDraft({ orderId: "order-1", userLogin: "octocat" }, { id: "sched-expire-1" });
+    await agent.sendScheduledReminder(
+      { reminderId: "rem-1", message: "hello", userLogin: "octocat" },
+      { id: "sched-reminder-1" },
+    );
+    await agent.executeAsyncJob({ jobId: "job-async-1" }, { id: "sched-async-1" });
+    expect(executeScheduleCallback).toHaveBeenCalledTimes(5);
+    expect(executeScheduleCallback).toHaveBeenNthCalledWith(
+      5,
+      "executeAsyncJob",
+      expect.objectContaining({ jobId: "job-async-1" }),
+    );
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(5);
+    expect(rows.map((r) => r.operation).sort()).toEqual([
+      "autoRenewETradeTokens",
+      "collectIvHistory",
+      "executeAsyncJob",
+      "expireStaleOrderDraft",
+      "sendScheduledReminder",
+    ]);
+    expect(rows.every((r) => r.outcome === "success")).toBe(true);
+    const byOp = new Map(rows.map((r) => [r.operation, r.descriptor]));
+    expect(byOp.get("autoRenewETradeTokens")).toBe("token renewal complete");
+    expect(byOp.get("collectIvHistory")).toBe("IV collection complete");
+    expect(byOp.get("expireStaleOrderDraft")).toBe("stale order draft expired");
+    expect(byOp.get("sendScheduledReminder")).toBe("reminder dispatched");
+    expect(byOp.get("executeAsyncJob")).toBe("async job executed");
+  });
+
+  it("runWorkflowStage merges the SDK schedule id into the execute payload", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    await agent.runWorkflowStage(
+      { jobId: "job-wf-1", nodePath: "stage/a", userLogin: "octocat" },
+      { id: "alarm-9" },
+    );
+    expect(executeScheduleCallback).toHaveBeenCalledTimes(1);
+    expect(executeScheduleCallback).toHaveBeenCalledWith(
+      "runWorkflowStage",
+      expect.objectContaining({ jobId: "job-wf-1", scheduleId: "alarm-9" }),
+    );
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].operation).toBe("runWorkflowStage");
+    expect(rows[0].outcome).toBe("success");
+  });
+
+  it("sweepStaleAsyncJobs returns the result across the RPC envelope", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    executeScheduleCallback.mockResolvedValueOnce({
+      outcome: { outcome: "success", descriptor: "sweep complete" },
+      result: { examined: 3, alerted: 1, reaped: 2 },
+    });
+    const result = await agent.sweepStaleAsyncJobs();
+    expect(result).toEqual({ examined: 3, alerted: 1, reaped: 2 });
+    expect(executeScheduleCallback).toHaveBeenCalledWith("sweepStaleAsyncJobs", undefined);
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].operation).toBe("sweepStaleAsyncJobs");
+    expect(rows[0].outcome).toBe("success");
+  });
+
+  it("sweepStaleLedgerTasks returns the result across the RPC envelope", async () => {
+    const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
+    executeScheduleCallback.mockResolvedValueOnce({
+      outcome: { outcome: "success", descriptor: "sweep complete" },
+      result: { userLogin: "octocat", researchSwept: 1, screenerSwept: 2, researchPruned: 0, screenerPruned: 1 },
+    });
+    const result = await agent.sweepStaleLedgerTasks({ userLogin: "octocat" });
+    expect(result).toEqual({
+      userLogin: "octocat",
+      researchSwept: 1,
+      screenerSwept: 2,
+      researchPruned: 0,
+      screenerPruned: 1,
+    });
+    expect(executeScheduleCallback).toHaveBeenCalledWith(
+      "sweepStaleLedgerTasks",
+      expect.objectContaining({ userLogin: "octocat" }),
+    );
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].operation).toBe("sweepStaleLedgerTasks");
+    expect(rows[0].outcome).toBe("success");
+  });
+
+  it("retention records once and fetches the trigger-retention route on the shared orchestrator", async () => {
+    const { agent, forwarded, executeScheduleCallback, d1 } = makeAgentHarness({
+      SERVICE_USER_LOGIN: "svc-background",
+    });
+    await agent.retention({ userLogin: "octocat" }, { id: "sched-retention-1" });
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    expect(forwarded).toHaveLength(1);
+    expect(new URL(forwarded[0].url).pathname).toBe("/schedules/trigger-retention");
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].operation).toBe("retention");
+    expect(rows[0].outcome).toBe("success");
+    expect(rows[0].descriptor).toBe("retention pass complete");
+  });
+
+  it("retention without an explicit service login fetches with the documented default identity", async () => {
+    const { agent, forwarded, executeScheduleCallback, d1 } = makeAgentHarness();
+    await agent.retention({ userLogin: "octocat" }, { id: "sched-retention-2" });
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    // SERVICE_USER_LOGIN unset reads defaults.service.userLogin
+    // ("svc-background") — the skip branch is unreachable here; the
+    // dispatch carries the default identity, never an invented one.
+    expect(forwarded).toHaveLength(1);
+    expect(new URL(forwarded[0].url).pathname).toBe("/schedules/trigger-retention");
+    expect(forwarded[0].headers.get("x-user-login")).toBe("svc-background");
+    const rows = await listRunRows(d1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].operation).toBe("retention");
+    expect(rows[0].outcome).toBe("success");
+  });
+});

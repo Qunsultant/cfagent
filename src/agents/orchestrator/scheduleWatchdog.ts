@@ -125,13 +125,15 @@ export async function watchdogMissedSchedules(
   // Issue #6503 step 13 — the grace is a managed setting
   // (`schedule.missedScheduleGraceMinutes`): a managed value wins
   // over the env carrier, which wins over the 60-minute default.
-  // ctx.sql is the orchestrator's storage, the same store the
+  // ctx.sql is the owning host's storage, the same store the
   // schedules-home controls write to, so the managed leg is live
-  // here. The ScheduledAgent's own goal watchdog
+  // here. (SupraTik phase 1, item 3: the sweep moved from
+  // OrchestratorAgent to ScheduledAgent; the comment used to name
+  // the orchestrator. The ScheduledAgent's own goal watchdog
   // (src/agents/scheduled-agent.ts runScheduleWatchdog) reads the
   // same key from its own storage and cannot see this store, so
   // that path keeps the env/default behavior until the cross-DO
-  // mirror follow-up lands.
+  // mirror follow-up lands.)
   const graceMs = resolveEffectiveMissedScheduleGrace(ctx.sql, ctx.env).ms;
   if (graceMs <= 0) return empty;
 

@@ -10,7 +10,10 @@ import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1Comm
 // cannot resolve. Mock it with a plain base class (the same pattern as
 // tests/browser_and_slack_agents.test.ts); the scheduling methods the route
 // uses are stubbed per-test on the instance, which is exactly the surface
-// issue #111 governs.
+// issue #111 governs. Issue #3121 (SupraTik phase 1, completion sweep):
+// the create route moved home to ScheduledAgent in item 1, and the
+// orchestrator's narrowed routeRequest branch no longer serves it —
+// these tests drive ScheduledAgent.onRequest now.
 vi.mock("@cloudflare/ai-chat", () => {
   return {
     AIChatAgent: class MockAIChatAgent {
@@ -48,7 +51,8 @@ vi.mock("agents", () => {
     },
   };
 });
-import { OrchestratorAgent, CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockSqlStorage } from "./mock-sql";
 
 /** Minimal D1Database stand-in over node:sqlite (same as the #6503 repro). */
@@ -156,7 +160,7 @@ describe("POST /api/schedules/create (#111)", () => {
       storage: { sql },
       id: { toString: () => "schedules-create-route-test" },
     } as any;
-    const agent: any = Object.create(OrchestratorAgent.prototype);
+    const agent: any = Object.create(ScheduledAgent.prototype);
     agent.ctx = ctx;
     // #604: tokens live in the SessionStore DO (ns "etrade"), not KV.
     const { namespace: sessionStoreNs, seed: seedSession } =
@@ -269,7 +273,7 @@ describe("POST /api/schedules/create (#111)", () => {
     expect(scheduleEveryCalls).toHaveLength(0);
   });
 
-  it("preserves account-owned stock/options screens while retiring only legacy maintenance schedules", async () => {
+  it("lists account-owned stock/options screens on the schedules home", async () => {
     const agent = await makeAgent();
     // The D1 store auto-seeds built-in goal rows on first use;
     // clear them so the list shows only the legacy screens (#6503).
@@ -281,11 +285,15 @@ describe("POST /api/schedules/create (#111)", () => {
     const stored = new Map<string, unknown>();
     agent.ctx.storage.get = async (key: string) => stored.get(key);
     agent.ctx.storage.put = async (key: string, value: unknown) => { stored.set(key, value); };
+    // Issue #3121 (SupraTik phase 1, completion sweep) — the fixture
+    // models THIS host's alarms: the account-owned screens. The legacy
+    // token-renewal / IV alarms are the orchestrator's alarms (armed
+    // there, retired by its per-request migration — pinned in the
+    // sweep suite, not here); they never live on ScheduledAgent, so
+    // they are not in this host's fixture.
     const schedules = [
       { id: "legacy-stock-screen", callback: "autonomousMarketScreen", cron: "5 * * * *", payload: { userLogin: authenticatedLogin, trigger: "scheduled", universe: "NASDAQ100", maxItems: 100 } },
       { id: "legacy-options-screen", callback: "autonomousOptionsAnalysis", cron: "35 * * * *", payload: { userLogin: authenticatedLogin, trigger: "scheduled", pushToSlack: true } },
-      { id: "legacy-token-renewal", callback: "autoRenewETradeTokens", payload: { userLogin: authenticatedLogin } },
-      { id: "legacy-iv-collection", callback: "collectIvHistory", cron: "15 22 * * 1-5", payload: { userLogin: authenticatedLogin } },
     ];
     const cancelled = new Set<string>();
     agent.listSchedules = async () => schedules.filter((schedule) => !cancelled.has(schedule.id));
@@ -299,9 +307,10 @@ describe("POST /api/schedules/create (#111)", () => {
     expect(response.status).toBe(200);
     // Issue #6503 — the six system duties are stored rows now, and
     // no stored row exists in this fixture's empty D1 store, so the
-    // list shows only the two legacy screens. The legacy
-    // token-renewal / iv alarms stay retired (they are not listed),
-    // and nothing synthesizes in their place.
+    // list shows only the two account-owned screens. (On the
+    // orchestrator, the per-request migration retired the legacy
+    // token-renewal / IV alarms before the list ran; on this host
+    // those alarms never exist — see the sweep suite.)
     expect(body.schedules.map((schedule: any) => schedule.id)).toEqual(["legacy-stock-screen", "legacy-options-screen"]);
   });
 

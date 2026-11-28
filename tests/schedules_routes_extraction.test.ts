@@ -32,8 +32,10 @@
  *
  * The deep create-route behavior (#111 honesty, #447/#461 account
  * stamping) stays pinned by tests/schedules_create_route.test.ts, which
- * drives the real OrchestratorAgent routeRequest; this file pins the
- * module boundary.
+ * drives ScheduledAgent.onRequest (SupraTik phase 1, completion sweep:
+ * the create route moved home to ScheduledAgent in item 1, and the
+ * orchestrator's narrowed routeRequest branch no longer serves it);
+ * this file pins the module boundary.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";

@@ -668,13 +668,16 @@ describe("retired fallback literals — source evidence (#2327)", () => {
     // Issue #6503 — the route is retired, so no handler can fabricate
     // a login on the scheduled path at all; the identity gate lives in
     // runResearchAndPublish (pinned above) and the unowned skip in
-    // OrchestratorAgent.runResearchSchedule (pinned below).
+    // ScheduledAgent.runResearchSchedule (pinned below; SupraTik
+    // phase 1 item 2 moved the callback there).
     const src = read("../src/agents/routes/screenerResearch.ts");
     expect(src).not.toContain("/research/scheduled-tick");
   });
 
   it("runResearchSchedule resolves no default login for an unowned firing", () => {
-    const src = read("../src/agents/orchestrator.ts");
+    // Issue #3121 (SupraTik phase 1, item 2) — the callback moved to
+    // ScheduledAgent; the login resolution + unowned skip live there.
+    const src = read("../src/agents/scheduled-agent.ts");
     const start = src.indexOf("async runResearchSchedule(");
     expect(start).toBeGreaterThan(-1);
     const section = src.slice(start, start + 1200);

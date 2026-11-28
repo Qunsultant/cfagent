@@ -4,6 +4,9 @@
  * only, so a schedule create for an already-connected account 409'd when
  * the token lived under an internal-id or alias-login key. Mirrors the
  * tests/schedules_create_route.test.ts harness (mocked agent bases).
+ * Issue #3121 (SupraTik phase 1, completion sweep): the create route
+ * moved home to ScheduledAgent in item 1 — these tests drive
+ * ScheduledAgent.onRequest now.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
@@ -39,7 +42,7 @@ vi.mock("agents", () => {
     },
   };
 });
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
@@ -68,7 +71,7 @@ async function makeAgent(seeds: Array<{ ns: string; key: string; value: unknown 
     storage: { sql },
     id: { toString: () => "s3-schedules-route-test" },
   } as any;
-  const agent: any = Object.create(OrchestratorAgent.prototype);
+  const agent: any = Object.create(ScheduledAgent.prototype);
   agent.ctx = ctx;
   const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
   for (const s of seeds) seedSession(s.ns, s.key, s.value);

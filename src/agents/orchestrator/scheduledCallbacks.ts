@@ -20,6 +20,7 @@ import {
 } from "../../data/createOptionsDiscoveryPorts";
 import { defaultStockScreenProvider } from "../../trading";
 import { defaultUniverseId } from "../../config/defaultUniverse";
+import type { ScheduleWatchdogSweepResult } from "./scheduleWatchdog";
 import { resolveScheduledLogin, type ScreenerExecutionContext } from "./scheduleMaintenance";
 import { getScheduledAgentDoor } from "./meshDoors";
 import { workflowStageId } from "../../services/workflowStageSchedule";
@@ -87,6 +88,75 @@ export interface ScheduledCallbackBroker {
   brokerId: string;
   mode: "live" | "paper";
   modeSource?: EffectiveModeSource;
+}
+
+/**
+ * Issue #3121 (SupraTik phase 1, item 2) — the schedule-callback RPC
+ * surface between the two schedule hosts.
+ *
+ * The dispatch (methods + recording) lives on ScheduledAgent; the
+ * domain execution stays on the orchestrator until the goals
+ * conversion / R2 dispatch relocates it. The two stubs below are the
+ * typed channels for that split — both go through the internal stub
+ * channel (`actorGateway.stub`, the same pattern as the retention
+ * fetch and `ledgerPost`), not the control-plane door in meshDoors
+ * (the callbacks are not control-plane operations):
+ *
+ * - `ScheduledAgentScheduleCallbackStub` — the 15 callback methods as
+ *   they now live on ScheduledAgent. The orchestrator's methods are
+ *   @deprecated shims forwarding through this stub, so an alarm armed
+ *   on a per-user orchestrator instance keeps firing until item 3
+ *   retires the old alarms.
+ * - `OrchestratorScheduleExecutionStub` — the one non-recording
+ *   execution entry point on the shared orchestrator instance.
+ *   ScheduledAgent's methods record the run, then RPC the execution
+ *   here. The envelope carries the outcome for the recording wrapper
+ *   and, for the sweeps, the result object the method returns.
+ */
+export interface ScheduledAgentScheduleCallbackStub {
+  runPipelineJobSchedule(payload: unknown, schedule?: { id?: unknown }): Promise<void>;
+  runResearchSchedule(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  retention(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  runWorkflowStage(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  autoRenewETradeTokens(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  autonomousMarketScreen(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  autonomousGoalScreen(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  autonomousOptionsAnalysis(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  autonomousStrategyDiscovery(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  collectIvHistory(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  expireStaleOrderDraft(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  sendScheduledReminder(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  executeAsyncJob(payload?: unknown, schedule?: { id?: unknown }): Promise<void>;
+  sweepStaleLedgerTasks(payload?: unknown): Promise<{
+    userLogin: string | null;
+    researchSwept: number;
+    screenerSwept: number;
+    researchPruned: number;
+    screenerPruned: number;
+  }>;
+  sweepStaleAsyncJobs(payload?: unknown): Promise<{ examined: number; alerted: number; reaped: number }>;
+}
+
+export interface ScheduleCallbackExecutionResult {
+  outcome: ScheduledCallbackOutcome | void;
+  /** The sweeps' result object, for the method to return to its caller. */
+  result?: unknown;
+}
+
+export interface OrchestratorScheduleExecutionStub {
+  executeScheduleCallback(callback: string, payload?: unknown): Promise<ScheduleCallbackExecutionResult>;
+}
+
+/**
+ * Issue #3121 (SupraTik phase 1, item 3) — the missed-schedule
+ * watchdog as it now lives on ScheduledAgent. NOT a recorded
+ * callback (it returns its sweep result directly); the
+ * orchestrator's method is a @deprecated shim forwarding through
+ * this stub, so an old watchdog alarm keeps sweeping until the
+ * item-3 retirement cancels it.
+ */
+export interface ScheduledAgentWatchdogStub {
+  watchdogMissedSchedules(): Promise<ScheduleWatchdogSweepResult>;
 }
 
 /**

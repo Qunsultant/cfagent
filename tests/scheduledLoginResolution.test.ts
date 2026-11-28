@@ -30,15 +30,20 @@ describe("scheduled wrapper wiring (#1965)", () => {
     "utf8",
   );
   const orchestrator = readFileSync("src/agents/orchestrator.ts", "utf8");
+  // Issue #3121 (SupraTik phase 1, item 2) — the two orchestrator-side
+  // wrappers that resolved the login moved to ScheduledAgent with the
+  // dispatch; the delegates module still holds its four.
+  const scheduler = readFileSync("src/agents/scheduled-agent.ts", "utf8");
 
   it("every scheduled wrapper resolves login through the helper, payload first", () => {
     const helperCall =
       "resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin)";
     // Four wrappers in the callbacks module, plus the research schedule
-    // callback added in #6298 (#6029 (a)), which lives in orchestrator.ts
-    // beside runPipelineJobSchedule and resolves the login the same way.
+    // callback added in #6298 (#6029 (a)), which lives on
+    // ScheduledAgent beside runPipelineJobSchedule since item 2 and
+    // resolves the login the same way.
     expect(callbacks.split(helperCall).length - 1).toBe(4);
-    expect(orchestrator.split(helperCall).length - 1).toBe(2);
+    expect(scheduler.split(helperCall).length - 1).toBe(2);
   });
 
   it("no wrapper keeps the old saved-context-first priority", () => {
@@ -48,10 +53,16 @@ describe("scheduled wrapper wiring (#1965)", () => {
     expect(orchestrator).not.toContain(
       "savedContext?.userLogin || payload?.userLogin",
     );
+    expect(scheduler).not.toContain(
+      "savedContext?.userLogin || payload?.userLogin",
+    );
     expect(callbacks).not.toContain(
       "savedContext?.environment || payload?.environment",
     );
     expect(orchestrator).not.toContain(
+      "savedContext?.environment || payload?.environment",
+    );
+    expect(scheduler).not.toContain(
       "savedContext?.environment || payload?.environment",
     );
   });

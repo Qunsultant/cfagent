@@ -56,6 +56,7 @@ import { classifyScheduleKind } from "./scheduleKinds";
 import { SCHEDULE_LIST_KIND_IDS, type ScheduleListKind } from "../config/scheduleListModes";
 import { RETENTION_RECORD_ID, TOKEN_RENEWAL_RECORD_ID } from "./heartbeatDueChecks";
 import { NIGHTLY_RESEARCH_RECORD_ID } from "./researchScheduleGuard";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../agents/orchestrator/scheduleCallbacks";
 import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "../config/scheduleFrequencyFloor";
 import { isBelowFrequencyFloorError } from "./scheduleFrequencyFloor";
 import {
@@ -652,14 +653,6 @@ export interface ScheduleAlarms {
 export interface UnifiedManagementDeps {
   store: UnifiedStoreLike;
   alarms: ScheduleAlarms;
-  /**
-   * Issue #6722 — the paused-trigger switch, resolved by the caller
-   * from the managed setting (the start-paused precedent): when
-   * true, `triggerUnifiedSchedule` dispatches a paused record's own
-   * callback directly instead of refusing with 409. Absent (or
-   * false) keeps today's refusal — fail-closed.
-   */
-  allowPausedTrigger?: boolean;
   /**
    * Issue #4351 — re-declare the code-declared scheduled tasks (the SDK's
    * `internal_reconcileScheduledTasks`). Resuming a DECLARED task arms nothing
@@ -1269,6 +1262,83 @@ export async function reconcileSystemScheduleRecords(
     }
   }
   return result;
+}
+
+/**
+ * Issue #3121 (SupraTik phase 1, item 3) — retire the old
+ * per-user orchestrator alarms for the six system schedules.
+ *
+ * The reconcile above only sees ITS OWN host's alarms, so once it
+ * runs on ScheduledAgent it re-arms an active system record whose
+ * old alarm still lives on the orchestrator — and the old alarm
+ * keeps firing through the item-2 shim. That is the double firing
+ * item 1 flagged: the firing-rate guard is a global rate alert,
+ * not a per-schedule dedupe, and `resolveCallbackDispatch` is
+ * identity/broker gating, not a dedupe. This function is the other
+ * half of the move: it runs on the ORCHESTRATOR's onStart (the
+ * only host that can see its own alarms) and cancels, on THIS
+ * instance, any SDK alarm that is a system-schedule alarm:
+ *
+ * (a) the alarm's id is claimed by one of the six system records
+ *     (`record.alarmId === alarm.id`, read from the shared D1
+ *     store), or
+ * (b) the alarm's callback is one of the five NON-creatable system
+ *     callbacks — `POST /api/schedules/create` accepts only
+ *     CREATABLE_SCHEDULE_CALLBACKS, so no user schedule can carry
+ *     one of these, and any such alarm here is a system alarm.
+ *
+ * `runResearchSchedule` is creatable AND the nightly-research
+ * system callback, so only rule (a) can retire it: a blank-payload
+ * user research alarm must never be cancelled here (the
+ * maintenance sweep's own rule). Residual race, recorded in the
+ * phase-1 build log: if the ScheduledAgent reconcile re-arms
+ * before this runs, the old research alarm is orphaned (its id is
+ * overwritten in the record, its blank payload indistinguishable
+ * from a blank user alarm).
+ *
+ * ORCHESTRATOR ONLY — never call this on ScheduledAgent, where
+ * rule (b) would match its own fresh arms. Best-effort like the
+ * reconcile: a failure cancels nothing, and the next onStart
+ * retries.
+ */
+export async function retireSystemScheduleAlarms(
+  deps: UnifiedManagementDeps,
+): Promise<{ cancelled: string[] }> {
+  const specs = systemScheduleSeedSpecs(null);
+  const nonCreatableSystemCallbacks = specs
+    .map((spec) => spec.callback)
+    .filter(
+      (callback) =>
+        !(CREATABLE_SCHEDULE_CALLBACKS as readonly string[]).includes(callback),
+    );
+  const claimedAlarmIds = new Set<string>();
+  for (const spec of specs) {
+    // Best-effort like the reconcile's reads: an unreadable record
+    // claims nothing, and the next onStart retries.
+    let record: UnifiedScheduleRecord | undefined;
+    try {
+      record = await deps.store.get(spec.id);
+    } catch {
+      record = undefined;
+    }
+    if (record?.alarmId) claimedAlarmIds.add(record.alarmId);
+  }
+  const alarms = await deps.alarms.list().catch(() => [] as ScheduleAlarmLike[]);
+  const cancelled: string[] = [];
+  for (const alarm of alarms) {
+    if (
+      !claimedAlarmIds.has(alarm.id) &&
+      !nonCreatableSystemCallbacks.includes(alarm.callback)
+    ) {
+      continue;
+    }
+    try {
+      if (await deps.alarms.cancel(alarm.id)) cancelled.push(alarm.id);
+    } catch {
+      // Best-effort: the next onStart retries.
+    }
+  }
+  return { cancelled };
 }
 
 /** True when an alarm payload carries a stage address (jobId + nodePath). */
@@ -2355,27 +2425,7 @@ export async function triggerUnifiedSchedule(
     return fail(`Schedule kind '${record.kind}' cannot be triggered.`, 400);
   }
   if (record?.state === "paused") {
-    if (!deps.allowPausedTrigger) {
-      return fail("Schedule is paused — resume it before triggering.", 409);
-    }
-    // Issue #6722 — switch ON: a paused record is not armed, so the
-    // alarm lookup below would 404 — dispatch the record's own
-    // callback directly instead (the sweep record carries its
-    // callback on the record and mirrors it in definition.callback).
-    // This does not resume the record and arms nothing: the next
-    // scheduled firing still cannot happen while it stays paused.
-    const callback =
-      record.callback ??
-      (typeof record.definition?.callback === "string" ? record.definition.callback : undefined);
-    if (!callback) {
-      return fail(`Schedule '${id}' has no callback to trigger.`, 404);
-    }
-    const payload =
-      record.definition?.payload && typeof record.definition.payload === "object"
-        ? { ...(record.definition.payload as Record<string, unknown>), trigger: "triggered", scheduleId: record.id }
-        : { trigger: "triggered", scheduleId: record.id };
-    await run(callback, payload);
-    return { ok: true, scheduleId: record.id, callback };
+    return fail("Schedule is paused — resume it before triggering.", 409);
   }
   const alarm = await deps.alarms.get(record?.alarmId ?? id);
   if (!alarm) {
