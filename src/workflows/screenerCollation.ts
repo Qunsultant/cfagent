@@ -330,6 +330,31 @@ export function screenerStageOutputKey(nodePath: string): string {
   return `${nodePath === "" ? "root" : nodePath}/stage-output`;
 }
 
+/**
+ * The effective execution shape per screener node kind: the
+ * node's own override merged over the definition's resolved
+ * mode — the same merge the engine applies when it composes
+ * a node's stage-output artifact (sharded → per-unit map,
+ * monolith → the single unit's output flat).
+ */
+function screenerNodeShapes(
+  definition: JobDefinition,
+): Map<ScreenerNodeKind, JobDefinition["config"]["executionMode"]["shape"]> {
+  const shapes = new Map<
+    ScreenerNodeKind,
+    JobDefinition["config"]["executionMode"]["shape"]
+  >();
+  const walk = (node: JobDefinition["root"]): void => {
+    shapes.set(
+      node.kind as ScreenerNodeKind,
+      node.executionMode?.shape ?? definition.config.executionMode.shape,
+    );
+    (node.children ?? []).forEach(walk);
+  };
+  walk(definition.root);
+  return shapes;
+}
+
 type StageOutputMap = Record<string, Record<string, unknown>>;
 
 interface LedgerEntry {
@@ -985,10 +1010,15 @@ export async function composeScreenerCollation(
   // Read each node's composed stage-output artifact; a read
   // failure is treated as absent for that node (the ledger
   // still names the failure) and recorded on the shard.
-  // Shape: a sharded run writes a per-unit map keyed by unit
-  // id; a monolith run writes the single unit's output FLAT
-  // (top-level `timestamp`, no per-unit wrapper) — sniffed
-  // per node, never assumed from the definition.
+  // Shape: the engine composes a sharded node's output as a
+  // per-unit map keyed by unit id and a monolith node's
+  // output FLAT (the single unit's output, no wrapper). The
+  // definition's effective shape per node is the contract —
+  // never a field sniff: the generic chain's flat outputs do
+  // not all carry a top-level `timestamp` (only enrich does),
+  // so sniffing for one misread monolith analyze/generate/
+  // deliver outputs as maps and lost their payload (#6738).
+  const shapes = screenerNodeShapes(view.definition);
   const maps = new Map<ScreenerNodeKind, StageOutputMap>();
   const flat = new Map<ScreenerNodeKind, Record<string, unknown>>();
   const readErrors = new Map<ScreenerNodeKind, string>();
@@ -998,7 +1028,7 @@ export async function composeScreenerCollation(
     try {
       const value = await deps.stores.artifacts.getArtifact(runId, screenerStageOutputKey(path));
       if (value && typeof value === "object") {
-        if (typeof (value as Record<string, unknown>).timestamp === "string") {
+        if (shapes.get(kind) === "monolith") {
           flat.set(kind, value as Record<string, unknown>);
         } else {
           maps.set(kind, value as StageOutputMap);

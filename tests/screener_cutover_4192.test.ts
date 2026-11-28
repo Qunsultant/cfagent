@@ -664,6 +664,46 @@ describe("dispatch switch (#4192)", () => {
     expect(h.runStore.listByJob("screen-cutover-4192")[0]?.outcome).toBe("success");
   });
 
+  it("dispatches a single-shard NASDAQ100 market screen through the monolith generic chain (#6738)", async () => {
+    const h = await makeCutoverHarness();
+    const command = marketCommand({
+      jobId: "screen-nasdaq100-6738",
+      shards: [
+        {
+          shardId: "nasdaq100",
+          universe: "NASDAQ100",
+          symbols: [listing("AAPL"), listing("NVDA")],
+        },
+      ],
+    });
+    const c = await runScreenerScreenOnEngine(fakeStep, dispatchDeps(h), command);
+
+    expect(c.lifecycle).toBe("ReportGenerated");
+    expect(c.qualified).toBe(false);
+    expect(c.coverage).toEqual({ evaluated: 2, considered: 2, ratio: 1 });
+    expect(c.shards).toHaveLength(1);
+    expect(c.shards[0]?.shardId).toBe("nasdaq100");
+    expect(c.shards[0]?.status).toBe("completed");
+    expect(c.shards[0]?.stored).toBe(true);
+    expect(c.shards[0]?.delivered).toBe(true);
+    expect(c.shards[0]?.error).toBeUndefined();
+    expect(c.storedShards).toEqual(["nasdaq100"]);
+    expect(c.deliveredShards).toEqual(["nasdaq100"]);
+    expect(c.childRunIds).toHaveLength(1);
+    // Five completed ledger transitions (generate rides the
+    // analysis vocabulary stage; deliver names itself).
+    expect(c.stageTransitions.map((t) => [t.stage, t.outcome])).toEqual([
+      ["feed", "completed"],
+      ["gather", "completed"],
+      ["analysis", "completed"],
+      ["analysis", "completed"],
+      ["deliver", "completed"],
+    ]);
+    expect(h.canonicalStored).toHaveLength(1);
+    expect(h.delivered).toHaveLength(1);
+    expect(h.runStore.listByJob("screen-nasdaq100-6738")[0]?.outcome).toBe("success");
+  });
+
   it("a store refusal is recorded on the collation, never a failed run", async () => {
     // Issue #5922: the store leg is the generic canonical leg
     // now — a seam that refuses (returns no row) records a
@@ -1070,16 +1110,22 @@ async function seedComposedRun(
   await ensureScreenerJob(h.control, h.stores, command);
   const definition = await h.stores.definitions.getDefinition(jobId);
   if (!definition) throw new Error("definition missing after ensure");
-  // Persist the per-shard deliver outputs as the deliver node's
-  // composed stage-output map, exactly as the engine writes it.
+  // Persist the deliver outputs as the deliver node's composed
+  // stage-output, exactly as the engine writes it: a per-unit
+  // map under the sharded shape, the single unit's output flat
+  // under monolith (#6738).
   const composed: Record<string, unknown> = {};
   for (const shard of opts.shards ?? []) {
     if (shard.output) composed[shard.shardId] = shard.output;
   }
+  const stageOutput =
+    definition.config.executionMode.shape === "monolith"
+      ? ((opts.shards ?? []).find((shard) => shard.output)?.output ?? {})
+      : composed;
   await h.stores.artifacts.putArtifact(
     runId,
     `${vocabularyStageNodePath(definition, "deliver")}/stage-output`,
-    composed,
+    stageOutput,
   );
   // Persist the stage ledger the engine keeps on the instance.
   const units = (opts.shards ?? []).flatMap((shard) =>
