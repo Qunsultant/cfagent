@@ -1,0 +1,3 @@
+### Fixed
+
+- **A paused schedule can now be triggered by hand when the operator allows it (#6722):** a new `schedule.allowPausedTrigger` switch (env `SCHEDULE_ALLOW_PAUSED_TRIGGER`, default OFF) gates run-now on paused records — with the switch on, the trigger verb dispatches the record's own callback directly instead of refusing with 409, so the paused stale-async-job sweep can be run manually. The sweep stays paused on its monthly interval; no arm is restored. Feed-job rows also surface a stuck dispatch: the Feeds and Data Providers panels now report a running dispatch as "running" with a "Stuck — running Xm old" label (state stays "running", so Cancel keeps showing) instead of the engine's "idle".

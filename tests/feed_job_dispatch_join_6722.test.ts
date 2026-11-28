@@ -1,0 +1,244 @@
+/**
+ * Issue #6722 — the mesh-door dispatch join (piece 2, server side).
+ *
+ * A stuck feed dispatch shows up as pipeline "idle" while its
+ * async-job row sits at "running". The join (attachFeedJobDispatch,
+ * meshDoors) reports pipeline.state "running" with a separate
+ * `stuck` flag — never a new "stuck" state, so Cancel keeps gating
+ * on state — and fills runStartedAt from the dispatch row when the
+ * door has none.
+ *
+ * Fixture rows only — never production data. The bridge is a stub
+ * over the same read the sweep uses (ports.read.listRunning).
+ */
+import { describe, it, expect } from "vitest";
+import {
+  attachFeedJobDispatch,
+  type FeedJobDispatchReadBridge,
+} from "../src/agents/orchestrator/meshDoors";
+import { feedJobDispatchBridgeFromContext } from "../src/mcps/openaimp/feedJobCommands";
+import type { FeedJobSurfaceView } from "../src/services/feedPipelineJobs";
+import type { McpToolContext } from "../src/patterns/interfaces";
+
+const JOB_ID = "yahoo-nasdaq100-technicals";
+const SESSION_ID = "test-session";
+const STARTED_AT = "2026-11-28T12:00:00.000Z";
+const NOW_45M = Date.parse("2026-11-28T12:45:00.000Z");
+const NOW_5M = Date.parse("2026-11-28T12:05:00.000Z");
+
+function view(overrides: Partial<FeedJobSurfaceView> = {}): FeedJobSurfaceView {
+  return {
+    jobId: JOB_ID,
+    sourceId: "yahoo",
+    dataset: "technicals",
+    label: "Yahoo technicals — Nasdaq-100",
+    feed: null,
+    pipeline: {
+      state: "idle",
+      currentRunId: null,
+      runStartedAt: null,
+      lastRunStatus: null,
+      lastRunAt: null,
+      lastError: null,
+      stages: [],
+    },
+    nextScheduledRun: null,
+    schedule: null,
+    ...overrides,
+  };
+}
+
+function dispatchRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    job_id: "async-job-1",
+    session_id: SESSION_ID,
+    capability: "http.request",
+    display_name: "feed dispatch",
+    status: "running",
+    started_at: STARTED_AT,
+    stuck_alerted_at: null,
+    last_activity_at: STARTED_AT,
+    created_at: STARTED_AT,
+    host_version: null,
+    payload_json: JSON.stringify({
+      method: "POST",
+      pathAndQuery: `/data-providers/yahoo/feed-jobs/${JOB_ID}/run`,
+    }),
+    ...overrides,
+  };
+}
+
+function bridge(rows: Array<Record<string, unknown>>): FeedJobDispatchReadBridge {
+  return {
+    ports: {
+      read: {
+        listRunning: () => rows,
+      },
+    } as never,
+    sessionId: SESSION_ID,
+  };
+}
+
+describe("6722 attachFeedJobDispatch", () => {
+  it("idle pipeline + 45-minute-old running dispatch → state running, stuck, runStartedAt from the row", () => {
+    const joined = attachFeedJobDispatch({}, view(), bridge([dispatchRow()]), NOW_45M);
+    expect(joined.pipeline?.state).toBe("running");
+    expect(joined.pipeline?.stuck).toBe(true);
+    expect(joined.pipeline?.runStartedAt).toBe(STARTED_AT);
+  });
+
+  it("stuck claim beats age: a young row with stuck_alerted_at is stuck", () => {
+    const joined = attachFeedJobDispatch(
+      {},
+      view(),
+      bridge([dispatchRow({ stuck_alerted_at: "2026-11-28T12:31:00.000Z" })]),
+      NOW_5M,
+    );
+    expect(joined.pipeline?.state).toBe("running");
+    expect(joined.pipeline?.stuck).toBe(true);
+  });
+
+  it("young row without a claim is running but not stuck", () => {
+    const joined = attachFeedJobDispatch({}, view(), bridge([dispatchRow()]), NOW_5M);
+    expect(joined.pipeline?.state).toBe("running");
+    expect(joined.pipeline?.stuck).toBe(false);
+    expect(joined.pipeline?.runStartedAt).toBe(STARTED_AT);
+  });
+
+  it("keeps the door's runStartedAt when present", () => {
+    const doorStartedAt = "2026-11-28T11:58:00.000Z";
+    const joined = attachFeedJobDispatch(
+      {},
+      view({ pipeline: {
+        state: "idle",
+        currentRunId: "run-1",
+        runStartedAt: doorStartedAt,
+        lastRunStatus: null,
+        lastRunAt: null,
+        lastError: null,
+        stages: [],
+      } }),
+      bridge([dispatchRow()]),
+      NOW_45M,
+    );
+    expect(joined.pipeline?.runStartedAt).toBe(doorStartedAt);
+  });
+
+  it("already-running pipeline keeps its state and gains the flag", () => {
+    const joined = attachFeedJobDispatch(
+      {},
+      view({ pipeline: {
+        state: "running",
+        currentRunId: "run-1",
+        runStartedAt: STARTED_AT,
+        lastRunStatus: null,
+        lastRunAt: null,
+        lastError: null,
+        stages: [],
+      } }),
+      bridge([dispatchRow()]),
+      NOW_45M,
+    );
+    expect(joined.pipeline?.state).toBe("running");
+    expect(joined.pipeline?.stuck).toBe(true);
+  });
+
+  it("terminal pipeline state is the pipeline's own verdict — no override, no flag", () => {
+    const joined = attachFeedJobDispatch(
+      {},
+      view({ pipeline: {
+        state: "completed",
+        currentRunId: "run-1",
+        runStartedAt: STARTED_AT,
+        lastRunStatus: "completed",
+        lastRunAt: STARTED_AT,
+        lastError: null,
+        stages: [],
+      } }),
+      bridge([dispatchRow()]),
+      NOW_45M,
+    );
+    expect(joined.pipeline?.state).toBe("completed");
+    expect(joined.pipeline?.stuck).toBe(undefined);
+  });
+
+  it("matches the MCP run_feed_job shape too", () => {
+    const row = dispatchRow({
+      capability: "mcp.tool",
+      payload_json: JSON.stringify({
+        toolName: "run_feed_job",
+        arguments: { source: JOB_ID },
+      }),
+    });
+    const joined = attachFeedJobDispatch({}, view(), bridge([row]), NOW_45M);
+    expect(joined.pipeline?.state).toBe("running");
+    expect(joined.pipeline?.stuck).toBe(true);
+  });
+
+  it("no matching row → view unchanged", () => {
+    const other = dispatchRow({
+      payload_json: JSON.stringify({
+        method: "POST",
+        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-nasdaq100-quotes/run",
+      }),
+    });
+    const input = view();
+    expect(attachFeedJobDispatch({}, input, bridge([other]), NOW_45M)).toEqual(input);
+  });
+
+  it("non-dispatch row → view unchanged", () => {
+    const row = dispatchRow({
+      capability: "http.request",
+      payload_json: JSON.stringify({ method: "GET", pathAndQuery: "/data-providers/yahoo" }),
+    });
+    const input = view();
+    expect(attachFeedJobDispatch({}, input, bridge([row]), NOW_45M)).toEqual(input);
+  });
+
+  it("no bridge → view unchanged", () => {
+    const input = view();
+    expect(attachFeedJobDispatch({}, input, undefined, NOW_45M)).toEqual(input);
+  });
+
+  it("pipeline null → view unchanged (catalog fallback has no pipeline to correct)", () => {
+    const input = view({ pipeline: null });
+    expect(attachFeedJobDispatch({}, input, bridge([dispatchRow()]), NOW_45M)).toEqual(input);
+  });
+
+  it("join failure → view unchanged (the panel never fails because the join did)", () => {
+    const failing: FeedJobDispatchReadBridge = {
+      ports: {
+        read: {
+          listRunning: () => {
+            throw new Error("store down");
+          },
+        },
+      } as never,
+      sessionId: SESSION_ID,
+    };
+    const input = view();
+    expect(attachFeedJobDispatch({}, input, failing, NOW_45M)).toEqual(input);
+  });
+});
+
+describe("6722 feedJobDispatchBridgeFromContext", () => {
+  it("builds a bridge from the context's SQL handle and session id", () => {
+    const context = {
+      env: {},
+      storage: { sql: {} },
+      sessionId: SESSION_ID,
+    } as unknown as McpToolContext;
+    const result = feedJobDispatchBridgeFromContext(context);
+    expect(result?.sessionId).toBe(SESSION_ID);
+    expect(typeof result?.ports.read.listRunning).toBe("function");
+  });
+
+  it("no SQL handle or session id → undefined (reads unjoined)", () => {
+    expect(
+      feedJobDispatchBridgeFromContext({ env: {}, storage: {}, sessionId: SESSION_ID } as unknown as McpToolContext),
+    ).toBe(undefined);
+    expect(
+      feedJobDispatchBridgeFromContext({ env: {}, storage: { sql: {} } } as unknown as McpToolContext),
+    ).toBe(undefined);
+  });
+});

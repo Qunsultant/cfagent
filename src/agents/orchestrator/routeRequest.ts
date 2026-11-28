@@ -340,6 +340,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const dataProvidersResponse = await handleDataProviderRoutes(request, url, path, sessionId, {
     env: deps.env,
     sql: deps.ctx.storage.sql,
+    // Issue #6722 — the feed-jobs join reads the running dispatch
+    // rows for this session (same session id the sweep reads).
+    sessionId,
     configPort: dataProviderPorts.config,
     capturePort: dataProviderPorts.captures,
     // #3530 S1 / #3578: feed surfaces read through the routes

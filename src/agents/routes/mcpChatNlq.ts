@@ -74,7 +74,7 @@ import {
   nlqPortToAgentSdkAdapter,
   nlqPortToScheduleAlarms,
 } from "../../services/agentScheduleCapability";
-import { resolveEffectiveScheduleFloor, resolveEffectiveScheduleStartPaused } from "../../services/scheduleControls";
+import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../../services/scheduleControls";
 import { createDiscoveryService } from "../../services/discoveryService";
 import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
 import { createFitDiscoveryRunner } from "../../services/fitDiscoveryRunner";
@@ -455,6 +455,11 @@ export async function handleMcpChatNlqRoutes(
               // the control is off (resume arms it through the NLQ
               // port's alarms).
               startPaused: resolveEffectiveScheduleStartPaused(ctx.getStorageSql(), ctx.env).paused,
+              // Issue #6722 — the paused-trigger switch, resolved here
+              // so a paused record can be triggered through chat/NLQ
+              // when the switch is on (default OFF keeps the 409).
+              allowPausedTrigger:
+                resolveEffectiveSchedulePausedTriggerEnabled(ctx.getStorageSql(), ctx.env).enabled,
               alarms: nlqPortToScheduleAlarms(ctx.nlqSchedulingPort(), () =>
                 resolveEffectiveScheduleFloor(ctx.getStorageSql(), ctx.env).seconds,
               ),

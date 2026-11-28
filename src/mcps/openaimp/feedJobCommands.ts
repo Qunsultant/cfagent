@@ -25,14 +25,47 @@ import {
   manageFeedJobViaDoor,
   requireActingLogin,
   runFeedJobViaDoor,
+  type FeedJobDispatchReadBridge,
   type FeedJobManagementAction,
 } from "../../agents/orchestrator/meshDoors";
+import { createRunBridgePorts } from "../../agents/orchestrator/runBridge";
 
 const SOURCE_PROPERTY = {
   type: "string",
   description:
     "The feed job's source or name: a provider (yahoo, alpaca, etrade, public), a universe (nasdaq100, sp100), \"fundamentals\" for the Yahoo fundamentals job, \"technicals\" for the Yahoo technicals job (persisted daily bars), \"sentiment\" for the Yahoo sentiment job (persisted news sentiment for enrich and the screener UX), or an exact feed job id (e.g. yahoo-nasdaq100-quotes).",
 } as const;
+
+/**
+ * Issue #6722: the dispatch read bridge for a feed-job status read
+ * from this tool — the orchestrator instance's own store (the
+ * context's SQL handle) under its session id, so the running
+ * dispatch rows join into the view. Best-effort: a context without
+ * a SQL handle or session id reads unjoined (the view still serves;
+ * only its stuck coverage is off). Same shape as the #3787 chain
+ * run bridge (chainRunBridgeFromContext).
+ */
+export function feedJobDispatchBridgeFromContext(
+  context: McpToolContext,
+): FeedJobDispatchReadBridge | undefined {
+  try {
+    const sql = (context.storage as { sql?: unknown } | undefined)?.sql;
+    if (!sql) return undefined;
+    if (typeof context.sessionId !== "string" || !context.sessionId) return undefined;
+    return {
+      ports: createRunBridgePorts(sql as never),
+      sessionId: context.sessionId,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/** The bridge opts for a door status read, when a bridge exists. */
+function dispatchBridgeOpts(context: McpToolContext): { dispatchBridge: FeedJobDispatchReadBridge } | undefined {
+  const dispatchBridge = feedJobDispatchBridgeFromContext(context);
+  return dispatchBridge ? { dispatchBridge } : undefined;
+}
 
 export class RunFeedJobCommand
   implements IMcpToolCommand<{ source: string; universe?: string; symbols?: string[]; dataset?: string }>
@@ -100,7 +133,12 @@ export class GetFeedJobStatusCommand
 
   async execute(input: { source: string }, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await getFeedJobStatusViaDoor(context.env, actingLogin, input.source);
+    const result = await getFeedJobStatusViaDoor(
+      context.env,
+      actingLogin,
+      input.source,
+      dispatchBridgeOpts(context),
+    );
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       jobId: result.jobId,
@@ -119,7 +157,7 @@ export class ListFeedJobsCommand implements IMcpToolCommand<{}> {
 
   async execute(_input: {}, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await listFeedJobsViaDoor(context.env, actingLogin);
+    const result = await listFeedJobsViaDoor(context.env, actingLogin, dispatchBridgeOpts(context));
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       count: result.jobs.length,
@@ -163,6 +201,7 @@ export class ManageFeedJobCommand
       actingLogin,
       input.source,
       input.action,
+      dispatchBridgeOpts(context),
     );
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
@@ -273,7 +312,12 @@ export class GetFeedJobScheduleCommand
 
   async execute(input: { source: string }, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const view = await getFeedJobStatusViaDoor(context.env, actingLogin, input.source);
+    const view = await getFeedJobStatusViaDoor(
+      context.env,
+      actingLogin,
+      input.source,
+      dispatchBridgeOpts(context),
+    );
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       jobId: view.jobId,

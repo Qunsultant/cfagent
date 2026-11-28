@@ -1762,11 +1762,22 @@ export function nlqPortToScheduleAlarms(
 export function nlqPortToAgentSdkAdapter(
   port: NLQSchedulingPort,
   store?: UnifiedStoreLike,
-  opts?: { startPaused?: boolean; alarms?: ScheduleAlarms },
+  opts?: {
+    startPaused?: boolean;
+    alarms?: ScheduleAlarms;
+    /**
+     * Issue #6722 — the paused-trigger switch's value, resolved by
+     * the caller from the managed setting (the start-paused
+     * precedent): when true, triggering a paused record dispatches
+     * its own callback directly instead of refusing with 409.
+     * Absent keeps today's refusal — fail-closed.
+     */
+    allowPausedTrigger?: boolean;
+  },
   management?: AgentSdkScheduleManagement,
 ): AgentSdkScheduleAdapter {
   const managementDeps = management && store
-    ? { store, alarms: management.alarms }
+    ? { store, alarms: management.alarms, allowPausedTrigger: opts?.allowPausedTrigger }
     : undefined;
   const managedRecord = async (
     operation: Promise<UnifiedOpResult>,

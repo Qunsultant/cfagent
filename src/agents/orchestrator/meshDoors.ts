@@ -156,6 +156,12 @@ import {
   bridgeRunStart,
 } from "./runBridge";
 import type { AsyncJobPorts } from "../../data/createAsyncJobPorts";
+import {
+  isFeedDispatchShape,
+  parseRowPayload,
+  resolveFeedDispatchJobId,
+} from "../../services/feedDispatchShape";
+import { resolveStuckRunAlertThresholdMs } from "../../config/stuckRunAlert";
 
 // ---------------------------------------------------------------------------
 // Errors — honest, typed, coded (doors-and-layers §11.1)
@@ -600,26 +606,117 @@ export async function runFeedJobViaDoor(
   };
 }
 
+/**
+ * Issue #6722 — the read bridge a caller supplies when it owns a
+ * mas_async_jobs store (the MCP command's orchestrator instance
+ * store, or the route's agent storage). Same handle shape as the
+ * #3787 run bridge; absent → the view is served unjoined (no
+ * dispatch row, no stuck flag). The door never invents a store:
+ * without a handle there is nowhere honest to read the row from.
+ */
+export interface FeedJobDispatchReadBridge {
+  ports: AsyncJobPorts;
+  /** The mas_async_jobs session (the orchestrator instance id). */
+  sessionId: string;
+}
+
+/**
+ * Issue #6722 — join the current running dispatch async-job row
+ * into a feed-job surface view (server-side, OrchestratorAgent
+ * side: the ScheduledAgent host that builds the view has no
+ * access to mas_async_jobs).
+ *
+ * A stuck dispatch shows up as pipeline "idle" while its async-job
+ * row sits at "running" — the operator sees no feedback and clicks
+ * Run again. When a running dispatch row for this job exists, the
+ * view reports pipeline.state "running" (only when the door said
+ * "idle" or "queued" — a terminal or paused state is the pipeline's
+ * own verdict and is left alone) with a separate `stuck` flag:
+ * stuck when the row carries the sweep's `stuck_alerted_at` claim
+ * or has been running past the stuck-alert threshold. `state`
+ * stays "running", never a new "stuck" state — both panels gate
+ * Cancel on state === "running" || "queued" || "paused", so a
+ * "stuck" state would hide Cancel exactly when it is needed.
+ * `runStartedAt` keeps the door's value when present and falls
+ * back to the dispatch row's started_at.
+ *
+ * Best-effort, like resolveFeedDispatchPipelineRunId: any failure
+ * of the join (no bridge, no store, no row, no match) returns the
+ * view unchanged — the panel must never fail because the join did.
+ */
+export function attachFeedJobDispatch(
+  env: Env,
+  view: FeedJobSurfaceView,
+  bridge: FeedJobDispatchReadBridge | undefined,
+  nowMs: number = Date.now(),
+): FeedJobSurfaceView {
+  if (!bridge || !view.pipeline) return view;
+  try {
+    // Oldest first (the sweep's order), so a re-run's fresh row
+    // never shadows the stuck one; the cap is the sweep's default.
+    const rows = bridge.ports.read.listRunning(bridge.sessionId, 100) as unknown as Array<
+      Record<string, unknown>
+    >;
+    for (const row of rows) {
+      const payload = parseRowPayload(row);
+      if (!payload) continue;
+      if (!isFeedDispatchShape(String(row.capability), payload)) continue;
+      if (resolveFeedDispatchJobId(env, String(row.capability), payload) !== view.jobId) continue;
+      const stuckAlertedAt =
+        typeof row.stuck_alerted_at === "string" ? row.stuck_alerted_at : null;
+      const startedAt = typeof row.started_at === "string" ? row.started_at : null;
+      const thresholdMs = resolveStuckRunAlertThresholdMs(env);
+      const startedMs = startedAt ? Date.parse(startedAt) : Number.NaN;
+      const ageStuck =
+        thresholdMs > 0 && !Number.isNaN(startedMs) && nowMs - startedMs >= thresholdMs;
+      const stuck = stuckAlertedAt !== null || ageStuck;
+      const state =
+        view.pipeline.state === "idle" || view.pipeline.state === "queued"
+          ? "running"
+          : view.pipeline.state;
+      // The stuck flag rides only a running state: a terminal or
+      // paused pipeline has its own verdict, and the sweep still
+      // owns the row.
+      return {
+        ...view,
+        pipeline: {
+          ...view.pipeline,
+          state,
+          ...(state === "running" ? { stuck } : {}),
+          runStartedAt: view.pipeline.runStartedAt ?? startedAt,
+        },
+      };
+    }
+    return view;
+  } catch {
+    return view;
+  }
+}
+
 /** One feed job's merged status (dataset copy + pipeline state). */
 export async function getFeedJobStatusViaDoor(
   env: Env,
   actingLogin: string | undefined | null,
   source: string,
+  opts?: { dispatchBridge?: FeedJobDispatchReadBridge },
 ): Promise<FeedJobSurfaceView> {
   requireActingLogin(actingLogin);
   const entry = resolveFeedJobOrThrow(source);
   const door = getScheduledAgentDoor(env);
-  return door.getFeedJobSurfaceStatus(entry.jobId);
+  const view = await door.getFeedJobSurfaceStatus(entry.jobId);
+  return attachFeedJobDispatch(env, view, opts?.dispatchBridge);
 }
 
 /** Every feed job's merged status, in catalog order. */
 export async function listFeedJobsViaDoor(
   env: Env,
   actingLogin: string | undefined | null,
+  opts?: { dispatchBridge?: FeedJobDispatchReadBridge },
 ): Promise<{ jobs: FeedJobSurfaceView[] }> {
   requireActingLogin(actingLogin);
   const door = getScheduledAgentDoor(env);
-  return { jobs: await door.listFeedJobSurfaceStatuses() };
+  const views = await door.listFeedJobSurfaceStatuses();
+  return { jobs: views.map((view) => attachFeedJobDispatch(env, view, opts?.dispatchBridge)) };
 }
 
 export type FeedJobManagementAction = "pause" | "resume" | "cancel" | "retry";
@@ -647,27 +744,32 @@ export async function manageFeedJobViaDoor(
   actingLogin: string | undefined | null,
   source: string,
   action: FeedJobManagementAction,
+  opts?: { dispatchBridge?: FeedJobDispatchReadBridge },
 ): Promise<FeedJobManageDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolveFeedJobOrThrow(source);
   const door = getScheduledAgentDoor(env);
   const base = { jobId: entry.jobId, label: entry.label, action };
+  // Issue #6722 — the refreshed status carries the dispatch join,
+  // same as the read paths above.
+  const status = async () =>
+    attachFeedJobDispatch(env, await door.getFeedJobSurfaceStatus(entry.jobId), opts?.dispatchBridge);
   switch (action) {
     case "pause": {
       const instance = await door.pausePipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getFeedJobSurfaceStatus(entry.jobId) };
+      return { ...base, instance, status: await status() };
     }
     case "cancel": {
       const instance = await door.cancelPipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getFeedJobSurfaceStatus(entry.jobId) };
+      return { ...base, instance, status: await status() };
     }
     case "resume": {
       const run = await door.resumePipelineJob(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getFeedJobSurfaceStatus(entry.jobId) };
+      return { ...base, run, status: await status() };
     }
     case "retry": {
       const run = await door.retryPipelineJob(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getFeedJobSurfaceStatus(entry.jobId) };
+      return { ...base, run, status: await status() };
     }
   }
 }
