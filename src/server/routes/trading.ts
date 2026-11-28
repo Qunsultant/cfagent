@@ -490,6 +490,11 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     }
 
     // --- Cloudflare Agents Task Scheduling Management APIs ---
+    // Issue #3121 (SupraTik phase 1, item 1) — the schedules route
+    // family lives on ScheduledAgent now: forward to its "default"
+    // (singleton scheduler) instance instead of the per-user
+    // orchestrator instance. Auth/session + x-user-login header
+    // logic unchanged; paths and contracts unchanged.
     if (path.startsWith("/api/schedules") || path === "/api/schedules") {
       // Issue #154: session required, identity is the SESSION login only
       // (schedules are per-user state: create/cancel/trigger). Previously
@@ -502,7 +507,7 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const targetUrl = new URL(subPath + url.search, "https://agent.internal");
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      return actorGateway.dispatch(env.SCHEDULED_AGENT, "default", forwardReq);
     }
   return null;
 }

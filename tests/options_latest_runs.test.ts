@@ -134,7 +134,12 @@ describe("options run history (#223)", () => {
 
   it("is wired into the scheduled callback, not re-declared in the orchestrator", () => {
     const src = readFileSync(new URL("../src/agents/orchestrator.ts", import.meta.url), "utf-8");
-    const start = src.indexOf("async autonomousOptionsAnalysis(");
+    // Issue #3121 (SupraTik phase 1, item 2) — the callback method is
+    // a thin shim on both hosts now; the service execution + history
+    // write live in the orchestrator's execute core
+    // (executeOptionsAnalysisRun), reached from ScheduledAgent via the
+    // execute RPC. The pin reads that core.
+    const start = src.indexOf("private async executeOptionsAnalysisRun(");
     const end = src.indexOf("async autonomousStrategyDiscovery(", start);
     const body = src.slice(start, end);
     // Issue #2091: the wrapper delegates to the shared recorder

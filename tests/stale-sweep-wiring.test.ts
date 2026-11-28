@@ -6,6 +6,14 @@
  * schedule seeded by the onStart reconcile (#6503 — the 6-hourly
  * interval arm and its ensureStaleSweepSchedule are retired).
  *
+ * Issue #3121 (SupraTik phase 1) — the dispatch + reconcile moved to
+ * ScheduledAgent (items 2–3): the onStart reconcile leg and the
+ * callback methods live on ScheduledAgent now; the one-shot sweep legs
+ * stay on the orchestrator's onStart too (additive, per-instance rows),
+ * and the ledger-sweep execution stays in
+ * sweepStaleLedgerTasksUnrecorded on the orchestrator, reached via the
+ * execute RPC. The onStart pins below therefore read both hosts.
+ *
  * Source-evidence tests, the repo idiom for Durable Object wiring that
  * vitest cannot instantiate. Ledger sweep semantics themselves are
  * covered by tests/research-task-ledger.test.ts and
@@ -17,6 +25,11 @@ import * as path from "node:path";
 
 const orchestrator = fs.readFileSync(
   path.join(process.cwd(), "src/agents/orchestrator.ts"),
+  "utf8"
+);
+
+const scheduler = fs.readFileSync(
+  path.join(process.cwd(), "src/agents/scheduled-agent.ts"),
   "utf8"
 );
 
@@ -41,6 +54,14 @@ function region(from: string, to = "\n  async "): string {
   expect(start, `expected to find: ${from}`).toBeGreaterThanOrEqual(0);
   const end = orchestrator.indexOf(to, start + from.length);
   return orchestrator.slice(start, end === -1 ? undefined : end);
+}
+
+/** Same slice over the scheduler's source (SupraTik phase 1 home). */
+function schedulerRegion(from: string, to = "\n  async "): string {
+  const start = scheduler.indexOf(from);
+  expect(start, `expected to find: ${from}`).toBeGreaterThanOrEqual(0);
+  const end = scheduler.indexOf(to, start + from.length);
+  return scheduler.slice(start, end === -1 ? undefined : end);
 }
 
 /** Slice from a marker to the next top-level function definition in the management module. */
@@ -83,7 +104,8 @@ describe("stale sweep wiring (#618)", () => {
   });
 
   it("the onStart reconcile seeds the stored schedule idempotently (get-first)", () => {
-    const start = region("async onStart(");
+    // The reconcile leg moved to ScheduledAgent's onStart (item 3).
+    const start = schedulerRegion("async onStart(");
     expect(start).toContain("reconcileSystemScheduleRecords");
     const specs = managementRegion("export function systemScheduleSeedSpecs(");
     expect(specs).toContain("STALE_LEDGER_SWEEP_RECORD_ID");
@@ -99,7 +121,12 @@ describe("stale sweep wiring (#618)", () => {
   });
 
   it("onStart runs an initial sweep and reconciles the stored schedule", () => {
-    const start = region("async onStart(");
+    // SupraTik phase 1, item 6: the one-shot ledger-sweep leg moved
+    // to ScheduledAgent's onStart with the job's home (the sweep
+    // targets shared tables, so a second one-shot on the
+    // orchestrator would be pure duplication); the reconcile leg
+    // lives there since item 3. Both assertions read the scheduler.
+    const start = schedulerRegion("async onStart(");
     expect(start).toContain("sweepStaleLedgerTasks");
     expect(start).toContain("reconcileSystemScheduleRecords");
   });
@@ -115,9 +142,12 @@ describe("retention pruning rides the sweep callback (#635)", () => {
 
 describe("stale async-job sweep wiring (#3784)", () => {
   it("defines the sweepStaleAsyncJobs scheduled callback delegating to asyncJobs", () => {
-    expect(orchestrator).toContain("async sweepStaleAsyncJobs(");
-    const cb = region("async sweepStaleAsyncJobs(");
-    expect(cb).toContain("sweepStaleAsyncJobs(this.asyncJobsContext())");
+    // The callback moved to ScheduledAgent (item 2); the local sweep
+    // calls the asyncJobs module fn under its aliased import name
+    // (item 5 fan-out), and the orchestrator's sweep rides the RPC.
+    expect(scheduler).toContain("async sweepStaleAsyncJobs(");
+    const cb = schedulerRegion("async sweepStaleAsyncJobs(");
+    expect(cb).toContain("sweepStaleAsyncJobsModule(this.asyncJobsContext())");
   });
 
   it("runs monthly as a stored schedule, not a 15-minute interval arm", () => {
@@ -133,7 +163,8 @@ describe("stale async-job sweep wiring (#3784)", () => {
   });
 
   it("the onStart reconcile seeds the stored schedule idempotently (get-first)", () => {
-    const start = region("async onStart(");
+    // The reconcile leg moved to ScheduledAgent's onStart (item 3).
+    const start = schedulerRegion("async onStart(");
     expect(start).toContain("reconcileSystemScheduleRecords");
     const specs = managementRegion("export function systemScheduleSeedSpecs(");
     expect(specs).toContain("STALE_ASYNC_JOB_SWEEP_RECORD_ID");
@@ -149,8 +180,11 @@ describe("stale async-job sweep wiring (#3784)", () => {
   });
 
   it("onStart runs an initial async-job sweep and reconciles the stored schedule", () => {
+    // The one-shot sweep leg stays on the orchestrator's onStart
+    // (additive, per-instance rows — item 5); the reconcile leg lives
+    // on ScheduledAgent's onStart (item 3).
     const start = region("async onStart(");
     expect(start).toContain("sweepStaleAsyncJobs");
-    expect(start).toContain("reconcileSystemScheduleRecords");
+    expect(schedulerRegion("async onStart(")).toContain("reconcileSystemScheduleRecords");
   });
 });

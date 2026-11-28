@@ -44,7 +44,8 @@ vi.mock("agents", () => {
     },
   };
 });
-import { OrchestratorAgent, CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { handleSchedulesRoutes, type SchedulesRouteContext } from "../src/agents/routes/schedules";
 import { handleEtradeOptionsRoutes } from "../src/agents/routes/etradeOptions";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
@@ -758,7 +759,7 @@ describe("POST /api/schedules/create with autonomousStrategyDiscovery (#126)", (
       storage: { sql },
       id: { toString: () => "discovery-create-route-test" },
     } as any;
-    const agent: any = Object.create(OrchestratorAgent.prototype);
+    const agent: any = Object.create(ScheduledAgent.prototype);
     agent.ctx = ctx;
     // #604: tokens live in the SessionStore DO (ns "etrade"), not KV.
     const { namespace: sessionStoreNs, seed: seedSession } =

@@ -4,9 +4,12 @@
  * strategy-scan baseline.
  *
  * Pins:
- *  (a) declaration shape — OrchestratorAgent.getScheduledTasks()
+ *  (a) declaration shape — ScheduledAgent.getScheduledTasks()
  *      declares exactly one task, "options-strategy-scan-observe",
  *      schedule "every 1 hour", handler form (no prompt);
+ *      SupraTik phase 1 item 4 moved the declaration here from
+ *      OrchestratorAgent — the class-level describe pins the new
+ *      home, the module-level describe pins the shape.
  *  (b) zero-dispatch — the handler records the occurrence and NEVER
  *      invokes the scan/dispatch path (autonomousOptionsAnalysis spy
  *      and the SDK schedule surface stay at zero calls);
@@ -57,7 +60,7 @@ vi.mock("agents", () => {
   };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import {
   STRATEGY_SCAN_OBSERVE_TASK_ID,
   STRATEGY_SCAN_OBSERVE_SCHEDULE,
@@ -208,7 +211,7 @@ describe("recordStrategyScanObserveOccurrence (#2693)", () => {
   });
 });
 
-describe("OrchestratorAgent.getScheduledTasks (#2693 wiring)", () => {
+describe("ScheduledAgent.getScheduledTasks (#2693 wiring — SupraTik phase 1 item 4)", () => {
   let kv: Map<string, unknown>;
   let agent: any;
   let audits: Array<[string, string, Record<string, unknown>]>;
@@ -216,7 +219,7 @@ describe("OrchestratorAgent.getScheduledTasks (#2693 wiring)", () => {
   beforeEach(() => {
     kv = new Map<string, unknown>();
     audits = [];
-    agent = Object.create(OrchestratorAgent.prototype);
+    agent = Object.create(ScheduledAgent.prototype);
     agent.ctx = {
       storage: {
         sql: new MockSqlStorage(),

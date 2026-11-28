@@ -340,9 +340,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const dataProvidersResponse = await handleDataProviderRoutes(request, url, path, sessionId, {
     env: deps.env,
     sql: deps.ctx.storage.sql,
-    // Issue #6722 — the feed-jobs join reads the running dispatch
-    // rows for this session (same session id the sweep reads).
-    sessionId,
     configPort: dataProviderPorts.config,
     capturePort: dataProviderPorts.captures,
     // #3530 S1 / #3578: feed surfaces read through the routes
@@ -939,14 +936,22 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // (handleSchedulesRoutes). Invoked at this exact position in the
   // sequential path.endsWith matching sequence (after the screener +
   // research delegation, before the Not-found fallthrough); a non-null
-  // return matched. Orchestrator-owned helpers (the SDK scheduling
-  // port, audit, getOrm, autonomousMarketScreen/autoRenewETradeTokens,
-  // getScreenerExecutionContext, the #111 callback allow-list constants)
-  // arrive via the context object.
+  // return matched. Issue #3121 (SupraTik phase 1, completion sweep):
+  // this host serves ONLY the delegated execution triggers now — the
+  // full family moved to ScheduledAgent in item 1, and only the four
+  // trigger routes still execute here because their data has not
+  // moved (options-discovery stores, retention tables). The flag makes
+  // handleSchedulesRoutes return null for every other schedules path,
+  // so it falls through to the Not-found terminus instead of serving
+  // a split-brain management surface. Orchestrator-owned helpers (the
+  // SDK scheduling port, audit, getOrm, autonomousMarketScreen/
+  // autoRenewETradeTokens, getScreenerExecutionContext, the #111
+  // callback allow-list constants) arrive via the context object.
   const schedulesResponse = await handleSchedulesRoutes(request, url, path, sessionId, {
     env: deps.env,
     agentCtx: deps.ctx,
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    serveOnlyDelegatedExecutionPaths: true,
     listSchedules: (criteria) => deps.listSchedules(criteria),
     cancelSchedule: (id) => deps.cancelSchedule(id),
     getScheduleById: (id) => deps.getScheduleById(id),

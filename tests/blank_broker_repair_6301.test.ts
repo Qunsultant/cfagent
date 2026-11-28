@@ -47,7 +47,7 @@ vi.mock("agents", () => {
   };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { repairBlankBrokerSchedules } from "../src/agents/orchestrator/scheduleMaintenance";
 import { MockSqlStorage } from "./mock-sql";
 import { resolveScreenSelection } from "../src/services/providerConnections";
@@ -121,7 +121,7 @@ beforeEach(() => {
   existing = [];
   audits = [];
   sql = new MockSqlStorage();
-  agent = Object.create(OrchestratorAgent.prototype);
+  agent = Object.create(ScheduledAgent.prototype);
   agent.ctx = { storage: { sql }, id: { toString: () => "blank-broker-repair-test" } };
   // #6503 — the repair/adopt path resolves the D1 unified store
   // from env.AGENT_DB (best-effort null when unbound).

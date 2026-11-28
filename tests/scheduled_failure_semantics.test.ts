@@ -114,6 +114,8 @@ vi.mock("agents", () => {
   };
 });
 import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
+import { SHARED_ORCHESTRATOR_INSTANCE } from "../src/security/serviceIdentity";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -401,6 +403,23 @@ describe("Scheduled job failure semantics (#112)", () => {
       agent.ctx = ctx;
       agent.env = env;
       agent.broadcast = vi.fn();
+      // Issue #3121 (SupraTik phase 1, item 2) — the schedule
+      // callbacks moved to ScheduledAgent; the orchestrator's methods
+      // are shims that RPC to it, and execution RPCs back. Resolve
+      // both hops in-process: the fake namespaces return the real
+      // instances, sharing this ctx/env so the guard, recording, and
+      // execution see the same storage and the same module mocks.
+      const scheduledAgent: any = Object.create(ScheduledAgent.prototype);
+      scheduledAgent.ctx = ctx;
+      scheduledAgent.env = env;
+      env.SCHEDULED_AGENT = {
+        idFromName: () => "default",
+        get: () => scheduledAgent,
+      } as any;
+      env.ORCHESTRATOR_AGENT = {
+        idFromName: () => SHARED_ORCHESTRATOR_INSTANCE,
+        get: () => agent,
+      } as any;
       return agent;
     }
 
@@ -512,10 +531,19 @@ describe("Scheduled job failure semantics (#112)", () => {
     it("persists the authenticated owner and selected environment for later cron runs", async () => {
       const agent = makeAgent(new MockSqlStorage());
       const storage = agent.ctx.storage;
-      agent.ensureTables = vi.fn();
-      agent.listSchedules = vi.fn().mockResolvedValue([]);
+      // Issue #3121 (SupraTik phase 1, completion sweep) — the list
+      // route moved home to ScheduledAgent in item 1, and the
+      // orchestrator's narrowed routeRequest branch no longer serves
+      // it (GET /api/schedules there is 404 now). The authenticated
+      // context persistence for later cron runs lives on
+      // ScheduledAgent's onRequest now, so this test drives that host
+      // (same shared ctx/env, so the stored context reads back here).
+      const scheduledAgent: any = Object.create(ScheduledAgent.prototype);
+      scheduledAgent.ctx = agent.ctx;
+      scheduledAgent.env = agent.env;
+      scheduledAgent.listSchedules = vi.fn().mockResolvedValue([]);
 
-      const response = await agent.onRequest(new Request("https://agent.test/api/schedules", {
+      const response = await scheduledAgent.onRequest(new Request("https://agent.test/api/schedules", {
         headers: {
           "x-user-login": "live_account_owner",
           "x-environment": "PROD",
