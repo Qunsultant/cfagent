@@ -1490,7 +1490,7 @@ export class OrchestratorAgent extends PortThink {
   /**
    * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
    * moved to ScheduledAgent (`runPipelineJobSchedule` there records the
-   * run and calls `runPipelineJob` directly). This method is a thin
+   * run and calls `runPipelineJob` directly), superseded by ScheduledAgent.runPipelineJobSchedule. This method is a thin
    * forwarding shim so an alarm armed on this host keeps firing; the
    * run is recorded once, on ScheduledAgent. See the #6482 note on the
    * ScheduledAgent method for why the firing is recorded.
@@ -1501,7 +1501,7 @@ export class OrchestratorAgent extends PortThink {
 
   /**
    * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-   * moved to ScheduledAgent. This method is a thin forwarding shim so
+   * moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
    * an alarm armed on this host keeps firing; the run is recorded once,
    * on ScheduledAgent. The #6298 OODA note lives on the ScheduledAgent
    * method now.
@@ -1841,7 +1841,7 @@ export class OrchestratorAgent extends PortThink {
    */
   /**
    * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-   * moved to ScheduledAgent. This method is a thin forwarding shim so
+   * moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
    * an alarm armed on this host keeps firing; the run is recorded once,
    * on ScheduledAgent. The unrecorded sweep stays below — the execute
    * entry point runs it on this host, where its stores live.
@@ -1928,7 +1928,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #3121 (SupraTik phase 1, item 6) — DEPRECATED: the
-  // strategy-scan arm moved to ScheduledAgent with the dispatch.
+  // strategy-scan arm moved to ScheduledAgent with the dispatch (superseded by ScheduledAgent.ensureStrategyScanSchedule).
   // This method is a thin forwarding shim so an existing caller keeps
   // working; the arm is recorded once, on ScheduledAgent. The
   // onStart leg that called it moved with it.
@@ -2021,7 +2021,7 @@ export class OrchestratorAgent extends PortThink {
   // Issue #2693 (#2494 Think adoption, screener slice 1) + #3391:
   // the observe + copilot Think declarations lived here.
   // Issue #3121 (SupraTik phase 1, item 4) — DEPRECATED: the
-  // declarations moved to ScheduledAgent's getScheduledTasks. This
+  // declarations moved to ScheduledAgent's getScheduledTasks (superseded by ScheduledAgent.getScheduledTasks). This
   // host declares nothing now: Think cancels the schedule of a task
   // it no longer sees, so the old per-user copilot/observe tasks
   // retire when each orchestrator instance reconciles (the onStart
@@ -2046,7 +2046,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-  // moved to ScheduledAgent. This method is a thin forwarding shim so
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent. The #3788 recording note lives on the
   // ScheduledAgent method now.
@@ -2065,7 +2065,7 @@ export class OrchestratorAgent extends PortThink {
   // the method never calls the entry point (which would record
   // a second dispatch row for the same firing).
   // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-  // moved to ScheduledAgent. This method is a thin forwarding shim so
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent. The #6503 note (the pass's single implementation
   // is the trigger-retention route) lives on the ScheduledAgent method
@@ -2075,7 +2075,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-  // moved to ScheduledAgent. This method is a thin forwarding shim so
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent. The #3310 recording note lives on the
   // ScheduledAgent method now.
@@ -2116,7 +2116,7 @@ export class OrchestratorAgent extends PortThink {
   /**
    * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the guard now
    * lives in ./orchestrator/scheduleBindingGuard.ts as the one
-   * implementation both schedule hosts use. This wrapper stays so the
+   * implementation both schedule hosts use (superseded by outcomeWithBinding in ./orchestrator/scheduleBindingGuard.ts). This wrapper stays so the
    * method keeps working; ScheduledAgent's callback methods call the
    * module directly.
    */
@@ -2161,7 +2161,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-  // moved to ScheduledAgent. This method is a thin forwarding shim so
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent. The #2964 firing-shape note and the #5100/#6301
   // guard notes live on the ScheduledAgent method and the guard module
@@ -2196,7 +2196,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-  // moved to ScheduledAgent. This method is a thin forwarding shim so
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent. The #2964 recording note lives on the
   // ScheduledAgent method now.
@@ -2231,7 +2231,7 @@ export class OrchestratorAgent extends PortThink {
    * Runs cross-symbol options discovery and dispatches omnichannel push alerts
    *
    * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-   * moved to ScheduledAgent. This method is a thin forwarding shim so
+   * moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
    * an alarm armed on this host keeps firing; the run is recorded once,
    * on ScheduledAgent. The inline execution (service + orchestrator-run
    * record + broadcast) now runs through `executeScheduleCallback`.
@@ -2241,7 +2241,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-  // moved to ScheduledAgent. This method is a thin forwarding shim so
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent.
   async autonomousStrategyDiscovery(payload?: AutonomousStrategyDiscoveryOptions, schedule?: { id?: unknown }): Promise<void> {
@@ -2249,7 +2249,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-  // moved to ScheduledAgent. This method is a thin forwarding shim so
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent.
   async collectIvHistory(payload?: { symbols?: string[]; environment?: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
@@ -2267,7 +2267,7 @@ export class OrchestratorAgent extends PortThink {
   // this is now the one submission path for programmatic turns.
 
   // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-  // moved to ScheduledAgent. This method is a thin forwarding shim so
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent.
   async expireStaleOrderDraft(payload: { orderId: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
@@ -2284,7 +2284,7 @@ export class OrchestratorAgent extends PortThink {
   // completed invocation records success; a throw records failure and rethrows.
   async sendScheduledReminder(payload: { reminderId: string; message: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
     // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-    // moved to ScheduledAgent. This method is a thin forwarding shim so
+    // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
     // an alarm armed on this host keeps firing; the run is recorded once,
     // on ScheduledAgent.
     await this.scheduledAgentCallbacks().sendScheduledReminder(payload, schedule);
@@ -2376,7 +2376,7 @@ export class OrchestratorAgent extends PortThink {
   // trigger route treats recorded callbacks as self-recording.
   async executeAsyncJob(payload: AsyncJobPayload, schedule?: { id?: unknown }): Promise<void> {
     // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-    // moved to ScheduledAgent. This method is a thin forwarding shim so
+    // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
     // an alarm armed on this host keeps firing; the run is recorded once,
     // on ScheduledAgent.
     await this.scheduledAgentCallbacks().executeAsyncJob(payload, schedule);
@@ -2395,7 +2395,7 @@ export class OrchestratorAgent extends PortThink {
   // schedule is the normalized record id, never the SDK alarm id.
   async sweepStaleAsyncJobs(payload?: unknown): Promise<{ examined: number; alerted: number; reaped: number }> {
     // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
-    // moved to ScheduledAgent. This method is a thin forwarding shim so
+    // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
     // an alarm armed on this host keeps firing; the run is recorded once,
     // on ScheduledAgent. The arming moves in item 5.
     return this.scheduledAgentCallbacks().sweepStaleAsyncJobs(payload);
@@ -2409,7 +2409,7 @@ export class OrchestratorAgent extends PortThink {
   /**
    * Issue #3121 (SupraTik phase 1, item 3) — DEPRECATED: the
    * missed-schedule watchdog moved to ScheduledAgent (same method
-   * there, with its own watchdog context). This method is a thin
+   * there, with its own watchdog context; superseded by ScheduledAgent.watchdogMissedSchedules). This method is a thin
    * shim forwarding to ScheduledAgent "default", so an old watchdog
    * alarm armed on a per-user orchestrator instance keeps sweeping
    * until item 3's retirement cancels it — a missed sweep is worse

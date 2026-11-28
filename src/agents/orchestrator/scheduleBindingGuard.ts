@@ -8,8 +8,7 @@
  * to ScheduledAgent: the guard is host-independent (tokens come from env,
  * account enumeration is a broker-API call, the ORM is only the
  * platform's trade store), so it runs on whichever host owns the
- * dispatch. The orchestrator's private methods remain as @deprecated
- * delegating wrappers; ScheduledAgent's screen/options/discovery methods
+ * dispatch. The orchestrator's private methods remain as @deprecated delegating wrappers, superseded by the module functions in this file; ScheduledAgent's screen/options/discovery methods
  * call these module functions directly.
  *
  * Issue #5100 (F3 of #5094): fire-time binding enforcement — the one
