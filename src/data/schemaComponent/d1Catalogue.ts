@@ -8,7 +8,7 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 310 statements. The
+ * Contents: 316 statements. The
  * pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
@@ -19,7 +19,8 @@
  * carrier-table CREATE (migration 0059) is removed in the #6101
  * fix round — the table dies with the projector, so the
  * catalogue must not plan its creation (a create-then-drop pair
- * re-selects on every recreate run) — 311 → 310.)
+ * re-selects on every recreate run) — 311 → 310; #6604 adds
+ * migration 0094's 6 schema entries, 310 → 316.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. The one re-create of an
@@ -3979,6 +3980,95 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #6604 (P0, #6593) — migration 0094: the stock strategy
+    // catalog in D1. One row per canonical entry; definition_json
+    // carries parameters + data-requirements block + output
+    // contract + labels, gates_json carries entry guardrails.
+    code: "schema.d1.strategies.create_table",
+    plane: "d1",
+    table: "strategies",
+    statement: `CREATE TABLE IF NOT EXISTS strategies (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  status TEXT NOT NULL,
+  definition_json TEXT NOT NULL,
+  gates_json TEXT NOT NULL,
+  owner TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.strategies.create_index_strategies_kind_status_idx",
+    plane: "d1",
+    table: "strategies",
+    index: "strategies_kind_status_idx",
+    statement: `CREATE INDEX IF NOT EXISTS strategies_kind_status_idx ON strategies (kind, status, created_at ASC, id ASC)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6604 (P0, #6593) — migration 0094: append-only
+    // version history. A parameter change creates a NEW row;
+    // history is never mutated.
+    code: "schema.d1.strategy_versions.create_table",
+    plane: "d1",
+    table: "strategy_versions",
+    statement: `CREATE TABLE IF NOT EXISTS strategy_versions (
+  strategy_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  definition_json TEXT NOT NULL,
+  gates_json TEXT NOT NULL,
+  status TEXT NOT NULL,
+  change_reason TEXT,
+  created_by TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (strategy_id, version)
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6604 (P0, #6593) — migration 0094: append-only usage
+    // per run (plan §3 D6, option (a)). One row per
+    // (strategy_id, strategy_version, run_ref); the primary key is
+    // the idempotency guarantee, so re-recording a run is a no-op.
+    code: "schema.d1.strategy_usage.create_table",
+    plane: "d1",
+    table: "strategy_usage",
+    statement: `CREATE TABLE IF NOT EXISTS strategy_usage (
+  strategy_id TEXT NOT NULL,
+  strategy_version INTEGER NOT NULL,
+  run_ref TEXT NOT NULL,
+  tenant_id TEXT,
+  used_at TEXT NOT NULL,
+  PRIMARY KEY (strategy_id, strategy_version, run_ref)
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.strategy_usage.create_index_strategy_usage_run_ref_idx",
+    plane: "d1",
+    table: "strategy_usage",
+    index: "strategy_usage_run_ref_idx",
+    statement: `CREATE INDEX IF NOT EXISTS strategy_usage_run_ref_idx ON strategy_usage (run_ref, strategy_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.strategy_usage.create_index_strategy_usage_strategy_used_idx",
+    plane: "d1",
+    table: "strategy_usage",
+    index: "strategy_usage_strategy_used_idx",
+    statement: `CREATE INDEX IF NOT EXISTS strategy_usage_strategy_used_idx ON strategy_usage (strategy_id, used_at ASC)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -4436,6 +4526,16 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.job_run_records.alter_table_add_column_correlation_id",
     "schema.d1.job_run_records.alter_table_add_column_trace_id",
     "schema.d1.agent_tenant_projection_carriers.drop_table",
+  ],
+  // Issue #6604 (P0, #6593) — the stock strategy catalog in D1:
+  // strategies + strategy_versions + strategy_usage.
+  94: [
+    "schema.d1.strategies.create_table",
+    "schema.d1.strategies.create_index_strategies_kind_status_idx",
+    "schema.d1.strategy_versions.create_table",
+    "schema.d1.strategy_usage.create_table",
+    "schema.d1.strategy_usage.create_index_strategy_usage_run_ref_idx",
+    "schema.d1.strategy_usage.create_index_strategy_usage_strategy_used_idx",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

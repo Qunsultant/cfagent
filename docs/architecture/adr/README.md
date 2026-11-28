@@ -39,7 +39,7 @@ PR.
 | [0019](0019-enrichment-yahoo-alpaca.md) | Daily enrichment + minute bars (#1888): Yahoo live via existing flag port, Alpaca flag-gated with Yahoo fallback, manual killswitch, telemetry-fed quality | Accepted |
 | [0020](data/0020-do-d1-r2-topology.md) | DO vs D1 vs R2 — actor runtime, queryable projection, blob storage | Accepted |
 | [0021](0021-chat-deferred-from-page-shell.md) | Chat page deferred from the PageShell standard | Accepted |
-| [0022](data/0022-data-foundation.md) | Data foundation repo-wide — one data-access layer behind ports, AOP transactions, dialect portability, intelligence substrate | Accepted |
+| [0022](data/0022-data-foundation.md) | Data foundation repo-wide — one data-access layer behind ports, AOP transactions, dialect portability, intelligence substrate | Superseded by [0040](data/0040-d1-system-of-record.md) |
 | [0023](0023-cross-domain-saga.md) | Cross-domain saga — paid screener run → trade, coordinated as a linear leg sequence | Proposed |
 | [0024](0024-durable-turn-submissions.md) | Durable chat-turn submission via Think's submission queue (ADR 0005 follow-up D2) | Accepted |
 | [0025](0025-web-search-provider-seam.md) | Web search behind a named-provider seam (Brave first), fail-loud with web_search_provider_not_configured until the owner sets the provider secret (#2731) | Accepted |
@@ -50,13 +50,13 @@ PR.
 | [0030](0030-one-clock-sdk-alarms-watchdog.md) | One clock for scheduled work: SDK alarms on the agent, one Worker-cron watchdog (#4234) | Accepted |
 | [0031](0031-legacy-chain-per-stage-scheduling.md) | Legacy shard chain per-stage scheduling is mooted by the workflow-host migration: one scheduling model, chain-stage scheduling lands with #4471 (#4426) | Accepted |
 | [0032](data/0032-data-access-mechanism-standard.md) | Drizzle is the data-access standard; the mini-ORM is the DO standard (#3260) | Proposed |
-| [0033](data/0033-cross-store-consistency-contract.md) | Cross-store consistency contract: DO + D1 dual-write discipline and read-your-writes rules (#4935) | Accepted |
+| [0033](data/0033-cross-store-consistency-contract.md) | Cross-store consistency contract: DO + D1 dual-write discipline and read-your-writes rules (#4935) | Superseded by [0040](data/0040-d1-system-of-record.md) |
 | [0034](0034-cbo-api-layer.md) | CBO API layer: one security model, one catalog, one auth module (#5343) | Accepted |
 | [0035](data/0035-d1-first-write.md) | D1-first writes: one store, one transaction, linked by foreign key (#6101) | Accepted |
 | [0037](0037-deploy-version-host-identity.md) | Deploy-time host version: the async-job host identity is the deployed git SHA (#6216) | Accepted |
 | [0038](0038-one-job-pipeline-control-factory.md) | One Job Pipeline Control factory, wired once — OODA runs on j-stack and nowhere else (#6250) | Accepted |
 | [0039](data/0039-one-identity-resolution-path.md) | One identity-resolution path: the verified session is the authoritative caller identity (#6238 + #6259) | Accepted |
-| [0040](data/0040-d1-system-of-record.md) | D1 as the system of record for durable application data; Durable Objects retained as agent runtime only (#6593) | Proposed |
+| [0040](data/0040-d1-system-of-record.md) | D1 as the system of record for durable application data; Durable Objects retained as agent runtime only (#6593) | Accepted |
 
 **Note on ADR 0004:** the number 0004 was assigned twice — to the UX token
 architecture decision and to the screener decoupling decision. Both records

@@ -83,6 +83,7 @@ import { handleScreenerResearchRoutes } from "../routes/screenerResearch";
 import { handleOpportunityHuntRoutes } from "../routes/opportunityHunt";
 import { handleSchedulesRoutes, makeRunScheduleCallback } from "../routes/schedules";
 import { handleStockCopilotRoutes } from "../routes/stockCopilot";
+import { handleCatalogRoutes } from "../routes/catalog";
 import { handleCopilotChannelsRoutes } from "../routes/copilotChannels";
 import { handleMaintenanceRoutes } from "../routes/maintenance";
 import { handleServiceUserRoutes } from "../routes/serviceUser";
@@ -340,9 +341,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const dataProvidersResponse = await handleDataProviderRoutes(request, url, path, sessionId, {
     env: deps.env,
     sql: deps.ctx.storage.sql,
-    // Issue #6722 — the feed-jobs join reads the running dispatch
-    // rows for this session (same session id the sweep reads).
-    sessionId,
     configPort: dataProviderPorts.config,
     capturePort: dataProviderPorts.captures,
     // #3530 S1 / #3578: feed surfaces read through the routes
@@ -990,6 +988,17 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
   });
   if (stockCopilotResponse) return stockCopilotResponse;
+
+  // Issue #6604 (P0): catalog routes (routes/catalog.ts) run after
+  // the Stock Copilot routes, before the Not-found fallthrough; a
+  // non-null return matched. The context is the instance's env +
+  // acting identity, so the Patterns view's create-entry form reads
+  // and seeds only the signed-in user's own catalog.
+  const catalogResponse = await handleCatalogRoutes(request, url, path, sessionId, {
+    env: deps.env,
+    getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
+  });
+  if (catalogResponse) return catalogResponse;
 
   // Issue #3773: the chat surface's per-registration channel
   // projection read (routes/copilotChannels.ts) runs after the

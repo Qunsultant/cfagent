@@ -1669,18 +1669,22 @@ export function StockHub({
           style={hubTab !== "patterns" ? { display: "none" } : undefined}
         >
           <PatternsPanel
-            onApplyPattern={(filter, patternId) => {
+            onApplyPattern={(filter, patternId, pattern) => {
               // Issue #2954 (moved here from ScreenersHub) + #2909 (G2):
               // Apply fully determines the New Screen panel — the
               // pattern rides as URL params the StockHub decodes into
               // its criteria. Unknown ids fall back to the bare tab
               // switch, never an invented pattern.
-              const pattern = stockPatternById(patternId);
-              if (pattern) {
+              // Issue #6604 (P0): the panel now hands over the pattern
+              // it rendered from the D1 catalog; the code read model
+              // stays only as the fallback for an id the panel did
+              // not pass (it never re-resolves a catalog id from code).
+              const resolved = pattern ?? stockPatternById(patternId);
+              if (resolved) {
                 navigateToTab(
                   "stock-hub",
                   "new-screen",
-                  buildAppliedPatternParams(pattern),
+                  buildAppliedPatternParams(resolved),
                 );
               } else {
                 handleTabChange("new-screen");

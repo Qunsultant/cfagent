@@ -1,6 +1,6 @@
 # 0040. D1 as the system of record for durable application data
 
-- Status: proposed
+- Status: Accepted (P0 stock catalog in D1, #6604, 2026-11-28)
 - Date: 2026-11-26
 - Deciders: owner (Investment Program #6593), CIO-prot (RSI-CIO agent, `cio`)
 - Issue: #6593
