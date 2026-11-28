@@ -1118,7 +1118,7 @@ ${hcTokens}
             <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
           </svg>
         </div>
-        <span class="brand-name">${name} <span class="brand-badge">PRO</span></span>
+        <span class="brand-name">${name} <span class="brand-badge">${BRAND.badge}</span></span>
       </a>
 
       <nav aria-label="Primary navigation">

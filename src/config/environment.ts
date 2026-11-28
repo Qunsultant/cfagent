@@ -2,6 +2,7 @@ import defaultConfig from "../../environment.config.json";
 import type { Env } from "../types";
 import { resolvePlatformId } from "../security/attributionEnvelope";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "./tenantDefaults";
+import { getBrandPort } from "./brand";
 import type { OtelResolutionSource } from "./otelModes";
 import type { ExecutionContext } from "../security/executionContext";
 
@@ -643,7 +644,11 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
       copilotVoiceBackend: pickText(envRecord?.COPILOT_VOICE_BACKEND, fileText("agent", "copilotVoiceBackend", "")),
     },
     app: {
-      name: pickText(envRecord?.APP_NAME, fileText("app", "name", "NextGenTP")),
+      // #6709: the app name has no file default of its own — the
+      // fallback is the brand manifest platform name via the
+      // BrandPort, so a rename needs no code or config change. A
+      // still-set APP_NAME env var wins (operator override).
+      name: pickText(envRecord?.APP_NAME, fileText("app", "name", getBrandPort().getBrand().platform.name)),
     },
     polling: {
       quotesRestFallbackMs: pickPositiveNumber(envRecord?.QUOTES_REST_FALLBACK_MS, fileNumber("polling", "quotesRestFallbackMs", 300000)),
