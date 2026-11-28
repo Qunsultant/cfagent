@@ -1,13 +1,16 @@
 // @vitest-environment node
 /**
- * Issue #4171 — workflow-residency activation for feed runs.
+ * Issue #4171 — workflow-residency activation for feed runs,
+ * amended by #6715 (residency is configuration, workflow/R2
+ * the preferred default).
  *
  * Pins:
  * - the externalized residency switch defaults to workflow and
- *   refuses the retired host residency by name;
+ *   accepts host/in-memory by configuration, refusing only
+ *   undeclared values by name;
  * - the workflow deps carry the feed run-settled observer;
- * - the ScheduledAgent feed dispatch starts JobPipelineWorkflow
- *   and awaits its outcome (never host execution);
+ * - the feed dispatch starts the configured residency and
+ *   awaits its outcome;
  * - host and workflow residencies produce parity records;
  * - host orphan settlement does not settle workflow-resident runs;
  * - the workflow binding concurrency is sized for simultaneous
@@ -47,6 +50,7 @@ import {
 import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import {
+  dispatchFeedJob,
   dispatchFeedJobWorkflow,
   type ScheduledTasksPipelineContext,
 } from "../src/agents/scheduledTasksPipeline";
@@ -191,12 +195,11 @@ function normalizedRunRecord(record: unknown) {
 }
 
 describe("feed workflow residency (#4171)", () => {
-  it("the residency switch defaults to workflow and refuses host/invalid values by name", () => {
+  it("the residency switch defaults to workflow and accepts host/in-memory by configuration", () => {
     expect(resolveFeedJobResidency({})).toBe("workflow");
     expect(resolveFeedJobResidency({ FEED_JOB_RESIDENCY: "workflow" })).toBe("workflow");
-    expect(() => resolveFeedJobResidency({ FEED_JOB_RESIDENCY: "host" })).toThrow(
-      /feed_job_host_residency_retired/,
-    );
+    expect(resolveFeedJobResidency({ FEED_JOB_RESIDENCY: "host" })).toBe("host");
+    expect(resolveFeedJobResidency({ FEED_JOB_RESIDENCY: " in-memory " })).toBe("in-memory");
     expect(() => resolveFeedJobResidency({ FEED_JOB_RESIDENCY: "sideways" })).toThrow(
       /FEED_JOB_RESIDENCY/,
     );
@@ -267,6 +270,45 @@ describe("feed workflow residency (#4171)", () => {
     await expect(
       dispatchFeedJobWorkflow(ctx, "alpaca-nasdaq100-quotes", { trigger: "manual" }),
     ).rejects.toThrow(/is running/);
+  });
+
+  it("host residency dispatch runs on the host control and starts no workflow", async () => {
+    const h = await makeParityHarness("sync");
+    let workflowStarts = 0;
+    const ctx = {
+      env: { FEED_JOB_RESIDENCY: "host" } as unknown as Env,
+      agentCtx: { storage: {} },
+      control: new JobPipelineControl(h.deps),
+      startWorkflow: async () => {
+        workflowStarts++;
+        return { instanceId: "wf-must-not-start" };
+      },
+    } as unknown as ScheduledTasksPipelineContext;
+    await expect(
+      dispatchFeedJob(ctx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+    ).resolves.toMatchObject({ jobId: "yahoo-nasdaq100-quotes", state: "completed" });
+    expect(workflowStarts).toBe(0);
+    expect(h.runStore.listByJob("yahoo-nasdaq100-quotes")).toHaveLength(1);
+  });
+
+  it("in-memory residency runs only on an explicitly composed control and otherwise refuses by name", async () => {
+    const h = await makeParityHarness("sync");
+    const composed = {
+      env: { FEED_JOB_RESIDENCY: "in-memory" } as unknown as Env,
+      agentCtx: { storage: {} },
+      control: new JobPipelineControl(h.deps),
+    } as unknown as ScheduledTasksPipelineContext;
+    await expect(
+      dispatchFeedJob(composed, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+    ).resolves.toMatchObject({ state: "completed" });
+
+    const uncomposed = {
+      env: { FEED_JOB_RESIDENCY: "in-memory" } as unknown as Env,
+      agentCtx: { storage: {} },
+    } as unknown as ScheduledTasksPipelineContext;
+    await expect(
+      dispatchFeedJob(uncomposed, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+    ).rejects.toThrow(/feed_job_in_memory_residency_unavailable/);
   });
 
   it("host and workflow residencies produce parity dataset, run, surface, and outcome records", async () => {

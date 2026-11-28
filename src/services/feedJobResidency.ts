@@ -1,13 +1,19 @@
 /**
- * Feed-job residency configuration (#4171).
+ * Feed-job residency configuration (#4171, amended by #6715).
  *
- * Feed jobs execute in workflow residency only: ScheduledAgent
- * is the control plane/dispatcher and JobPipelineWorkflow runs
- * the engine. The switch is externalized in the same env-knob
- * idiom as the feed timeouts; "host" is the retired value and
- * refuses by name rather than silently executing on the host.
+ * Feed jobs execute in workflow residency by default: the
+ * ScheduledAgent is the control plane/dispatcher and
+ * JobPipelineWorkflow (R2) is the preferred executor. The
+ * residency is configuration, not code: FEED_JOB_RESIDENCY
+ * selects "workflow" (R2, default), "host" (R1, the
+ * ScheduledAgent sync host over the same D1 stores), or
+ * "in-memory" (R3, an explicitly composed in-memory control).
+ * The #4171 one-way host refusal is superseded (#6715): no
+ * residency is hardcoded away, and every residency owes the
+ * same dispatch contract — create the run durably or refuse
+ * by name.
  */
-export type FeedJobResidency = "workflow";
+export type FeedJobResidency = "workflow" | "host" | "in-memory";
 
 export const FEED_JOB_RESIDENCY_ENV = "FEED_JOB_RESIDENCY";
 export const FEED_JOB_WORKFLOW_POLL_MS_ENV = "FEED_JOB_WORKFLOW_POLL_MS";
@@ -20,14 +26,11 @@ export function resolveFeedJobResidency(
   const raw = env?.[FEED_JOB_RESIDENCY_ENV];
   if (raw === undefined || raw === null || raw === "") return "workflow";
   const value = String(raw).trim().toLowerCase();
-  if (value === "workflow") return "workflow";
-  if (value === "host") {
-    throw new Error(
-      "feed_job_host_residency_retired: FEED_JOB_RESIDENCY=host is retired (#4171); feed jobs execute in workflow residency only",
-    );
+  if (value === "workflow" || value === "host" || value === "in-memory") {
+    return value;
   }
   throw new Error(
-    `FEED_JOB_RESIDENCY must be "workflow", got ${JSON.stringify(raw)}`,
+    `FEED_JOB_RESIDENCY must be "workflow" (R2, default), "host" (R1), or "in-memory" (R3), got ${JSON.stringify(raw)}`,
   );
 }
 

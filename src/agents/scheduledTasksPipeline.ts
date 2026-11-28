@@ -82,6 +82,7 @@ import { deadLetterRunSink } from "../services/jobPipelineDeadLetter";
 import {
   JobPipelineControl,
   type JobDispatchResult,
+  type JobRunOutcome,
   type JobScheduleHost,
   type JobStatusView,
 } from "../services/jobPipelineEngine";
@@ -92,6 +93,7 @@ import { FEED_JOB_CODES } from "../services/feedJobCodes";
 import {
   resolveFeedJobResidency,
   resolveFeedWorkflowPollMs,
+  type FeedJobResidency,
 } from "../services/feedJobResidency";
 import { feedRunSettledObserverForEnv } from "../services/feedRunSettledObserverWiring";
 import type { JobPipelineWorkflowOperation } from "../workflows/jobPipelineWorkflowFlow";
@@ -805,21 +807,29 @@ export async function dispatchScheduledPipelineJob(
   scheduleId?: string,
 ): Promise<JobDispatchResult | null> {
   const serviceLogin = getServiceUserLogin(ctx.env) ?? undefined;
-  // Issue #4171 — a scheduled feed firing dispatches to
-  // workflow residency; the host is the dispatcher, never the
-  // executor. The firing returns once the workflow instance is
-  // started (the run's records are its failure surface, as
-  // before). Non-feed jobs keep the host dispatch below.
+  // Issue #4171/#6715 — a scheduled feed firing dispatches to
+  // the configured feed residency (workflow/R2 by default).
+  // The workflow firing returns once the instance is started;
+  // a host/in-memory firing falls through to the control
+  // dispatch below, which claims the run durably before it
+  // returns. Non-feed jobs keep the host dispatch below.
   if (buildFeedJobRegistry(envStrings(ctx.env)).get(jobId)) {
-    resolveFeedJobResidency(envStrings(ctx.env));
-    await startPipelineJobWorkflow(ctx, jobId, {
-      trigger: "scheduled",
-      ...(scopePath ? { scopePath } : {}),
-      ...(scheduleId ? { scheduleId } : {}),
-      ...(serviceLogin ? { userLogin: serviceLogin } : {}),
-      operation: "run",
-    });
-    return null;
+    const residency = resolveFeedJobResidency(envStrings(ctx.env));
+    if (residency === "workflow") {
+      await startPipelineJobWorkflow(ctx, jobId, {
+        trigger: "scheduled",
+        ...(scopePath ? { scopePath } : {}),
+        ...(scheduleId ? { scheduleId } : {}),
+        ...(serviceLogin ? { userLogin: serviceLogin } : {}),
+        operation: "run",
+      });
+      return null;
+    }
+    if (residency === "in-memory" && !ctx.control) {
+      throw new Error(
+        "feed_job_in_memory_residency_unavailable: FEED_JOB_RESIDENCY=in-memory requires an explicitly composed in-memory pipeline control; this host composition does not build one, so no run was created.",
+      );
+    }
   }
   const control = createScheduledAgentPipelineControl(ctx, serviceLogin);
   await ensureScheduledAgentPipelineJobs(ctx, control);
@@ -962,40 +972,36 @@ function parseWorkflowOutcome(
   };
 }
 
-/**
- * Issue #4171 — dispatch one feed operation to workflow
- * residency and await THAT instance's outcome. The instance id
- * is the identity: simultaneous dispatches (same user, other
- * users, other tenants) each await their own instance, so a
- * winner's outcome is never read as a loser's. The wait is
- * bounded by the feed execution + capture bounds; past them
- * the door refuses by name (the workflow run itself remains
- * bounded by the engine's own deadline). An errored instance
- * surfaces the engine's refusal text by name.
- */
-export async function dispatchFeedJobWorkflow(
+export interface FeedWorkflowDispatchOptions {
+  trigger?: JobRunTrigger;
+  scopePath?: string;
+  scheduleId?: string;
+  userLogin?: string;
+  operation?: JobPipelineWorkflowOperation;
+  nodePath?: string;
+  replayRunId?: string;
+  provenance?: JobRunProvenance | null;
+}
+
+function feedDispatchBound(
   ctx: ScheduledTasksPipelineContext,
   jobId: string,
-  opts: {
-    trigger?: JobRunTrigger;
-    scopePath?: string;
-    scheduleId?: string;
-    userLogin?: string;
-    operation?: JobPipelineWorkflowOperation;
-    nodePath?: string;
-    replayRunId?: string;
-    provenance?: JobRunProvenance | null;
-  } = {},
-): Promise<FeedWorkflowDispatchOutcome> {
+  deadlineMs?: number,
+): {
+  boundMs: number;
+  pollMs: number;
+  deadline: number;
+  bounded: <T>(work: () => Promise<T>) => Promise<T>;
+} {
   const env = envStrings(ctx.env);
   resolveFeedJobResidency(env);
   const timeouts = resolveFeedJobTimeouts(env);
   const boundMs = timeouts.executionMs + timeouts.captureMs;
   const pollMs = resolveFeedWorkflowPollMs(env);
-  const deadline = Date.now() + boundMs;
+  const deadline = deadlineMs ?? Date.now() + boundMs;
   const deadlineError = (): Error =>
     new Error(
-      `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" workflow dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
+      `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
     );
   // Issue #6710 — every await on this dispatch path races the
   // remaining budget: the deadline was previously checked only
@@ -1016,7 +1022,24 @@ export async function dispatchFeedJobWorkflow(
       throw error;
     }
   };
-  const { instanceId } = await bounded(() =>
+  return { boundMs, pollMs, deadline, bounded };
+}
+
+/**
+ * Issue #6715 — start one feed operation's workflow instance
+ * without awaiting its outcome. Queued HTTP delivery uses this
+ * in the request/door path before the async wrapper is
+ * submitted, so executor death after claim cannot lose the
+ * start; the wrapper later awaits this exact instance.
+ */
+export async function startFeedJobWorkflow(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts: FeedWorkflowDispatchOptions = {},
+  deadlineMs?: number,
+): Promise<{ instanceId: string }> {
+  const { bounded } = feedDispatchBound(ctx, jobId, deadlineMs);
+  return bounded(() =>
     startPipelineJobWorkflow(ctx, jobId, {
       trigger: opts.trigger ?? "manual",
       ...(opts.scopePath ? { scopePath: opts.scopePath } : {}),
@@ -1028,6 +1051,21 @@ export async function dispatchFeedJobWorkflow(
       ...(opts.provenance ? { provenance: opts.provenance } : {}),
     }),
   );
+}
+
+/**
+ * Issue #6715 — await one already-started feed workflow
+ * instance's outcome. The instance id is the identity:
+ * simultaneous dispatches each await their own instance, so a
+ * winner's outcome is never read as a loser's.
+ */
+export async function awaitFeedJobWorkflowOutcome(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  instanceId: string,
+  deadlineMs?: number,
+): Promise<FeedWorkflowDispatchOutcome> {
+  const { boundMs, pollMs, deadline, bounded } = feedDispatchBound(ctx, jobId, deadlineMs);
   const readStatus = async (): Promise<ManagedWorkflowStatus> => {
     if (ctx.workflowStatus) return ctx.workflowStatus(instanceId);
     const workflow = ctx.env.JOB_PIPELINE_WORKFLOW;
@@ -1054,11 +1092,215 @@ export async function dispatchFeedJobWorkflow(
     }
     if (Date.now() >= deadline) {
       throw new Error(
-        `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" workflow dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
+        `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
       );
     }
     await new Promise((resolve) => setTimeout(resolve, pollMs));
   }
+}
+
+/** One started feed dispatch, in whichever residency configuration selected. */
+export interface FeedDispatchStart {
+  residency: FeedJobResidency;
+  /** Workflow instance id (R2) or engine run id (R1/R3). */
+  dispatchId: string;
+  runId?: string;
+  workflowInstanceId?: string;
+}
+
+function feedDispatchControl(
+  ctx: ScheduledTasksPipelineContext,
+  residency: FeedJobResidency,
+  userLogin?: string,
+): JobPipelineControl {
+  if (residency === "in-memory") {
+    if (!ctx.control) {
+      throw new Error(
+        "feed_job_in_memory_residency_unavailable: FEED_JOB_RESIDENCY=in-memory requires an explicitly composed in-memory pipeline control; this host composition does not build one, so no run was created.",
+      );
+    }
+    return ctx.control;
+  }
+  return createScheduledAgentPipelineControl(ctx, userLogin);
+}
+
+async function dispatchFeedOperationOnControl(
+  control: JobPipelineControl,
+  jobId: string,
+  opts: FeedWorkflowDispatchOptions,
+): Promise<JobDispatchResult> {
+  const operation = opts.operation ?? "run";
+  const nodePath = opts.nodePath ?? "";
+  switch (operation) {
+    case "resume":
+      return control.resumeJob(jobId);
+    case "retry":
+      return control.retryJob(jobId);
+    case "runStage":
+      return control.runStage(jobId, nodePath);
+    case "rerunStage":
+      return control.rerunStage(jobId, nodePath);
+    case "resumeStage":
+      return control.resumeStage(jobId, nodePath);
+    case "replayRun":
+      if (!opts.replayRunId) {
+        throw new Error(
+          "job_config_invalid: feed replayRun dispatch requires a replayRunId; no run was created.",
+        );
+      }
+      return control.replayRun(jobId, opts.replayRunId);
+    case "replayStage":
+      if (!opts.replayRunId) {
+        throw new Error(
+          "job_config_invalid: feed replayStage dispatch requires a replayRunId; no run was created.",
+        );
+      }
+      return control.replayStage(jobId, opts.replayRunId, nodePath);
+    default:
+      return control.runJob(jobId, {
+        trigger: opts.trigger ?? "manual",
+        ...(opts.scopePath ? { scopePath: opts.scopePath } : {}),
+        ...(opts.scheduleId ? { scheduleId: opts.scheduleId } : {}),
+        ...(opts.provenance ? { provenance: opts.provenance } : {}),
+      });
+  }
+}
+
+function feedOutcomeFromRunOutcome(
+  jobId: string,
+  outcome: JobRunOutcome,
+): FeedWorkflowDispatchOutcome {
+  return {
+    jobId,
+    runId: outcome.runId,
+    state: outcome.state,
+    ...(outcome.error ? { error: outcome.error } : {}),
+  };
+}
+
+/**
+ * Issue #6715 — start one feed operation in the configured
+ * residency without awaiting its outcome. Workflow residency
+ * creates the workflow instance; host/in-memory residency
+ * claims the engine run (the atomic instance claim lands
+ * before this returns). Either way the run exists durably —
+ * or the start refuses by name — before any async wrapper
+ * can be claimed.
+ */
+export async function startFeedJobDispatch(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts: FeedWorkflowDispatchOptions = {},
+  deadlineMs?: number,
+): Promise<FeedDispatchStart> {
+  const residency = resolveFeedJobResidency(envStrings(ctx.env));
+  if (residency === "workflow") {
+    const { instanceId } = await startFeedJobWorkflow(ctx, jobId, opts, deadlineMs);
+    return { residency, dispatchId: instanceId, workflowInstanceId: instanceId };
+  }
+  const { bounded } = feedDispatchBound(ctx, jobId, deadlineMs);
+  const control = feedDispatchControl(ctx, residency, opts.userLogin);
+  const dispatch = await bounded(() => dispatchFeedOperationOnControl(control, jobId, opts));
+  return { residency, dispatchId: dispatch.runId, runId: dispatch.runId };
+}
+
+/**
+ * Issue #6715 — await one already-started feed dispatch's
+ * outcome in its stamped residency. The dispatch id is the
+ * identity: simultaneous dispatches each await their own run.
+ */
+export async function awaitFeedJobDispatchOutcome(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  dispatchId: string,
+  residencyRaw?: string,
+  deadlineMs?: number,
+): Promise<FeedWorkflowDispatchOutcome> {
+  const residency = residencyRaw
+    ? resolveFeedJobResidency({ FEED_JOB_RESIDENCY: residencyRaw })
+    : resolveFeedJobResidency(envStrings(ctx.env));
+  if (residency === "workflow") {
+    return awaitFeedJobWorkflowOutcome(ctx, jobId, dispatchId, deadlineMs);
+  }
+  const { boundMs, pollMs, deadline, bounded } = feedDispatchBound(ctx, jobId, deadlineMs);
+  const control = feedDispatchControl(ctx, residency);
+  const pending = control.waitForRun(dispatchId);
+  if (pending) {
+    return feedOutcomeFromRunOutcome(jobId, await bounded(() => pending));
+  }
+  for (;;) {
+    const view = await bounded(() => control.getJob(jobId));
+    const record = view.history.find((r) => r.workflowId === dispatchId);
+    if (record) {
+      return {
+        jobId,
+        runId: dispatchId,
+        state:
+          record.outcome === "success"
+            ? "completed"
+            : record.outcome === "failure"
+              ? "failed"
+              : "cancelled",
+        ...(record.error ? { error: record.error } : {}),
+      };
+    }
+    const instance = view.instance;
+    if (instance?.currentRunId === dispatchId) {
+      if (
+        instance.state === "completed" ||
+        instance.state === "failed" ||
+        instance.state === "cancelled" ||
+        instance.state === "paused"
+      ) {
+        return {
+          jobId,
+          runId: dispatchId,
+          state: instance.state,
+          ...(instance.lastError ? { error: instance.lastError } : {}),
+        };
+      }
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(
+        `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
+      );
+    }
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+  }
+}
+
+/**
+ * Issue #6715 — dispatch one feed operation to the configured
+ * residency and await THAT dispatch's outcome. Workflow (R2)
+ * is the default; host (R1) and in-memory (R3) are selected
+ * by FEED_JOB_RESIDENCY, never by a code change.
+ */
+export async function dispatchFeedJob(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts: FeedWorkflowDispatchOptions = {},
+): Promise<FeedWorkflowDispatchOutcome> {
+  const { deadline } = feedDispatchBound(ctx, jobId);
+  const started = await startFeedJobDispatch(ctx, jobId, opts, deadline);
+  return awaitFeedJobDispatchOutcome(ctx, jobId, started.dispatchId, started.residency, deadline);
+}
+
+/**
+ * Issue #4171 — dispatch one feed operation to workflow
+ * residency and await THAT instance's outcome. The wait is
+ * bounded by the feed execution + capture bounds; past them
+ * the door refuses by name (the workflow run itself remains
+ * bounded by the engine's own deadline). An errored instance
+ * surfaces the engine's refusal text by name.
+ */
+export async function dispatchFeedJobWorkflow(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts: FeedWorkflowDispatchOptions = {},
+): Promise<FeedWorkflowDispatchOutcome> {
+  const { deadline } = feedDispatchBound(ctx, jobId);
+  const { instanceId } = await startFeedJobWorkflow(ctx, jobId, opts, deadline);
+  return awaitFeedJobWorkflowOutcome(ctx, jobId, instanceId, deadline);
 }
 
 /**

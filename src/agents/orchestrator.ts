@@ -4008,19 +4008,34 @@ export class OrchestratorAgent extends PortThink {
         resolved: deliveryLegacy,
       });
     }
-    if (shouldQueueApiRequest({
+    const queueDecision = shouldQueueApiRequest({
       isApiRequest,
       isJobsEndpoint,
       isMcpEndpoint,
       isScheduleEndpoint,
       deliveryMode: resolvedDelivery.mode,
       method: request.method,
-    })) {
+    });
+    // Issue #6715 — queued delivery keeps the async job as the
+    // durable outcome wrapper, but a feed dispatch start must
+    // not wait for that wrapper's executor to survive claim.
+    // The selection remains the existing HTTP_DELIVERY_MODE
+    // resolution above: sync delivery falls through to the
+    // direct route path; queued delivery starts the dispatch
+    // in its configured residency first and stamps the
+    // dispatch id + residency into the wrapper.
+    if (queueDecision && this.isFeedDispatchRequest(path, request.method)) {
+      return this.startFeedDispatchBeforeEnqueue(request, url);
+    }
+    if (queueDecision) {
       return this.enqueueHttpRequest(request, url);
     }
 
+    const directRequest = this.isFeedDispatchRequest(path, request.method)
+      ? await this.stripFeedDispatchInternalHeaders(request)
+      : request;
     // #2037: the three job paths get the DO dispatch wrap; the rest keep today's path.
-    return observeDoRouteDispatch(path, request.method, request.headers, this.env, () => this.routeRequest(request));
+    return observeDoRouteDispatch(path, request.method, request.headers, this.env, () => this.routeRequest(directRequest));
   }
 
   // Issue #992: extracted to ./orchestrator/httpEntry.ts (logChatActivity);
@@ -4029,8 +4044,71 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ./orchestrator/httpEntry.ts (enqueueHttpRequest);
-  private async enqueueHttpRequest(request: Request, url: URL): Promise<Response> {
-    return enqueueHttpRequest(this.httpEntryContext(), request, url);
+  private async enqueueHttpRequest(
+    request: Request,
+    url: URL,
+    extraPayload: Record<string, unknown> = {},
+  ): Promise<Response> {
+    return enqueueHttpRequest(this.httpEntryContext(), request, url, extraPayload);
+  }
+
+  private isFeedDispatchRequest(path: string, method: string): boolean {
+    if (method !== "POST") return false;
+    return (
+      /(?:^|\/api)\/data-providers\/[^/]+\/feed-run$/.test(path) ||
+      /(?:^|\/api)\/data-providers\/[^/]+\/feed-jobs\/[^/]+\/(run|resume|retry)$/.test(path)
+    );
+  }
+
+  private async stripFeedDispatchInternalHeaders(request: Request): Promise<Request> {
+    if (
+      !request.headers.has("x-feed-dispatch-start-only") &&
+      !request.headers.has("x-feed-dispatch-id") &&
+      !request.headers.has("x-feed-residency") &&
+      !request.headers.has("x-feed-workflow-instance-id")
+    ) {
+      return request;
+    }
+    const bodyText = await request.clone().text().catch(() => "");
+    const headers = new Headers(request.headers);
+    headers.delete("x-feed-dispatch-start-only");
+    headers.delete("x-feed-dispatch-id");
+    headers.delete("x-feed-residency");
+    headers.delete("x-feed-workflow-instance-id");
+    return new Request(request.url, {
+      method: request.method,
+      headers,
+      body: bodyText ? bodyText : undefined,
+    });
+  }
+
+  private async startFeedDispatchBeforeEnqueue(request: Request, url: URL): Promise<Response> {
+    const bodyText = await request.clone().text().catch(() => "");
+    const headers = new Headers(request.headers);
+    headers.delete("x-feed-dispatch-id");
+    headers.delete("x-feed-residency");
+    headers.delete("x-feed-workflow-instance-id");
+    headers.set("x-feed-dispatch-start-only", "1");
+    const startRequest = new Request(request.url, {
+      method: request.method,
+      headers,
+      body: bodyText ? bodyText : undefined,
+    });
+    const started = await this.routeRequest(startRequest);
+    if (started.status !== 202) return started;
+    const body = (await started.clone().json().catch(() => null)) as {
+      dispatchId?: unknown;
+      residency?: unknown;
+    } | null;
+    const dispatchId =
+      typeof body?.dispatchId === "string" ? body.dispatchId.trim() : "";
+    const residency =
+      typeof body?.residency === "string" ? body.residency.trim() : "";
+    if (!dispatchId) return started;
+    return this.enqueueHttpRequest(request, url, {
+      feedDispatchId: dispatchId,
+      ...(residency ? { feedResidency: residency } : {}),
+    });
   }
 
   private routeRequest(request: Request): Promise<Response> {

@@ -55,7 +55,12 @@ export async function logChatActivity(ctx: HttpEntryContext, request: Request): 
  * routeRequest directly. Only content-type / accept / x-environment
  * plus the validated x-user-login (or the session key) ride the job.
  */
-export async function enqueueHttpRequest(ctx: HttpEntryContext, request: Request, url: URL): Promise<Response> {
+export async function enqueueHttpRequest(
+  ctx: HttpEntryContext,
+  request: Request,
+  url: URL,
+  extraPayload: Record<string, unknown> = {},
+): Promise<Response> {
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 8_000_000) {
     return Response.json({ error: "Async API request exceeds the 8 MB request limit." }, { status: 413 });
@@ -83,6 +88,7 @@ export async function enqueueHttpRequest(ctx: HttpEntryContext, request: Request
         method: request.method,
         headers,
         body,
+        ...extraPayload,
       },
     });
     return Response.json(job, {

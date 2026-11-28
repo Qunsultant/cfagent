@@ -2,13 +2,15 @@
 /**
  * Issue #3992 PR-5 — the feed-run residency decision is pinned, not
  * just written down. Amended by #4171, which activated workflow
- * residency for feed runs.
+ * residency for feed runs, and by #6715, which made residency
+ * configuration-driven with workflow/R2 the preferred default.
  *
  * The decision doc (docs/architecture/feed-run-residency-and-scheduled-
  * silence-3992.md) records: feed jobs execute in workflow residency
- * only, dispatched by the ScheduledAgent host as control plane;
- * non-feed pipeline jobs and chains remain host-resident; the host
- * feed residency is retired and refuses by name.
+ * by default, dispatched by the ScheduledAgent host as control
+ * plane; host/R1 and in-memory/R3 are selectable through
+ * FEED_JOB_RESIDENCY; non-feed pipeline jobs and chains remain
+ * host-resident.
  *
  * Pins, in the fleet's doc-pin idiom (cf. platform_decoupling_doc,
  * neutrality_live_docs_3525, alarm_inventory_3026's src walk):
@@ -23,8 +25,8 @@
  *  (d) CODE INVARIANT: settleOrphanedPipelineRuns remains wired from
  *      ScheduledAgent.onStart;
  *  (e) CODE INVARIANT: the feed dispatch door routes through
- *      dispatchFeedJobWorkflow, and the workflow deps carry the
- *      feed run-settled observer.
+ *      dispatchFeedJob (the configured-residency dispatch), and
+ *      the workflow deps carry the feed run-settled observer.
  */
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -70,8 +72,9 @@ describe("#3992 PR-5 — residency decision doc", () => {
 
   it("(b) names the activation, the deadline code, and the #4002 orphan settlement", () => {
     const doc = read(DOC);
-    expect(doc).toContain("Feed jobs execute in workflow residency");
-    expect(doc).toContain("feed_job_host_residency_retired");
+    expect(doc).toContain("Feed jobs execute in workflow residency by default");
+    expect(doc).toContain("FEED_JOB_RESIDENCY");
+    expect(doc).toContain("#6715");
     expect(doc).toContain("FEED_DEADLINE_EXCEEDED");
     expect(doc).toContain("settleOrphanedPipelineRuns");
     expect(doc).toContain("#4002");
@@ -113,11 +116,11 @@ describe("#3992 PR-5 — residency code invariants", () => {
     expect(host).toContain("control.settleOrphanedRuns()");
   });
 
-  it("(e) feed dispatch routes to workflow residency and the workflow deps carry the observer", () => {
+  it("(e) feed dispatch routes through the configured-residency dispatch and the workflow deps carry the observer", () => {
     const agent = read("src/agents/scheduled-agent.ts");
-    expect(agent).toContain("dispatchFeedJobWorkflow");
+    expect(agent).toContain("dispatchFeedJob");
     const host = read("src/agents/scheduledTasksPipeline.ts");
-    expect(host).toContain("export async function dispatchFeedJobWorkflow");
+    expect(host).toContain("export async function dispatchFeedJob");
     expect(host).toContain("resolveFeedJobResidency");
     const workflow = read("src/workflows/jobPipelineWorkflow.ts");
     expect(workflow).toContain("runSettledObserver: feedRunSettledObserverForEnv(env)");

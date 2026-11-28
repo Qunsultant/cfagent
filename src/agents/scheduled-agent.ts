@@ -143,11 +143,12 @@ import { createSocialStoresFromNamespace } from "./social/durableStores";
 // ./scheduledTasksPipeline.ts (the scheduledTasksCopilot.ts
 // pattern transposed); the RPC surface below delegates to it.
 import {
+  awaitFeedJobDispatchOutcome,
   buildScheduledAgentChainSurfaceView,
   createScheduledAgentPipelineControl,
   createScheduledAgentStageEventStore,
   declarePipelineTasks,
-  dispatchFeedJobWorkflow,
+  dispatchFeedJob,
   dispatchAnalyzeAfterEnrichCompletion,
   dispatchDeliverAfterGenerateCompletion,
   dispatchEnrichAfterFeedCompletion,
@@ -164,6 +165,7 @@ import {
   recordPipelineCompletion,
   refreshScheduledAgentChainDefinition,
   settleOrphanedPipelineRuns,
+  startFeedJobDispatch,
   startPipelineJobWorkflow,
   type PipelineChainSurfaceView,
   type PipelineCompletionNote,
@@ -1439,12 +1441,12 @@ export class ScheduledAgent extends PortThink {
         : resolveRunNowTrigger(definition);
     // Issue #6557 — a scheduled firing passes the payload's provenance;
     // every other caller passes none and the run records nulls.
-    // Issue #4171 — a feed job dispatches to workflow residency:
-    // this host is the control plane/dispatcher, and the workflow
-    // instance executes the run. Non-feed jobs keep the host
-    // dispatch below.
+    // Issue #4171/#6715 — a feed job dispatches to the
+    // configured residency (workflow/R2 by default; host/R1
+    // and in-memory/R3 by FEED_JOB_RESIDENCY). Non-feed jobs
+    // keep the host dispatch below.
     if (isFeedJob) {
-      const outcome = await dispatchFeedJobWorkflow(ctx, dispatchJobId, {
+      const outcome = await dispatchFeedJob(ctx, dispatchJobId, {
         trigger,
         ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
         ...(opts?.provenance ? { provenance: opts.provenance } : {}),
@@ -1492,6 +1494,108 @@ export class ScheduledAgent extends PortThink {
   }
 
   /**
+   * Issue #6715 — start one feed operation in the configured
+   * residency without awaiting its outcome. Queued HTTP
+   * delivery calls this in the request/door path before the
+   * async wrapper is submitted, so the run exists durably
+   * before any executor can claim (and die holding) the
+   * wrapper.
+   */
+  async startFeedPipelineJobDispatch(
+    jobId: string,
+    opts?: {
+      operation?: "run" | "resume" | "retry";
+      userLogin?: string;
+      trigger?: JobRunTrigger;
+      provenance?: JobRunProvenance | null;
+      runInputs?: Record<string, unknown>;
+    },
+  ): Promise<{ jobId: string; dispatchId: string; residency: string }> {
+    if (!this.isFeedPipelineJob(jobId)) {
+      throw new Error(
+        `feed_job_dispatch_start_refused: job "${jobId}" is not a feed job; no run was started.`,
+      );
+    }
+    const envStrings: Record<string, string> = {};
+    for (const [key, value] of Object.entries(this.env as Record<string, unknown>)) {
+      if (typeof value === "string") envStrings[key] = value;
+    }
+    const timeouts = resolveFeedJobTimeouts(envStrings);
+    const doorBoundMs = timeouts.executionMs + timeouts.captureMs;
+    const startWork = async (): Promise<{ jobId: string; dispatchId: string; residency: string }> => {
+      const ctx = this.pipelineContext();
+      const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
+      await ensureScheduledAgentPipelineJobs(ctx, control);
+      const operation = opts?.operation ?? "run";
+      let dispatchJobId = jobId;
+      let trigger: JobRunTrigger | undefined;
+      if (operation === "run") {
+        const carried = buildFeedRunInputDefinition(jobId, opts?.runInputs, opts?.userLogin);
+        dispatchJobId = carried ? carried.ephemeralJobId : jobId;
+        if (carried) {
+          await control.defineJob(carried.config);
+        }
+        const definition = await control.getDefinition(jobId);
+        trigger =
+          opts?.trigger !== undefined
+            ? normalizeJobRunTrigger(opts.trigger)
+            : resolveRunNowTrigger(definition);
+      }
+      const started = await startFeedJobDispatch(ctx, dispatchJobId, {
+        ...(trigger ? { trigger } : {}),
+        ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+        ...(opts?.provenance ? { provenance: opts.provenance } : {}),
+        operation,
+      });
+      return { jobId, dispatchId: started.dispatchId, residency: started.residency };
+    };
+    try {
+      return await withFeedDeadline(
+        startWork(),
+        doorBoundMs,
+        FEED_JOB_CODES.deadlineExceeded,
+      );
+    } catch (error) {
+      if (error instanceof FeedJobTimeoutError) {
+        throw new Error(
+          `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch start did not settle within ${doorBoundMs}ms at the pipeline host door.`,
+        );
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Issue #6715 — await one already-started feed dispatch's
+   * outcome in its stamped residency. The queued-delivery
+   * executor calls this through the route's outcome mode; it
+   * never starts a second run.
+   */
+  async awaitFeedPipelineJobDispatch(
+    jobId: string,
+    dispatchId: string,
+    residency?: string,
+  ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
+    if (!this.isFeedPipelineJob(jobId)) {
+      throw new Error(
+        `feed_job_dispatch_start_refused: job "${jobId}" is not a feed job; no run outcome was read.`,
+      );
+    }
+    const outcome = await awaitFeedJobDispatchOutcome(
+      this.pipelineContext(),
+      jobId,
+      dispatchId,
+      residency,
+    );
+    return {
+      jobId,
+      runId: outcome.runId,
+      state: outcome.state,
+      ...(outcome.error ? { error: outcome.error } : {}),
+    };
+  }
+
+  /**
    * Issue #3121 #3310 — run one pipeline job stage now and settle
    * it; the scoped dispatch (scopePath = the stage's node path)
    * with the dispatching schedule id threaded, so the terminal run
@@ -1506,10 +1610,10 @@ export class ScheduledAgent extends PortThink {
     const ctx = this.pipelineContext();
     const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
     await ensureScheduledAgentPipelineJobs(ctx, control);
-    // Issue #4171 — a scoped feed dispatch executes in workflow
-    // residency, like every feed run.
+    // Issue #4171/#6715 — a scoped feed dispatch executes in
+    // the configured residency, like every feed run.
     if (this.isFeedPipelineJob(jobId)) {
-      const outcome = await dispatchFeedJobWorkflow(ctx, jobId, {
+      const outcome = await dispatchFeedJob(ctx, jobId, {
         trigger: normalizeJobRunTrigger(opts?.trigger ?? "scheduled"),
         scopePath: opts?.nodePath ?? "",
         ...(opts?.scheduleId ? { scheduleId: opts.scheduleId } : {}),
@@ -1573,9 +1677,9 @@ export class ScheduledAgent extends PortThink {
     const ctx = this.pipelineContext();
     const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
     await ensureScheduledAgentPipelineJobs(ctx, control);
-    // Issue #4171 — a feed resume executes in workflow residency.
+    // Issue #4171/#6715 — a feed resume executes in the configured residency.
     if (this.isFeedPipelineJob(jobId)) {
-      const outcome = await dispatchFeedJobWorkflow(ctx, jobId, {
+      const outcome = await dispatchFeedJob(ctx, jobId, {
         ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
         operation: "resume",
       });
@@ -1615,9 +1719,9 @@ export class ScheduledAgent extends PortThink {
     const ctx = this.pipelineContext();
     const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
     await ensureScheduledAgentPipelineJobs(ctx, control);
-    // Issue #4171 — a feed retry executes in workflow residency.
+    // Issue #4171/#6715 — a feed retry executes in the configured residency.
     if (this.isFeedPipelineJob(jobId)) {
-      const outcome = await dispatchFeedJobWorkflow(ctx, jobId, {
+      const outcome = await dispatchFeedJob(ctx, jobId, {
         ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
         operation: "retry",
       });
@@ -1716,14 +1820,14 @@ export class ScheduledAgent extends PortThink {
     if (!resolved.ok) throw new Error(resolved.reason);
     const nodePath = resolved.subJob.nodePath;
     const stageId = resolved.subJob.stageId;
-    // Issue #4171 — feed stage execution (run / re-run / resume)
-    // dispatches to workflow residency; stop/cancel stay control
-    // plane writes on this host.
+    // Issue #4171/#6715 — feed stage execution (run / re-run /
+    // resume) dispatches to the configured residency;
+    // stop/cancel stay control plane writes on this host.
     if (
       this.isFeedPipelineJob(jobId) &&
       (operation === "run" || operation === "rerun" || operation === "resume")
     ) {
-      const outcome = await dispatchFeedJobWorkflow(ctx, jobId, {
+      const outcome = await dispatchFeedJob(ctx, jobId, {
         ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
         operation:
           operation === "run"
@@ -1814,9 +1918,9 @@ export class ScheduledAgent extends PortThink {
       opts?.stage && isJobStageId(opts.stage)
         ? jobStageNodePath(opts.stage)
         : opts?.stage;
-    // Issue #4171 — a feed replay executes in workflow residency.
+    // Issue #4171/#6715 — a feed replay executes in the configured residency.
     if (this.isFeedPipelineJob(jobId)) {
-      const outcome = await dispatchFeedJobWorkflow(ctx, jobId, {
+      const outcome = await dispatchFeedJob(ctx, jobId, {
         ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
         operation: nodePath ? "replayStage" : "replayRun",
         replayRunId: runId,
@@ -2318,12 +2422,13 @@ export class ScheduledAgent extends PortThink {
     const ctx = this.pipelineContext();
     const control = createScheduledAgentPipelineControl(ctx);
     return dispatchCompletionSchedules(control, event, async (jobId, opts) => {
-      // Issue #4171 — a feed target starts workflow residency;
-      // every other target keeps the host dispatch.
+      // Issue #4171/#6715 — a feed target starts in the
+      // configured residency; every other target keeps the
+      // host dispatch.
       if (this.isFeedPipelineJob(jobId)) {
         // Preserve the host dispatch's refusal surface: a target
         // already running is skipped with its reason, not fired
-        // into a workflow that can only error.
+        // into a dispatch that can only error.
         const view = await control.getJob(jobId);
         const state = view.instance?.state;
         if (state === "running" || state === "queued") {
@@ -2331,7 +2436,7 @@ export class ScheduledAgent extends PortThink {
             `Job "${jobId}" is ${state} (run ${view.instance?.currentRunId ?? "unknown"})`,
           );
         }
-        return startPipelineJobWorkflow(ctx, jobId, {
+        return startFeedJobDispatch(ctx, jobId, {
           trigger: opts.trigger,
           ...(opts.scopePath ? { scopePath: opts.scopePath } : {}),
           operation: "run",
