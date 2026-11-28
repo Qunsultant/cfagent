@@ -303,6 +303,28 @@ describe("brand census (issue #6709)", () => {
     }
   });
 
+  it("SupraHub mark replaces the NextGenTP monogram on visible surfaces", () => {
+    // Owner direction 2026-11-28: no NextGenTP wording, monogram, logo,
+    // or anything visible. The header and the left nav render the SupraHub
+    // "SH" mark (SupraMark) in the NavIcons pattern; the old NextGenLogo
+    // definition and both render sites are gone. The landing page keeps
+    // its generic hexagon icon — it never was a NextGen mark.
+    for (const file of [
+      "src/client/components/NavigationMenu.tsx",
+      "src/client/components/LeftNavBar.tsx",
+    ]) {
+      const source = readFileSync(file, "utf8");
+      expect(source, `${file} must not contain NextGenLogo`).not.toContain("NextGenLogo");
+      expect(source, `${file} must not contain NextGenTP`).not.toContain("NextGenTP");
+      expect(source, `${file} must render SupraMark`).toContain("SupraMark");
+    }
+    const navIcons = readFileSync("src/client/components/NavigationMenu.tsx", "utf8");
+    expect(navIcons).toContain("SupraMark: () => (");
+    // Same tile and green as the old mark: 28x28, --color-success strokes.
+    expect(navIcons).toContain('width="28" height="28" viewBox="0 0 32 32"');
+    expect(navIcons).toContain("var(--color-success)");
+  });
+
   it("index.html title and description match the manifest", () => {
     const manifest = getBrandManifest();
     const html = readFileSync("index.html", "utf8");

@@ -496,11 +496,11 @@ export const NavIcons = {
       <polyline points="9 18 15 12 9 6" />
     </svg>
   ),
-  NextGenLogo: () => (
+  SupraMark: () => (
     <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
       <rect width="32" height="32" rx="8" fill="var(--color-surface-sunken)" stroke="var(--color-success)" strokeWidth="1.5" />
-      <path d="M7 23V9L15 23V9" stroke="var(--color-success)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M19 14H26M22.5 10.5V23" stroke="var(--color-success)" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M15.5 10 C13 8 9 8.5 8 11 C7 13.5 9.5 15 12 16 C14.5 17 16.5 18.5 15.5 21 C14.5 23.5 10.5 24 8 22.5" stroke="var(--color-success)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20.5 9 V23 M27 9 V23 M20.5 16 H27" stroke="var(--color-success)" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   ),
   Sun: () => (
@@ -840,7 +840,7 @@ export function NavigationMenu({
         {/* Brand & Market Badges */}
         <div className="top-nav-brand-section">
           <div className="top-brand" onClick={() => onSelectTab("autopilot")}>
-            <NavIcons.NextGenLogo />
+            <NavIcons.SupraMark />
             <span className="top-brand-name">{BRAND.name}</span>
             <span className="brand-badge-pill">{BRAND.badge}</span>
           </div>
