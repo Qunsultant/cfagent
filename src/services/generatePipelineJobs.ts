@@ -46,7 +46,7 @@ import {
   type GenerateStatusView,
 } from "./generateJobs";
 import {
-  feedShardSymbols,
+  unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,
 } from "./feedPipelineJobs";
 import { ANALYZE_PIPELINE_CATALOG } from "./analyzePipelineJobs";
@@ -311,14 +311,14 @@ export function registerGenerateStep(
     // membership; the analyze step's idiom).
     let symbols: string[] | undefined;
     if (ctx.shardKey) {
-      const shards =
-        (await deps.shardsFor?.(def.id)) ??
-        (Array.isArray(ctx.params.shards) ? (ctx.params.shards as string[]) : []);
+      const shards = (await deps.shardsFor?.(def.id)) ?? [];
       const input = await deps.analyzedStore.latestUsable(def.analyzeJobId);
       const inputSymbols = input
         ? input.rows.map((r) => r.symbol.toUpperCase())
         : [];
-      symbols = feedShardSymbols(inputSymbols, shards, ctx.shardKey) ?? undefined;
+      // Issue #6752 — the one partition decision: a universe
+      // shard generates from its whole input, never one partition.
+      symbols = unitPartitionSymbols(ctx, shards, inputSymbols) ?? undefined;
     }
 
     const result = await runGenerateJob(

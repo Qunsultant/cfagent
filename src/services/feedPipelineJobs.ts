@@ -619,10 +619,49 @@ function explicitSymbolsFor(ctx: JobStepContext): string[] {
  * refuses by name in `resolveRunUniverse` below, never a
  * silent default (that coverage is 6b2's slice).
  */
-function shardUniverseFor(ctx: JobStepContext): string | undefined {
+export function shardUniverseFor(ctx: JobStepContext): string | undefined {
   const universe = shardRowFor(ctx)?.universe;
   if (typeof universe !== "string" || universe.trim() === "") return undefined;
   return universe.trim().toLowerCase();
+}
+
+/**
+ * Issue #6752 — the ONE partition decision every generic step
+ * shares. A universe-shard unit (its shard-table row carries a
+ * universe) never partitions: the shard IS the universe, so the
+ * unit processes its whole input (#5955's feed rule, extended
+ * to enrich/analyze/generate/deliver — partitioning a universe
+ * shard across the generic job's configured keys silently
+ * dropped most of the universe and presented one partition as
+ * the run). A partition-shard unit (row without a universe —
+ * the feed family's own s0/s1 sharding) partitions by index
+ * over the configured keys; absent configured keys, the shard
+ * ids ride the shard-table rows themselves (never a cast of
+ * row objects to strings). Monolith (no shard key) returns
+ * null: the whole input.
+ */
+export function unitPartitionSymbols(
+  ctx: JobStepContext,
+  configuredShards: readonly string[],
+  symbols: readonly string[],
+): string[] | null {
+  if (!ctx.shardKey) return null;
+  if (shardUniverseFor(ctx) !== undefined) return null;
+  const shards =
+    configuredShards.length > 0
+      ? configuredShards
+      : (Array.isArray(ctx.params.shards) ? ctx.params.shards : [])
+          .map((entry) =>
+            typeof entry === "string"
+              ? entry
+              : entry !== null &&
+                  typeof entry === "object" &&
+                  typeof (entry as { shardId?: unknown }).shardId === "string"
+                ? ((entry as { shardId: string }).shardId as string)
+                : null,
+          )
+          .filter((id): id is string => id !== null && id.length > 0);
+  return feedShardSymbols(symbols, shards, ctx.shardKey);
 }
 
 /**
@@ -774,14 +813,12 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
     // sharding, splitting ONE universe across units).
     let symbols: string[] | undefined;
     if (!symbolsMode && shardUniverse === undefined && ctx.shardKey) {
-      const shards =
-        (await deps.shardsFor?.(def.id)) ??
-        (Array.isArray(ctx.params.shards) ? (ctx.params.shards as string[]) : []);
+      const shards = (await deps.shardsFor?.(def.id)) ?? [];
       const list = await deps.universeStore.latest(effectiveUniverse!);
       const universeSymbols = list
         ? list.symbols.map((m) => m.symbol.toUpperCase().trim()).filter(Boolean)
         : [];
-      symbols = feedShardSymbols(universeSymbols, shards, ctx.shardKey) ?? undefined;
+      symbols = unitPartitionSymbols(ctx, shards, universeSymbols) ?? undefined;
     }
 
     const runOpts = {
@@ -859,6 +896,22 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
         `${result.codedError ?? "FEED_FETCH_FAILED"}: feed job "${def.id}" run ${result.runId} failed (${result.requested} requested, ${result.received} received).`,
       );
     }
+    // Issue #6752 — the full requested symbol set rides the
+    // output: explicit symbols verbatim, the partition for a
+    // partition unit, else the resolved stored list the runner
+    // pulled (read after the run, so a mid-run refresh is the
+    // list the run actually resolved). The collation records
+    // it as the run's requested universe — a universe run can
+    // never present one partition as the whole universe.
+    const requestedSymbols = symbolsMode
+      ? explicitSymbols
+      : symbols
+        ? symbols
+        : effectiveUniverse
+          ? ((await deps.universeStore.latest(effectiveUniverse))?.symbols
+              .map((m) => m.symbol.toUpperCase().trim())
+              .filter(Boolean) ?? [])
+          : [];
     return {
       output: {
         feedJobId: def.id,
@@ -871,6 +924,7 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
         received: result.received,
         failed: result.failed,
         missingSymbols: result.missingSymbols,
+        ...(requestedSymbols.length > 0 ? { requestedSymbols } : {}),
       },
       descriptor: `feed ${def.sourceId}/${def.dataset}: ${result.received}/${result.requested} rows persisted (artifact ${result.artifactId})`,
     };

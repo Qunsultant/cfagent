@@ -46,7 +46,7 @@ import {
   type RunAnalyzeJobOptions,
 } from "./analyzeJobs";
 import {
-  feedShardSymbols,
+  unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,
 } from "./feedPipelineJobs";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
@@ -302,14 +302,14 @@ async function shardSymbolsForRun(
   inputSymbols: readonly string[],
 ): Promise<string[] | undefined> {
   if (!ctx.shardKey) return undefined;
-  const shards =
-    (await deps.shardsFor?.(def.id)) ??
-    (Array.isArray(ctx.params.shards) ? (ctx.params.shards as string[]) : []);
+  const shards = (await deps.shardsFor?.(def.id)) ?? [];
+  // Issue #6752 — the one partition decision: a universe
+  // shard analyzes its whole input, never one partition.
   return (
-    feedShardSymbols(
-      inputSymbols.map((s) => s.toUpperCase()),
+    unitPartitionSymbols(
+      ctx,
       shards,
-      ctx.shardKey,
+      inputSymbols.map((s) => s.toUpperCase()),
     ) ?? undefined
   );
 }

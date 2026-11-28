@@ -55,7 +55,7 @@ import type {
   DeliverySuppressor,
 } from "../workflows/screenDeliverySuppression";
 import {
-  feedShardSymbols,
+  unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,
 } from "./feedPipelineJobs";
 import { GENERATE_PIPELINE_CATALOG } from "./generatePipelineJobs";
@@ -482,16 +482,16 @@ export function registerDeliverStep(
     // cross-mode case (a sharded run after a whole run).
     let pairKeys: string[] | undefined;
     if (ctx.shardKey) {
-      const shards =
-        (await deps.shardsFor?.(def.id)) ??
-        (Array.isArray(ctx.params.shards) ? (ctx.params.shards as string[]) : []);
+      const shards = (await deps.shardsFor?.(def.id)) ?? [];
       const input = await deps.generatedStore.latestUsable(def.generateJobId);
       const allPairKeys = input
         ? input.reports
             .filter((r) => r.formats.some((f) => f.status === "generated"))
             .flatMap((r) => channels.map((c) => deliverPairKey(r.kind, c)))
         : [];
-      pairKeys = feedShardSymbols(allPairKeys, shards, ctx.shardKey) ?? undefined;
+      // Issue #6752 — the one partition decision: a universe
+      // shard delivers its whole input, never one partition.
+      pairKeys = unitPartitionSymbols(ctx, shards, allPairKeys) ?? undefined;
     }
 
     const result = await runDeliverJob(
