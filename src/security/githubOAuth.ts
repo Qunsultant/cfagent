@@ -10,6 +10,7 @@
  */
 import type { Env, SessionData } from "../types";
 import { resolveEnvironmentConfig } from "../config/environment";
+import { getBrandPort } from "../config/brand";
 import { clearSessionCookie, getSessionIdCandidates, getSession, deleteSession } from "./session";
 import { invalidateSessionCache } from "./sessionCache";
 import {
@@ -167,10 +168,11 @@ export function renderLoginPage(
   outcome?: AuthOutcomeCode | null,
   returnTarget?: string | null
 ): string {
-  // Phase 3 (#6550): the app name now resolves from
-  // environment.config.json (defaults.app.name, "NextGenTP"); a
-  // still-set env var wins.
-  const appName = resolveEnvironmentConfig(env).workerSettings.app.name || "NextGenTP";
+  // #6709: the app name is the resolved worker setting (a still-set
+  // APP_NAME env var wins); the fallback is the brand manifest
+  // platform name via the BrandPort — no hardcoded name here.
+  const appName =
+    resolveEnvironmentConfig(env).workerSettings.app.name || getBrandPort().getBrand().platform.name;
   const multiProvider = Array.isArray(providers) && providers.length > 0;
   // #3015: a validated return target rides on every provider
   // button, so switching providers mid-flow (GitHub → Google, or

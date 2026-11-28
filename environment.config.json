@@ -268,9 +268,7 @@
       "copilotChannels": "stock:voice=on",
       "copilotVoiceBackend": ""
     },
-    "app": {
-      "name": "NextGenTP"
-    },
+    "app": {},
     "polling": {
       "quotesRestFallbackMs": 300000,
       "quotesWsReconnectBaseMs": 5000,
