@@ -627,17 +627,20 @@ export function shardUniverseFor(ctx: JobStepContext): string | undefined {
 
 /**
  * Issue #6752 — the ONE partition decision every generic step
- * shares. A universe-shard unit (its shard-table row carries a
- * universe) never partitions: the shard IS the universe, so the
- * unit processes its whole input (#5955's feed rule, extended
- * to enrich/analyze/generate/deliver — partitioning a universe
- * shard across the generic job's configured keys silently
- * dropped most of the universe and presented one partition as
- * the run). A partition-shard unit (row without a universe —
- * the feed family's own s0/s1 sharding) partitions by index
- * over the configured keys; absent configured keys, the shard
- * ids ride the shard-table rows themselves (never a cast of
- * row objects to strings). Monolith (no shard key) returns
+ * shares. A screener shard-table unit (its row rides
+ * `ctx.params.shards`) never re-partitions: feed already
+ * decided the unit's scope from the row — the whole universe
+ * for a universe row (#5955's feed rule), the row's explicit
+ * symbols for a symbols row — so the unit processes its whole
+ * input (partitioning a universe shard across the generic
+ * job's configured keys silently dropped most of the universe
+ * and presented one partition as the run; partitioning an
+ * explicit-symbols unit's already-scoped input halves it
+ * again). Only a family partition-shard unit (no shard-table
+ * row — the feed family's own s0/s1 sharding over a shared
+ * whole input) partitions by index over the configured keys;
+ * absent configured keys, the shard ids ride string entries
+ * in `ctx.params.shards`. Monolith (no shard key) returns
  * null: the whole input.
  */
 export function unitPartitionSymbols(
@@ -646,7 +649,7 @@ export function unitPartitionSymbols(
   symbols: readonly string[],
 ): string[] | null {
   if (!ctx.shardKey) return null;
-  if (shardUniverseFor(ctx) !== undefined) return null;
+  if (shardRowFor(ctx) !== undefined) return null;
   const shards =
     configuredShards.length > 0
       ? configuredShards
