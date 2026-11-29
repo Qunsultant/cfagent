@@ -1219,8 +1219,18 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: ["/api/mcp"],
     kind: "http",
     auth: "session-or-apikey",
-    authNote: "Session or valid API key (Bearer); forwards to the caller's ORCHESTRATOR_AGENT DO. GET, POST, and OPTIONS; the OPTIONS preflight is unauthenticated CORS.",
-    source: "src/server.ts branch: path === /mcp",
+    authNote: "Session or valid API key (Bearer); served statelessly in the Worker by src/mcps/openaimp/workerHandler.ts backed by D1 (AGENT_DB). GET, POST, and OPTIONS; the OPTIONS preflight is unauthenticated CORS.",
+    source: "src/server/routes/platform.ts branch: path === /mcp -> src/mcps/openaimp/workerHandler.ts",
+  },
+  {
+    id: "mcp-catalog",
+    method: "GET",
+    path: "/api/mcp/catalog",
+    aliases: [],
+    kind: "http",
+    auth: "session-or-apikey",
+    authNote: "Session or valid API key (Bearer); returns the live Worker-served MCP catalogue (tools, resources, prompts, server metadata) built from McpToolFactory.",
+    source: "src/server/routes/platform.ts branch: path === /api/mcp/catalog -> src/mcps/openaimp/catalog.ts",
   },
   {
     id: "mcp-scanner",
@@ -1229,8 +1239,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "payment-gated",
-    authNote: "No session auth — payment IS the access control (x402 paid tool). The session header only picks an instance; without one, traffic shares the public_scanner instance.",
-    source: "src/server.ts branch: path === /mcp/scanner",
+    authNote: "No session auth — payment IS the access control (x402 paid tool + HMAC-signed receipt token). Served statelessly in the Worker by src/mcps/scanner/workerScannerHandler.ts backed by D1 (AGENT_DB).",
+    source: "src/server/routes/platform.ts branch: path === /mcp/scanner -> src/mcps/scanner/workerScannerHandler.ts",
     prefixes: ["/mcp/scanner/"],
   },
   {
@@ -1731,7 +1741,7 @@ export interface CorrelationRow {
 }
 
 const MCP_TRANSPORT_SOURCE =
-  "src/server.ts /mcp branch forwards to the ORCHESTRATOR_AGENT DO; GET /api/mcp/catalog (served catalogue, issue 6438)";
+  "src/server/routes/platform.ts /mcp branch serves Worker-hosted MCP via src/mcps/openaimp/workerHandler.ts; GET /api/mcp/catalog (served catalogue, issue 6438)";
 
 const MCP_UNMAPPED_NOTE =
   "No worker HTTP route in the API catalog is this tool's handler; the tool executes inside the agent behind the MCP transport.";
@@ -1925,25 +1935,25 @@ export const IAAA_CATALOG_GAPS: CatalogGap[] = [
     area: "mcp",
     item: "screen_options",
     detail: "Paid scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
-    source: "src/mcps/scanner/cloudflareWalletsScanner.ts",
+    source: "src/mcps/scanner/workerScannerHandler.ts",
   },
   {
     area: "mcp",
     item: "scanner_status",
     detail: "Free scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
-    source: "src/mcps/scanner/cloudflareWalletsScanner.ts",
+    source: "src/mcps/scanner/workerScannerHandler.ts",
   },
   {
     area: "mcp",
     item: "get_scan_job",
     detail: "Scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
-    source: "src/mcps/scanner/cloudflareWalletsScanner.ts",
+    source: "src/mcps/scanner/workerScannerHandler.ts",
   },
   {
     area: "mcp",
     item: "list_scan_jobs",
     detail: "Scanner tool served by /mcp/scanner but absent from the served MCP catalogue — the scanner is a separate MCP server, not part of the openaimp catalogue (issue 6438; folding it in is issue 3748's scope).",
-    source: "src/mcps/scanner/cloudflareWalletsScanner.ts",
+    source: "src/mcps/scanner/workerScannerHandler.ts",
   },
   {
     area: "api",
