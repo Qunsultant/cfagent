@@ -193,7 +193,8 @@ describe("the report / format vocabulary (#3538)", () => {
     expect(registry.forAnalyzeJob(ANALYZE_JOB)?.id).toBe(JOB);
     expect(registry.get(JOB)).toMatchObject({
       reports: ["analysis"],
-      formats: ["json", "markdown", "csv", "pdf"],
+      // #6748: the default format set includes the XLSX render.
+      formats: ["json", "markdown", "csv", "pdf", "xlsx"],
       cadenceMinutes: 60,
       staleAfterMinutes: 180,
     });

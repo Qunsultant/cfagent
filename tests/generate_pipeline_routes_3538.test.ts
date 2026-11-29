@@ -351,7 +351,8 @@ describe("pipeline generate-jobs routes (#3538)", () => {
     expect(body.result.state, JSON.stringify(body.result)).toBe("completed");
     expect(body.status.generate.state).toBe("ready");
     expect(body.status.generate.snapshot.reportsPersisted).toBe(1);
-    expect(body.status.generate.snapshot.formatsPersisted).toBe(4);
+    // #6748: the default format set includes the XLSX render.
+    expect(body.status.generate.snapshot.formatsPersisted).toBe(5);
     expect(body.status.generate.snapshot.reports[0].canonicalStatus).toBe("not_wired");
     expect(body.status.generate.snapshot.inputRunId).toBeTruthy();
     expect(

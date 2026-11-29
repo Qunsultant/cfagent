@@ -59,6 +59,7 @@
  * kind or format name in configuration — a configuration bug).
  */
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import * as XLSX from "@e965/xlsx";
 import { base64ToBytes } from "./reportBlobStore";
 import { scrubFailureMessage, type DataProviderId, type IndexId } from "../trading";
 import {
@@ -178,9 +179,11 @@ export const GENERATE_ALL_REPORT_KINDS: readonly string[] = [...GENERATE_REPORT_
  * producible deterministically in this stage (json/markdown/csv
  * are text renders of the report document; pdf is a pdf-lib
  * render, the platform's deterministic PDF machinery — the
- * goalScreenReports precedent).
+ * goalScreenReports precedent; xlsx is an @e965/xlsx workbook
+ * render over the same document — #6748, reusing the bespoke
+ * screener workbook's library and idiom, not its input shape).
  */
-export const GENERATE_FORMATS = ["json", "markdown", "csv", "pdf"] as const;
+export const GENERATE_FORMATS = ["json", "markdown", "csv", "pdf", "xlsx"] as const;
 export type GenerateFormat = (typeof GENERATE_FORMATS)[number];
 
 export const GENERATE_ALL_FORMATS: readonly string[] = [...GENERATE_FORMATS];
@@ -191,6 +194,7 @@ export const GENERATE_FORMAT_CONTENT_TYPES: Record<GenerateFormat, string> = {
   markdown: "text/markdown",
   csv: "text/csv",
   pdf: "application/pdf",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
 /** Validate a configured report-kind list; an unknown name is a
@@ -697,29 +701,106 @@ function csvCell(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
-function renderCsv(document: GenerateReportDocument): string {
-  const header = [
+/** The tabular header the CSV and XLSX renders share (#6748):
+ *  one construction, so the workbook's first sheet mirrors the
+ *  CSV columns by construction, never by parallel upkeep. */
+function tabularHeader(document: GenerateReportDocument): string[] {
+  return [
     "symbol",
     "last_price",
     "composite_score",
     ...document.ruleSets.flatMap((r) => [`${r}_signal`, `${r}_score`]),
     "unavailable",
   ];
-  const lines = [header.join(",")];
+}
+
+/** One tabular row's cells, shared by the CSV and XLSX renders. */
+function tabularRowCells(document: GenerateReportDocument, row: AnalyzedDatasetRow): string[] {
+  return [
+    row.symbol,
+    String(row.lastPrice),
+    fmtNum(row.compositeScore),
+    ...document.ruleSets.flatMap((r) => [
+      row.signals[r] ?? "",
+      row.scores[r] === undefined ? "" : String(row.scores[r]),
+    ]),
+    row.unavailable.join(";"),
+  ];
+}
+
+function renderCsv(document: GenerateReportDocument): string {
+  const lines = [tabularHeader(document).join(",")];
   for (const row of document.rows) {
-    const cells = [
-      row.symbol,
-      String(row.lastPrice),
-      fmtNum(row.compositeScore),
-      ...document.ruleSets.flatMap((r) => [
-        row.signals[r] ?? "",
-        row.scores[r] === undefined ? "" : String(row.scores[r]),
-      ]),
-      row.unavailable.join(";"),
-    ];
-    lines.push(cells.map(csvCell).join(","));
+    lines.push(tabularRowCells(document, row).map(csvCell).join(","));
   }
   return `${lines.join("\n")}\n`;
+}
+
+/**
+ * Issue #6748 — the XLSX render: a workbook over the report
+ * document. Sheet 1 ("Symbols") mirrors the CSV render
+ * cell-for-cell (the shared tabular construction above); sheet
+ * 2 ("Summary") carries the summary, lineage, breadth,
+ * opportunities, and gaps the PDF render carries, as
+ * field/value rows. Determinism: the workbook's metadata dates
+ * are the run's own timestamps, never a wall-clock read inside
+ * the render (the PDF renderer's rule).
+ */
+function renderXlsx(document: GenerateReportDocument, finishedAtIso: string): Uint8Array {
+  const wb = XLSX.utils.book_new();
+  const finishedAt = new Date(finishedAtIso);
+  wb.Props = {
+    Title: document.title,
+    CreatedDate: finishedAt,
+    ModifiedDate: finishedAt,
+  };
+  const header = tabularHeader(document);
+  const symbolsSheet = XLSX.utils.aoa_to_sheet([
+    header,
+    ...document.rows.map((row) => tabularRowCells(document, row)),
+  ]);
+  symbolsSheet["!cols"] = header.map((h) => ({ wch: Math.max(12, h.length + 2) }));
+  XLSX.utils.book_append_sheet(wb, symbolsSheet, "Symbols");
+
+  const s = document.inputSummary;
+  const summaryRows: string[][] = [
+    ["Field", "Value"],
+    ["Title", document.title],
+    ["Summary", document.summary],
+    ["Source", document.sourceId],
+    ["Dataset", document.dataset],
+    ["Universe", document.universeLabel],
+    ["Analyze run", document.inputRunId],
+    ["Artifact", document.inputArtifactId],
+    ["As of", document.inputAsOf],
+    ["Analyze job", document.analyzeJobId],
+    ["Enrich job", document.enrichJobId],
+    ["Feed job", document.feedJobId],
+    ["Rule sets", document.ruleSets.join(", ") || "none"],
+    ["Symbols rendered", String(document.symbolsRendered)],
+    ["Partitioned", document.partitioned ? "yes" : "no"],
+    ["Breadth", `${s.advancers} up / ${s.decliners} down / ${s.flat} flat`],
+    ["Mean composite", fmtNum(s.meanCompositeScore)],
+    ["Mean momentum", fmtNum(s.meanMomentum)],
+  ];
+  if (document.kind === "screener-report" && s.topByComposite.length > 0) {
+    summaryRows.push([
+      "Opportunities",
+      s.topByComposite.map((t) => `${t.symbol} (${t.score})`).join(", "),
+    ]);
+  }
+  for (const gap of document.gaps) {
+    summaryRows.push([
+      "Unavailable rule set",
+      `${gap.ruleSet}: ${gap.reason} (${gap.symbols.length} symbols)`,
+    ]);
+  }
+  const summarySheet = XLSX.utils.aoa_to_sheet(summaryRows);
+  summarySheet["!cols"] = [{ wch: 22 }, { wch: 90 }];
+  XLSX.utils.book_append_sheet(wb, summarySheet, "Summary");
+
+  const bytes = XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+  return new Uint8Array(bytes);
 }
 
 /** Word-wrap a line to a character budget (the PDF renderer's
@@ -845,6 +926,12 @@ export async function renderReportFormat(args: {
         break;
       case "pdf": {
         const bytes = await renderPdf(args.document, args.finishedAtIso);
+        bodyBase64 = bytesToBase64(bytes);
+        sizeBytes = bytes.length;
+        break;
+      }
+      case "xlsx": {
+        const bytes = renderXlsx(args.document, args.finishedAtIso);
         bodyBase64 = bytesToBase64(bytes);
         sizeBytes = bytes.length;
         break;
@@ -995,8 +1082,9 @@ export interface GenerateRunResult {
    * unwired or the format did not generate). The collation
    * carries these as pdfKey/csvKey — real blob keys the
    * report-serving routes read, never the canonical row id.
+   * Issue #6748 adds the XLSX workbook's key (xlsxKey).
    */
-  formatKeys: { pdf?: string; csv?: string };
+  formatKeys: { pdf?: string; csv?: string; xlsx?: string };
 }
 
 /** The canonical leg for one report: through the seam where a
@@ -1259,7 +1347,7 @@ export async function runGenerateJob(
   // only for a screener-report.
   let reportId: string | null = null;
   let deliveryPayload: Record<string, unknown> | null = null;
-  const formatKeys: { pdf?: string; csv?: string } = {};
+  const formatKeys: { pdf?: string; csv?: string; xlsx?: string } = {};
   for (const kind of reports) {
     const document = buildReportDocument({
       kind,
@@ -1297,17 +1385,19 @@ export async function runGenerateJob(
       // (screener:pdf:<id> → stocks/pdf/<id> in R2), so the
       // run record's per-format downloads resolve. An unwired
       // seam records no keys; a failed put is logged by name
-      // and the key stays absent — never fabricated.
+      // and the key stays absent — never fabricated. Issue
+      // #6748: the XLSX workbook rides the same seam under
+      // screener:xlsx:<id> (binary body, like PDF).
       if (deps.formatAssetStore) {
         const suffix = opts.assetKeySuffix ? `:${opts.assetKeySuffix}` : "";
         for (const record of formatRecords) {
           if (record.status !== "generated") continue;
-          if (record.format !== "pdf" && record.format !== "csv") continue;
+          if (record.format !== "pdf" && record.format !== "csv" && record.format !== "xlsx") continue;
           const key = `screener:${record.format}:${runId}${suffix}`;
           const bytes =
-            record.format === "pdf"
-              ? base64ToBytes(record.bodyBase64 ?? "")
-              : new TextEncoder().encode(record.bodyText ?? "");
+            record.format === "csv"
+              ? new TextEncoder().encode(record.bodyText ?? "")
+              : base64ToBytes(record.bodyBase64 ?? "");
           try {
             await deps.formatAssetStore.put(key, bytes, {
               contentType: record.contentType,

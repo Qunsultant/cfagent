@@ -387,6 +387,7 @@ export function registerGenerateStep(
         // the collation carries real download keys.
         ...(result.formatKeys.pdf ? { pdfKey: result.formatKeys.pdf } : {}),
         ...(result.formatKeys.csv ? { csvKey: result.formatKeys.csv } : {}),
+        ...(result.formatKeys.xlsx ? { xlsxKey: result.formatKeys.xlsx } : {}),
         ...(result.deliveryPayload ? { payload: result.deliveryPayload } : {}),
       },
       descriptor: `generate ${def.sourceId}/${def.dataset}: ${result.received}/${result.requested} report formats persisted (artifact ${result.artifactId}, input run ${result.inputRunId})`,
