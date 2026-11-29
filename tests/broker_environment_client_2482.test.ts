@@ -37,7 +37,13 @@ afterEach(() => {
 });
 
 describe("broker environment client module (#2482)", () => {
-  it("clears both stale keys on import and defaults to TEST (paper, #3857)", async () => {
+  // The first dynamic import below pulls in the whole `../trading`
+  // barrel, which costs ~8s isolated and 18s+ under shard parallelism
+  // against the repo's 25s default (vite.config.ts) — it timed out
+  // in CI shard 4/4 (run #11564) and locally on the PR-head tree.
+  // Same slow-first-import pattern as trading-boundary.test.ts,
+  // which also uses 120s. Assertions unchanged.
+  it("clears both stale keys on import and defaults to TEST (paper, #3857)", { timeout: 120_000 }, async () => {
     window.localStorage.setItem("cfagent_env", "TEST");
     window.localStorage.setItem("etrade_active_env", "PROD");
     const mod = await importModule();
