@@ -89,6 +89,10 @@ const KNOWN_ORPHANS = [
   // Deprecated in place in #5236 (superseded by BrokerDynamicMenu.tsx);
   // preserved under the zero-deletions policy gate (§22).
   "src/client/ETradeDynamicMenu.tsx",
+  // Retired in place in #6248 (its only mount, the order ticket, was
+  // removed — broker binding is changed in Settings only now);
+  // preserved under the zero-deletions policy gate (§22).
+  "src/client/InlineAccountBindingSelector.tsx",
   // Deprecated in place in #2954 (superseded by OptionsHub.tsx);
   // preserved under the zero-deletions policy gate (§22).
   "src/client/options/OptionsResearchHost.tsx",
