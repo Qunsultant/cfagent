@@ -40,7 +40,6 @@ import {
   classifyNewsSentiment,
   marketDataResearchBarsToDailyBars,
   scrubFailureMessage,
-  SECTOR_IDS,
   type DataProvider,
   type DataProviderCapability,
   type DataProviderId,
@@ -50,6 +49,7 @@ import {
   type QuoteResult,
   type YahooDailyBar,
 } from "../trading";
+import { SECTOR_IDS } from "../trading/sectorIds";
 import {
   feedDatasetRowCount,
   resolveFeedQuotesFromArtifact,
