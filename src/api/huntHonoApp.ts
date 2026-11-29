@@ -41,8 +41,9 @@
  * own GET /openapi.json, merged from the chanfana document
  * (huntOpenApiDocument, below).
  */
-import { Hono, type Context } from "hono";
+import { Hono, type Context, type Next } from "hono";
 import { fromHono, MultiException, OpenAPIRoute } from "chanfana";
+import { Scalar } from "@scalar/hono-api-reference";
 import { z } from "zod";
 import type { Env } from "../types";
 import { resolveApiCaller } from "../server/resolveApiCaller";
@@ -71,6 +72,21 @@ const OPPORTUNITY_HUNT_PDF_KEY_PREFIX = "report:pdf:opportunity-hunt:";
 
 /** The D1 writer's provenance: the hunt report's canonical row source. */
 const HUNT_REPORT_SOURCE = "opportunity-hunt";
+
+/** The Scalar docs page path for the hunt's API (issue #6732). */
+const HUNT_SCALAR_DOCS_PATH = "/api/opportunity-hunt/docs";
+
+/** The Scalar page + spec title for the hunt's API docs (issue #6732). */
+const HUNT_SCALAR_TITLE = "Opportunity Hunt API";
+
+/**
+ * The cached chanfana document (huntOpenApiDocument, below). Declared
+ * here, with the other module state, because the Scalar mount (issue
+ * #6732) builds its document at registration time — before this
+ * file's later declarations run — so a `let` declared below would
+ * still be in its temporal dead zone when the mount reads it.
+ */
+let cachedDocument: HuntOpenApiDocument | null = null;
 
 export type HuntAppContext = Context<{ Bindings: Env }>;
 
@@ -488,6 +504,59 @@ huntApp.post("/api/opportunity-hunt/report", HuntReportRoute);
 huntApp.get("/api/opportunity-hunt/report.pdf", HuntReportPdfRoute);
 
 /**
+ * The Scalar docs page gate (issue #6732): the same caller
+ * resolution as the hunt routes — a missing caller is 401 before
+ * any docs work, and a non-GET method is 405 (the /api/docs
+ * branch's order: auth first, then method). Scalar serves the
+ * public spec only; it exposes no credential and changes no
+ * authorization.
+ */
+async function huntDocsGate(
+  c: HuntAppContext,
+  next: Next,
+): Promise<Response | void> {
+  const caller = await resolveApiCaller(c.req.raw, c.env);
+  if (!caller) {
+    return huntError(
+      "unauthenticated",
+      "A user login is required to view the Opportunity Hunt API docs.",
+      401,
+    );
+  }
+  if (c.req.method !== "GET") {
+    return huntError(
+      "method_not_allowed",
+      "The Opportunity Hunt API docs accept GET only.",
+      405,
+    );
+  }
+  await next();
+}
+
+/**
+ * The Scalar docs page (issue #6732): one mount on the Hono app,
+ * scoped to the hunt's routes — the page renders the hunt's
+ * chanfana document inline (huntScalarDocument), so it documents
+ * the hunt's routes and nothing else. The Worker mount claims the
+ * path before the generic /api/* fallthrough, exactly like the
+ * hunt's API routes; Swagger UI is untouched.
+ *
+ * The gate is registered with `use`, not on the GET route: Hono
+ * matches path + method, so a POST to a GET-only route would hit
+ * the app's notFound (404) before a route-level gate ever ran. The
+ * path middleware runs for every method, so the gate answers 401 /
+ * 405 itself and only GET reaches the Scalar handler.
+ */
+huntApp.use(HUNT_SCALAR_DOCS_PATH, huntDocsGate);
+huntApp.get(
+  HUNT_SCALAR_DOCS_PATH,
+  Scalar({
+    spec: { content: huntScalarDocument() },
+    pageTitle: HUNT_SCALAR_TITLE,
+  }),
+);
+
+/**
  * The Worker mount: claims the hunt paths before the generic /api/*
  * fallthrough to the DO (wired in src/server/routes/core.ts).
  * Returns null for non-hunt paths so the dispatch falls through.
@@ -505,8 +574,6 @@ export interface HuntOpenApiDocument {
   paths: Record<string, Record<string, unknown>>;
   components?: { schemas?: Record<string, unknown> };
 }
-
-let cachedDocument: HuntOpenApiDocument | null = null;
 
 /**
  * The chanfana-generated OpenAPI document for the hunt routes
@@ -528,4 +595,21 @@ export function huntOpenApiDocument(): HuntOpenApiDocument {
     };
   }
   return cachedDocument;
+}
+
+/**
+ * The Scalar document for the hunt's API (issue #6732): the chanfana
+ * document slice 1 registers (huntOpenApiDocument) with the OpenAPI
+ * version chanfana emits (3.0.3 — the same version as the worker's
+ * merged spec) and a hunt-scoped info block. Hunt routes only — no
+ * other route is documented here.
+ */
+export function huntScalarDocument(): Record<string, unknown> {
+  const doc = huntOpenApiDocument();
+  return {
+    openapi: "3.0.3",
+    info: { title: HUNT_SCALAR_TITLE, version: "1.0.0" },
+    paths: doc.paths,
+    ...(doc.components ? { components: doc.components } : {}),
+  };
 }
