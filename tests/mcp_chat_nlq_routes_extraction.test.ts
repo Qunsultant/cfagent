@@ -106,9 +106,9 @@ describe("mcp/chat/nlq route inventory (extraction #364)", () => {
     expect(orchSrc).not.toContain("// Model Context Protocol (MCP) Server Endpoint (JSON-RPC 2.0 & Discovery)");
     expect(orchSrc).not.toContain('if (path.endsWith("/mcp")) {');
     expect(orchSrc).not.toContain('if (path.endsWith("/nlq") && request.method === "POST") {');
-    // The extracted module is the sole owner of these conditions now.
+    // The extracted module is the sole owner of chat/nlq now; /mcp returns null (#6771).
     const moduleSrc = src("agents/routes/mcpChatNlq.ts");
-    expect(moduleSrc).toContain("// Model Context Protocol (MCP) Server Endpoint (JSON-RPC 2.0 & Discovery)");
+    expect(moduleSrc).toContain('if (path.endsWith("/mcp"))');
     expect(moduleSrc).toContain("// Issue #312: the advertised POST /api/chat.");
   });
 
@@ -145,9 +145,15 @@ describe("handleMcpChatNlqRoutes behavior", () => {
   it("GET /mcp serves the discovery document", async () => {
     const ctx = baseCtx();
     const url = new URL("https://agent.internal/mcp");
-    const res = await handleMcpChatNlqRoutes(req("GET", "/mcp"), url, "/mcp", "sess", ctx);
-    expect(res).not.toBeNull();
-    const body = (await res!.json()) as any;
+    expect(await handleMcpChatNlqRoutes(req("GET", "/mcp"), url, "/mcp", "sess", ctx)).toBeNull();
+    const { handleWorkerOpenaimpMcpRequest } = await import("../src/mcps/openaimp/workerHandler");
+    const res = await handleWorkerOpenaimpMcpRequest({
+      request: req("GET", "/mcp"),
+      env: ctx.env,
+      userLogin: "alice",
+      principalKind: "session",
+    });
+    const body = (await res.json()) as any;
     expect(body.server).toBeDefined();
     expect(Array.isArray(body.tools)).toBe(true);
     expect(body.resources).toBeDefined();
@@ -157,11 +163,15 @@ describe("handleMcpChatNlqRoutes behavior", () => {
 
   it("POST /mcp delegates JSON-RPC to the MCP handler (method-not-found stays JSON-RPC)", async () => {
     const ctx = baseCtx();
-    const url = new URL("https://agent.internal/mcp");
-    const res = await handleMcpChatNlqRoutes(req("POST", "/mcp", {}), url, "/mcp", "sess", ctx);
-    expect(res).not.toBeNull();
-    expect(res!.status).toBe(200);
-    const body = (await res!.json()) as any;
+    const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
+    const res = await handleOpenaimpMcpHttpRequest(req("POST", "/mcp", {}), {
+      env: ctx.env,
+      orm: ctx.getOrm(),
+      sessionId: "sess",
+      audit: (type, agent, payload) => ctx.audit(type, agent, payload),
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
     expect(body.jsonrpc).toBe("2.0");
     expect(body.error.code).toBe(-32601);
   });
@@ -170,8 +180,8 @@ describe("handleMcpChatNlqRoutes behavior", () => {
     const ctx = baseCtx({
       env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as any,
     });
-    const url = new URL("https://agent.internal/mcp");
-    const res = await handleMcpChatNlqRoutes(
+    const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
+    const res = await handleOpenaimpMcpHttpRequest(
       req(
         "POST",
         "/mcp",
@@ -183,13 +193,16 @@ describe("handleMcpChatNlqRoutes behavior", () => {
         },
         { "x-user-login": "alice" },
       ),
-      url,
-      "/mcp",
-      "sess",
-      ctx,
+      {
+        env: ctx.env,
+        orm: ctx.getOrm(),
+        sessionId: "sess",
+        principal: { kind: "session", login: "alice" },
+        actingLogin: () => "alice",
+        audit: (type, agent, payload) => ctx.audit(type, agent, payload),
+      },
     );
-    expect(res).not.toBeNull();
-    const body = (await res!.json()) as any;
+    const body = (await res.json()) as any;
     expect(String(body.error?.message ?? "")).toMatch(/cannot access SQLite/);
   });
 
@@ -213,8 +226,8 @@ describe("handleMcpChatNlqRoutes behavior", () => {
       getStorage: () => ({ sql: mockSql }),
       submitAsyncJob,
     });
-    const url = new URL("https://agent.internal/mcp");
-    const res = await handleMcpChatNlqRoutes(
+    const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
+    const res = await handleOpenaimpMcpHttpRequest(
       req(
         "POST",
         "/mcp",
@@ -226,17 +239,22 @@ describe("handleMcpChatNlqRoutes behavior", () => {
         },
         { "x-user-login": "alice" },
       ),
-      url,
-      "/mcp",
-      "sess",
-      ctx,
+      {
+        env: ctx.env,
+        orm: ctx.getOrm(),
+        sessionId: "sess",
+        storage: ctx.getStorage?.(),
+        principal: { kind: "session", login: "alice" },
+        actingLogin: () => "alice",
+        audit: (type, agent, payload) => ctx.audit(type, agent, payload),
+        submitJob: (job) => ctx.submitAsyncJob(job),
+      },
     );
-    expect(res).not.toBeNull();
-    expect(res!.status).toBe(200);
+    expect(res.status).toBe(200);
     // Synchronous despite HTTP_DELIVERY_MODE=queued: stock_copilot_*
     // are in SYNCHRONOUS_MCP_TOOLS and must never be queued.
     expect(submitAsyncJob).not.toHaveBeenCalled();
-    const body = (await res!.json()) as any;
+    const body = (await res.json()) as any;
     expect(body.error).toBeUndefined();
     expect(body.result).toBeDefined();
     expect(body.result.content).toBeDefined();
