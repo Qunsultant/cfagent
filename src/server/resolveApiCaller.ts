@@ -1,0 +1,92 @@
+/**
+ * Issue #6731 — the IAAA API caller resolution, extracted once from the
+ * /api/* fallthrough in src/server/routes/core.ts (verbatim, same calls
+ * in the same order) so the Worker Hono routes authorize exactly the
+ * way the fallthrough does: session first, then a tenant-bound service
+ * token. A denied token is indistinguishable from a missing one to the
+ * caller, and is attributed best-effort to the IAAA chain — the
+ * decision is already deny, so an audit-store failure never converts
+ * it into an allow. The presented secret and its hash are never logged
+ * or audited.
+ *
+ * Returns null when no caller resolves (the caller answers 401).
+ */
+import type { Env } from "../types";
+import { requireAuth } from "./auth";
+import { createStructuredLogger } from "../observability/structuredLogger";
+import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
+import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "../security/iaaaAudit";
+import { createWiredAuditStore } from "../security/iaaaAuditStore";
+import { createKvMembershipStore } from "../security/iaaaMembershipStore";
+import { sessionStore } from "../security/session";
+import {
+  bearerTokenFromRequest,
+  serviceTokenStore,
+  verifyServiceToken,
+} from "../security/serviceTokens";
+
+export interface ApiCaller {
+  userLogin: string;
+  principalKind: "session" | "service-token";
+}
+
+export async function resolveApiCaller(
+  request: Request,
+  env: Env,
+): Promise<ApiCaller | null> {
+  // Issue #2681: session first, then a tenant-bound service token.
+  // A verified token forwards as the service login with
+  // x-principal-kind "service-token", so DO routes can tell a
+  // token caller from a session caller (token callers never
+  // administer the service identity). Tenant-tier tokens are
+  // usable only when the server-resolved tenant equals the
+  // token's tenant (verifyServiceToken enforces that; the tenant
+  // never comes from a request header).
+  const session = await requireAuth(request, env);
+  let userLogin = session?.githubLogin ?? null;
+  let principalKind: "session" | "service-token" = "session";
+  if (!userLogin) {
+    const presented = bearerTokenFromRequest(request);
+    const verified = await verifyServiceToken(
+      serviceTokenStore(env),
+      createKvMembershipStore(sessionStore(env)),
+      presented,
+      resolveIaaaTenant(env),
+      Date.now(),
+    ).catch(() => null);
+    if (verified) {
+      userLogin = verified.serviceLogin;
+      principalKind = "service-token";
+    } else if (presented) {
+      const structuredLog = createStructuredLogger(
+        createObservabilitySink(env),
+        { component: "server/resolveApiCaller" },
+      );
+      structuredLog.warn("core.service_token_denied", {
+        message:
+          "[service-token] denied: invalid, expired, revoked, unprovisioned, or cross-tenant token",
+      });
+      try {
+        await recordAuditEvent(createWiredAuditStore(env), {
+          timestamp: Date.now(),
+          type: "service_token.denied",
+          actorPrincipalId: "unknown-service-token",
+          actorType: "service",
+          initiatingPrincipalId: "unknown-service-token",
+          tenantId: resolveIaaaTenant(env),
+          correlationId: crypto.randomUUID(),
+          action: "service_token.use",
+          decision: "deny",
+          policyVersion: IAAA_AUDIT_POLICY_VERSION,
+          outcome: "failed",
+          errorCode: "SERVICE_TOKEN_DENIED",
+        });
+      } catch {
+        /* denial attribution is best-effort; the deny stands */
+      }
+    }
+  }
+  if (!userLogin) return null;
+  return { userLogin, principalKind };
+}

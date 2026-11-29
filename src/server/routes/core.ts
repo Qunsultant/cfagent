@@ -21,14 +21,10 @@ import { unauthorizedJson } from "./apiRefusals";
 import { renewSession, setSessionCookie } from "../../session";
 import { invalidateSessionCache } from "../../security/sessionCache";
 import { ensureCsrfCookie } from "../../security/csrf";
-import { sessionStore } from "../../security/session";
-import { createWiredAuditStore } from "../../security/iaaaAuditStore";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
-import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "../../security/iaaaAudit";
+import { resolveApiCaller } from "../resolveApiCaller";
+import { handleHuntApiRoutes } from "../../api/huntHonoApp";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { bearerTokenFromRequest, serviceTokenStore, verifyServiceToken } from "../../security/serviceTokens";
 import { fetchStaticAsset } from "../../security/staticAssets";
 import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "../../security/authOutcome";
 import { validateReturnTarget } from "../../security/returnTarget";
@@ -161,59 +157,24 @@ export async function handleCoreLateRoutes(request: Request, env: Env, url: URL,
       });
     }
 
+    // Issue #6731 — the Opportunity Hunt Hono app (Worker) claims the
+    // hunt paths before the generic /api/* fallthrough to the DO: the
+    // hunt's API lives outside the DO now (DO is agent-only). The
+    // fallthrough below still serves every other /api/* path exactly
+    // as today.
+    if (path.startsWith("/api/opportunity-hunt/")) {
+      const huntResponse = await handleHuntApiRoutes(request, env, path);
+      if (huntResponse) return huntResponse;
+    }
+
     // --- Forwarded Durable Object APIs (NLQ, Audit, Memory, Clear, Referrals, Ads, Payments) ---
     if (path.startsWith("/api/")) {
-      const session = await requireAuth(request, env);
-      // Issue #2681: session first, then a tenant-bound service token.
-      // A verified token forwards as the service login with
-      // x-principal-kind "service-token", so DO routes can tell a
-      // token caller from a session caller (token callers never
-      // administer the service identity). Tenant-tier tokens are
-      // usable only when the server-resolved tenant equals the
-      // token's tenant (verifyServiceToken enforces that; the tenant
-      // never comes from a request header). A denied token is
-      // indistinguishable from a missing one to the caller, and is
-      // attributed best-effort to the IAAA chain — the decision is
-      // already deny, so an audit-store failure never converts it
-      // into an allow. The presented secret and its hash are never
-      // logged or audited.
-      let userLogin = session?.githubLogin ?? null;
-      let principalKind: "session" | "service-token" = "session";
-      if (!userLogin) {
-        const presented = bearerTokenFromRequest(request);
-        const verified = await verifyServiceToken(
-          serviceTokenStore(env),
-          createKvMembershipStore(sessionStore(env)),
-          presented,
-          resolveIaaaTenant(env),
-          Date.now(),
-        ).catch(() => null);
-        if (verified) {
-          userLogin = verified.serviceLogin;
-          principalKind = "service-token";
-        } else if (presented) {
-          structuredLog.warn("core.service_token_denied", { message: "[service-token] denied: invalid, expired, revoked, unprovisioned, or cross-tenant token" });
-          try {
-            await recordAuditEvent(createWiredAuditStore(env), {
-              timestamp: Date.now(),
-              type: "service_token.denied",
-              actorPrincipalId: "unknown-service-token",
-              actorType: "service",
-              initiatingPrincipalId: "unknown-service-token",
-              tenantId: resolveIaaaTenant(env),
-              correlationId: crypto.randomUUID(),
-              action: "service_token.use",
-              decision: "deny",
-              policyVersion: IAAA_AUDIT_POLICY_VERSION,
-              outcome: "failed",
-              errorCode: "SERVICE_TOKEN_DENIED",
-            });
-          } catch {
-            /* denial attribution is best-effort; the deny stands */
-          }
-        }
-      }
-      if (!userLogin) {
+      // Issue #6731 — the caller resolution is the shared
+      // resolveApiCaller (session first, then a tenant-bound service
+      // token, with the same deny attribution); the fallthrough's
+      // behavior is unchanged.
+      const caller = await resolveApiCaller(request, env);
+      if (!caller) {
         // Issue #5625: an API caller must be able to READ the refusal.
         // A bare-text 401 (`new Response("Unauthorized")`) reaches clients
         // that parse JSON and surfaces as "Unexpected token 'U'" instead of
@@ -221,6 +182,8 @@ export async function handleCoreLateRoutes(request: Request, env: Env, url: URL,
         // with a stable code, like the other gates in this server.
         return unauthorizedJson();
       }
+      const userLogin = caller.userLogin;
+      const principalKind = caller.principalKind;
 
       const subPath = path.replace(/^\/api/, "");
       const targetUrl = new URL(subPath + url.search, "https://agent.internal");

@@ -449,6 +449,43 @@ export const JOB_DEFINITION_SPECS: Readonly<Record<string, JobDefinitionSpec>> =
     },
     schedule: { enabled: false },
   },
+
+  "opportunity-hunt": {
+    id: "opportunity-hunt",
+    shortId: "opphunt",
+    name: "Opportunity Hunt",
+    version: 1,
+    description:
+      "opphunt — the Opportunity Hunt: feed → evaluate → generate → deliver. The feed stage reads the persisted technicals bars (the feed job the scheduled handler and the on-demand API route both read); the evaluate stage runs the one hunt service over them (entries from the evaluator, exits from the tenant's holdings); generate renders the report; deliver serves it. Issue #6731 shapes the hunt as this definition and routes sync vs async in the API layer — sync executes inline, async is refused (no executor in this phase). The engine job that executes this definition is #6405; the evaluate step is registered there, not here. No universe parameter in this phase: the hunt runs its fixed technicals universe (parity constraint, #6273).",
+    stages: [
+      { kind: "feed", step: "feed.pull" },
+      { kind: "evaluate", step: "evaluate.opportunity-hunt" },
+      { kind: "generate", step: "generate.apply" },
+      { kind: "deliver", step: "deliver.apply" },
+    ],
+    parameters: [
+      {
+        name: "trigger",
+        label: "Trigger",
+        type: "select",
+        required: false,
+        options: ["manual", "scheduled"],
+        default: "manual",
+        description: "How the hunt run was triggered.",
+      },
+    ],
+    executionMode: {
+      concurrency: "sequential",
+      pacing: "batch",
+      delivery: "sync",
+      shape: "monolith",
+      // Issue #5109, Fix 2 — durability made explicit: durable is the
+      // default, but the choice is now recorded on the spec so it can
+      // never slip to `in-memory` via a default change.
+      durability: "durable",
+    },
+    schedule: { enabled: false },
+  },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

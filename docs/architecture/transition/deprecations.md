@@ -33,6 +33,15 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-11-29 — #6731 retires the DO hunt routes + DO canonical write in place
+
+- File: `src/agents/routes/opportunityHunt.ts` — the route dispatch (`handleOpportunityHuntRoutes`, marked `@deprecated` in place) and its DO canonical write (the `storeReportStage` call in the report branch, writing the DO mas_reports row).
+- Date: 2026-11-29
+- Reason: Issue #6731 (sub-issue of #6273). The hunt's API moves out of the OrchestratorAgent DO into the Worker Hono app (`src/api/huntHonoApp.ts`): DO is agent-only, every API endpoint lives outside it. The Worker claims the hunt paths before the /api/* fallthrough, so the DO handler no longer receives Worker traffic; the report canonical row moves to D1 (agent_reports) via the shared D1 writer (`storeReportAtGenerationWithR2`).
+- Replacement: `src/api/huntHonoApp.ts` (POST /api/opportunity-hunt/run, POST /api/opportunity-hunt/report, GET /api/opportunity-hunt/report.pdf) + the `opportunity-hunt` job definition (`src/config/jobDefinitionCatalog.ts`).
+- Consumers at deprecation: the Worker no longer forwards hunt paths here. The file's loader helpers (`loadHuntHoldings`, `loadHuntCloses`) are NOT retired — they stay the interim shared loader home for the Worker route until slice 3 (#6733) consolidates them with the scheduled handler. The DO handler stays as the frozen fallback for direct DO calls; the thin-router inventory still pins its delegation in `routeRequest.ts`.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-11-26 — #6101 deprecates the run-ledger projector, DO adapters, seed, and sweep in place (gate (i))
 
 - Files (9 src + 2 test, all frozen stubs — no implementation, no callers, no exports):

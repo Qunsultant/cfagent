@@ -1,0 +1,3 @@
+### Added
+
+- **Opportunity Hunt API on Hono in the Worker (#6731):** POST /api/opportunity-hunt/run, POST /api/opportunity-hunt/report, and GET /api/opportunity-hunt/report.pdf now run in the Worker (Hono + chanfana, zod schemas as the single source) instead of the OrchestratorAgent DO — the DO route is deprecated in place, the report canonical row moves from the DO mas_reports store to D1 (agent_reports), and the hunt is shaped as the `opportunity-hunt` job definition (feed → evaluate → generate → deliver) with sync-vs-async routing in the API layer (async is refused with a coded 501 — no executor in this phase). Same run response shape, same report pipeline, replay parity with the DO route pinned in `tests/opportunity_hunt_hono_6731.test.ts`. #cfo-qunso

@@ -1,0 +1,531 @@
+/**
+ * Issue #6731 — Opportunity Hunt API on Hono in the Worker.
+ *
+ * The hunt's API surface moves out of the OrchestratorAgent DO into the
+ * Worker (DO is agent-only; every API endpoint lives outside it). Three
+ * routes, same contract as the DO route they supersede
+ * (src/agents/routes/opportunityHunt.ts, now deprecated as a route):
+ *
+ *   POST /api/opportunity-hunt/run — sync-inline run, same response
+ *     shape as today ({ ok: true, ...OpportunityHuntResult }).
+ *   POST /api/opportunity-hunt/report — report from the panel's
+ *     result; the canonical row goes to D1 (agent_reports) via the
+ *     shared D1 writer, never to the DO mas_reports store.
+ *   GET  /api/opportunity-hunt/report.pdf?key= — PDF download.
+ *
+ * The dispatch seam: the hunt is shaped as the catalog job definition
+ * `opportunity-hunt` (feed → evaluate → generate → deliver,
+ * src/config/jobDefinitionCatalog.ts). The request may ask for
+ * executionMode "async", but async has NO executor in this phase — it
+ * is refused with a coded 501, never queued into the DO async-job
+ * path. Absent executionMode means sync (the definition's delivery).
+ *
+ * Reuse, not a new hunt: the one hunt service
+ * (src/services/opportunityHunt.ts), the DO route's own loader
+ * composition (loadHuntHoldings / loadHuntCloses — the interim shared
+ * loader home until slice 3 consolidates them), the unified report
+ * pipeline (runReportPipeline), and the Worker entry's AGENT_DB D1
+ * binding. No new evaluator, no new report builder, no new store.
+ *
+ * Auth: resolveApiCaller (src/server/resolveApiCaller.ts) — the same
+ * session-first, tenant-bound-service-token-second resolution as the
+ * /api/* fallthrough. A missing caller is 401 before any validation,
+ * the same order the DO route enforced (login check before body).
+ *
+ * Errors keep the hunt surface's own shape ({ ok: false, code,
+ * error }) — chanfana validation errors included: fromHono runs with
+ * passthroughErrors so they reach the app's onError, which maps them
+ * to the repo shape (report body failures keep the DO route's
+ * `invalid_hunt_result` code). The chanfana doc routes are disabled
+ * (openapi/docs/redoc urls null) — the spec is served by the worker's
+ * own GET /openapi.json, merged from the chanfana document
+ * (huntOpenApiDocument, below).
+ */
+import { Hono, type Context } from "hono";
+import { fromHono, MultiException, OpenAPIRoute } from "chanfana";
+import { z } from "zod";
+import type { Env } from "../types";
+import { resolveApiCaller } from "../server/resolveApiCaller";
+import {
+  loadHuntCloses,
+  loadHuntHoldings,
+} from "../agents/routes/opportunityHunt";
+import {
+  executeOpportunityHunt,
+  type OpportunityHuntResult,
+} from "../services/opportunityHunt";
+import { getPdfAsset } from "../agents/report-asset-agent";
+import { runReportPipeline } from "../services/unifiedReportPipeline";
+import { storeReportAtGenerationWithR2 } from "../services/scheduledReports";
+import {
+  OpportunityHuntErrorSchema,
+  OpportunityHuntReportPdfQuerySchema,
+  OpportunityHuntReportRequestSchema,
+  OpportunityHuntReportResponseSchema,
+  OpportunityHuntRunRequestSchema,
+  OpportunityHuntRunResponseSchema,
+} from "./opportunityHuntSchemas";
+
+/** The storage-key prefix for hunt report PDFs (same gate as the DO route). */
+const OPPORTUNITY_HUNT_PDF_KEY_PREFIX = "report:pdf:opportunity-hunt:";
+
+/** The D1 writer's provenance: the hunt report's canonical row source. */
+const HUNT_REPORT_SOURCE = "opportunity-hunt";
+
+export type HuntAppContext = Context<{ Bindings: Env }>;
+
+const huntError = (code: string, error: string, status: number): Response =>
+  Response.json({ ok: false, code, error }, { status });
+
+/**
+ * The validation-failure code per route, so a chanfana 400 keeps the
+ * DO route's code: a malformed report body is `invalid_hunt_result`
+ * (the DO route's 400), anything else is `invalid_request`.
+ */
+function validationCodeFor(path: string): string {
+  return path.endsWith("/opportunity-hunt/report")
+    ? "invalid_hunt_result"
+    : "invalid_request";
+}
+
+function firstValidationMessage(err: unknown): string | null {
+  if (err instanceof MultiException) {
+    const first = (err.errors as unknown[] | undefined)?.[0];
+    if (first instanceof Error) return first.message;
+    return null;
+  }
+  if (err instanceof z.ZodError) return err.issues[0]?.message ?? null;
+  return null;
+}
+
+/**
+ * Map a chanfana validation error (passthroughErrors) to the hunt
+ * surface's error shape. Anything else is an unexpected failure.
+ */
+function mapHuntError(err: unknown, path: string): Response {
+  const validationMessage = firstValidationMessage(err);
+  if (validationMessage !== null) {
+    return huntError(validationCodeFor(path), validationMessage, 400);
+  }
+  if (
+    err &&
+    typeof err === "object" &&
+    "status" in err &&
+    typeof (err as { status: unknown }).status === "number" &&
+    "message" in err &&
+    typeof (err as { message: unknown }).message === "string"
+  ) {
+    const status = (err as { status: number }).status;
+    return huntError(
+      status === 401 ? "unauthenticated" : "opportunity_hunt_failed",
+      (err as { message: string }).message,
+      status,
+    );
+  }
+  const message = err instanceof Error ? err.message : String(err);
+  return huntError("opportunity_hunt_failed", message, 500);
+}
+
+/** The run's loader context in the Worker: no ORM, no DO settings. */
+function workerHuntContext(env: unknown): {
+  env: unknown;
+  getOrm: () => undefined;
+  readSettingRaw: () => null;
+} {
+  return {
+    env,
+    getOrm: () => undefined,
+    // No DO settings reader exists in the Worker: the broker
+    // environment falls back to the deployment default
+    // (resolveBrokerEnvironmentFromSettings), the correct default
+    // for READS. A stored broker-environment setting is honoured
+    // on the DO path only; the holdings read already degrades
+    // gracefully (entries-only + coded reason) if anything about
+    // the broker read fails, so this never fails a hunt.
+    readSettingRaw: () => null,
+  };
+}
+
+class HuntRunRoute extends OpenAPIRoute {
+  schema = {
+    tags: ["Opportunity Hunt"],
+    summary: "Run the Opportunity Hunt synchronously",
+    description:
+      "Runs the hunt over the persisted technicals bars and returns the full result (setups per symbol/strategy, scanned/skipped counts, asOf). Sync-inline; an explicit async executionMode is refused (501) — async has no executor in this phase.",
+    request: {
+      body: {
+        content: {
+          "application/json": { schema: OpportunityHuntRunRequestSchema },
+        },
+      },
+    },
+    responses: {
+      "200": {
+        description: "The hunt result.",
+        content: {
+          "application/json": { schema: OpportunityHuntRunResponseSchema },
+        },
+      },
+      "400": {
+        description: "Malformed run request.",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+      "401": {
+        description: "No authenticated caller.",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+      "500": {
+        description: "The hunt failed (coded, e.g. opportunity_hunt_no_bars).",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+      "501": {
+        description: "Async execution requested; no executor in this phase.",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+    },
+  };
+
+  async handle(c: HuntAppContext): Promise<Response> {
+    const caller = await resolveApiCaller(c.req.raw, c.env);
+    if (!caller) {
+      return huntError(
+        "unauthenticated",
+        "A user login is required to run the Opportunity Hunt.",
+        401,
+      );
+    }
+    // The holdings read keys off x-user-login — the same header the
+    // /api/* fallthrough sets from the verified session. Set it on the
+    // incoming request (headers are mutable; the body stream is
+    // untouched, so validation still reads the body). No Request clone:
+    // constructing one from a request whose body validation already
+    // consumed (or will consume) throws in this runtime.
+    c.req.raw.headers.set("x-user-login", caller.userLogin);
+    const data = await this.getValidatedData<typeof this.schema>();
+    const executionMode = data.body?.executionMode ?? "sync";
+    if (executionMode === "async") {
+      return huntError(
+        "async_execution_unavailable",
+        "Async Opportunity Hunt execution has no executor in this phase; run synchronously (executionMode \"sync\").",
+        501,
+      );
+    }
+    try {
+      const now = new Date();
+      const ctx = workerHuntContext(c.env);
+      const { holdings, status: holdingsStatus } = await loadHuntHoldings(
+        c.req.raw,
+        ctx,
+      );
+      const result = await executeOpportunityHunt({
+        now: () => now,
+        loadCloses: () => loadHuntCloses(ctx.env, now),
+        holdings,
+        holdingsStatus,
+      });
+      return Response.json({ ok: true, ...result });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const code = message.split(":")[0] || "opportunity_hunt_failed";
+      return huntError(code, message, 500);
+    }
+  }
+}
+
+class HuntReportRoute extends OpenAPIRoute {
+  schema = {
+    tags: ["Opportunity Hunt"],
+    summary: "Generate the hunt's downloadable report (PDF)",
+    description:
+      "Generates the hunt's report (PDF) from the panel's current result through the unified report pipeline. The result rides in the request body so the PDF renders the exact output the panel shows. The canonical row is written to D1 (agent_reports), never to the DO store.",
+    request: {
+      body: {
+        content: {
+          "application/json": { schema: OpportunityHuntReportRequestSchema },
+        },
+      },
+    },
+    responses: {
+      "200": {
+        description: "The report's storage key, generation id, and download URL.",
+        content: {
+          "application/json": { schema: OpportunityHuntReportResponseSchema },
+        },
+      },
+      "400": {
+        description: "Malformed hunt result.",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+      "401": {
+        description: "No authenticated caller.",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+      "500": {
+        description: "The report failed.",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+      "502": {
+        description: "The report could not be generated.",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+    },
+  };
+
+  async handle(c: HuntAppContext): Promise<Response> {
+    const caller = await resolveApiCaller(c.req.raw, c.env);
+    if (!caller) {
+      return huntError(
+        "unauthenticated",
+        "A user login is required to generate a hunt report.",
+        401,
+      );
+    }
+    const data = await this.getValidatedData<typeof this.schema>();
+    const result = data.body?.result as OpportunityHuntResult | undefined;
+    if (!result) {
+      return huntError(
+        "invalid_hunt_result",
+        "The request body must carry a hunt result (OpportunityHuntResult).",
+        400,
+      );
+    }
+    try {
+      const userLogin = caller.userLogin;
+      const timestamp = result.asOf;
+      const pipelineResult = await runReportPipeline(
+        c.env as { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
+        null as unknown as {
+          put: (key: string, value: unknown) => Promise<void>;
+          get: (key: string) => Promise<unknown>;
+        },
+        {
+          type: "opportunity-hunt",
+          trigger: "manual",
+          result,
+          userLogin,
+          title: `Opportunity Hunt report — ${result.asOf.slice(0, 10)}`,
+          summary: result.summary,
+          timestamp,
+        },
+      );
+      if (pipelineResult.pdfStatus !== "generated") {
+        return huntError(
+          "report_generation_failed",
+          pipelineResult.pdfError || "The hunt report could not be generated.",
+          502,
+        );
+      }
+      const generationId = pipelineResult.generationId;
+      // Issue #6731 — the canonical row moves to D1: the shared D1
+      // writer (idempotent on generationId, never throws) replaces
+      // the DO storeReportStage call. A missing canonical row never
+      // fails a report that already generated.
+      const stored = await storeReportAtGenerationWithR2(c.env, {
+        runId: `opportunity-hunt:manual:${result.asOf}`,
+        generationId,
+        userLogin,
+        title: `Opportunity Hunt report — ${result.asOf.slice(0, 10)}`,
+        source: HUNT_REPORT_SOURCE,
+        summary: result.summary,
+        body: result,
+        createdAt: new Date().toISOString(),
+      });
+      void stored;
+      return Response.json({
+        ok: true,
+        pdfKey: pipelineResult.pdfKey,
+        generationId,
+        reportUrl: `/api/opportunity-hunt/report.pdf?key=${encodeURIComponent(pipelineResult.pdfKey)}`,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return huntError("opportunity_hunt_report_failed", message, 500);
+    }
+  }
+}
+
+class HuntReportPdfRoute extends OpenAPIRoute {
+  schema = {
+    tags: ["Opportunity Hunt"],
+    summary: "Download a generated hunt report PDF",
+    description:
+      "Serves only hunt-namespaced keys, through the ReportAssetAgent blob store.",
+    request: {
+      query: OpportunityHuntReportPdfQuerySchema,
+    },
+    responses: {
+      "200": {
+        description: "The hunt report PDF bytes.",
+        content: {
+          "application/pdf": {
+            schema: { type: "string", format: "binary" } as const,
+          },
+        },
+      },
+      "400": {
+        description: "Missing or out-of-namespace key.",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+      "401": {
+        description: "No authenticated caller.",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+      "404": {
+        description: "No hunt report found for this key.",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+      "500": {
+        description: "The download failed.",
+        content: {
+          "application/json": { schema: OpportunityHuntErrorSchema },
+        },
+      },
+    },
+  };
+
+  async handle(c: HuntAppContext): Promise<Response> {
+    const caller = await resolveApiCaller(c.req.raw, c.env);
+    if (!caller) {
+      return huntError(
+        "unauthenticated",
+        "A user login is required to download a hunt report.",
+        401,
+      );
+    }
+    const data = await this.getValidatedData<typeof this.schema>();
+    const key = data.query?.key;
+    if (!key) {
+      return huntError("missing_key", "A report key is required.", 400);
+    }
+    if (!key.startsWith(OPPORTUNITY_HUNT_PDF_KEY_PREFIX)) {
+      return huntError(
+        "invalid_key",
+        "This endpoint serves Opportunity Hunt reports only.",
+        400,
+      );
+    }
+    try {
+      const pdf = await getPdfAsset(
+        c.env as { REPORT_ASSET_AGENT?: unknown },
+        caller.userLogin,
+        key,
+      );
+      if (!pdf) {
+        return huntError(
+          "report_not_found",
+          "No Opportunity Hunt report found for this key.",
+          404,
+        );
+      }
+      return new Response(pdf.bytes as unknown as BodyInit, {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${pdf.fileName}"`,
+          "Content-Length": String(pdf.bytes.length),
+        },
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return huntError(
+        "opportunity_hunt_report_download_failed",
+        message,
+        500,
+      );
+    }
+  }
+}
+
+const rawApp = new Hono<{ Bindings: Env }>();
+rawApp.onError((err, c) => mapHuntError(err, c.req.path));
+rawApp.notFound((c) =>
+  c.json(
+    {
+      ok: false,
+      code: "route_not_found",
+      error: `No Opportunity Hunt route for ${c.req.path}.`,
+    },
+    404,
+  ),
+);
+
+/**
+ * The hunt app: chanfana fromHono, doc routes disabled (the worker's
+ * own GET /openapi.json serves the merged spec), OpenAPI 3.0 (the
+ * worker spec's version), validation errors passed through to the
+ * app's onError so they keep the hunt surface's error shape.
+ */
+const huntApp = fromHono(rawApp, {
+  openapi_url: null,
+  docs_url: null,
+  redoc_url: null,
+  openapiVersion: "3",
+  passthroughErrors: true,
+});
+huntApp.post("/api/opportunity-hunt/run", HuntRunRoute);
+huntApp.post("/api/opportunity-hunt/report", HuntReportRoute);
+huntApp.get("/api/opportunity-hunt/report.pdf", HuntReportPdfRoute);
+
+/**
+ * The Worker mount: claims the hunt paths before the generic /api/*
+ * fallthrough to the DO (wired in src/server/routes/core.ts).
+ * Returns null for non-hunt paths so the dispatch falls through.
+ */
+export async function handleHuntApiRoutes(
+  request: Request,
+  env: Env,
+  path: string,
+): Promise<Response | null> {
+  if (!path.startsWith("/api/opportunity-hunt/")) return null;
+  return huntApp.fetch(request, env);
+}
+
+export interface HuntOpenApiDocument {
+  paths: Record<string, Record<string, unknown>>;
+  components?: { schemas?: Record<string, unknown> };
+}
+
+let cachedDocument: HuntOpenApiDocument | null = null;
+
+/**
+ * The chanfana-generated OpenAPI document for the hunt routes
+ * (paths + component schemas), merged into the worker's own spec by
+ * src/security/openapiSpec.ts (huntPaths). Cached: the document is
+ * pure schema generation, identical on every call.
+ */
+export function huntOpenApiDocument(): HuntOpenApiDocument {
+  if (!cachedDocument) {
+    const doc = huntApp.schema as unknown as {
+      paths?: Record<string, Record<string, unknown>>;
+      components?: { schemas?: Record<string, unknown> };
+    };
+    cachedDocument = {
+      paths: doc.paths ?? {},
+      ...(doc.components?.schemas
+        ? { components: { schemas: doc.components.schemas } }
+        : {}),
+    };
+  }
+  return cachedDocument;
+}
