@@ -41,7 +41,6 @@ describe("removed standalone agent classes (F5)", () => {
       // (src/server/exports.ts), so the relative path is now ../ —
       // the module is the same; the pattern accepts either spelling.
       /export \{ OrchestratorAgent \} from "\.{1,2}\/agents\/orchestrator"/,
-      "OptionsScannerMCP",
       "BrowserAgent",
       "SlackAgent",
       "PaymentsAgent",

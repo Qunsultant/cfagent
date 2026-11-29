@@ -314,13 +314,13 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     className: "OptionsScannerMCP",
     kind: "mcp-agent",
     base: "McpAgent",
-    bindings: ["OPTIONS_SCANNER_MCP"],
+    bindings: [],
     sourceFile: "src/mcps/scanner/cloudflareWalletsScanner.ts",
-    role: "Paid options-scanner MCP server (x402).",
-    status: "live",
+    role: "Paid options-scanner MCP server (x402) — retired DO (#6775).",
+    status: "retired",
     statusReason:
-      "Bound on OPTIONS_SCANNER_MCP; the paid scanner surface is live. Registered for binding completeness — OUT of mesh scope per #2225.",
-    notes: "Registered for binding completeness; OUT of mesh scope per #2225 (no changes to this class in the programme).",
+      "Retired in #6775 (Wrangler migration v16 deleted_classes, OPTIONS_SCANNER_MCP binding removed); /mcp/scanner is served statelessly by src/mcps/scanner/workerScannerHandler.ts + D1.",
+    notes: "Deprecated in place; kept in MESH_AGENTS until frozen file deletion.",
   },
 ];
 

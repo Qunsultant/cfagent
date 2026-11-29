@@ -88,7 +88,9 @@ describe("mesh registry shape (#2322)", () => {
     const bindings = MESH_AGENTS.flatMap((a) => a.bindings);
     expect(new Set(bindings).size).toBe(bindings.length);
     for (const agent of MESH_AGENTS) {
-      expect(agent.bindings.length, agent.className).toBeGreaterThan(0);
+      if (agent.status !== "retired") {
+        expect(agent.bindings.length, agent.className).toBeGreaterThan(0);
+      }
       expect(agent.role.length, agent.className).toBeGreaterThan(0);
       expect(existsSync(resolve(root, agent.sourceFile)), agent.sourceFile).toBe(true);
     }

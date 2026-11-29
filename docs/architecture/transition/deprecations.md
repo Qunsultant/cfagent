@@ -33,6 +33,15 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-11-29 — #6775 retires OptionsScannerMCP DO binding & export
+
+- File: `src/mcps/scanner/cloudflareWalletsScanner.ts` (marked `@deprecated` in place; `OptionsScannerMCP` export removed from `src/server.ts` and `src/server/exports.ts`; `OPTIONS_SCANNER_MCP` binding removed and `deleted_classes: ["OptionsScannerMCP"]` added in Wrangler migration `v16`).
+- Date: 2026-11-29
+- Reason: Issue #6775 (sub-issue 8 of #6765). All MCP servers, endpoints, state, and settings are extracted out of Durable Objects onto stateless Workers + D1 (`AGENT_DB`). `SessionStore` DO (`SESSION_STORE`) remains untouched as general platform session/IAAA/credential storage (zero historical data migration).
+- Replacement: `src/mcps/scanner/workerScannerHandler.ts` + `D1McpStore` (`agent_mcp_jobs`, `agent_mcp_settings`).
+- Consumers at deprecation: zero production callers (`src/server/routes/platform.ts` routes `/mcp/scanner` to `handleWorkerScannerMcpRequest`); legacy unit tests only.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-11-29 — #6771 retires DO-resident MCP loopback and RemoteMcpClient in DOs
 
 - File: `src/agents/orchestrator/meshMcpClient.ts` (marked `@deprecated` in place), plus removal of `this.mcp` (`waitForMcpConnections`, `ensureMeshMcpDiscovery`), DO `/mcp` route handling in `src/agents/routes/mcpChatNlq.ts`, and `RemoteMcpClient` fallback in `src/agents/aiSearchPaths.ts`.

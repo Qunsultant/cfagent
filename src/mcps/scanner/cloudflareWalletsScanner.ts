@@ -1,4 +1,9 @@
 /**
+ * @deprecated Superseded by `src/mcps/scanner/workerScannerHandler.ts` (#6770, #6775).
+ * `OptionsScannerMCP` DO is retired in Wrangler migration `v16` and removed from
+ * `wrangler.jsonc` / `src/server.ts` / `src/server/exports.ts`. Kept frozen in place
+ * per gitops §22 (no deletion in program slices); do not add new callers.
+ *
  * Cloudflare Wallets - Native x402 Pay-Per-Use Options Scanner MCP Server
  *
  * Implements the Cloudflare Wallets / x402 paidTool pattern:
