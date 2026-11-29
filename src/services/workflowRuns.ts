@@ -155,6 +155,13 @@ export interface WorkflowRunCheckpointUnit {
 export interface WorkflowRunStageCheckpoint {
   runId: string | null;
   kind: string | null;
+  /**
+   * Issue #6760 — the stage this entry belongs to, in the platform
+   * execution-tree identity (`job:<nodePath>`, the stage row's own
+   * key), so a checkpoint entry names run + stage + unit without a
+   * surface-synthesized id.
+   */
+  stageId: string;
   units: WorkflowRunCheckpointUnit[];
 }
 
@@ -375,6 +382,12 @@ export interface WorkflowRunDocuments {
    */
   reportId: string;
   family: "stock" | "options" | "goal" | "strategy";
+  /**
+   * Issue #6760 — the D1 row's R2 storage pointer for the canonical
+   * body (the D1->R2 linkage's first hop). Null when the row's body
+   * is inline; absent on scan-run documents, which carry no pointer.
+   */
+  bodyR2Key?: string | null;
   pdfUrl: string | null;
   pdfStatus: string | null;
   pdfError: string | null;
@@ -1745,6 +1758,7 @@ export function stagesFromEngineViews(
         ? {
             runId: view.checkpointRunId ?? null,
             kind: view.checkpointKind ?? null,
+            stageId: view.stageId,
             units: view.units.map((unit) => ({
               unitId: unit.unitId,
               status: unit.status,
@@ -1764,6 +1778,56 @@ export function stagesFromEngineViews(
             })),
           }
         : undefined;
+    // Issue #6760 — the stage row's inputs/outputs are its checkpoint
+    // units' recorded work (#6763), never blank placeholders: inputs
+    // name the hand-off refs consumed; outputs carry the output refs,
+    // merged counts, and minted refs (captures, R2 keys). A completed
+    // stage always shows an output — the result descriptor when the
+    // unit recorded no refs (the research ledger read's shape).
+    const inputRefs = [
+      ...new Set(
+        view.units
+          .map((unit) => unit.inputRef)
+          .filter((ref): ref is string => typeof ref === "string" && ref !== ""),
+      ),
+    ];
+    const stageInput = inputRefs.length > 0 ? { inputRefs } : null;
+    const outputRefs = [
+      ...new Set(
+        view.units
+          .map((unit) => unit.outputRef)
+          .filter((ref): ref is string => typeof ref === "string" && ref !== ""),
+      ),
+    ];
+    const mergedCounts: Record<string, number> = {};
+    for (const unit of view.units) {
+      for (const [key, value] of Object.entries(unit.counts ?? {})) {
+        mergedCounts[key] = (mergedCounts[key] ?? 0) + value;
+      }
+    }
+    const mergedRefs: NonNullable<WorkflowRunCheckpointUnit["refs"]> = {};
+    for (const unit of view.units) {
+      const refs = unit.refs;
+      if (!refs) continue;
+      const { captureIds, artifactIds, reportId, bodyR2Key: pointer, formatKeys } = refs;
+      if (captureIds?.length) {
+        mergedRefs.captureIds = [...new Set([...(mergedRefs.captureIds ?? []), ...captureIds])];
+      }
+      if (artifactIds?.length) {
+        mergedRefs.artifactIds = [...new Set([...(mergedRefs.artifactIds ?? []), ...artifactIds])];
+      }
+      if (reportId && !mergedRefs.reportId) mergedRefs.reportId = reportId;
+      if (pointer && !mergedRefs.bodyR2Key) mergedRefs.bodyR2Key = pointer;
+      if (formatKeys) mergedRefs.formatKeys = { ...(mergedRefs.formatKeys ?? {}), ...formatKeys };
+    }
+    const stageOutput: Record<string, unknown> = {};
+    if (outputRefs.length > 0) stageOutput.outputRefs = outputRefs;
+    if (Object.keys(mergedCounts).length > 0) stageOutput.counts = mergedCounts;
+    if (Object.keys(mergedRefs).length > 0) stageOutput.refs = mergedRefs;
+    if (Object.keys(stageOutput).length === 0 && status === "completed") {
+      stageOutput.status = status;
+      if (view.resultRef) stageOutput.resultRef = view.resultRef;
+    }
     return {
       key: view.stageId,
       order: index + 1,
@@ -1788,8 +1852,8 @@ export function stagesFromEngineViews(
       capability: null,
       jobKind: null,
       channel: null,
-      input: null,
-      output: null,
+      input: stageInput,
+      output: Object.keys(stageOutput).length > 0 ? stageOutput : null,
       ...(checkpoint ? { checkpoint } : {}),
     };
   });
@@ -2337,10 +2401,41 @@ export function runFromReportDocument(input: {
   triggeredBy?: string | null;
   createdAt: string;
   stages?: WorkflowRunStage[];
+  /**
+   * Issue #6760 — the engine's stage views for this parent, when the
+   * caller identity-matched the checkpoint to the canonical row's
+   * engine run record. Present = the engine stage view is the run's
+   * stage truth (the canonical row remains its Docs row); absent =
+   * the canonical body's stages, exactly as before.
+   */
+  engineStages?: JobStageView[] | null;
+  engineJobId?: string | null;
+  workflowId?: string | null;
 }): WorkflowRun {
   const trigger = reportTrigger(input.trigger);
   const status = reportStatus(input.status);
-  const stages = input.stages ?? [];
+  const engineStages =
+    input.engineStages && input.engineStages.length > 0
+      ? stagesFromEngineViews(input.engineStages, input.engineJobId ?? null)
+      : null;
+  const stages = engineStages ?? input.stages ?? [];
+  // Issue #6760 — an engine-backed parent's timing and run-level
+  // inputs/outputs come from its checkpoint stages, never the
+  // canonical row's {} / {status} placeholders.
+  const engineStartedAt =
+    engineStages
+      ?.map((s) => s.startedAt)
+      .filter((v): v is string => Boolean(v))
+      .sort()[0] ?? null;
+  const engineFinishedAt =
+    engineStages
+      ?.map((s) => s.finishedAt)
+      .filter((v): v is string => Boolean(v))
+      .sort()
+      .pop() ?? null;
+  const checkpointRunId =
+    input.workflowId ?? engineStages?.find((s) => s.checkpoint)?.checkpoint?.runId ?? null;
+  const firstStageInput = engineStages?.find((s) => s.input !== null)?.input;
   return {
     id: input.runId,
     runId: input.runId,
@@ -2363,17 +2458,37 @@ export function runFromReportDocument(input: {
     // the trigger alone (a canonical row carries no schedule id).
     lifecycle: lifecycleStateForRun({ status: reportStatus(input.status), stages }),
     schedule: scheduleProvenanceForTrigger(trigger),
-    startedAt: input.createdAt,
-    finishedAt: input.createdAt,
-    durationMs: null,
+    ...(input.engineJobId ? { engineJobId: input.engineJobId } : {}),
+    ...(checkpointRunId ? { workflowId: checkpointRunId } : {}),
+    startedAt: engineStartedAt ?? input.createdAt,
+    finishedAt: engineFinishedAt ?? input.createdAt,
+    durationMs: durationBetween(engineStartedAt ?? input.createdAt, engineFinishedAt ?? input.createdAt),
     stageCount: stages.length,
     completedStages: stages.filter((s) => s.status === "completed").length,
     failedStages: stages.filter((s) => s.status === "failed").length,
     stages,
-    inputs: {},
+    inputs: engineStages
+      ? {
+          ...(input.engineJobId ? { engineJobId: input.engineJobId } : {}),
+          ...(checkpointRunId ? { checkpointRunId } : {}),
+          ...(firstStageInput && typeof firstStageInput === "object" ? (firstStageInput as Record<string, unknown>) : {}),
+        }
+      : {},
     // Issue #6370 — a completed row shows its status verb, not `null`.
     // A verb outside the normalised three is kept raw (honest absence).
-    outputs: { status: status === "unknown" ? (input.status ?? null) : status },
+    // Issue #6760 — an engine-backed parent's outputs are its stages'
+    // recorded outputs, with the status verb riding alongside.
+    outputs: engineStages
+      ? {
+          status: status === "unknown" ? (input.status ?? null) : status,
+          ...(checkpointRunId ? { checkpointRunId } : {}),
+          stages: stages.map((s) => ({
+            stage: s.stage,
+            status: s.status,
+            ...(s.output !== null ? { output: s.output } : {}),
+          })),
+        }
+      : { status: status === "unknown" ? (input.status ?? null) : status },
     artifacts: [],
     deliveryStates: {},
     error: null,
@@ -2987,6 +3102,15 @@ export interface WorkflowRunsPageOptions {
     documents: WorkflowRunDocuments;
     matchKeys: string[];
     stages: UnifiedWorkflowRunRecord["stages"];
+    /**
+     * Issue #6760 — the canonical row's engine linkage: the engine job
+     * id its checkpoint is read under, and the engine run id
+     * (workflowId) the checkpoint must name. The page projects the
+     * engine stage view only when the checkpoint's run id matches —
+     * another run's stages are never shown under this row.
+     */
+    engineJobId?: string | null;
+    workflowId?: string | null;
     summary: {
       runId: string;
       title: string;
@@ -3037,10 +3161,58 @@ export function buildWorkflowRunsPage(
       }
     }
     const runIds = new Set<string>();
+    // Issue #6760 — a report entry's engine views, identity-checked:
+    // the checkpoint must belong to the entry's engine run (its
+    // workflowId when the linkage names one), exactly as
+    // stagesForRecord checks a standalone D1 record.
+    const engineViewsFor = (
+      entry: (typeof input.reportDocs)[number],
+    ): JobStageView[] | undefined => {
+      if (!entry.engineJobId) return undefined;
+      const views = input.engineStages?.get(entry.engineJobId);
+      if (!views || views.length === 0) return undefined;
+      if (!views.every((view) => view.checkpointRunId !== null && view.checkpointRunId !== undefined)) {
+        return undefined;
+      }
+      if (entry.workflowId && !views.every((view) => view.checkpointRunId === entry.workflowId)) {
+        return undefined;
+      }
+      return views;
+    };
+    const entryByKey = new Map<string, (typeof input.reportDocs)[number]>();
+    for (const entry of input.reportDocs) {
+      for (const key of entry.matchKeys) {
+        if (!entryByKey.has(key)) entryByKey.set(key, entry);
+      }
+    }
     for (const run of all) {
       runIds.add(run.runId);
       const doc = docByKey.get(run.runId);
       if (doc && run.documents == null) run.documents = doc;
+      // Issue #6760 — a canonical twin joins to its engine checkpoint
+      // instead of replacing it: when the run carries no checkpoint
+      // stages of its own, project the identity-matched engine view.
+      const entry =
+        entryByKey.get(run.runId) ?? (run.workflowId ? entryByKey.get(run.workflowId) : undefined);
+      const views = entry ? engineViewsFor(entry) : undefined;
+      if (entry && views && !run.stages.some((s) => s.checkpoint)) {
+        run.stages = stagesFromEngineViews(views, entry.engineJobId ?? null);
+        run.stageCount = run.stages.length;
+        run.completedStages = run.stages.filter((s) => s.status === "completed").length;
+        run.failedStages = run.stages.filter((s) => s.status === "failed").length;
+        if (!run.workflowId) run.workflowId = entry.workflowId ?? views[0]?.checkpointRunId ?? null;
+        if (!run.engineJobId && entry.engineJobId) run.engineJobId = entry.engineJobId;
+        if (
+          run.inputs !== null &&
+          typeof run.inputs === "object" &&
+          Object.keys(run.inputs as Record<string, unknown>).length === 0
+        ) {
+          run.inputs = {
+            ...(entry.engineJobId ? { engineJobId: entry.engineJobId } : {}),
+            ...(run.workflowId ? { checkpointRunId: run.workflowId } : {}),
+          };
+        }
+      }
     }
     for (const entry of input.reportDocs) {
       if (entry.matchKeys.some((key) => runIds.has(key))) continue;
@@ -3056,6 +3228,9 @@ export function buildWorkflowRunsPage(
         triggeredBy: entry.summary.userLogin ?? null,
         createdAt: entry.summary.createdAt,
         stages: stagesFromUnifiedStages(entry.stages, entry.summary.createdAt),
+        engineStages: engineViewsFor(entry) ?? null,
+        engineJobId: entry.engineJobId ?? null,
+        workflowId: entry.workflowId ?? null,
       });
       all.push(reportRun);
       runIds.add(reportRun.runId);
