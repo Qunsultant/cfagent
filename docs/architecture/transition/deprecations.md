@@ -33,6 +33,15 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-11-29 — #6771 retires DO-resident MCP loopback and RemoteMcpClient in DOs
+
+- File: `src/agents/orchestrator/meshMcpClient.ts` (marked `@deprecated` in place), plus removal of `this.mcp` (`waitForMcpConnections`, `ensureMeshMcpDiscovery`), DO `/mcp` route handling in `src/agents/routes/mcpChatNlq.ts`, and `RemoteMcpClient` fallback in `src/agents/aiSearchPaths.ts`.
+- Date: 2026-11-29
+- Reason: Issue #6771 (sub-issue 4 of #6765). Durable Objects must hold zero MCP servers, zero MCP endpoints, zero `cf_agents_mcp_servers` client state, and zero `src/mcps/` dependencies. Chat-turn `tool_openaimp_<name>` catalog tools execute in-process via `PlatformCommandRegistry` without `this.mcp` or `/mcp` loopback.
+- Replacement: `src/services/platformTurnTools.ts` (`createPlatformCatalogTurnTools`, `chatNlqTurnGate`, `computeStockCopilotMcpActivation`) + Worker-hosted `/mcp` & `/api/mcp` (`src/mcps/openaimp/workerHandler.ts`, #6770).
+- Consumers at deprecation: zero production callers (`OrchestratorAgent` and `AiSearchAgent` migrated in #6771); legacy compatibility tests only.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-11-29 — #6731 retires the DO hunt routes + DO canonical write in place
 
 - File: `src/agents/routes/opportunityHunt.ts` — the route dispatch (`handleOpportunityHuntRoutes`, marked `@deprecated` in place) and its DO canonical write (the `storeReportStage` call in the report branch, writing the DO mas_reports row).

@@ -163,7 +163,7 @@ import { marketDateKey, readAutopilotStateRaw, getAutopilotState, writeAutopilot
 import { readSettingRaw, writeSetting, getReportDispatchHitl, setReportDispatchHitl, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchContext } from "./orchestrator/reportDispatch";
 import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersContext } from "./orchestrator/chatTurnHelpers";
-import { createOpenaimpMcpFetch, ensureOpenaimpMcpConnection, chatNlqTurnGate, resolveStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult, type EnsureOpenaimpMcpResult } from "./orchestrator/meshMcpClient";
+import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
 import { logChatActivity, enqueueHttpRequest, type HttpEntryContext } from "./orchestrator/httpEntry";
 import { runResearchAndPublish, deliverResearchReport, sendResearchSummaryEmail, type ResearchPublishContext } from "./orchestrator/researchPublish";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
@@ -389,18 +389,6 @@ export class OrchestratorAgent extends PortThink {
 
   /** Step bound for chat turns (sanitized clamp; see resolveShadowMaxSteps). */
   maxSteps: number;
-
-  /**
-   * #2496 (Mesh Improvement, programme #2494): Think waits for the
-   * SDK MCP client connections to settle before each turn's
-   * inference loop merges the discovered catalog (this.mcp holds
-   * the openaimp server registration — see
-   * ./orchestrator/meshMcpClient.ts). `includeMcpTools`
-   * deliberately keeps its SDK default (true): Think's auto-merge
-   * of the discovered set under `tool_openaimp_<name>` keys IS the
-   * provided consumption path this slice is built on.
-   */
-  waitForMcpConnections = { timeout: 10_000 };
 
   // ---------------------------------------------------------------------
   // Issue #1952 (think-fleet): the actor session + Think turn facet.
@@ -1342,40 +1330,6 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #2496 (Mesh Improvement S1): the in-flight openaimp MCP
-  // discovery ensure, shared by concurrent onStart/turn callers.
-  private meshMcpEnsureInFlight?: Promise<EnsureOpenaimpMcpResult>;
-
-  /**
-   * #2496: (re)establish the SDK MCP client connection to this
-   * instance's own openaimp MCP server, via the loopback identity
-   * carrier (./orchestrator/meshMcpClient.ts). The transport is
-   * memory-only (the SDK cannot persist a fetch function), so
-   * every wake re-registers it after the restore settles; a live
-   * connection is reused. Never throws — the ensure step audits
-   * its own failure (mesh_mcp.discovery_failed) and the turn
-   * degrades to its native tools until a later ensure succeeds.
-   */
-  private ensureMeshMcpDiscovery(): Promise<EnsureOpenaimpMcpResult> {
-    const mcp = this.mcp as typeof this.mcp | undefined;
-    if (!mcp) {
-      // Object.create test instances run without the Agent
-      // constructor, so no manager exists to discover through.
-      return Promise.resolve({ ready: false, toolCount: 0, reused: false, error: "no MCP client manager on this instance" });
-    }
-    this.meshMcpEnsureInFlight ??= ensureOpenaimpMcpConnection({
-      mcp,
-      fetch: createOpenaimpMcpFetch({
-        dispatch: (request) => this.routeRequest(request),
-        resolveActingLogin: () => this.pendingTurn?.userLogin,
-        resolveTraceparent: () => this.turnTraceparent(),
-      }),
-      audit: (type, payload) => this.audit(type, "orchestrator", payload),
-    }).finally(() => {
-      this.meshMcpEnsureInFlight = undefined;
-    });
-    return this.meshMcpEnsureInFlight;
-  }
-
   /** Cloudflare Agents lifecycle: initialize SQLite and recover durable work. */
   async onStart(props?: Record<string, unknown>): Promise<void> {
     this.ensureTables();
@@ -1399,20 +1353,6 @@ export class OrchestratorAgent extends PortThink {
       structuredLog.error("orchestrator.on_start_stale_running_async_jobs_recovery_failed", {
         message: "[OrchestratorAgent][onStart] Could not recover stale running async jobs:",
         error: error instanceof Error ? error.message : String(error),
-      });
-    }
-
-    try {
-      // Issue #2496 (Mesh Improvement S1): establish the SDK MCP
-      // client connection to this instance's own openaimp MCP
-      // server so chat turns discover the catalog. Best-effort: a
-      // discovery failure never blocks startup (audited as
-      // mesh_mcp.discovery_failed; retried at the next turn).
-      await this.ensureMeshMcpDiscovery();
-    } catch (meshErr) {
-      structuredLog.warn("orchestrator.on_start_mesh_mcp_discovery_failed", {
-        message: "[OrchestratorAgent][onStart] Mesh MCP discovery setup failed:",
-        error: meshErr instanceof Error ? meshErr.message : String(meshErr),
       });
     }
 
@@ -3238,14 +3178,6 @@ export class OrchestratorAgent extends PortThink {
       requestId: crypto.randomUUID(),
     };
     this.pendingTurn = turn;
-    // Issue #2496: repair a failed/dropped openaimp MCP discovery
-    // (a no-op when the connection is live). Think assembles the
-    // turn's merged tool set before this hook runs, so a repair
-    // here lands in the NEXT turn's discovered set — the wake-time
-    // ensure in onStart is the primary establishment, and this
-    // retry keeps a long-lived instance from staying degraded
-    // after one failed wake.
-    await this.ensureMeshMcpDiscovery();
     let submittedTurn = false;
     if (derivedHere) {
       try {
@@ -3411,7 +3343,7 @@ export class OrchestratorAgent extends PortThink {
     // commands. A stock turn whose activation is withdrawn (the
     // manifest's externalized override) is audited, never
     // silently unsteered.
-    const stockMcpActivation = resolveStockCopilotMcpActivation({
+    const stockMcpActivation = computeStockCopilotMcpActivation({
       sourceTab,
       env: this.env as unknown as Record<string, unknown>,
     });
@@ -3972,7 +3904,7 @@ export class OrchestratorAgent extends PortThink {
     }
 
     // The Worker strips the /api prefix when forwarding and marks queue-eligible requests.
-    const isMcpEndpoint = /\/mcp(?:\/|$)/i.test(path);
+    const isMcpEndpoint = false;
     const isScheduleEndpoint = /(?:^|\/)(?:api\/)?schedules(?:\/|$)/i.test(path);
     // Issue #6293 — the Opportunity Hunt run seam is a seconds-long pure
     // computation over persisted bars (the route runs it synchronously

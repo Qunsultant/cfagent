@@ -94,7 +94,7 @@ describe("#3342 runner: the REST path is retired", () => {
     expect(result.ok).toBe(false);
     expect(result.code).toBe("not_configured");
     expect(result.degraded).toMatch(/namespace/);
-    expect(result.degraded).toMatch(/MCP/);
+    expect(result.degraded).not.toMatch(/AI_SEARCH_MCP_ENDPOINT/);
     expect(result.degraded).not.toMatch(/AI_SEARCH_ENDPOINT/);
     expect(result.degraded).not.toMatch(/REST path/);
   });

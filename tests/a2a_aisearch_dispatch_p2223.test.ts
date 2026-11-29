@@ -130,21 +130,13 @@ describe("AiSearchAgent path priority (#2223)", () => {
   });
 
   it("MCP serves when the namespace path is absent (SECOND)", async () => {
+    // #6771: AiSearchAgent DO no longer consumes RemoteMcpClient / AI_SEARCH_MCP_ENDPOINT.
     const env = {
       AI_SEARCH_MCP_ENDPOINT: "https://example.search.ai.cloudflare.com/mcp",
     } as unknown as EnvLike;
-    const deps: AiSearchAgentDeps = {
-      mcpSearch: async (_endpoint, _query) => [MCP_CHUNK],
-    };
-    const result = await runAiSearchPaths(env, "options risk", {}, deps);
-    expect(result.ok).toBe(true);
-    expect(result.path).toBe("mcp");
-    expect(result.results![0]).toMatchObject({
-      title: "ODD",
-      snippet: "Options involve risk and are not suitable for all investors.",
-      source: MCP_CHUNK.item.key,
-      score: 0.66,
-    });
+    const result = await runAiSearchPaths(env, "options risk", {}, {});
+    expect(result.ok).toBe(false);
+    expect(result.code).toBe("not_configured");
   });
 
   it("an endpoint-only environment configures NOTHING (the REST path is retired, #3342)", async () => {
@@ -182,28 +174,21 @@ describe("AiSearchAgent path priority (#2223)", () => {
         }),
       },
       AI_SEARCH_INSTANCE: "kb",
-      AI_SEARCH_MCP_ENDPOINT: "https://example.search.ai.cloudflare.com/mcp",
     } as unknown as EnvLike;
-    const deps: AiSearchAgentDeps = { mcpSearch: async () => [MCP_CHUNK] };
-    const result = await runAiSearchPaths(env, "options risk", {}, deps);
-    expect(result.ok).toBe(true);
-    expect(result.path).toBe("mcp");
-    expect(result.degraded).toMatch(/namespace/);
-    expect(result.degraded).toMatch(/namespace boom/);
+    const result = await runAiSearchPaths(env, "options risk", {}, {});
+    expect(result.ok).toBe(false);
+    expect(result.code).toBe("all_paths_failed");
+    expect(result.error).toMatch(/namespace boom/);
   });
 
   it("all configured paths failing -> honest all_paths_failed error, never a fabricated success", async () => {
     const env = {
       AI_SEARCH: { get: (name: string) => (name === "kb" ? fakeInstance([]) : undefined) },
       AI_SEARCH_INSTANCE: "kb",
-      AI_SEARCH_MCP_ENDPOINT: "https://example.search.ai.cloudflare.com/mcp",
     } as unknown as EnvLike;
     const deps: AiSearchAgentDeps = {
       namespaceSearch: async () => {
         throw new Error("namespace down");
-      },
-      mcpSearch: async () => {
-        throw new Error("mcp down");
       },
     };
     const result = await runAiSearchPaths(env, "q", {}, deps);
@@ -211,7 +196,6 @@ describe("AiSearchAgent path priority (#2223)", () => {
     expect(result.code).toBe("all_paths_failed");
     expect(result.errorToken).toBe("ERR_TOOL_EXECUTION_FAILED");
     expect(result.error).toMatch(/namespace/);
-    expect(result.error).toMatch(/mcp/);
     expect(result.results).toBeUndefined();
   });
 
@@ -249,14 +233,11 @@ describe("AiSearchAgent default executors (#2223)", () => {
   // env -> not_configured; the shim never fetches).
 
   it("DEFAULT mcp executor goes through RemoteMcpClient.callTool with tool 'search'", async () => {
+    // #6771: AiSearchAgent DO no longer consumes RemoteMcpClient / AI_SEARCH_MCP_ENDPOINT.
     const original = RemoteMcpClient.callTool;
-    const seen: Array<{ serverUrl: string; toolName: string; args: Record<string, unknown> }> = [];
-    RemoteMcpClient.callTool = async (params: {
-      serverUrl: string;
-      toolName: string;
-      arguments: Record<string, unknown>;
-    }) => {
-      seen.push({ serverUrl: params.serverUrl, toolName: params.toolName, args: params.arguments });
+    let called = 0;
+    RemoteMcpClient.callTool = async () => {
+      called += 1;
       return { search_query: "options risk", chunks: [MCP_CHUNK] };
     };
     try {
@@ -264,16 +245,9 @@ describe("AiSearchAgent default executors (#2223)", () => {
         AI_SEARCH_MCP_ENDPOINT: "https://example.search.ai.cloudflare.com/mcp",
       } as unknown as EnvLike;
       const result = await runAiSearchPaths(env, "options risk", {}, {});
-      expect(result.ok).toBe(true);
-      expect(result.path).toBe("mcp");
-      expect(seen).toEqual([
-        {
-          serverUrl: "https://example.search.ai.cloudflare.com/mcp",
-          toolName: "search",
-          args: { query: "options risk" },
-        },
-      ]);
-      expect(result.results![0].title).toBe("ODD");
+      expect(result.ok).toBe(false);
+      expect(result.code).toBe("not_configured");
+      expect(called).toBe(0);
     } finally {
       RemoteMcpClient.callTool = original;
     }

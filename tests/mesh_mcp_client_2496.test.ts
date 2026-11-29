@@ -281,6 +281,24 @@ function makeMeshDrive(opts: { sql?: MockSqlStorage } = {}): MeshDrive {
     } catch {
       /* notifications / empty bodies carry no method to log */
     }
+    if (url.pathname.endsWith("/mcp")) {
+      const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
+      const { resolveMcpPrincipalFromHeaders } = await import("../src/mcps/openaimp/mcpPermissionPorts");
+      const headerLogin = request.headers.get("x-user-login")?.trim() || undefined;
+      return handleOpenaimpMcpHttpRequest(request, {
+        env: routeCtx.env,
+        orm: routeCtx.getOrm(),
+        sessionId: "session-2496",
+        storage: routeCtx.getStorage?.(),
+        principal: resolveMcpPrincipalFromHeaders(request.headers),
+        actingLogin: () => headerLogin,
+        traceparent: () => request.headers.get("traceparent") ?? undefined,
+        audit: (type, agent, payload) => routeCtx.audit(type, agent, payload),
+        submitJob: (job) => routeCtx.submitAsyncJob(job),
+        getJob: (jobId) => routeCtx.getAsyncJob(jobId),
+        listJobs: () => routeCtx.listAsyncJobs(),
+      });
+    }
     const response = await handleMcpChatNlqRoutes(
       request,
       url,
@@ -463,8 +481,8 @@ describe("issue #2496 — SDK MCP client discovery feeds the turn", () => {
       expect(native[command.name], `native set must not adapt ${command.name}`).toBeUndefined();
       expect(
         native[`${OPENAIMP_MCP_TOOL_PREFIX}${command.name}`],
-        "native set carries no discovered keys",
-      ).toBeUndefined();
+        "in-process turn set carries catalog keys (#6771)",
+      ).toBeDefined();
     }
 
     // Think's merge: every catalog command is in the turn under
@@ -651,8 +669,21 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
         params: { name: "run_stock_screen", arguments: { universe: "SP500" } },
       }),
     });
-    const url = new URL(request.url);
-    const response = await handleMcpChatNlqRoutes(request, url, url.pathname, "session-2496", drive.routeCtx);
+    const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
+    const { resolveMcpPrincipalFromHeaders } = await import("../src/mcps/openaimp/mcpPermissionPorts");
+    const response = await handleOpenaimpMcpHttpRequest(request, {
+      env: drive.routeCtx.env,
+      orm: drive.routeCtx.getOrm(),
+      sessionId: "session-2496",
+      storage: drive.routeCtx.getStorage?.(),
+      principal: resolveMcpPrincipalFromHeaders(request.headers),
+      actingLogin: () => request.headers.get("x-user-login")?.trim() || undefined,
+      traceparent: () => request.headers.get("traceparent") ?? undefined,
+      audit: (type, agent, payload) => drive.routeCtx.audit(type, agent, payload),
+      submitJob: (job) => drive.routeCtx.submitAsyncJob(job),
+      getJob: (jobId) => drive.routeCtx.getAsyncJob(jobId),
+      listJobs: () => drive.routeCtx.listAsyncJobs(),
+    });
     expect(response).not.toBeNull();
     const body = (await response!.json()) as {
       result?: { content?: Array<{ text?: string }> };
@@ -678,8 +709,21 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
         params: { name: "run_stock_screen", arguments: { universe: "SP500" } },
       }),
     });
-    const url = new URL(request.url);
-    const response = await handleMcpChatNlqRoutes(request, url, url.pathname, "session-2496", drive.routeCtx);
+    const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
+    const { resolveMcpPrincipalFromHeaders } = await import("../src/mcps/openaimp/mcpPermissionPorts");
+    const response = await handleOpenaimpMcpHttpRequest(request, {
+      env: drive.routeCtx.env,
+      orm: drive.routeCtx.getOrm(),
+      sessionId: "session-2496",
+      storage: drive.routeCtx.getStorage?.(),
+      principal: resolveMcpPrincipalFromHeaders(request.headers),
+      actingLogin: () => request.headers.get("x-user-login")?.trim() || undefined,
+      traceparent: () => request.headers.get("traceparent") ?? undefined,
+      audit: (type, agent, payload) => drive.routeCtx.audit(type, agent, payload),
+      submitJob: (job) => drive.routeCtx.submitAsyncJob(job),
+      getJob: (jobId) => drive.routeCtx.getAsyncJob(jobId),
+      listJobs: () => drive.routeCtx.listAsyncJobs(),
+    });
     const body = (await response!.json()) as {
       result?: unknown;
       error?: { code: number; message: string };
