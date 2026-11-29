@@ -117,7 +117,10 @@ describe("the generate → deliver host hand-off (#3539)", () => {
   });
 
   it("a completed generate run dispatches its deliver job on the host plane", async () => {
-    const { ctx, d1 } = makeHostContext();
+    // #6796 pin update (§7): the hand-off dispatches to workflow
+    // residency by default — this host-plane assertion opts the
+    // context into PIPELINE_JOB_RESIDENCY=host.
+    const { ctx, d1 } = makeHostContext({ PIPELINE_JOB_RESIDENCY: "host" });
     await expect(dispatchDeliverAfterGenerateCompletion(ctx, note())).resolves.toBeUndefined();
     const records = await pollRecords(d1, DELIVER_ID);
     expect(records).toHaveLength(1);

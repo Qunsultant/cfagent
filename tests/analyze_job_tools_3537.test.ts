@@ -5,11 +5,12 @@
  * "Analyze the Yahoo dataset and show its status" must work
  * through the General Copilot's tool catalog: run_analyze_job /
  * get_analyze_job_status / list_analyze_jobs / manage_analyze_job
- * dispatch over the ScheduledAgent door (the pipeline host's
+ * dispatch over the Worker-side pipeline dispatcher (the
+ * pipeline host's
  * control plane, #3543) — the same operations the UX surface
  * makes, never a second engine entry.
  *
- * The ScheduledAgent namespace is faked over an in-memory
+ * The dispatcher is faked over an in-memory
  * control harness (the enrich_job_tools_3536 idiom; the agent RPC
  * shapes are mirrored exactly); identity rides the turn context,
  * and the door refuses without one.
@@ -76,7 +77,7 @@ function quote(symbol: string): MarketDataResearchQuote {
   } as MarketDataResearchQuote;
 }
 
-/** A fake ScheduledAgent stub mirroring the host RPC surface. */
+/** A fake dispatcher mirroring the control-plane surface. */
 async function makeStub() {
   const datasetStore = new InMemoryFeedDatasetStore();
   const enrichedStore = new InMemoryEnrichedDatasetStore();
@@ -173,10 +174,11 @@ async function makeStub() {
 async function makeContext(withIdentity = true) {
   const { stub, datasetStore, enrichedStore, analyzedStore } = await makeStub();
   const env = {
-    SCHEDULED_AGENT: {
-      idFromName: (name: string) => ({ name }),
-      get: () => stub,
-    },
+    // #6796 pin update (§7): the control plane is the Worker-side
+    // dispatcher now — the in-memory harness is installed through
+    // the PIPELINE_DISPATCHER_SEAMS dispatcher override, not faked
+    // as a SCHEDULED_AGENT stub.
+    PIPELINE_DISPATCHER_SEAMS: { dispatcher: stub },
   } as unknown as Env;
   const audits: Array<{ type: string }> = [];
   const context = {

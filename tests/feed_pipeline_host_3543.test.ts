@@ -4,15 +4,19 @@
  * The ScheduledAgent manages/controls the pipeline (decided on
  * #3543); the OrchestratorAgent is only the invoking surface.
  * This suite pins the host-side pieces:
- * - the Think scheduled-task declaration: every ensured feed job
- *   (and, since #3536, every enrich job — the declaration set is
+ * - the pipeline schedule specs: every ensured feed job
+ *   (and, since #3536, every enrich job — the spec set is
  *   the whole plane: 7 feed + 5 enrich) with an enabled schedule
- *   becomes a task named
+ *   becomes a spec named
  *   `pipeline-job:<jobId>` whose firing dispatches the job — a
- *   feed job to workflow residency (#4171), any other job on the
- *   host's own control plane (a run record lands even when the
- *   run itself refuses — here no R2 capture bucket is bound, so
- *   the firing's run fails FEED_JOB_NOT_CONFIGURED BY NAME);
+ *   feed job to workflow residency (#4171), any other job to
+ *   workflow residency by default (#6796) or on the host's own
+ *   control plane when PIPELINE_JOB_RESIDENCY=host (a run record
+ *   lands even when the run itself refuses — here no R2 capture
+ *   bucket is bound, so the firing's run fails
+ *   FEED_JOB_NOT_CONFIGURED BY NAME). The specs used to be
+ *   Think declarations (#6796: the Worker-side tick fires from
+ *   the same set instead);
  * - a host without AGENT_DB declares nothing (never crashes);
  * - the workflow start path: the injected seam wins; otherwise
  *   the JOB_PIPELINE_WORKFLOW binding + AGENT_DB are required by
@@ -31,7 +35,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import {
-  declarePipelineTasks,
+  collectPipelineScheduleSpecs,
+  pipelineScheduleTaskId,
+  dispatchScheduledPipelineJob,
   startPipelineJobWorkflow,
   recordPipelineCompletion,
   listPipelineCompletions,
@@ -137,9 +143,13 @@ function stripJsonc(src: string): string {
 }
 
 describe("pipeline host wiring (#3543)", () => {
-  it("declares one Think task per feed job, named pipeline-job:<jobId>", async () => {
+  it("collects one schedule spec per pipeline job, named pipeline-job:<jobId>", async () => {
     const { ctx } = makeHostContext();
-    const tasks = await declarePipelineTasks(ctx);
+    const specs = await collectPipelineScheduleSpecs(ctx);
+    // #6796 pin update (§7): the Think declarations are gone —
+    // the Worker-side tick fires from the same spec set, so the
+    // spec collection carries the pin now (one spec per job,
+    // same cadences, same task ids).
     // #3536 pin update (§7): the declaration set is the whole
     // plane — pipelineJobIds() stays the feed jobs (7 at #3536,
     // 8 since #3876), and the
@@ -181,7 +191,7 @@ describe("pipeline host wiring (#3543)", () => {
       ...pipelineDeliverJobIds(),
       ...pipelineChainJobIds(),
     ];
-    expect(Object.keys(tasks).sort()).toEqual(
+    expect(specs.map((s) => pipelineScheduleTaskId(s)).sort()).toEqual(
       ids.map((id) => `${PIPELINE_TASK_ID_PREFIX}${id}`).sort(),
     );
     // #4306 S1 pin update: the feed jobs and the chains (whose
@@ -193,11 +203,11 @@ describe("pipeline host wiring (#3543)", () => {
       ...pipelineChainJobIds(),
     ]);
     for (const id of ids) {
-      const task = tasks[`${PIPELINE_TASK_ID_PREFIX}${id}`];
-      expect(task.schedule).toBe(
+      const spec = specs.find((s) => s.jobId === id);
+      expect(spec).toBeDefined();
+      expect(spec!.cron ?? spec!.interval).toBe(
         monthlyIds.has(id) ? "every 43200 minutes" : "every 60 minutes",
       );
-      expect(typeof task.handler).toBe("function");
     }
   });
 
@@ -219,8 +229,18 @@ describe("pipeline host wiring (#3543)", () => {
         return { instanceId: "wf-firing-1" };
       },
     };
-    const tasks = await declarePipelineTasks(seamCtx);
-    await tasks[`${PIPELINE_TASK_ID_PREFIX}yahoo-nasdaq100-quotes`].handler({} as never);
+    const specs = await collectPipelineScheduleSpecs(seamCtx);
+    const feedSpec = specs.find((s) => s.jobId === "yahoo-nasdaq100-quotes");
+    expect(feedSpec).toBeDefined();
+    // #6796: the Think handler is gone — the Worker tick fires
+    // the same dispatch the handler used to (same job, same
+    // task id as scheduleId).
+    await dispatchScheduledPipelineJob(
+      seamCtx,
+      "yahoo-nasdaq100-quotes",
+      feedSpec!.nodePath,
+      pipelineScheduleTaskId(feedSpec!),
+    );
     expect(starts).toEqual([
       {
         jobId: "yahoo-nasdaq100-quotes",
@@ -247,12 +267,15 @@ describe("pipeline host wiring (#3543)", () => {
     expect(records[0].error ?? "").toContain("FEED_JOB_NOT_CONFIGURED");
   });
 
-  it("a host without AGENT_DB declares nothing and does not throw", async () => {
+  it("a host without AGENT_DB collects nothing and does not throw", async () => {
     const ctx = {
       env: {} as Env,
       agentCtx: { storage: {} } as unknown as ScheduledTasksPipelineContext["agentCtx"],
     } satisfies ScheduledTasksPipelineContext;
-    await expect(declarePipelineTasks(ctx)).resolves.toEqual({});
+    // #6796: the spec collection replaces the declaration —
+    // the no-D1 host collects no specs instead of declaring
+    // no tasks.
+    await expect(collectPipelineScheduleSpecs(ctx)).resolves.toEqual([]);
   });
 
   it("the workflow start path prefers the injected seam", async () => {
