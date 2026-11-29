@@ -1072,6 +1072,13 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // funnel, no bypass (both reuse the existing family listing).
   ["src/agents/routes/agenticPayments.ts", "listSessionFamilyEntries", 2],
   ["src/data/createSessionPorts.ts", "createSessionPorts", 1],
+  // Added for issue #6837 (#6803 Sessions family): the D1
+  // Sessions-family composition root composes the DO-backed
+  // ports once for the not-yet-moved families
+  // (memberships/access-requests/kv) — the D1 adapter
+  // delegates those to the DO ports, so this is the same
+  // composition, not a new funnel or a bypass.
+  ["src/data/d1SessionAdapter.ts", "createSessionPorts", 1],
   // Added for issue #2840: the per-user session-cap enforcement
   // in the wired login tail lists the user's sessions via the
   // same listSessionFamilyEntries factory — no new funnel, no

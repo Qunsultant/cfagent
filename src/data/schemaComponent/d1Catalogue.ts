@@ -8,7 +8,7 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 316 statements. The
+ * Contents: 327 statements. The
  * pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
@@ -20,7 +20,10 @@
  * fix round — the table dies with the projector, so the
  * catalogue must not plan its creation (a create-then-drop pair
  * re-selects on every recreate run) — 311 → 310; #6604 adds
- * migration 0094's 6 schema entries, 310 → 316.)
+ * migration 0094's 6 schema entries, 310 → 316; #6768 adds
+ * migration 0095's 4 schema entries, 316 → 320; #6837 adds
+ * migration 0096's 7 schema entries (4 tables + 3 indexes),
+ * 320 → 327.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. The one re-create of an
@@ -4129,6 +4132,99 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    code: "schema.d1.iaaa_sessions.create_table",
+    plane: "d1",
+    table: "iaaa_sessions",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_sessions (
+  id TEXT PRIMARY KEY,
+  internal_user_id TEXT,
+  tenant_id TEXT,
+  provider_issuer TEXT,
+  provider_subject TEXT,
+  login TEXT,
+  created_at_ms INTEGER NOT NULL,
+  expires_at_ms INTEGER NOT NULL,
+  last_activity_at_ms INTEGER,
+  status TEXT NOT NULL,
+  revoked_at_ms INTEGER,
+  revoked_reason TEXT,
+  session_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_sessions.create_index_iaaa_sessions_internal_user_id_idx",
+    plane: "d1",
+    table: "iaaa_sessions",
+    index: "iaaa_sessions_internal_user_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_sessions_internal_user_id_idx
+  ON iaaa_sessions (internal_user_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_identity_bindings.create_table",
+    plane: "d1",
+    table: "iaaa_identity_bindings",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_identity_bindings (
+  issuer TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  internal_user_id TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL,
+  PRIMARY KEY (issuer, subject)
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_identity_bindings.create_index_iaaa_identity_bindings_internal_user_id_idx",
+    plane: "d1",
+    table: "iaaa_identity_bindings",
+    index: "iaaa_identity_bindings_internal_user_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_identity_bindings_internal_user_id_idx
+  ON iaaa_identity_bindings (internal_user_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_identity_aliases.create_table",
+    plane: "d1",
+    table: "iaaa_identity_aliases",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_identity_aliases (
+  alias_key TEXT PRIMARY KEY,
+  internal_user_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_identity_aliases.create_index_iaaa_identity_aliases_internal_user_id_idx",
+    plane: "d1",
+    table: "iaaa_identity_aliases",
+    index: "iaaa_identity_aliases_internal_user_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_identity_aliases_internal_user_id_idx
+  ON iaaa_identity_aliases (internal_user_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_user_login_counts.create_table",
+    plane: "d1",
+    table: "iaaa_user_login_counts",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_user_login_counts (
+  internal_user_id TEXT PRIMARY KEY,
+  total_logins INTEGER NOT NULL,
+  total_sessions INTEGER NOT NULL,
+  active_sessions INTEGER NOT NULL,
+  last_login_at_ms INTEGER NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -4604,6 +4700,18 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.agent_mcp_jobs.create_table",
     "schema.d1.agent_mcp_jobs.create_index_agent_mcp_jobs_owner_created_idx",
     "schema.d1.agent_mcp_jobs.create_index_agent_mcp_jobs_receipt_created_idx",
+  ],
+  // Issue #6837 (#6803 Sessions family) — the Sessions state
+  // family on D1: iaaa_sessions, iaaa_identity_bindings,
+  // iaaa_identity_aliases, iaaa_user_login_counts.
+  96: [
+    "schema.d1.iaaa_sessions.create_table",
+    "schema.d1.iaaa_sessions.create_index_iaaa_sessions_internal_user_id_idx",
+    "schema.d1.iaaa_identity_bindings.create_table",
+    "schema.d1.iaaa_identity_bindings.create_index_iaaa_identity_bindings_internal_user_id_idx",
+    "schema.d1.iaaa_identity_aliases.create_table",
+    "schema.d1.iaaa_identity_aliases.create_index_iaaa_identity_aliases_internal_user_id_idx",
+    "schema.d1.iaaa_user_login_counts.create_table",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

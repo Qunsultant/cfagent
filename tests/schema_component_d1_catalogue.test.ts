@@ -194,6 +194,8 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   // #6768 (Epic #6765) adds migration 0095 (agent_mcp_settings +
   // agent_mcp_jobs + 2 indexes): 4 statements.
   95: "1d2d3e25d3dfe481c19961f951b2b6161a37c01265404da0d18b7577d31bbcb2",
+  // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes): 7 statements.
+  96: "0a51ededbcb1e2a249b905312959836f44f4eefb7e567aab4b1f7000039ad535",
 };
 
 /** Per-version statement counts, measured from the base runner. */
@@ -320,6 +322,8 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   // #6768 (Epic #6765) adds migration 0095 (agent_mcp_settings +
   // agent_mcp_jobs + 2 indexes): 4 statements.
   95: 4,
+  // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes): 7 statements.
+  96: 7,
 };
 
 /** The 19 seed-DML statements, exact text, measured from the base runner. */
@@ -371,7 +375,7 @@ function expectedD1Model(): SchemaModel {
 }
 
 describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
-  it("catalogues all 316 runner statements: 297 schema + 19 seed", () => {
+  it("catalogues all 327 runner statements: 308 schema + 19 seed", () => {
     const catalogue = buildD1Catalogue();
     // #5086 adds migration 0070 (otel_config_overrides table): 224 → 225.
     // #4767 adds migrations 0071/0072 (4 D1 ALTERs): 225 → 229.
@@ -403,9 +407,10 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // 3 indexes): 310 → 316.
     // Union: 316 (schema 297, seeds 19).
     // #6768 adds migration 0095 (agent_mcp_settings + agent_mcp_jobs + 2 indexes): 316 → 320.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(320);
-    expect(catalogue.size()).toBe(320);
-    expect(catalogue.byKind("schema").length).toBe(301);    expect(catalogue.byKind("seed").length).toBe(19);
+    // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes): 320 → 327.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(327);
+    expect(catalogue.size()).toBe(327);
+    expect(catalogue.byKind("schema").length).toBe(308);    expect(catalogue.byKind("seed").length).toBe(19);
     const verbs = new Map<string, number>();
     const classify = (statement: string): string => {
       const upper = statement.trim().toUpperCase();
@@ -429,11 +434,13 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
       const verb = classify(entry.statement);
       verbs.set(verb, (verbs.get(verb) ?? 0) + 1);
     }
-    expect(verbs.get("CREATE TABLE")).toBe(120);
-    expect(verbs.get("CREATE INDEX")).toBe(74);
+    expect(verbs.get("CREATE TABLE")).toBe(124);
+    expect(verbs.get("CREATE INDEX")).toBe(77);
     expect(verbs.get("CREATE UNIQUE INDEX")).toBe(11);
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes): CREATE TABLE 115 → 118, CREATE INDEX 69 → 72.
+    // #6837 adds migration 0096 (Sessions family: 4 tables +
+    // 3 indexes): CREATE TABLE 120 → 124, CREATE INDEX 74 → 77.
     // #6101 adds migration 0093 (run-record identity columns: 5
     // ALTERs + the carrier-table drop): ALTER 88 → 93, DROP 2 → 3.
     expect(verbs.get("ALTER TABLE")).toBe(93);    expect(verbs.get("DROP TABLE")).toBe(3);
@@ -460,8 +467,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // seed; renumbered 0089 -> 0092 on rebase: main took 0089-0091).
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes).
+    // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes).
     expect(versions).toEqual(
-      Array.from({ length: 95 }, (_, i) => i + 1),
+      Array.from({ length: 96 }, (_, i) => i + 1),
     );    const allCodes = new Set<string>();
     for (const version of versions) {
       const codes = D1_MIGRATION_CODES[version];

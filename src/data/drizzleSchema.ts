@@ -231,6 +231,91 @@ export const agentChainAudit = sqliteTable("agent_chain_audit", {
 });
 
 /**
+ * Issue #6837 (#6803 Sessions family) — the Sessions state family
+ * on D1, out of the SessionStore DO. Column names match migration
+ * 0096 exactly; the test pins the two together (drift pin: if
+ * they drift, the migration wins and this mapping is fixed).
+ *
+ * iaaa_sessions: one row per session. Grain: the session id.
+ * internal_user_id is indexed (the per-user cap + registry read
+ * by user); status is active/revoked/expired. The session's
+ * absolute expiry is expires_at_ms; last_activity_at_ms is the
+ * idle-expiry input. session_json holds the full SessionData
+ * record (the typed columns are the queryable projection);
+ * without it, fields the session needs (firstCreatedAt for the
+ * 30-day lifetime cap, authTimeMs for step-up freshness,
+ * githubAvatar/githubName for display) would be lost — the
+ * Phase 0 §3.1 column list is the queryable set, and
+ * session_json is the lossless record alongside it.
+ */
+export const iaaaSessions = sqliteTable("iaaa_sessions", {
+  id: text("id").primaryKey(),
+  internalUserId: text("internal_user_id"),
+  tenantId: text("tenant_id"),
+  providerIssuer: text("provider_issuer"),
+  providerSubject: text("provider_subject"),
+  login: text("login"),
+  createdAtMs: integer("created_at_ms").notNull(),
+  expiresAtMs: integer("expires_at_ms").notNull(),
+  lastActivityAtMs: integer("last_activity_at_ms"),
+  status: text("status").notNull(),
+  revokedAtMs: integer("revoked_at_ms"),
+  revokedReason: text("revoked_reason"),
+  sessionJson: text("session_json").notNull(),
+});
+
+/**
+ * Issue #6837 — identity bindings on D1. Grain: one row per
+ * (issuer, subject) pair (composite PK). internal_user_id is
+ * indexed (the reverse lookup: one user, one binding per issuer).
+ * The identity KEY is (issuer, subject); email/login never keys
+ * an identity (#5160: the IDP email is an attribute, not a key).
+ */
+export const iaaaIdentityBindings = sqliteTable(
+  "iaaa_identity_bindings",
+  {
+    issuer: text("issuer").notNull(),
+    subject: text("subject").notNull(),
+    internalUserId: text("internal_user_id").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.issuer, t.subject] })],
+);
+
+/**
+ * Issue #6837 — migration aliases on D1. Grain: one row per
+ * alias key (alias_key is the old login/alias key, e.g.
+ * `iaaa-alias:user:<login>`). internal_user_id is indexed.
+ * kind is login/user/migrated. An alias is a migration aid,
+ * not identity — it lets old login-keyed data resolve to the
+ * derived v1: id.
+ */
+export const iaaaIdentityAliases = sqliteTable("iaaa_identity_aliases", {
+  aliasKey: text("alias_key").primaryKey(),
+  internalUserId: text("internal_user_id").notNull(),
+  kind: text("kind").notNull(),
+  createdAtMs: integer("created_at_ms").notNull(),
+});
+
+/**
+ * Issue #6837 (#6812) — per-user historical login/session counts
+ * on D1. Grain: one row per internal user. total_logins is the
+ * historical, cumulative login count across sessions, including
+ * the current session; total_sessions is the historical,
+ * cumulative session count. Login is an event, session is a
+ * state — they are different counts. active_sessions is the
+ * live count (the #2840 cap of 10 bounds it). last_login_at_ms
+ * is the most recent login time.
+ */
+export const iaaaUserLoginCounts = sqliteTable("iaaa_user_login_counts", {
+  internalUserId: text("internal_user_id").primaryKey(),
+  totalLogins: integer("total_logins").notNull(),
+  totalSessions: integer("total_sessions").notNull(),
+  activeSessions: integer("active_sessions").notNull(),
+  lastLoginAtMs: integer("last_login_at_ms").notNull(),
+});
+
+/**
  * Issue #1688: agent_reports projection table. Grain: one row
  * per (tenant, report, version). Canonical rows are written
  * only by the projection path; deletion happens only via
