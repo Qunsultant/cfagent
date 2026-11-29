@@ -319,7 +319,7 @@ export interface IAuditPublisher {
  * Unified high-level interface encapsulating ORM, Payments, NLQ, Memory, and DIDs.
  */
 export interface IMcpSystemFacade {
-  readonly orm: DatabaseORM;
+  readonly orm?: DatabaseORM;
   readonly env: Env;
   readonly sessionId: string;
   readonly auditPublisher: IAuditPublisher;

@@ -415,7 +415,7 @@ describe("bridge: restToolBridge dispatches by command name", () => {
     expect(memorySrc).toContain("runRestTool");
     expect(memorySrc).not.toContain("FROM mas_memory ORDER BY");
     const paymentsSrc = readFileSync("src/agents/routes/payments.ts", "utf8");
-    expect(paymentsSrc).toContain("executeMCPTool");
+    expect(paymentsSrc).toContain("executePlatformCommand");
     expect(paymentsSrc).not.toContain("FROM mas_transactions ORDER BY created_at DESC LIMIT 50");
   });
 });

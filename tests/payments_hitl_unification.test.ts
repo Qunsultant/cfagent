@@ -463,10 +463,10 @@ describe("Confirm-time gateway payload (#514 intent, moved with the checkout to 
 });
 
 describe("Source pins (#1690, updated by #1711)", () => {
-  it("the hitl create/confirm routes delegate to the MCP commands; payment.created exists ONLY in the immediate-mode branch (#1711)", () => {
+  it("the hitl create/confirm routes delegate to the shared platform commands; payment.created exists ONLY in the immediate-mode branch (#1711, #6769)", () => {
     const routes = src("agents/routes/payments.ts");
-    expect(routes).toContain('executeMCPTool("draft_payment"');
-    expect(routes).toContain('executeMCPTool("confirm_payment_draft"');
+    expect(routes).toContain('executePlatformCommand("draft_payment"');
+    expect(routes).toContain('executePlatformCommand("confirm_payment_draft"');
     // #1711: payment.created is restored for immediate mode only — the
     // hitl path still emits payment.awaiting_confirmation via the
     // command, never payment.created. The old blanket

@@ -93,7 +93,8 @@ import { checkAuditGate } from "../../services/auditGate";
 import { recordBlockingAuditAsync } from "../../security/auditChain";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import type { AuditPolicyPort } from "../../data/auditPolicyPorts";
-import { executeMCPTool } from "../../mcps/openaimp/index";
+import { executePlatformCommand } from "../../services/platformCommandRegistry";
+import "../../services/platformDomainCommands";
 import { runRestTool } from "./restToolBridge";
 import {
   paymentsConfigErrorEvent,
@@ -377,7 +378,7 @@ export async function handlePaymentsRoutes(
   // data is identical; the route keeps its 3-field shape (the command's
   // extra `count` is presentation the route does not carry).
   if ((path.endsWith("/payments/gateways") || path.endsWith("/payments/status")) && request.method === "GET") {
-    const out = await executeMCPTool("get_payment_gateways", {}, {
+    const out = await executePlatformCommand("get_payment_gateways", {}, {
       env: ctx.env,
       orm: ctx.getOrm?.() ?? new DatabaseORM(sql),
       sessionId,
@@ -753,7 +754,7 @@ export async function handlePaymentsRoutes(
       // fails closed to "rest" with a payment.config_error audit.
       const createMode = resolvePaymentsRouteMode(ctx, "create", body.mode, "rest");
 
-      const out = await executeMCPTool("draft_payment", {
+      const out = await executePlatformCommand("draft_payment", {
         amount,
         currency,
         customer,
@@ -975,7 +976,7 @@ export async function handlePaymentsRoutes(
 
       let out: any;
       try {
-        out = await executeMCPTool("confirm_payment_draft", {
+        out = await executePlatformCommand("confirm_payment_draft", {
           draftId,
           decision,
           note,
