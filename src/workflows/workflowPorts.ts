@@ -342,8 +342,10 @@ export interface WorkflowJobCommand {
   maxSymbols?: number;
   environment?: "TEST" | "PROD";
   portfolioContext?: boolean;
-  /** Whether the deliver step runs (etrade routes: true; market-data/premium: false). */
+  /** Whether the deliver step runs (manual routes resolve it via #6761 delivery defaults). */
   deliver?: boolean;
+  /** Issue #6761: the coded reason delivery is skipped, carried to the deliver stage. */
+  deliverSkipReason?: string;
   /**
    * Issue #4280 ([One engine] #3550 S5) — the per-request delivery
    * envelope, carried from the spec through to the deliver stage.
@@ -683,6 +685,9 @@ export interface ShardOutcome {
    */
   stored?: boolean;
   delivered?: boolean;
+  /** Issue #6761: delivery was skipped, with its coded reason. */
+  deliverSkipped?: boolean;
+  deliverSkipReason?: string;
   storeError?: string;
   deliverError?: string;
   /**
@@ -784,6 +789,8 @@ export interface WorkflowCollation {
   storeErrors?: Record<string, string>;
   /** Per-shard deliver errors (recorded, not fatal). */
   deliverErrors?: Record<string, string>;
+  /** Issue #6761: per-shard coded delivery skip reasons. */
+  deliverSkipReasons?: Record<string, string>;
   /** Top-level error when lifecycle is Failed. */
   error?: string;
   /**

@@ -38,7 +38,7 @@ describe("buildStockScreenRunSpec", () => {
     });
   });
 
-  it("market-data spec carries deliver=false, the tenant-resolved provider, and an empty delivery (envelope not forwarded)", () => {
+  it("market-data spec resolves delivery defaults (#6761): explicit email delivers, provider rides verbatim", () => {
     const result = buildStockScreenRunSpec({
       env: {},
       method: "POST",
@@ -52,10 +52,10 @@ describe("buildStockScreenRunSpec", () => {
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.spec.deliver).toBe(false);
+    expect(result.spec.deliver).toBe(true);
     expect(result.spec.provider).toBe("yahoo");
     expect(result.spec.source).toBe("market-data");
-    expect(result.spec.delivery).toEqual({});
+    expect(result.spec.delivery).toEqual({ emailTo: "a@example.com" });
   });
 
   it("a market-data spec with no provider passed in carries none — never a per-route hardcode (#4431)", () => {

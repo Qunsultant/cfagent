@@ -614,12 +614,21 @@ export async function persistParentScreenReportCanonical(
       : success
         ? "unknown"
         : "failed";
+  // Issue #6761: a skipped delivery records its coded reason
+  // on the parent stage (skipped + reason + evidence), never
+  // an unexplained unknown.
+  const deliverSkipReason =
+    c.shards.find((s) => s.deliverSkipReason)?.deliverSkipReason ??
+    (c.deliverSkipReasons ? Object.values(c.deliverSkipReasons)[0] : undefined) ??
+    null;
   const deliveryStatus =
     c.deliveredShards.length > 0
       ? "completed"
       : c.deliverErrors && Object.keys(c.deliverErrors).length > 0
         ? "failed"
-        : "unknown";
+        : deliverSkipReason
+          ? "skipped"
+          : "unknown";
   const stages = [
     {
       stage: "feed",
@@ -662,9 +671,15 @@ export async function persistParentScreenReportCanonical(
     {
       stage: "delivery",
       status: deliveryStatus,
+      ...(deliveryStatus === "skipped" && deliverSkipReason
+        ? { reason: deliverSkipReason }
+        : {}),
       inputIds: input.childReportIds,
       outputIds: [] as string[],
-      evidence: { deliveredShards: c.deliveredShards.length },
+      evidence: {
+        deliveredShards: c.deliveredShards.length,
+        ...(deliverSkipReason ? { deliverSkipReason } : {}),
+      },
     },
   ];
   const stored = await storeReportAtGenerationWithR2(ctx.env, {
@@ -694,6 +709,7 @@ export async function persistParentScreenReportCanonical(
       deliveredShards: c.deliveredShards,
       storeErrors: c.storeErrors ?? {},
       deliverErrors: c.deliverErrors ?? {},
+      deliverSkipReasons: c.deliverSkipReasons ?? {},
       runSource: input.goalScreen ? "goal" : "stock",
       // Issue #6744: linkage evidence + stage trace (see above).
       captureIds,

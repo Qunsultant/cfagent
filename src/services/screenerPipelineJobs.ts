@@ -1527,7 +1527,14 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
   registry.register(SCREENER_DELIVER_STEP, async (ctx: JobStepContext) => {
     const prior = priorFor<ScreenerServeStageOutput>(ctx.input, ctx.shardKey);
     if (isDupOutput(prior)) {
-      return { output: { ...prior, delivered: false, deliverSkipped: true } as ScreenerDeliverStageOutput };
+      return {
+        output: {
+          ...prior,
+          delivered: false,
+          deliverSkipped: true,
+          deliverSkipReason: "duplicate_suppressed",
+        } as ScreenerDeliverStageOutput,
+      };
     }
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
@@ -1536,6 +1543,9 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     const output = await agent.screenDeliverStage(ctx.runId, {
       serveOutput: prior,
       deliver: params.deliver === true,
+      ...(typeof params.deliverSkipReason === "string"
+        ? { deliverSkipReason: params.deliverSkipReason }
+        : {}),
       deliveryId: `workflow:${ctx.jobId}`,
       ...(goalScreen ? { goalScreen } : {}),
       ...(params.delivery && typeof params.delivery === "object"
@@ -1841,6 +1851,9 @@ export function buildScreenerJobDefinition(command: WorkflowJobCommand): unknown
     ...(command.modeSource ? { modeSource: command.modeSource } : {}),
     ...(command.traceparent ? { traceparent: command.traceparent } : {}),
     deliver: command.deliver === true,
+    ...(command.deliverSkipReason !== undefined
+      ? { deliverSkipReason: command.deliverSkipReason }
+      : {}),
     ...(command.delivery && Object.keys(command.delivery).length > 0
       ? { delivery: command.delivery }
       : {}),

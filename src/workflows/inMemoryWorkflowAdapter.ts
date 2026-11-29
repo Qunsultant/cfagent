@@ -540,7 +540,14 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
     const deliverHandler = async (ctx: JobStepContext) => {
       const prior = priorFor<Record<string, unknown>>(ctx.input, ctx.shardKey);
       if (isDupOutput(prior)) {
-        return { output: { ...prior, delivered: false, deliverSkipped: true } };
+        return {
+          output: {
+            ...prior,
+            delivered: false,
+            deliverSkipped: true,
+            deliverSkipReason: "duplicate_suppressed",
+          },
+        };
       }
       const command = this.commandFor(ctx.jobId);
       if (!command) {
@@ -565,7 +572,15 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
           ...prior,
           delivered,
           ...(deliverError ? { deliverError } : {}),
-          ...(ctx.params.deliver === true ? {} : { deliverSkipped: true }),
+          ...(ctx.params.deliver === true
+            ? {}
+            : {
+                deliverSkipped: true,
+                deliverSkipReason:
+                  typeof ctx.params.deliverSkipReason === "string"
+                    ? ctx.params.deliverSkipReason
+                    : "delivery_not_requested",
+              }),
         },
       };
     };

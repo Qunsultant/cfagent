@@ -250,7 +250,9 @@ export function canonicalBodyStages(body: unknown): UnifiedWorkflowRunRecord["st
             : o.stage === "generation"
               ? `Generation — PDF ${String(evidence.pdfStatus ?? "unknown")}, XLSX ${String(evidence.xlsxStatus ?? "unknown")}, CSV ${String(evidence.csvStatus ?? "unknown")}`
               : o.stage === "delivery"
-                ? "Delivery — no delivery channel requested for this panel run"
+                ? typeof o.reason === "string" && o.reason
+                  ? `Delivery — skipped (${o.reason})`
+                  : "Delivery — no delivery channel requested for this panel run"
                 : null;
       return {
         stage: o.stage,

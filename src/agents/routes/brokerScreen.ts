@@ -46,6 +46,7 @@ import {
 import type { StockScreenRunSpec } from "../../workflows/stockScreenRunSpec";
 import { workflowStatusUrl, WorkflowError } from "../../workflows/workflowPorts";
 import { screenAlreadyRunningDetails } from "../../services/screenInFlight";
+import { readPipelineSettings, resolveManualDelivery } from "../../services/pipelinePolicy";
 import { quotaExceededDetails } from "../../security/userRequestQuota";
 
 export interface BrokerScreenRouteContext {
@@ -208,15 +209,33 @@ export async function handleBrokerScreenRoutes(
       changePercent: 0,
     }));
   const userLogin = request.headers.get("x-user-login") || "";
+  // Issue #6761: the broker hand-built spec resolves the same
+  // manual delivery defaults as buildStockScreenRunSpec.
+  const resolvedDelivery = resolveManualDelivery(
+    ctx.env as unknown as Record<string, unknown>,
+    readPipelineSettings(readSetting),
+    {},
+  );
   const spec: StockScreenRunSpec = {
     source: "broker",
     trigger: "manual",
-    deliver: false,
+    deliver: resolvedDelivery.deliver,
+    ...(resolvedDelivery.deliverSkipReason
+      ? { deliverSkipReason: resolvedDelivery.deliverSkipReason }
+      : {}),
     provider,
     filters: body.filter ?? {},
     universe: universe ?? "symbols",
     asyncRequested: false,
-    delivery: {},
+    delivery: {
+      ...(resolvedDelivery.emailTo !== undefined ? { emailTo: resolvedDelivery.emailTo } : {}),
+      ...(resolvedDelivery.pushToSlack !== undefined
+        ? { pushToSlack: resolvedDelivery.pushToSlack }
+        : {}),
+      ...(resolvedDelivery.slackChannel !== undefined
+        ? { slackChannel: resolvedDelivery.slackChannel }
+        : {}),
+    },
     userLogin,
   };
   const agent = ctx.getScreenerAgent(userLogin);

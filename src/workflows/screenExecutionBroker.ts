@@ -106,6 +106,8 @@ export interface ParentScreenCommandInput {
   screenMode?: WorkflowJobCommand["screenMode"];
   screenIntent?: string;
   deliver?: boolean;
+  /** Issue #6761: coded delivery skip reason carried onto the command. */
+  deliverSkipReason?: string;
   provider?: string;
   /**
    * Issue #2373 (S1b, F9) — the tenant's stored broker, carried
@@ -150,6 +152,9 @@ export function buildParentScreenCommand(
     ...(input.presetRef !== undefined ? { presetRef: input.presetRef } : {}),
     ...(input.patternQualifications !== undefined ? { patternQualifications: input.patternQualifications } : {}),
     ...(input.deliver !== undefined ? { deliver: input.deliver } : {}),
+    ...(input.deliverSkipReason !== undefined
+      ? { deliverSkipReason: input.deliverSkipReason }
+      : {}),
     ...(input.delivery && Object.keys(input.delivery).length > 0
       ? { delivery: input.delivery }
       : {}),
@@ -248,6 +253,9 @@ export function buildStockScreenWorkflowCommand(
     ...(spec.presetRef !== undefined ? { presetRef: spec.presetRef } : {}),
     ...(spec.patternQualifications !== undefined ? { patternQualifications: spec.patternQualifications } : {}),
     deliver: spec.deliver,
+    ...(spec.deliverSkipReason !== undefined
+      ? { deliverSkipReason: spec.deliverSkipReason }
+      : {}),
     ...(spec.delivery && Object.keys(spec.delivery).length > 0
       ? { delivery: spec.delivery }
       : {}),
