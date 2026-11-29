@@ -158,8 +158,10 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // the carriers DROP): 545 → 551; the #6101 fix round removes the
     // dead carriers CREATE leg (the DROP is unselected on a fresh
     // world): 551 → 550.
-    // Union: 550.
-    expect(p.steps).toHaveLength(550);
+    // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
+    // 3 indexes), each one step: 550 → 556.
+    // Union: 556.
+    expect(p.steps).toHaveLength(556);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -211,8 +213,10 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // the carriers DROP): 545 → 551; the #6101 fix round removes the
     // dead carriers CREATE leg (the DROP is unselected on a fresh
     // world): 551 → 550.
-    // Union: 550.
-    expect(harness).toHaveLength(550);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
+    // 3 indexes), each one step: 550 → 556.
+    // Union: 556.
+    expect(harness).toHaveLength(556);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -404,7 +408,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // selected on a fresh D1 leg; the carriers DROP is unselected —
     // nothing to drop): 305 → 310; the #6101 fix round removes the
     // dead carriers CREATE leg: 310 → 309.
-    expect(selected.schema).toHaveLength(309);
+    // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
+    // 3 indexes, all selected on a fresh D1 leg): 309 → 315.
+    expect(selected.schema).toHaveLength(315);
     expect(selected.seeds).toHaveLength(19);
     // #6101's 0093 adds 1 skipped D1 step: the carriers DROP is
     // unselected on a fresh D1 leg (nothing to drop — the CREATE leg

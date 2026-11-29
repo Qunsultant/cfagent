@@ -65,8 +65,10 @@ describe("#5025 schemaComponent barrel & membership store naming", () => {
     // ALTERs + the carriers DROP): D1 305 → 311; the #6101 fix round
     // removes the dead carriers CREATE leg from the catalogue:
     // 311 → 310.
-    // Union: 310.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(310);
+    // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
+    // 3 indexes): D1 310 → 316.
+    // Union: 316.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(316);
     expect(ORM_CATALOGUE_ENTRIES.length).toBe(35);
     // Issue #6167 adds 1 remainder entry (mas_async_jobs.host_version):
     // 64 → 65. Issue #5100 (F3 of #5094) adds 13 remainder entries (4

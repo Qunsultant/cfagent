@@ -97,8 +97,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  columns (platform_id, user_id, session_id, correlation_id, trace_id)
  *  and DROPs agent_tenant_projection_carriers (the #6101 fix round also
  *  removes the dead carriers CREATE leg from the catalogue). */
+/** #6604 re-seeds it: migration 0094 adds the stock strategy catalog
+ *  (strategies + strategy_versions + strategy_usage tables + 3
+ *  indexes). */
 export const COMBINED_FIXTURE_SHA256 =
-  "198abb9bc1fc5dcfc3b97a873b0c02fffa98cdbccf2c6300a69a6ee74af45d05";
+  "8cda699964e00de98dd13995d0e81d6742236491660ff0d7a69b47e7cb122ecf";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
