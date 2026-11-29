@@ -267,8 +267,14 @@ describe("6557-P07 both record residencies carry the four facts", () => {
 
 describe("6557-P08 the schedule callback forwards the payload carrier", () => {
   it("runPipelineJobSchedule parses the payload and passes it to the door", () => {
+    // Issue #3121 (SupraTik phase 1, item 2) — the dispatch moved
+    // host: the orchestrator's runPipelineJobSchedule is a thin
+    // forwarding shim now, and the payload-carrier forwarding lives
+    // on ScheduledAgent's method, where the run is recorded. The pin
+    // reads the dispatch home, not the shim home (same rule as the
+    // #3121 #3394 pins in schedule-3121-4242-sweeps-watchdog-record).
     const source = readFileSync(
-      path.join(process.cwd(), "src/agents/orchestrator.ts"),
+      path.join(process.cwd(), "src/agents/scheduled-agent.ts"),
       "utf8",
     );
     const start = source.indexOf("async runPipelineJobSchedule");

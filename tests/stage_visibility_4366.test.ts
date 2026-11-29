@@ -155,18 +155,27 @@ describe("4366-P03 the schedule callback", () => {
   });
 
   it("dispatches the job by id and refuses a payload without one", () => {
-    const orchestrator = readFileSync(join(root, "src/agents/orchestrator.ts"), "utf8");
+    // Issue #3121 (SupraTik phase 1, item 2) — the dispatch moved
+    // host: the orchestrator's runPipelineJobSchedule is a thin
+    // forwarding shim now, and the dispatch-by-id + refuse-without-
+    // one behavior lives on ScheduledAgent's method, where the run
+    // is recorded. The pin reads the dispatch home, not the shim
+    // home (same rule as the #3121 #3394 pins in
+    // schedule-3121-4242-sweeps-watchdog-record).
+    const scheduledAgent = readFileSync(join(root, "src/agents/scheduled-agent.ts"), "utf8");
     // Issue #6482 — the method takes the optional schedule stamp so
     // the callback runs through recordScheduleCallbackRun (the
     // firing kill-switch); dispatch-by-jobId and the refuse-without-
     // one behavior are unchanged.
-    expect(orchestrator).toContain("async runPipelineJobSchedule(payload: unknown, schedule?: { id?: unknown })");
-    expect(orchestrator).toContain("requires a jobId in its payload");
+    expect(scheduledAgent).toContain("async runPipelineJobSchedule(payload: unknown, schedule?: { id?: unknown })");
+    expect(scheduledAgent).toContain("requires a jobId in its payload");
     // Issue #6557 — the callback now also forwards the firing payload's
     // provenance, so the assertion matches the multi-line call and pins
-    // the carrier beside the dispatch-by-id behavior.
-    expect(orchestrator).toContain("await door.runPipelineJob(jobId, {");
-    expect(orchestrator).toContain("...(provenance ? { provenance } : {})");
+    // the carrier beside the dispatch-by-id behavior. Item 2: the
+    // execution already lived on this host behind the door — a direct
+    // call now, no RPC hop.
+    expect(scheduledAgent).toContain("await this.runPipelineJob(jobId, {");
+    expect(scheduledAgent).toContain("...(provenance ? { provenance } : {})");
   });
 });
 
