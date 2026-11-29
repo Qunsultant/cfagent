@@ -23,6 +23,7 @@ import { invalidateSessionCache } from "../../security/sessionCache";
 import { ensureCsrfCookie } from "../../security/csrf";
 import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
+import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
 import { fetchStaticAsset } from "../../security/staticAssets";
@@ -166,6 +167,16 @@ export async function handleCoreLateRoutes(request: Request, env: Env, url: URL,
       const huntResponse = await handleHuntApiRoutes(request, env, path);
       if (huntResponse) return huntResponse;
     }
+
+    // Issue #6857 (Epic #6853, Slice 4) — Payment assurance live routes
+    // execute statelessly in the Worker.
+    const paymentsCopilotResponse = await handlePaymentsCopilotWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (paymentsCopilotResponse) return paymentsCopilotResponse;
 
     // --- Forwarded Durable Object APIs (NLQ, Audit, Memory, Clear, Referrals, Ads, Payments) ---
     if (path.startsWith("/api/")) {
