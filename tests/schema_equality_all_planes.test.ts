@@ -94,8 +94,10 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 191 → 190 tables, indexes unchanged at 119.
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes): 190 → 193 tables, 119 → 122 indexes.
-    expect(Object.keys(model.tables).length).toBe(193);
-    expect(Object.keys(model.indexes).length).toBe(122);
+    // #6768 adds migration 0095 (agent_mcp_settings + agent_mcp_jobs + 2 indexes):
+    // 193 → 195 tables, 122 → 124 indexes.
+    expect(Object.keys(model.tables).length).toBe(195);
+    expect(Object.keys(model.indexes).length).toBe(124);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
     );
@@ -131,8 +133,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes): d1 tables 113 → 116, d1 indexes 80 → 83.
     // Union: d1 [116, 83].
+    // #6768 adds migration 0095: d1 tables 116 → 118, d1 indexes 83 → 85.
     const counts: Record<string, [number, number]> = {
-      d1: [116, 83],
+      d1: [118, 85],
       do: [70, 41],
       orm: [13, 14],
       remainder: [19, 15],
@@ -176,7 +179,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     expect(new Set(executedCodes).size).toBe(
       COMBINED_CATALOGUE_ENTRIES.length,
     );
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(546);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // #6768 adds migration 0095 (2 tables + 2 indexes): 546 → 550 entries.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(550);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -253,7 +257,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // fix round removes the dead carriers CREATE leg: 552 → 551.
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes), each one statement: 551 → 557.
-    expect(executedStatements).toBe(557);
+    // #6768 adds migration 0095 (4 D1 schema entries): 557 → 561.
+    expect(executedStatements).toBe(561);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(isEmptyDiff(diff)).toBe(true);

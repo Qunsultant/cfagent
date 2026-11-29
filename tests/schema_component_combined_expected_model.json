@@ -6372,6 +6372,114 @@
         }
       }
     },
+    "agent_mcp_settings": {
+      "columns": [
+        {
+          "name": "scope_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "setting_key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "setting_value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_by",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "scope_id",
+            "setting_key"
+          ]
+        }
+      }
+    },
+    "agent_mcp_jobs": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "owner_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "receipt_hash",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "capability",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tool_name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "payload_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "result_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "error_text",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "traceparent",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "iaaa_audit_events": {
       "columns": [
         {
@@ -10669,6 +10777,22 @@
       "columns": [
         "strategy_id",
         "used_at ASC"
+      ],
+      "unique": false
+    },
+    "agent_mcp_jobs_owner_created_idx": {
+      "table": "agent_mcp_jobs",
+      "columns": [
+        "owner_login",
+        "created_at_ms DESC"
+      ],
+      "unique": false
+    },
+    "agent_mcp_jobs_receipt_created_idx": {
+      "table": "agent_mcp_jobs",
+      "columns": [
+        "receipt_hash",
+        "created_at_ms DESC"
       ],
       "unique": false
     },

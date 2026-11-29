@@ -1787,6 +1787,17 @@ export const MIGRATION_0053_PRODUCT_BUNDLES: DataMigration = {
   sql: d1MigrationSql(53),
 };
 
+/**
+ * Migration 0095 — Worker-hosted MCP runtime settings and async
+ * job/scanner receipt records on D1 (#6768, Epic #6765; renumbered
+ * 0094 -> 0095 on rebase after #6604 claimed 0094).
+ */
+export const MIGRATION_0095_MCP_SETTINGS_AND_JOBS: DataMigration = {
+  version: 95,
+  name: "0095_mcp_settings_and_jobs",
+  sql: d1MigrationSql(95),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -1881,6 +1892,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0092_UNIFIED_SCHEDULES_D1,
   MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
   MIGRATION_0094_STRATEGY_CATALOG,
+  MIGRATION_0095_MCP_SETTINGS_AND_JOBS,
 ];
 
 function splitStatements(sqlText: string): string[] {

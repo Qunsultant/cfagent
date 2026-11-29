@@ -191,6 +191,9 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   // #6604 adds migration 0094 (stock strategy catalog: strategies +
   // strategy_versions + strategy_usage tables + 3 indexes): 6 statements.
   94: "403a2dd3c4ce8f5d967ac95ad9ab707543f154162fd0ab2aab0ce353f0202dc6",
+  // #6768 (Epic #6765) adds migration 0095 (agent_mcp_settings +
+  // agent_mcp_jobs + 2 indexes): 4 statements.
+  95: "1d2d3e25d3dfe481c19961f951b2b6161a37c01265404da0d18b7577d31bbcb2",
 };
 
 /** Per-version statement counts, measured from the base runner. */
@@ -314,6 +317,9 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
   // 3 indexes): 6 statements.
   94: 6,
+  // #6768 (Epic #6765) adds migration 0095 (agent_mcp_settings +
+  // agent_mcp_jobs + 2 indexes): 4 statements.
+  95: 4,
 };
 
 /** The 19 seed-DML statements, exact text, measured from the base runner. */
@@ -396,9 +402,10 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes): 310 → 316.
     // Union: 316 (schema 297, seeds 19).
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(316);
-    expect(catalogue.size()).toBe(316);
-    expect(catalogue.byKind("schema").length).toBe(297);    expect(catalogue.byKind("seed").length).toBe(19);
+    // #6768 adds migration 0095 (agent_mcp_settings + agent_mcp_jobs + 2 indexes): 316 → 320.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(320);
+    expect(catalogue.size()).toBe(320);
+    expect(catalogue.byKind("schema").length).toBe(301);    expect(catalogue.byKind("seed").length).toBe(19);
     const verbs = new Map<string, number>();
     const classify = (statement: string): string => {
       const upper = statement.trim().toUpperCase();
@@ -422,8 +429,8 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
       const verb = classify(entry.statement);
       verbs.set(verb, (verbs.get(verb) ?? 0) + 1);
     }
-    expect(verbs.get("CREATE TABLE")).toBe(118);
-    expect(verbs.get("CREATE INDEX")).toBe(72);
+    expect(verbs.get("CREATE TABLE")).toBe(120);
+    expect(verbs.get("CREATE INDEX")).toBe(74);
     expect(verbs.get("CREATE UNIQUE INDEX")).toBe(11);
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes): CREATE TABLE 115 → 118, CREATE INDEX 69 → 72.
@@ -454,7 +461,7 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes).
     expect(versions).toEqual(
-      Array.from({ length: 94 }, (_, i) => i + 1),
+      Array.from({ length: 95 }, (_, i) => i + 1),
     );    const allCodes = new Set<string>();
     for (const version of versions) {
       const codes = D1_MIGRATION_CODES[version];

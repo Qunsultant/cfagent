@@ -324,6 +324,22 @@
     "_workspaceComment": "Issue #6550: WORKSPACE_ROOT is reserved for a future PortThink agent capability — that is why it is kept here despite zero read sites in src/ today. Do not flag it as unneeded in the next inventory.",
     "workspace": {
       "root": "/workspace"
+    },
+    "mcp": {
+      "enabled": true,
+      "paperMode": true,
+      "liveTradingEnabled": false,
+      "killSwitchEnabled": false,
+      "protocolVersion": "2024-11-05",
+      "serverName": "openaimp",
+      "serverVersion": "1.0.0",
+      "scannerServerName": "OptionsScannerMCP",
+      "scannerServerVersion": "1.0.0",
+      "scannerPriceUsd": 0.05,
+      "scannerReceiptTtlSeconds": 604800,
+      "jobsListDefaultLimit": 20,
+      "jobsListMaxLimit": 100,
+      "remoteCallTimeoutMs": 20000
     }
   },
   "environments": {
