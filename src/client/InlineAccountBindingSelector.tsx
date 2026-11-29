@@ -1,11 +1,17 @@
 /**
  * Inline account selector (issue #6153, follow-on of F2 #5099).
  *
- * The order ticket's compact way to switch the bound account in place,
- * beside the ActiveBindingBadge display. It renders ONLY when the
- * broker's accounts enumerate — when the accounts read fails, is gated
- * off, or serves another broker, it renders nothing and the badge +
- * Change remain the only path (no new failure mode).
+ * RETIRED as a mount by #6248: its only mount (the order ticket) was
+ * removed — broker binding is changed in Settings only now, so this
+ * component renders nowhere in the app. The component itself is kept
+ * (deprecate, don't delete) with its store + validation intact; the
+ * settings-menu selector (AccountBindingSelector) is the live surface.
+ *
+ * What it was: the order ticket's compact way to switch the bound
+ * account in place, beside the ActiveBindingBadge display. It rendered
+ * ONLY when the broker's accounts enumerate — when the accounts read
+ * failed, was gated off, or served another broker, it rendered
+ * nothing and the badge + Change remained the only path.
  *
  * One source of truth: the shared `accountBindingStore` — the selected
  * value is the store's resolved binding (`useActiveAccountBinding`), the

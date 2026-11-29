@@ -519,15 +519,11 @@ export function BrokerDynamicMenu({
     setIsPinned((prev) => !prev);
   };
 
-  useEffect(() => {
-    function handleToggleSettings() {
-      setIsPinned((prev) => !prev);
-    }
-    window.addEventListener("open-settings-menu", handleToggleSettings);
-    return () => {
-      window.removeEventListener("open-settings-menu", handleToggleSettings);
-    };
-  }, []);
+  // #6248 (removed): the `open-settings-menu` listener lived here.
+  // The badge no longer dispatches that event — Change renders only
+  // where onChangeRequest is passed (i.e. here in Settings) — so the
+  // listener is dead. The header trigger still toggles via
+  // handleTriggerClick above.
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -804,9 +800,9 @@ export function BrokerDynamicMenu({
                   floating menu it scrolls to it (every section is in
                   the DOM there); in page variant it navigates to the
                   Environment sub-tab, where the selector lives since
-                  #6147 S4 (the badge sits inside this panel, so
-                  dispatching the `open-settings-menu` toggle here
-                  would close it). */}
+                  #6147 S4. This is the one place Change exists (#6248):
+                  the badge renders it only because onChangeRequest is
+                  passed here. */}
               <ActiveBindingBadge
                 broker={selectedBrokerId}
                 mode={isLive ? "live" : "paper"}

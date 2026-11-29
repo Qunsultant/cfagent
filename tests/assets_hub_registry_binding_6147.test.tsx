@@ -1,4 +1,12 @@
 /** @vitest-environment jsdom */
+/**
+ * #6248 — the Assets Hub registry + binding tabs are REMOVED (they were
+ * #6147 S2). Both views mounted the same AccountBindingSelector; the
+ * "registry" view still carried the Bind Account form, so it was a
+ * binding surface too. Broker binding is done in Settings only now —
+ * the hub keeps its four asset-class tabs, and the retired deep-links
+ * fall back to the default forex tab.
+ */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -7,11 +15,15 @@ import {
   SCREENER_HUB_TABS,
   isValidScreenerTab,
 } from "../src/client/ScreenersHub";
-import { isNavItemOrSubItemActive } from "../src/client/navConfig";
+import {
+  DEFAULT_LEFT_NAV_CONFIG,
+  findNavItemConfig,
+  isNavItemOrSubItemActive,
+} from "../src/client/navConfig";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-describe("#6147 S2 — Assets Hub registry + binding tabs", () => {
+describe("#6248 — Assets Hub registry + binding tabs removed (were #6147 S2)", () => {
   let container: HTMLDivElement | null = null;
   let root: Root | null = null;
 
@@ -43,34 +55,16 @@ describe("#6147 S2 — Assets Hub registry + binding tabs", () => {
     vi.restoreAllMocks();
   });
 
-  it("SCREENER_HUB_TABS carries registry + binding, and isValidScreenerTab accepts them", () => {
-    expect(SCREENER_HUB_TABS).toContain("registry");
-    expect(SCREENER_HUB_TABS).toContain("binding");
-    expect(isValidScreenerTab("registry")).toBe(true);
-    expect(isValidScreenerTab("binding")).toBe(true);
+  it("SCREENER_HUB_TABS carries the four asset classes only; registry/binding are invalid tabs", () => {
+    expect([...SCREENER_HUB_TABS]).toEqual(["forex", "futures", "commodities", "bonds"]);
+    expect(isValidScreenerTab("registry")).toBe(false);
+    expect(isValidScreenerTab("binding")).toBe(false);
+    expect(isValidScreenerTab("forex")).toBe(true);
     expect(isValidScreenerTab("nope")).toBe(false);
     expect(isValidScreenerTab(undefined)).toBe(false);
   });
 
-  it("deep-links ?view=registry to the Registry tab with the registry section open", async () => {
-    window.history.replaceState(null, "", "/screeners?view=registry");
-
-    await act(async () => {
-      root?.render(<ScreenersHub activeEnv="TEST" />);
-    });
-
-    const activeTab = container?.querySelector('.capability-tab-btn[aria-selected="true"]');
-    expect(activeTab).not.toBeNull();
-    expect(activeTab?.textContent).toContain("Registry");
-
-    const panel = container?.querySelector("#screener-tabpanel-registry");
-    expect(panel).not.toBeNull();
-    expect(panel?.hasAttribute("hidden")).toBe(false);
-    // The registry view lands with the Registry Manager expanded.
-    expect(panel?.textContent).toContain("Broker, Asset-Type & Account-Type Registry");
-  });
-
-  it("deep-links ?view=binding to the Binding tab with the registry section closed", async () => {
+  it("deep-links ?view=binding fall back to the default forex tab (no binding panel)", async () => {
     window.history.replaceState(null, "", "/screeners?view=binding");
 
     await act(async () => {
@@ -79,17 +73,15 @@ describe("#6147 S2 — Assets Hub registry + binding tabs", () => {
 
     const activeTab = container?.querySelector('.capability-tab-btn[aria-selected="true"]');
     expect(activeTab).not.toBeNull();
-    expect(activeTab?.textContent).toContain("Binding");
+    expect(activeTab?.textContent).toContain("Forex");
 
-    const panel = container?.querySelector("#screener-tabpanel-binding");
-    expect(panel).not.toBeNull();
-    expect(panel?.hasAttribute("hidden")).toBe(false);
-    expect(panel?.textContent).toContain("Account & Asset-Class Binding");
-    // The binding view shows the bindings form, registry collapsed.
-    expect(panel?.textContent).not.toContain("Broker, Asset-Type & Account-Type Registry");
+    expect(container?.querySelector("#screener-tabpanel-registry")).toBeNull();
+    expect(container?.querySelector("#screener-tabpanel-binding")).toBeNull();
+    expect(container?.textContent).not.toContain("Account & Asset-Class Binding");
+    expect(container?.textContent).not.toContain("Bind Account");
   });
 
-  it("clicking the Registry tab round-trips the URL to view=registry (and back to binding)", async () => {
+  it("clicking tabs round-trips the URL among the asset views only", async () => {
     const pushStateSpy = vi.spyOn(window.history, "pushState");
 
     await act(async () => {
@@ -97,27 +89,19 @@ describe("#6147 S2 — Assets Hub registry + binding tabs", () => {
     });
 
     const buttons = Array.from(container?.querySelectorAll(".capability-tab-btn") || []);
-    const registryBtn = buttons.find((b) => b.textContent?.includes("Registry")) as HTMLButtonElement;
-    expect(registryBtn).toBeDefined();
+    expect(buttons).toHaveLength(4);
+    const bondsBtn = buttons.find((b) => b.textContent?.includes("Bonds")) as HTMLButtonElement;
+    expect(bondsBtn).toBeDefined();
     await act(async () => {
-      registryBtn.click();
+      bondsBtn.click();
     });
     expect(String(pushStateSpy.mock.calls[pushStateSpy.mock.calls.length - 1][2])).toContain(
-      "view=registry",
+      "view=bonds",
     );
-    expect(container?.querySelector("#screener-tabpanel-registry")?.hasAttribute("hidden")).toBe(false);
-
-    const bindingBtn = buttons.find((b) => b.textContent?.includes("Binding")) as HTMLButtonElement;
-    await act(async () => {
-      bindingBtn.click();
-    });
-    expect(String(pushStateSpy.mock.calls[pushStateSpy.mock.calls.length - 1][2])).toContain(
-      "view=binding",
-    );
-    expect(container?.querySelector("#screener-tabpanel-binding")?.hasAttribute("hidden")).toBe(false);
+    expect(container?.querySelector("#screener-tabpanel-bonds")?.hasAttribute("hidden")).toBe(false);
   });
 
-  it("composition: one tablist, six tabs, exactly one visible tabpanel", async () => {
+  it("composition: one tablist, four tabs, exactly one visible tabpanel", async () => {
     window.history.replaceState(null, "", "/screeners?view=binding");
 
     await act(async () => {
@@ -125,48 +109,26 @@ describe("#6147 S2 — Assets Hub registry + binding tabs", () => {
     });
 
     expect(container?.querySelectorAll('[role="tablist"]').length).toBe(1);
-    expect(container?.querySelectorAll(".capability-tab-btn").length).toBe(6);
+    expect(container?.querySelectorAll(".capability-tab-btn").length).toBe(4);
     const panels = Array.from(container?.querySelectorAll('[role="tabpanel"]') || []);
     expect(panels.filter((p) => !p.hasAttribute("hidden")).length).toBe(1);
-    expect(panels.find((p) => !p.hasAttribute("hidden"))?.id).toBe("screener-tabpanel-binding");
+    expect(panels.find((p) => !p.hasAttribute("hidden"))?.id).toBe("screener-tabpanel-forex");
   });
 
-  it("#4681: the assets-hub item is active on ?tab=assets-hub&view=registry (and binding)", () => {
-    const item = {
-      id: "assets-hub",
-      subItems: [{ id: "registry" }, { id: "binding" }],
-    } as never;
-    window.history.replaceState(null, "", "/?tab=assets-hub&view=registry");
-    expect(isNavItemOrSubItemActive(item, "assets-hub")).toBe(true);
-    window.history.replaceState(null, "", "/?tab=assets-hub&view=binding");
-    expect(isNavItemOrSubItemActive(item, "assets-hub")).toBe(true);
-    // The default forex view still activates the hub the same way.
+  it("#4681: the hub still activates on the forex views; registry/binding sub-items are gone", () => {
+    const item = findNavItemConfig(DEFAULT_LEFT_NAV_CONFIG, "assets-hub");
+    expect(item).toBeDefined();
+    expect(item!.subItems!.map((sub) => sub.id)).toEqual([
+      "forex",
+      "futures",
+      "commodities",
+      "bonds",
+    ]);
+    // The hub still activates on its live views, including the legacy
+    // ?tab=screeners address (the view-match list).
     window.history.replaceState(null, "", "/?tab=assets-hub&view=forex");
-    expect(isNavItemOrSubItemActive(item, "assets-hub")).toBe(true);
-  });
-
-  it("#4681: the view-match list activates the hub for the legacy ?tab=screeners&view=registry address", () => {
-    // "screeners" has no route entry (retired; getNavGroup falls back
-    // to "autopilot"), so the only path that activates the hub item
-    // for a legacy screeners bookmark is the view-match list — the
-    // exact gap the #4681 fix closes. Without "assets-hub" in that
-    // list this returns false.
-    const item = {
-      id: "assets-hub",
-      subItems: [
-        { id: "forex" },
-        { id: "futures" },
-        { id: "commodities" },
-        { id: "bonds" },
-        { id: "registry" },
-        { id: "binding" },
-      ],
-    } as never;
-    window.history.replaceState(null, "", "/?tab=screeners&view=registry");
-    expect(isNavItemOrSubItemActive(item, "screeners")).toBe(true);
-    window.history.replaceState(null, "", "/?tab=screeners&view=binding");
-    expect(isNavItemOrSubItemActive(item, "screeners")).toBe(true);
+    expect(isNavItemOrSubItemActive(item!, "assets-hub")).toBe(true);
     window.history.replaceState(null, "", "/?tab=screeners&view=forex");
-    expect(isNavItemOrSubItemActive(item, "screeners")).toBe(true);
+    expect(isNavItemOrSubItemActive(item!, "screeners")).toBe(true);
   });
 });

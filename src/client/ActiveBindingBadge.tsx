@@ -13,11 +13,12 @@
  * - `override`: a form-level account override (the schedule dialog's
  *   per-schedule account) replaces the stored binding in the display,
  *   so the display and the submitted payload agree.
- * - Change: dispatches the existing `open-settings-menu` event, which
- *   toggles the settings menu carrying the AccountBindingSelector (the
- *   same event the menu's own Change action uses). Surfaces inside the
- *   settings panel pass their own `onChangeRequest` instead — dispatching
- *   the toggle there would close the panel.
+ * - Change: rendered ONLY when the surface passes `onChangeRequest`
+ *   (the Settings menu, #6248). Every other surface shows the display
+ *   only — broker binding is changed in Settings and nowhere else, so
+ *   a badge outside Settings can never offer to change the binding.
+ *   (Before #6248 the button always rendered and fell back to
+ *   dispatching `open-settings-menu`; that event path is gone.)
  */
 import { Badge, Button, Flex } from "./components/ui";
 import { maskAccountId } from "../config/accountBindings";
@@ -34,7 +35,13 @@ export interface ActiveBindingBadgeProps {
    * shows this account instead of the stored binding.
    */
   override?: { accountId: string; accountType: AccountType } | null;
-  /** Defaults to dispatching `open-settings-menu` on window. */
+  /**
+   * #6248: the Change button renders ONLY when the surface passes a
+   * handler — i.e. the Settings menu. Every other surface renders the
+   * display only: broker binding is changed in Settings and nowhere
+   * else. A missing handler is not a fallback to an event; there is no
+   * event path anymore.
+   */
   onChangeRequest?: () => void;
 }
 
@@ -91,22 +98,19 @@ export function ActiveBindingBadge({
       ? "No account bound"
       : "Loading account…";
 
-  const handleChange = () => {
-    if (onChangeRequest) {
-      onChangeRequest();
-      return;
-    }
-    window.dispatchEvent(new CustomEvent("open-settings-menu"));
-  };
-
   return (
     <Flex gap="1" align="center" wrap>
       <Badge tone={shownAccountId ? "info" : "warning"} size="sm" title={`Active account binding for ${accountTypeLabel(shownAccountType)} (${broker}, ${mode})`}>
         {label}
       </Badge>
-      <Button variant="secondary" size="sm" onClick={handleChange} title="Change the active account binding in Settings">
-        Change
-      </Button>
+      {/* #6248: Change renders only in Settings (onChangeRequest given).
+          Outside Settings the badge is display-only — no button, no
+          event, nothing to click. */}
+      {onChangeRequest ? (
+        <Button variant="secondary" size="sm" onClick={onChangeRequest} title="Change the active account binding in Settings">
+          Change
+        </Button>
+      ) : null}
     </Flex>
   );
 }

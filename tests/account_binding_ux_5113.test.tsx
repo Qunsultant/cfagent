@@ -280,7 +280,7 @@ describe("Issue #5099 (F2 of #5094) — active-binding store, badge, validated s
     });
   });
 
-  it("badge shows the masked account, the unbound state, and the override; Change dispatches open-settings-menu", async () => {
+  it("badge shows the masked account, the unbound state, and the override; no Change outside Settings (#6248)", async () => {
     invalidateAccountBindings();
     stubBindingsFetch(bindingsFixture);
 
@@ -294,19 +294,17 @@ describe("Issue #5099 (F2 of #5094) — active-binding store, badge, validated s
     });
     await flush();
     expect(container.textContent).toContain("Stock ••••-100");
-    expect(container.textContent).toContain("Change");
+    // #6248: no onChangeRequest → no Change button, nothing dispatches.
+    const changeButton = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Change"),
+    );
+    expect(changeButton).toBeUndefined();
 
     const dispatched: string[] = [];
     const listener = () => dispatched.push("open-settings-menu");
     window.addEventListener("open-settings-menu", listener);
-    const changeButton = [...container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Change"),
-    );
-    expect(changeButton).toBeDefined();
-    await act(async () => {
-      changeButton!.click();
-    });
-    expect(dispatched).toEqual(["open-settings-menu"]);
+    await flush();
+    expect(dispatched).toEqual([]);
     window.removeEventListener("open-settings-menu", listener);
 
     await act(async () => {

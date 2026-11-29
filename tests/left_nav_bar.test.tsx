@@ -490,8 +490,8 @@ describe("Settings footer (issue #6147 S4a)", () => {
   });
 });
 
-describe("Assets Hub registry + binding sub-menus (#6147 S2; #4681)", () => {
-  it("configures Assets Hub with forex, futures, commodities, bonds, registry, binding", () => {
+describe("Assets Hub sub-menus after #6248 (were #6147 S2; #4681)", () => {
+  it("configures Assets Hub with forex, futures, commodities, bonds only", () => {
     const assetsSubItems = SUB_MENU_CONFIGS["assets-hub"];
     expect(assetsSubItems).toBeDefined();
     expect(assetsSubItems.map((s) => s.id)).toEqual([
@@ -499,39 +499,24 @@ describe("Assets Hub registry + binding sub-menus (#6147 S2; #4681)", () => {
       "futures",
       "commodities",
       "bonds",
-      "registry",
-      "binding",
     ]);
   });
 
-  it("on ?tab=assets-hub&view=registry, Assets Hub is active and the Registry sub-item is active", async () => {
+  it("on ?tab=assets-hub&view=registry, no Registry/Binding sub-item renders (views retired)", async () => {
     window.history.pushState(null, "", "/?tab=assets-hub&view=registry");
     await renderNavBar({ activeTab: "assets-hub" });
     const registryBtn = Array.from(container.querySelectorAll(".sidebar-submenu-item")).find((b) =>
       b.textContent?.includes("Registry"),
     );
-    expect(registryBtn).toBeDefined();
-    expect(registryBtn!.classList.contains("active")).toBe(true);
+    expect(registryBtn).toBeUndefined();
     const bindingBtn = Array.from(container.querySelectorAll(".sidebar-submenu-item")).find((b) =>
       b.textContent?.includes("Binding"),
     );
-    expect(bindingBtn).toBeDefined();
-    expect(bindingBtn!.classList.contains("active")).toBe(false);
-  });
-
-  it("on ?tab=assets-hub&view=binding, the Binding sub-item is active", async () => {
-    window.history.pushState(null, "", "/?tab=assets-hub&view=binding");
-    await renderNavBar({ activeTab: "assets-hub" });
-    const bindingBtn = Array.from(container.querySelectorAll(".sidebar-submenu-item")).find((b) =>
-      b.textContent?.includes("Binding"),
-    );
-    expect(bindingBtn).toBeDefined();
-    expect(bindingBtn!.classList.contains("active")).toBe(true);
-    const registryBtn = Array.from(container.querySelectorAll(".sidebar-submenu-item")).find((b) =>
-      b.textContent?.includes("Registry"),
-    );
-    expect(registryBtn).toBeDefined();
-    expect(registryBtn!.classList.contains("active")).toBe(false);
+    expect(bindingBtn).toBeUndefined();
+    // The retired view names nothing, so no sub-item is active — the
+    // same as any unknown view. The hub content itself falls back to
+    // forex (pinned in assets_hub_registry_binding_6147.test.tsx).
+    expect(container.querySelectorAll(".sidebar-submenu-item.active")).toHaveLength(0);
   });
 
   it("on bare ?tab=assets-hub, the Forex sub-item is active by default", async () => {
