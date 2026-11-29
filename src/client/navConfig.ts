@@ -440,9 +440,10 @@ export function isNavItemOrSubItemActive(
         // section tabs of `?tab=billing&view=<id>`. Issue 4682 adds
         // the Marketing Hub the same way: its three entries are the
         // referrals, ads, and social views of `?tab=marketing-hub`.
-        // #6147 S2 (#4681) adds Assets Hub the same way: its six
-        // entries are the forex, futures, commodities, bonds,
-        // registry, and binding views of `?tab=assets-hub`.
+        // #6147 S2 (#4681) adds Assets Hub the same way: its four
+        // entries are the forex, futures, commodities, and bonds
+        // views of `?tab=assets-hub`. (#6248 removed the registry
+        // and binding views — binding lives in Settings only.)
         // #6147 S3 adds Data Hub the same way: its five entries are
         // the data-providers, feeds, data-lifecycle, downloads, and
         // pipeline-policy views of `?tab=data-hub`.
