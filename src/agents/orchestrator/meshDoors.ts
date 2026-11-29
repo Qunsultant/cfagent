@@ -104,6 +104,7 @@ import type {
 } from "../../types";
 import type { ScheduledGoal, ScheduleTick } from "../../schedule";
 import type { ScheduledAgent } from "../scheduled-agent";
+import { getPipelineDispatcher } from "../pipelineDispatcher";
 import {
   AGENTIC_SPEND_AGENT_ID,
   type PaymentRecord,
@@ -545,8 +546,12 @@ export async function triggerScheduledGoalViaDoor(
 }
 
 // ---------------------------------------------------------------------------
-// ScheduledAgent door — the job pipeline's feed jobs (#3535)
+// Worker-side pipeline dispatcher — the job pipeline's feed jobs (#3535)
 // ---------------------------------------------------------------------------
+// Issue #6796 — the pipeline control plane reaches the Worker-side
+// dispatcher (getPipelineDispatcher), not the ScheduledAgent DO stub:
+// the same verbs, over the same D1 stores, without a DO. The goal
+// doors above stay on the DO (slice C).
 
 /**
  * Resolve a caller's feed-job name ("Yahoo", "Alpaca",
@@ -589,13 +594,13 @@ export async function runFeedJobViaDoor(
 ): Promise<FeedJobRunDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolveFeedJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  const run = await door.runPipelineJob(entry.jobId, {
+  const dispatcher = getPipelineDispatcher(env);
+  const run = await dispatcher.runPipelineJob(entry.jobId, {
     userLogin: login,
     // Issue #6682 — the one carrier binds these at dispatch.
     ...(runInputs ? { runInputs } : {}),
   });
-  const status = await door.getFeedJobSurfaceStatus(entry.jobId);
+  const status = await dispatcher.getFeedJobSurfaceStatus(entry.jobId);
   return {
     jobId: entry.jobId,
     label: entry.label,
@@ -702,8 +707,8 @@ export async function getFeedJobStatusViaDoor(
 ): Promise<FeedJobSurfaceView> {
   requireActingLogin(actingLogin);
   const entry = resolveFeedJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  const view = await door.getFeedJobSurfaceStatus(entry.jobId);
+  const dispatcher = getPipelineDispatcher(env);
+  const view = await dispatcher.getFeedJobSurfaceStatus(entry.jobId);
   return attachFeedJobDispatch(env, view, opts?.dispatchBridge);
 }
 
@@ -714,8 +719,8 @@ export async function listFeedJobsViaDoor(
   opts?: { dispatchBridge?: FeedJobDispatchReadBridge },
 ): Promise<{ jobs: FeedJobSurfaceView[] }> {
   requireActingLogin(actingLogin);
-  const door = getScheduledAgentDoor(env);
-  const views = await door.listFeedJobSurfaceStatuses();
+  const dispatcher = getPipelineDispatcher(env);
+  const views = await dispatcher.listFeedJobSurfaceStatuses();
   return { jobs: views.map((view) => attachFeedJobDispatch(env, view, opts?.dispatchBridge)) };
 }
 
@@ -748,27 +753,27 @@ export async function manageFeedJobViaDoor(
 ): Promise<FeedJobManageDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolveFeedJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
+  const dispatcher = getPipelineDispatcher(env);
   const base = { jobId: entry.jobId, label: entry.label, action };
   // Issue #6722 — the refreshed status carries the dispatch join,
   // same as the read paths above.
   const status = async () =>
-    attachFeedJobDispatch(env, await door.getFeedJobSurfaceStatus(entry.jobId), opts?.dispatchBridge);
+    attachFeedJobDispatch(env, await dispatcher.getFeedJobSurfaceStatus(entry.jobId), opts?.dispatchBridge);
   switch (action) {
     case "pause": {
-      const instance = await door.pausePipelineJob(entry.jobId);
+      const instance = await dispatcher.pausePipelineJob(entry.jobId);
       return { ...base, instance, status: await status() };
     }
     case "cancel": {
-      const instance = await door.cancelPipelineJob(entry.jobId);
+      const instance = await dispatcher.cancelPipelineJob(entry.jobId);
       return { ...base, instance, status: await status() };
     }
     case "resume": {
-      const run = await door.resumePipelineJob(entry.jobId, { userLogin: login });
+      const run = await dispatcher.resumePipelineJob(entry.jobId, { userLogin: login });
       return { ...base, run, status: await status() };
     }
     case "retry": {
-      const run = await door.retryPipelineJob(entry.jobId, { userLogin: login });
+      const run = await dispatcher.retryPipelineJob(entry.jobId, { userLogin: login });
       return { ...base, run, status: await status() };
     }
   }
@@ -808,8 +813,8 @@ export async function configureFeedJobScheduleViaDoor(
 ): Promise<FeedJobScheduleDoorResult> {
   requireActingLogin(actingLogin);
   const entry = resolveFeedJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  const before = await door.getFeedJobSurfaceStatus(entry.jobId);
+  const dispatcher = getPipelineDispatcher(env);
+  const before = await dispatcher.getFeedJobSurfaceStatus(entry.jobId);
   const current = before.schedule;
   // An interval patch supersedes a stored cron and vice versa:
   // the engine's grammar carries one cadence mechanism per node.
@@ -820,8 +825,8 @@ export async function configureFeedJobScheduleViaDoor(
     ...(interval ? { interval } : {}),
     ...(cron ? { cron } : {}),
   };
-  await door.configurePipelineJob(entry.jobId, { root: { schedule } });
-  const status = await door.getFeedJobSurfaceStatus(entry.jobId);
+  await dispatcher.configurePipelineJob(entry.jobId, { root: { schedule } });
+  const status = await dispatcher.getFeedJobSurfaceStatus(entry.jobId);
   return { jobId: entry.jobId, label: entry.label, schedule: status.schedule, status };
 }
 
@@ -868,9 +873,9 @@ export async function runEnrichJobViaDoor(
 ): Promise<EnrichJobRunDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolveEnrichJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  const run = await door.runPipelineJob(entry.jobId, { userLogin: login });
-  const status = await door.getEnrichJobSurfaceStatus(entry.jobId);
+  const dispatcher = getPipelineDispatcher(env);
+  const run = await dispatcher.runPipelineJob(entry.jobId, { userLogin: login });
+  const status = await dispatcher.getEnrichJobSurfaceStatus(entry.jobId);
   return {
     jobId: entry.jobId,
     label: entry.label,
@@ -889,8 +894,8 @@ export async function getEnrichJobStatusViaDoor(
 ): Promise<EnrichJobSurfaceView> {
   requireActingLogin(actingLogin);
   const entry = resolveEnrichJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  return door.getEnrichJobSurfaceStatus(entry.jobId);
+  const dispatcher = getPipelineDispatcher(env);
+  return dispatcher.getEnrichJobSurfaceStatus(entry.jobId);
 }
 
 /** Every enrich job's merged status, in catalog order. */
@@ -899,8 +904,8 @@ export async function listEnrichJobsViaDoor(
   actingLogin: string | undefined | null,
 ): Promise<{ jobs: EnrichJobSurfaceView[] }> {
   requireActingLogin(actingLogin);
-  const door = getScheduledAgentDoor(env);
-  return { jobs: await door.listEnrichJobSurfaceStatuses() };
+  const dispatcher = getPipelineDispatcher(env);
+  return { jobs: await dispatcher.listEnrichJobSurfaceStatuses() };
 }
 
 export type EnrichJobManagementAction = "pause" | "resume" | "cancel" | "retry";
@@ -927,24 +932,24 @@ export async function manageEnrichJobViaDoor(
 ): Promise<EnrichJobManageDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolveEnrichJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
+  const dispatcher = getPipelineDispatcher(env);
   const base = { jobId: entry.jobId, label: entry.label, action };
   switch (action) {
     case "pause": {
-      const instance = await door.pausePipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getEnrichJobSurfaceStatus(entry.jobId) };
+      const instance = await dispatcher.pausePipelineJob(entry.jobId);
+      return { ...base, instance, status: await dispatcher.getEnrichJobSurfaceStatus(entry.jobId) };
     }
     case "cancel": {
-      const instance = await door.cancelPipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getEnrichJobSurfaceStatus(entry.jobId) };
+      const instance = await dispatcher.cancelPipelineJob(entry.jobId);
+      return { ...base, instance, status: await dispatcher.getEnrichJobSurfaceStatus(entry.jobId) };
     }
     case "resume": {
-      const run = await door.resumePipelineJob(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getEnrichJobSurfaceStatus(entry.jobId) };
+      const run = await dispatcher.resumePipelineJob(entry.jobId, { userLogin: login });
+      return { ...base, run, status: await dispatcher.getEnrichJobSurfaceStatus(entry.jobId) };
     }
     case "retry": {
-      const run = await door.retryPipelineJob(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getEnrichJobSurfaceStatus(entry.jobId) };
+      const run = await dispatcher.retryPipelineJob(entry.jobId, { userLogin: login });
+      return { ...base, run, status: await dispatcher.getEnrichJobSurfaceStatus(entry.jobId) };
     }
   }
 }
@@ -992,9 +997,9 @@ export async function runAnalyzeJobViaDoor(
 ): Promise<AnalyzeJobRunDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolveAnalyzeJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  const run = await door.runPipelineJob(entry.jobId, { userLogin: login });
-  const status = await door.getAnalyzeJobSurfaceStatus(entry.jobId);
+  const dispatcher = getPipelineDispatcher(env);
+  const run = await dispatcher.runPipelineJob(entry.jobId, { userLogin: login });
+  const status = await dispatcher.getAnalyzeJobSurfaceStatus(entry.jobId);
   return {
     jobId: entry.jobId,
     label: entry.label,
@@ -1013,8 +1018,8 @@ export async function getAnalyzeJobStatusViaDoor(
 ): Promise<AnalyzeJobSurfaceView> {
   requireActingLogin(actingLogin);
   const entry = resolveAnalyzeJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  return door.getAnalyzeJobSurfaceStatus(entry.jobId);
+  const dispatcher = getPipelineDispatcher(env);
+  return dispatcher.getAnalyzeJobSurfaceStatus(entry.jobId);
 }
 
 /** Every analyze job's merged status, in catalog order. */
@@ -1023,8 +1028,8 @@ export async function listAnalyzeJobsViaDoor(
   actingLogin: string | undefined | null,
 ): Promise<{ jobs: AnalyzeJobSurfaceView[] }> {
   requireActingLogin(actingLogin);
-  const door = getScheduledAgentDoor(env);
-  return { jobs: await door.listAnalyzeJobSurfaceStatuses() };
+  const dispatcher = getPipelineDispatcher(env);
+  return { jobs: await dispatcher.listAnalyzeJobSurfaceStatuses() };
 }
 
 export type AnalyzeJobManagementAction = "pause" | "resume" | "cancel" | "retry";
@@ -1051,24 +1056,24 @@ export async function manageAnalyzeJobViaDoor(
 ): Promise<AnalyzeJobManageDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolveAnalyzeJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
+  const dispatcher = getPipelineDispatcher(env);
   const base = { jobId: entry.jobId, label: entry.label, action };
   switch (action) {
     case "pause": {
-      const instance = await door.pausePipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getAnalyzeJobSurfaceStatus(entry.jobId) };
+      const instance = await dispatcher.pausePipelineJob(entry.jobId);
+      return { ...base, instance, status: await dispatcher.getAnalyzeJobSurfaceStatus(entry.jobId) };
     }
     case "cancel": {
-      const instance = await door.cancelPipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getAnalyzeJobSurfaceStatus(entry.jobId) };
+      const instance = await dispatcher.cancelPipelineJob(entry.jobId);
+      return { ...base, instance, status: await dispatcher.getAnalyzeJobSurfaceStatus(entry.jobId) };
     }
     case "resume": {
-      const run = await door.resumePipelineJob(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getAnalyzeJobSurfaceStatus(entry.jobId) };
+      const run = await dispatcher.resumePipelineJob(entry.jobId, { userLogin: login });
+      return { ...base, run, status: await dispatcher.getAnalyzeJobSurfaceStatus(entry.jobId) };
     }
     case "retry": {
-      const run = await door.retryPipelineJob(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getAnalyzeJobSurfaceStatus(entry.jobId) };
+      const run = await dispatcher.retryPipelineJob(entry.jobId, { userLogin: login });
+      return { ...base, run, status: await dispatcher.getAnalyzeJobSurfaceStatus(entry.jobId) };
     }
   }
 }
@@ -1116,9 +1121,9 @@ export async function runGenerateJobViaDoor(
 ): Promise<GenerateJobRunDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolveGenerateJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  const run = await door.runPipelineJob(entry.jobId, { userLogin: login });
-  const status = await door.getGenerateJobSurfaceStatus(entry.jobId);
+  const dispatcher = getPipelineDispatcher(env);
+  const run = await dispatcher.runPipelineJob(entry.jobId, { userLogin: login });
+  const status = await dispatcher.getGenerateJobSurfaceStatus(entry.jobId);
   return {
     jobId: entry.jobId,
     label: entry.label,
@@ -1137,8 +1142,8 @@ export async function getGenerateJobStatusViaDoor(
 ): Promise<GenerateJobSurfaceView> {
   requireActingLogin(actingLogin);
   const entry = resolveGenerateJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  return door.getGenerateJobSurfaceStatus(entry.jobId);
+  const dispatcher = getPipelineDispatcher(env);
+  return dispatcher.getGenerateJobSurfaceStatus(entry.jobId);
 }
 
 /** Every generate job's merged status, in catalog order. */
@@ -1147,8 +1152,8 @@ export async function listGenerateJobsViaDoor(
   actingLogin: string | undefined | null,
 ): Promise<{ jobs: GenerateJobSurfaceView[] }> {
   requireActingLogin(actingLogin);
-  const door = getScheduledAgentDoor(env);
-  return { jobs: await door.listGenerateJobSurfaceStatuses() };
+  const dispatcher = getPipelineDispatcher(env);
+  return { jobs: await dispatcher.listGenerateJobSurfaceStatuses() };
 }
 
 export type GenerateJobManagementAction = "pause" | "resume" | "cancel" | "retry";
@@ -1175,24 +1180,24 @@ export async function manageGenerateJobViaDoor(
 ): Promise<GenerateJobManageDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolveGenerateJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
+  const dispatcher = getPipelineDispatcher(env);
   const base = { jobId: entry.jobId, label: entry.label, action };
   switch (action) {
     case "pause": {
-      const instance = await door.pausePipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getGenerateJobSurfaceStatus(entry.jobId) };
+      const instance = await dispatcher.pausePipelineJob(entry.jobId);
+      return { ...base, instance, status: await dispatcher.getGenerateJobSurfaceStatus(entry.jobId) };
     }
     case "cancel": {
-      const instance = await door.cancelPipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getGenerateJobSurfaceStatus(entry.jobId) };
+      const instance = await dispatcher.cancelPipelineJob(entry.jobId);
+      return { ...base, instance, status: await dispatcher.getGenerateJobSurfaceStatus(entry.jobId) };
     }
     case "resume": {
-      const run = await door.resumePipelineJob(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getGenerateJobSurfaceStatus(entry.jobId) };
+      const run = await dispatcher.resumePipelineJob(entry.jobId, { userLogin: login });
+      return { ...base, run, status: await dispatcher.getGenerateJobSurfaceStatus(entry.jobId) };
     }
     case "retry": {
-      const run = await door.retryPipelineJob(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getGenerateJobSurfaceStatus(entry.jobId) };
+      const run = await dispatcher.retryPipelineJob(entry.jobId, { userLogin: login });
+      return { ...base, run, status: await dispatcher.getGenerateJobSurfaceStatus(entry.jobId) };
     }
   }
 }
@@ -1240,9 +1245,9 @@ export async function runDeliverJobViaDoor(
 ): Promise<DeliverJobRunDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolveDeliverJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  const run = await door.runPipelineJob(entry.jobId, { userLogin: login });
-  const status = await door.getDeliverJobSurfaceStatus(entry.jobId);
+  const dispatcher = getPipelineDispatcher(env);
+  const run = await dispatcher.runPipelineJob(entry.jobId, { userLogin: login });
+  const status = await dispatcher.getDeliverJobSurfaceStatus(entry.jobId);
   return {
     jobId: entry.jobId,
     label: entry.label,
@@ -1261,8 +1266,8 @@ export async function getDeliverJobStatusViaDoor(
 ): Promise<DeliverJobSurfaceView> {
   requireActingLogin(actingLogin);
   const entry = resolveDeliverJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  return door.getDeliverJobSurfaceStatus(entry.jobId);
+  const dispatcher = getPipelineDispatcher(env);
+  return dispatcher.getDeliverJobSurfaceStatus(entry.jobId);
 }
 
 /** Every deliver job's merged status, in catalog order. */
@@ -1271,8 +1276,8 @@ export async function listDeliverJobsViaDoor(
   actingLogin: string | undefined | null,
 ): Promise<{ jobs: DeliverJobSurfaceView[] }> {
   requireActingLogin(actingLogin);
-  const door = getScheduledAgentDoor(env);
-  return { jobs: await door.listDeliverJobSurfaceStatuses() };
+  const dispatcher = getPipelineDispatcher(env);
+  return { jobs: await dispatcher.listDeliverJobSurfaceStatuses() };
 }
 
 export type DeliverJobManagementAction = "pause" | "resume" | "cancel" | "retry";
@@ -1299,24 +1304,24 @@ export async function manageDeliverJobViaDoor(
 ): Promise<DeliverJobManageDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolveDeliverJobOrThrow(source);
-  const door = getScheduledAgentDoor(env);
+  const dispatcher = getPipelineDispatcher(env);
   const base = { jobId: entry.jobId, label: entry.label, action };
   switch (action) {
     case "pause": {
-      const instance = await door.pausePipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getDeliverJobSurfaceStatus(entry.jobId) };
+      const instance = await dispatcher.pausePipelineJob(entry.jobId);
+      return { ...base, instance, status: await dispatcher.getDeliverJobSurfaceStatus(entry.jobId) };
     }
     case "cancel": {
-      const instance = await door.cancelPipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getDeliverJobSurfaceStatus(entry.jobId) };
+      const instance = await dispatcher.cancelPipelineJob(entry.jobId);
+      return { ...base, instance, status: await dispatcher.getDeliverJobSurfaceStatus(entry.jobId) };
     }
     case "resume": {
-      const run = await door.resumePipelineJob(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getDeliverJobSurfaceStatus(entry.jobId) };
+      const run = await dispatcher.resumePipelineJob(entry.jobId, { userLogin: login });
+      return { ...base, run, status: await dispatcher.getDeliverJobSurfaceStatus(entry.jobId) };
     }
     case "retry": {
-      const run = await door.retryPipelineJob(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getDeliverJobSurfaceStatus(entry.jobId) };
+      const run = await dispatcher.retryPipelineJob(entry.jobId, { userLogin: login });
+      return { ...base, run, status: await dispatcher.getDeliverJobSurfaceStatus(entry.jobId) };
     }
   }
 }
@@ -1392,7 +1397,7 @@ export async function runPipelineChainViaDoor(
 ): Promise<PipelineChainRunDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolvePipelineChainOrThrow(source);
-  const door = getScheduledAgentDoor(env);
+  const dispatcher = getPipelineDispatcher(env);
   const bridge = opts?.runBridge;
   const nowIso = new Date().toISOString();
   const bridgeJobId = `chain:${entry.jobId}:${nowIso}:${crypto.randomUUID().slice(0, 8)}`;
@@ -1412,9 +1417,9 @@ export async function runPipelineChainViaDoor(
       nowIso,
     });
   }
-  let run: Awaited<ReturnType<typeof door.runPipelineChain>>;
+  let run: Awaited<ReturnType<typeof dispatcher.runPipelineChain>>;
   try {
-    run = await door.runPipelineChain(entry.jobId, { userLogin: login });
+    run = await dispatcher.runPipelineChain(entry.jobId, { userLogin: login });
   } catch (err) {
     if (bridged && bridge) {
       bridgeRunFail(
@@ -1443,7 +1448,7 @@ export async function runPipelineChainViaDoor(
     // running / queued / paused: leave the row running — the
     // #3784 sweep owns the stuck verdict.
   }
-  const status = await door.getPipelineChainSurfaceStatus(entry.jobId);
+  const status = await dispatcher.getPipelineChainSurfaceStatus(entry.jobId);
   return {
     jobId: entry.jobId,
     label: entry.label,
@@ -1462,12 +1467,12 @@ export async function getPipelineChainStatusViaDoor(
 ): Promise<PipelineChainSurfaceView> {
   requireActingLogin(actingLogin);
   const entry = resolvePipelineChainOrThrow(source);
-  const door = getScheduledAgentDoor(env);
-  return door.getPipelineChainSurfaceStatus(entry.jobId);
+  const dispatcher = getPipelineDispatcher(env);
+  return dispatcher.getPipelineChainSurfaceStatus(entry.jobId);
 }
 
 /**
- * Issue #4362 — drive one stage of one engine run through the door. The
+ * Issue #4362 — drive one stage of one engine run through the dispatcher. The
  * acting login is required (the same operator gate the options stage tool
  * uses): stage control is never anonymous.
  */
@@ -1486,7 +1491,7 @@ export async function controlPipelineStageViaDoor(
   runId: string | null;
 }> {
   const login = requireActingLogin(actingLogin);
-  return getScheduledAgentDoor(env).controlPipelineStage(jobId, stage, operation, {
+  return getPipelineDispatcher(env).controlPipelineStage(jobId, stage, operation, {
     userLogin: login,
   });
 }
@@ -1511,7 +1516,7 @@ export async function replayPipelineRunViaDoor(
   stage?: string;
 }> {
   const login = requireActingLogin(actingLogin);
-  return getScheduledAgentDoor(env).replayPipelineRun(jobId, runId, {
+  return getPipelineDispatcher(env).replayPipelineRun(jobId, runId, {
     userLogin: login,
     // Issue #6400 — one stage of that past run; absent means the whole run.
     ...(stage ? { stage } : {}),
@@ -1552,16 +1557,16 @@ export async function controlPipelineJobViaDoor(
   operation: PipelineJobOperation,
 ): Promise<PipelineJobControlResult> {
   const login = requireActingLogin(actingLogin);
-  const door = getScheduledAgentDoor(env);
+  const dispatcher = getPipelineDispatcher(env);
   // The three dispatch verbs share one result shape; pause/cancel are
   // instance transitions below.
   if (operation === "start" || operation === "resume" || operation === "retry") {
     const dispatch =
       operation === "start"
-        ? await door.runPipelineJob(jobId, { userLogin: login })
+        ? await dispatcher.runPipelineJob(jobId, { userLogin: login })
         : operation === "resume"
-          ? await door.resumePipelineJob(jobId, { userLogin: login })
-          : await door.retryPipelineJob(jobId, { userLogin: login });
+          ? await dispatcher.resumePipelineJob(jobId, { userLogin: login })
+          : await dispatcher.retryPipelineJob(jobId, { userLogin: login });
     return {
       jobId: dispatch.jobId,
       operation,
@@ -1572,8 +1577,8 @@ export async function controlPipelineJobViaDoor(
   }
   const instance =
     operation === "pause"
-      ? await door.pausePipelineJob(jobId)
-      : await door.cancelPipelineJob(jobId);
+      ? await dispatcher.pausePipelineJob(jobId)
+      : await dispatcher.cancelPipelineJob(jobId);
   return {
     jobId: instance.jobId,
     operation,
@@ -1584,7 +1589,7 @@ export async function controlPipelineJobViaDoor(
 
 /**
  * Issue #4361 — one engine job's status view through the ScheduledAgent
- * door. A job the engine does not know reads null (the caller refuses by
+ * dispatcher. A job the engine does not know reads null (the caller refuses by
  * name); a door outage throws, so a caller never reports "not found" for
  * an unreachable host.
  */
@@ -1609,7 +1614,7 @@ export async function definePipelineJobFromSpecViaDoor(
   } = {},
 ): Promise<{ jobId: string; name: string; version: number; stages: number }> {
   const login = requireActingLogin(actingLogin);
-  return getScheduledAgentDoor(env).definePipelineJobFromSpec(specId, jobId, {
+  return getPipelineDispatcher(env).definePipelineJobFromSpec(specId, jobId, {
     userLogin: login,
     params,
     ...(overrides.stageParams ? { stageParams: overrides.stageParams } : {}),
@@ -1629,7 +1634,7 @@ export async function setPipelineJobExecutionModeViaDoor(
   mode: unknown,
 ): Promise<{ jobId: string; executionMode: Record<string, string>; appliedTo: "next-run" }> {
   requireActingLogin(actingLogin);
-  return getScheduledAgentDoor(env).setPipelineJobExecutionMode(jobId, mode);
+  return getPipelineDispatcher(env).setPipelineJobExecutionMode(jobId, mode);
 }
 
 export async function getPipelineJobStatusViaDoor(
@@ -1637,7 +1642,7 @@ export async function getPipelineJobStatusViaDoor(
   jobId: string,
 ): Promise<JobStatusView | null> {
   try {
-    return await getScheduledAgentDoor(env).getPipelineJobStatus(jobId);
+    return await getPipelineDispatcher(env).getPipelineJobStatus(jobId);
   } catch (error) {
     if (error instanceof JobPipelineError && error.code === "job_not_found") return null;
     throw error;
@@ -1650,8 +1655,8 @@ export async function listPipelineChainsViaDoor(
   actingLogin: string | undefined | null,
 ): Promise<{ jobs: PipelineChainSurfaceView[] }> {
   requireActingLogin(actingLogin);
-  const door = getScheduledAgentDoor(env);
-  return { jobs: await door.listPipelineChainSurfaceStatuses() };
+  const dispatcher = getPipelineDispatcher(env);
+  return { jobs: await dispatcher.listPipelineChainSurfaceStatuses() };
 }
 
 export type PipelineChainManagementAction =
@@ -1690,24 +1695,24 @@ export async function managePipelineChainViaDoor(
 ): Promise<PipelineChainManageDoorResult> {
   const login = requireActingLogin(actingLogin);
   const entry = resolvePipelineChainOrThrow(source);
-  const door = getScheduledAgentDoor(env);
+  const dispatcher = getPipelineDispatcher(env);
   const base = { jobId: entry.jobId, label: entry.label, action };
   switch (action) {
     case "pause": {
-      const instance = await door.pausePipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getPipelineChainSurfaceStatus(entry.jobId) };
+      const instance = await dispatcher.pausePipelineJob(entry.jobId);
+      return { ...base, instance, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
     }
     case "cancel": {
-      const instance = await door.cancelPipelineJob(entry.jobId);
-      return { ...base, instance, status: await door.getPipelineChainSurfaceStatus(entry.jobId) };
+      const instance = await dispatcher.cancelPipelineJob(entry.jobId);
+      return { ...base, instance, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
     }
     case "resume": {
-      const run = await door.resumePipelineChain(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getPipelineChainSurfaceStatus(entry.jobId) };
+      const run = await dispatcher.resumePipelineChain(entry.jobId, { userLogin: login });
+      return { ...base, run, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
     }
     case "retry": {
-      const run = await door.retryPipelineChain(entry.jobId, { userLogin: login });
-      return { ...base, run, status: await door.getPipelineChainSurfaceStatus(entry.jobId) };
+      const run = await dispatcher.retryPipelineChain(entry.jobId, { userLogin: login });
+      return { ...base, run, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
     }
     case "stage_pause":
     case "stage_resume":
@@ -1720,17 +1725,17 @@ export async function managePipelineChainViaDoor(
       }
       const stageName = stage.trim().toLowerCase();
       if (action === "stage_pause") {
-        const instance = await door.stopPipelineChainStage(entry.jobId, stageName);
-        return { ...base, stage: stageName, instance, status: await door.getPipelineChainSurfaceStatus(entry.jobId) };
+        const instance = await dispatcher.stopPipelineChainStage(entry.jobId, stageName);
+        return { ...base, stage: stageName, instance, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
       }
       if (action === "stage_cancel") {
-        const instance = await door.cancelPipelineChainStage(entry.jobId, stageName);
-        return { ...base, stage: stageName, instance, status: await door.getPipelineChainSurfaceStatus(entry.jobId) };
+        const instance = await dispatcher.cancelPipelineChainStage(entry.jobId, stageName);
+        return { ...base, stage: stageName, instance, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
       }
-      const run = await door.resumePipelineChainStage(entry.jobId, stageName, {
+      const run = await dispatcher.resumePipelineChainStage(entry.jobId, stageName, {
         userLogin: login,
       });
-      return { ...base, stage: stageName, run, status: await door.getPipelineChainSurfaceStatus(entry.jobId) };
+      return { ...base, stage: stageName, run, status: await dispatcher.getPipelineChainSurfaceStatus(entry.jobId) };
     }
   }
 }

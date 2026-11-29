@@ -39,6 +39,8 @@ import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
 import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueueMessagingAdapter";
 import { createMessagingPorts } from "../../messaging/createMessagingPorts";
 import { createJobPipelineEventsHandler } from "../../messaging/jobPipelineEventsConsumer";
+import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
+import { fireDuePipelineSchedules } from "../../services/pipelineTick";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import { createScreenerEventsWorkHandler } from "../../messaging/screenerEventsConsumer";
 import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema } from "../../data/createDeadLetterStorePorts";
@@ -95,31 +97,14 @@ function stageActionState(action: string): string {
 
 /**
  * Issue #4425 — the ScheduledAgent RPCs the job-pipeline-events consumer
- * needs: the completion record (the claim-check hand-off downstream stages
- * read), the stage-event store (#4360), and the completion-trigger firing
- * (#4425). Declared once here, beside the queue that calls it, like the cron
- * entry point's own door above.
+ * needed are now Worker-side module functions behind the pipeline
+ * dispatcher (#6796): the completion intake (the hand-offs downstream
+ * stages read), the stage-event store (#4360), and the
+ * completion-trigger firing (#4425). Declared once here, beside the
+ * queue that calls it, like the cron entry point's own door above.
+ * (The JobPipelineEventsDoor interface this comment used to head was
+ * removed with the DO stub it typed — the dispatcher is the type now.)
  */
-interface JobPipelineEventsDoor {
-  recordPipelineCompletion(note: {
-    jobId: string;
-    runId: string;
-    state: string;
-    artifactKeys: string[];
-    at: string;
-  }): Promise<void>;
-  recordStageEvent(event: JobStageEventRecord): Promise<boolean>;
-  fireCompletionSchedules(event: {
-    jobId: string;
-    runId?: string | null;
-    state: string;
-    stage?: string | null;
-  }): Promise<{
-    fired: string[];
-    skipped: Array<{ jobId: string; reason: string }>;
-    invalid: Array<{ jobId: string; reason: string }>;
-  }>;
-}
 
 /**
  * Issue #2544 — the single options_analysis queue dispatch, shared
@@ -367,6 +352,9 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
       // the environment (the S5-P08 thinness pin keeps the call
       // itself out of this dispatcher).
       renewTokens: renewAllStoredETradeTokens.bind(null, env),
+      // Issue #6796 — the Worker-side pipeline tick: due pipeline
+      // schedules fire from the Worker cron, not the DO alarm.
+      pipelineTick: (now: Date) => fireDuePipelineSchedules(env, now),
       createSink: () => createObservabilitySink(env),
       slackPoster: async (text: string) => {
         await postSlackText({
@@ -460,8 +448,8 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
     // Issue #4425 — the job-pipeline-events consumer. It was defined at
     // #3543 and never instantiated (the RCA's Gap 1), so a terminal job
     // event reached no host and no chained schedule could exist. This is
-    // its first wiring: the completion is recorded on the ScheduledAgent
-    // (the claim-check hand-off downstream stages read) and then matched
+    // its first wiring: the completion is recorded on the Worker-side
+    // intake (the hand-offs downstream stages read) and then matched
     // against every target job's `completionTrigger`; a stage terminal
     // event is persisted (#4360) and matched the same way, so a
     // stage-scoped binding fires from the stage it names.
@@ -477,7 +465,13 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
         }
         return;
       }
-      const door = actorGateway.stub<JobPipelineEventsDoor>(env.SCHEDULED_AGENT, "default");
+      // Issue #6796 — the intake runs Worker-side now: the
+      // dispatcher calls the module functions directly (the
+      // completion hand-offs + the D1 stage-event store), never
+      // the ScheduledAgent DO stub. The DO-storage completion
+      // log is not replicated: the Worker intake fires the
+      // hand-offs without it (see handlePipelineCompletion).
+      const dispatcher = getPipelineDispatcher(env);
       const pipelineLog = createStructuredLogger(createObservabilitySink(env), {
         component: "server/routes/queue",
       });
@@ -498,7 +492,7 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
       };
       const handler = createJobPipelineEventsHandler({
         routeCompletion: async (completion) => {
-          await door.recordPipelineCompletion({
+          await dispatcher.recordPipelineCompletion({
             jobId: completion.jobId,
             runId: completion.runId,
             state: completion.state,
@@ -507,7 +501,7 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
           });
           logFiring(
             `job ${completion.jobId}`,
-            await door.fireCompletionSchedules({
+            await dispatcher.fireCompletionSchedules({
               jobId: completion.jobId,
               runId: completion.runId,
               state: completion.state,
@@ -515,13 +509,13 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
           );
         },
         recordStageEvent: async (event) => {
-          const recorded = await door.recordStageEvent(event);
+          const recorded = await dispatcher.recordStageEvent(event);
           // Only a terminal stage action can fire a stage-scoped binding; a
           // "started" publication is the live stream, not a completion.
           if (TERMINAL_STAGE_ACTIONS.has(event.action)) {
             logFiring(
               `stage ${event.jobId}/${event.stageId}`,
-              await door.fireCompletionSchedules({
+              await dispatcher.fireCompletionSchedules({
                 jobId: event.jobId,
                 runId: event.runId,
                 state: stageActionState(event.action),
