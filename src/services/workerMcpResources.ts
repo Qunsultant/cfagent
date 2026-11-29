@@ -36,11 +36,11 @@ export function listD1CatalogueTableMetadata(): TableMetadata[] {
   for (const entry of D1_CATALOGUE_ENTRIES) {
     if (entry.kind !== "schema") continue;
     const upper = entry.statement.trim().toUpperCase();
-    if (upper.startsWith("DROP TABLE")) {
+    if (upper.startsWith("DROP ")) {
       tables.delete(entry.table);
       continue;
     }
-    if (!upper.startsWith("CREATE TABLE")) continue;
+    if (!upper.includes(" TABLE ") || upper.startsWith("ALTER ")) continue;
     tables.set(entry.table, {
       name: entry.table,
       description: `D1 table (${entry.code})`,

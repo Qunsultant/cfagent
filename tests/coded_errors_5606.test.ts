@@ -348,7 +348,7 @@ describe("coded errors #5606: grep pins on the other converted route files", () 
     // regex site, so it is excluded here, nowhere else.
     // (#6102 shifted the line from :995: the branch added 3 lines
     // above it in payments.ts; the line itself is unchanged.)
-    const documentedExceptions = new Set(["src/agents/routes/payments.ts:998"]);
+    const documentedExceptions = new Set(["src/agents/routes/payments.ts:999"]);
     for (const file of [
       "src/agents/routes/platformTenants.ts",
       "src/agents/routes/platformAccounts.ts",
