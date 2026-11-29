@@ -941,6 +941,15 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
         ...(requestedSymbols.length > 0 ? { requestedSymbols } : {}),
       },
       descriptor: `feed ${def.sourceId}/${def.dataset}: ${result.received}/${result.requested} rows persisted (artifact ${result.artifactId})`,
+      // Issue #6833 — the feed counts ride the stage record
+      // (#6763), as analyze already records its own.
+      counts: {
+        requested: result.requested,
+        received: result.received,
+        failed: result.failed,
+        outputRows: result.received,
+      },
+      ...(result.artifactId ? { refs: { artifactIds: [result.artifactId] } } : {}),
     };
   });
 

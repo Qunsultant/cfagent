@@ -66,6 +66,7 @@ import { ENRICH_SCREENER_STEP } from "../services/enrichPipelineJobs";
 import { ANALYZE_SCREENER_STEP } from "../services/analyzePipelineJobs";
 import { GENERATE_APPLY_STEP } from "../services/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "../services/deliverPipelineJobs";
+import { STORE_APPLY_STEP } from "../services/storePipelineJobs";
 import {
   GOAL_ARTIFACTS_STEP,
   GOAL_ASSEMBLE_STEP,
@@ -499,6 +500,17 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
     registry.register(SCREENER_STORE_STEP, async (ctx: JobStepContext) => ({
       output: await storeOutput(ctx),
     }));
+
+    // #6833: the v3 market definition's store nodes run
+    // store.apply — in this canned residency the recording is
+    // a pass-through of the producing stage's output (the
+    // canned stages persist no dataset artifact to verify;
+    // the canonical store leg stays composed into the canned
+    // generate step below, as before).
+    registry.register(STORE_APPLY_STEP, async (ctx: JobStepContext) => {
+      const prior = priorFor<Record<string, unknown>>(ctx.input, ctx.shardKey);
+      return { output: prior };
+    });
 
     // The serve leg as a value over a prior output, so the
     // canned generate step below can compose store + serve.

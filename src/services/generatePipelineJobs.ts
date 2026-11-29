@@ -391,6 +391,29 @@ export function registerGenerateStep(
         ...(result.deliveryPayload ? { payload: result.deliveryPayload } : {}),
       },
       descriptor: `generate ${def.sourceId}/${def.dataset}: ${result.received}/${result.requested} report formats persisted (artifact ${result.artifactId}, input run ${result.inputRunId})`,
+      // Issue #6833 — the generate counts and the canonical
+      // linkage ride the stage record (#6763); the following
+      // store stage records the same linkage as its own refs.
+      counts: {
+        requested: result.requested,
+        received: result.received,
+        failed: result.failed,
+        reportsGenerated: result.reportsGenerated.length,
+        formatsGenerated: result.formatsGenerated.length,
+      },
+      refs: {
+        ...(result.artifactId ? { artifactIds: [result.artifactId] } : {}),
+        ...(result.reportId ? { reportId: result.reportId } : {}),
+        ...(result.formatKeys.pdf || result.formatKeys.csv || result.formatKeys.xlsx
+          ? {
+              formatKeys: {
+                ...(result.formatKeys.pdf ? { pdf: result.formatKeys.pdf } : {}),
+                ...(result.formatKeys.csv ? { csv: result.formatKeys.csv } : {}),
+                ...(result.formatKeys.xlsx ? { xlsx: result.formatKeys.xlsx } : {}),
+              },
+            }
+          : {}),
+      },
     };
   });
 }

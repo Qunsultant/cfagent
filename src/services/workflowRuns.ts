@@ -564,7 +564,7 @@ const STAGE_LABELS: Record<string, string> = {
   gather: "Gather — enrichment & technicals",
   generate: "Generate — screen / analysis",
   recording: "Recording — canonical record",
-  store: "Store — canonical record",
+  store: "Store — stage output recorded",
   serve: "Serve — artifact retrieval",
   deliver: "Deliver — channel dispatch",
   analysis: "Analysis — screen evaluation",

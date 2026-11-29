@@ -262,7 +262,7 @@ describe("adapter step emission (engine path, slice 3)", () => {
     expect(hops.find((hop) => hop.operation === "execute-screen")?.traceId).toBe(TRACE_ID);
   });
 
-  it("existing emissions are untouched on the engine path: announce + project-final, five nodes on the collation", async () => {
+  it("existing emissions are untouched on the engine path: announce + project-final, nine nodes on the collation", async () => {
     const h = makeHarness();
     const { handle, hops } = await runAdapterWithTrace(h, parentCommand());
     expect(handle.status).toBe("complete");
@@ -284,6 +284,10 @@ describe("adapter step emission (engine path, slice 3)", () => {
     // collation carries two analysis entries.
     expect(collation?.stageTransitions).toEqual([
       { stage: "feed", outcome: "completed", atMs: NOW_MS },
+      // #6833: the store stages record the "store" vocabulary
+      // stage (one collation entry; per-store detail lives in
+      // the checkpoint entries).
+      { stage: "store", outcome: "completed", atMs: NOW_MS },
       { stage: "gather", outcome: "completed", atMs: NOW_MS },
       { stage: "analysis", outcome: "completed", atMs: NOW_MS },
       { stage: "analysis", outcome: "completed", atMs: NOW_MS },
@@ -381,6 +385,7 @@ describe("adapter step emission (engine path, slice 3)", () => {
     // analysis/failed transitions.
     expect(collation?.stageTransitions).toEqual([
       { stage: "feed", outcome: "completed", atMs: NOW_MS },
+      { stage: "store", outcome: "completed", atMs: NOW_MS },
       { stage: "gather", outcome: "completed", atMs: NOW_MS },
       { stage: "analysis", outcome: "failed", atMs: NOW_MS },
       { stage: "analysis", outcome: "failed", atMs: NOW_MS },

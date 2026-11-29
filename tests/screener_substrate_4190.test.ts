@@ -54,6 +54,7 @@ import { ensureFeedPipelineJobs } from "../src/services/feedPipelineJobs";
 import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
+import { STORE_APPLY_STEP } from "../src/services/storePipelineJobs";
 import { ensureDeliverPipelineJobs } from "../src/services/deliverPipelineJobs";
 import { FEED_PULL_STEP } from "../src/services/feedPipelineJobs";
 import { ENRICH_SCREENER_STEP } from "../src/services/enrichPipelineJobs";
@@ -418,7 +419,7 @@ async function makeHarness(opts: {
 }
 
 describe("job-definition builder (#4190)", () => {
-  it("builds a five-node nested chain, 1:1 with the v2 catalog stages", () => {
+  it("builds a nine-node nested chain, 1:1 with the v3 catalog stages", () => {
     const raw = buildScreenerJobDefinition(marketCommand()) as any;
     expect(raw.jobId).toBe("screen-manual-4190");
     const kinds: string[] = [];
@@ -428,7 +429,7 @@ describe("job-definition builder (#4190)", () => {
       expect(node.children?.length ?? 0).toBeLessThanOrEqual(1);
       node = node.children?.[0];
     }
-    expect(kinds).toEqual(["feed", "enrich", "analyze", "generate", "deliver"]);
+    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver"]);
     expect(raw.root.steps).toEqual([
       { step: FEED_PULL_STEP, params: expect.objectContaining({ userLogin: "owner" }) },
     ]);
@@ -440,6 +441,8 @@ describe("job-definition builder (#4190)", () => {
     }
     expect(Object.fromEntries(stepsByKind)).toEqual({
       feed: FEED_PULL_STEP,
+      // Issue #6833: the four store nodes run store.apply.
+      store: STORE_APPLY_STEP,
       enrich: ENRICH_SCREENER_STEP,
       analyze: ANALYZE_SCREENER_STEP,
       generate: GENERATE_APPLY_STEP,
@@ -763,13 +766,13 @@ describe("engine proof — market screen (#4190)", () => {
     expect(runId).toBeTruthy();
     const deliverOutput = (await h.stores.artifacts.getArtifact(
       runId!,
-      "0/0/0/0/stage-output",
+      "0/0/0/0/0/0/0/0/stage-output",
     )) as Record<string, unknown>;
     expect(deliverOutput?.deliverError).toContain("delivery down");
     expect(deliverOutput?.delivered).toBe(false);
   });
 
-  it("the five node kinds address the five catalog stages (the #3945 1:1)", async () => {
+  it("the node kinds address the catalog stages (the #3945 1:1)", async () => {
     const h = await makeHarness();
     await h.control.defineJob(buildScreenerJobDefinition(marketCommand()));
     expect(vocabularyStageForNodeKind("feed")).toBe("feed");
@@ -785,7 +788,7 @@ describe("engine proof — market screen (#4190)", () => {
           return acc;
         })(view.definition.root, [])
       : []);
-    expect(kinds).toEqual(["feed", "enrich", "analyze", "generate", "deliver"]);
+    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver"]);
   });
 });
 

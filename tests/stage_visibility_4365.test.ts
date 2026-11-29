@@ -66,9 +66,13 @@ describe("4365-P01 the definition is an externalized, addressable spec", () => {
     expect(screener.version).toBeGreaterThanOrEqual(1);
     expect(screener.stages.map((s) => s.kind)).toEqual([
       "feed",
+      "store",
       "enrich",
+      "store",
       "analyze",
+      "store",
       "generate",
+      "store",
       "deliver",
     ]);
     expect(screener.executionMode).toBeTruthy();
@@ -117,7 +121,7 @@ describe("4365-P02 validation refuses by name", () => {
 });
 
 describe("4365-P03 the screener loads from the spec", () => {
-  it("builds the five stages with the spec's steps and mode", () => {
+  it("builds the nine stages with the spec's steps and mode", () => {
     const def = buildScreenerJobDefinition(command()) as any;
     const spec = jobDefinitionSpec("screener");
     expect(chainKindsAndSteps(def)).toEqual(spec.stages.map((s) => ({ kind: s.kind, step: s.step })));

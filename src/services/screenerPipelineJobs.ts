@@ -8,11 +8,13 @@
  *
  * Shape (design ~/workspace/.work/design-3550-onboarding.md §4,
  * Shape A): a per-run job definition (jobId = command.jobId), a
- * nested chain of five generic nodes for a market run — kinds
- * feed -> enrich -> analyze -> generate -> deliver, each 1:1
- * with a v2 catalog stage (#5884 6b3: the generic steps run
- * the chain; #5885 6c: the deliver node runs generic
- * deliver.apply with the screener marker). The goal leg rides its own
+ * nested chain of nine generic nodes for a market run — kinds
+ * feed -> store -> enrich -> store -> analyze -> store ->
+ * generate -> store -> deliver, each 1:1 with a v3 catalog
+ * stage (#5884 6b3: the generic steps run the chain; #5885
+ * 6c: the deliver node runs generic deliver.apply with the
+ * screener marker; #6833: every producing stage is followed
+ * by its real store stage, store.apply). The goal leg rides its own
  * definition (#5873): the "goalScreen" spec, same six kinds,
  * the analyze node the goal dispatch (screener.goal) — a goal
  * run never executes as a market screen, #1996).
@@ -159,8 +161,18 @@ export const GOAL_COMPOSITION_STEPS = [
   GOAL_ARTIFACTS_STEP,
 ] as const;
 
-/** The five generic node kinds, in catalog order (#5884 6b3 — the market spec's v2 stages). The "goalScreen" spec keeps its own six bespoke stages (feed/enrich/analyze/store/serve/deliver); these constants project the market spec only. */
-export const SCREENER_NODE_KINDS = ["feed", "enrich", "analyze", "generate", "deliver"] as const;
+/** The nine generic node kinds, in catalog order (#6833 — the market spec's v3 stages: every producing stage followed by its store stage). The "goalScreen" spec keeps its own six bespoke stages (feed/enrich/analyze/store/serve/deliver); these constants project the market spec only. "store" repeats by design — the four store nodes are distinguished by their `storeOf` param and their node path, never by kind alone. */
+export const SCREENER_NODE_KINDS = [
+  "feed",
+  "store",
+  "enrich",
+  "store",
+  "analyze",
+  "store",
+  "generate",
+  "store",
+  "deliver",
+] as const;
 
 /**
  * The step each node kind runs. Spelled as literals: the
@@ -177,6 +189,7 @@ export const SCREENER_NODE_KINDS = ["feed", "enrich", "analyze", "generate", "de
  */
 export const SCREENER_NODE_STEPS: Record<(typeof SCREENER_NODE_KINDS)[number], string> = {
   feed: "feed.pull",
+  store: "store.apply",
   enrich: "enrich.screener",
   analyze: "analyze.screener",
   generate: "generate.apply",
@@ -1794,7 +1807,7 @@ function screenerFeedNodeUniverse(command: WorkflowJobCommand): string | undefin
 }
 
 /**
- * The raw J1 definition for one screen run: the five generic
+ * The raw J1 definition for one screen run: the nine generic
  * nodes as a NESTED chain — feed is the root, every later stage
  * the single child of the stage before it (the chain idiom: a
  * stage's input is its parent stage's output). jobId =
@@ -1957,11 +1970,35 @@ export function buildScreenerJobDefinition(command: WorkflowJobCommand): unknown
     // goalScreen analyze stage's composition); a single-step stage
     // keeps its `step`. Every step on the node carries the same params.
     const stepNames = stageSpec.steps ?? [stageSpec.step];
+    // Issue #6833 — a store node's family job id is its
+    // producing stage's: the four store nodes share the kind
+    // "store", so the jobIdParams kind key cannot distinguish
+    // them; the spec's `storeOf` param names the producing
+    // stage and the builder injects that stage's job id.
+    const storeOf =
+      kind === "store" && typeof stageSpec.params?.storeOf === "string"
+        ? stageSpec.params.storeOf
+        : undefined;
+    const storeJobIdParams: Record<string, unknown> =
+      storeOf === "feed"
+        ? { feedJobId: familyIds.feedJobId }
+        : storeOf === "enrich"
+          ? { enrichJobId: familyIds.enrichJobId }
+          : storeOf === "analyze"
+            ? { analyzeJobId: familyIds.analyzeJobId }
+            : storeOf === "generate"
+              ? { generateJobId: familyIds.generateJobId }
+              : {};
     const next: JobNodeConfig = {
       kind,
       steps: stepNames.map((name) => ({
         step: name,
-        params: { ...params, ...(jobIdParams[kind] ?? {}), ...(stageSpec.params ?? {}) },
+        params: {
+          ...params,
+          ...(jobIdParams[kind] ?? {}),
+          ...storeJobIdParams,
+          ...(stageSpec.params ?? {}),
+        },
       })),
       processing: { shards: [...shardIds] },
       ...(node ? { children: [node] } : {}),
