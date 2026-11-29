@@ -170,7 +170,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 export interface DataProviderRoutesContext {
   env: Env;
   /** The host Durable Object's storage SQL (the platform stores live there). */
-  sql: SqlStorage;
+  sql?: SqlStorage;
   /**
    * Issue #6722 — the mas_async_jobs session (the orchestrator
    * instance id, passed by the route dispatcher alongside the
@@ -413,7 +413,7 @@ async function providerView(
   registry: DataProviderRegistry,
   record: ProviderConfigRecord,
   routeViews: ReturnType<typeof routeServability>,
-  sql: SqlStorage,
+  sql?: SqlStorage,
   capturePort?: ProviderCaptureStore | null,
   feed?: unknown,
   feedJobs?: unknown,
@@ -458,7 +458,9 @@ async function providerView(
     // derivation runs over the D1 capture log through the port.
     health: capturePort
       ? await aggregateProviderHealthViaPort(capturePort, CAPTURE_TENANT_ID, record.id)
-      : aggregateProviderHealth(sql, CAPTURE_TENANT_ID, record.id),
+      : sql
+        ? aggregateProviderHealth(sql, CAPTURE_TENANT_ID, record.id)
+        : { status: "no-data" as const, totalCaptures: 0, recentSuccesses: 0, recentFailures: 0, lastCaptureAt: null },
     // #3530 (S1): feed-job status for this provider's dataset —
     // the job's last run outcome, rows persisted, snapshot age,
     // and the never-run state before the first run. Null when no
@@ -897,9 +899,10 @@ async function feedJobsFromList(
   // instead of the engine's "idle". Best-effort: no session id (or
   // a failed read) serves the views unjoined; catalog-fallback rows
   // (pipeline null) are returned unchanged by the join.
-  const bridge: FeedJobDispatchReadBridge | undefined = ctx.sessionId
-    ? { ports: createAsyncJobPorts(ctx.sql as never), sessionId: ctx.sessionId }
-    : undefined;
+  const bridge: FeedJobDispatchReadBridge | undefined =
+    ctx.sessionId && ctx.sql
+      ? { ports: createAsyncJobPorts(ctx.sql as never), sessionId: ctx.sessionId }
+      : undefined;
   return rows.map((view) => attachFeedJobDispatch(ctx.env, view, bridge));
 }
 

@@ -23,6 +23,7 @@ import { invalidateSessionCache } from "../../security/sessionCache";
 import { ensureCsrfCookie } from "../../security/csrf";
 import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
+import { handleOpsDataWorkerRoutes } from "./opsDataApi";
 import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
@@ -167,6 +168,16 @@ export async function handleCoreLateRoutes(request: Request, env: Env, url: URL,
       const huntResponse = await handleHuntApiRoutes(request, env, path);
       if (huntResponse) return huntResponse;
     }
+
+    // Issue #6870 (Epic #6853, Slice 4B) — Catalog, Broker Limits & Data Providers
+    // `/api/*` routes execute statelessly in the Worker + D1.
+    const opsDataResponse = await handleOpsDataWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (opsDataResponse) return opsDataResponse;
 
     // Issue #6857 (Epic #6853, Slice 4) — Payment assurance live routes
     // execute statelessly in the Worker.
