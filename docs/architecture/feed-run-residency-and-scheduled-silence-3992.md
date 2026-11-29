@@ -27,26 +27,47 @@ Queued HTTP delivery starts the dispatch in the configured
 residency before the async wrapper is claimed, so executor death
 after claim cannot silently lose the start.
 
+**Amended by #6796 (2026-11-29, SupraFlo R2 parity slice A1).**
+The control plane moved off the ScheduledAgent DO: dispatch
+(panel, schedule, Copilot) now enters through the Worker-side
+dispatcher (`getPipelineDispatcher`,
+`src/agents/pipelineDispatcher.ts`), which calls the same
+ctx-taking module verbs the DO methods delegate to — the DO
+remains for agent work (goals, heartbeat, orphan settlement)
+but dispatches nothing. Non-feed pipeline jobs and chains now
+execute in workflow residency by default, selected by
+`PIPELINE_JOB_RESIDENCY` (`workflow` R2 default, `host` R1,
+`in-memory` R3); feed behaviour is unchanged. The scheduled
+firing moved with it: the Worker `*/30` cron tick
+(`fireDuePipelineSchedules`) fires due specs from the same
+spec set the Think declarations used to carry, and the DO's
+`getScheduledTasks` returns `{}` so nothing double-fires.
+The residency management UX is a follow-up, not this slice.
+
 ## Decision
 
 **ACTIVATE (feed jobs).** Feed jobs execute in workflow residency by default.
-Dispatch (panel, schedule, Copilot) still enters through the
-ScheduledAgent Durable Object's doors (`runPipelineJob`,
-`runPipelineStage`, `resumePipelineJob`, `retryPipelineJob`,
-`controlPipelineStage`, `replayPipelineRun`, scheduled firings, and
-completion-trigger firings in `src/agents/scheduled-agent.ts` and
-`src/agents/scheduledTasksPipeline.ts`). The externalized
+Dispatch (panel, schedule, Copilot) enters through the
+Worker-side pipeline dispatcher (`getPipelineDispatcher`,
+`src/agents/pipelineDispatcher.ts`), which calls the
+ctx-taking module verbs in `src/agents/scheduledTasksPipeline.ts`
+(the ScheduledAgent DO methods delegate to those same verbs).
+The externalized
 `FEED_JOB_RESIDENCY` switch selects the residency by configuration:
 `workflow` (R2, the preferred default) starts a
 `JobPipelineWorkflow` instance; `host` (R1) dispatches through the
-ScheduledAgent control plane over the same D1 stores; `in-memory`
+Worker-side control plane over the same D1 stores; `in-memory`
 (R3) runs only on an explicitly composed in-memory control and
 refuses by name where no such control is composed. In every
-residency the door awaits that specific dispatch's outcome, and a
+residency the dispatcher awaits that specific dispatch's outcome, and a
 dispatch creates its run durably or refuses by name.
 
-Non-feed pipeline jobs and composed chains are unchanged: they
-remain resident in the ScheduledAgent host. The legacy
+Non-feed pipeline jobs and composed chains execute in workflow
+residency by default since #6796, selected by the externalized
+`PIPELINE_JOB_RESIDENCY` switch (`workflow` R2 default, `host` R1,
+`in-memory` R3) — the same dispatch widening, the same D1 stores.
+Feed jobs never read `PIPELINE_JOB_RESIDENCY`: their resolver reads
+`FEED_` only. The legacy
 `screener.feed` step retires separately with slice 7 (#5828); this
 decision covers pipeline feed jobs only.
 
@@ -154,25 +175,31 @@ The incident window: after the Nov 9, 2026 09:35 ET run of
 job's hourly scheduled firings left **no run records at all** until
 the Nov 10 deploy — not failures, not successes, nothing.
 
-**The firing path, as it stands.** `ScheduledAgent.getScheduledTasks`
-returns `declarePipelineTasks`
-(`src/agents/scheduledTasksPipeline.ts`): on a host without the D1
-binding it returns `{}` with a warn log
-(`job_pipeline.schedule_declarations_skipped_no_d1`) and declares
-nothing; otherwise it builds one Think task declaration per registered
-(job, node) schedule from `control.registerSchedules` over the ensured
-definitions. Each task handler calls `dispatchScheduledPipelineJob`,
-which — for a feed job — dispatches to the configured residency
-(workflow by default: a `JobPipelineWorkflow` instance carrying the
-firing's schedule id and the service login; host/in-memory by
+**The firing path, as it stands.** The Worker `*/30` cron tick
+(`fireDuePipelineSchedules`, `src/services/pipelineTick.ts`)
+collects the schedule specs (`collectPipelineScheduleSpecs`,
+`src/agents/scheduledTasksPipeline.ts`): on a host without the D1
+binding it collects nothing with a warn log
+(`job_pipeline.schedule_declarations_skipped_no_d1`); otherwise
+it builds one spec per registered (job, node) schedule from
+`control.registerSchedules` over the ensured definitions, drops
+the specs the owner paused or deleted (the D1 unified-schedules
+filter), skips a job whose instance is already running/queued,
+and dispatches each due spec through `dispatchScheduledPipelineJob`
+— for a feed job, to the configured residency (workflow by
+default: a `JobPipelineWorkflow` instance carrying the firing's
+schedule id and the service login; host/in-memory by
 configuration through the control dispatch), and for any other job
-dispatches `control.runJob(jobId, { trigger:
-"scheduled" })` on the host. The handler's completion is deliberately
-voided (`.catch(() => undefined)`) at the declaration boundary — a
-throw there would invite a scheduler retry double-fire — so **the
-run's own records are the firing's only failure surface**. A firing
-that produces no record is therefore indistinguishable, from the
-record surface alone, from a firing that never happened.
+to the configured pipeline residency the same way (workflow/R2 by
+default since #6796). `ScheduledAgent.getScheduledTasks` returns
+`{}`: the Think declarations are gone, so the Worker tick is the
+pipeline's only firer and nothing double-fires. The dispatch's
+completion is deliberately voided (`.catch(() => undefined)`) at
+the firing boundary — a throw there would invite a scheduler
+retry double-fire — so **the run's own records are the firing's
+only failure surface**. A firing that produces no record is
+therefore indistinguishable, from the record surface alone, from
+a firing that never happened.
 
 **Candidate mechanisms for the historical window — not discriminable
 from code.** Three mechanisms are each consistent with the code that
@@ -224,13 +251,17 @@ investigated on its own evidence, not a reopening of this thread.
   host-resident orphaned runs by name (#4002) and leave
   workflow-resident runs to their workflows. The async-job
   executor's 90-minute deadline and stale reap remain the backstop.
-  Non-feed pipeline jobs and chains remain host-resident.
-- **What changed.** The ScheduledAgent host is the feed control
-  plane and dispatcher, and the feed executor only when
+  Non-feed pipeline jobs and chains execute in workflow residency
+  by default since #6796 (host by `PIPELINE_JOB_RESIDENCY`).
+- **What changed.** The Worker-side dispatcher is the pipeline
+  control plane, and the feed executor only when
   `FEED_JOB_RESIDENCY=host` selects R1; #6715 superseded the #4171
-  one-way host refusal. The workflow binding's concurrency is
-  sized at 32 for simultaneous multi-user invocations. The
-  activation and the configuration-driven selection are pinned by
+  one-way host refusal. #6796 widened the same activation to the
+  non-feed families and moved dispatch, the completion intake, and
+  the scheduled firing off the ScheduledAgent DO entirely. The
+  workflow binding's concurrency is sized at 32 for simultaneous
+  multi-user invocations. The activation and the
+  configuration-driven selection are pinned by
   `tests/feed_residency_decision_3992.test.ts` and
   `tests/feed_workflow_residency_4171.test.ts` — a future change
   that hardcodes a residency again fails those suites until this
@@ -238,10 +269,10 @@ investigated on its own evidence, not a reopening of this thread.
 - **Revisit triggers.** Reopen the residency question — through a
   follow-up issue, not ad hoc — when any of these is observed:
   workflow-resident feed losses recurring despite the engine bounds;
-  a requirement for feed runs that must exceed the 240s whole-run
-  bound by design; or the remaining pipeline families (enrich,
-  analyze, generate, deliver, chains) needing the same activation,
-  which would be its own issue per family.
+  or a requirement for feed runs that must exceed the 240s whole-run
+  bound by design. (The third trigger this section used to name —
+  the remaining pipeline families needing the same activation —
+  was exercised by #6796.)
 - **The split.** The activation lives in #4171 ("Workflow-residency activation for pipeline runs", sub-issue of #3992): the observer
   prerequisite, the externalized dispatch switch, the parity pins,
   and the concurrency sizing; #6715 superseded its host-path

@@ -55,7 +55,7 @@ import {
   scheduleRunsFromItems,
 } from "../../services/workflowLifecycle";
 import { mapSagaAuditToJobs, readSagaAuditRows } from "./sagaStatus";
-import { getScheduledAgentDoor } from "../orchestrator/meshDoors";
+import { getPipelineDispatcher } from "../pipelineDispatcher";
 import { resolveWorkflowRunsStageReadLimit } from "../../config/workflowRunsStageRead";
 import {
   readStagesFromPipelineStores,
@@ -583,19 +583,20 @@ export async function readScheduleItemsFromOrchestrator(env: unknown): Promise<u
 }
 
 /**
- * Issue #4359 — the page's engine stages in one call. The ScheduledAgent
- * answers from its own pipeline store through the same projection its
- * job-status surface serves (getPipelineRunStages → getJobStages), so the
- * runs page and the job surfaces cannot disagree about a stage. A door
- * that cannot answer throws; the caller names the failure in storeErrors.
+ * Issue #4359 — the page's engine stages in one call. The Worker-side
+ * pipeline dispatcher answers from the D1 pipeline stores through the
+ * same projection its job-status surface serves (getPipelineRunStages
+ * → getJobStages), so the runs page and the job surfaces cannot
+ * disagree about a stage. A dispatcher that cannot answer throws; the
+ * caller names the failure in storeErrors.
  */
-export async function readPipelineRunStagesFromScheduledAgent(
+export async function readPipelineRunStagesFromDispatcher(
   env: unknown,
   jobIds: string[],
 ): Promise<Map<string, JobStagesRead>> {
   if (jobIds.length === 0) return new Map();
-  const door = getScheduledAgentDoor(env as never);
-  const body = await door.getPipelineRunStages(jobIds);
+  const dispatcher = getPipelineDispatcher(env as never);
+  const body = await dispatcher.getPipelineRunStages(jobIds);
   return new Map(Object.entries(body ?? {}));
 }
 
@@ -1095,7 +1096,7 @@ export async function handleWorkflowRunsRoutes(
         try {
           const reader =
             ctx.jobStageReader ??
-            ((ids: string[]) => readPipelineRunStagesFromScheduledAgent(ctx.env, ids));
+            ((ids: string[]) => readPipelineRunStagesFromDispatcher(ctx.env, ids));
           for (const [jobId, read] of await reader(otherIds)) stageReads.set(jobId, read);
         } catch (err) {
           storeErrors.jobStages = [storeErrors.jobStages, err instanceof Error ? err.message : String(err)]

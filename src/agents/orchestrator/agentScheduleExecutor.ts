@@ -20,6 +20,7 @@ import {
 import type { Env } from "../../types";
 import type { AgentScheduleLoopSettings } from "../../services/agentScheduleLoopSettings";
 import { getScheduledAgentDoor } from "./meshDoors";
+import { getPipelineDispatcher } from "../pipelineDispatcher";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../routes/schedules";
 
 type ScheduleActionAudit = (
@@ -65,7 +66,7 @@ export function createOrchestratorAgentScheduleExecutorDeps(
       try {
         const view = await (context.getPipelineJobStatus
           ? context.getPipelineJobStatus(jobId)
-          : getScheduledAgentDoor(context.env).getPipelineJobStatus(jobId));
+          : getPipelineDispatcher(context.env).getPipelineJobStatus(jobId));
         return view.definition ?? null;
       } catch {
         return null;

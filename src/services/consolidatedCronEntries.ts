@@ -81,6 +81,7 @@ import {
 } from "./scheduleWatchdog";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import { dispatchTickRiders } from "./tickRiders";
+import type { PipelineTickResult } from "./pipelineTick";
 
 /** Re-exported so the router's watchdog cron is one named value (#4234). */
 export { HEARTBEAT_WATCHDOG_CRON };
@@ -321,6 +322,14 @@ export interface CronEntryPointDeps {
   heartbeatWatchdog?: HeartbeatWatchdogConfig;
   /** Bound token renewal (production: `renewAllStoredETradeTokens(env)`). */
   renewTokens: () => Promise<unknown>;
+  /**
+   * Issue #6796 — the Worker-side pipeline tick
+   * (fireDuePipelineSchedules): fires due pipeline schedules
+   * from the Worker cron, not the ScheduledAgent DO alarm.
+   * Injected by handleScheduledEvent; absent in tests that
+   * never wire the tick.
+   */
+  pipelineTick?: (now: Date) => Promise<PipelineTickResult>;
   /** Observability sink factory (production: `createObservabilitySink(env)`). */
   createSink: () => ObservabilitySink;
   /** Slack poster (production: `postSlackText` to the scheduled-jobs channel). */
@@ -398,6 +407,19 @@ export async function runTickEntryPoint(
       dispatchAndAwait: deps.dispatchAndAwait,
       slackPoster: deps.slackPoster,
     });
+    // Issue #6796 — the Worker-side pipeline tick: due pipeline
+    // schedules fire from this Worker cron, not the DO alarm.
+    // Best-effort: a tick failure is logged, never fails the tick.
+    if (deps.pipelineTick) {
+      try {
+        const tick = await deps.pipelineTick(deps.now());
+        deps.logInfo(
+          `[scheduled] Pipeline tick fired ${tick.fired} job(s), skipped ${tick.skipped}, errors ${tick.errors.length}.`,
+        );
+      } catch (err) {
+        deps.logError("[scheduled] Pipeline tick failed:", errorMessage(err));
+      }
+    }
     // Issue #1077 Phase 5b slice 1: the parallel social tick is gone.
     // Social posting is now a ScheduledAgent goal ("daily-social-post",
     // disabled by default) evaluated by the onCron call at the top of
