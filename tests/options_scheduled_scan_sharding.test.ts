@@ -79,7 +79,7 @@ describe("scheduled options scan sharding (#1785, #4780)", () => {
     expect(String((result.data as any)?.summary)).toContain("one engine chain job");
   });
 
-  it("a small scheduled scan keeps the monolithic path (no chain started)", async () => {
+  it("a small scheduled scan now takes the sharded path too (#6798 D8 — scheduled runs never run monolithically)", async () => {
     const started: Array<{ chain: ShardChainContext }> = [];
     const { service } = makeService(started);
     const result = await service.autonomousOptionsAnalysis({
@@ -88,8 +88,10 @@ describe("scheduled options scan sharding (#1785, #4780)", () => {
       riskProfile: "balanced",
       trigger: "scheduled",
     });
-    expect(started).toHaveLength(0);
-    expect((result.data as any)?.sharded).not.toBe(true);
+    expect(started).toHaveLength(1);
+    expect(started[0].chain.options?.symbols).toEqual(["AAPL", "MSFT"]);
+    expect((result.data as any)?.sharded).toBe(true);
+    expect((result.data as any)?.chainId).toBeTruthy();
   });
 
   it("explicit sharded: true still shards regardless of size", async () => {

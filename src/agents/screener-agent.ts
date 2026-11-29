@@ -3581,9 +3581,10 @@ export class ScreenerAgent extends PortThink {
       idempotencyKey: req.idempotencyKey,
     });
     // Issue #1998 (Phase 3): persisted gather for the goal stock
-    // leg. The agent resolves the flag itself from its env, so both
-    // direct and workflow-child goal runs gather when ON, and none
-    // do when OFF. Yahoo-fallback runs keep their Yahoo engine
+    // leg. Issue #6798 (D6): the gather is unconditional now — the
+    // `goal_workflow` flag gate is removed, so both direct and
+    // workflow-child goal runs gather; the flag key stays
+    // registered (dead). Yahoo-fallback runs keep their Yahoo engine
     // Issue #2056: the gather fetches live and Yahoo separately —
     // rows come from the live side alone, Yahoo complements columns
     // where present (never adds rows, never vetoes them). The
@@ -3596,101 +3597,98 @@ export class ScreenerAgent extends PortThink {
     let gatherEnrichment: import("../trading").ScreenLiveEnrichment | undefined;
     if (req.provider !== "yahoo") {
       try {
-        const { createFeatureFlagPort } = await import("../features/createFeatureFlagPort");
-        if (await createFeatureFlagPort(this.env).isEnabled("goal_workflow")) {
-          const { createGoalGatherEnrichment } = await import("../services/goalGather");
-          const {
-            bootstrapDataProviders: gatherBootstrap,
-            DataProviderRegistry: GatherRegistry,
-            createETradeDataProvider: gatherEtradeAdapter,
-            createYahooDataProvider: gatherYahooAdapter,
-            listCapabilityRoutes: gatherListRoutes,
-            listProviderConfigs: gatherListConfigs,
-            quotesProvidersFromRoute: gatherQuotesFromRoute,
-            bindEtradeQuoteDeps: gatherBindLive,
-            bindYahooQuoteDeps: gatherBindYahoo,
-            resolveYahooHistoryDeps: gatherResolveHistory,
-          } = await import("../trading");
-          const { createObservabilitySink } = await import("../observability/createObservabilityPorts");
-          // #2303: the gather's platform reads/writes run through
-          // the ports when bound (same store discipline as the
-          // screen blocks); the sql fallbacks are unchanged.
-          const gatherPorts = await this.dataProviderPorts();
-          if (gatherPorts.config) await gatherPorts.config.bootstrapDataProviders();
-          else gatherBootstrap(this.ctx.storage.sql);
-          const gatherCaptureDeps = await this.platformCaptureDeps();
-          const gatherRegistry = new GatherRegistry();
-          gatherRegistry.register(
-            gatherEtradeAdapter(tradeClient, {
-              capture: gatherCaptureDeps,
-            })
-          );
-          gatherRegistry.register(
-            gatherYahooAdapter(new YahooFinanceProvider(this.env), this.env, {
-              capture: gatherCaptureDeps,
-              breaker: defaultBreakerRegistry().breakerFor("yahoo"),
-            })
-          );
-          const { primary: gatherPrimary, gapFill: gatherGapFill } = gatherQuotesFromRoute(
-            gatherRegistry,
-            gatherPorts.config
-              ? await gatherPorts.config.listProviderConfigs()
-              : gatherListConfigs(this.ctx.storage.sql),
-            gatherPorts.config
-              ? await gatherPorts.config.listCapabilityRoutes()
-              : gatherListRoutes(this.ctx.storage.sql)
-          );
-          // Issue #2426 (G14): the gather tenant is the run owner's
-          // login — userLogin is guaranteed present here (the
-          // userLogin() resolution above throws without a recorded
-          // owner), so the captures this run writes and reads back
-          // partition by their real owner instead of a shared
-          // synthetic "default" tenant.
-          const gatherRunContext = {
-            runId: req.idempotencyKey,
-            tenantId: userLogin,
-            userLogin,
-          };
-          const gatherLiveQuoteDeps = gatherBindLive(gatherPrimary, gatherRunContext);
-          const gatherYahooQuoteDeps = gatherGapFill
-            ? gatherBindYahoo(gatherGapFill, gatherRunContext)
-            : undefined;
-          const gatherHistoryDeps = await gatherResolveHistory({
-            sql: this.ctx.storage.sql,
-            env: this.env,
-            userLogin,
-            blobStorage: this.ctx.storage,
-            runId: req.idempotencyKey,
-            ...(gatherPorts.config ? { configPort: gatherPorts.config } : {}),
-            ...(gatherPorts.captures ? { capturePort: gatherPorts.captures } : {}),
-          });
-          gatherEnrichment = createGoalGatherEnrichment({
-            sql: this.ctx.storage.sql,
-            blobStorage: this.ctx.storage,
-            blobEnv: this.env,
-            ...(gatherPorts.captures ? { capturePort: gatherPorts.captures } : {}),
-            ...(gatherPorts.config ? { configPort: gatherPorts.config } : {}),
-            // Issue #2426: same disposition as gatherRunContext
-            // above — the enrichment reads back this run's captures
-            // under the owner's login, not a shared "default" tenant.
-            tenantId: userLogin,
-            userLogin,
-            runId: req.idempotencyKey,
-            liveQuoteDeps: gatherLiveQuoteDeps,
-            ...(gatherYahooQuoteDeps ? { yahooQuoteDeps: gatherYahooQuoteDeps } : {}),
-            ...(gatherHistoryDeps ? { historyDeps: gatherHistoryDeps } : {}),
-            sink: createObservabilitySink(this.env),
-            // Phase 5 slice 7 (#2000): total-miss page through
-            // the existing postSlackText channel (best-effort
-            // inside the gather — a failed page never fails the
-            // run; a partial miss emits the event only).
-            alertText: async (text) => {
-              const { postSlackText } = await import("./resourceGoals");
-              const { fetchSlackPost } = await import("./social/delivery");
-              await postSlackText({ post: fetchSlackPost, env: this.env, text });
-            },
-          });
-        }
+        const { createGoalGatherEnrichment } = await import("../services/goalGather");
+        const {
+          bootstrapDataProviders: gatherBootstrap,
+          DataProviderRegistry: GatherRegistry,
+          createETradeDataProvider: gatherEtradeAdapter,
+          createYahooDataProvider: gatherYahooAdapter,
+          listCapabilityRoutes: gatherListRoutes,
+          listProviderConfigs: gatherListConfigs,
+          quotesProvidersFromRoute: gatherQuotesFromRoute,
+          bindEtradeQuoteDeps: gatherBindLive,
+          bindYahooQuoteDeps: gatherBindYahoo,
+          resolveYahooHistoryDeps: gatherResolveHistory,
+        } = await import("../trading");
+        const { createObservabilitySink } = await import("../observability/createObservabilityPorts");
+        // #2303: the gather's platform reads/writes run through
+        // the ports when bound (same store discipline as the
+        // screen blocks); the sql fallbacks are unchanged.
+        const gatherPorts = await this.dataProviderPorts();
+        if (gatherPorts.config) await gatherPorts.config.bootstrapDataProviders();
+        else gatherBootstrap(this.ctx.storage.sql);
+        const gatherCaptureDeps = await this.platformCaptureDeps();
+        const gatherRegistry = new GatherRegistry();
+        gatherRegistry.register(
+          gatherEtradeAdapter(tradeClient, {
+            capture: gatherCaptureDeps,
+          })
+        );
+        gatherRegistry.register(
+          gatherYahooAdapter(new YahooFinanceProvider(this.env), this.env, {
+            capture: gatherCaptureDeps,
+            breaker: defaultBreakerRegistry().breakerFor("yahoo"),
+          })
+        );
+        const { primary: gatherPrimary, gapFill: gatherGapFill } = gatherQuotesFromRoute(
+          gatherRegistry,
+          gatherPorts.config
+            ? await gatherPorts.config.listProviderConfigs()
+            : gatherListConfigs(this.ctx.storage.sql),
+          gatherPorts.config
+            ? await gatherPorts.config.listCapabilityRoutes()
+            : gatherListRoutes(this.ctx.storage.sql)
+        );
+        // Issue #2426 (G14): the gather tenant is the run owner's
+        // login — userLogin is guaranteed present here (the
+        // userLogin() resolution above throws without a recorded
+        // owner), so the captures this run writes and reads back
+        // partition by their real owner instead of a shared
+        // synthetic "default" tenant.
+        const gatherRunContext = {
+          runId: req.idempotencyKey,
+          tenantId: userLogin,
+          userLogin,
+        };
+        const gatherLiveQuoteDeps = gatherBindLive(gatherPrimary, gatherRunContext);
+        const gatherYahooQuoteDeps = gatherGapFill
+          ? gatherBindYahoo(gatherGapFill, gatherRunContext)
+          : undefined;
+        const gatherHistoryDeps = await gatherResolveHistory({
+          sql: this.ctx.storage.sql,
+          env: this.env,
+          userLogin,
+          blobStorage: this.ctx.storage,
+          runId: req.idempotencyKey,
+          ...(gatherPorts.config ? { configPort: gatherPorts.config } : {}),
+          ...(gatherPorts.captures ? { capturePort: gatherPorts.captures } : {}),
+        });
+        gatherEnrichment = createGoalGatherEnrichment({
+          sql: this.ctx.storage.sql,
+          blobStorage: this.ctx.storage,
+          blobEnv: this.env,
+          ...(gatherPorts.captures ? { capturePort: gatherPorts.captures } : {}),
+          ...(gatherPorts.config ? { configPort: gatherPorts.config } : {}),
+          // Issue #2426: same disposition as gatherRunContext
+          // above — the enrichment reads back this run's captures
+          // under the owner's login, not a shared "default" tenant.
+          tenantId: userLogin,
+          userLogin,
+          runId: req.idempotencyKey,
+          liveQuoteDeps: gatherLiveQuoteDeps,
+          ...(gatherYahooQuoteDeps ? { yahooQuoteDeps: gatherYahooQuoteDeps } : {}),
+          ...(gatherHistoryDeps ? { historyDeps: gatherHistoryDeps } : {}),
+          sink: createObservabilitySink(this.env),
+          // Phase 5 slice 7 (#2000): total-miss page through
+          // the existing postSlackText channel (best-effort
+          // inside the gather — a failed page never fails the
+          // run; a partial miss emits the event only).
+          alertText: async (text) => {
+            const { postSlackText } = await import("./resourceGoals");
+            const { fetchSlackPost } = await import("./social/delivery");
+            await postSlackText({ post: fetchSlackPost, env: this.env, text });
+          },
+        });
       } catch (err) {
         const attachError = err instanceof Error ? err.message : String(err);
         structuredLog.warn("screenerAgent.run_goal_screen_goal_gather_unavailable", {
@@ -3701,7 +3699,7 @@ export class ScreenerAgent extends PortThink {
         // a silent no-hook. The stub throws into screenLive's
         // failed-gather path when a technical filter needs it;
         // filters that need no enrichment never call it, so
-        // flag-OFF and Yahoo runs are unchanged.
+        // Yahoo runs are unchanged.
         gatherEnrichment = {
           enrich: async () => {
             throw new Error(attachError);

@@ -154,6 +154,14 @@ import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, typ
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
 import { logChatActivity, enqueueHttpRequest, type HttpEntryContext } from "./orchestrator/httpEntry";
 import { runResearchAndPublish, deliverResearchReport, sendResearchSummaryEmail, type ResearchPublishContext } from "./orchestrator/researchPublish";
+import { dispatchResearchEngineRun } from "../workflows/researchScreenEngine";
+import { createAgentResearchStepDeps } from "../services/researchPipelineJobs";
+import { runWithResearchRunId, triggerScheduledResearch, type ResearchRunSelection } from "../services/researchTriggers";
+import type {
+  ResearchStageModes,
+  ResearchStageRetryBuckets,
+  ResearchStageTimeouts,
+} from "../config/researchJobConfig";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
 import type { ResearchReportArtifactOutcome } from "../trading";
 import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
@@ -842,6 +850,32 @@ export class OrchestratorAgent extends PortThink {
   }
 
   /**
+   * Issue #6798 (slice A3) — the firing dispatches through
+   * `dispatchResearchEngineRun` with this DO's env as the durable env,
+   * the SAME seam the manual route uses: with the JOB_PIPELINE_WORKFLOW
+   * and AGENT_DB bindings present the run executes as a
+   * `research:<runId>` engine job on the workflow residency (R2, one
+   * durable step per stage) and this callback awaits its settlement,
+   * preserving the ordering below (the #1096 Phase 6 steps run after
+   * a successful awaited run). The direct `runResearchAndPublish`
+   * call survives only as the execute seam the engine's analyze stage
+   * calls back into — the pre-existing Orchestrator-DO door seam for
+   * research stage bodies, recorded in the #6798 design notes; a
+   * deployment without the workflow bindings keeps the in-process
+   * sync invocation (the engine's own fallback, not a second path
+   * this slice owns). Routing through `runPipelineJobSchedule`
+   * instead would land on the ScheduledAgent door, whose research
+   * deps are the fail-closed defaults and would stop at
+   * `FAILURE_RESEARCH_DEPS_MISSING` — a hollow run, which is the
+   * outcome #6029 forbids.
+   *
+   * The payload carries the owner (`userLogin`, resolved by ScheduledAgent
+   * from its stored screener context) and the ledger job id —
+   * `nightly-research` — so a scheduled run keeps the run ledger join
+   * an operator already reads. An unowned firing is skipped, never
+   * run as "default": `dispatchResearchEngineRun` refuses that login anyway.
+   */
+  /**
    * Issue #3121 (SupraTik phase 1, item 2) — the `runResearchSchedule`
    * execution core, extracted unchanged from the method's `run` closure
    * so `executeScheduleCallback` can run it without the recording
@@ -862,7 +896,118 @@ export class OrchestratorAgent extends PortThink {
       });
       return (outcome = { outcome: "skipped", detail: "unowned scheduled research run" });
     }
-    const res = await this.runResearchAndPublish("scheduled", userLogin);
+    // Issue #6798 — the owner's stored per-stage modes/limits,
+    // resolved once per dispatch with the same fail-open shape as
+    // the manual route's storedStageModesFor /
+    // storedResearchLimitsFor: a missing agent or a config read
+    // failure leaves the deployment carriers in force; the run
+    // never fails because a preference could not be read, and no
+    // mode is invented in its place.
+    let storedStageModes: ResearchStageModes | undefined;
+    let storedLimits:
+      | {
+          stageTimeouts?: ResearchStageTimeouts;
+          stageRetryBuckets?: ResearchStageRetryBuckets;
+          settlementWaitMs?: number | null;
+        }
+      | undefined;
+    try {
+      const config = await readResearchConfig(this.getResearchAgent(userLogin));
+      const modes = config.stageModes as ResearchStageModes | undefined;
+      if (modes && Object.keys(modes).length > 0) storedStageModes = modes;
+      const limits: {
+        stageTimeouts?: ResearchStageTimeouts;
+        stageRetryBuckets?: ResearchStageRetryBuckets;
+        settlementWaitMs?: number | null;
+      } = {};
+      const timeouts = config.stageTimeouts as ResearchStageTimeouts | undefined;
+      if (timeouts && Object.keys(timeouts).length > 0) limits.stageTimeouts = timeouts;
+      const buckets = config.stageRetryBuckets as ResearchStageRetryBuckets | undefined;
+      if (buckets && Object.keys(buckets).length > 0) limits.stageRetryBuckets = buckets;
+      if (
+        config.settlementWaitMs !== null &&
+        config.settlementWaitMs !== undefined
+      ) {
+        limits.settlementWaitMs = config.settlementWaitMs as number;
+      }
+      if (Object.keys(limits).length > 0) storedLimits = limits;
+    } catch {
+      // Fail-open: the deployment carriers govern.
+    }
+    const publish = (
+      trigger: "manual" | "scheduled",
+      login?: string,
+      selection?: ResearchRunSelection,
+    ) =>
+      // The engine's selection is the wide `ResearchRunSelection`
+      // (its `publication` is `unknown`); the publish method takes
+      // the narrow shape the engine actually constructs. The cast
+      // is the boundary between the two — the values are the
+      // engine's own, never caller-supplied.
+      this.runResearchAndPublish(
+        trigger,
+        login,
+        selection as Parameters<
+          OrchestratorAgent["runResearchAndPublish"]
+        >[2],
+      );
+    const dispatched = await dispatchResearchEngineRun({
+      userLogin,
+      trigger: "scheduled",
+      sql: this.ctx.storage.sql,
+      d1: this.env.AGENT_DB as D1Database | undefined,
+      env: this.env as unknown as Record<string, string | undefined>,
+      // Issue #6035 (b) — the full env: a deployment hosting the
+      // job-pipeline workflow executes the run durably, one step
+      // per stage; the settlement wait below is the await.
+      durableEnv: this.env,
+      ...(storedStageModes ? { stageModes: storedStageModes } : {}),
+      ...(storedLimits ?? {}),
+      researchDeps: createAgentResearchStepDeps({
+        getResearchAgent: (login) => this.getResearchAgent(login),
+        runResearchAndPublish: publish,
+      }),
+      execute: (runCtx) =>
+        runCtx
+          ? runWithResearchRunId(runCtx.runId, () =>
+              triggerScheduledResearch(
+                publish,
+                userLogin,
+                runCtx.feed,
+                runCtx.enrich,
+                runCtx.deferPublication,
+              ),
+            )
+          : triggerScheduledResearch(publish, userLogin),
+    });
+    // The outcome shape depends on the residency: the workflow
+    // path settles with `{engineRunId, state, workflowInstanceId}`
+    // (a failure throws inside the dispatch, so reaching here is
+    // a completed run); the sync path carries the publish
+    // envelope's own `success` / `reportId`. Neither shape is
+    // guessed at — a run with no success signal and no completed
+    // state is a failure, never a vacuous success.
+    const dispatchedOutcome = dispatched.outcome as {
+      success?: unknown;
+      state?: unknown;
+      reportId?: unknown;
+      error?: unknown;
+    };
+    const success =
+      typeof dispatchedOutcome.success === "boolean"
+        ? dispatchedOutcome.success
+        : dispatchedOutcome.state === "completed";
+    const reportId =
+      typeof dispatchedOutcome.reportId === "string"
+        ? dispatchedOutcome.reportId
+        : null;
+    const res = {
+      success,
+      reportId,
+      ...(typeof dispatchedOutcome.error === "string"
+        ? { error: dispatchedOutcome.error }
+        : {}),
+    };
     // Issue #6503 — the #1096 Phase 6 autonomous steps rode the
     // retired scheduled-tick route; they are the nightly research
     // job's work, so they run here after a successful scheduled

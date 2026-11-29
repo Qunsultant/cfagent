@@ -346,6 +346,13 @@ export async function runCanonicalIndexBackfillPage(
 export const REPORTS_INDEX_BACKFILL_LAST_RUN_KEY =
   "reports_index_backfill_last_run";
 
+/**
+ * Issue #6798 — the backfill failure code, moved here from the route's local
+ * const (`src/agents/routes/reports.ts`) so the route and the
+ * DiscreteJobWorkflow executor name the same code from one home.
+ */
+export const REPORTS_BACKFILL_FAILED_CODE = "reports_index_backfill_failed";
+
 /** Weekly cadence: fire when >= 7 days since the last completed sweep. */
 export const REPORTS_INDEX_BACKFILL_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 

@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 633 fails;
+ *  - the resolver definition total above its baselined 637 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -211,6 +211,26 @@
  * census counts the interface declaration, so it gets a row).
  * Disposition: CANONICAL — one question, one home, counted twice
  * only because the census counts the slot as well as the function.
+ * Issue #6798 (2026-11-29) moves the baseline 633 → 637 with FOUR new
+ * rows: `resolveDiscreteJobResidency`
+ * (`src/services/discreteJobResidency.ts`, standalone, CANONICAL) —
+ * the single home for a NEW question no existing resolver answers
+ * (which residency a discrete scheduled job runs in: workflow/R2
+ * default, host/R1, in-memory/R3, selected by
+ * `DISCRETE_JOB_RESIDENCY`); the pipeline and feed resolvers are
+ * family-scoped by design and never answer it — plus the dispatch
+ * trio's two bounds, `resolveDiscreteJobAwaitTimeoutMs` and
+ * `resolveDiscreteJobPollMs` (`src/services/discreteJobDispatch.ts`,
+ * standalone, CANONICAL), each the single home for its bound
+ * (`DISCRETE_JOB_AWAIT_TIMEOUT_MS` / `DISCRETE_JOB_POLL_MS`, the
+ * #4848 manual-route bound and its 1 s poll) — and
+ * `resolveLifecycleEmailTier` (`src/services/lifecycleDigestPass.ts`,
+ * standalone, CANONICAL), the digest tier resolver moved verbatim
+ * out of the commercial route's closure so the route and the
+ * DiscreteJobWorkflow executor resolve the same tier from one home
+ * (the route's own `resolveEmailTier` const remains, still counted
+ * in its row — the move adds the home, it does not duplicate the
+ * question). Disposition: CANONICAL — four questions, four homes.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -675,6 +695,9 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/deliverJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/deliverJobs.ts", "resolveStringKnob", "standalone", 1, "CANONICAL"],
   ["src/services/deliverPipelineJobs.ts", "resolveDeliverJob", "standalone", 1, "CANONICAL"],
+  ["src/services/discreteJobDispatch.ts", "resolveDiscreteJobAwaitTimeoutMs", "standalone", 1, "CANONICAL"],
+  ["src/services/discreteJobDispatch.ts", "resolveDiscreteJobPollMs", "standalone", 1, "CANONICAL"],
+  ["src/services/discreteJobResidency.ts", "resolveDiscreteJobResidency", "standalone", 1, "CANONICAL"],
   ["src/services/enrichJobs.ts", "resolveElementsKnob", "standalone", 1, "CANONICAL"],
   ["src/services/enrichJobs.ts", "resolveFeedInputArtifact", "standalone", 1, "CANONICAL"],
   ["src/services/enrichJobs.ts", "resolveFundamentalsJoinMode", "standalone", 1, "CANONICAL"],
@@ -717,6 +740,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/judgeScoreFeedback.ts", "resolveBool", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/judgeScoreFeedback.ts", "resolveInt", "standalone", 1, "CANONICAL"],
   ["src/services/judgeScoreFeedback.ts", "resolveJudgeScoreFeedbackPolicy", "standalone", 1, "CANONICAL"],
+  ["src/services/lifecycleDigestPass.ts", "resolveLifecycleEmailTier", "standalone", 1, "CANONICAL"],
   ["src/services/marketDataService.ts", "resolveMarketDataQuotes", "standalone", 1, "CANONICAL"],
   ["src/services/memoryConsolidation.ts", "resolveBool", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/memoryConsolidation.ts", "resolveMemoryConsolidationPolicy", "standalone", 1, "CANONICAL"],
@@ -1326,7 +1350,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 633 − 320 = 313 … 633 − 285 = 348
+    // Implied copies at the seeded total: 637 − 320 = 317 … 637 − 285 = 352
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1338,9 +1362,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #6761 moves 629 → 630 with ONE new row (`resolveManualDelivery`).
     //  #6731 moves 630 → 631 with ONE new row (`resolveApiCaller`, the API-caller resolver).
     //  #6796 moves 631 → 633 with TWO new rows (`resolvePipelineJobResidency`, the pipeline
-    //  residency switch, + `resolveResidency`, the dispatch core's slot for it).)
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(313);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(348);
+    //  residency switch, + `resolveResidency`, the dispatch core's slot for it).
+    //  #6798 moves 633 → 637 with FOUR new rows (`resolveDiscreteJobResidency`, the discrete-job
+    //  residency switch, + `resolveDiscreteJobAwaitTimeoutMs` / `resolveDiscreteJobPollMs`, the
+    //  dispatch bounds, + `resolveLifecycleEmailTier`, the digest tier resolver's new home).)
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(317);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(352);
   });
 
   it("no test-only or scripts-only resolver is counted as production", () => {
@@ -1399,12 +1426,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(633);
+    expect(baselineTotal).toBe(637);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(601);
+    expect(byKind.get("standalone")).toBe(605);
     expect(byKind.get("class-method")).toBe(18);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

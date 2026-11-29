@@ -552,7 +552,12 @@ export interface ScheduledFirerDispatchDecision {
  * else stays on the unchanged sync dispatch. A snapshot-input run
  * stays on sync because the stored snapshot would have to ride the
  * D1 job definition â€” the #1236 feed seam's contract is a
- * stored-snapshot run, not a live-chain run. No symbol gate: every
+ * stored-snapshot run, not a live-chain run.
+ * Issue #6798 (D7): that "sync" verdict is the gate's answer only --
+ * the discovery consumer (runDiscoveryRequest) fails a non-snapshot run
+ * CLOSED with FAILURE_DISCOVERY_HOST_UNAVAILABLE instead of running the
+ * engine fallback, so the gate's sync verdict never runs a scheduled
+ * non-snapshot discovery on the DO. No symbol gate: every
  * discovery expression is symbol-scoped. No gate decision is
  * logged; the run's job record shows which dispatch served it.
  */
@@ -3233,7 +3238,14 @@ export class ScheduledTasksService {
       // already offers manual callers.
       const autoShard =
         symbols.length > SCHEDULED_OPTIONS_MONOLITHIC_SYMBOL_LIMIT;
-      if (options.sharded || autoShard) {
+      // Issue #6798 (D8): a scheduled run always takes the sharded
+      // chain-workflow branch — the monolithic path runs the scan in
+      // the firing DO, which is the move this slice removes. An
+      // absent trigger counts as scheduled, matching the existing
+      // `options.trigger || "scheduled"` pattern below. Manual runs
+      // keep the size-based auto-shard above.
+      const scheduledShard = (options.trigger ?? "scheduled") !== "manual";
+      if (options.sharded || autoShard || scheduledShard) {
         // Issue #4780: the chain START is the one engine job
         // `options-chain:<chainId>` â€” the chain is built exactly as
         // before (same broker/mode provenance, same schedule
@@ -4778,6 +4790,30 @@ export class ScheduledTasksService {
       // carry the same job identity for the same symbol.
       // Issue #5175 slice 3: the mint goes through the one leaf
       // minter; the once-per-fire threading is unchanged.
+      // Issue #6798 (D7): the "otherwise" is the snapshot contract
+      // only. A non-snapshot run whose host dispatch did not resolve
+      // (no broker pair, or the residency bindings unbound) FAILS
+      // CLOSED with a named error instead of silently falling back
+      // to the in-process engine path: the engine path would run
+      // the scheduled discovery on the DO, which is the move this
+      // slice removes. A snapshot-input run keeps the engine path
+      // (the snapshot does not travel on the job definition), and
+      // a caller with no host dispatch at all keeps today's sync
+      // dispatch. (The no-view model never calls this method, so
+      // it is unaffected by construction; the saved-request and
+      // profile-derived models both thread firerHost.)
+      if (
+        hostDispatch &&
+        !snapshotInput &&
+        hostDispatch.decision.route !== "host"
+      ) {
+        return {
+          symbol,
+          status: "failed",
+          request,
+          error: `FAILURE_DISCOVERY_HOST_UNAVAILABLE: the scheduled discovery host dispatch did not resolve (${hostDispatch.decision.reason}); the run was not executed on the engine fallback.`,
+        };
+      }
       const runId = newRunId();
       const result =
         hostDispatch?.decision.route === "host" && hostDispatch.broker

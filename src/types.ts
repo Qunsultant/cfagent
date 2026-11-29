@@ -1154,6 +1154,8 @@ export interface Env {
   SAGA_WORKFLOW?: Workflow;
   /** Job pipeline workflow binding (#3534 Pipeline J1). */
   JOB_PIPELINE_WORKFLOW?: Workflow;
+  /** Discrete-job workflow binding (#6798 slice A3). */
+  DISCRETE_JOB_WORKFLOW?: Workflow;
 }
 
 export interface TransactionRecord {

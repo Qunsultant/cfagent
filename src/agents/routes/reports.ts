@@ -33,11 +33,9 @@ import {
 import type { SettingsChangeNotifier } from "../settingsWebhookNotify";
 import { createOrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
 import {
-  runCanonicalIndexBackfillAll,
   runCanonicalIndexBackfillPage,
   shouldFireReportsIndexBackfillTick,
-  REPORTS_INDEX_BACKFILL_LAST_RUN_KEY,
-  type CanonicalIndexBackfillOutcome,
+  REPORTS_BACKFILL_FAILED_CODE,
 } from "../../services/reportSemanticIndex";
 // Issue #3527 S5 — the reports canonical-index sweep is a
 // registered scheduled job now: its outcomes record into the same
@@ -61,15 +59,9 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 import { resolveScheduledJobAlertThreshold } from "../../config/scheduledJobAlert";
 import { postSlackText, resourceSlackPost } from "../resourceGoals";
 import type { SlackDeliveryEnv } from "../social/delivery";
-import type { JobOutcomeTrigger } from "../../services/jobOutcomes";
-import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import type { Env } from "../../types";
 import { resolveActorAttribution } from "../../security/backgroundAttribution";
 import { getServiceUserLogin } from "../../security/serviceIdentity";
-import {
-  settingReadFromSql,
-  settingWriteFromSql,
-} from "../../services/screeningFlags";
 import { unauthenticatedResponse } from "./routeIdentity";
 import {
   POLLING_CONFIG_DEFAULTS,
@@ -279,77 +271,6 @@ async function recordReportsBackfillOutcome(
     );
   } catch {
     // Observation never fails the response.
-  }
-}
-
-/** Background dispatch vs manual invocation, by actor attribution. */
-function reportsBackfillTrigger(ctx: ReportsRouteContext, request: Request): JobOutcomeTrigger {
-  const attribution = resolveActorAttribution(
-    request.headers,
-    getServiceUserLogin((ctx.env ?? {}) as unknown as Parameters<typeof getServiceUserLogin>[0])
-  );
-  return attribution.actorKind === "background" ? "scheduled" : "manual";
-}
-
-const REPORTS_BACKFILL_FAILED_CODE = "reports_index_backfill_failed";
-
-/**
- * Issue #3527 S5 — record one ACTUAL sweep run in the #1333
- * per-instance run store, the row the Autopilot "Job outcomes"
- * feed renders. The sweep has no per-item documents to detail;
- * its page totals ride deliveryStates as strings, the store's
- * only detail channel. A guard-skipped tick records NO run row —
- * the dispatch record above is its whole trace, exactly as the
- * job idiom draws it.
- */
-async function recordReportsBackfillRun(
-  ctx: ReportsRouteContext,
-  request: Request,
-  sql: SqlStorage,
-  args: {
-    ranAt: string;
-    status: "completed" | "failed";
-    codedError?: string;
-    outcome?: CanonicalIndexBackfillOutcome;
-  }
-): Promise<void> {
-  try {
-    // Issue #6101 — the outcome folds directly onto D1 (no DO row,
-    // no projection); best-effort, never fails the backfill. An
-    // unbound ledger is the named error, logged by the catch below.
-    const ledgerStore = createJobRunRecordAdapter(ctx.env ?? {});
-    if (!ledgerStore) {
-      throw new Error("[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
-    }
-    await ledgerStore.foldJobOutcome(
-      {
-        id: `reports-index-backfill:${args.ranAt}`,
-        kind: "reports",
-        trigger: reportsBackfillTrigger(ctx, request),
-        status: args.status,
-        scanned: args.outcome?.rows,
-        matched: args.outcome?.upserted,
-        codedError: args.codedError,
-        deliveryStates: args.outcome
-          ? {
-              pages: String(args.outcome.pages),
-              upserted: String(args.outcome.upserted),
-              skippedRetention: String(args.outcome.skippedRetention),
-            }
-          : undefined,
-        origin: "reports-index-backfill",
-        createdAt: args.ranAt,
-      },
-      resolveIaaaTenant({ IAAA_TENANT_ID: ctx.env?.IAAA_TENANT_ID }),
-      Date.now(),
-    );
-
-  } catch (err) {
-    structuredLog.warn("scheduled_job_outcome.run_record_failed", {
-      message: "[reports] reports-index-backfill run record failed",
-      job: "reports-index-backfill",
-      error: err instanceof Error ? err.message : String(err),
-    });
   }
 }
 
@@ -1057,19 +978,19 @@ export async function handleReportsRoutes(
   }
 
   // Issue #3527 S4: the weekly canonical-index sweep — the full
-  // backfill (runCanonicalIndexBackfillAll) as the reports
-  // workflow's own scheduled job. Until S4 this sweep rode the
-  // corpus sync (injected into runCorpusSync, gated by the corpus
-  // marker); it is reports machinery, so it now has its own route,
-  // its own tick rider (queue.ts, beside the corpus rider), and
-  // its own weekly guard + durable marker
-  // (reports_index_backfill_last_run in mas_settings, via the
-  // screeningFlags settingRead/WriteFromSql idiom — the same
-  // store the corpus marker uses). Fire/no-fire is decided here;
-  // the dispatch is unconditional and skips are cheap and explicit.
-  // The marker is written ONLY on a completed sweep: a throwing
-  // sweep answers 500 (the paged route's shape) with no marker
-  // write, so the next tick retries instead of waiting a week.
+  // backfill as the reports workflow's own scheduled job. Until S4
+  // this sweep rode the corpus sync (injected into runCorpusSync,
+  // gated by the corpus marker); it is reports machinery, so it
+  // now has its own route, its own tick rider (queue.ts, beside
+  // the corpus rider), and its own weekly guard. Issue #6798
+  // (D12): the guard reads the D1 run ledger (the last successful
+  // backfill run row), NOT the DO mas_settings marker
+  // (reports_index_backfill_last_run) — that marker is retired,
+  // left unread and unwritten. Fire/no-fire is decided here; the
+  // dispatch is unconditional and skips are cheap and explicit.
+  // The run row is folded by the workflow executor itself; a
+  // dispatch failure answers 500 (the paged route's shape) with
+  // no run row, so the next tick retries instead of waiting a week.
   // Session-gated exactly like the paged route above (the tick
   // dispatch carries the service identity via x-user-login).
   if (path.endsWith("/trading/reports/index-backfill-sweep") && request.method === "POST") {
@@ -1081,10 +1002,12 @@ export async function handleReportsRoutes(
     // Recording never changes the responses below.
     const traceId =
       parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
-    const sql = ctx.ensureTables();
+    const { latestSuccessfulBackfillRunAt } = await import(
+      "../../services/discreteJobExecutors"
+    );
     const decision = shouldFireReportsIndexBackfillTick(
       new Date(),
-      settingReadFromSql(sql)(REPORTS_INDEX_BACKFILL_LAST_RUN_KEY)
+      await latestSuccessfulBackfillRunAt(ctx.env as Env),
     );
     if (!decision.fire) {
       await recordReportsBackfillOutcome(ctx, sessionId, {
@@ -1101,18 +1024,31 @@ export async function handleReportsRoutes(
     }
     const ranAt = new Date().toISOString();
     try {
-      const outcome = await runCanonicalIndexBackfillAll(ctx.env, sql);
-      settingWriteFromSql(sql)(REPORTS_INDEX_BACKFILL_LAST_RUN_KEY, ranAt);
+      // Issue #6798 (D12) — the backfill executes on the
+      // discrete-job workflow (R2), not inline in this route: the
+      // executor runs the full backfill and folds its own run row
+      // onto the D1 ledger, so this route folds nothing (a route
+      // fold would double-row with a different ranAt). The trigger
+      // rides the same actor attribution the deleted
+      // reportsBackfillTrigger helper used (background → scheduled).
+      const trigger =
+        resolveActorAttribution(
+          request.headers,
+          getServiceUserLogin((ctx.env ?? {}) as unknown as Parameters<typeof getServiceUserLogin>[0]),
+        ).actorKind === "background"
+          ? "scheduled"
+          : "manual";
+      const { startDiscreteJob } = await import(
+        "../../services/discreteJobDispatch"
+      );
+      const { instanceId } = await startDiscreteJob(ctx.env as Env, "reports-index-backfill", {
+        trigger,
+      });
       await recordReportsBackfillOutcome(ctx, sessionId, {
         outcome: "ran",
         traceId,
       });
-      await recordReportsBackfillRun(ctx, request, sql, {
-        ranAt,
-        status: "completed",
-        outcome,
-      });
-      return Response.json({ success: true, ...outcome, ranAt });
+      return Response.json({ success: true, queued: true, workflowInstanceId: instanceId, ranAt });
     } catch (err) {
       const fromErr = sanitizeScheduledJobErrorCode(
         (err as { code?: unknown } | null)?.code
@@ -1123,11 +1059,6 @@ export async function handleReportsRoutes(
         outcome: "failed",
         traceId,
         errorCode,
-      });
-      await recordReportsBackfillRun(ctx, request, sql, {
-        ranAt,
-        status: "failed",
-        codedError: errorCode,
       });
       return Response.json(
         { error: `Index backfill sweep failed: ${err instanceof Error ? err.message : String(err)}` },

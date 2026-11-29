@@ -1,7 +1,7 @@
 /**
  * Issue #4924 — workflow-side port conformance.
  *
- * The five workflow classes extend the PortThinkWorkflow port base
+ * The six workflow classes extend the PortThinkWorkflow port base
  * (src/workflows/portThinkWorkflow.ts), never the SDK's ThinkWorkflow
  * directly — the workflow-side mirror of the PortThink discipline on
  * the agent side. The port module is the sole
@@ -61,6 +61,13 @@ const WORKFLOW_CLASSES: Array<{ className: string; file: string; params: string 
     file: "src/workflows/sagaWorkflow.ts",
     params: "SagaParams",
   },
+  // Issue #6798 (slice A3) — the sixth workflow class: discrete scheduled
+  // jobs execute here. The port base is unchanged; the count moves five → six.
+  {
+    className: "DiscreteJobWorkflow",
+    file: "src/workflows/discreteJobWorkflow.ts",
+    params: "DiscreteJobWorkflowPayload",
+  },
 ];
 
 describe("Workflow-side port (issue #4924)", () => {
@@ -72,7 +79,7 @@ describe("Workflow-side port (issue #4924)", () => {
     expect(importers).toEqual([PORT_MODULE]);
   });
 
-  it("all five workflow classes extend the port base", () => {
+  it("all six workflow classes extend the port base", () => {
     const found = new Map<string, string>();
     for (const f of listTsFiles(path.join(ROOT, "src"))) {
       const src = fs.readFileSync(f, "utf8");

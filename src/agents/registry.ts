@@ -1258,7 +1258,7 @@ export function doorCostBudget(
 }
 
 // ---------------------------------------------------------------------------
-// Workflows — the five ThinkWorkflow classes and their starters.
+// Workflows — the six ThinkWorkflow classes and their starters.
 // ---------------------------------------------------------------------------
 
 export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
@@ -1305,6 +1305,15 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
       "No starter in S1 (#2041): the entry route is S4 work; no route or submission seam starts this workflow by default — the binding exists, uncalled.",
     ],
     role: "Cross-domain paid-run journey: payment child → observed screen → journey gate (all decision surfaces, first answer wins) → trading leg (preview-only proposal + TradingTradeWorkflow child, per-order approval preserved); mid-run screen failures compensate via credit or stripe refund request.",
+  },
+  {
+    className: "DiscreteJobWorkflow",
+    binding: "DISCRETE_JOB_WORKFLOW",
+    sourceFile: "src/workflows/discreteJobWorkflow.ts",
+    starters: [
+      "Discrete-job dispatch trio (src/services/discreteJobDispatch.ts): startDiscreteJob from the lifecycle-digest run-due and reports-backfill sweep routes, dispatchDiscreteJob from the ScheduledAgent opportunity-hunt and index-refresh-wikipedia goal ticks",
+    ],
+    role: "Discrete scheduled jobs on R2 (#6798): one step.do per job calling the Worker-side executor (opportunity-hunt, index-refresh-wikipedia, lifecycle-digest, reports-index-backfill); research, goal screens, strategy discovery, and options analysis ride their own workflow submissions, not this registry.",
   },
 ];
 
