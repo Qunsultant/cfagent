@@ -36,7 +36,7 @@ function hop(overrides: Partial<MeshTraceHop> = {}): MeshTraceHop {
     timestampMs: 1760000000000,
     tenantId: "tenant-test",
     caller: "octocat",
-    agent: "ScreenerScreenWorkflow",
+    agent: "JobPipelineWorkflow",
     jobId: "job-1",
     ...overrides,
   };

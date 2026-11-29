@@ -49,14 +49,14 @@ describe("workflowPortsUnavailableReason (#2065)", () => {
   it("names a missing or malformed workflow binding", () => {
     expect(workflowPortsUnavailableReason({})).toBe("workflow_binding_unavailable");
     expect(
-      workflowPortsUnavailableReason({ SCREENER_WORKFLOW: {} } as never),
+      workflowPortsUnavailableReason({ JOB_PIPELINE_WORKFLOW: {} } as never),
     ).toBe("workflow_binding_unavailable");
   });
 
   it("names a missing projection store", () => {
     expect(
       workflowPortsUnavailableReason({
-        SCREENER_WORKFLOW: { create: async () => ({}), get: async () => ({}) },
+        JOB_PIPELINE_WORKFLOW: { create: async () => ({}), get: async () => ({}) },
       } as never),
     ).toBe("projection_store_unavailable");
   });
@@ -64,7 +64,7 @@ describe("workflowPortsUnavailableReason (#2065)", () => {
   it("returns null when both dependencies are present", () => {
     expect(
       workflowPortsUnavailableReason({
-        SCREENER_WORKFLOW: { create: async () => ({}), get: async () => ({}) },
+        JOB_PIPELINE_WORKFLOW: { create: async () => ({}), get: async () => ({}) },
         AGENT_DB: {},
       } as never),
     ).toBeNull();

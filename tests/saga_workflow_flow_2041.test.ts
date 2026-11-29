@@ -1211,7 +1211,7 @@ describe("saga leg port (S1, #2041, gap G-OBS)", () => {
     const port = sagaLegPort({}, "saga-1");
     await expect(port.startLeg("payment", {})).rejects.toThrow(/PAYMENT_WORKFLOW.*not configured/);
     await expect(port.getLegStatus("screener", "scr-wf-1")).rejects.toThrow(
-      /SCREENER_WORKFLOW.*not configured/,
+      /JOB_PIPELINE_WORKFLOW.*not configured/,
     );
   });
 
@@ -1222,7 +1222,7 @@ describe("saga leg port (S1, #2041, gap G-OBS)", () => {
       if (id === "weird") return { status: async () => ({ status: "bogus" }) };
       return { status: async () => ({ status: "complete", output: { lifecycle: "Completed" } }) };
     };
-    const port = sagaLegPort({ SCREENER_WORKFLOW: binding }, "saga-1");
+    const port = sagaLegPort({ JOB_PIPELINE_WORKFLOW: binding }, "saga-1");
     expect(await port.getLegStatus("screener", "scr-wf-1")).toEqual({
       status: "complete",
       output: { lifecycle: "Completed" },

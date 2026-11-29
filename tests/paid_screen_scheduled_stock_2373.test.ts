@@ -2,7 +2,7 @@
  * Issue #2373 (slice C): scheduled stock ticks follow the same
  * payment path as the goal tick — as a payment DECISION, not a
  * workflow start (stock chains / the monolithic runScreen path
- * cannot ride ScreenerScreenWorkflow; CLO G7 #2914 rejected that
+ * cannot ride JobPipelineWorkflow; CLO G7 #2914 rejected that
  * migration, and it is NOT re-proposed here).
  *
  * Contract pins, per stock tick (autonomousMarketScreen, sharded

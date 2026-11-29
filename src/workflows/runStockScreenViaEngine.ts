@@ -475,7 +475,7 @@ async function startStockScreenViaEngine(input: RunStockScreenViaEngineInput): P
   if (!ports) {
     throw new WorkflowError(
       "unavailable",
-      `Stock screen workflow unavailable for job ${command.jobId}: the workflow port could not be built (SCREENER_WORKFLOW binding or AGENT_DB projection store unbound). No direct fallback run was started — a screen is a workflow run or it does not run.`,
+      `Stock screen workflow unavailable for job ${command.jobId}: the workflow port could not be built (JOB_PIPELINE_WORKFLOW binding or AGENT_DB projection store unbound). No direct fallback run was started — a screen is a workflow run or it does not run.`,
     );
   }
   let handle;

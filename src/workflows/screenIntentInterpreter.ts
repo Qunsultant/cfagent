@@ -2,7 +2,7 @@
  * Issue #2530 — the production screen-intent interpreter:
  * the gateway-backed implementation of the ScreenIntent-
  * Interpreter port (screenCriteriaArtifact.ts), built by the
- * ScreenerScreenWorkflow class from env.
+ * screen dispatch seam from env (#6836).
  *
  * It follows the repo's one sanctioned model-call shape (the
  * NLQ planner's, #1741): requireGatewayPorts(env).generate

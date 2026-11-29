@@ -349,16 +349,13 @@ export interface BindingSchedule {
   reason: string;
 }
 
-export const BINDING_SCHEDULES: readonly BindingSchedule[] = [
-  {
-    workflow: "screener-screen-workflow",
-    binding: "SCREENER_WORKFLOW",
-    className: "ScreenerScreenWorkflow",
-    cron: "*/30 * * * *",
-    reason:
-      "Scheduled screens ride the DO tick today (cron to scheduled() to agent dispatch); the binding schedule moves that firing onto the workflow so a scheduled screen executes as a workflow instance with its runs surfaced. At ship the schedule branch handles firings without duplicating the tick: only binding-owned schedules execute, and none are migrated yet.",
-  },
-];
+// Issue #6836 — retained-by-removal: the retired screener
+// host's binding schedule only cheap-skipped binding-owned
+// schedules (none were ever migrated, and #4112 already
+// removed the wrangler schedule), so retiring the host
+// changes no schedule behavior. Scheduled screens keep
+// riding the tick dispatch into JobPipelineWorkflow.
+export const BINDING_SCHEDULES: readonly BindingSchedule[] = [];
 
 /** Config-derived scheduled rows for every registered binding schedule. */
 export function bindingScheduleRows(): WorkflowRun[] {
@@ -438,21 +435,7 @@ export function scheduleRunsFromItems(items: unknown[], userLogin: string): Work
   return runs;
 }
 
-/**
- * Resolve a workflow event to the binding-schedule branch. A firing
- * from a binding schedule carries a schedule object with cron and
- * scheduledTime, per the platform's WorkflowEvent type; a normal
- * command start never does. The branch must be checked before the
- * command validation gate — a schedule firing carries no command
- * payload and must not fail closed as a missing identity.
- */
-export function resolveScheduleBranch(event: {
-  schedule?: { cron?: string; scheduledTime?: number } | null;
-  payload?: unknown;
-}): { handled: boolean; cron?: string; scheduledTime?: number } {
-  const cron = event.schedule?.cron;
-  if (typeof cron === "string" && cron.trim()) {
-    return { handled: true, cron, scheduledTime: event.schedule?.scheduledTime };
-  }
-  return { handled: false };
-}
+// Issue #6836 — the binding-schedule firing branch
+// (resolveScheduleBranch) is retired with its only caller:
+// it cheap-skipped binding-owned schedules, none were ever
+// migrated, and no workflow binding declares a schedule.

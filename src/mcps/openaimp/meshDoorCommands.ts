@@ -85,7 +85,7 @@
  * over the mesh screen door (src/agents/orchestrator/
  * meshScreenDoor.ts), declaring mcp:write:
  *   - `run_stock_screen` (mcp:write) — run a universe stock
- *     screen as a ScreenerScreenWorkflow run through the door:
+ *     screen as a JobPipelineWorkflow run through the door:
  *     the door's own NLQ-free execution service (workflow start
  *     → awaited mas_reports read-back; the paid branch when
  *     monetization is on). This is the chat screen path the
@@ -1238,7 +1238,7 @@ const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];
 export class RunStockScreenCommand implements IMcpToolCommand<MeshScreenDoorInput> {
   readonly name = "run_stock_screen";
   readonly description =
-    "Run a stock screen over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF, or ALL universes) through the mesh screen door: a durable ScreenerScreenWorkflow run whose standout picks are read back from the canonical report store. This is the universe-screen path — for raw listings rows by price/cap/gainers filters use etrade_market_scan instead. When monetization is on, the door runs the paid path (budget check, then a PaymentWorkflow run — one charge per run-request). A paid screen needs a receipt email: if none is known, ask the user for it in the chat turn instead of calling without one — pass the address the user replies with as receiptEmail. Requires the chat turn's acting identity; the result is the completed run's stored result. Issue #5921 — with delivery:\"async\" the result is a dispatch receipt with the run id and status link instead of the awaited run.";
+    "Run a stock screen over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF, or ALL universes) through the mesh screen door: a durable JobPipelineWorkflow run whose standout picks are read back from the canonical report store. This is the universe-screen path — for raw listings rows by price/cap/gainers filters use etrade_market_scan instead. When monetization is on, the door runs the paid path (budget check, then a PaymentWorkflow run — one charge per run-request). A paid screen needs a receipt email: if none is known, ask the user for it in the chat turn instead of calling without one — pass the address the user replies with as receiptEmail. Requires the chat turn's acting identity; the result is the completed run's stored result. Issue #5921 — with delivery:\"async\" the result is a dispatch receipt with the run id and status link instead of the awaited run.";
   readonly jsonSchema = {
     type: "object" as const,
     properties: {

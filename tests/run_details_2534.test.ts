@@ -65,7 +65,7 @@ describe("run details: success run", () => {
           inputHash: "abc123",
           captureIds: ["cap-1"],
           provenance: { executionMode: "batch", syncAsync: "async", interface: "api", parallelism: "parallel", parallelCount: 4, parallelCap: 4 },
-          workflow: { id: "wf-1", name: "ScreenerScreenWorkflow", version: "3", type: "deterministic" },
+          workflow: { id: "wf-1", name: "JobPipelineWorkflow", version: "3", type: "deterministic" },
           submittedVia: { channel: "schedule" },
           deliveredVia: [{ channel: "docs", status: "delivered" }],
         },
@@ -76,7 +76,7 @@ describe("run details: success run", () => {
     expect(detail.provenance.jobType).toBe("options-scheduled");
     expect(detail.provenance.executionMode).toBe("batch");
     expect(detail.provenance.parallelCount).toBe(4);
-    expect(detail.provenance.workflowName).toBe("ScreenerScreenWorkflow");
+    expect(detail.provenance.workflowName).toBe("JobPipelineWorkflow");
     expect(detail.provenance.workflowType).toBe("deterministic");
     expect(detail.lineage.captureIds).toContain("cap-1");
     expect(detail.lineage.inputHash).toBe("abc123");

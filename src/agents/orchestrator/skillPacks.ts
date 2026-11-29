@@ -72,7 +72,7 @@ rule it describes is enforced by the doors themselves, in code.
 
 ## run_stock_screen — job carriage
 
-- The door starts a ScreenerScreenWorkflow run and awaits it on a
+- The door starts a JobPipelineWorkflow run and awaits it on a
   bounded poll. The run carries a job id of the shape
   'screener:chat:...'. The door returns the run's outcome, or — if
   the await bound expires — an honest tracked status pointing at
@@ -194,7 +194,7 @@ User: "Run a stock screen over the NASDAQ100."
 Door: run_stock_screen.
 Parameters: universe NASDAQ100 (also the default when the user
 names no universe).
-Outcome: a ScreenerScreenWorkflow run starts under a
+Outcome: a JobPipelineWorkflow run starts under a
 'screener:chat:...' job id; the door awaits it and returns the
 run's outcome from the canonical read-back — not a result invented
 at start time.

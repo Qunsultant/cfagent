@@ -1,7 +1,7 @@
 /**
  * Issue #3787 (sub-issue of incident #3781) — the run bridge:
  * mas_async_jobs rows for runs that do NOT execute as async
- * jobs (ScreenerScreenWorkflow runs started by the mesh screen
+ * jobs (JobPipelineWorkflow runs started by the mesh screen
  * door, J1–J7 pipeline-chain runs started through the mesh
  * doors).
  *

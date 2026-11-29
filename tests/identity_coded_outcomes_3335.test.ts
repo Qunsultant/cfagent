@@ -97,7 +97,7 @@ async function setup(opts: { throwOnCommercialSelect?: boolean; throwOnSchemaEns
       create: vi.fn(async ({ id }: { id: string }) => ({ workflowId: id })),
       get: vi.fn(async () => ({ status: async () => ({ status: "completed" }) })),
     },
-    SCREENER_WORKFLOW: {
+    JOB_PIPELINE_WORKFLOW: {
       create: vi.fn(async ({ id }: { id: string }) => ({ id })),
       get: vi.fn(async () => {
         throw new Error("not found");

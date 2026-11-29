@@ -4,6 +4,7 @@
  * and the workflow child's goal store/deliver doors.
  * TDD: written before the implementation.
  */
+import { MockD1Database } from "./mock-d1";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   buildGoalScreenCommand,
@@ -159,7 +160,7 @@ describe("startGoalScreenWorkflow (#2065: throws with codes, never null)", () =>
 
   it("throws projection_store_unbound when the projection store is unbound (never runs blind)", async () => {
     const env = {
-      SCREENER_WORKFLOW: {
+      JOB_PIPELINE_WORKFLOW: {
         create: async ({ id }: { id: string }) => ({ id }),
         get: async (id: string) => ({ id, status: async () => ({ status: "queued" }) }),
       },
@@ -172,14 +173,14 @@ describe("startGoalScreenWorkflow (#2065: throws with codes, never null)", () =>
   it("returns the handle when the binding + store are present", async () => {
     const created: Array<{ id: string; params: unknown }> = [];
     const env = {
-      SCREENER_WORKFLOW: {
+      JOB_PIPELINE_WORKFLOW: {
         create: async ({ id, params }: { id: string; params: unknown }) => {
           created.push({ id, params });
           return { id };
         },
         get: async (id: string) => ({ id, status: async () => ({ status: "queued" }) }),
       },
-      AGENT_DB: {},
+      AGENT_DB: new MockD1Database(),
     };
     const handle = await startGoalScreenWorkflow(env, cmd, sink);
     expect(handle.jobId).toBe(cmd.jobId);
@@ -192,7 +193,7 @@ describe("startGoalScreenWorkflow (#2065: throws with codes, never null)", () =>
 
   it("throws start_failed (never null) when start fails", async () => {
     const env = {
-      SCREENER_WORKFLOW: {
+      JOB_PIPELINE_WORKFLOW: {
         create: async () => {
           throw new Error("binding boom");
         },
@@ -200,7 +201,7 @@ describe("startGoalScreenWorkflow (#2065: throws with codes, never null)", () =>
           throw new Error("no instance");
         },
       },
-      AGENT_DB: {},
+      AGENT_DB: new MockD1Database(),
     };
     await expect(startGoalScreenWorkflow(env, cmd, sink)).rejects.toMatchObject({
       code: "start_failed",

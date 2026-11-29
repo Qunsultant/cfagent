@@ -36,6 +36,12 @@ import {
   normalizeRunProvenance,
   type JobRunProvenance,
 } from "../data/jobPipelinePorts";
+import {
+  composeScreenerCollation,
+  projectScreenerAnnounce,
+  screenCommandFromArtifact,
+  type ScreenerCollationTailDeps,
+} from "./screenerCollation";
 
 export interface JobPipelineWorkflowPayload {
   jobId: string;
@@ -133,7 +139,18 @@ export async function runJobPipelineWorkflowFlow(
   deps: JobPipelineDeps,
   step: JobPipelineWorkflowStep,
   payload: JobPipelineWorkflowPayload,
-  opts?: { workflowInstanceId?: string },
+  opts?: {
+    workflowInstanceId?: string;
+    /**
+     * Issue #6836 — the screen collation tail deps. When the
+     * job carries a persisted screen command artifact (a
+     * screen dispatch), a plain run announces before dispatch
+     * and composes the screener collation after settlement,
+     * exactly as the retired bespoke host did. Absent deps or
+     * absent artifact → the generic flow is unchanged.
+     */
+    screenTail?: ScreenerCollationTailDeps;
+  },
 ): Promise<JobRunOutcome> {
   if (!payload || typeof payload.jobId !== "string" || !payload.jobId.trim()) {
     throw new JobPipelineError(
@@ -159,6 +176,35 @@ export async function runJobPipelineWorkflowFlow(
   const workflowInstanceId = opts?.workflowInstanceId;
   const operation = resolveWorkflowOperation(payload.operation);
   const nodePath = payload.nodePath ?? "";
+  // Issue #6836 — the screen tail: a screen dispatch persists
+  // its command as a D1 artifact at dispatch; the tail runs
+  // only for a plain run of such a job (stage operations and
+  // replays keep the generic behavior, exactly as the retired
+  // host only ever ran plain runs).
+  const screenTail = opts?.screenTail;
+  const screenCommand =
+    operation === "run" && screenTail
+      ? await screenCommandFromArtifact(deps.stores, payload.jobId)
+      : null;
+  if (screenCommand && screenTail) {
+    // Announce: the parent row exists from the start, so
+    // jobs/history shows progress while the run executes.
+    await step.do("announce", () =>
+      projectScreenerAnnounce(
+        { shardStore: screenTail.shardStore, nowMs: screenTail.nowMs },
+        screenCommand,
+        screenCommand.screenMode ?? "deterministic",
+      ),
+    );
+    try {
+      await screenTail.traceHop?.(screenCommand, {
+        kind: "workflow-step",
+        operation: "announce",
+      });
+    } catch {
+      // Tracing degrades; the run does not (the #1743 rule).
+    }
+  }
   const dispatchOperation = async () => {
     switch (operation) {
       case "resume":
@@ -210,6 +256,11 @@ export async function runJobPipelineWorkflowFlow(
           // Issue #4171 — the firing schedule's id joins the
           // terminal record to its schedule, as on the host.
           ...(payload.scheduleId ? { scheduleId: payload.scheduleId } : {}),
+          // Issue #4357/#6836 — the join key: a screen run's
+          // engine job id IS its bridge id, so the terminal
+          // record carries it and links to the dispatching
+          // bridge row (the retired host passed it explicitly).
+          ...(screenCommand ? { asyncJobId: payload.jobId } : {}),
           ...(workflowInstanceId ? { workflowInstanceId } : {}),
           // Issue #6584 — the carrier the start seam resolved, normalized
           // through the carrier's own rule: a malformed payload records
@@ -258,12 +309,39 @@ export async function runJobPipelineWorkflowFlow(
       throw error;
     }
   }
-  if (dispatch.completion) return dispatch.completion;
-  const view = await control.getJob(payload.jobId);
-  return {
-    jobId: payload.jobId,
-    runId: dispatch.runId,
-    state: dispatch.state,
-    artifactKeys: view.instance?.checkpoint?.artifactKeys ?? [],
-  };
+  const outcome: JobRunOutcome = dispatch.completion
+    ? await dispatch.completion
+    : {
+        jobId: payload.jobId,
+        runId: dispatch.runId,
+        state: dispatch.state,
+        artifactKeys:
+          (await control.getJob(payload.jobId)).instance?.checkpoint
+            ?.artifactKeys ?? [],
+      };
+  if (screenCommand && screenTail) {
+    // Issue #6836 — collate after settlement: project-final
+    // legs + the parent canonical row (D1-direct) + the
+    // collation artifact, journaled so a replay re-uses the
+    // composed collation instead of re-recording it.
+    const collation = await step.do("screener-collation", () =>
+      composeScreenerCollation(
+        {
+          control,
+          stores: deps.stores,
+          shardStore: screenTail.shardStore,
+          ...(screenTail.storeParentReport
+            ? { storeParentReport: screenTail.storeParentReport }
+            : {}),
+          nowMs: screenTail.nowMs,
+          ...(screenTail.traceHop ? { traceHop: screenTail.traceHop } : {}),
+        },
+        screenCommand,
+        outcome.runId,
+        outcome,
+      ),
+    );
+    return { ...outcome, screenLifecycle: collation.lifecycle };
+  }
+  return outcome;
 }

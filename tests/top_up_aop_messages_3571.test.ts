@@ -144,7 +144,7 @@ async function setup(opts: {
     AGENT_DB: mock,
     COMMERCIAL_STORE_OPERATORS: "op1",
     PAYMENT_WORKFLOW: binding,
-    SCREENER_WORKFLOW: screenerBinding,
+    JOB_PIPELINE_WORKFLOW: screenerBinding,
   };
   if (opts.monetization) env.MONETIZATION_ENABLED = "true";
   if (opts.stripe) env.STRIPE_SECRET_KEY = "sk_test_stub";

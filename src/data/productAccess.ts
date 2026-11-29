@@ -38,7 +38,7 @@
  *      OPTIONS_SCREENER x402 gate (approved "options-scan" catalogue
  *      price, #5609) and returns exactly the REST options-scan envelope.
  *   F2 stock×PayPerUse DIVERGENT: API = anomaly signals via x402;
- *      chat = universe screen via ScreenerScreenWorkflow; panel =
+ *      chat = universe screen via JobPipelineWorkflow; panel =
  *      provider endpoints. One family label, three mechanisms.
  *   F3 stock chat paid price = RAW operator catalogue price
  *      (defaultPaidScreenPriceUSD → adapter.getPrice, NOT
@@ -91,14 +91,14 @@ export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
     doorService:
       "runStockScreenViaDoor (src/agents/orchestrator/meshScreenDoor.ts, #2488)",
     servingAgent: "screener",
-    workflow: "ScreenerScreenWorkflow",
-    workflowBinding: "SCREENER_WORKFLOW",
+    workflow: "JobPipelineWorkflow",
+    workflowBinding: "JOB_PIPELINE_WORKFLOW",
     durable: true,
     paidPath: "PaymentWorkflow budget path (one charge per run-request)",
     paidPriceSource: "operator catalogue (raw, no approval check)",
     apiOperationAgrees: false,
     operationNote:
-      "chat runs the universe screen (ScreenerScreenWorkflow); the API serves anomaly signals — different operations under one family label",
+      "chat runs the universe screen (JobPipelineWorkflow); the API serves anomaly signals — different operations under one family label",
   },
   options: {
     command: "paid_options_screener",

@@ -146,7 +146,7 @@ describe("saga composer blocks #2991", () => {
       },
       {
         id: "screener",
-        bindingName: "SCREENER_WORKFLOW",
+        bindingName: "JOB_PIPELINE_WORKFLOW",
         parameterSchema: [],
         stageContract: { observeStages: ["poll"] },
         terminalSemantics: { complete: "SUCCESS" },
@@ -169,7 +169,7 @@ describe("saga composer blocks #2991", () => {
       registry,
       {
         PAYMENT_WORKFLOW: paymentBinding,
-        SCREENER_WORKFLOW: screenBinding,
+        JOB_PIPELINE_WORKFLOW: screenBinding,
         TRADE_WORKFLOW: tradeBinding,
       } as Partial<Record<SagaLegBinding, WorkflowBindingLike | undefined>>,
       "saga-1",

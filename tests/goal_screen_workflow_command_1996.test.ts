@@ -1,6 +1,6 @@
 /**
  * Issue #1996 (#1972 slice 1) — goal-screen commands on the
- * ScreenerScreenWorkflow machinery.
+ * JobPipelineWorkflow machinery.
  *
  * #4192: the child-workflow flows (runShardFlow /
  * runParentFlow, ChildWorkflowOps, the fake step + virtual

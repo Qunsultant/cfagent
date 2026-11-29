@@ -86,9 +86,10 @@ import {
 } from "../services/screenerPipelineJobs";
 import { DEFAULT_PIPELINE_POLICY } from "../services/pipelinePolicy";
 import {
-  runScreenerScreenOnEngine,
+  runScreenOnGenericHost,
   type ScreenerEngineStep,
-} from "./screenerWorkflow";
+} from "./screenDispatch";
+import type { JobPipelineDeps } from "../services/jobPipelineEngine";
 import {
   goalShardRequest,
   shardCommandFor,
@@ -148,6 +149,7 @@ interface InstanceRecord {
 export class InMemoryWorkflowAdapter implements WorkflowPort {
   private readonly instances = new Map<string, InstanceRecord>();
   private readonly control: JobPipelineControl;
+  private readonly flowDeps: JobPipelineDeps;
   private readonly stores: ReturnType<typeof createInMemoryJobPipelineStores>;
 
   constructor(private readonly deps: ScreenerWorkflowDeps) {
@@ -160,14 +162,15 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
     // Issue #6250 — the in-memory adapter builds through the ONE
     // factory too (test-only adapter, no env in scope: a bare
     // control, exactly as before).
-    this.control = createJobPipelineControl({
+    this.flowDeps = {
       stores: this.stores,
       runRecorder: jobRunRecorderFromStore(runStore),
       publisher: ports.publisher,
       steps: registry,
       now: () => new Date(this.deps.nowMs()),
       policy: SINGLE_ATTEMPT_POLICY,
-    });
+    };
+    this.control = createJobPipelineControl(this.flowDeps);
   }
 
   /** The command this job id is running (the handlers resolve it per step). */
@@ -631,7 +634,7 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
       // failure is recorded on the instance, never thrown
       // from start — callers poll status for the outcome,
       // exactly as they do on the provider path.
-      const output = await runScreenerScreenOnEngine(
+      const output = await runScreenOnGenericHost(
         this.fakeStep,
         {
           control: this.control,
@@ -652,6 +655,7 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
           ...(this.deps.traceHop ? { traceHop: this.deps.traceHop } : {}),
           nowMs: this.deps.nowMs,
         },
+        this.flowDeps,
         command,
       );
       record.status = "complete";

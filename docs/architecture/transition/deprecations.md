@@ -33,6 +33,15 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-11-29 — #6836 retires the bespoke screener workflow host
+
+- File: `src/workflows/screenerWorkflow.ts` (marked DEPRECATED in place; the workflow class export removed from `src/server.ts` and `src/server/exports.ts`; the workflow binding removed from `wrangler.jsonc` and `src/types.ts`).
+- Date: 2026-11-29
+- Reason: Issue #6836 (host/spec convergence). Screens dispatch through JobPipelineWorkflow: the dispatch seam defines the per-run job in D1, persists the command as a D1 artifact, and starts the generic host with an ids-only payload; the generic flow tail announces, collates, and records the parent row. One host, one spec — the bespoke host is retired, and its binding-schedule branch is retained-by-removal (it only cheap-skipped binding-owned schedules, none migrated; #4112 already removed the wrangler schedule).
+- Replacement: `src/workflows/screenDispatch.ts` (dispatch) + `src/workflows/jobPipelineWorkflowFlow.ts` (generic host tail) on `JobPipelineWorkflow`.
+- Consumers at deprecation: zero — every screen start (manual, scheduled, goal, paid, saga-observed) routes through the workflow port onto the generic host.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-11-29 — #6775 retires OptionsScannerMCP DO binding & export
 
 - File: `src/mcps/scanner/cloudflareWalletsScanner.ts` (marked `@deprecated` in place; `OptionsScannerMCP` export removed from `src/server.ts` and `src/server/exports.ts`; `OPTIONS_SCANNER_MCP` binding removed and `deleted_classes: ["OptionsScannerMCP"]` added in Wrangler migration `v16`).

@@ -1,6 +1,6 @@
 /**
  * Issue #2369 (Agent Mesh S8, #2225 G2) — a chat screen is a
- * ScreenerScreenWorkflow run.
+ * JobPipelineWorkflow run.
  *
  * The chat stock-screen surface is the NLQ async job; its
  * executor binds `nlqStockScreenPort`. These tests drive THAT
@@ -211,7 +211,7 @@ async function storedReportBodies(d1: MockD1Database): Promise<Array<Record<stri
 /* Acceptance: the real workflow, started from the chat port           */
 /* ------------------------------------------------------------------ */
 
-describe("issue #2369 — chat screen as a ScreenerScreenWorkflow run", () => {
+describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
   it("starts the real workflow from the chat port and returns its stored result", async () => {
     const h = makeHarness();
     const port = nlqStockScreenPort(h.ctx);

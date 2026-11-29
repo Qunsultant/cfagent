@@ -8,6 +8,7 @@
  * duration, or error with the code — never the raw message), and
  * a failing sink never fails the call.
  */
+import { MockD1Database } from "./mock-d1";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildGoalScreenCommand,
@@ -55,7 +56,7 @@ describe("startGoalScreenWorkflow diagnostics (#2065)", () => {
 
   it("throws workflow_binding_malformed when the binding lacks create/get", async () => {
     const sink = fakeSink();
-    const env = { SCREENER_WORKFLOW: { create: async () => ({}) } };
+    const env = { JOB_PIPELINE_WORKFLOW: { create: async () => ({}) } };
     await expect(startGoalScreenWorkflow(env, cmd(), sink)).rejects.toMatchObject({
       code: "workflow_binding_malformed",
     });
@@ -66,7 +67,7 @@ describe("startGoalScreenWorkflow diagnostics (#2065)", () => {
 
   it("throws projection_store_unbound when AGENT_DB is missing", async () => {
     const sink = fakeSink();
-    const env = { SCREENER_WORKFLOW: binding() };
+    const env = { JOB_PIPELINE_WORKFLOW: binding() };
     await expect(startGoalScreenWorkflow(env, cmd(), sink)).rejects.toMatchObject({
       code: "projection_store_unbound",
     });
@@ -77,7 +78,7 @@ describe("startGoalScreenWorkflow diagnostics (#2065)", () => {
 
   it("throws invalid_command when the command fails shape validation", async () => {
     const sink = fakeSink();
-    const env = { SCREENER_WORKFLOW: binding(), AGENT_DB: {} };
+    const env = { JOB_PIPELINE_WORKFLOW: binding(), AGENT_DB: new MockD1Database() };
     const bad = { ...cmd(), type: "bogus" } as never;
     await expect(startGoalScreenWorkflow(env, bad, sink)).rejects.toMatchObject({
       code: "invalid_command",
@@ -89,7 +90,7 @@ describe("startGoalScreenWorkflow diagnostics (#2065)", () => {
   it("throws start_failed when create throws and no instance can be adopted", async () => {
     const sink = fakeSink();
     const env = {
-      SCREENER_WORKFLOW: binding({
+      JOB_PIPELINE_WORKFLOW: binding({
         create: async () => {
           throw new Error("binding boom");
         },
@@ -97,7 +98,7 @@ describe("startGoalScreenWorkflow diagnostics (#2065)", () => {
           throw new Error("no instance");
         },
       }),
-      AGENT_DB: {},
+      AGENT_DB: new MockD1Database(),
     };
     await expect(startGoalScreenWorkflow(env, cmd(), sink)).rejects.toMatchObject({
       code: "start_failed",
@@ -108,7 +109,7 @@ describe("startGoalScreenWorkflow diagnostics (#2065)", () => {
 
   it("resolves the handle + info event with duration on success", async () => {
     const sink = fakeSink();
-    const env = { SCREENER_WORKFLOW: binding(), AGENT_DB: {} };
+    const env = { JOB_PIPELINE_WORKFLOW: binding(), AGENT_DB: new MockD1Database() };
     const handle = await startGoalScreenWorkflow(env, cmd(), sink);
     expect(handle.jobId).toBe(cmd().jobId);
     expect(handle.status).toBe("queued");
@@ -123,7 +124,7 @@ describe("startGoalScreenWorkflow diagnostics (#2065)", () => {
 
   it("a failing sink never fails the call (aspect guarantee)", async () => {
     const sink = { write: vi.fn().mockRejectedValue(new Error("sink down")) } as never;
-    const env = { SCREENER_WORKFLOW: binding(), AGENT_DB: {} };
+    const env = { JOB_PIPELINE_WORKFLOW: binding(), AGENT_DB: new MockD1Database() };
     const handle = await startGoalScreenWorkflow(env, cmd(), sink);
     expect(handle.jobId).toBe(cmd().jobId);
   });

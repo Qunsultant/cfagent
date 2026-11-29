@@ -3,7 +3,7 @@
  * Issue #4140 — a workflow started outside an agent must still satisfy
  * AgentWorkflow's init.
  *
- * ScreenerScreenWorkflow extends ThinkWorkflow, which extends AgentWorkflow.
+ * JobPipelineWorkflow extends PortThinkWorkflow, which extends AgentWorkflow.
  * AgentWorkflow's `_initAgent` runs BEFORE `run()` and throws:
  *
  *   "AgentWorkflow requires __agentName, __agentBinding, and __workflowName
@@ -12,8 +12,8 @@
  *
  * Every screener firing did exactly that — 324 errored instances, zero steps,
  * none complete — because the start path passed the bare command as params.
- * This pin freezes the three keys on the start path, and that the command's
- * own fields survive alongside them.
+ * This pin freezes the three keys on the start path, and that the generic
+ * payload's id fields survive alongside them (#6836).
  */
 import { describe, it, expect } from "vitest";
 import { startWorkflowInstance } from "../src/workflows/cfWorkflowAdapter";
@@ -53,13 +53,16 @@ describe("workflow start carries AgentWorkflow context (#4140)", () => {
     const params = calls[0].params;
     expect(params.__agentName).toBe("owner@example.com");
     expect(params.__agentBinding).toBe("ORCHESTRATOR_AGENT");
-    expect(params.__workflowName).toBe("SCREENER_WORKFLOW");
+    expect(params.__workflowName).toBe("JOB_PIPELINE_WORKFLOW");
 
-    // The command itself must survive: the run's identity and idempotency key
-    // are read from these fields inside run().
+    // The generic payload carries ids only (#6836 claim-check):
+    // the run's identity and idempotency key ride these fields;
+    // the command itself rides the D1 artifact.
     expect(params.jobId).toBe("job-4133");
     expect(params.userLogin).toBe("owner@example.com");
-    expect(params.type).toBe("run-screen");
+    expect(params.trigger).toBe("manual");
+    expect(params.type).toBeUndefined();
+    expect(params.shards).toBeUndefined();
   });
 
   it("uses the system instance name when the command has no login, never as the run owner", async () => {
