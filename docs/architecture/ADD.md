@@ -17,6 +17,11 @@ named product is a compliant implementation of a principle,
 replaceable without rewriting the architecture. The packaging
 decision is in [Packaging and deployment](#packaging-and-deployment).
 
+## Enterprise architecture
+
+- [Independent future-state ADD](./enterprise/ADD.md) — a reviewable
+  current-state assessment and proposed target architecture (issue #6777).
+
 ## UX architecture
 
 - [UX architecture](../UX/ux-architecture.md) — user journeys,
@@ -176,6 +181,9 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 Every change to this container or to any doc it links gets a changelog
 entry here, newest first:
 
+- 2026-11-29 — Independent future-state enterprise ADD linked:
+  [enterprise/ADD](./enterprise/ADD.md), the current-state assessment
+  and proposed target architecture (issue #6777).
 - 2026-11-25 — Application architecture: the one universal env context
   defined — `UniversalEnvContext` (`src/config/environment.ts`),
   resolved once per request by the one universal resolver
