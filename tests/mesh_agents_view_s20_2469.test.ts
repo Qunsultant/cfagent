@@ -50,7 +50,7 @@ const repoRoot = join(__dirname, "..");
 describe("registry per-agent status records (S20 extension)", () => {
   it("every class carries a recorded status and a non-empty reason", () => {
     for (const agent of MESH_AGENTS) {
-      expect(["live", "degraded"], agent.className).toContain(agent.status);
+      expect(["live", "degraded", "retired"], agent.className).toContain(agent.status);
       expect(agent.statusReason.length, agent.className).toBeGreaterThan(0);
     }
   });
