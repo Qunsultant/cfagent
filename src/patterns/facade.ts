@@ -9,7 +9,7 @@
  */
 
 import type { Env } from "../types";
-import type { DatabaseORM } from "../orm";
+import { requireOrm, type DatabaseORM } from "../orm";
 import type { IMcpSystemFacade, IAuditPublisher } from "./interfaces";
 import { AuditEventPublisher, D1AuditObserver } from "./observer";
 import { PaymentGatewayService, type CreateCheckoutParams, type CheckoutResult, type RefundParams, type RefundResult, type GatewayStatus, type SupportedGateway } from "../services/payments";
@@ -22,7 +22,7 @@ export class McpSystemFacade implements IMcpSystemFacade {
 
   constructor(
     public readonly env: Env,
-    public readonly orm: DatabaseORM,
+    public readonly orm: DatabaseORM | undefined,
     public readonly sessionId: string
   ) {
     const publisher = new AuditEventPublisher(sessionId);
@@ -38,8 +38,9 @@ export class McpSystemFacade implements IMcpSystemFacade {
   }
 
   async executeNlq(query: string): Promise<any> {
+    const orm = requireOrm(this.orm, "McpSystemFacade.executeNlq");
     const plan = await planNLQ(this.env, query);
-    const result = await executeNLQQueryAsync(this.orm, this.sessionId, plan, this.env, this.sessionId);
+    const result = await executeNLQQueryAsync(orm, this.sessionId, plan, this.env, this.sessionId);
     this.publishAudit("nlq.executed", "nlq", {
       query,
       domain: result.domain,

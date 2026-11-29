@@ -15,6 +15,7 @@
 
 import type { AsyncJobSubmission, Env } from "../../types";
 import type { DatabaseORM } from "../../orm";
+import { requireOrm } from "../../data/ormFacade";
 import { computeMarketplaceRevenueSummary } from "../../data/marketplacePorts";
 import {
   createUsageEventMirrorAdapter,
@@ -22,6 +23,11 @@ import {
 } from "../../data/createUsageEventMirrorPorts";
 import { mergeMeterRows } from "../../data/d1UsageEventMirrorAdapter";
 import { McpToolFactory } from "./commands";
+import { executePlatformCommand } from "../../services/platformCommandRegistry";
+import {
+  getMarketplacePortsForMcp,
+  listD1CatalogueTableMetadata,
+} from "../../services/workerMcpResources";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { ObservabilitySink } from "../../observability/observabilityPorts";
@@ -250,7 +256,7 @@ export async function executeMCPTool(
   args: Record<string, any>,
   context: {
     env: Env;
-    orm: DatabaseORM;
+    orm?: DatabaseORM;
     sessionId: string;
     /** #1744: calling principal + gate port; unset → factory defaults (system, production port). */
     principal?: McpPrincipal;
@@ -289,15 +295,7 @@ export async function executeMCPTool(
     listJobs?: () => unknown[];
   }
 ): Promise<any> {
-  const facade = new McpSystemFacade(context.env, context.orm, context.sessionId);
-  return McpToolFactory.executeTool(toolName, args, {
-    ...context,
-    facade,
-    // #1744: denial events stream via #1743's sink (built from env
-    // when the caller supplied none); sink failure never fails the call.
-    permissionDecisionSink:
-      context.permissionDecisionSink ?? createObservabilitySink(context.env),
-  });
+  return executePlatformCommand(toolName, args, context);
 }
 
 /**
@@ -306,7 +304,7 @@ export async function executeMCPTool(
 export async function readMCPResource(
   uri: string,
   context: {
-    orm: DatabaseORM;
+    orm?: DatabaseORM;
     sessionId: string;
     /** #1723: env for the MEMORY_READ_MODE env level (resource protocol has no run carrier). */
     env?: Env;
@@ -323,7 +321,11 @@ export async function readMCPResource(
 
   switch (dispatchUri) {
     case "sqlite://schema/tables": {
-      const tables = orm.listTables();
+      const tables = orm
+        ? orm.listTables()
+        : context.env?.AGENT_DB
+          ? listD1CatalogueTableMetadata()
+          : requireOrm(orm, uri).listTables();
       return {
         uri,
         mimeType: "application/json",
@@ -333,18 +335,10 @@ export async function readMCPResource(
     case "sqlite://revenue/summary": {
       // #2345: revenue computes over the marketplace ports
       // (fleet counters when D1-bound) + the DO-resident ledger.
-      // Issue #3185 (bridge slice): the meter rows are passed
-      // explicitly now — omitting them silently zeroed the
-      // coverage cut. The rows are the union of this DO
-      // instance's table and the D1 mirror (when AGENT_DB is
-      // bound), deduped by id: the mirror carries the
-      // ResearchAgent half this instance cannot see, and the DO
-      // rows cover anything not yet projected. When AGENT_DB is
-      // unbound the coverage cut is this instance's half only,
-      // and the mirror read is skipped (never a silent zero —
-      // the DO rows are always passed).
-      const mp = await orm.marketplacePorts(context.env ?? {});
-      let meterRows = [...orm.usageEvents.listAllWithDetail()];
+      // #6769: Worker-hosted MCP runs over D1 (`AGENT_DB`) when `orm`
+      // is omitted, using the D1 usage-event mirror and marketplace ports.
+      const mp = await getMarketplacePortsForMcp(context.env, orm);
+      let meterRows = orm ? [...orm.usageEvents.listAllWithDetail()] : [];
       const mirror = createUsageEventMirrorAdapter(context.env ?? {});
       if (mirror) {
         try {
@@ -355,7 +349,10 @@ export async function readMCPResource(
           // rows above still answer the coverage cut.
         }
       }
-      const summary = await computeMarketplaceRevenueSummary(mp, orm.transactions, meterRows);
+      const transactionsRepo = orm
+        ? orm.transactions
+        : ({ findMany: () => [] } as unknown as DatabaseORM["transactions"]);
+      const summary = await computeMarketplaceRevenueSummary(mp, transactionsRepo, meterRows);
       return {
         uri,
         mimeType: "application/json",
@@ -363,7 +360,7 @@ export async function readMCPResource(
       };
     }
     case "sqlite://categories/list": {
-      const mp = await orm.marketplacePorts(context.env ?? {});
+      const mp = await getMarketplacePortsForMcp(context.env, orm);
       const categories = await mp.categories.findMany({ orderBy: "sort_order ASC" });
       return {
         uri,
@@ -372,7 +369,7 @@ export async function readMCPResource(
       };
     }
     case "sqlite://external-ads/inventory": {
-      const mp = await orm.marketplacePorts(context.env ?? {});
+      const mp = await getMarketplacePortsForMcp(context.env, orm);
       const ads = await mp.externalAds.findMany({ orderBy: "earnings DESC" });
       return {
         uri,
@@ -381,6 +378,7 @@ export async function readMCPResource(
       };
     }
     case "sqlite://memory/facts": {
+      const resolvedOrm = requireOrm(orm, uri);
       // #1723: MEMORY_READ_MODE over the read cap only. The resource
       // protocol carries no per-call mode, so only the env level
       // applies here (builtin legacy = "uncapped"); an invalid env
@@ -404,7 +402,7 @@ export async function readMCPResource(
         });
       }
       const memories = applyMemoryReadCap(
-        orm.memory.findMany({ orderBy: "updated_at DESC" }),
+        resolvedOrm.memory.findMany({ orderBy: "updated_at DESC" }),
         resolved.mode
       );
       return {
@@ -429,7 +427,8 @@ export async function readMCPResource(
       };
     }
     case "sqlite://trading/orders": {
-      const orders = orm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
+      const resolvedOrm = requireOrm(orm, uri);
+      const orders = resolvedOrm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
       return {
         uri,
         mimeType: "application/json",
@@ -437,8 +436,9 @@ export async function readMCPResource(
       };
     }
     case "etrade://portfolio/positions": {
+      const resolvedOrm = requireOrm(orm, uri);
       const { ETradeService } = await import("../../services/etrade");
-      const etrade = new ETradeService(orm, undefined, sessionId);
+      const etrade = new ETradeService(resolvedOrm, undefined, sessionId);
       const holdings = etrade.getPositions();
       return {
         uri,
