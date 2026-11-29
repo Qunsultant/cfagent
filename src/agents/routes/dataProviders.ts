@@ -1123,15 +1123,15 @@ export async function handleDataProviderRoutes(
     const readConfigs = async (): Promise<ProviderConfigRecord[]> =>
       ctx.configPort
         ? ctx.configPort.listProviderConfigs()
-        : listProviderConfigs(ctx.sql);
+        : listProviderConfigs(ctx.sql!);
     const readRoutes = async () =>
       ctx.configPort
         ? ctx.configPort.listCapabilityRoutes()
-        : listCapabilityRoutes(ctx.sql);
+        : listCapabilityRoutes(ctx.sql!);
     const readConfig = async (id: DataProviderId) =>
       ctx.configPort
         ? ctx.configPort.getProviderConfig(id)
-        : getProviderConfig(ctx.sql, id);
+        : getProviderConfig(ctx.sql!, id);
     if (request.method === "GET" && isList) {
       const configs = await readConfigs();
       const routes = await readRoutes();
@@ -2206,7 +2206,7 @@ export async function handleDataProviderRoutes(
                     // own reference; etrade's ignores it.
                     (ctx.configPort
                       ? await ctx.configPort.getProviderConfig(id as DataProviderId)
-                      : getProviderConfig(ctx.sql, id as DataProviderId)
+                      : getProviderConfig(ctx.sql!, id as DataProviderId)
                     )?.credentialRef ?? null,
                     // E7 (#1248): probe outcomes are recorded
                     // against the provider's capture log.
@@ -2257,7 +2257,7 @@ export async function handleDataProviderRoutes(
       };
       const record = ctx.configPort
         ? await transitionProviderViaPort(ctx.configPort, id, action, ctx.userLogin, transitionDeps)
-        : await transitionProvider(ctx.sql, id, action, ctx.userLogin, transitionDeps);
+        : await transitionProvider(ctx.sql!, id, action, ctx.userLogin, transitionDeps);
       return Response.json(
         { provider: record },
         { status: action === "register" ? 201 : 200 }

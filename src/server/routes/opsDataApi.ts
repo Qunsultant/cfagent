@@ -104,7 +104,9 @@ export async function handleOpsDataWorkerRoutes(
         configPort: ports.config,
         capturePort: ports.captures,
         userLogin,
-        recordAudit: audit,
+        recordAudit: async (type, agent, payload) => {
+          audit(type, agent, payload);
+        },
       },
     );
     if (res) return res;
