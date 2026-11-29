@@ -834,6 +834,16 @@ export interface JobStageView {
      * never an estimated position.
      */
     progress?: StageUnitCheckpoint["progress"];
+    /** Issue #6763 — the hand-off artifact key the unit consumed, when recorded. */
+    inputRef?: string;
+    /** Issue #6763 — the artifact key holding the unit's output, when produced. */
+    outputRef?: string;
+    /** Issue #6763 — the counts the unit's steps recorded, when any. */
+    counts?: Record<string, number>;
+    /** Issue #6763 — minted refs to the objects the unit produced, when any. */
+    refs?: StageUnitCheckpoint["refs"];
+    /** Issue #6763 — the coded error name of a failed unit, when recorded. */
+    errorCode?: string;
   }>;
 }
 
@@ -1226,6 +1236,14 @@ export function projectStageViews(
       ...(unit.endedAt !== undefined ? { endedAt: unit.endedAt } : {}),
       ...(unit.resultRef !== undefined ? { resultRef: unit.resultRef } : {}),
       ...(unit.progress !== undefined ? { progress: unit.progress } : {}),
+      // Issue #6763 — the unit's recorded inputs/outputs/counts/refs and
+      // coded error ride the projection verbatim, so each stage row
+      // expands to its checkpoint entry.
+      ...(unit.inputRef !== undefined ? { inputRef: unit.inputRef } : {}),
+      ...(unit.outputRef !== undefined ? { outputRef: unit.outputRef } : {}),
+      ...(unit.counts !== undefined ? { counts: unit.counts } : {}),
+      ...(unit.refs !== undefined ? { refs: unit.refs } : {}),
+      ...(unit.errorCode !== undefined ? { errorCode: unit.errorCode } : {}),
     });
   }
   // Issue #4359 — the stage's window is its units' recorded window:
@@ -4949,7 +4967,26 @@ export class JobPipelineControl {
       // output, before children chain onto it): the persisted
       // input every child stage — and any later stage action on
       // a child — reads by key, per the stage contract.
-      await this.writeArtifact(ctx, `${keyPart(path)}/stage-output`, current ?? null, inMemory);
+      const stageOutputKey = `${keyPart(path)}/stage-output`;
+      await this.writeArtifact(ctx, stageOutputKey, current ?? null, inMemory);
+      // Issue #6763 — the stage-output artifact exists; the stage's
+      // checkpoint entries now reference its key: a monolith unit's
+      // output IS this artifact, and every completed unit's refs name
+      // it, so the D1 stage record points at the stored object.
+      let stampedStageOutput = false;
+      for (const entry of ctx.ledger.units) {
+        if (entry.stage !== stageId || entry.status !== "completed") continue;
+        const artifactIds = [
+          ...new Set([...(entry.refs?.artifactIds ?? []), stageOutputKey]),
+        ];
+        this.setEntry(ctx, {
+          ...entry,
+          ...(entry.outputRef ? {} : { outputRef: stageOutputKey }),
+          refs: { ...(entry.refs ?? {}), artifactIds },
+        });
+        stampedStageOutput = true;
+      }
+      if (stampedStageOutput) await this.persistLedger(ctx);
 
       // Children.
       const children = node.children ?? [];
@@ -5073,11 +5110,16 @@ export class JobPipelineControl {
       for (;;) {
         tries += 1;
         const claimed = this.entryFor(ctx.ledger, stageId, unit.unitId);
+        // Issue #6763 — the hand-off this unit consumes, by the engine's
+        // one hand-off rule. The root stage consumes the run input, so
+        // it records no inputRef.
+        const inputRef = path === "" ? undefined : this.stageHandoffKey(ctx.definition, path);
         this.setEntry(ctx, {
           stage: stageId,
           unitId: unit.unitId,
           status: "running",
           attempt: (claimed?.attempt ?? 0) + 1,
+          ...(inputRef ? { inputRef } : {}),
           // Issue #4359 — the unit's first start in this run; a retry
           // keeps the original stamp so the window stays the wall clock.
           startedAt: claimed?.startedAt ?? this.iso(),
@@ -5147,6 +5189,25 @@ export class JobPipelineControl {
           // Issue #6028 — the step's own descriptor becomes the unit's
           // result reference, recorded with the completion.
           const resultRef = executed.resultRef;
+          // Issue #6763 — the unit's recorded work rides its completion:
+          // the hand-off it consumed, its own output artifact (a sharded
+          // unit's shard output; a monolith unit's output is the
+          // stage-output artifact execNode stamps once composed), and
+          // the counts/refs its steps recorded.
+          const unitOutputKey =
+            shardKey !== null
+              ? `${keyPart(path)}/shard-${encodeURIComponent(shardKey)}/output`
+              : undefined;
+          const refs: NonNullable<StageUnitCheckpoint["refs"]> = {
+            ...(executed.refs ?? {}),
+            ...(unitOutputKey
+              ? {
+                  artifactIds: [
+                    ...new Set([...(executed.refs?.artifactIds ?? []), unitOutputKey]),
+                  ],
+                }
+              : {}),
+          };
           this.setEntry(ctx, {
             stage: stageId,
             unitId: unit.unitId,
@@ -5156,6 +5217,10 @@ export class JobPipelineControl {
             endedAt: this.iso(),
             updatedAt: this.iso(),
             ...(resultRef ? { resultRef } : {}),
+            ...(done?.inputRef ? { inputRef: done.inputRef } : {}),
+            ...(unitOutputKey ? { outputRef: unitOutputKey } : {}),
+            ...(executed.counts ? { counts: executed.counts } : {}),
+            ...(Object.keys(refs).length > 0 ? { refs } : {}),
           });
           await this.persistLedger(ctx);
           const settled = this.entryFor(ctx.ledger, stageId, unit.unitId);
@@ -5188,6 +5253,9 @@ export class JobPipelineControl {
               status: "timed_out",
               attempt: attemptNow,
               error: message,
+              // Issue #6763 — the coded refusal name rides the entry.
+              errorCode: error.code,
+              ...(timedOut?.inputRef ? { inputRef: timedOut.inputRef } : {}),
               ...(timedOut?.startedAt ? { startedAt: timedOut.startedAt } : {}),
               endedAt: this.iso(),
               updatedAt: this.iso(),
@@ -5323,6 +5391,12 @@ export class JobPipelineControl {
             status: "failed",
             attempt: attemptNow,
             error: message,
+            // Issue #6763 — the coded error/refusal name rides the
+            // entry: the engine's coded error when it carries one,
+            // else the step-failure code the failure was wrapped in.
+            errorCode:
+              error instanceof JobPipelineError ? error.code : "job_step_failed",
+            ...(failed?.inputRef ? { inputRef: failed.inputRef } : {}),
             ...(failed?.startedAt ? { startedAt: failed.startedAt } : {}),
             endedAt: this.iso(),
             updatedAt: this.iso(),
@@ -5727,7 +5801,12 @@ export class JobPipelineControl {
       /** Issue #6558 — the unit's stage-deadline abort signal, when the unit runs under a deadline. */
       signal?: AbortSignal;
     },
-  ): Promise<{ output: unknown; resultRef?: string }> {
+  ): Promise<{
+    output: unknown;
+    resultRef?: string;
+    counts?: Record<string, number>;
+    refs?: StageUnitCheckpoint["refs"];
+  }> {
     const journal = this.deps.journal ?? identityJobStepJournal;
     const steps = node.steps ?? [];
     const unitId = eff.shardKey ?? ctx.runId;
@@ -5735,6 +5814,33 @@ export class JobPipelineControl {
     // unit. It is the step's own result reference, never derived from the
     // output's shape.
     let resultRef: string | undefined;
+    // Issue #6763 — the counts and minted refs the unit's steps recorded,
+    // merged across steps (later steps win per count key; ref lists
+    // accumulate unique, scalars and format keys later-wins). Recorded
+    // by the steps, never derived from an output's shape.
+    let counts: Record<string, number> | undefined;
+    let refs: StageUnitCheckpoint["refs"] | undefined;
+    const recordStepEvidence = (result: {
+      counts?: Record<string, number>;
+      refs?: StageUnitCheckpoint["refs"];
+    }): void => {
+      if (result.counts) counts = { ...(counts ?? {}), ...result.counts };
+      if (result.refs) {
+        const merged: NonNullable<StageUnitCheckpoint["refs"]> = { ...(refs ?? {}) };
+        for (const key of ["captureIds", "artifactIds"] as const) {
+          const incoming = result.refs[key];
+          if (incoming?.length) {
+            merged[key] = [...new Set([...(merged[key] ?? []), ...incoming])];
+          }
+        }
+        if (result.refs.reportId !== undefined) merged.reportId = result.refs.reportId;
+        if (result.refs.bodyR2Key !== undefined) merged.bodyR2Key = result.refs.bodyR2Key;
+        if (result.refs.formatKeys) {
+          merged.formatKeys = { ...(merged.formatKeys ?? {}), ...result.refs.formatKeys };
+        }
+        refs = merged;
+      }
+    };
     const invoke = async (
       stepIndex: number,
       item: unknown,
@@ -5840,6 +5946,7 @@ export class JobPipelineControl {
       }
       const descriptor = (result as { descriptor?: unknown }).descriptor;
       if (typeof descriptor === "string" && descriptor.length > 0) resultRef = descriptor;
+      recordStepEvidence(result);
       return result.output;
     };
 
@@ -5908,7 +6015,12 @@ export class JobPipelineControl {
           true,
         );
       }
-      return { output: perItem, ...(resultRef ? { resultRef } : {}) };
+      return {
+        output: perItem,
+        ...(resultRef ? { resultRef } : {}),
+        ...(counts ? { counts } : {}),
+        ...(refs ? { refs } : {}),
+      };
     }
 
     // Batch pacing.
@@ -5955,7 +6067,12 @@ export class JobPipelineControl {
         true,
       );
     }
-    return { output: current, ...(resultRef ? { resultRef } : {}) };
+    return {
+      output: current,
+      ...(resultRef ? { resultRef } : {}),
+      ...(counts ? { counts } : {}),
+      ...(refs ? { refs } : {}),
+    };
   }
 }
 

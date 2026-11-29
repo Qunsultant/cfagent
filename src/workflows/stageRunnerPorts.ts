@@ -234,6 +234,22 @@ export interface StageRunnerPlan {
  */
 export type StageUnitStatus = StageStatus | "timed_out" | "never-attempted" | "stopped" | "cancelled" | "retired";
 
+/**
+ * Issue #6763 — the durable objects a unit's work produced or consumed,
+ * referenced by minted id/key only: provider captures, engine artifacts,
+ * and the report a generate/store stage persisted (its D1 row id and the
+ * R2 keys of its body and formats — R2 stays blob storage; the D1 stage
+ * record points at the objects through these refs). Recorded by the
+ * engine/steps that minted them, never derived by a surface.
+ */
+export interface StageUnitRefs {
+  captureIds?: string[];
+  artifactIds?: string[];
+  reportId?: string;
+  bodyR2Key?: string;
+  formatKeys?: Record<string, string>;
+}
+
 /** One (stage, unit) checkpoint entry. */
 export interface StageUnitCheckpoint {
   stage: StageRunnerStageId;
@@ -284,6 +300,36 @@ export interface StageUnitCheckpoint {
    * unit is stopped mid-execution; cleared on completion.
    */
   progress?: { stepIndex: number; itemIndex: number };
+  /**
+   * Issue #6763 — the artifact key of the hand-off this unit consumed
+   * (its predecessor's stage-output, per the engine's one hand-off
+   * rule), stamped by the engine when the unit starts. Absent on the
+   * root stage, which consumes the run input, and on entries written
+   * before this field existed.
+   */
+  inputRef?: string;
+  /**
+   * Issue #6763 — the artifact key holding this unit's output: its
+   * shard output for a sharded unit, the stage-output artifact for a
+   * monolith unit. Stamped by the engine at completion; absent while
+   * the unit has produced no output.
+   */
+  outputRef?: string;
+  /**
+   * Issue #6763 — the counts the unit's steps recorded for their work
+   * (rows requested/received, ranked/screened-out/output rows), merged
+   * across the unit's steps. Recorded by the steps, never derived from
+   * the output's shape by a surface.
+   */
+  counts?: Record<string, number>;
+  /** Issue #6763 — minted refs to the objects this unit produced (see StageUnitRefs). */
+  refs?: StageUnitRefs;
+  /**
+   * Issue #6763 — the coded error/refusal name of a failed or timed-out
+   * unit (the engine's coded error, e.g. "job_step_failed"), alongside
+   * the human `error` message. Absent on units that did not fail.
+   */
+  errorCode?: string;
 }
 
 /** A run's checkpoint: one entry per planned (stage, unit) pair. */

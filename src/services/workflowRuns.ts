@@ -128,6 +128,22 @@ export interface WorkflowRunCheckpointUnit {
   endedAt?: string;
   resultRef?: string;
   progress?: { stepIndex: number; itemIndex: number };
+  /** Issue #6763 — the hand-off artifact key the unit consumed, when recorded. */
+  inputRef?: string;
+  /** Issue #6763 — the artifact key holding the unit's output, when produced. */
+  outputRef?: string;
+  /** Issue #6763 — the counts the unit's steps recorded, when any. */
+  counts?: Record<string, number>;
+  /** Issue #6763 — minted refs to the objects the unit produced (D1 record -> R2 objects). */
+  refs?: {
+    captureIds?: string[];
+    artifactIds?: string[];
+    reportId?: string;
+    bodyR2Key?: string;
+    formatKeys?: Record<string, string>;
+  };
+  /** Issue #6763 — the coded error name of a failed unit, when recorded. */
+  errorCode?: string;
 }
 
 /**
@@ -1738,6 +1754,13 @@ export function stagesFromEngineViews(
               ...(unit.endedAt !== undefined ? { endedAt: unit.endedAt } : {}),
               ...(unit.resultRef !== undefined ? { resultRef: unit.resultRef } : {}),
               ...(unit.progress !== undefined ? { progress: unit.progress } : {}),
+              // Issue #6763 — the unit's recorded work rides the stage
+              // row's checkpoint entry verbatim.
+              ...(unit.inputRef !== undefined ? { inputRef: unit.inputRef } : {}),
+              ...(unit.outputRef !== undefined ? { outputRef: unit.outputRef } : {}),
+              ...(unit.counts !== undefined ? { counts: unit.counts } : {}),
+              ...(unit.refs !== undefined ? { refs: unit.refs } : {}),
+              ...(unit.errorCode !== undefined ? { errorCode: unit.errorCode } : {}),
             })),
           }
         : undefined;

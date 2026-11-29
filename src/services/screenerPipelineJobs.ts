@@ -1074,6 +1074,34 @@ export function goalStockLegResultFromAnalyzed(args: {
  * are thin: resolve the live deps, delegate to the agent stage
  * methods, return the (JSON-only) stage output as the hand-off.
  */
+/**
+ * Issue #6763 — the analysis counts a screener analysis output recorded:
+ * symbols scanned, ranked (matched), screened out (scanned minus
+ * matched), and output rows. Read from the output's own recorded screen
+ * result; an output without one records no counts (never derived from
+ * an unrelated shape).
+ */
+export function analysisCountsFromOutput(
+  output: unknown,
+): Record<string, number> | undefined {
+  if (!output || typeof output !== "object") return undefined;
+  const candidate = output as {
+    screenResult?: { totalScanned?: unknown; matchedCount?: unknown };
+    allStocks?: unknown;
+  };
+  const totalScanned = candidate.screenResult?.totalScanned;
+  const matchedCount = candidate.screenResult?.matchedCount;
+  if (typeof totalScanned !== "number" || typeof matchedCount !== "number") {
+    return undefined;
+  }
+  return {
+    totalScanned,
+    ranked: matchedCount,
+    screenedOut: Math.max(0, totalScanned - matchedCount),
+    outputRows: Array.isArray(candidate.allStocks) ? candidate.allStocks.length : matchedCount,
+  };
+}
+
 export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerStepDeps): JobStepRegistry {
   registry.register(SCREENER_FEED_STEP, async (ctx: JobStepContext) => {
     const params = ctx.params;
@@ -1126,7 +1154,10 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
       request: req,
       gatherOutput: prior,
     });
-    return { output };
+    // Issue #6763 — ranked/screened-out/output-row counts ride the
+    // stage record, not only the report body.
+    const counts = analysisCountsFromOutput(output);
+    return { output, ...(counts ? { counts } : {}) };
   });
 
   registry.register(SCREENER_GOAL_STEP, async (ctx: JobStepContext) => {
@@ -1157,7 +1188,8 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
           goalRunner: deps.goalRunner,
         })
       : await runGoalScreenComposition({ registry, deps, ctx, params, prior });
-    return { output };
+    const counts = analysisCountsFromOutput(output);
+    return { output, ...(counts ? { counts } : {}) };
   });
 
   /**
