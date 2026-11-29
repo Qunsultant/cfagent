@@ -497,9 +497,13 @@ describe("goal definition builder (#6073)", () => {
     }) as any;
     expect(jobDefinitionSpec("screener").stages.map((s) => s.kind)).toEqual([
       "feed",
+      "store",
       "enrich",
+      "store",
       "analyze",
+      "store",
       "generate",
+      "store",
       "deliver",
     ]);
     let node = raw.root;

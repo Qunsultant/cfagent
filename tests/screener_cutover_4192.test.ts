@@ -725,10 +725,12 @@ describe("dispatch switch (#4192)", () => {
     expect(c.shards[0]?.opportunityCount).toBeTypeOf("number");
     expect(c.shards[0]?.universe).toBeTruthy();
     expect(c.childRunIds).toHaveLength(1);
-    // Five completed ledger transitions (generate rides the
+    // Six completed ledger transitions (the store stages ride
+    // the store vocabulary stage, #6833; generate rides the
     // analysis vocabulary stage; deliver names itself).
     expect(c.stageTransitions.map((t) => [t.stage, t.outcome])).toEqual([
       ["feed", "completed"],
+      ["store", "completed"],
       ["gather", "completed"],
       ["analysis", "completed"],
       ["analysis", "completed"],
@@ -990,7 +992,7 @@ describe("control-plane addressing from host surfaces — Q2 (#4192)", () => {
     const view = await h.control.getJob("screen-cutover-4192");
     expect(view.definition.jobId).toBe("screen-cutover-4192");
     expect(vocabularyStageNodePath(view.definition, "feed")).toBe("");
-    expect(vocabularyStageNodePath(view.definition, "deliver")).toBe("0/0/0/0");
+    expect(vocabularyStageNodePath(view.definition, "deliver")).toBe("0/0/0/0/0/0/0/0");
     expect(buildScreenerJobDefinition).toBeDefined();
   });
 });
@@ -1438,7 +1440,7 @@ describe("announce projection (#4192)", () => {
 // describe: vitest fails a suite with no tests.)
 
 describe("definition builder (#4192)", () => {
-  it("builds the five-node nested chain with per-node shard partitioning", () => {
+  it("builds the nine-node nested chain with per-node shard partitioning", () => {
     const definition = buildScreenerJobDefinition(marketCommand());
     expect(definition.jobId).toBe("screen-cutover-4192");
     const kinds: string[] = [];
@@ -1447,7 +1449,7 @@ describe("definition builder (#4192)", () => {
       kinds.push(node.kind);
       node = node.children?.[0];
     }
-    expect(kinds).toEqual(["feed", "enrich", "analyze", "generate", "deliver"]);
+    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver"]);
     // The params ride the steps, not the nodes (the bespoke
     // "stages carry no params" shape is gone with the flip:
     // the generic nodes carry the family job ids and their

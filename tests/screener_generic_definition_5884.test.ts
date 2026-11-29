@@ -38,6 +38,7 @@ import { ENRICH_SCREENER_STEP } from "../src/services/enrichPipelineJobs";
 import { ANALYZE_SCREENER_STEP } from "../src/services/analyzePipelineJobs";
 import { GENERATE_APPLY_STEP } from "../src/services/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "../src/services/deliverPipelineJobs";
+import { STORE_APPLY_STEP } from "../src/services/storePipelineJobs";
 import {
   buildScreenerJobDefinition,
   GOAL_COMPOSITION_STEPS,
@@ -109,16 +110,20 @@ function nodesOf(raw: unknown): NodeView[] {
 }
 
 describe("generic definition builder (#5884)", () => {
-  it("builds five generic nodes, 1:1 with the v2 screener spec", () => {
+  it("builds nine generic nodes, 1:1 with the v3 screener spec", () => {
     const spec = jobDefinitionSpec("screener");
-    expect(spec.version).toBe(2);
+    expect(spec.version).toBe(3);
     const nodes = nodesOf(buildScreenerJobDefinition(marketCommand()));
-    expect(nodes.map((n) => n.kind)).toEqual(["feed", "enrich", "analyze", "generate", "deliver"]);
+    expect(nodes.map((n) => n.kind)).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver"]);
     expect(nodes.map((n) => n.step)).toEqual([
       FEED_PULL_STEP,
+      STORE_APPLY_STEP,
       ENRICH_SCREENER_STEP,
+      STORE_APPLY_STEP,
       ANALYZE_SCREENER_STEP,
+      STORE_APPLY_STEP,
       GENERATE_APPLY_STEP,
+      STORE_APPLY_STEP,
       // Issue #5885 (6c): the deliver node is flipped onto
       // generic deliver.apply — the bespoke screener.deliver
       // step no longer rides the market definition.
@@ -192,7 +197,7 @@ describe("generic definition builder (#5884)", () => {
         }),
       ),
     );
-    expect(nodes).toHaveLength(5);
+    expect(nodes).toHaveLength(9);
     for (const node of nodes) {
       expect(node.shards).toEqual(["s0", "s1"]);
     }

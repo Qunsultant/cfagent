@@ -162,18 +162,22 @@ export const JOB_DEFINITION_SPECS: Readonly<Record<string, JobDefinitionSpec>> =
     id: "screener",
     shortId: "stockscr",
     name: "Stock screener",
-    version: 2,
+    version: 3,
     description:
-      "stockscr — the five-node generic stock screen: feed → enrich → analyze → generate → deliver. Each stage is one engine node running a generic family step; the run's parameters ride every stage, and the builder computes the family job ids per command (provider + universe → feed job → derived chain) and injects them into the per-node params. The deliver node runs generic deliver.apply with the screener marker (flipped in 6c #5885); the generate node hands it the delivery payload + canonical report id, and the door stamps the id onto the market outcome.",
+      "stockscr — the nine-node generic stock screen: feed → store → enrich → store → analyze → store → generate → store → deliver. Each stage is one engine node running a generic family step; the run's parameters ride every stage, and the builder computes the family job ids per command (provider + universe → feed job → derived chain) and injects them into the per-node params. Every producing stage is followed by a real store stage (store.apply, #6833): the store node verifies the stage's persisted output through its D1 dataset port and records its counts/refs as its own checkpointed stage output — recording is a stage, never a display synthesis. The generate → store node records the canonical row id + per-format R2 keys as its refs. The deliver node runs generic deliver.apply with the screener marker (flipped in 6c #5885); the generate node hands it the delivery payload + canonical report id, and the door stamps the id onto the market outcome.",
     stages: [
       { kind: "feed", step: "feed.pull" },
+      { kind: "store", step: "store.apply", params: { storeOf: "feed" } },
       { kind: "enrich", step: "enrich.screener" },
+      { kind: "store", step: "store.apply", params: { storeOf: "enrich" } },
       {
         kind: "analyze",
         step: "analyze.screener",
         params: { ruleSets: ["screen", "factors"], inputMode: "handOff" },
       },
+      { kind: "store", step: "store.apply", params: { storeOf: "analyze" } },
       { kind: "generate", step: "generate.apply", params: { reports: ["screener-report"] } },
+      { kind: "store", step: "store.apply", params: { storeOf: "generate" } },
       { kind: "deliver", step: "deliver.apply", params: { screener: true } },
     ],
     parameters: [

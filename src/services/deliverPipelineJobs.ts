@@ -454,6 +454,12 @@ async function deliverScreenerOutcome(
   return {
     output: { ...prior, delivered, ...(deliverError ? { deliverError } : {}) },
     descriptor: `deliver ${ctx.jobId}: screener outcome ${delivered ? "delivered" : "not delivered"} via orchestrator sink`,
+    // Issue #6833 — the delivery outcome rides the stage
+    // record (#6763): one delivery attempted, delivered or not.
+    counts: { requested: 1, received: delivered ? 1 : 0, failed: delivered ? 0 : 1 },
+    ...(typeof prior.reportId === "string" && prior.reportId
+      ? { refs: { reportId: prior.reportId } }
+      : {}),
   };
 }
 

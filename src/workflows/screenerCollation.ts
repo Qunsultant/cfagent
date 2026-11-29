@@ -92,7 +92,19 @@ export const SCREENER_COLLATION_ARTIFACT_KEY = "screener/collation";
 /** A screener node kind: one of the six catalog stages. */
 export type ScreenerNodeKind = (typeof SCREENER_NODE_KINDS)[number];
 
-export const SCREENER_STAGE_KINDS: readonly ScreenerNodeKind[] = SCREENER_NODE_KINDS;
+/**
+ * The distinct node kinds, in spec order (#6833): the v3 spec
+ * repeats "store" four times, and this list keys the
+ * collation's per-kind reads (node paths, stage-output maps,
+ * ledger transitions) — a repeated kind would read the same
+ * node four times and emit duplicate transitions. The store
+ * nodes share one kind-keyed read (the last store node's
+ * output, the generate hand-off); per-store recording lives
+ * in the checkpoint entries, keyed by node path.
+ */
+export const SCREENER_STAGE_KINDS: readonly ScreenerNodeKind[] = [
+  ...new Set(SCREENER_NODE_KINDS),
+];
 
 /** One-line human summary for a parent row's detail (visible in jobs/history). */
 export function collationDetail(collation: WorkflowCollation): string {

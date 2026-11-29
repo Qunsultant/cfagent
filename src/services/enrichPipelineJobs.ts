@@ -61,6 +61,10 @@ import {
   type GenerateStepDeps,
 } from "./generatePipelineJobs";
 import {
+  registerStoreStep,
+  type StoreStepDeps,
+} from "./storePipelineJobs";
+import {
   registerDeliverStep,
   type DeliverStepDeps,
 } from "./deliverPipelineJobs";
@@ -533,6 +537,14 @@ export function registerEnrichStep(
         ...enrichSummaryOutput(def, result),
       },
       descriptor: `enrich ${def.sourceId}/${def.dataset} (screener hand-off): ${result.received}/${result.requested} rows persisted (artifact ${result.artifactId}, input run ${result.inputRunId})`,
+      // Issue #6833 — the enrich counts ride the stage record (#6763).
+      counts: {
+        requested: result.requested,
+        received: result.received,
+        failed: result.failed,
+        outputRows: result.received,
+      },
+      ...(result.artifactId ? { refs: { artifactIds: [result.artifactId] } } : {}),
     };
   });
 }
@@ -577,12 +589,29 @@ export function createPipelineStepRegistry(
   // Issue #5118 (#5109 S2): research steps (`analyze.ooda` and `evaluate.apply`)
   // compose into the same one registry alongside `analyze.apply`.
   researchDeps?: ResearchStepDeps,
+  // Issue #6833: the store step (`store.apply`) composes into
+  // the same one registry. Absent ⇒ the store deps derive from
+  // the family deps already composed here (the same four D1
+  // dataset stores the producing stages write through), so
+  // every existing composition gains the store stages with no
+  // second wiring; a host may pass explicit deps to bind
+  // different store instances.
+  storeDeps?: StoreStepDeps,
 ): JobStepRegistry {
   const registry = createFeedStepRegistry(feedDeps);
   registerEnrichStep(registry, enrichDeps);
   if (analyzeDeps) registerAnalyzeStep(registry, analyzeDeps);
   if (analyzeDeps) registerScreenerAnalyzeStep(registry, analyzeDeps);
   if (generateDeps) registerGenerateStep(registry, generateDeps);
+  registerStoreStep(
+    registry,
+    storeDeps ?? {
+      feedStore: feedDeps.datasetStore,
+      enrichedStore: enrichDeps.enrichedStore,
+      analyzedStore: analyzeDeps?.analyzedStore ?? null,
+      generatedStore: generateDeps?.generatedStore ?? null,
+    },
+  );
   if (deliverDeps) registerDeliverStep(registry, deliverDeps);
   if (screenerDeps) registerScreenerSteps(registry, screenerDeps);
   if (optionsDeps) registerOptionsWorkflowSteps(registry, optionsDeps);
