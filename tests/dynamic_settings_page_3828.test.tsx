@@ -44,6 +44,8 @@ describe("Issue #3828 — Dynamic settings menu as a page from bottom-left fixed
   });
 
   it("NavSettingsPage renders BrokerDynamicMenu inline as a page without dropdown trigger chrome", () => {
+    // S4: the page is sub-tabbed — the default (Broker) view renders
+    // the menu, and the Navigation sections live on their own tab.
     const html = ReactDOMServer.renderToString(
       <NavSettingsPage
         visibleTabs={Object.fromEntries(leftNavConfigIds().map((id) => [id, true]))}
@@ -56,10 +58,26 @@ describe("Issue #3828 — Dynamic settings menu as a page from bottom-left fixed
         }}
       />,
     );
-    expect(html).toContain("Platform &amp; Broker Settings");
     expect(html).toContain("broker-dynamic-menu-page");
     expect(html).not.toContain("settings-menu-trigger");
     expect(html).not.toContain("Open Navigation Settings");
-    expect(html).toContain("Navigation presets");
+    expect(html).toContain('role="tablist"');
+    expect(html).not.toContain("Navigation presets");
+
+    window.history.pushState(null, "", "/?tab=nav-settings&view=navigation");
+    const nav = ReactDOMServer.renderToString(
+      <NavSettingsPage
+        visibleTabs={Object.fromEntries(leftNavConfigIds().map((id) => [id, true]))}
+        activePreset="all"
+        onToggleTabVisibility={() => {}}
+        onApplyPreset={() => {}}
+        settingsMenuProps={{
+          userLogin: "OpenAIMP",
+          activeEnv: "TEST",
+        }}
+      />,
+    );
+    expect(nav).toContain("Navigation presets");
+    expect(nav).not.toContain("broker-dynamic-menu-page");
   });
 });

@@ -1,0 +1,3 @@
+### Changed
+
+- **Settings page sub-tabs (Qunsultant/cfagent#6147, S4):** the Settings page is split into six sub-tabs with their own URLs (`?tab=nav-settings&view=broker|environment|data-provider|display|ticker|navigation`); only the active sub-tab renders. Broker, Environment & Connection, Data provider, Display (Preferences & Interface minus Pipeline — Pipeline moved to Data Hub in S3), and Ticker are one settings-menu section each; Navigation holds the presets and visible-tabs pills. The floating settings menu is unchanged. The binding badge's Change now navigates to the Environment sub-tab, where the binding selector lives.

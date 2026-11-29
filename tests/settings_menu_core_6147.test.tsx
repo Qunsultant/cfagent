@@ -36,7 +36,10 @@ const MENU_SRC = fs.readFileSync(
   "utf8",
 );
 
-function renderSettingsPage(): string {
+function renderSettingsPage(search = "/?tab=nav-settings"): string {
+  // S4: the page is sub-tabbed — the view comes from the URL at
+  // render time, so the harness pushStates the URL it wants.
+  window.history.pushState(null, "", search);
   return ReactDOMServer.renderToString(
     <NavSettingsPage
       visibleTabs={Object.fromEntries(leftNavConfigIds().map((id) => [id, true]))}
@@ -86,15 +89,31 @@ describe("Issue #6147 (S1) — settings menu core: header, IBKR picker, section 
     );
   });
 
-  it("6147-S1-P15: sections render Broker, then Environment & Connection, then Data provider", () => {
-    const html = renderSettingsPage();
-    const broker = html.indexOf("<span>Broker</span>");
-    const env = html.indexOf("<span>Environment &amp; Connection</span>");
-    const data = html.indexOf("<span>Data provider</span>");
-    expect(broker).toBeGreaterThan(-1);
-    expect(env).toBeGreaterThan(-1);
-    expect(data).toBeGreaterThan(-1);
-    expect(broker).toBeLessThan(env);
-    expect(env).toBeLessThan(data);
+  it("6147-S1-P15: sections render Broker, then Environment & Connection, then Data provider — one per sub-tab, in strip order", () => {
+    // S4: the three S1 sections no longer stack on one page — each
+    // renders in its own sub-tab, and the strip orders them Broker →
+    // Environment & Connection → Data provider (then Display, Ticker,
+    // Navigation).
+    const strip = renderSettingsPage();
+    const labels = [
+      ...strip.matchAll(/<span class="ui-tab-label">([^<]+)<\/span>/g),
+    ].map((m) => m[1]);
+    expect(labels).toEqual([
+      "Broker",
+      "Environment &amp; Connection",
+      "Data provider",
+      "Display",
+      "Ticker",
+      "Navigation",
+    ]);
+    expect(renderSettingsPage("/?tab=nav-settings&view=broker")).toContain(
+      "<span>Broker</span>",
+    );
+    expect(
+      renderSettingsPage("/?tab=nav-settings&view=environment"),
+    ).toContain("<span>Environment &amp; Connection</span>");
+    expect(
+      renderSettingsPage("/?tab=nav-settings&view=data-provider"),
+    ).toContain("<span>Data provider</span>");
   });
 });

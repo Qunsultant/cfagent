@@ -29,6 +29,10 @@ async function flush(ms = 40) {
 }
 
 async function render(node: React.ReactNode) {
+  // S4: the saved-presets section lives on the Navigation sub-tab —
+  // the harness mounts that view (the view comes from the URL at
+  // render time, so pushState first).
+  window.history.pushState(null, "", "/?tab=nav-settings&view=navigation");
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
