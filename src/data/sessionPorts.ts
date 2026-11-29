@@ -109,6 +109,33 @@ export function isSessionPortsEnabled(
   return norm === "1" || norm === "true" || norm === "on";
 }
 
+/**
+ * #6837 (#6803 Sessions family) — the D1 flag for the
+ * Sessions family: `SESSION_D1_ENABLED`, same #1169
+ * semantics ("1"/"true"/"on" = ON; absence = OFF; NOT in
+ * wrangler.jsonc; rollback is unsetting it). When ON and
+ * `env.AGENT_DB` is bound, the Sessions family (sessions,
+ * bindings, aliases, login counts) reads/writes D1 through
+ * the D1 session adapter; memberships / access-requests /
+ * kv stay on the SessionStore DO (those families move in
+ * their own slices). Flag-off is today's DO path,
+ * byte-identical. The flag is independent of
+ * SESSION_PORTS_ENABLED: the D1 path is flippable on its
+ * own, without moving the other families to the ports
+ * composition. No data migration, no dual-write.
+ */
+export const SESSION_D1_FLAG = "SESSION_D1_ENABLED";
+
+/** #6837: is the D1 Sessions-family path on for this env? */
+export function isSessionD1Enabled(
+  env?: { SESSION_D1_ENABLED?: string } | null,
+): boolean {
+  const v = env?.SESSION_D1_ENABLED;
+  if (typeof v !== "string") return false;
+  const norm = v.trim().toLowerCase();
+  return norm === "1" || norm === "true" || norm === "on";
+}
+
 export type SessionUpdateResult =
   | { ok: true; remainingTtlSeconds: number }
   | {

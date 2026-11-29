@@ -43,6 +43,15 @@ export interface LoggedInUserView {
   membershipIds: string[];
   /** Null for legacy sessions, which cannot be attributed to login events. */
   loginCount: number | null;
+  /**
+   * #6837 / #6812 — D1 lifetime counts (iaaa_user_login_counts).
+   * Null when the D1 Sessions path is not in force (or the user
+   * has no D1 counts row yet). Older payloads omit them; the
+   * parser defaults to null.
+   */
+  totalLogins: number | null;
+  totalSessions: number | null;
+  activeSessions: number | null;
   firstLoginMs: number | null;
   mostRecentLoginMs: number | null;
   recentLoginMs: number[];
@@ -139,6 +148,9 @@ function parseUser(value: unknown): LoggedInUserView {
       ? (value.membershipIds as unknown[]).filter((id): id is string => typeof id === "string")
       : [],
     loginCount: typeof value.loginCount === "number" ? value.loginCount : null,
+    totalLogins: typeof value.totalLogins === "number" ? value.totalLogins : null,
+    totalSessions: typeof value.totalSessions === "number" ? value.totalSessions : null,
+    activeSessions: typeof value.activeSessions === "number" ? value.activeSessions : null,
     firstLoginMs: typeof value.firstLoginMs === "number" ? value.firstLoginMs : null,
     mostRecentLoginMs: typeof value.mostRecentLoginMs === "number" ? value.mostRecentLoginMs : null,
     recentLoginMs: recentLoginMs as number[],

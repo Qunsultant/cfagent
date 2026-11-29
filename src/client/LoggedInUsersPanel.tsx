@@ -272,6 +272,13 @@ export function LoggedInUsersPanel() {
                   <span className="ui-meta">
                     Recorded logins: {user.loginCount === null ? "—" : String(user.loginCount)}
                   </span>
+                  {user.totalLogins !== null && (
+                    <span className="ui-meta">
+                      Lifetime logins: {user.totalLogins} · Lifetime sessions:{" "}
+                      {user.totalSessions ?? "—"} · Active sessions:{" "}
+                      {user.activeSessions ?? "—"}
+                    </span>
+                  )}
                   <span className="ui-meta">
                     First: {fmtLoggedInTime(user.firstLoginMs)} · Most recent:{" "}
                     {fmtLoggedInTime(user.mostRecentLoginMs)} · First seen:{" "}
