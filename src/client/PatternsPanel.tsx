@@ -28,9 +28,10 @@
  * one-click "Load file definitions" button, which follows the
  * server-computed sync state (GET /api/catalog/definitions): missing
  * → create as draft, different → new version as draft (PUT), identical
- * → skip. The panel lists the stock patterns + strategies it manages;
- * indicators and signals load into the catalog the same way but have
- * their own views later. An entry created here for testing is marked
+ * → skip. The panel lists every stock layer: patterns + strategies as
+ * full cards, indicators + signals as compact cards carrying the same
+ * Activate control (POST .../status) — no layer is left without a way
+ * to activate it from the UI. An entry created here for testing is marked
  * "UI test" until it is promoted: the Export button downloads the
  * exact JSON file content to add to the repo (the UI cannot write to
  * the repo — export is the bridge, the file goes in through a PR).
@@ -237,11 +238,21 @@ export function catalogEntryToFileJson(entry: CatalogEntry): CatalogFileDefiniti
   };
 }
 
-/** The layers this panel manages — indicators and signals live in the catalog but have their own views later. */
-function isPanelLayer(entry: CatalogEntry): boolean {
+/** The catalog layer of an entry — details.entryKind, defaulting to
+ * "pattern" for entries created in this panel, which predate the
+ * layer field (the same default catalogEntryToFileJson stamps). */
+function catalogEntryLayer(entry: CatalogEntry): "indicator" | "pattern" | "strategy" | "signal" {
   const entryKind = (entry.definition.details as Record<string, unknown> | undefined)
     ?.entryKind;
-  return entryKind === undefined || entryKind === "pattern" || entryKind === "strategy";
+  return entryKind === "indicator" || entryKind === "strategy" || entryKind === "signal"
+    ? entryKind
+    : "pattern";
+}
+
+/** The layers rendered as full pattern cards — Apply needs a screen filter, which indicators and signals do not have. */
+function isPanelLayer(entry: CatalogEntry): boolean {
+  const layer = catalogEntryLayer(entry);
+  return layer === "pattern" || layer === "strategy";
 }
 
 export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
@@ -270,9 +281,13 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
     void refresh();
   }, [refresh]);
 
-  // This panel manages the stock patterns + strategies; indicators
-  // and signals live in the same catalog but have their own views.
+  // Patterns + strategies render as full cards below; indicators and
+  // signals render as compact cards in the section after them — every
+  // stock layer gets an Activate control (no layer is panel-less).
   const visibleEntries = (entries ?? []).filter(isPanelLayer);
+  const otherEntries = (entries ?? []).filter(
+    (e) => catalogEntryLayer(e) === "indicator" || catalogEntryLayer(e) === "signal",
+  );
   const patterns = visibleEntries.map(catalogEntryToPattern);
   const entryById = new Map(visibleEntries.map((e) => [e.id, e]));
 
@@ -335,7 +350,7 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
    * the server-computed sync state: missing → create as draft,
    * different → new version as draft, identical → skip. Loads every
    * stock-kind file (patterns, strategies, indicators, signals);
-   * this panel only displays the patterns + strategies.
+   * this panel displays every stock layer.
    */
   const loadFromFiles = async () => {
     setFormError(null);
@@ -413,7 +428,7 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
           Pattern applied — the New Screen criteria now carry its filter. Run the screen there.
         </Notice>
       )}
-      {entries !== null && visibleEntries.length === 0 && !loadError && (
+      {entries !== null && entries.length === 0 && !loadError && (
         <Notice tone="warning" density="compact">
           No catalog entries yet — create the seed entries below.
         </Notice>
@@ -490,6 +505,44 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
           );
         })}
         </Stack>
+
+        {otherEntries.length > 0 && (
+          <Stack gap="3">
+            <Card>
+              <CardHeader title="Indicators & signals" />
+              <p>
+                Indicator and signal definitions from the same catalog. They carry no screen filter to apply,
+                so each card carries only review and activation: a draft activates with the same lifecycle flip
+                as a pattern, and Export JSON downloads the file content for the repo.
+              </p>
+            </Card>
+            {otherEntries.map((entry) => (
+              <Card key={entry.id}>
+                <Flex gap="2" align="center" wrap>
+                  <CardHeader title={entry.name} />
+                  <Badge tone="neutral">{catalogEntryLayer(entry)}</Badge>
+                  <Badge tone={entry.status === "active" ? "success" : "neutral"}>
+                    {entry.status} · v{entry.version}
+                  </Badge>
+                  <Badge tone={entry.fileBacked ? "success" : "warning"}>
+                    {entry.fileBacked ? "file" : "UI test"}
+                  </Badge>
+                </Flex>
+                <p>{entry.definition.outputContract.thesis}</p>
+                <Flex gap="2" wrap align="center">
+                  {entry.status === "draft" && (
+                    <Button variant="secondary" size="sm" onClick={() => void activate(entry.id)}>
+                      Activate
+                    </Button>
+                  )}
+                  <Button variant="secondary" size="sm" onClick={() => exportEntry(entry)}>
+                    Export JSON
+                  </Button>
+                </Flex>
+              </Card>
+            ))}
+          </Stack>
+        )}
 
         <Card>
           <CardHeader title="Create catalog entry" />

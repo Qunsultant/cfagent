@@ -352,7 +352,7 @@ describe("PatternsPanel (catalog API + seeding surface)", () => {
     expect(container.textContent).toContain("1 already in sync");
   });
 
-  it("file-backed and UI-test entries are badged; indicators are not listed", async () => {
+  it("file-backed and UI-test entries are badged; indicators are listed with Activate", async () => {
     const trend = P0_SEED_ENTRIES.find((e) => e.id === "trend_breakout")!;
     const rsiFile = getFileDefinition("rsi")!;
     const rsiEntry: CatalogEntry = {
@@ -381,8 +381,80 @@ describe("PatternsPanel (catalog API + seeding surface)", () => {
     );
     expect(fileBadges.length).toBeGreaterThanOrEqual(1);
     expect(container.textContent).toContain("UI Test Pattern");
-    expect(container.textContent).not.toContain("Relative Strength Index (RSI)");
+    expect(container.textContent).toContain("Relative Strength Index (RSI)");
+    expect(container.textContent).toContain("Indicators & signals");
+    // Indicator cards carry Activate + Export only — no Apply.
     expect(buttonsByText("Apply to New Screen")).toHaveLength(2);
+    expect(buttonsByText("Activate")).toHaveLength(3);
+  });
+
+  it("draft indicator and signal entries activate through the status endpoint", async () => {
+    const rsiFile = getFileDefinition("rsi")!;
+    const signalFile = getFileDefinition("screener_overbought")!;
+    const rsiEntry: CatalogEntry = {
+      ...rsiFile,
+      status: "draft",
+      version: 1,
+      fileBacked: true,
+      createdAt: "2026-11-28T00:00:00.000Z",
+      updatedAt: "2026-11-28T00:00:00.000Z",
+    };
+    const signalEntry: CatalogEntry = {
+      ...signalFile,
+      status: "draft",
+      version: 1,
+      fileBacked: true,
+      createdAt: "2026-11-28T00:00:00.000Z",
+      updatedAt: "2026-11-28T00:00:00.000Z",
+    };
+    const state = { entries: [rsiEntry, signalEntry] };
+    const { calls } = mockFetch(state);
+    await render(<PatternsPanel />);
+    await flush();
+    expect(container.textContent).toContain("Relative Strength Index (RSI)");
+    expect(container.textContent).toContain("Screener: Overbought");
+    expect(buttonsByText("Apply to New Screen")).toHaveLength(0);
+    expect(buttonsByText("Activate")).toHaveLength(2);
+
+    // The first Activate button is the indicator's (list order).
+    clickButton(buttonsByText("Activate")[0]);
+    await flush();
+    const statusCall = calls.find(
+      (c) => c.url === "/api/catalog/entries/rsi/status" && c.method === "POST",
+    );
+    expect(statusCall?.body).toEqual({ status: "active" });
+    expect(container.textContent).toContain("activated");
+    expect(container.textContent).toContain("active · v1");
+    // The signal is still a draft, so one Activate button remains.
+    expect(buttonsByText("Activate")).toHaveLength(1);
+  });
+
+  it("an active indicator shows no Activate button", async () => {
+    const rsiFile = getFileDefinition("rsi")!;
+    const signalFile = getFileDefinition("screener_overbought")!;
+    const rsiEntry: CatalogEntry = {
+      ...rsiFile,
+      status: "active",
+      version: 1,
+      fileBacked: true,
+      createdAt: "2026-11-28T00:00:00.000Z",
+      updatedAt: "2026-11-28T00:00:00.000Z",
+    };
+    const signalEntry: CatalogEntry = {
+      ...signalFile,
+      status: "draft",
+      version: 1,
+      fileBacked: true,
+      createdAt: "2026-11-28T00:00:00.000Z",
+      updatedAt: "2026-11-28T00:00:00.000Z",
+    };
+    const state = { entries: [rsiEntry, signalEntry] };
+    mockFetch(state);
+    await render(<PatternsPanel />);
+    await flush();
+    expect(container.textContent).toContain("Relative Strength Index (RSI)");
+    expect(container.textContent).toContain("active · v1");
+    expect(buttonsByText("Activate")).toHaveLength(1);
   });
 
   it("catalogEntryToFileJson produces the file shape for a UI entry", async () => {
