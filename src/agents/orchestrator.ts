@@ -91,7 +91,7 @@ import {
 } from "../services/agentScheduleLoopSettings";
 import { resolveAgentConfig } from "../services/agentConfigResolver";
 import { createOrchestratorAgentScheduleExecutorDeps } from "./orchestrator/agentScheduleExecutor";
-import { resolveEffectiveScheduleFloor, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
+import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
 import {
   definePipelineJobFromSpecViaDoor,
   jobStatusRouteContext,
@@ -3535,6 +3535,11 @@ export class OrchestratorAgent extends PortThink {
               // the control is off (resume arms it through the NLQ
               // port's alarms).
               startPaused: resolveEffectiveScheduleStartPaused(this.ctx.storage.sql, this.env).paused,
+              // Issue #6722 — the paused-trigger switch, resolved here
+              // so a paused record can be triggered through chat/NLQ
+              // when the switch is on (default OFF keeps the 409).
+              allowPausedTrigger:
+                resolveEffectiveSchedulePausedTriggerEnabled(this.ctx.storage.sql, this.env).enabled,
               alarms: nlqPortToScheduleAlarms(this.nlqSchedulingPort(), () =>
                 resolveEffectiveScheduleFloor(this.ctx.storage.sql, this.env).seconds,
               ),

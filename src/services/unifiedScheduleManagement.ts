@@ -2433,7 +2433,27 @@ export async function triggerUnifiedSchedule(
     return fail(`Schedule kind '${record.kind}' cannot be triggered.`, 400);
   }
   if (record?.state === "paused") {
-    return fail("Schedule is paused — resume it before triggering.", 409);
+    if (!deps.allowPausedTrigger) {
+      return fail("Schedule is paused — resume it before triggering.", 409);
+    }
+    // Issue #6722 — switch ON: a paused record is not armed, so the
+    // alarm lookup below would 404 — dispatch the record's own
+    // callback directly instead (the sweep record carries its
+    // callback on the record and mirrors it in definition.callback).
+    // This does not resume the record and arms nothing: the next
+    // scheduled firing still cannot happen while it stays paused.
+    const callback =
+      record.callback ??
+      (typeof record.definition?.callback === "string" ? record.definition.callback : undefined);
+    if (!callback) {
+      return fail(`Schedule '${id}' has no callback to trigger.`, 404);
+    }
+    const payload =
+      record.definition?.payload && typeof record.definition.payload === "object"
+        ? { ...(record.definition.payload as Record<string, unknown>), trigger: "triggered", scheduleId: record.id }
+        : { trigger: "triggered", scheduleId: record.id };
+    await run(callback, payload);
+    return { ok: true, scheduleId: record.id, callback };
   }
   const alarm = await deps.alarms.get(record?.alarmId ?? id);
   if (!alarm) {

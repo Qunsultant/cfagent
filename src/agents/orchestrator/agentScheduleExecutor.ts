@@ -14,6 +14,7 @@ import {
 } from "../../services/workflowStageSchedule";
 import {
   resolveEffectiveScheduleFloor,
+  resolveEffectiveSchedulePausedTriggerEnabled,
   resolveEffectiveScheduleStartPaused,
 } from "../../services/scheduleControls";
 import type { Env } from "../../types";
@@ -125,6 +126,11 @@ export function createOrchestratorAgentScheduleExecutorDeps(
           // the control is off (resume arms it through the NLQ
           // port's alarms).
           startPaused: resolveEffectiveScheduleStartPaused(context.sql, context.env).paused,
+          // Issue #6722 — the paused-trigger switch, resolved here so
+          // a paused record can be triggered through chat/NLQ when
+          // the switch is on (default OFF keeps the 409).
+          allowPausedTrigger:
+            resolveEffectiveSchedulePausedTriggerEnabled(context.sql, context.env).enabled,
           alarms: nlqPortToScheduleAlarms(context.schedulingPort, () =>
             resolveEffectiveScheduleFloor(context.sql, context.env).seconds,
           ),
@@ -145,6 +151,11 @@ export function createOrchestratorAgentScheduleExecutorDeps(
         registry: stageRegistry,
         runCallback: context.runCallback,
         nowIso: () => new Date().toISOString(),
+        // Issue #6722 — the paused-trigger switch, resolved here so
+        // a paused stage schedule can be triggered when the switch
+        // is on (default OFF keeps the 409).
+        allowPausedTrigger:
+          resolveEffectiveSchedulePausedTriggerEnabled(context.sql, context.env).enabled,
       }),
     },
   );

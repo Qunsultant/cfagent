@@ -122,6 +122,7 @@ import {
 import {
   applyScheduleControlsPatch,
   resolveEffectiveScheduleFloor,
+  resolveEffectiveSchedulePausedTriggerEnabled,
   resolveEffectiveScheduleStartPaused,
   resolveScheduleControlsView,
 } from "../../services/scheduleControls";
@@ -2693,7 +2694,14 @@ export async function handleSchedulesRoutes(
         const triggerStoreAuditRefusal = await auditScheduleControlBeforeWrite(ctx, triggerGate.caller, "schedule.triggered", scheduleId);
         if (triggerStoreAuditRefusal) return triggerStoreAuditRefusal;
         const result = await triggerUnifiedSchedule(
-          { store: unifiedStore(), alarms },
+          {
+            store: unifiedStore(),
+            alarms,
+            // Issue #6722 — the paused-trigger switch, resolved per
+            // trigger (managed setting > env carrier > default OFF).
+            allowPausedTrigger:
+              resolveEffectiveSchedulePausedTriggerEnabled(ctx.agentCtx.storage.sql, ctx.env).enabled,
+          },
           scheduleId,
           (callback, payload) => runScheduleCallbackNow(callback, payload, scheduleId),
         );
