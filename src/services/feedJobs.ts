@@ -49,7 +49,7 @@ import {
   type QuoteResult,
   type YahooDailyBar,
 } from "../trading";
-import { SECTOR_IDS } from "../trading/sectorIds";
+import { SECTOR_IDS } from "../data/sectorIds";
 import {
   feedDatasetRowCount,
   resolveFeedQuotesFromArtifact,
