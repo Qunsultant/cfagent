@@ -174,6 +174,8 @@ describe("4366-P03 the schedule callback", () => {
     // the carrier beside the dispatch-by-id behavior. Item 2: the
     // execution already lived on this host behind the door — a direct
     // call now, no RPC hop.
+    // Issue #6796 — this.runPipelineJob is a 1-line delegation to the
+    // module function the Worker-side dispatcher calls, not a DO stub.
     expect(scheduledAgent).toContain("await this.runPipelineJob(jobId, {");
     expect(scheduledAgent).toContain("...(provenance ? { provenance } : {})");
   });
@@ -200,13 +202,16 @@ describe("4366-P04 the client flow reuses the schedule path", () => {
 
 describe("4366-P05 the host defines from the validated spec", () => {
   it("resolves the spec, requires a job id, and binds the run parameters", () => {
-    const agent = readFileSync(join(root, "src/agents/scheduled-agent.ts"), "utf8");
-    expect(agent).toContain("async definePipelineJobFromSpec(");
-    expect(agent).toContain("jobDefinitionSpec(specId)");
-    expect(agent).toContain("one is never invented");
-    expect(agent).toContain("bindJobDefinitionParams(spec, opts?.params ?? {}, ownerLogin)");
-    expect(agent).toContain("bindStageOverrides(spec, {");
-    expect(agent).toContain("buildJobConfigFromSpec(spec, id, runParams, perStage)");
+    // Issue #6796 — the DO method is a 1-line delegation; the define
+    // path lives in the one module function, which the dispatcher calls
+    // (and the DO delegates to).
+    const host = readFileSync(join(root, "src/agents/scheduledTasksPipeline.ts"), "utf8");
+    expect(host).toContain("export async function definePipelineJobFromSpec(");
+    expect(host).toContain("jobDefinitionSpec(specId)");
+    expect(host).toContain("one is never invented");
+    expect(host).toContain("bindJobDefinitionParams(spec, opts?.params ?? {}, ownerLogin)");
+    expect(host).toContain("bindStageOverrides(spec, {");
+    expect(host).toContain("buildJobConfigFromSpec(spec, id, runParams, perStage)");
   });
 });
 

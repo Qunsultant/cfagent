@@ -69,20 +69,21 @@ describe("schedule systems inventory", () => {
     expect(SCHEDULED_GOAL_IDS_INVENTORY).toEqual(live);
   });
 
-  it("declares exactly the one watchdog cron trigger in wrangler.jsonc (#4112 owner direction + #4234 ADR 0030)", () => {
+  it("declares exactly the two live cron triggers in wrangler.jsonc (#4112 owner direction + #4234 ADR 0030 + #6796 owner directive 2026-11-29)", () => {
     const wrangler = readFileSync(join(root, "wrangler.jsonc"), "utf8");
     // Comment lines are not entries: the duty crons survive only as
-    // comments. #4234 is the ONE live cron: the hourly heartbeat
-    // watchdog, which re-arms the SDK alarm when missing or stale.
+    // comments. The two live crons are the hourly heartbeat watchdog
+    // (#4234), which re-arms the SDK alarm when missing or stale, and
+    // the half-hourly tick (#6796), the pipeline's only firer.
     const active = wrangler
       .split("\n")
       .filter((line) => !line.trim().startsWith("//"))
       .join("\n");
-    const liveCrons = [...active.matchAll(/"([^"]+)"\s*$/gm)]
+    const liveCrons = [...active.matchAll(/"([^"]+)"\s*,?\s*$/gm)]
       .map((m) => m[1])
       .filter((s) => s.includes("*"));
-    expect(liveCrons).toEqual(["0 * * * *"]);
-    for (const cron of ["0 3 * * *", "*/30 * * * *", "0 4 * * *"]) {
+    expect(liveCrons).toEqual(["0 * * * *", "*/30 * * * *"]);
+    for (const cron of ["0 3 * * *", "0 4 * * *"]) {
       const lines = wrangler.split("\n").filter((l) => l.includes(`"${cron}"`));
       expect(lines.length, `${cron} is stated`).toBeGreaterThan(0);
       expect(

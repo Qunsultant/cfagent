@@ -106,14 +106,17 @@ function view(over: Partial<JobStatusView> = {}): JobStatusView {
 
 function fakeEnv(v: JobStatusView | null, opts: { throwMessage?: string } = {}) {
   return {
-    SCHEDULED_AGENT: {
-      idFromName: (name: string) => name,
-      get: () => ({
+    // #6796 pin update (§7): the job-status read goes through the
+    // Worker-side dispatcher now — the canned view is installed
+    // through the PIPELINE_DISPATCHER_SEAMS dispatcher override,
+    // not faked as a SCHEDULED_AGENT stub.
+    PIPELINE_DISPATCHER_SEAMS: {
+      dispatcher: {
         getPipelineJobStatus: async () => {
           if (opts.throwMessage) throw new Error(opts.throwMessage);
           return v;
         },
-      }),
+      },
     },
   };
 }

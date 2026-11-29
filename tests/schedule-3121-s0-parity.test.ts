@@ -83,12 +83,14 @@ const MON_0900_EDT = new Date("2026-10-26T13:00:00Z");
 /** Monday 2026-10-19 21:05 UTC (copied from tests/research-schedule-guard.test.ts). */
 const MON_2105_UTC = new Date(Date.UTC(2026, 9, 19, 21, 5, 0));
 
-describe("S0-P01 worker crons: one live trigger, the #4234 watchdog (#4112 owner direction + ADR 0030)", () => {
-  it("registers exactly the hourly watchdog cron, and keeps the three duty expressions commented out", () => {
+describe("S0-P01 worker crons: two live triggers, the #4234 watchdog + the #6796 pipeline tick (#4112 owner direction + ADR 0030, #6796 owner directive 2026-11-29)", () => {
+  it("registers exactly the hourly watchdog cron and the half-hourly tick, and keeps the two remaining duty expressions commented out", () => {
     const wrangler = read("wrangler.jsonc");
-    // #4234 (ADR 0030): the hourly heartbeat watchdog is the ONE live
-    // cron — it checks the heartbeat SDK alarm exists and is fresh,
-    // and re-arms it when missing or stale. The three duty crons stay
+    // #4234 (ADR 0030): the hourly heartbeat watchdog is a live cron
+    // — it checks the heartbeat SDK alarm exists and is fresh, and
+    // re-arms it when missing or stale. #6796 (SupraFlo R2 parity,
+    // owner directive 2026-11-29) restores the half-hourly tick as
+    // the pipeline's only firer. The two remaining duty crons stay
     // OFF per #4112: their work rides the one SDK alarm tick.
     expect(wrangler).toMatch(/^\s*"triggers":/m);
     expect(wrangler).toMatch(/^\s*"crons":/m);
@@ -98,7 +100,10 @@ describe("S0-P01 worker crons: one live trigger, the #4234 watchdog (#4112 owner
     expect(
       uncommented.filter((line) => line.includes('"0 * * * *"')),
     ).toHaveLength(1);
-    for (const cron of ["0 3 * * *", "*/30 * * * *", "0 4 * * *"]) {
+    expect(
+      uncommented.filter((line) => line.includes('"*/30 * * * *"')),
+    ).toHaveLength(1);
+    for (const cron of ["0 3 * * *", "0 4 * * *"]) {
       const lines = wrangler.split("\n").filter((l) => l.includes(`"${cron}"`));
       expect(lines.length, `${cron} is stated`).toBeGreaterThan(0);
       // Every occurrence must be a comment: the triggers block AND the
