@@ -38,7 +38,7 @@ export type MeshAgentKind = "agent" | "durable-object" | "mcp-agent";
  * the tool-family vocabulary, "absent", has no instance among the
  * classes: every registered class exists and is bound.)
  */
-export type MeshAgentStatus = "live" | "degraded";
+export type MeshAgentStatus = "live" | "degraded" | "retired";
 
 export interface MeshAgentEntry {
   className: string;
