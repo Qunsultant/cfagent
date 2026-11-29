@@ -3980,7 +3980,12 @@ export class OrchestratorAgent extends PortThink {
     // fast seams. Without this prefix the DO entry queued every panel
     // Run as an `http.request` async job behind a 10-minute poll, and
     // an orphaned or slow job left the hunt with no result at all.
-    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i.test(path);
+    // Issue #6604 — the catalog seams are the same shape: seconds-fast
+    // D1 writes the routes run synchronously. Without this prefix the
+    // DO entry queued every panel Load / create / PUT as an
+    // `http.request` async job behind a 10-minute poll, and the load
+    // hung with no result at all (live 2026-11-29).
+    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|catalog|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i.test(path);
     const isJobsEndpoint = /(?:^|\/api)\/jobs(?:\/|$)/.test(path);
     const isApiRequest = path.startsWith("/api/") || request.headers.get("x-async-eligible") === "1";
     // #1724: HTTP_DELIVERY_MODE over the queue decision (run =
