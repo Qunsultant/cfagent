@@ -46,6 +46,7 @@ import {
   type CatalogEntry,
 } from "./catalogApi";
 import type { CatalogFileDefinition } from "../data/catalogDefinitions";
+import { downloadTextFile } from "./runExport";
 import type { StockPattern } from "../workflows/stockPatternCatalog";
 import type { StockScreenerFilter } from "../types";
 
@@ -236,16 +237,6 @@ export function catalogEntryToFileJson(entry: CatalogEntry): CatalogFileDefiniti
   };
 }
 
-function downloadJson(filename: string, text: string): void {
-  const blob = new Blob([text], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
 /** The layers this panel manages — indicators and signals live in the catalog but have their own views later. */
 function isPanelLayer(entry: CatalogEntry): boolean {
   const entryKind = (entry.definition.details as Record<string, unknown> | undefined)
@@ -391,9 +382,13 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
   };
 
   const exportEntry = (entry: CatalogEntry) => {
-    downloadJson(
+    // Export download goes through the one shared exporter
+    // (runExport.downloadTextFile) — #1065 pins that no other client
+    // file creates blob URLs for an export.
+    downloadTextFile(
       `${entry.id}.json`,
       `${JSON.stringify(catalogEntryToFileJson(entry), null, 2)}\n`,
+      "application/json",
     );
     setFormNotice(
       `Exported "${entry.id}.json" — add it under config/catalog/ through a PR to make it a file definition.`,
