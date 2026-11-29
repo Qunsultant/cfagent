@@ -28,6 +28,12 @@ export interface FeedRunInputDefinition {
   ephemeralJobId: string;
   /** The bound run parameters the definition carries. */
   boundParams: JobDefinitionParams;
+  /**
+   * Issue #6762: defaults the binder applied for this run's
+   * inputs, carried beside the bound params for the run
+   * record's defaultsApplied stamp (never inside step params).
+   */
+  defaultsApplied: Array<{ field: string; value: unknown }>;
   config: RawJobConfig;
 }
 
@@ -95,12 +101,21 @@ export function buildFeedRunInputDefinition(
       : bindJobDefinitionParams(spec, { feedJobId: targetJobId, ...rest }, owner);
   // The binder stamps the define-time trigger; a dispatch records its
   // own trigger on the run, so the ephemeral definition carries none.
-  const { trigger: _defineTrigger, ...boundParams } = finalBound;
+  // Issue #6762: defaultsApplied likewise rides beside the params.
+  const {
+    trigger: _defineTrigger,
+    defaultsApplied: boundDefaults,
+    ...boundParams
+  } = finalBound;
+  const defaultsApplied = Array.isArray(boundDefaults)
+    ? (boundDefaults as Array<{ field: string; value: unknown }>)
+    : [];
   const ephemeralJobId = `${targetJobId}:run:${Date.now().toString(36)}`;
   return {
     targetJobId,
     ephemeralJobId,
     boundParams,
+    defaultsApplied,
     config: buildJobConfigFromSpec(spec, ephemeralJobId, boundParams),
   };
 }

@@ -269,6 +269,8 @@ describe("5493-P02 a valid axis set resolves end to end", () => {
       userLogin: "owner",
       trigger: "scheduled",
       feedJobId: "yahoo-nasdaq100-quotes",
+      // Issue #6762: no default applied, recorded as empty.
+      defaultsApplied: [],
     });
 
     const batchCalls: string[][] = [];

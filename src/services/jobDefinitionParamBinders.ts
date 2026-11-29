@@ -189,12 +189,18 @@ export function bindJobDefinitionParams(
     }
   }
   const bound: JobDefinitionParams = {};
+  // Issue #6762: every value a declared default supplied is
+  // recorded, so the run record stamps which defaults were
+  // applied instead of leaving the field unknown.
+  const defaultsApplied: Array<{ field: string; value: unknown }> = [];
   for (const param of declared) {
     let value = params[param.name];
     let empty = value === undefined || value === null || value === "";
+    let fromDefault = false;
     if (empty && param.default !== undefined) {
       value = isSettingRef(param.default) ? resolveSetting?.(param.default.setting) : param.default;
       empty = value === undefined || value === null || value === "";
+      fromDefault = !empty;
     }
     if (empty) {
       if (param.required) {
@@ -206,6 +212,7 @@ export function bindJobDefinitionParams(
     }
     const normalized = normalizeDeclaredValue(spec.id, param, value);
     bound[param.name] = normalized;
+    if (fromDefault) defaultsApplied.push({ field: param.name, value: normalized });
     if (param.derivation) {
       const derive = resolveParamDerivation(param.derivation, spec.id);
       Object.assign(
@@ -257,6 +264,9 @@ export function bindJobDefinitionParams(
     ...(owner ? { userLogin: owner } : {}),
     trigger: "scheduled",
     ...bound,
+    // Issue #6762: the defaults this bind applied, for the
+    // run record's defaultsApplied stamp.
+    defaultsApplied,
   };
 }
 

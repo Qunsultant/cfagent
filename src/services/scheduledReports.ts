@@ -124,6 +124,7 @@ import { createReportBodyStore } from "./reportBodyStore";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { withProvenanceTuple } from "../observability/provenanceTuple";
+import { canonicalJson } from "../data/providerCapturePorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -166,6 +167,268 @@ export interface ScheduledReportInput {
   body?: unknown;
   /** ISO timestamp; defaults to now. */
   createdAt?: string;
+  /**
+   * Issue #6762: the run's resolved dispatch context (input,
+   * defaults applied, provenance, lineage), built once at
+   * dispatch and stamped onto the canonical body at this seam
+   * by stampCanonicalRunRecord. Absent = the body stores
+   * exactly as before (non-run reports stamp nothing).
+   */
+  resolvedRunContext?: ResolvedRunContext;
+}
+
+/**
+ * Issue #6762 — the explicit value stamped for a run-detail
+ * field that does not apply to a run (e.g. options-only
+ * request fields on a stock run). A stamped not-applicable is
+ * a recorded fact; an omitted field renders as unknown,
+ * which must mean only "no store recorded it".
+ */
+export const NOT_APPLICABLE = "not-applicable";
+
+/**
+ * Issue #6762 — the engine identity stamped as
+ * lineage.engineVersion when dispatch supplies no definition
+ * version. One home: the j-stack core's identity, stamped
+ * verbatim so a run record names the engine that ran it
+ * instead of leaving the field unknown.
+ */
+export const RUN_RECORD_ENGINE_VERSION = "j-stack-1";
+
+/** Issue #6762 — one default a resolver applied, as recorded on the run. */
+export interface AppliedDefault {
+  field: string;
+  value: unknown;
+}
+
+/**
+ * Issue #6762 — the resolved run context: every value
+ * dispatch resolved (command, binders, broker context, feed
+ * lineage), carried to the store seam so the canonical body
+ * records it instead of dropping it. Sections merge over
+ * whatever the writer already stamped; the seam fills any
+ * remaining run-detail field with NOT_APPLICABLE.
+ */
+export interface ResolvedRunContext {
+  /** Request fields as resolved (symbols, universe, thesis, …). */
+  input?: Record<string, unknown>;
+  /** Defaults resolvers applied on this run's behalf. */
+  defaultsApplied?: AppliedDefault[];
+  /** The provenance tuple (executionMode … workflowType). */
+  provenance?: Record<string, unknown>;
+  /** Feed/capture lineage joined into the body. */
+  lineage?: {
+    connector?: string;
+    connectorVersion?: string;
+    snapshotId?: string;
+    freshness?: string;
+    captureIds?: string[];
+    engineVersion?: string;
+  };
+}
+
+/** Request fields buildRunDetail renders; every one stamps. */
+const RUN_RECORD_INPUT_FIELDS = [
+  "symbols",
+  "universe",
+  "thesis",
+  "strategyMode",
+  "targetDate",
+  "riskProfile",
+  "allowedStrategies",
+  "allowedStrategiesResolved",
+  "targetPrice",
+  "dteMin",
+  "dteMax",
+  "candidateLimit",
+  "alternatives",
+  "farDated",
+  "fetchBands",
+  "horizonLimited",
+  "sector",
+  "contractType",
+] as const;
+
+/** Provenance tuple keys buildRunDetail renders; every one stamps. */
+const RUN_RECORD_PROVENANCE_FIELDS = [
+  "executionMode",
+  "syncAsync",
+  "interface",
+  "parallelism",
+  "submittedVia",
+  "deliveredVia",
+  "scheduleId",
+  "goalId",
+  "asyncJobId",
+  "jobType",
+  "brokerId",
+  "tradingMode",
+  "accountType",
+  "accountId",
+  "bindingScope",
+  "bindingSource",
+  "workflowId",
+  "workflowName",
+  "workflowVersion",
+  "workflowType",
+] as const;
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function definedEntries(
+  record: Record<string, unknown>,
+): Array<[string, unknown]> {
+  return Object.entries(record).filter(([, v]) => v !== undefined);
+}
+
+/**
+ * Issue #6762 — stamp a canonical run body with its resolved
+ * dispatch context at the store seam: input{},
+ * defaultsApplied[], provenance{}, lineage{}, plus
+ * inputHash (canonicalJson + sha256Hex over the stamped
+ * input) and engineVersion. Resolved values win over the
+ * writer's partial stamps; any run-detail field still
+ * missing stamps NOT_APPLICABLE — a field is never omitted
+ * for lack of stamping. A body with no context (non-run
+ * reports) and a non-object body pass through untouched.
+ */
+export async function stampCanonicalRunRecord(
+  body: unknown,
+  context: ResolvedRunContext | undefined,
+): Promise<unknown> {
+  if (!context || !body || typeof body !== "object" || Array.isArray(body)) {
+    return body;
+  }
+  const source = body as Record<string, unknown>;
+
+  const input: Record<string, unknown> = {
+    ...Object.fromEntries(definedEntries(asRecord(source.input))),
+    ...Object.fromEntries(definedEntries(context.input ?? {})),
+  };
+  if (input.symbols === undefined && typeof source.symbol === "string" && source.symbol) {
+    input.symbols = [source.symbol];
+  }
+  for (const fieldName of RUN_RECORD_INPUT_FIELDS) {
+    if (input[fieldName] === undefined) input[fieldName] = NOT_APPLICABLE;
+  }
+
+  const defaultsByField = new Map<string, unknown>();
+  const existingDefaults = Array.isArray(source.defaultsApplied)
+    ? source.defaultsApplied
+    : Array.isArray(source.defaults)
+      ? source.defaults
+      : [];
+  for (const entry of existingDefaults) {
+    const rec = asRecord(entry);
+    if (typeof rec.field === "string") defaultsByField.set(rec.field, rec.value);
+  }
+  for (const entry of context.defaultsApplied ?? []) {
+    defaultsByField.set(entry.field, entry.value);
+  }
+  const defaultsApplied = [...defaultsByField.entries()].map(([field, value]) => ({
+    field,
+    value,
+  }));
+
+  const provenance: Record<string, unknown> = {
+    ...Object.fromEntries(definedEntries(asRecord(source.provenance))),
+    ...Object.fromEntries(definedEntries(context.provenance ?? {})),
+  };
+  for (const fieldName of RUN_RECORD_PROVENANCE_FIELDS) {
+    if (provenance[fieldName] === undefined || provenance[fieldName] === null) {
+      provenance[fieldName] = NOT_APPLICABLE;
+    }
+  }
+
+  const lineageIn = context.lineage ?? {};
+  const existingLineage = asRecord(source.lineage);
+  const captureIds = [
+    ...new Set(
+      [
+        ...(Array.isArray(existingLineage.captureIds) ? existingLineage.captureIds : []),
+        ...(Array.isArray(source.captureIds) ? source.captureIds : []),
+        ...(lineageIn.captureIds ?? []),
+      ].filter((id): id is string => typeof id === "string" && id.length > 0),
+    ),
+  ];
+  const engineVersion =
+    lineageIn.engineVersion ??
+    (typeof source.engineVersion === "string" && source.engineVersion
+      ? source.engineVersion
+      : typeof source.modelVersion === "string" && source.modelVersion
+        ? source.modelVersion
+        : RUN_RECORD_ENGINE_VERSION);
+  const inputHash = await sha256Hex(canonicalJson(input));
+  const lineage: Record<string, unknown> = {
+    ...Object.fromEntries(definedEntries(existingLineage)),
+    ...(lineageIn.connector ? { connector: lineageIn.connector } : {}),
+    ...(lineageIn.connectorVersion
+      ? { connectorVersion: lineageIn.connectorVersion }
+      : {}),
+    ...(lineageIn.snapshotId ? { snapshotId: lineageIn.snapshotId } : {}),
+    ...(lineageIn.freshness ? { freshness: lineageIn.freshness } : {}),
+    captureIds,
+    inputHash,
+    engineVersion,
+  };
+
+  const real = (value: unknown): string | undefined =>
+    typeof value === "string" && value && value !== NOT_APPLICABLE
+      ? value
+      : undefined;
+  const feed: Record<string, unknown> = {
+    ...asRecord(source.feed),
+    ...(lineageIn.connector ? { connector: lineageIn.connector } : {}),
+    ...(lineageIn.connectorVersion
+      ? { connectorVersion: lineageIn.connectorVersion }
+      : {}),
+    ...(lineageIn.snapshotId ? { snapshotId: lineageIn.snapshotId } : {}),
+    ...(lineageIn.freshness ? { freshness: lineageIn.freshness } : {}),
+  };
+
+  return {
+    ...source,
+    input,
+    defaultsApplied,
+    provenance,
+    lineage,
+    inputHash,
+    engineVersion,
+    ...(captureIds.length > 0 ? { captureIds } : {}),
+    ...(lineageIn.connector ? { connector: lineageIn.connector } : {}),
+    ...(lineageIn.connectorVersion
+      ? { connectorVersion: lineageIn.connectorVersion }
+      : {}),
+    ...(lineageIn.snapshotId ? { snapshotId: lineageIn.snapshotId } : {}),
+    ...(lineageIn.freshness ? { freshness: lineageIn.freshness } : {}),
+    ...(Object.keys(feed).length > 0 ? { feed } : {}),
+    ...(real(input.strategyMode) ? { strategyMode: input.strategyMode } : {}),
+    ...(real(provenance.brokerId) ? { brokerId: provenance.brokerId } : {}),
+    ...(real(provenance.tradingMode) ? { mode: provenance.tradingMode } : {}),
+    ...(real(provenance.accountType) ? { accountType: provenance.accountType } : {}),
+    ...(real(provenance.accountId) ? { accountId: provenance.accountId } : {}),
+    ...(real(provenance.scheduleId) ? { scheduleId: provenance.scheduleId } : {}),
+    ...(real(provenance.goalId) ? { goalId: provenance.goalId } : {}),
+    ...(real(provenance.asyncJobId) ? { asyncJobId: provenance.asyncJobId } : {}),
+    ...(real(provenance.jobType) ? { jobType: provenance.jobType } : {}),
+    ...(real(provenance.workflowId) ? { workflowId: provenance.workflowId } : {}),
+    ...(real(provenance.workflowName)
+      ? { workflowName: provenance.workflowName }
+      : {}),
+    ...(real(provenance.workflowVersion)
+      ? { workflowVersion: provenance.workflowVersion }
+      : {}),
+    ...(real(provenance.workflowType)
+      ? { workflowType: provenance.workflowType }
+      : {}),
+    ...(real(provenance.deliveredVia)
+      ? { deliveredVia: provenance.deliveredVia }
+      : {}),
+  };
 }
 
 /** The store ports over a caller's sql handle (#2359). */
@@ -452,6 +715,16 @@ export const CANONICAL_ARTIFACT_BACKFILL_FIELDS = [
   "engineVersion",
   "catalogueVersion",
   "rendererVersions",
+  // Issue #6762: a redelivery carrying the resolved context
+  // backfills the stamping sections a pre-#6762 row lacks
+  // (missing-fields-only, same rule as the artifact keys).
+  "input",
+  "defaultsApplied",
+  "provenance",
+  "connector",
+  "connectorVersion",
+  "snapshotId",
+  "freshness",
 ] as const;
 
 /**
@@ -918,7 +1191,16 @@ async function storeReportAtGenerationD1(
       return null;
     }
     await ensureAuditReportSchema(adapter.db);
-    const generationId = generationIdOf(input);
+    // Issue #6762: stamp the canonical body with the run's
+    // resolved dispatch context at the seam, before both the
+    // fresh write and the redelivery backfill read it.
+    const effectiveInput: ScheduledReportInput = input.resolvedRunContext
+      ? {
+          ...input,
+          body: await stampCanonicalRunRecord(input.body, input.resolvedRunContext),
+        }
+      : input;
+    const generationId = generationIdOf(effectiveInput);
     if (generationId) {
       const existing = await adapter.latestReportByGeneration(
         tenantId,
@@ -926,10 +1208,10 @@ async function storeReportAtGenerationD1(
         owner,
       );
       if (existing) {
-        return storeReportRedelivery(adapter, env, existing, input, owner, withR2Body);
+        return storeReportRedelivery(adapter, env, existing, effectiveInput, owner, withR2Body);
       }
     }
-    const rec = toScheduledReportRecord(input);
+    const rec = toScheduledReportRecord(effectiveInput);
     const statuses = initialIndexStatuses(env, rec.source);
     let bodyR2Key: string | null = null;
     let bodyStatus: FanoutBodyStatus = "inline";

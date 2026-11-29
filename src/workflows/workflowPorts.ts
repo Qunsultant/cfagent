@@ -730,6 +730,16 @@ export interface ShardOutcome {
   formatsGenerated?: string[];
   opportunityCount?: number;
   universe?: string;
+  /**
+   * Issue #6762: feed lineage from the shard's feed output —
+   * connector/version, the dataset snapshot, and its
+   * freshness — carried into the parent run record's lineage
+   * stamp. Absent on outcomes whose feed output carried none.
+   */
+  connector?: string;
+  connectorVersion?: string;
+  snapshotId?: string;
+  freshness?: string;
 }
 
 /** One lifecycle transition on the job's journal. */
@@ -852,6 +862,13 @@ export interface ParentScreenReportInput {
   /** Issue #6744: the run's universe label / explicit symbols, when the command named them. */
   universe?: string;
   symbols?: string[];
+  /**
+   * Issue #6762: the run's resolved dispatch context (input,
+   * defaults, provenance, lineage), built once at finalize
+   * from the command + collation and stamped onto the parent
+   * canonical body at the store seam.
+   */
+  resolvedRunContext?: import("../services/scheduledReports").ResolvedRunContext;
   /** ISO timestamp for the parent row's created_at. */
   createdAt: string;
 }

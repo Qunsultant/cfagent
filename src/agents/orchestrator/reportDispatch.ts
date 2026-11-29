@@ -27,6 +27,7 @@ import {
   storeReportAtGenerationWithR2,
   type CanonicalStoreResult,
   type RefreshCanonicalPdfFieldsResult,
+  type ResolvedRunContext,
   type ScheduledReportInput,
 } from "../../services/scheduledReports";
 import { createStructuredLogger } from "../../observability/structuredLogger";
@@ -334,6 +335,15 @@ export async function persistScreenerReportCanonical(ctx: ReportDispatchContext,
   patternQualifications?: unknown;
   /** Issue #2773: post-screening Pareto evaluation, recorded in the body when the run computed one. Additive. */
   pareto?: unknown;
+  /** Issue #6762: broker/mode provenance the result already carries, widened so the store seam stamps it. */
+  broker?: unknown;
+  mode?: unknown;
+  modeSource?: unknown;
+  environment?: unknown;
+  /** Issue #6762: feed capture linkage, when the caller carries it. */
+  captureIds?: unknown;
+  /** Issue #6762: caller-built resolved context; merged over the writer-built one. */
+  resolvedRunContext?: ResolvedRunContext;
 }): Promise<void> {
   if (!result.userLogin) {
     structuredLog.error("reportDispatch.screen_report_store_refused", {
@@ -344,10 +354,87 @@ export async function persistScreenerReportCanonical(ctx: ReportDispatchContext,
   }
   try {
     const generationId = `screener:${result.timestamp}`;
+    // Issue #6762: the resolved dispatch context for this
+    // child run, built from what the result already carries
+    // (provider/broker/mode/spec provenance) so the store
+    // seam stamps input/defaults/provenance/lineage instead
+    // of dropping them. A caller-built context merges over it.
+    const providerResolved = result.provider ?? defaultStockScreenProvider();
+    const symbols = [
+      ...new Set(
+        (result.allStocks ?? [])
+          .map((s) =>
+            s && typeof s === "object" && typeof (s as { symbol?: unknown }).symbol === "string"
+              ? ((s as { symbol: string }).symbol)
+              : null,
+          )
+          .filter((s): s is string => s !== null),
+      ),
+    ];
+    const captureIds = Array.isArray(result.captureIds)
+      ? result.captureIds.filter((id): id is string => typeof id === "string")
+      : [];
+    const writerContext: ResolvedRunContext = {
+      input: {
+        ...(symbols.length > 0 ? { symbols } : {}),
+        ...(typeof result.universe === "string" && result.universe
+          ? { universe: result.universe }
+          : {}),
+        ...(typeof result.sector === "string" && result.sector
+          ? { sector: result.sector }
+          : {}),
+      },
+      defaultsApplied:
+        result.provider === undefined || result.provider === null
+          ? [{ field: "provider", value: providerResolved }]
+          : [],
+      provenance: {
+        executionMode: "sync",
+        syncAsync: "sync",
+        interface: typeof result.trigger === "string" ? result.trigger : "screener",
+        parallelism: "sequential",
+        submittedVia: typeof result.trigger === "string" ? result.trigger : "screener",
+        ...(typeof result.scheduleId === "string" && result.scheduleId
+          ? { scheduleId: result.scheduleId }
+          : {}),
+        ...(typeof result.goalId === "string" && result.goalId
+          ? { goalId: result.goalId }
+          : {}),
+        jobType: "screener",
+        ...(typeof result.broker === "string" && result.broker
+          ? { brokerId: result.broker }
+          : {}),
+        ...(typeof result.mode === "string" && result.mode
+          ? { tradingMode: result.mode }
+          : {}),
+        ...(typeof result.modeSource === "string" && result.modeSource
+          ? { bindingSource: result.modeSource }
+          : {}),
+      },
+      lineage: {
+        ...(typeof providerResolved === "string" && providerResolved
+          ? { connector: providerResolved }
+          : {}),
+        captureIds,
+      },
+    };
+    const callerContext = result.resolvedRunContext;
+    const resolvedRunContext: ResolvedRunContext = callerContext
+      ? {
+          input: { ...writerContext.input, ...callerContext.input },
+          defaultsApplied: [
+            ...(writerContext.defaultsApplied ?? []),
+            ...(callerContext.defaultsApplied ?? []),
+          ],
+          provenance: { ...writerContext.provenance, ...callerContext.provenance },
+          lineage: { ...writerContext.lineage, ...callerContext.lineage },
+        }
+      : writerContext;
     // Issue #338 S2b: store through the R2 seam (pointer row when
     // REPORTS_BUCKET is bound, inline fallback otherwise) — the same
     // flip the research path took in S2.
     const stored = await storeReportAtGenerationWithR2(ctx.env, {
+      resolvedRunContext,
       runId: generationId,
       generationId,
       title: `Market screen — ${String(result.universe ?? result.sector ?? "ALL")} (${String(result.trigger ?? "scheduled")})`,
@@ -691,6 +778,11 @@ export async function persistParentScreenReportCanonical(
     source: input.goalScreen ? "goal_screen" : "screener",
     summary,
     userLogin: input.userLogin,
+    // Issue #6762: stamp the parent body with the resolved
+    // dispatch context finalize built from the command.
+    ...(input.resolvedRunContext
+      ? { resolvedRunContext: input.resolvedRunContext }
+      : {}),
     body: {
       parentJobId: input.jobId,
       jobId: input.jobId,
