@@ -1,6 +1,6 @@
 # 0040. D1 as the system of record for durable application data
 
-- Status: Accepted (P0 stock catalog in D1, #6604, 2026-11-28)
+- Status: Accepted (P0 stock catalog in D1, #6604, 2026-11-28); the definitions part is superseded by [0041](0041-catalog-definitions-json-files-first.md) (2026-11-29) — definitions live as JSON files first, D1 keeps the versions. The rest of this ADR stands.
 - Date: 2026-11-26
 - Deciders: owner (Investment Program #6593), CIO-prot (RSI-CIO agent, `cio`)
 - Issue: #6593

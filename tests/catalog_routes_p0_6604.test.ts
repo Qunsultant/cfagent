@@ -7,6 +7,10 @@
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { handleCatalogRoutes, type CatalogRouteContext } from "../src/agents/routes/catalog";
+import {
+  getFileDefinition,
+  type CatalogFileDefinition,
+} from "../src/data/catalogDefinitions";
 import { P0_SEED_ENTRIES } from "./fixtures/catalog-p0-seed-entries";
 
 /** Minimal in-memory D1 stand-in (the d1_unified_schedule_6503.test.ts shape). */
@@ -215,5 +219,110 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
     const { ctx } = routeCtx();
     const { request, url } = req("GET", "/api/catalog/other");
     expect(await handleCatalogRoutes(request, url, url.pathname, "sess", ctx)).toBeNull();
+  });
+
+  it("GET /catalog/definitions lists the 35 file definitions with sync state", async () => {
+    const { ctx } = routeCtx();
+    const { request, url } = req("GET", "/catalog/definitions");
+    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    expect(res?.status).toBe(200);
+    const body = (await res?.json()) as {
+      definitions: Array<{
+        id: string;
+        layer: string;
+        inDb: boolean;
+        definitionMatches: boolean | null;
+        currentVersion: number | null;
+      }>;
+    };
+    expect(body.definitions).toHaveLength(35);
+    const trend = body.definitions.find((d) => d.id === "trend_breakout");
+    expect(trend).toMatchObject({ layer: "pattern", inDb: false, definitionMatches: null, currentVersion: null });
+    const rsi = body.definitions.find((d) => d.id === "rsi");
+    expect(rsi).toMatchObject({ layer: "indicator", inDb: false });
+    const overbought = body.definitions.find((d) => d.id === "screener_overbought");
+    expect(overbought).toMatchObject({ layer: "signal", inDb: false });
+    const longCall = body.definitions.find((d) => d.id === "long_call");
+    expect(longCall).toMatchObject({ layer: "strategy", inDb: false });
+  });
+
+  it("GET /catalog/definitions marks seeded files inDb + matching; a UI edit breaks the match", async () => {
+    const { ctx } = routeCtx();
+    await seedAll(ctx);
+    const read = async () => {
+      const { request, url } = req("GET", "/catalog/definitions");
+      const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+      return (await res?.json()) as {
+        definitions: Array<{
+          id: string;
+          inDb: boolean;
+          definitionMatches: boolean | null;
+          currentVersion: number | null;
+        }>;
+      };
+    };
+    const seeded = await read();
+    const trend = seeded.definitions.find((d) => d.id === "trend_breakout");
+    expect(trend).toMatchObject({ inDb: true, definitionMatches: true, currentVersion: 1 });
+    expect(seeded.definitions.filter((d) => d.inDb)).toHaveLength(5);
+    // A UI edit (new version via PUT) makes the file definition differ.
+    const file = getFileDefinition("trend_breakout") as CatalogFileDefinition;
+    const edited = JSON.parse(JSON.stringify(file.definition)) as Record<string, unknown>;
+    (edited.parameters as Array<Record<string, unknown>>)[0].default = 60;
+    const put = req("PUT", "/catalog/entries/trend_breakout", {
+      definition: edited,
+      gates: file.gates,
+      changeReason: "test edit",
+    });
+    const putRes = await handleCatalogRoutes(put.request, put.url, put.url.pathname, "sess", ctx);
+    expect(putRes?.status).toBe(200);
+    const after = await read();
+    const trendAfter = after.definitions.find((d) => d.id === "trend_breakout");
+    expect(trendAfter).toMatchObject({ inDb: true, definitionMatches: false, currentVersion: 2 });
+  });
+
+  it("PUT writes a new version as a draft; unknown id 404s; malformed body 400s", async () => {
+    const { ctx } = routeCtx();
+    await seedAll(ctx);
+    const file = getFileDefinition("mean_reversion") as CatalogFileDefinition;
+    const put = req("PUT", "/catalog/entries/mean_reversion", {
+      definition: file.definition,
+      gates: file.gates,
+      changeReason: "same definition, new version",
+    });
+    const res = await handleCatalogRoutes(put.request, put.url, put.url.pathname, "sess", ctx);
+    expect(res?.status).toBe(200);
+    const body = (await res?.json()) as { entry: { version: number; status: string; fileBacked: boolean } };
+    expect(body.entry.version).toBe(2);
+    expect(body.entry.status).toBe("draft");
+    expect(body.entry.fileBacked).toBe(true);
+    const missing = req("PUT", "/catalog/entries/no_such_id", {
+      definition: file.definition,
+      gates: {},
+    });
+    const missingRes = await handleCatalogRoutes(missing.request, missing.url, missing.url.pathname, "sess", ctx);
+    expect(missingRes?.status).toBe(404);
+    const bad = req("PUT", "/catalog/entries/mean_reversion", { definition: null, gates: {} });
+    const badRes = await handleCatalogRoutes(bad.request, bad.url, bad.url.pathname, "sess", ctx);
+    expect(badRes?.status).toBe(400);
+  });
+
+  it("list + get mark file-backed entries; a UI-only entry is marked false", async () => {
+    const { ctx } = routeCtx();
+    await seedAll(ctx);
+    const uiOnly = req("POST", "/catalog/entries", {
+      ...P0_SEED_ENTRIES[0],
+      id: "ui_test_pattern",
+      name: "UI Test Pattern",
+    });
+    const created = await handleCatalogRoutes(uiOnly.request, uiOnly.url, uiOnly.url.pathname, "sess", ctx);
+    expect(created?.status).toBe(201);
+    const createdBody = (await created?.json()) as { entry: { fileBacked: boolean } };
+    expect(createdBody.entry.fileBacked).toBe(false);
+    const { request, url } = req("GET", "/catalog/entries?kind=stock");
+    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const body = (await res?.json()) as { entries: Array<{ id: string; fileBacked: boolean }> };
+    expect(body.entries.find((e) => e.id === "trend_breakout")?.fileBacked).toBe(true);
+    expect(body.entries.find((e) => e.id === "ui_test_pattern")?.fileBacked).toBe(false);
   });
 });

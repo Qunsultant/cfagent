@@ -69,6 +69,13 @@ export interface CatalogEntry {
   owner: string;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Set by the route layer (not stored): true when the entry's id is
+   * a file-backed definition (config/catalog). False = a UI-only test
+   * entry with no file yet. Absent on entries built before the
+   * amendment — treat absent as false.
+   */
+  fileBacked?: boolean;
 }
 
 /** One append-only version row. */

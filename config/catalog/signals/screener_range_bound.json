@@ -1,0 +1,51 @@
+{
+  "id": "screener_range_bound",
+  "kind": "stock",
+  "name": "Screener: Range Bound",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "rsiOverbought",
+        "type": "number",
+        "default": 70,
+        "version": 1
+      },
+      {
+        "name": "rsiOversold",
+        "type": "number",
+        "default": 35,
+        "version": 1
+      },
+      {
+        "name": "changePercentMin",
+        "type": "percent",
+        "default": 0.5,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "close",
+        "rsi"
+      ],
+      "barsMinimum": 15,
+      "timeframe": "1D",
+      "provider": "yahoo",
+      "freshness": "daily",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Fallback screener label — emitted when none of the other three screener signals fires.",
+      "outputs": [
+        "RANGE_BOUND"
+      ]
+    },
+    "details": {
+      "entryKind": "signal",
+      "emittedBy": "stock-screener (src/trading/screener.ts:824-829)"
+    }
+  },
+  "gates": {}
+}

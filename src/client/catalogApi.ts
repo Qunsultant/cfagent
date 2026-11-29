@@ -94,3 +94,55 @@ export async function setCatalogEntryStatus(
   }
   return data.entry as CatalogEntry;
 }
+
+/** One bundled file definition with its sync state against D1. */
+export interface CatalogDefinitionSync {
+  id: string;
+  layer: "indicator" | "pattern" | "strategy" | "signal";
+  kind: "stock" | "options";
+  name: string;
+  status: CatalogEntryStatus;
+  definition: CatalogEntry["definition"];
+  gates: Record<string, number>;
+  inDb: boolean;
+  definitionMatches: boolean | null;
+  currentVersion: number | null;
+  currentStatus: CatalogEntryStatus | null;
+}
+
+/** The bundled file definitions with per-id sync state (for the one-click load). */
+export async function listCatalogDefinitions(): Promise<CatalogDefinitionSync[]> {
+  const res = await apiFetch("/api/catalog/definitions", { method: "GET" });
+  if (!res.ok) throw new Error(await readError(res));
+  const data = (await res.json()) as { definitions?: unknown };
+  if (!Array.isArray(data.definitions)) {
+    throw new Error("catalog: malformed definitions response");
+  }
+  return data.definitions as CatalogDefinitionSync[];
+}
+
+/**
+ * Write a new version of an entry (lands as a draft for review —
+ * the route stamps status "draft"). Used by the file load and by
+ * the UI's new-version flow.
+ */
+export async function updateCatalogEntry(
+  id: string,
+  input: {
+    definition: CatalogEntry["definition"];
+    gates: Record<string, number>;
+    changeReason?: string;
+  },
+): Promise<CatalogEntry> {
+  const res = await apiFetch(`/api/catalog/entries/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: { ...csrfHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  const data = (await res.json()) as { entry?: unknown };
+  if (!data.entry || typeof data.entry !== "object") {
+    throw new Error("catalog: malformed entry response");
+  }
+  return data.entry as CatalogEntry;
+}

@@ -11,8 +11,9 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { PatternsPanel } from "../src/client/PatternsPanel";
+import { PatternsPanel, catalogEntryToFileJson } from "../src/client/PatternsPanel";
 import type { CatalogEntry } from "../src/data/catalogPorts";
+import { getFileDefinition } from "../src/data/catalogDefinitions";
 import { P0_SEED_ENTRIES } from "./fixtures/catalog-p0-seed-entries";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -66,6 +67,7 @@ type FetchCall = { url: string; method: string; body?: unknown };
 function mockFetch(state: {
   entries: CatalogEntry[];
   failListWith?: { status: number; error: string };
+  definitions?: Array<Record<string, unknown>>;
 }) {
   const calls: FetchCall[] = [];
   const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
@@ -73,6 +75,13 @@ function mockFetch(state: {
     const method = init?.method ?? "GET";
     const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined;
     calls.push({ url, method, body });
+    if (url === "/api/catalog/definitions" && method === "GET") {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ definitions: state.definitions ?? [] }),
+      } as unknown as Response;
+    }
     if (url.startsWith("/api/catalog/entries") && method === "GET") {
       if (state.failListWith) {
         return {
@@ -99,6 +108,28 @@ function mockFetch(state: {
         ok: true,
         status: 201,
         json: async () => ({ entry: created }),
+      } as unknown as Response;
+    }
+    const updateMatch = /\/api\/catalog\/entries\/([^/]+)$/.exec(url);
+    if (updateMatch && method === "PUT") {
+      const id = decodeURIComponent(updateMatch[1]);
+      const entry = state.entries.find((e) => e.id === id);
+      if (!entry) {
+        return {
+          ok: false,
+          status: 404,
+          json: async () => ({ error: "catalog_unknown_id" }),
+        } as unknown as Response;
+      }
+      const patch = body as { definition: CatalogEntry["definition"]; gates: Record<string, number> };
+      entry.definition = patch.definition;
+      entry.gates = patch.gates;
+      entry.version += 1;
+      entry.status = "draft";
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ entry }),
       } as unknown as Response;
     }
     const statusMatch = /\/api\/catalog\/entries\/([^/]+)\/status$/.exec(url);
@@ -289,5 +320,94 @@ describe("PatternsPanel (catalog API + seeding surface)", () => {
     await flush();
     expect(container.textContent).toContain("not valid JSON");
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
+  });
+
+  it("Load file definitions creates missing, updates differing, skips identical", async () => {
+    const trend = P0_SEED_ENTRIES.find((e) => e.id === "trend_breakout")!;
+    const mean = P0_SEED_ENTRIES.find((e) => e.id === "mean_reversion")!;
+    const base = P0_SEED_ENTRIES.find((e) => e.id === "baseBreakout")!;
+    const state = {
+      entries: [apiEntry(trend), apiEntry(base)],
+      definitions: [
+        { ...trend, inDb: true, definitionMatches: true, currentVersion: 1, currentStatus: "draft" },
+        { ...mean, inDb: false, definitionMatches: null, currentVersion: null, currentStatus: null },
+        { ...base, inDb: true, definitionMatches: false, currentVersion: 1, currentStatus: "draft" },
+      ],
+    };
+    const { calls } = mockFetch(state);
+    await render(<PatternsPanel />);
+    await flush();
+    clickButton(buttonsByText("Load file definitions")[0]);
+    await flush();
+    const posts = calls.filter((c) => c.url === "/api/catalog/entries" && c.method === "POST");
+    expect(posts).toHaveLength(1);
+    expect((posts[0].body as { id: string }).id).toBe("mean_reversion");
+    const puts = calls.filter(
+      (c) => c.url === "/api/catalog/entries/baseBreakout" && c.method === "PUT",
+    );
+    expect(puts).toHaveLength(1);
+    expect((puts[0].body as { changeReason: string }).changeReason).toBe("load from file");
+    expect(container.textContent).toContain("1 created as drafts");
+    expect(container.textContent).toContain("1 new versions as drafts");
+    expect(container.textContent).toContain("1 already in sync");
+  });
+
+  it("file-backed and UI-test entries are badged; indicators are not listed", async () => {
+    const trend = P0_SEED_ENTRIES.find((e) => e.id === "trend_breakout")!;
+    const rsiFile = getFileDefinition("rsi")!;
+    const rsiEntry: CatalogEntry = {
+      ...rsiFile,
+      status: "draft",
+      version: 1,
+      fileBacked: true,
+      createdAt: "2026-11-28T00:00:00.000Z",
+      updatedAt: "2026-11-28T00:00:00.000Z",
+    };
+    const uiTest: CatalogEntry = {
+      ...apiEntry(trend),
+      id: "ui_test_pattern",
+      name: "UI Test Pattern",
+      fileBacked: false,
+    };
+    const state = {
+      entries: [{ ...apiEntry(trend), fileBacked: true }, uiTest, rsiEntry],
+    };
+    mockFetch(state);
+    await render(<PatternsPanel />);
+    await flush();
+    expect(container.textContent).toContain("UI test");
+    const fileBadges = Array.from(container.querySelectorAll("*")).filter(
+      (el) => el.textContent === "file",
+    );
+    expect(fileBadges.length).toBeGreaterThanOrEqual(1);
+    expect(container.textContent).toContain("UI Test Pattern");
+    expect(container.textContent).not.toContain("Relative Strength Index (RSI)");
+    expect(buttonsByText("Apply to New Screen")).toHaveLength(2);
+  });
+
+  it("catalogEntryToFileJson produces the file shape for a UI entry", async () => {
+    const trend = P0_SEED_ENTRIES.find((e) => e.id === "trend_breakout")!;
+    const uiEntry: CatalogEntry = {
+      ...apiEntry(trend),
+      id: "ui_test_pattern",
+      name: "UI Test Pattern",
+      status: "draft",
+    };
+    // The form-created entry has no details.entryKind — the export
+    // stamps it as a pattern file.
+    const file = catalogEntryToFileJson(uiEntry);
+    expect(file).toMatchObject({
+      id: "ui_test_pattern",
+      kind: "stock",
+      name: "UI Test Pattern",
+      status: "draft",
+      owner: "cio",
+    });
+    expect((file.definition.details as Record<string, unknown>).entryKind).toBe("pattern");
+    expect(file.gates).toEqual(uiEntry.gates);
+    // A file-backed entry round-trips its layer.
+    const fileEntry = catalogEntryToFileJson({ ...apiEntry(trend), fileBacked: true });
+    expect((fileEntry.definition.details as Record<string, unknown>).entryKind).toBe("pattern");
+    expect(fileEntry.definition.parameters).toEqual(trend.definition.parameters);
   });
 });

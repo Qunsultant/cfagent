@@ -1,0 +1,84 @@
+{
+  "id": "put_credit_spread",
+  "kind": "options",
+  "name": "Put Credit Spread",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "preferFibLevels",
+        "type": "boolean",
+        "default": true,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Sell higher put, buy lower put.",
+      "outputs": [
+        "bullish"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "vertical",
+      "aliases": [
+        "Bull Put Spread",
+        "Bull Put Credit Spread",
+        "Short Put Vertical Spread"
+      ],
+      "theses": [
+        "bullish"
+      ],
+      "usesStock": false,
+      "multiExpiry": false,
+      "legs": [
+        {
+          "strikes": 2,
+          "legs": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "k": 1,
+              "qty": 1
+            },
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1
+            }
+          ],
+          "preferFibLevels": true
+        }
+      ],
+      "source": "src/trading/options/strategies/catalog.ts put_credit_spread"
+    }
+  },
+  "gates": {}
+}

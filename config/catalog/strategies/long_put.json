@@ -1,0 +1,67 @@
+{
+  "id": "long_put",
+  "kind": "options",
+  "name": "Long Put",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Buy one put; defined risk, large downside payoff.",
+      "outputs": [
+        "bearish"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "single",
+      "aliases": [],
+      "theses": [
+        "bearish"
+      ],
+      "usesStock": false,
+      "multiExpiry": false,
+      "legs": [
+        {
+          "strikes": 1,
+          "legs": [
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "source": "src/trading/options/strategies/catalog.ts long_put"
+    }
+  },
+  "gates": {}
+}

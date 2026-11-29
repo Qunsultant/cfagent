@@ -548,7 +548,15 @@
  * handleCatalogRoutes, after handleStockCopilotRoutes, before
  * handleCopilotChannelsRoutes; list and create share the path
  * condition) — bringing the pinned inventory to 511 entries and the
- * delegation sequence to 56 calls.
+ * delegation sequence to 56 calls. The pinned conditions are the
+ * DO-facing stripped paths ("/catalog/entries" — the Worker
+ * strips "/api" before forwarding); the public paths stay
+ * "/api/catalog/entries".
+ *
+ * The P0 amendment added one more — GET /api/catalog/definitions
+ * (in handleCatalogRoutes, after the entries conditions) — bringing
+ * the pinned inventory to 512 entries. The PUT update route reuses
+ * the entry regex, which the scan does not count as a condition.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -1250,9 +1258,15 @@ const EXPECTED_INVENTORY = [
   "handleStockCopilotRoutes :: endsWith(\"/stock-copilot/proposals/file\")",
   // Issue #6604: GET/POST /api/catalog/entries (in handleCatalogRoutes,
   // after handleStockCopilotRoutes, before handleCopilotChannelsRoutes;
-  // list and create share the path condition, method-split).
-  "handleCatalogRoutes :: endsWith(\"/api/catalog/entries\")",
-  "handleCatalogRoutes :: endsWith(\"/api/catalog/entries\")",
+  // list and create share the path condition, method-split). The
+  // pinned conditions are the DO-facing stripped paths — the Worker
+  // strips "/api" before forwarding (src/server/routes/core.ts), so
+  // the handler never sees the "/api" prefix.
+  "handleCatalogRoutes :: endsWith(\"/catalog/entries\")",
+  "handleCatalogRoutes :: endsWith(\"/catalog/entries\")",
+  // P0 amendment: GET /api/catalog/definitions (file definitions +
+  // sync state for the panel's one-click load).
+  "handleCatalogRoutes :: endsWith(\"/catalog/definitions\")",
   // Issue #3741: the one resolver's config read + write door
   // (in handleCopilotChannelsRoutes, declared first in the
   // handler; GET and POST share the path condition).

@@ -1,0 +1,40 @@
+{
+  "definition": {
+    "dataRequirements": {
+      "barsMinimum": 50,
+      "failClosed": true,
+      "fields": [
+        "close"
+      ],
+      "freshness": "daily",
+      "provider": "yahoo",
+      "timeframe": "1D"
+    },
+    "details": {
+      "computation": "Derived: (highestHigh(lookbackBars) - close) / highestHigh(lookbackBars). No standalone function in technicals.ts.",
+      "entryKind": "indicator",
+      "note": "lookbackBars 252 is definitional (52 weeks x 5 trading days); barsMinimum 50 is the referencing pattern's floor — over fewer bars the value is the window high, not the 52-week high.",
+      "source": "trend_breakout details.indicators (config/catalog/patterns/trend_breakout.json)"
+    },
+    "outputContract": {
+      "outputs": [
+        "high_52w_distance"
+      ],
+      "thesis": "Fractional distance of the close below the highest high of the lookback window — near zero means pressing the highs."
+    },
+    "parameters": [
+      {
+        "default": 252,
+        "name": "lookbackBars",
+        "type": "bars",
+        "version": 1
+      }
+    ]
+  },
+  "gates": {},
+  "id": "high_52w_distance",
+  "kind": "stock",
+  "name": "Distance from 52-Week High",
+  "owner": "cio",
+  "status": "draft"
+}
