@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { navigateToTab } from "./router";
+import type { NavSettingsView } from "./navSettingsView";
 import { PillGroup, Button, TextInput, Select, Notice, SmallHeader } from "./components/ui";
 import { AlpacaSignInCard } from "./AlpacaSignInCard";
 import { apiFetch } from "./apiFetch";
@@ -119,6 +120,14 @@ export interface SettingsMenuProps {
   initialOpen?: boolean;
   /** Render inline as a full settings page instead of a header dropdown (#3828). */
   variant?: "dropdown" | "page";
+  /**
+   * Issue #6147 S4: in page variant, render only this section — the
+   * Settings page mounts one menu per sub-tab. Unset renders every
+   * section (the floating menu, and any page-variant caller that
+   * predates sub-tabs). The header above the sections is NOT gated:
+   * user + broker + connection status is the page's persistent chrome.
+   */
+  pageSection?: NavSettingsView;
 }
 
 export type BrokerDynamicMenuProps = SettingsMenuProps;
@@ -163,6 +172,7 @@ export function BrokerDynamicMenu({
   onOpenPartnerDeals,
   initialOpen = false,
   variant = "dropdown",
+  pageSection,
 }: SettingsMenuProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [isPinned, setIsPinned] = useState(initialOpen);
@@ -691,6 +701,11 @@ export function BrokerDynamicMenu({
   const toggleKeyPairSignIn = () => setShowKeyPairSignIn((open) => !open);
   const isDiagnosticsRunning = diagnosticsLoading || localDiagLoading;
   const isPage = variant === "page";
+  // Issue #6147 S4: a page-variant mount with pageSection set shows
+  // only that section. The floating menu (and any page mount without
+  // the prop) shows every section, as before.
+  const showSection = (view: NavSettingsView) =>
+    !isPage || pageSection === undefined || pageSection === view;
   const showPanel = isPage || isOpen;
 
   return (
@@ -785,24 +800,33 @@ export function BrokerDynamicMenu({
                   : brokerPresentation(selectedBrokerId).modeShort[isLive ? "live" : "paper"].toUpperCase()}
               </span>
               {/* Issue #5099 (F2): the active account binding beside the
-                  broker/mode badges. Change scrolls to the selector below
-                  (the badge sits inside this panel, so dispatching the
-                  `open-settings-menu` toggle here would close it). */}
+                  broker/mode badges. Change reveals the selector: in the
+                  floating menu it scrolls to it (every section is in
+                  the DOM there); in page variant it navigates to the
+                  Environment sub-tab, where the selector lives since
+                  #6147 S4 (the badge sits inside this panel, so
+                  dispatching the `open-settings-menu` toggle here
+                  would close it). */}
               <ActiveBindingBadge
                 broker={selectedBrokerId}
                 mode={isLive ? "live" : "paper"}
                 accountType="stock"
                 scope="tenant"
-                onChangeRequest={() =>
+                onChangeRequest={() => {
+                  if (isPage && pageSection !== "environment") {
+                    navigateToTab("nav-settings", "environment");
+                    return;
+                  }
                   document
                     .getElementById("account-binding-selector")
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                }
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
               />
             </div>
           </div>
 
           {/* Broker Selection (First Choice) */}
+          {showSection("broker") && (
           <div className="broker-panel-section broker-select-section">
             <div className="section-label-row">
               <span>Broker</span>
@@ -836,8 +860,10 @@ export function BrokerDynamicMenu({
               </Notice>
             )}
           </div>
+          )}
 
           {/* Environment & Connection (Harmonized Single Line with Toggle Button) */}
+          {showSection("environment") && (
           <div className="broker-panel-section">
             <div className="section-label-row">
               <span>Environment &amp; Connection</span>
@@ -983,12 +1009,14 @@ export function BrokerDynamicMenu({
               />
             </div>
           </div>
+          )}
 
           {/* Data provider (Third Choice) — issue #3990: the data-source
               list is separate from the broker list. A broker may also be
               a data source (kind "broker"); Yahoo and Nasdaq are pure
               data providers (kind "pure", no trading). The kind rides
               the tooltip so the split is visible, not implied. */}
+          {showSection("data-provider") && (
           <div className="broker-panel-section data-provider-select-section">
             <div className="section-label-row">
               <span>Data provider</span>
@@ -1011,8 +1039,10 @@ export function BrokerDynamicMenu({
               onChange={(v) => handleSetTenantProviders({ ...tenantProviders, dataProviderId: v })}
             />
           </div>
+          )}
 
           {/* Preferences & Appearance Settings */}
+          {showSection("display") && (
           <div className="broker-panel-section settings-pref-section">
             <div className="section-label-row">
               <span>Preferences &amp; Interface</span>
@@ -1239,8 +1269,10 @@ export function BrokerDynamicMenu({
               )}
             </div>
           </div>
+          )}
 
           {/* Ticker Tape Controls */}
+          {showSection("ticker") && (
           <div className="broker-panel-section ticker-tape-section">
             <div className="section-label-row">
               <span>Market Data &amp; Ticker Tape</span>
@@ -1327,6 +1359,7 @@ export function BrokerDynamicMenu({
               )}
             </div>
           </div>
+          )}
 
           {/* Navigation Tabs (issues 3696/3697): presets + pills moved
               to the Navigation Settings page; this menu only links to it,

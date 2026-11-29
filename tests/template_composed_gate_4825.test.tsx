@@ -59,6 +59,7 @@ import { AUTOPILOT_SUB_TABS } from "../src/client/components/AutopilotControlCen
 import { OPTIONS_HUB_TAB_ITEMS } from "../src/client/OptionsHub";
 import { SECURITY_HUB_VIEWS, SECURITY_HUB_VIEW_LABELS } from "../src/client/securityHubView";
 import { DATA_HUB_VIEWS, DATA_HUB_VIEW_LABELS } from "../src/client/dataHubView";
+import { NAV_SETTINGS_VIEWS, NAV_SETTINGS_VIEW_LABELS } from "../src/client/navSettingsView";
 import { leftNavConfigIds } from "../src/client/navPresets";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import {
@@ -85,7 +86,11 @@ const STANDALONE_ROUTES: Record<string, React.ComponentType> = {
   "workflow-catalog": WorkflowCatalogPage,
   // nav-settings mounts with the live default: every tab visible
   // (alltabs). NavSettingsPage takes its state as props, so the mount
-  // supplies them — the page itself fetches nothing.
+  // supplies them — the page itself fetches nothing. The mount URL is
+  // navigation, not the default view: the default broker view renders
+  // the settings menu, which the gate mount does not wire (Chat
+  // supplies settingsMenuProps live) — navigation renders its Cards
+  // from props alone (see STANDALONE_SEARCH).
   "nav-settings": () => (
     <NavSettingsPage
       visibleTabs={Object.fromEntries(
@@ -112,13 +117,17 @@ const STANDALONE_ROUTES: Record<string, React.ComponentType> = {
 /** Standalone routes whose mount needs a deeper URL than `/?tab=<id>`. */
 const STANDALONE_SEARCH: Record<string, string> = {
   "data-hub": "/?tab=data-hub&view=pipeline-policy",
+  // nav-settings mounts the navigation view (see STANDALONE_ROUTES):
+  // the default broker view renders the settings menu, which the
+  // gate mount does not wire.
+  "nav-settings": "/?tab=nav-settings&view=navigation",
 };
 
 /** Registry tabs per tabbed template route: the route's view registry
  * (labels, in display order), derived from the same module the page
  * renders its strip from — never a hardcoded copy, so a registry
  * change fails this gate instead of silently drifting. Routes with
- * no tablist (nav-settings, options-screener) have no entry; a
+ * no tablist (options-screener) have no entry; a
  * tablist rendering on such a route fails the gate.
  *
  * Hub mounts render the panel's strip, not TradeHub's (TradeHub
@@ -139,6 +148,10 @@ const ROUTE_TABS: Record<string, readonly string[]> = {
   ),
   "security-hub": SECURITY_HUB_VIEWS.map((id) => SECURITY_HUB_VIEW_LABELS[id]),
   "data-hub": DATA_HUB_VIEWS.map((id) => DATA_HUB_VIEW_LABELS[id]),
+  // Issue #6147 S4: the Settings page is sub-tabbed (Broker,
+  // Environment & Connection, Data provider, Display, Ticker,
+  // Navigation) — its strip renders from navSettingsView.
+  "nav-settings": NAV_SETTINGS_VIEWS.map((id) => NAV_SETTINGS_VIEW_LABELS[id]),
 };
 
 /** Canonical slot order (PageTemplate renders them in this order). */

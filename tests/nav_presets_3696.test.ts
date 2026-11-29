@@ -1,3 +1,4 @@
+/** @vitest-environment jsdom */
 /**
  * Nav presets pin test (issues 3696 S1 + 3697 S2, subs of epic 3695).
  *
@@ -34,6 +35,10 @@ function renderPage(
   visibleTabs: Record<string, boolean>,
   activePreset: NavPresetKey | null,
 ): string {
+  // S4: the presets + pills live on the Navigation sub-tab — the
+  // harness mounts that view (the view comes from the URL at render
+  // time, so pushState first).
+  window.history.pushState(null, "", "/?tab=nav-settings&view=navigation");
   return ReactDOMServer.renderToString(
     React.createElement(NavSettingsPage, {
       visibleTabs,

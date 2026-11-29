@@ -1,0 +1,189 @@
+/** @vitest-environment jsdom */
+/**
+ * Issue #6147 (S4, item 9) — Settings page sub-tabs per area.
+ *
+ * The page no longer stacks every section: six sub-tabs with their own
+ * URLs (`?tab=nav-settings&view=<id>`), only the active sub-tab
+ * renders. Mapping (plan §1.9): Broker, Environment & Connection,
+ * Data provider, Display (Preferences & Interface minus Pipeline —
+ * Pipeline left the menu entirely in S3; Ads & Partner Deals goes in
+ * Display), Ticker, Navigation (Presets + Visible tabs).
+ *
+ * Render harness follows tests/settings_menu_core_6147.test.tsx
+ * (NavSettingsPage, page variant, server render — no effects run;
+ * the view comes from window.location.search at render time, so the
+ * harness pushStates the URL it wants before rendering).
+ */
+import { describe, it, expect } from "vitest";
+import React from "react";
+import ReactDOMServer from "react-dom/server";
+import fs from "node:fs";
+import path from "node:path";
+import { NavSettingsPage } from "../src/client/NavSettingsPage";
+import { BrokerDynamicMenu } from "../src/client/BrokerDynamicMenu";
+import {
+  NAV_SETTINGS_VIEWS,
+  NAV_SETTINGS_VIEW_LABELS,
+  isNavSettingsView,
+  normalizeNavSettingsView,
+  parseNavSettingsDeepLink,
+} from "../src/client/navSettingsView";
+import { leftNavConfigIds } from "../src/client/navPresets";
+
+const MENU_SRC = fs.readFileSync(
+  path.resolve(process.cwd(), "src/client/BrokerDynamicMenu.tsx"),
+  "utf8",
+);
+
+function renderPage(search = "/?tab=nav-settings"): string {
+  window.history.pushState(null, "", search);
+  return ReactDOMServer.renderToString(
+    <NavSettingsPage
+      visibleTabs={Object.fromEntries(
+        leftNavConfigIds().map((id) => [id, true]),
+      )}
+      activePreset="alltabs"
+      onToggleTabVisibility={() => {}}
+      onApplyPreset={() => {}}
+      settingsMenuProps={{
+        userLogin: "OpenAIMP",
+        activeEnv: "TEST",
+      }}
+    />,
+  );
+}
+
+function stripLabels(html: string): string[] {
+  return [...html.matchAll(/<span class="ui-tab-label">([^<]+)<\/span>/g)].map(
+    (m) => m[1],
+  );
+}
+
+describe("Issue #6147 (S4) — settings sub-tabs", () => {
+  it("6147-S4-P21: the view registry lists the six sub-tabs in order, with labels", () => {
+    expect([...NAV_SETTINGS_VIEWS]).toEqual([
+      "broker",
+      "environment",
+      "data-provider",
+      "display",
+      "ticker",
+      "navigation",
+    ]);
+    expect(NAV_SETTINGS_VIEW_LABELS).toEqual({
+      broker: "Broker",
+      environment: "Environment & Connection",
+      "data-provider": "Data provider",
+      display: "Display",
+      ticker: "Ticker",
+      navigation: "Navigation",
+    });
+    expect(isNavSettingsView("broker")).toBe(true);
+    expect(isNavSettingsView("pipeline-policy")).toBe(false);
+    expect(isNavSettingsView("nope")).toBe(false);
+    expect(normalizeNavSettingsView("ticker")).toBe("ticker");
+    expect(normalizeNavSettingsView("nope")).toBe("broker");
+    expect(normalizeNavSettingsView(undefined)).toBe("broker");
+    expect(parseNavSettingsDeepLink("?tab=nav-settings&view=display")).toEqual({
+      view: "display",
+    });
+    expect(parseNavSettingsDeepLink("?tab=nav-settings")).toEqual({
+      view: "broker",
+    });
+    expect(parseNavSettingsDeepLink("?tab=nav-settings&view=nope")).toEqual({
+      view: "broker",
+    });
+  });
+
+  it("6147-S4-P22: the page renders a tablist with all six tabs, in registry order", () => {
+    const html = renderPage();
+    expect(html).toContain('role="tablist"');
+    expect(stripLabels(html)).toEqual([
+      "Broker",
+      "Environment &amp; Connection",
+      "Data provider",
+      "Display",
+      "Ticker",
+      "Navigation",
+    ]);
+  });
+
+  it("6147-S4-P23: only the active sub-tab renders — default is Broker", () => {
+    const html = renderPage();
+    // Broker section (and the persistent header) render…
+    expect(html).toContain("broker-select-pills");
+    expect(html).toContain("broker-brand-title");
+    // …nothing else does.
+    expect(html).not.toContain("<span>Environment &amp; Connection</span>");
+    expect(html).not.toContain("<span>Data provider</span>");
+    expect(html).not.toContain("<span>Preferences &amp; Interface</span>");
+    expect(html).not.toContain("ticker-tape-section");
+    expect(html).not.toContain("Navigation presets");
+    expect(html).not.toContain("Visible tabs");
+  });
+
+  it("6147-S4-P24: each sub-tab renders its own section and no other", () => {
+    const env = renderPage("/?tab=nav-settings&view=environment");
+    expect(env).toContain("<span>Environment &amp; Connection</span>");
+    expect(env).toContain("broker-brand-title");
+    expect(env).not.toContain("broker-select-pills");
+    expect(env).not.toContain("<span>Data provider</span>");
+
+    const data = renderPage("/?tab=nav-settings&view=data-provider");
+    expect(data).toContain("data-provider-select-pills");
+    expect(data).not.toContain("broker-select-pills");
+    expect(data).not.toContain("<span>Preferences &amp; Interface</span>");
+
+    const display = renderPage("/?tab=nav-settings&view=display");
+    expect(display).toContain("<span>Preferences &amp; Interface</span>");
+    expect(display).toContain("broker-brand-title");
+    expect(display).not.toContain("broker-select-pills");
+    expect(display).not.toContain("ticker-tape-section");
+
+    const ticker = renderPage("/?tab=nav-settings&view=ticker");
+    expect(ticker).toContain("ticker-tape-section");
+    expect(ticker).not.toContain("broker-select-pills");
+    expect(ticker).not.toContain("<span>Preferences &amp; Interface</span>");
+
+    const nav = renderPage("/?tab=nav-settings&view=navigation");
+    expect(nav).toContain("Navigation presets");
+    expect(nav).toContain("Visible tabs");
+    // The Navigation tab is the page's own sections, not the menu.
+    expect(nav).not.toContain("broker-dynamic-menu-page");
+    expect(nav).not.toContain("broker-select-pills");
+  });
+
+  it("6147-S4-P25: an unknown view falls back to Broker", () => {
+    const html = renderPage("/?tab=nav-settings&view=nope");
+    expect(html).toContain("broker-select-pills");
+    expect(html).not.toContain("Navigation presets");
+  });
+
+  it("6147-S4-P26: the floating menu is unchanged — all sections stack", () => {
+    window.history.pushState(null, "", "/?tab=nav-settings");
+    const html = ReactDOMServer.renderToString(
+      <BrokerDynamicMenu
+        initialOpen
+        userLogin="OpenAIMP"
+        activeEnv="TEST"
+      />,
+    );
+    expect(html).toContain("broker-select-pills");
+    expect(html).toContain("<span>Environment &amp; Connection</span>");
+    expect(html).toContain("<span>Data provider</span>");
+    expect(html).toContain("<span>Preferences &amp; Interface</span>");
+    expect(html).toContain("ticker-tape-section");
+    expect(html).toContain("Open Navigation Settings");
+  });
+
+  it("6147-S4-P27: the binding badge's Change goes to the Environment tab in page variant", () => {
+    // S4 moves the binding selector onto the Environment sub-tab, so
+    // the header badge can no longer scroll to it from the Broker
+    // tab — it navigates there instead. The floating menu still
+    // scrolls (all sections are in the DOM there).
+    expect(MENU_SRC).toContain('navigateToTab("nav-settings", "environment")');
+    const html = renderPage();
+    expect(html).toContain(
+      'title="Change the active account binding in Settings"',
+    );
+  });
+});
