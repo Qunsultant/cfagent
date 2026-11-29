@@ -95,7 +95,6 @@ import {
 } from "../services/aiSearch";
 import { isKnowledgeServingEnabled } from "../services/knowledgeCorpus";
 import { resolveEnvironmentConfig } from "../config/environment";
-import { RemoteMcpClient } from "../mcps/client/mcpClient";
 import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../aspects/errorCodes";
 import type { Env } from "../types";
 
@@ -214,13 +213,6 @@ const defaultNamespaceSearch: NonNullable<AiSearchAgentDeps["namespaceSearch"]> 
   instance,
   query,
 ) => instance.search({ messages: [{ role: "user", content: query }] });
-
-const defaultMcpSearch: NonNullable<AiSearchAgentDeps["mcpSearch"]> = (endpoint, query) =>
-  RemoteMcpClient.callTool({
-    serverUrl: endpoint,
-    toolName: "search",
-    arguments: { query },
-  });
 
 function nonEmptyString(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
@@ -467,19 +459,9 @@ export async function runAiSearchPaths(
     });
   }
 
-  // 2. mcp (SECOND): the instance's public /mcp endpoint.
-  const mcpEndpoint = nonEmptyString(env.AI_SEARCH_MCP_ENDPOINT);
-  if (mcpEndpoint) {
-    const mcpSearch = deps.mcpSearch ?? defaultMcpSearch;
-    attempts.push({
-      path: "mcp",
-      run: async () => mapChunkPayload(env, await mcpSearch(mcpEndpoint, cleanQuery), callerLogin),
-    });
-  }
-
   if (attempts.length === 0) {
     const degraded =
-      "No AI Search access path is configured: the namespace path needs the ai_search_namespaces binding (env.AI_SEARCH) plus AI_SEARCH_INSTANCE, and the MCP path needs AI_SEARCH_MCP_ENDPOINT (the instance's dashboard-enabled public endpoint).";
+      "No AI Search access path is configured: the namespace path needs the ai_search_namespaces binding (env.AI_SEARCH) plus AI_SEARCH_INSTANCE.";
     return {
       ok: false,
       code: "not_configured",

@@ -26,6 +26,7 @@ import { createObservabilitySink } from "../../observability/createObservability
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { McpSystemFacade } from "../../patterns/facade";
 import { createAgentMcpTools } from "../mcpAdapter";
+import { createPlatformCatalogTurnTools } from "../../services/platformTurnTools";
 import { synthesizeToolTurnSummary } from "./replyCompleteness";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
@@ -122,24 +123,16 @@ export function createTurnTools(ctx: ChatTurnHelpersContext, requestId: string):
   const orm = ctx.getOrm();
   const sessionId = ctx.sessionKey();
   const facade = new McpSystemFacade(ctx.env, orm, sessionId);
-  return createAgentMcpTools({
+  const sharedToolOptions = {
     env: ctx.env,
     orm,
     sessionId,
     storage: ctx.storage,
     requestId,
-    facade,
     // #3922: the settings reader carrier (see the context field).
     ...(ctx.readSettingRaw ? { readSettingRaw: ctx.readSettingRaw } : {}),
-    // #1744: agent-turn principal — the turn runs inside the
-    // owner's own agent instance, so the instance boundary IS the
-    // identity boundary. Threading the turn's userLogin into the
-    // principal (for finer audit attribution) is a follow-up.
-    principal: { kind: "agent-turn", login: null },
     // #2341 (Agent Mesh S5): the acting-identity carrier the mesh
     // door commands resolve through (see McpToolContext.actingLogin).
-    // The principal above is unchanged; this carrier exists so a
-    // door can name the acting user, not just the instance.
     actingLogin: ctx.turnUserLogin,
     ...(ctx.agentScheduleExecute
       ? { agentScheduleExecute: ctx.agentScheduleExecute }
@@ -148,12 +141,22 @@ export function createTurnTools(ctx: ChatTurnHelpersContext, requestId: string):
     // paths resolve through (see McpToolContext.traceparent).
     traceparent: ctx.turnTraceparent,
     permissionDecisionSink: createObservabilitySink(ctx.env),
-    submitJob: (job) => ctx.submitAsyncJob(job),
-    getJob: (jobId) => ctx.getAsyncJob(jobId),
+    submitJob: (job: AsyncJobSubmission) => ctx.submitAsyncJob(job),
+    getJob: (jobId: string) => ctx.getAsyncJob(jobId),
     listJobs: () => ctx.listAsyncJobs().map(({ result: _result, ...job }) => job),
     audit: (type: string, agent: any, payload: Record<string, unknown>) =>
       ctx.audit(type, agent, payload),
+  };
+  const nativeTools = createAgentMcpTools({
+    ...sharedToolOptions,
+    facade,
+    principal: { kind: "agent-turn", login: null },
   });
+  const catalogTools = createPlatformCatalogTurnTools(sharedToolOptions);
+  return {
+    ...catalogTools,
+    ...nativeTools,
+  };
 }
 
 const STOCK_COPILOT_INTENT_RE =

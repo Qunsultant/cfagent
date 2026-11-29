@@ -69,7 +69,8 @@ import type { MembershipStore } from "../../security/authorization";
 import { enforceOwnerDispatch } from "../../security/runRevocationGate";
 import { sessionStore } from "../../security/session";
 import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
-import { executeMCPTool } from "../../mcps/openaimp";
+import { executePlatformCommand } from "../../services/platformCommandRegistry";
+import "../../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
 import { executeNaturalLanguageQuery } from "../nlq";
@@ -2442,7 +2443,7 @@ async function executeMcpToolCapability(
   const toolName = String(payload.toolName || "");
   const args = (payload.arguments || {}) as Record<string, unknown>;
   result = await Promise.race([
-    executeMCPTool(toolName, args, {
+    executePlatformCommand(toolName, args, {
       env: ctx.env,
       orm: ctx.getOrm(),
     sessionId: ctx.sessionKey(),
