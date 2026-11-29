@@ -235,7 +235,8 @@ describe("generate-job copilot tools (#3538)", () => {
     expect(result.jobId).toBe(GENERATE_ID);
     expect(result.state).toBe("completed");
     expect(result.status.generate.snapshot.reportsPersisted).toBe(1);
-    expect(result.status.generate.snapshot.formatsPersisted).toBe(4);
+    // #6748: the default format set includes the XLSX render.
+    expect(result.status.generate.snapshot.formatsPersisted).toBe(5);
     expect(result.status.generate.snapshot.reports[0].canonicalStatus).toBe("not_wired");
     expect(audits.map((a) => a.type)).toContain("mcp.tool_called");
   });

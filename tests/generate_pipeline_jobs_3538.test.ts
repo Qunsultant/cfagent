@@ -298,7 +298,8 @@ describe("generate pipeline catalog + resolution (#3538)", () => {
         formats?: string[];
       };
       expect(params.reports).toEqual(["analysis"]);
-      expect(params.formats).toEqual(["json", "markdown", "csv", "pdf"]);
+      // #6748: the default format set includes the XLSX render.
+      expect(params.formats).toEqual(["json", "markdown", "csv", "pdf", "xlsx"]);
     }
   });
 
@@ -330,13 +331,14 @@ describe("the analyze → generate chain on the plane (#3538)", () => {
     // Lineage: the artifact names the analyze run it derives from.
     expect(artifact?.inputRunId).toBe(analyzeDispatch.runId);
     expect(artifact?.analyzeJobId).toBe(ANALYZE_ID);
-    // All four formats rendered; the canonical leg is recorded.
-    expect(artifact?.summary.formatsGenerated).toBe(4);
+    // All five formats rendered (#6748 adds XLSX); the canonical leg is recorded.
+    expect(artifact?.summary.formatsGenerated).toBe(5);
     expect(artifact?.reports[0]?.formats.map((f) => f.format)).toEqual([
       "json",
       "markdown",
       "csv",
       "pdf",
+      "xlsx",
     ]);
     expect(artifact?.reports[0]?.canonical.status).toBe("not_wired");
     expect(artifact?.reports[0]?.canonical.reason).toBe(
@@ -356,7 +358,7 @@ describe("the analyze → generate chain on the plane (#3538)", () => {
       nowMs: Date.now(),
     });
     expect(view.generate?.snapshot?.reportsPersisted).toBe(1);
-    expect(view.generate?.snapshot?.formatsPersisted).toBe(4);
+    expect(view.generate?.snapshot?.formatsPersisted).toBe(5);
     expect(view.generate?.snapshot?.inputRunId).toBe(analyzeDispatch.runId);
     expect(view.generate?.snapshot?.reports[0]?.canonicalStatus).toBe("not_wired");
     expect(view.pipeline?.lastRunStatus).toBe("success");

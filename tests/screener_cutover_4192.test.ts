@@ -635,7 +635,14 @@ describe("dispatch switch (#4192)", () => {
     );
     expect(c.reportKeys.length).toBeGreaterThan(0);
     expect(c.csvKeys?.length ?? 0).toBeGreaterThan(0);
-    for (const key of [...c.reportKeys, ...(c.csvKeys ?? [])]) {
+    // Issue #6748: the generic XLSX render rides the same
+    // asset seam — the collation carries screener:xlsx keys
+    // and the persisted workbook assets are present.
+    expect(c.xlsxKeys?.length ?? 0).toBeGreaterThan(0);
+    for (const key of c.xlsxKeys ?? []) {
+      expect(key).toMatch(/^screener:xlsx:/);
+    }
+    for (const key of [...c.reportKeys, ...(c.csvKeys ?? []), ...(c.xlsxKeys ?? [])]) {
       expect(h.formatAssets.has(key)).toBe(true);
       expect(h.formatAssets.get(key)!.bytes.length).toBeGreaterThan(0);
     }
