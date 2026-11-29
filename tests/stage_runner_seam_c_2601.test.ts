@@ -37,7 +37,11 @@ import {
  * maps to the analysis vocabulary stage, so the collation
  * carries two analysis entries per unit.
  */
-const FIVE_STAGES = ["feed", "gather", "analysis", "analysis", "deliver"];
+// #6833: store stages join the spec (feed → store → enrich →
+// store → analyze → store → generate → store → deliver); the
+// collation ledger records the feed → store transition as its
+// own "store" stage entry per unit.
+const FIVE_STAGES = ["feed", "store", "gather", "analysis", "analysis", "deliver"];
 
 function okResult(overrides: Partial<ShardScreenResult> = {}): ShardScreenResult {
   return {
@@ -236,10 +240,12 @@ describe("seam C — workflow fan-out on the stage-runner contract (#2601)", () 
     const transitions = collation.stageTransitions as { stage: string; outcome: string }[];
     expect(transitions.map((t) => `${t.stage}:${t.outcome}`)).toEqual([
       "feed:completed",
+      "store:completed",
       "gather:completed",
       "analysis:failed",
       "analysis:failed",
       "feed:completed",
+      "store:completed",
       "gather:completed",
     ]);
     const rows = await b.store.listJobsForChain("tenant-1", "job-5");
