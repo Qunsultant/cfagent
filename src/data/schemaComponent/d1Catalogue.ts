@@ -4069,6 +4069,66 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #6768 (Epic #6765, migration 0095; renumbered 0094 -> 0095
+    // on rebase after #6604 claimed 0094) — Worker-hosted MCP runtime
+    // settings on D1 (`AGENT_DB`), zero historical data migration.
+    code: "schema.d1.agent_mcp_settings.create_table",
+    plane: "d1",
+    table: "agent_mcp_settings",
+    statement: `CREATE TABLE IF NOT EXISTS agent_mcp_settings (
+  scope_id TEXT NOT NULL,
+  setting_key TEXT NOT NULL,
+  setting_value TEXT NOT NULL,
+  updated_at_ms INTEGER NOT NULL,
+  updated_by TEXT,
+  PRIMARY KEY (scope_id, setting_key)
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.agent_mcp_jobs.create_table",
+    plane: "d1",
+    table: "agent_mcp_jobs",
+    statement: `CREATE TABLE IF NOT EXISTS agent_mcp_jobs (
+  id TEXT PRIMARY KEY,
+  owner_login TEXT NOT NULL,
+  tenant_id TEXT,
+  receipt_hash TEXT,
+  capability TEXT NOT NULL,
+  tool_name TEXT NOT NULL,
+  status TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  result_json TEXT,
+  error_text TEXT,
+  traceparent TEXT,
+  created_at_ms INTEGER NOT NULL,
+  updated_at_ms INTEGER NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.agent_mcp_jobs.create_index_agent_mcp_jobs_owner_created_idx",
+    plane: "d1",
+    table: "agent_mcp_jobs",
+    index: "agent_mcp_jobs_owner_created_idx",
+    statement: `CREATE INDEX IF NOT EXISTS agent_mcp_jobs_owner_created_idx
+  ON agent_mcp_jobs (owner_login, created_at_ms DESC)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.agent_mcp_jobs.create_index_agent_mcp_jobs_receipt_created_idx",
+    plane: "d1",
+    table: "agent_mcp_jobs",
+    index: "agent_mcp_jobs_receipt_created_idx",
+    statement: `CREATE INDEX IF NOT EXISTS agent_mcp_jobs_receipt_created_idx
+  ON agent_mcp_jobs (receipt_hash, created_at_ms DESC)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -4536,6 +4596,14 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.strategy_usage.create_table",
     "schema.d1.strategy_usage.create_index_strategy_usage_run_ref_idx",
     "schema.d1.strategy_usage.create_index_strategy_usage_strategy_used_idx",
+  ],
+  // Issue #6768 (Epic #6765; renumbered 0094 -> 0095 on rebase) —
+  // Worker-hosted MCP settings and async job/receipt records on D1.
+  95: [
+    "schema.d1.agent_mcp_settings.create_table",
+    "schema.d1.agent_mcp_jobs.create_table",
+    "schema.d1.agent_mcp_jobs.create_index_agent_mcp_jobs_owner_created_idx",
+    "schema.d1.agent_mcp_jobs.create_index_agent_mcp_jobs_receipt_created_idx",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

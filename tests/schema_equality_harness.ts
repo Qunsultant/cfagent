@@ -100,8 +100,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** #6604 re-seeds it: migration 0094 adds the stock strategy catalog
  *  (strategies + strategy_versions + strategy_usage tables + 3
  *  indexes). */
+/** #6768 (Epic #6765, migration 0095) re-seeds it: agent_mcp_settings +
+ *  agent_mcp_jobs + 2 indexes. */
 export const COMBINED_FIXTURE_SHA256 =
-  "8cda699964e00de98dd13995d0e81d6742236491660ff0d7a69b47e7cb122ecf";
+  "f18f824c63f1e0433a06b1cce22c8d636d44e0dbefc474c2d0e735835591f743";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
