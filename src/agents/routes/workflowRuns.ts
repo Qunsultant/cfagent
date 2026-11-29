@@ -70,6 +70,7 @@ import { readResearchStages } from "../../workflows/researchScreenEngine";
 import { RESEARCH_JOB_ID_PREFIX } from "../../workflows/researchDataPorts";
 import { jobStageId } from "../../workflows/stageRunnerPorts";
 import { isInnerShardScanJobId } from "../../workflows/optionsScreenEngine";
+import { jobIdForGenerationId } from "../../services/scheduledReports";
 
 export interface WorkflowRunsSql {
   exec: (query: string, ...args: unknown[]) => Iterable<unknown>;
@@ -403,7 +404,14 @@ export function reportDocumentsFromCanonicalHit(hit: {
   createdAt: string;
   bodyR2Key: string | null;
   fanoutOutcome: unknown;
-}): { documents: WorkflowRunDocuments; matchKeys: string[]; stages: UnifiedWorkflowRunRecord["stages"] } | null {
+  generationId?: string | null;
+}): {
+  documents: WorkflowRunDocuments;
+  matchKeys: string[];
+  stages: UnifiedWorkflowRunRecord["stages"];
+  /** Issue #6760 — the row's generation id, the engine-job linkage key. */
+  generationId: string | null;
+} | null {
   const summary = runSummaryFromReport(hit as never);
   const family = docsFamilyForRunSummary(summary);
   if (!family) return null;
@@ -415,10 +423,14 @@ export function reportDocumentsFromCanonicalHit(hit: {
   }
   const asyncJobId =
     typeof body.asyncJobId === "string" && body.asyncJobId ? body.asyncJobId : null;
+  // Issue #6760 — the D1 row's R2 storage pointer (the D1->R2
+  // linkage's first hop), carried on the documents below.
+  const pointer = hit.bodyR2Key ?? null;
   return {
     documents: {
       reportId: hit.id,
       family,
+      bodyR2Key: pointer,
       pdfUrl: summary.reportUrl,
       pdfStatus: summary.pdfStatus,
       pdfError: summary.pdfError,
@@ -431,6 +443,7 @@ export function reportDocumentsFromCanonicalHit(hit: {
     },
     matchKeys: asyncJobId ? [hit.runId, asyncJobId] : [hit.runId],
     stages: canonicalBodyStages(body),
+    generationId: hit.generationId ?? null,
   };
 }
 
@@ -783,6 +796,9 @@ export async function handleWorkflowRunsRoutes(
   const tenantId =
     ctx.env !== undefined ? resolveIaaaTenant(ctx.env as never) : DEPLOYMENT_DEFAULT_TENANT_ID;
   let linkedJobRunIds = new Set<string>();
+  // Issue #6760 — the report->engine-record twin links, kept so an
+  // absorbed record still joins its canonical row to the checkpoint.
+  let reportLinks: Array<{ reportId: string; jobRunId: string }> = [];
 
   let jobs: WorkflowRunJobRow[] = [];
   let outcomes: WorkflowRunOutcomeRow[] = [];
@@ -861,6 +877,9 @@ export async function handleWorkflowRunsRoutes(
     matchKeys: string[];
     stages: UnifiedWorkflowRunRecord["stages"];
     summary: RunSummary;
+    generationId: string | null;
+    engineJobId?: string | null;
+    workflowId?: string | null;
   }> = [];
   if (ctx.userLogin) {
     try {
@@ -875,6 +894,7 @@ export async function handleWorkflowRunsRoutes(
         limit: 100,
       });
       linkedJobRunIds = projected.linkedJobRunIds;
+      reportLinks = projected.links;
       const kept = new Set(dropAbsorbedReportSummaries(projected.summaries));
       projected.hits.forEach((h, i) => {
         if (!kept.has(projected.summaries[i])) return;
@@ -953,6 +973,10 @@ export async function handleWorkflowRunsRoutes(
   // Issue #4359 — the D1 records that stay standalone (no bridge row in
   // this window) keep their identity for the stage read below.
   let keptJobRunRecords: JobRunRecord[] = [];
+  // Issue #6760 — every D1 record read, before twin absorption drops
+  // the linked ones: an absorbed record is the canonical row's engine
+  // linkage, not a row to render twice.
+  let allJobRunRecords: JobRunRecord[] = [];
   if (ctx.env !== undefined) {
     try {
       const reader =
@@ -961,6 +985,7 @@ export async function handleWorkflowRunsRoutes(
       const records = await reader(
         Math.min(MAX_LIMIT * 2, Math.max(50, (limit + offset) * 2)),
       );
+      allJobRunRecords = records;
       // Issue #6103 — a job-run-record twin named by a projected
       // report's link is absorbed into the canonical row (one run,
       // one row).
@@ -997,6 +1022,24 @@ export async function handleWorkflowRunsRoutes(
       "skipped: no environment available to read the D1 job run records";
   }
 
+  // Issue #6760 — resolve each canonical row's engine linkage before
+  // the stage read: the twin link names its D1 engine record (jobId +
+  // workflowId); without a link, the row's generation id maps to the
+  // engine job id by the platform rule. The linked record stays
+  // absorbed as a row (one run, one row) — it joins the canonical
+  // row to its checkpoint instead of replacing it.
+  const recordByJobRunId = new Map(allJobRunRecords.map((r) => [d1JobRunRecordId(r), r]));
+  const linkByReportId = new Map(reportLinks.map((l) => [l.reportId, l.jobRunId]));
+  for (const entry of reportDocs) {
+    const jobRunId = linkByReportId.get(entry.documents.reportId);
+    const record = jobRunId ? recordByJobRunId.get(jobRunId) : undefined;
+    entry.engineJobId = record?.jobId ?? jobIdForGenerationId(entry.generationId);
+    entry.workflowId = record?.workflowId ?? null;
+    for (const key of [entry.engineJobId, entry.workflowId]) {
+      if (key && !entry.matchKeys.includes(key)) entry.matchKeys.push(key);
+    }
+  }
+
   // Issue #4359 — the page's engine stages, one batch call. The ids are
   // every run row's job id (for a chat screen the bridge row IS the
   // engine job id, #4357) plus each standalone D1 record's job id. The
@@ -1009,7 +1052,15 @@ export async function handleWorkflowRunsRoutes(
   );
   if (ctx.env !== undefined) {
     const stageIds = [
-      ...new Set([...jobs.map((job) => job.job_id), ...keptJobRunRecords.map((r) => r.jobId)]),
+      ...new Set([
+        ...jobs.map((job) => job.job_id),
+        ...keptJobRunRecords.map((r) => r.jobId),
+        // Issue #6760 — a report-backed parent's engine job id: its
+        // checkpoint is read even though its D1 record was absorbed.
+        ...reportDocs
+          .map((entry) => entry.engineJobId)
+          .filter((id): id is string => typeof id === "string" && id !== ""),
+      ]),
     ].slice(0, stageLimit);
     if (stageIds.length > 0) {
       // Issue #6416 — research engine-job ids read from the
