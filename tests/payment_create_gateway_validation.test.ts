@@ -399,7 +399,7 @@ describe("Source pins (#156)", () => {
     // because the draft command does not validate the gateway itself.
     const routes = src("agents/routes/payments.ts");
     const start = routes.indexOf('"/payments/create"');
-    const callIdx = routes.indexOf('executeMCPTool("draft_payment"', start);
+    const callIdx = routes.indexOf('executePlatformCommand("draft_payment"', start);
     expect(callIdx).toBeGreaterThan(start);
     const block = routes.slice(start, callIdx);
     expect(block).toContain("isSupportedGateway(gatewayInput)");
