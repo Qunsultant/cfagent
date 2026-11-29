@@ -50,6 +50,8 @@ describe("5496 generic declarative parameter binder", () => {
       trigger: "scheduled",
       source: "alpaca",
       maxItems: 25,
+      // Issue #6762: the bind records the default it applied.
+      defaultsApplied: [{ field: "maxItems", value: 25 }],
     });
   });
 

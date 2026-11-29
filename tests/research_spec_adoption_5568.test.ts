@@ -33,6 +33,11 @@ describe("5568 research spec adoption", () => {
       trigger: "scheduled",
       sourceId: "primary-feed",
       dataset: "quotes",
+      // Issue #6762: the bind records the defaults it applied.
+      defaultsApplied: [
+        { field: "sourceId", value: "primary-feed" },
+        { field: "dataset", value: "quotes" },
+      ],
     });
 
     expect(() =>

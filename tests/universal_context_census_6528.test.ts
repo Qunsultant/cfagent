@@ -75,6 +75,15 @@
  * `BrokerOrderRouteContext` alias row. The itemized baseline grows
  * 133 → 134 rows; the app-created total stays 213 because the row is
  * an ALIAS and cancels in the counted − alias arithmetic.
+ *
+ * Issue #6762 raises the baseline 213 → 214 with ONE row:
+ * `ResolvedRunContext` (`src/services/scheduledReports.ts`, services-io,
+ * CANONICAL) — the run-record carrier that takes dispatch-resolved
+ * input/defaults/provenance/lineage to the canonical store seam. No
+ * existing context answers that question (`RunBrokerContext` carries
+ * only the broker tuple), so the carrier is the canonical shape for
+ * stamping, defined once at the seam it feeds. The itemized baseline
+ * grows 134 → 135 rows.
  * - platform-provided: 3 types (Workers `ExecutionContext` at
  *   `scheduled`/`queue`/`email`, `DurableObjectState` at 3 constructors,
  *   Agents-SDK `AgentContext`) — 5 rows in the survey's §1.6 table, 7
@@ -167,9 +176,9 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
 /** Recorded census data (see the header — 78 and 2 are recorded, not recomputed). */
 const RECORDED_CONFIG_TOTAL = 78;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 213;
+const RECORDED_APP_CREATED_TOTAL = 214;
 
-/** [file, name, kind, disposition] — shrink-only baseline (134 rows). */
+/** [file, name, kind, disposition] — shrink-only baseline (135 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agentic/chainExecutor.ts", "ChainExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/chatErrorFallback.ts", "ChatErrorFallbackContext", "di-ports", "CANONICAL"],
@@ -304,6 +313,7 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/services/optionsProviderContext.ts", "TenantProviderContext", "security", "CANONICAL"],
   ["src/services/runBrokerContext.ts", "ResolveRunBrokerContextInput", "services-io", "CANONICAL"],
   ["src/services/runBrokerContext.ts", "RunBrokerContext", "execution-identity", "CANONICAL"],
+  ["src/services/scheduledReports.ts", "ResolvedRunContext", "services-io", "CANONICAL"],
   ["src/types.ts", "ShardChainContext", "execution-identity", "CANONICAL"],
 ];
 
@@ -760,7 +770,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const [, , , reason] of EXCLUDED) {
       expect(reason.length).toBeGreaterThan(0);
     }
-    expect(BASELINE.length).toBe(134);
+    expect(BASELINE.length).toBe(135);
     expect(EXCLUDED.length).toBe(45);
   });
 });

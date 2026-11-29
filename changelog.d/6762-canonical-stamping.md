@@ -1,0 +1,3 @@
+### Added
+
+- Canonical run-record stamping (#6762): `stampCanonicalRunRecord` at the store seam stamps input, defaultsApplied, provenance, and lineage (plus `inputHash` and `engineVersion`) onto every run body from the resolved dispatch context; fields that do not apply stamp explicit `not-applicable` values instead of rendering unknown. `bindJobDefinitionParams` and the run-input carrier now return `defaultsApplied`; feed lineage (connector/version/snapshot/freshness) threads feed output → collation → parent record; run-detail projections read `feed.chainFreshness`, `inputArtifactId`/`inputRunId`/`inputAsOf`, `provenance.brokerId`, and the singular `symbol` fallback.
