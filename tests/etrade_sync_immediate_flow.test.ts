@@ -139,8 +139,8 @@ describe("E*TRADE & Broker Immediate Sync Routing (#1149)", () => {
     expect(forwarded[0].asyncEligible).toBe("1");
   });
 
-  it("orchestrator immediate regex matches interactive broker/trading/options routes and the opportunity-hunt seam (issue 6293)", () => {
-    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i;
+  it("orchestrator immediate regex matches interactive broker/trading/options routes, the opportunity-hunt seam (issue 6293), and the catalog seams (issue 6604)", () => {
+    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|catalog|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i;
 
     expect(isImmediateEndpoint.test("/etrade/status")).toBe(true);
     expect(isImmediateEndpoint.test("/etrade/positions")).toBe(true);
@@ -156,6 +156,14 @@ describe("E*TRADE & Broker Immediate Sync Routing (#1149)", () => {
     // Run was queued as an async job behind a 10-minute poll.
     expect(isImmediateEndpoint.test("/api/opportunity-hunt/run")).toBe(true);
     expect(isImmediateEndpoint.test("/opportunity-hunt/run")).toBe(true);
+    // Issue #6604 — the catalog seams are seconds-fast D1 writes the
+    // routes run synchronously; without this prefix the DO entry
+    // queued every panel Load / create / PUT as an async job behind
+    // a 10-minute poll, and the load hung with no result at all.
+    expect(isImmediateEndpoint.test("/api/catalog/entries")).toBe(true);
+    expect(isImmediateEndpoint.test("/catalog/entries")).toBe(true);
+    expect(isImmediateEndpoint.test("/api/catalog/definitions")).toBe(true);
+    expect(isImmediateEndpoint.test("/catalog/definitions")).toBe(true);
 
     // Should NOT match arbitrary un-exempted endpoints
     expect(isImmediateEndpoint.test("/custom/long-computation")).toBe(false);
