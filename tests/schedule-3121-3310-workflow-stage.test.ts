@@ -14,7 +14,7 @@
  *    (scheduleId + workflowId joinable), and a scoped firing runs
  *    only its stage;
  *  - the firing callback dispatches the scoped run through the
- *    ScheduledAgent door and reports the run id.
+ *    Worker-side pipeline dispatcher (#6796) and reports the run id.
  */
 import { describe, expect, it } from "vitest";
 import { jobStageId } from "../src/workflows/stageRunnerPorts";
@@ -297,15 +297,15 @@ describe("3310-D4 a scoped firing threads the schedule id into the terminal run 
   });
 });
 
-// --- 3310-D3: the firing callback dispatches the scoped run through the door ---
+// --- 3310-D3: the firing callback dispatches the scoped run through the dispatcher ---
 
 import {
   runWorkflowStage,
   type ScheduledCallbacksContext,
 } from "../src/agents/orchestrator/scheduledCallbacks";
 
-describe("3310-D3 the firing callback dispatches the scoped run through the door", () => {
-  interface FakeDoor {
+describe("3310-D3 the firing callback dispatches the scoped run through the dispatcher", () => {
+  interface FakeDispatcher {
     calls: Array<{ jobId: string; opts: unknown }>;
     runPipelineStage: (
       jobId: string,
@@ -313,8 +313,8 @@ describe("3310-D3 the firing callback dispatches the scoped run through the door
     ) => Promise<{ jobId: string; runId: string; state: string; error?: string }>;
   }
 
-  function makeDoor(outcome?: { runId: string; state: string }): FakeDoor {
-    const calls: FakeDoor["calls"] = [];
+  function makeDispatcher(outcome?: { runId: string; state: string }): FakeDispatcher {
+    const calls: FakeDispatcher["calls"] = [];
     return {
       calls,
       runPipelineStage: async (jobId, opts) => {
@@ -324,12 +324,13 @@ describe("3310-D3 the firing callback dispatches the scoped run through the door
     };
   }
 
-  function makeCallbackCtx(door: FakeDoor): ScheduledCallbacksContext {
+  function makeCallbackCtx(dispatcher: FakeDispatcher): ScheduledCallbacksContext {
     const env = {
-      SCHEDULED_AGENT: {
-        idFromName: (name: string) => name,
-        get: () => door,
-      },
+      // #6796 pin update (§7): the stage firing dispatches through
+      // the Worker-side dispatcher now — the fake plane is installed
+      // through the PIPELINE_DISPATCHER_SEAMS dispatcher override,
+      // not faked as a SCHEDULED_AGENT stub.
+      PIPELINE_DISPATCHER_SEAMS: { dispatcher },
     };
     return {
       env,
@@ -339,8 +340,8 @@ describe("3310-D3 the firing callback dispatches the scoped run through the door
   }
 
   it("dispatches the scoped run and reports the run id as the descriptor", async () => {
-    const door = makeDoor();
-    const ctx = makeCallbackCtx(door);
+    const dispatcher = makeDispatcher();
+    const ctx = makeCallbackCtx(dispatcher);
     const outcome = await runWorkflowStage(ctx, {
       jobId: "two-child",
       nodePath: "0",
@@ -350,16 +351,16 @@ describe("3310-D3 the firing callback dispatches the scoped run through the door
     });
     expect(outcome.outcome).toBe("success");
     expect(outcome.descriptor).toBe("run-1");
-    expect(door.calls).toHaveLength(1);
-    expect(door.calls[0]).toEqual({
+    expect(dispatcher.calls).toHaveLength(1);
+    expect(dispatcher.calls[0]).toEqual({
       jobId: "two-child",
       opts: { nodePath: "0", userLogin: "owner-login", scheduleId: "sched-1", trigger: "scheduled" },
     });
   });
 
   it("a manual trigger fires with trigger manual, not scheduled", async () => {
-    const door = makeDoor();
-    const ctx = makeCallbackCtx(door);
+    const dispatcher = makeDispatcher();
+    const ctx = makeCallbackCtx(dispatcher);
     await runWorkflowStage(ctx, {
       jobId: "two-child",
       nodePath: "0",
@@ -368,15 +369,15 @@ describe("3310-D3 the firing callback dispatches the scoped run through the door
       trigger: "manual",
       userLogin: "owner-login",
     });
-    expect(door.calls[0]?.opts).toMatchObject({ trigger: "manual" });
+    expect(dispatcher.calls[0]?.opts).toMatchObject({ trigger: "manual" });
   });
 
   it("a retired stage fails the firing with the named refusal, never a silent skip", async () => {
-    const door = makeDoor();
-    door.runPipelineStage = async () => {
+    const dispatcher = makeDispatcher();
+    dispatcher.runPipelineStage = async () => {
       throw new Error('Stage "job:0" of job "two-child" is retired; a retired stage never runs again.');
     };
-    const ctx = makeCallbackCtx(door);
+    const ctx = makeCallbackCtx(dispatcher);
     const outcome = await runWorkflowStage(ctx, {
       jobId: "two-child",
       nodePath: "0",
@@ -389,8 +390,8 @@ describe("3310-D3 the firing callback dispatches the scoped run through the door
   });
 
   it("a firing with no identity is skipped, never run", async () => {
-    const door = makeDoor();
-    const ctx = makeCallbackCtx(door);
+    const dispatcher = makeDispatcher();
+    const ctx = makeCallbackCtx(dispatcher);
     const outcome = await runWorkflowStage(ctx, {
       jobId: "two-child",
       nodePath: "0",
@@ -399,12 +400,12 @@ describe("3310-D3 the firing callback dispatches the scoped run through the door
     });
     expect(outcome.outcome).toBe("skipped");
     expect(outcome.detail).toContain("dispatch denied");
-    expect(door.calls).toHaveLength(0);
+    expect(dispatcher.calls).toHaveLength(0);
   });
 
   it("a payload with no stage address fails closed, never dispatches", async () => {
-    const door = makeDoor();
-    const ctx = makeCallbackCtx(door);
+    const dispatcher = makeDispatcher();
+    const ctx = makeCallbackCtx(dispatcher);
     const outcome = await runWorkflowStage(ctx, {
       jobId: "",
       nodePath: "0",
@@ -413,7 +414,7 @@ describe("3310-D3 the firing callback dispatches the scoped run through the door
     });
     expect(outcome.outcome).toBe("failure");
     expect(outcome.error).toContain("jobId");
-    expect(door.calls).toHaveLength(0);
+    expect(dispatcher.calls).toHaveLength(0);
   });
 });
 

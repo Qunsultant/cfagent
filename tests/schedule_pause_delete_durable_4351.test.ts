@@ -46,8 +46,11 @@ const observe = readFileSync(
   join(here, "..", "src/agents/orchestrator/scheduledTasksObserve.ts"),
   "utf8",
 );
+// Issue #6796 (D8) — the Worker-side tick is the second declarer now:
+// the DO's Think declarations are removed (getScheduledTasks returns {}),
+// and the tick collects the specs and filters them through the one filter.
 const pipeline = readFileSync(
-  join(here, "..", "src/agents/scheduledTasksPipeline.ts"),
+  join(here, "..", "src/services/pipelineTick.ts"),
   "utf8",
 );
 

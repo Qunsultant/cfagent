@@ -196,16 +196,20 @@ describe("4363-P04 a mid-run change refuses by name", () => {
   it("states the next-run-only rule and only rewrites a non-live job", () => {
     const agent = readFileSync(join(root, "src/agents/scheduled-agent.ts"), "utf8");
     expect(agent).toContain("async setPipelineJobExecutionMode(");
-    expect(agent).toContain("the execution mode is fixed at start and cannot change mid-run");
-    expect(agent).toContain("Next-run-only: stop or cancel this run, set the mode, then start a new run.");
-    expect(agent).toContain('state === "running" || state === "queued" || state === "paused"');
+    // Issue #6796 — the DO method is a 1-line delegation; the refusal
+    // and the mode write live in the one module function, which the
+    // dispatcher calls (and the DO delegates to).
+    const controlPlane = readFileSync(join(root, "src/agents/scheduledTasksPipeline.ts"), "utf8");
+    expect(controlPlane).toContain("the execution mode is fixed at start and cannot change mid-run");
+    expect(controlPlane).toContain("Next-run-only: stop or cancel this run, set the mode, then start a new run.");
+    expect(controlPlane).toContain('state === "running" || state === "queued" || state === "paused"');
     // The write goes through the one engine resolver and the definition plane.
     // Issue #4773 — the patch lands on the root node: the engine resolves
     // the job-level mode from root.executionMode only, so a top-level
     // executionMode was never read and the set silently did nothing.
-    expect(agent).toContain("resolveExecutionMode(mode)");
-    expect(agent).toContain("assertExecutionModeSupported(resolved)");
-    expect(agent).toContain("control.configureJob(jobId, { root: { executionMode: resolved } })");
+    expect(controlPlane).toContain("resolveExecutionMode(mode)");
+    expect(controlPlane).toContain("assertExecutionModeSupported(resolved)");
+    expect(controlPlane).toContain("control.configureJob(jobId, { root: { executionMode: resolved } })");
   });
 });
 

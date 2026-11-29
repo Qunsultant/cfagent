@@ -738,6 +738,13 @@ async function makeChainContext(
       idFromName: (name: string) => ({ name }),
       get: () => harness.stub,
     },
+    // Issue #6796 — the chain door reaches the pipeline through the
+    // Worker-side dispatcher, not the ScheduledAgent DO stub: the same
+    // stub plane is injected through the PIPELINE_DISPATCHER_SEAMS
+    // dispatcher override (the *_job_tools idiom). Without it the
+    // dispatcher builds a Worker-side control that needs AGENT_DB,
+    // which this env does not bind.
+    PIPELINE_DISPATCHER_SEAMS: { dispatcher: harness.stub },
   } as unknown as Env;
   const audits: Array<{ type: string }> = [];
   const context = {

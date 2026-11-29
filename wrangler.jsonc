@@ -280,18 +280,21 @@
     }
   },
   // Issue #4112 (owner direction): NO duty schedules and NO duty
-  // triggers. The three duty crons stay commented out, so no Worker
-  // tick, no token renewal, and no retention pass fires from a cron.
-  // Issue #4234 (ADR 0030) is the ONE exception: the hourly
-  // heartbeat watchdog cron fires, so the watchdog can check the
-  // heartbeat SDK alarm exists and is fresh, and re-arm it when
-  // missing or stale. Restoring a duty schedule is an uncomment
-  // here, not a code change.
+  // triggers — except the `*/30` tick, restored by #6796 (SupraFlo
+  // R2 parity, owner directive 2026-11-29): the pipeline leg of
+  // that tick fires due pipeline schedules from the Worker, not
+  // the ScheduledAgent DO alarm, so the tick is the pipeline's
+  // only firer. The `0 3` renewal and `0 4` retention crons stay
+  // commented out. Issue #4234 (ADR 0030) is the ONE other
+  // exception: the hourly heartbeat watchdog cron fires, so the
+  // watchdog can check the heartbeat SDK alarm exists and is
+  // fresh, and re-arm it when missing or stale. Restoring a duty
+  // schedule is an uncomment here, not a code change.
   "triggers": {
     "crons": [
-      "0 * * * *"
+      "0 * * * *",
+      "*/30 * * * *"
       // "0 3 * * *",
-      // "*/30 * * * *",
       // "0 4 * * *"
     ]
   },

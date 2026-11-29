@@ -46,14 +46,22 @@ const RESULT = {
 };
 
 function fakeEnv(over: Record<string, unknown> = {}) {
+  // Issue #6796 — the stage-control door reaches the pipeline through
+  // the Worker-side dispatcher, not the ScheduledAgent DO stub: the
+  // same stub plane is injected through the PIPELINE_DISPATCHER_SEAMS
+  // dispatcher override (the *_job_tools idiom). Without it the
+  // dispatcher builds a Worker-side control that needs AGENT_DB,
+  // which this env does not bind.
+  const stub = {
+    controlPipelineStage: async () => RESULT,
+    ...over,
+  };
   return {
     SCHEDULED_AGENT: {
       idFromName: (name: string) => name,
-      get: () => ({
-        controlPipelineStage: async () => RESULT,
-        ...over,
-      }),
+      get: () => stub,
     },
+    PIPELINE_DISPATCHER_SEAMS: { dispatcher: stub },
   };
 }
 
@@ -159,8 +167,12 @@ describe("4362-P05 one engine control plane", () => {
     const agent = readFileSync(join(root, "src/agents/scheduled-agent.ts"), "utf8");
     expect(agent).toContain("async controlPipelineStage(");
     expect(agent).toContain("control.controlPipelineStage".replace("control.", ""));
+    // Issue #6796 — the DO method is a 1-line delegation; the five stage
+    // ops live in the one module control-plane function, which the
+    // dispatcher calls (and the DO delegates to).
+    const controlPlane = readFileSync(join(root, "src/agents/scheduledTasksPipeline.ts"), "utf8");
     for (const op of ["runStage", "rerunStage", "stopStage", "resumeStage", "cancelStage"]) {
-      expect(agent).toContain(`control.${op}(`);
+      expect(controlPlane).toContain(`control.${op}(`);
     }
   });
 });
