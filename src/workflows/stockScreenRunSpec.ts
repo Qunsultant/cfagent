@@ -18,11 +18,12 @@
  *     the tenant-resolved provider the route passes in, delivery
  *     = the parsed envelope (the sync path publishes it via
  *     publishOrBridge).
- *   - Market-data route: source "market-data", deliver false,
- *     provider the tenant-resolved provider the route passes in,
- *     delivery = {} — the parsed envelope is deliberately NOT
- *     forwarded, exactly as today: the market-data route has no
- *     deliver step.
+ *   - Market-data route: source "market-data", provider the
+ *     tenant-resolved provider the route passes in. Issue
+ *     #6761: manual sources resolve delivery defaults
+ *     (envelope > settings > env > default); an unconfigured
+ *     manual run records a coded deliverSkipReason instead of
+ *     discarding the envelope into an unknown delivery.
  *   - Goal stock leg (issue #2882): source "goal", deliver
  *     false, provider unset, universe "ALL", asyncRequested
  *     false, delivery = {}. Goal delivery and the goal
@@ -73,6 +74,11 @@ import {
   type ScreenModeSelection,
 } from "./screenerWorkflowRoutes";
 import type { StageChainConfig, StockScreenerFilter } from "../types";
+import {
+  readPipelineSettings,
+  resolveManualDelivery,
+  type DeliverSkipReason,
+} from "../services/pipelinePolicy";
 
 /** The per-request delivery envelope, defined once here. */
 export interface StockScreenDelivery {
@@ -144,8 +150,10 @@ export interface StockScreenRunSpec extends StockScreenRunProvenance {
   /** Issue #4431 (S5/N3): the tenant-resolved provider the routes stamp. Undefined for goal
    * (goal-owned); never a per-route hardcode. */
   provider?: StockScreenProvider;
-  /** The pinned delivery divergence: E*TRADE true, market-data and goal false. */
+  /** Issue #6761: manual sources (market-data, broker, etrade) resolve delivery from envelope > settings > env > default; goal/other sources keep deliver false. */
   deliver: boolean;
+  /** Issue #6761: the coded reason delivery is skipped, when deliver is false for a manual source. */
+  deliverSkipReason?: DeliverSkipReason;
   filters: StockScreenerFilter;
   universe: string;
   /**
@@ -295,16 +303,43 @@ export function buildStockScreenRunSpec(args: {
   // the New Screen form for an intact applied pattern).
   const patternRef = args.patternRef ?? parsedScreen.value.patternRef;
   const patternQualifications = args.patternQualifications ?? parsedScreen.value.patternQualifications;
-  const delivery: StockScreenDelivery =
-    args.source === "etrade"
-      ? { emailTo, pushToSlack, slackChannel, webhookUrl, generatePdf }
-      : {};
+  // Issue #6761: manual sources resolve delivery defaults
+  // (envelope > settings > env > default) instead of the
+  // market-data envelope discard; non-manual sources keep
+  // their pinned no-delivery divergence.
+  const manualSource =
+    args.source === "market-data" || args.source === "broker" || args.source === "etrade";
+  const resolvedDelivery = manualSource
+    ? resolveManualDelivery(
+        (args.env ?? {}) as Record<string, unknown>,
+        args.readSettingRaw ? readPipelineSettings(args.readSettingRaw) : undefined,
+        { emailTo, pushToSlack, slackChannel, webhookUrl },
+      )
+    : null;
+  const delivery: StockScreenDelivery = resolvedDelivery
+    ? {
+        ...(resolvedDelivery.emailTo !== undefined ? { emailTo: resolvedDelivery.emailTo } : {}),
+        ...(resolvedDelivery.pushToSlack !== undefined
+          ? { pushToSlack: resolvedDelivery.pushToSlack }
+          : {}),
+        ...(resolvedDelivery.slackChannel !== undefined
+          ? { slackChannel: resolvedDelivery.slackChannel }
+          : {}),
+        ...(resolvedDelivery.webhookUrl !== undefined
+          ? { webhookUrl: resolvedDelivery.webhookUrl }
+          : {}),
+        ...(generatePdf !== undefined ? { generatePdf } : {}),
+      }
+    : {};
   return {
     ok: true,
     spec: {
       source: args.source,
       ...(args.provider ? { provider: args.provider } : {}),
-      deliver: args.source === "etrade",
+      deliver: resolvedDelivery ? resolvedDelivery.deliver : false,
+      ...(resolvedDelivery?.deliverSkipReason
+        ? { deliverSkipReason: resolvedDelivery.deliverSkipReason }
+        : {}),
       filters,
       universe,
       ...(parsedScreen.value.symbols !== undefined ? { symbols: parsedScreen.value.symbols } : {}),

@@ -475,6 +475,8 @@ export interface ScreenerDeliverDoor {
 export interface ScreenerDeliverStageInput {
   serveOutput: ScreenerServeStageOutput;
   deliver: boolean;
+  /** Issue #6761: coded reason delivery is skipped, when deliver is false. */
+  deliverSkipReason?: string;
   deliveryId: string;
   goalScreen?: GoalScreenCommand;
   /** Issue #4280 ([One engine] #3550 S5): carried from the command params (market) — see the deliver step. */
@@ -488,6 +490,8 @@ export interface ScreenerDeliverStageInput {
 export interface ScreenerDeliverStageOutput extends ScreenerServeStageOutput {
   delivered: boolean;
   deliverSkipped?: boolean;
+  /** Issue #6761: the coded skip reason, carried into collation. */
+  deliverSkipReason?: string;
   deliverError?: string;
 }
 
@@ -3069,7 +3073,12 @@ export class ScreenerAgent extends PortThink {
   async screenDeliverStage(runId: string, input: ScreenerDeliverStageInput): Promise<ScreenerDeliverStageOutput> {
     const serveOutput = input.serveOutput;
     if (!input.deliver) {
-      return { ...serveOutput, delivered: false, deliverSkipped: true };
+      return {
+        ...serveOutput,
+        delivered: false,
+        deliverSkipped: true,
+        deliverSkipReason: input.deliverSkipReason ?? "delivery_not_requested",
+      };
     }
     let delivered = false;
     let deliverError: string | undefined;

@@ -399,12 +399,29 @@ async function deliverScreenerOutcome(
   }
   const prior = screenerPriorFor(ctx.input, ctx.shardKey);
   if (isDupServeOutput(prior)) {
-    return { output: { ...prior, delivered: false, deliverSkipped: true } };
+    return {
+      output: {
+        ...prior,
+        delivered: false,
+        deliverSkipped: true,
+        deliverSkipReason: "duplicate_suppressed",
+      },
+    };
   }
   const params = ctx.params;
   const userLogin = requireScreenerUserLogin(params);
   if (params.deliver !== true) {
-    return { output: { ...prior, delivered: false, deliverSkipped: true } };
+    return {
+      output: {
+        ...prior,
+        delivered: false,
+        deliverSkipped: true,
+        deliverSkipReason:
+          typeof params.deliverSkipReason === "string"
+            ? params.deliverSkipReason
+            : "delivery_not_requested",
+      },
+    };
   }
   const goalScreen =
     params.goalScreen && typeof params.goalScreen === "object"

@@ -130,9 +130,11 @@ export function collateShards(
   const deliveredShards = completed.filter((o) => o.delivered).map((o) => o.shardId);
   const storeErrors: Record<string, string> = {};
   const deliverErrors: Record<string, string> = {};
+  const deliverSkipReasons: Record<string, string> = {};
   for (const o of outcomes) {
     if (o.storeError) storeErrors[o.shardId] = o.storeError;
     if (o.deliverError) deliverErrors[o.shardId] = o.deliverError;
+    if (o.deliverSkipReason) deliverSkipReasons[o.shardId] = o.deliverSkipReason;
   }
   const lifecycle =
     completed.length === 0
@@ -169,6 +171,7 @@ export function collateShards(
     deliveredShards,
     ...(Object.keys(storeErrors).length > 0 ? { storeErrors } : {}),
     ...(Object.keys(deliverErrors).length > 0 ? { deliverErrors } : {}),
+    ...(Object.keys(deliverSkipReasons).length > 0 ? { deliverSkipReasons } : {}),
     ...(lifecycle === "Failed"
       ? {
           error:
@@ -221,6 +224,9 @@ export interface ShardScreenResult {
   full?: unknown;
   stored?: boolean;
   delivered?: boolean;
+  /** Issue #6761: delivery skipped with its coded reason. */
+  deliverSkipped?: boolean;
+  deliverSkipReason?: string;
   storeError?: string;
   deliverError?: string;
   /**
@@ -260,6 +266,8 @@ export function asShardScreenResult(value: unknown): ShardScreenResult | null {
     ...(typeof v.error === "string" ? { error: v.error } : {}),
     ...(typeof v.stored === "boolean" ? { stored: v.stored } : {}),
     ...(typeof v.delivered === "boolean" ? { delivered: v.delivered } : {}),
+    ...(typeof v.deliverSkipped === "boolean" ? { deliverSkipped: v.deliverSkipped } : {}),
+    ...(typeof v.deliverSkipReason === "string" ? { deliverSkipReason: v.deliverSkipReason } : {}),
     ...(typeof v.storeError === "string" ? { storeError: v.storeError } : {}),
     ...(typeof v.deliverError === "string" ? { deliverError: v.deliverError } : {}),
     ...(typeof v.reportId === "string" ? { reportId: v.reportId } : {}),
@@ -681,6 +689,12 @@ export function shardOutcomeFromStageOutputs(
     ...(formatKey(deepest, "csv") ? { csvKey: formatKey(deepest, "csv")! } : {}),
     ...(typeof stored === "boolean" ? { stored } : {}),
     ...(typeof deepest.delivered === "boolean" ? { delivered: deepest.delivered } : {}),
+    ...(typeof deepest.deliverSkipped === "boolean"
+      ? { deliverSkipped: deepest.deliverSkipped }
+      : {}),
+    ...(typeof deepest.deliverSkipReason === "string"
+      ? { deliverSkipReason: deepest.deliverSkipReason }
+      : {}),
     ...(storeError ? { storeError } : {}),
     ...(typeof deepest.deliverError === "string" ? { deliverError: deepest.deliverError } : {}),
     ...(stringField(deepest, "reportId") ??
@@ -1299,6 +1313,8 @@ export async function finalizeScreenerCollation(
             ...(o.universe ? { universe: o.universe } : {}),
             ...(o.storeError ? { storeError: o.storeError } : {}),
             ...(o.deliverError ? { deliverError: o.deliverError } : {}),
+            ...(o.deliverSkipped ? { deliverSkipped: true } : {}),
+            ...(o.deliverSkipReason ? { deliverSkipReason: o.deliverSkipReason } : {}),
           },
         },
       });

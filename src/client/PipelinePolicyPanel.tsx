@@ -57,6 +57,18 @@ const NOTIFY_BOOL_FIELDS: PolicyField[] = [
   { key: "pipeline.notify.webhook", label: "Webhook", kind: "bool" },
 ];
 
+// Issue #6761 — manual stock delivery defaults (channels default
+// on; recipients have no default and fall back to env when unset).
+const DELIVERY_BOOL_FIELDS: PolicyField[] = [
+  { key: "pipeline.delivery.slack", label: "Slack delivery", kind: "bool" },
+  { key: "pipeline.delivery.email", label: "Email delivery", kind: "bool" },
+];
+
+const DELIVERY_TEXT_FIELDS: PolicyField[] = [
+  { key: "pipeline.delivery.emailTo", label: "Default email recipient", kind: "text" },
+  { key: "pipeline.delivery.slackChannel", label: "Default Slack channel", kind: "text" },
+];
+
 export function PipelinePolicyPanel() {
   const [stored, setStored] = useState<Record<string, string> | null>(null);
   const [defaults, setDefaults] = useState<Record<string, string>>({});
@@ -213,6 +225,29 @@ export function PipelinePolicyPanel() {
         onChange={(event) => setValue("pipeline.notify.events", event.target.value)}
         aria-label="Notification events"
       />
+      <div className="section-label-row">
+        <span>Manual delivery defaults</span>
+        <small>Panel/manual stock runs deliver on these channels unless the request opts out</small>
+      </div>
+      {DELIVERY_BOOL_FIELDS.map((field) => (
+        <Checkbox
+          key={field.key}
+          label={field.label}
+          checked={valueFor(field.key) !== "0"}
+          onChange={(event) => setValue(field.key, event.target.checked ? "1" : "0")}
+          aria-label={field.label}
+        />
+      ))}
+      {DELIVERY_TEXT_FIELDS.map((field) => (
+        <TextInput
+          key={field.key}
+          label={field.label}
+          hint="Blank uses the deployment env default"
+          value={valueFor(field.key)}
+          onChange={(event) => setValue(field.key, event.target.value)}
+          aria-label={field.label}
+        />
+      ))}
       <TextInput
         label="Fetch timeout (ms)"
         value={valueFor("pipeline.fetchTimeoutMs")}

@@ -64,6 +64,19 @@ export interface PipelinePolicy {
     report: RetryPolicy;
   };
   notifications: NotificationPolicy;
+  /**
+   * Issue #6761 — manual/panel stock delivery defaults: which
+   * channels a manual run delivers on when the request names
+   * none, and the default recipients. Channels default ON;
+   * recipients have no default (an unconfigured recipient is a
+   * named skip at run time, never an invented address).
+   */
+  delivery: {
+    slack: boolean;
+    email: boolean;
+    emailTo?: string;
+    slackChannel?: string;
+  };
   /** Per-fetch timeout budget for provider calls. */
   fetchTimeoutMs: number;
   /**
@@ -124,6 +137,7 @@ export const DEFAULT_PIPELINE_POLICY: PipelinePolicy = {
       delivered: true,
     },
   },
+  delivery: { slack: true, email: true },
   fetchTimeoutMs: 15_000,
   waitDefaultTimeoutMs: 3_600_000,
   sleepMaxDurationMs: 86_400_000,
@@ -172,6 +186,8 @@ export const PIPELINE_POLICY_DEFAULTS: Record<string, string> = {
   "pipeline.notify.events": (Object.keys(DEFAULT_PIPELINE_POLICY.notifications.events) as NotificationEvent[])
     .filter((event) => DEFAULT_PIPELINE_POLICY.notifications.events[event])
     .join(","),
+  "pipeline.delivery.slack": DEFAULT_PIPELINE_POLICY.delivery.slack ? "1" : "0",
+  "pipeline.delivery.email": DEFAULT_PIPELINE_POLICY.delivery.email ? "1" : "0",
   "pipeline.fetchTimeoutMs": String(DEFAULT_PIPELINE_POLICY.fetchTimeoutMs),
   "pipeline.waitDefaultTimeoutMs": String(DEFAULT_PIPELINE_POLICY.waitDefaultTimeoutMs),
   "pipeline.sleepMaxDurationMs": String(DEFAULT_PIPELINE_POLICY.sleepMaxDurationMs),
@@ -459,9 +475,33 @@ export function resolvePipelinePolicy(
       "PIPELINE_MAX_PARALLEL_SHARDS",
     ) ?? DEFAULT_PIPELINE_POLICY.maxParallelShards;
 
+  // Issue #6761 — manual delivery defaults resolve with the
+  // rest of the policy (settings beat env, both beat the
+  // recorded default). Recipients reuse the screener env
+  // carriers the follow-up config already reads, so the spec
+  // resolver and the delivery planner can never disagree
+  // about the default address/channel.
+  const deliveryEmailTo =
+    s("pipeline.delivery.emailTo") ?? e("SCREENER_EMAIL_TO") ?? e("OPTIONS_EMAIL_TO");
+  const deliverySlackChannel =
+    s("pipeline.delivery.slackChannel") ?? e("SCREENER_SLACK_CHANNEL") ?? e("SLACK_CHANNEL");
+  const delivery: PipelinePolicy["delivery"] = {
+    slack:
+      parseBool(s("pipeline.delivery.slack") ?? e("PIPELINE_DELIVERY_SLACK"), "PIPELINE_DELIVERY_SLACK") ??
+      d.delivery.slack,
+    email:
+      parseBool(s("pipeline.delivery.email") ?? e("PIPELINE_DELIVERY_EMAIL"), "PIPELINE_DELIVERY_EMAIL") ??
+      d.delivery.email,
+    ...(deliveryEmailTo && deliveryEmailTo.trim() !== "" ? { emailTo: deliveryEmailTo.trim() } : {}),
+    ...(deliverySlackChannel && deliverySlackChannel.trim() !== ""
+      ? { slackChannel: deliverySlackChannel.trim() }
+      : {}),
+  };
+
   return {
     retry,
     notifications,
+    delivery,
     fetchTimeoutMs,
     waitDefaultTimeoutMs,
     sleepMaxDurationMs,
@@ -499,6 +539,10 @@ export const PIPELINE_POLICY_SETTING_KEYS: ReadonlyArray<string> = [
   "pipeline.notify.email",
   "pipeline.notify.webhook",
   "pipeline.notify.events",
+  "pipeline.delivery.slack",
+  "pipeline.delivery.email",
+  "pipeline.delivery.emailTo",
+  "pipeline.delivery.slackChannel",
   "pipeline.fetchTimeoutMs",
   "pipeline.waitDefaultTimeoutMs",
   "pipeline.sleepMaxDurationMs",
@@ -586,7 +630,14 @@ export function validatePipelinePolicySetting(key: string, value: string): strin
     }
     return null;
   }
-  // The boolean toggles: notifications.enabled, notify.slack/email/webhook.
+  // Issue #6761 — delivery recipients: any non-empty string is
+  // acceptable at write time; allowlist/tenant verification
+  // still gates the actual send at delivery time.
+  if (key === "pipeline.delivery.emailTo" || key === "pipeline.delivery.slackChannel") {
+    return null;
+  }
+  // The boolean toggles: notifications.enabled, notify.slack/email/webhook,
+  // delivery.slack/email.
   if (!["1", "true", "on", "yes", "0", "false", "off", "no"].includes(v.toLowerCase())) {
     return `${key} must be true or false`;
   }
@@ -601,4 +652,92 @@ export function shouldNotify(
 ): boolean {
   const n = policy.notifications;
   return n.enabled && n[channel] && n.events[event];
+}
+
+/**
+ * Issue #6761 — the coded reasons a manual run's delivery is
+ * skipped. A skipped delivery is a named, recorded state on
+ * the run (never "unknown", never a failed run).
+ */
+export type DeliverSkipReason =
+  | "followups_disabled"
+  | "delivery_opted_out"
+  | "email_recipient_not_configured"
+  | "slack_transport_not_configured"
+  | "delivery_not_configured"
+  | "delivery_not_requested"
+  | "duplicate_suppressed";
+
+/** The per-request delivery envelope fields the resolver reads. */
+export interface ManualDeliveryEnvelope {
+  emailTo?: string;
+  pushToSlack?: boolean;
+  slackChannel?: string;
+  webhookUrl?: string;
+}
+
+export interface ManualDeliveryResolution {
+  deliver: boolean;
+  emailTo?: string;
+  pushToSlack?: boolean;
+  slackChannel?: string;
+  webhookUrl?: string;
+  deliverSkipReason?: DeliverSkipReason;
+}
+
+/**
+ * Issue #6761 — resolve a manual/panel stock run's delivery:
+ * request envelope > settings > env > default. Explicit
+ * recipients and an explicit Slack opt-out
+ * (`pushToSlack === false`) win over the defaults. A channel
+ * delivers only when it is requested AND configured (email:
+ * a recipient resolves; Slack: a webhook or a channel
+ * resolves; webhook: a URL is named). When no channel is
+ * deliverable the run still succeeds — delivery records the
+ * coded skip reason instead of failing or reading unknown.
+ * Recipient allowlist/tenant verification still applies at
+ * delivery time (the follow-up planner's gates are unchanged).
+ */
+export function resolveManualDelivery(
+  env: Record<string, unknown>,
+  settings: Record<string, string | undefined> | undefined,
+  envelope: ManualDeliveryEnvelope,
+): ManualDeliveryResolution {
+  const policy = resolvePipelinePolicy(env, settings);
+  const followupsEnabled = String(env.SCREENER_FOLLOWUPS ?? "").trim() !== "off";
+  if (!followupsEnabled) {
+    return { deliver: false, deliverSkipReason: "followups_disabled" };
+  }
+  const emailRequested = envelope.emailTo !== undefined || policy.delivery.email;
+  const slackRequested =
+    envelope.pushToSlack === true ||
+    envelope.slackChannel !== undefined ||
+    (envelope.pushToSlack !== false && policy.delivery.slack);
+  const webhookRequested = envelope.webhookUrl !== undefined;
+  const emailTo = envelope.emailTo ?? policy.delivery.emailTo;
+  const slackChannel = envelope.slackChannel ?? policy.delivery.slackChannel;
+  const slackTransportConfigured =
+    String(env.SLACK_WEBHOOK_URL ?? "").trim() !== "" || slackChannel !== undefined;
+  const emailDeliverable = emailRequested && emailTo !== undefined;
+  const slackDeliverable = slackRequested && slackTransportConfigured;
+  if (emailDeliverable || slackDeliverable || webhookRequested) {
+    return {
+      deliver: true,
+      ...(emailDeliverable ? { emailTo } : {}),
+      ...(slackDeliverable ? { pushToSlack: true } : {}),
+      ...(slackDeliverable && slackChannel !== undefined ? { slackChannel } : {}),
+      ...(webhookRequested ? { webhookUrl: envelope.webhookUrl } : {}),
+    };
+  }
+  const deliverSkipReason: DeliverSkipReason =
+    envelope.pushToSlack === false && !emailRequested && !webhookRequested
+      ? "delivery_opted_out"
+      : emailRequested && emailTo === undefined
+        ? "email_recipient_not_configured"
+        : slackRequested && !slackTransportConfigured
+          ? "slack_transport_not_configured"
+          : envelope.pushToSlack === false
+            ? "delivery_opted_out"
+            : "delivery_not_configured";
+  return { deliver: false, deliverSkipReason };
 }

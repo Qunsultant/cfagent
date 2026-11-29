@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 629 fails;
+ *  - the resolver definition total above its baselined 630 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -176,6 +176,15 @@
  * the sweep's matcher without an orchestrator import cycle; the old
  * row dies with the move, so the name exists nowhere else in the
  * baseline and the move is net zero on the count.
+ *
+ * Issue #6761 (2026-11-29) moves the baseline 629 → 630 with ONE new
+ * row: `resolveManualDelivery` (`src/services/pipelinePolicy.ts`,
+ * standalone, CANONICAL) — the single home for a NEW question no
+ * existing resolver answers: which channels a manual/panel stock
+ * run delivers on (request envelope > `pipeline.delivery.*`
+ * settings > env > default-on), with a coded skip reason when no
+ * channel is deliverable. It composes `resolvePipelinePolicy`
+ * rather than duplicating it.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -695,6 +704,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/paidScreenSubmission.ts", "resolveTickTenant", "standalone", 1, "CANONICAL"],
   ["src/services/pipelineChains.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/pipelinePolicy.ts", "resolveFetchTimeoutMs", "standalone", 1, "CANONICAL"],
+  ["src/services/pipelinePolicy.ts", "resolveManualDelivery", "standalone", 1, "CANONICAL"],
   ["src/services/pipelinePolicy.ts", "resolvePipelinePolicy", "standalone", 1, "CANONICAL"],
   ["src/services/platformIdentity.ts", "resolveCurrentTenant", "standalone", 1, "CANONICAL"],
   ["src/services/platformIdentity.ts", "resolveEffectiveTenantId", "standalone", 1, "CANONICAL"],
@@ -1282,7 +1292,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 629 − 320 = 309 … 629 − 285 = 344
+    // Implied copies at the seeded total: 630 − 320 = 310 … 630 − 285 = 345
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1290,9 +1300,10 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #6101 step 8 moves 625 → 627 with TWO rows: `resolveLinkedJobRunId` and `resolveReportLink`
     //  (`src/services/scheduledReports.ts`, standalone, CANONICAL);
     //  #6722 moves 627 → 629 with TWO new rows (the paused-trigger switch resolvers)
-    //  and ONE move (`resolveFeedDispatchJobId`, asyncJobs → feedDispatchShape, net zero).)
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(309);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(344);
+    //  and ONE move (`resolveFeedDispatchJobId`, asyncJobs → feedDispatchShape, net zero);
+    //  #6761 moves 629 → 630 with ONE new row (`resolveManualDelivery`).)
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(310);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(345);
   });
 
   it("no test-only or scripts-only resolver is counted as production", () => {
@@ -1351,12 +1362,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(629);
+    expect(baselineTotal).toBe(630);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(598);
+    expect(byKind.get("standalone")).toBe(599);
     expect(byKind.get("class-method")).toBe(18);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(4);
