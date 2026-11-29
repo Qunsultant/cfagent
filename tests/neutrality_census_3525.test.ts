@@ -2852,6 +2852,14 @@ const BASELINE: Array<[string, string, number]> = [
   // mapping). The provider id is catalog data provenance, not brand copy;
   // changing it would falsify the seeded entries' data requirements.
   ["src/client/PatternsPanel.tsx", "yahoo", 1],
+  // #6777 INTEGRATION: the enterprise ADD names the existing broker and
+  // market-data providers in its current-state and target adapter mappings;
+  // removing these identifiers would obscure provider-specific evidence
+  // and authorization/freshness constraints. The three "fidelity" hits are
+  // the generic quality attribute, not the Fidelity provider (FALSE-POSITIVE).
+  ["docs/architecture/enterprise/ADD.md", "etrade", 3],
+  ["docs/architecture/enterprise/ADD.md", "alpaca", 1],
+  ["docs/architecture/enterprise/ADD.md", "fidelity", 3],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
