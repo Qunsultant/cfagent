@@ -52,6 +52,7 @@ import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type { ShardJobStore } from "../data/shardJobPorts";
 import { createJobPipelineWorkflowDeps } from "./jobPipelineWorkflow";
 import { ensureScreenerJob } from "../services/screenerPipelineJobs";
+import { storeParentScreenReportCanonical } from "../services/parentScreenReportStore";
 import {
   composeScreenerCollation,
   finalizeScreenerCollation,
@@ -341,19 +342,22 @@ function buildDeps(
     shardStore: createShardJobAdapter(env),
     // Issue #2910 (G3): the parent canonical row — one
     // mas_reports row per parent run (generationId = jobId)
-    // carrying the collation summary + child linkage,
-    // through the orchestrator's parent door. Summary
-    // only: the children already stored their full rows,
-    // and the parent row never triggers delivery.
+    // carrying the collation summary + child linkage.
+    // Issue #6835: written through the D1 service seam
+    // (storeParentScreenReportCanonical) directly from env —
+    // an R2-started run never crosses to the Orchestrator DO
+    // to record its parent row. Summary only: the children
+    // already stored their full rows, and the parent row
+    // never triggers delivery.
     storeParentReport: async (input) => {
-      // The parent door returns its canonical report id, or
-      // null when the row could not be written (owner
-      // missing, store refused): the dispatch records that
-      // outcome truthfully instead of claiming a store that
-      // never landed — the run still continues. The owner
-      // rides on the input (command.userLogin, stamped by
-      // the dispatch), so the door takes no second login arg.
-      const stored = await orchestrator.recordWorkflowParentScreenReport(input);
+      // The store returns its canonical report id, or null
+      // when the row could not be written (owner missing,
+      // store refused): the dispatch records that outcome
+      // truthfully instead of claiming a store that never
+      // landed — the run still continues. The owner rides on
+      // the input (command.userLogin, stamped by the
+      // dispatch), so the seam takes no second login arg.
+      const stored = await storeParentScreenReportCanonical(env, input);
       return stored
         ? { stored: true, reportId: stored.reportId }
         : { stored: false, storeError: "Parent canonical row was not written (store refused or owner missing)." };
