@@ -41,18 +41,8 @@ import type { AgentName, AsyncJobRecord, AsyncJobSubmission, Env } from "../../t
 import type { DatabaseORM } from "../../orm";
 import { TradingPlatformRegistry } from "../../trading";
 import { resolveTenantBroker } from "../../services/tenantProviders";
-import {
-  MCP_PROMPTS,
-  MCP_RESOURCES,
-  MCP_SERVER_INFO,
-  MCP_TOOLS,
-} from "../../mcps/openaimp";
-import { handleOpenaimpMcpHttpRequest } from "../../mcps/openaimp/handler";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createProductionMcpPermissionPort, resolveMcpPrincipalFromHeaders } from "../../mcps/openaimp/mcpPermissionPorts";
-import { traceIdOfTraceparent } from "../../observability/meshTrace";
-import { establishMcpToolContext } from "../../security/mcpToolContext";
 import { executeNaturalLanguageQuery, type NLQSchedulingPort, type NLQSocialBriefPort } from "../nlq";
 import {
   NLQ_MODE_SWITCH,
@@ -176,112 +166,11 @@ export async function handleMcpChatNlqRoutes(
   sessionId: string,
   ctx: McpChatNlqRouteContext
 ): Promise<Response | null> {
-  // Model Context Protocol (MCP) Server Endpoint (JSON-RPC 2.0 & Discovery)
+  // #6771 (Epic #6765): /mcp and /api/mcp are served statelessly in the
+  // Worker (src/mcps/openaimp/workerHandler.ts); OrchestratorAgent no
+  // longer exposes any /mcp route.
   if (path.endsWith("/mcp")) {
-    const orm = ctx.getOrm();
-
-    if (request.method === "GET") {
-      return Response.json({
-        server: MCP_SERVER_INFO,
-        tools: MCP_TOOLS,
-        resources: MCP_RESOURCES,
-        prompts: MCP_PROMPTS,
-        endpoints: {
-          jsonrpc: "/api/mcp",
-          protocol: "MCP JSON-RPC 2.0",
-        },
-      });
-    }
-
-    if (request.method === "POST") {
-      try {
-        // Issue #2494: the wire protocol is served by the SDK handler
-        // (src/mcps/openaimp/handler); this shell keeps owning the
-        // route context — identity, audit, job ports — exactly as
-        // before. The GET discovery document above is unchanged.
-        // Issue #2496: the acting-login / traceparent carriers for
-        // this surface. The x-user-login header is Worker-verified
-        // at the edge — src/server.ts overwrites it from the
-        // session / API key before forwarding, and the in-instance
-        // SDK MCP loopback (src/agents/orchestrator/meshMcpClient.ts)
-        // stamps it from the turn stash under the same discipline;
-        // both arrive here indistinguishably, by construction. The
-        // handler spreads the resolvers into the sync-path tool
-        // context and stamps their values server-side into queued
-        // mcp.tool payloads. No header → no carrier → door commands
-        // still fail closed.
-        const headerLogin = request.headers.get("x-user-login")?.trim() || undefined;
-        const headerTraceparent = request.headers.get("traceparent") ?? undefined;
-        const principal = resolveMcpPrincipalFromHeaders(request.headers);
-        // #6173: resolve the tool call's validated ExecutionContext
-        // once, at this entry, from the Worker-forwarded identity
-        // headers + the DO route's session key. The context is
-        // carried unchanged through the tool call (handler context
-        // .executionContext) and read by the gate (role-derived
-        // scopes + attributed denials); the route never builds a
-        // second context. An enforce-mode denial refuses here,
-        // before any tool runs; observe mode proceeds
-        // unattributed, exactly as today. No login → absent, and
-        // the gate keeps its system default for in-process
-        // callers. The trace id is the incoming traceparent's, so
-        // the Worker boundary's context and this one link.
-        const { outcome, refusal, resolveRoles } = await establishMcpToolContext(
-          {
-            principal,
-            sessionId,
-            traceId: traceIdOfTraceparent(headerTraceparent) ?? undefined,
-          },
-          ctx.env,
-        );
-        if (refusal) return refusal;
-        return await handleOpenaimpMcpHttpRequest(request, {
-          env: ctx.env,
-          orm,
-          sessionId,
-          // #3635: the owning instance's SQL storage handle — the /mcp
-          // surface never carried it, so every storage-needing door
-          // (stock_copilot_*, run_stock_screen sync path) refused with
-          // door_unavailable. Optional (getStorage?.()) so mock ctxs
-          // without it degrade to today's honest refusal.
-          storage: ctx.getStorage?.(),
-          // Issue #3922: the settings reader carrier, forwarded
-          // into the tool context (see the route context field).
-          ...(ctx.readSettingRaw ? { readSettingRaw: ctx.readSettingRaw } : {}),
-          // #1744: the calling principal, resolved from the
-          // Worker-forwarded identity headers (x-user-login always,
-          // x-principal-kind session|api-key). No login resolves to
-          // `unknown` (fail closed) — the gate never defaults an
-          // external call to system.
-          principal,
-          // #6173: the validated context (when resolved) and the
-          // role-derived gate port bound to it. Absent → both
-          // unset, and the handler falls back to the default port
-          // with unattributed denials, exactly as before.
-          ...(outcome.outcome === "resolved"
-            ? { executionContext: outcome.context }
-            : {}),
-          ...(resolveRoles
-            ? { permissionPort: createProductionMcpPermissionPort({ resolveRoles }) }
-            : {}),
-          actingLogin: () => headerLogin,
-          traceparent: () => headerTraceparent,
-          permissionDecisionSink: createObservabilitySink(ctx.env),
-          scopedNlqModes: ctx.scopedNlqModes,
-          scopedHttpDeliveryModes: ctx.scopedHttpDeliveryModes,
-          scopedJobListModes: ctx.scopedJobListModes,
-          deliveryModeRun: request.headers.get("x-delivery-mode"),
-          audit: (type, agent, payload) => ctx.audit(type, agent, payload),
-          submitJob: (job) => ctx.submitAsyncJob(job),
-          getJob: (jobId) => ctx.getAsyncJob(jobId),
-          listJobs: () => ctx.listAsyncJobs().map(({ result: _result, ...job }) => job),
-        });
-      } catch (err: any) {
-        return Response.json(
-          { jsonrpc: "2.0", id: null, error: { code: -32603, message: err.message || "Internal error" } },
-          { status: 500 }
-        );
-      }
-    }
+    return null;
   }
 
   // Natural Language Query (NLQ) endpoint

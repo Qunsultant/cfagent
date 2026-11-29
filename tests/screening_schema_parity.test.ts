@@ -184,7 +184,7 @@ vi.mock("agents", () => {
     },
   };
 });
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import { handleEtradeBrokerRoutes } from "../src/agents/routes/etradeBroker";
@@ -698,7 +698,7 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
   async function makeAgent() {
     const sql = new MockSqlStorage();
     const ctx = { storage: { sql }, id: { toString: () => "screening-schema-parity" } } as any;
-    const agent: any = Object.create(OrchestratorAgent.prototype);
+    const agent: any = Object.create(ScheduledAgent.prototype);
     agent.ctx = ctx;
     const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
     seedSession("etrade", `etrade:token:TEST:${authenticatedLogin}`, storedTestTokens);

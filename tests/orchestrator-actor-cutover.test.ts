@@ -266,6 +266,7 @@ import {
   resolveShadowMaxSteps,
 } from "../src/agents/chatPrompt";
 import { createAgentMcpTools } from "../src/agents/mcpAdapter";
+import { createPlatformCatalogTurnTools } from "../src/services/platformTurnTools";
 import { resolveAiModelName } from "../src/agents/model";
 import { EXPECTED_PROMPTS } from "./orchestrator-prompt-fixtures";
 import { MockSqlStorage } from "./mock-sql";
@@ -531,8 +532,8 @@ describe("#686 Actor surface on the production class", () => {
   it("tools: name set equals the live factory's set", () => {
     const { agent } = makeAgent();
     const classNames = Object.keys(agent.getTools()).sort();
-    const factoryNames = Object.keys(
-      createAgentMcpTools({
+    const factoryNames = Object.keys({
+      ...createPlatformCatalogTurnTools({
         env: { AI: {} } as never,
         orm: {} as never,
         sessionId: "cutover-session-1",
@@ -540,8 +541,17 @@ describe("#686 Actor surface on the production class", () => {
         audit: () => {},
         actingLogin: () => "cutover-user",
         agentScheduleExecute: async () => ({ ok: true }),
-      })
-    ).sort();
+      }),
+      ...createAgentMcpTools({
+        env: { AI: {} } as never,
+        orm: {} as never,
+        sessionId: "cutover-session-1",
+        requestId: "cutover-test",
+        audit: () => {},
+        actingLogin: () => "cutover-user",
+        agentScheduleExecute: async () => ({ ok: true }),
+      }),
+    }).sort();
     expect(classNames).toEqual(factoryNames);
   });
 

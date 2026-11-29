@@ -46,7 +46,7 @@ vi.mock("agents", () => {
   };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -155,7 +155,7 @@ describe("ensureStrategyScanSchedule saves the baseline record (#4236)", () => {
     scheduleCalls = [];
     existing = [];
     sql = new MockSqlStorage();
-    agent = Object.create(OrchestratorAgent.prototype);
+    agent = Object.create(ScheduledAgent.prototype);
     agent.ctx = { storage: { sql }, id: { toString: () => "strategy-scan-test" } };
     // #6503 — the arm/adopt path saves the baseline record in the
     // D1 unified store (resolved from env.AGENT_DB); the DO store

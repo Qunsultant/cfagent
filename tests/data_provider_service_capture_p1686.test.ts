@@ -355,8 +355,8 @@ describe("source pins: MCP threading", () => {
   it("createTurnTools forwards storage into the tool context", () => {
     const span = spanBetween(
       src("agents/orchestrator/chatTurnHelpers.ts"),
-      "return createAgentMcpTools({",
-      "});"
+      "export function createTurnTools(",
+      "return {"
     );
     expect(span).toContain("storage: ctx.storage");
   });

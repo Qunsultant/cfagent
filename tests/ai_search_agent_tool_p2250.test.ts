@@ -234,7 +234,7 @@ describe("ai_search_agent_search — the orchestrator's door onto AiSearchAgent 
     // #3342: the runner's not_configured note names only the two
     // surviving paths (the REST clause is gone with the path).
     const note =
-      "No AI Search access path is configured: the namespace path needs the ai_search_namespaces binding (env.AI_SEARCH) plus AI_SEARCH_INSTANCE, and the MCP path needs AI_SEARCH_MCP_ENDPOINT (the instance's dashboard-enabled public endpoint).";
+      "No AI Search access path is configured: the namespace path needs the ai_search_namespaces binding (env.AI_SEARCH) plus AI_SEARCH_INSTANCE.";
     const { namespace } = fakeNamespace(async () => ({
       ok: false,
       code: "not_configured" as const,

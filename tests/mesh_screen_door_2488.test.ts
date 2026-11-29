@@ -251,6 +251,24 @@ async function makeTurnDrive(opts: {
   const discovered = makeDiscoveredPlatformTools({
     dispatch: async (request) => {
       const url = new URL(request.url);
+      if (url.pathname.endsWith("/mcp")) {
+        const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
+        const { resolveMcpPrincipalFromHeaders } = await import("../src/mcps/openaimp/mcpPermissionPorts");
+        const headerLogin = request.headers.get("x-user-login")?.trim() || undefined;
+        return handleOpenaimpMcpHttpRequest(request, {
+          env: routeCtx.env,
+          orm: routeCtx.getOrm(),
+          sessionId: "session-2488",
+          storage: routeCtx.getStorage?.(),
+          principal: resolveMcpPrincipalFromHeaders(request.headers),
+          actingLogin: () => headerLogin,
+          traceparent: () => request.headers.get("traceparent") ?? undefined,
+          audit: (type, agent, payload) => routeCtx.audit(type, agent, payload),
+          submitJob: (job) => routeCtx.submitAsyncJob(job),
+          getJob: (jobId) => routeCtx.getAsyncJob(jobId),
+          listJobs: () => routeCtx.listAsyncJobs(),
+        });
+      }
       const response = await handleMcpChatNlqRoutes(request, url, url.pathname, "session-2488", routeCtx);
       if (!response) throw new Error(`route did not handle ${url.pathname}`);
       return response;

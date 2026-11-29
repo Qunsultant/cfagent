@@ -42,7 +42,8 @@ vi.mock("agents", () => {
     },
   };
 });
-import { OrchestratorAgent, CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { handleSchedulesRoutes, type SchedulesRouteContext } from "../src/agents/routes/schedules";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -1192,7 +1193,7 @@ describe("POST /api/schedules/create with a profile-derived discovery payload (#
       storage: { sql },
       id: { toString: () => "derived-create-route-test" },
     } as any;
-    const agent: any = Object.create(OrchestratorAgent.prototype);
+    const agent: any = Object.create(ScheduledAgent.prototype);
     agent.ctx = ctx;
     // #604: tokens live in the SessionStore DO (ns "etrade"), not KV —
     // same seeding pattern as tests/schedules_create_route.test.ts.

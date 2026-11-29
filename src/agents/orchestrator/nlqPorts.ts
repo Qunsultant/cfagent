@@ -13,6 +13,7 @@ import type { AgentScheduleItem, Env, StockScreenerFilter } from "../../types";
 import type { NLQSchedulingPort, NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../nlq";
 import type { ScreenerAgent, ScreenerRunRequest } from "../screener-agent";
 import type { SocialBriefStore } from "../social/briefStore";
+import type { SchedulesRouteContext } from "../routes/schedules";
 import {
   buildParentScreenCommand,
   shardsForUniverse,
@@ -81,6 +82,21 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * with the `keyof this` cast the SDK signature requires (the same
  * binding routeRequest's contexts use).
  */
+/**
+ * Issue #3121 (SupraTik phase 1, item 7) — the SDK scheduler surface
+ * on ScheduledAgent "default", as a typed stub. The orchestrator's
+ * NLQ scheduling port arms through it (remote arming): NLQ-created
+ * schedules land on the scheduler host, where the callbacks resolve
+ * (item 2). The five methods are the Agent base-class scheduler
+ * surface, already abstracted by SchedulesRouteContext (callback as
+ * a plain string — no `keyof this` cast needed at the call site).
+ * Type-only import of the routes context: no runtime cycle.
+ */
+export type ScheduledAgentScheduleStub = Pick<
+  SchedulesRouteContext,
+  "listSchedules" | "getScheduleById" | "cancelSchedule" | "schedule" | "scheduleEvery"
+>;
+
 export interface NlqPortsContext {
   schedule: (when: Date | number | string, callback: string, payload?: unknown, options?: ScheduleOptions) => Promise<unknown>;
   scheduleEvery: (intervalSeconds: number, callback: string, payload?: unknown) => Promise<unknown>;

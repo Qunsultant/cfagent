@@ -1,4 +1,9 @@
 /**
+ * @deprecated Superseded by `src/services/platformTurnTools.ts` (#6771, Epic #6765).
+ * OrchestratorAgent no longer maintains `this.mcp` (`cf_agents_mcp_servers`)
+ * or an in-instance `/mcp` loopback; chat-turn catalog tools execute directly
+ * via `createPlatformCatalogTurnTools` on `PlatformCommandRegistry`.
+ *
  * Issue #2496 (Agent Mesh Improvement, programme #2494) — the chat
  * turn's consumption of the platform's own MCP server ("openaimp",
  * src/mcps/openaimp) through the Agents SDK MCP client, on the

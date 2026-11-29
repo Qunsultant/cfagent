@@ -36,6 +36,28 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 export type ScreenerExecutionContext = { userLogin: string; environment?: "TEST" | "PROD" };
 
 /**
+ * Issue #3121 (SupraTik phase 1, item 1) — the two storage keys the
+ * maintenance functions address, moved here from OrchestratorAgent
+ * (orchestrator.ts) so the one definition serves both hosts: the
+ * orchestrator's context builder and ScheduledAgent's, which stores
+ * and reads the same keys on its own storage now that the schedules
+ * routes live there. Values unchanged.
+ */
+export const SCREENER_EXECUTION_CONTEXT_KEY = "screener:execution-context";
+export const LEGACY_SCHEDULE_MIGRATION_KEY = "screener:legacy-baseline-migration:v3";
+
+/**
+ * Issue #275: the hourly full-catalog Strategy/Symbol Scanner run.
+ * Minute :35 staggers it off the equity screens (commonly armed at
+ * :05) and the :15/:22 system jobs, so the E*TRADE budget is not hit
+ * by every job in the same minute. Moved here from OrchestratorAgent
+ * with the other two keys (SupraTik phase 1, item 1) — the
+ * maintenance module owns strategy-scan arming; orchestrator.ts
+ * re-exports it so existing importers keep working.
+ */
+export const STRATEGY_SCAN_CRON = "35 * * * *";
+
+/**
  * Ports the schedule-maintenance functions receive from the class.
  * Storage, schedule registry and audit ownership stay in
  * OrchestratorAgent; these are bound views of the class's own members.
@@ -52,6 +74,16 @@ export interface ScheduleMaintenanceContext {
   screenerExecutionContextKey: string;
   legacyScheduleMigrationKey: string;
   strategyScanCron: string;
+}
+
+/**
+ * Issue #3121 (SupraTik phase 1, item 6) — the RPC surface the
+ * orchestrator's deprecated maintenance shim calls on ScheduledAgent
+ * (the item-2 stub pattern): the strategy-scan arm moved there with
+ * the dispatch, so the old host forwards instead of arming.
+ */
+export interface ScheduledAgentMaintenanceStub {
+  ensureStrategyScanSchedule(context: ScreenerExecutionContext): Promise<void>;
 }
 
 export async function getScreenerExecutionContext(ctx: ScheduleMaintenanceContext): Promise<ScreenerExecutionContext | undefined> {

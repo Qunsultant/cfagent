@@ -45,7 +45,8 @@ vi.mock("agents", () => {
     },
   };
 });
-import { OrchestratorAgent, STRATEGY_SCAN_CRON } from "../src/agents/orchestrator";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
+import { STRATEGY_SCAN_CRON } from "../src/agents/orchestrator/scheduleMaintenance";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
@@ -103,7 +104,7 @@ beforeEach(() => {
   existing = [];
   audits = [];
   sql = new MockSqlStorage();
-  agent = Object.create(OrchestratorAgent.prototype);
+  agent = Object.create(ScheduledAgent.prototype);
   agent.ctx = { storage: { sql }, id: { toString: () => "strategy-scan-test" } };
   agent.env = {};
   agent.listSchedules = async () => existing;

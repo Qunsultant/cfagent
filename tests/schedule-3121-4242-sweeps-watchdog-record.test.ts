@@ -653,8 +653,13 @@ describe("4242 the watchdog heartbeat IS its run row (no second recorder)", () =
 });
 
 describe("4242 orchestrator methods record through the #3394 wrapper (source pins)", () => {
+  // Issue #3121 (SupraTik phase 1, items 2–3) — the dispatch moved:
+  // the sweep/watchdog methods record through the #3394 wrapper on
+  // ScheduledAgent now; the orchestrator's methods are @deprecated
+  // shims forwarding there. The pins below read the dispatch home
+  // (scheduled-agent.ts), not the shim home.
   function region(from: string, to = "\n  async "): string {
-    const text = source("src/agents/orchestrator.ts");
+    const text = source("src/agents/scheduled-agent.ts");
     const start = text.indexOf(from);
     expect(start, `expected to find: ${from}`).toBeGreaterThanOrEqual(0);
     const end = text.indexOf(to, start + from.length);
@@ -677,7 +682,13 @@ describe("4242 orchestrator methods record through the #3394 wrapper (source pin
     expect(cb).toContain("STALE_ASYNC_JOB_SWEEP_RECORD_ID");
     expect(cb).toContain("staleAsyncJobSweepOutcome(");
     expect(cb).toContain("{ id: STALE_ASYNC_JOB_SWEEP_RECORD_ID }");
-    expect(cb).toContain("sweepStaleAsyncJobs(this.asyncJobsContext())");
+    // The delegation itself runs on the orchestrator behind the
+    // item-2 execute RPC — the ScheduledAgent method records, then
+    // RPCs; the switch below is where the async-jobs context runs.
+    const orch = source("src/agents/orchestrator.ts");
+    const start = orch.indexOf("async executeScheduleCallback(");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(orch.slice(start)).toContain("sweepStaleAsyncJobs(this.asyncJobsContext())");
   });
 
   it("watchdogMissedSchedules is NOT wrapped — its heartbeat is its run row", () => {
@@ -688,9 +699,10 @@ describe("4242 orchestrator methods record through the #3394 wrapper (source pin
 
   it("the three duties fire from their stored schedules, not SDK arms", () => {
     const text = source("src/agents/orchestrator.ts");
-    // The methods still exist and still record through the #3394
-    // wrapper (pinned above); the onStart scheduleEvery arms are
-    // retired — the stored schedule is the one arming mechanism.
+    // The methods still exist (as @deprecated shims forwarding to
+    // ScheduledAgent, where the #3394 recording now lives — pinned
+    // above); the onStart scheduleEvery arms are retired — the
+    // stored schedule is the one arming mechanism.
     expect(text).toContain("async sweepStaleLedgerTasks(");
     expect(text).toContain("async sweepStaleAsyncJobs(");
     expect(text).toContain("async watchdogMissedSchedules(");

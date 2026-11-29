@@ -382,6 +382,37 @@ export interface SchedulesRouteContext {
    * probe uses the session store.
    */
   flagAliasKv?: import("../../security/kvResilience").KvLike;
+  /**
+   * Issue #3121 (SupraTik phase 1, completion sweep) — when true,
+   * this host serves only the delegated execution triggers (POST +
+   * isDelegatedScheduleExecutionPath); every other schedules path
+   * returns null from handleSchedulesRoutes, so the caller falls
+   * through to its Not-found terminus instead of serving a
+   * split-brain management surface. The orchestrator sets it (its
+   * family moved to ScheduledAgent in item 1); ScheduledAgent
+   * leaves it unset and serves the full family.
+   */
+  serveOnlyDelegatedExecutionPaths?: boolean;
+}
+
+/**
+ * Issue #3121 (SupraTik phase 1) — the schedules paths whose
+ * execution still lives on the orchestrator (their data has not
+ * moved): the retention sweep and the three options-discovery
+ * triggers. ScheduledAgent delegates these (its onRequest) and
+ * the orchestrator's narrowed routeRequest branch serves only
+ * these; every other schedules path belongs to ScheduledAgent.
+ * feed-snapshot is NOT here since item 5: the route mints feed
+ * jobs against ScheduledAgent's async-job surface, and the jobs
+ * execute locally there.
+ */
+export function isDelegatedScheduleExecutionPath(path: string): boolean {
+  return (
+    path.endsWith("/schedules/trigger-retention") ||
+    path.endsWith("/schedules/trigger-options-analysis") ||
+    path.endsWith("/schedules/trigger-discovery") ||
+    path.endsWith("/schedules/trigger-iv-collection")
+  );
 }
 
 /**
@@ -1172,6 +1203,18 @@ export async function handleSchedulesRoutes(
   sessionId: string,
   ctx: SchedulesRouteContext
 ): Promise<Response | null> {
+    // Issue #3121 (SupraTik phase 1, completion sweep) — a host
+    // that only serves the delegated execution triggers (the
+    // orchestrator: its family moved to ScheduledAgent in item 1)
+    // declines every other schedules path here, so the caller falls
+    // through to its Not-found terminus instead of serving a
+    // split-brain management surface.
+    if (
+      ctx.serveOnlyDelegatedExecutionPaths &&
+      !(request.method === "POST" && isDelegatedScheduleExecutionPath(path))
+    ) {
+      return null;
+    }
     // Issue #3121 Phase 2 (#3123): the one schedule store — the
     // unified D1 `unified_schedules` table (#6503, D1 only) — and
     // the one management path behind every route in this file.

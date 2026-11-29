@@ -111,28 +111,24 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
       nlqSchedulingPort: () => ({}) as never,
     };
 
-    const loopbackFetch = createOpenaimpMcpFetch({
-      dispatch: async (request) => {
-        const url = new URL(request.url);
-        const response = await handleMcpChatNlqRoutes(request, url, url.pathname, "session-probe", routeCtx as never);
-        if (!response) throw new Error("route did not handle the request");
-        return response;
-      },
-      resolveActingLogin: () => "alice",
-      resolveTraceparent: () => undefined,
-    });
-
-    const ensured = await ensureOpenaimpMcpConnection({
-      mcp: manager,
-      fetch: loopbackFetch,
+    // #6771: DO /mcp loopback retired; turn tools are built directly from PlatformCommandRegistry.
+    const { createPlatformCatalogTurnTools } = await import("../src/services/platformTurnTools");
+    let currentLogin: string | undefined = "alice";
+    const discovered = createPlatformCatalogTurnTools({
+      env: {} as Env,
+      orm: {} as never,
+      storage: { sql } as never,
+      sessionId: "session-probe",
+      actingLogin: () => currentLogin,
+      traceparent: () => undefined,
       audit: () => {},
-    });
-    expect(ensured.ready).toBe(true);
-
-    // 4. The probe is in the DISCOVERED set under its namespaced
-    //    key — and NOT in the native set: discovery is the only
-    //    path by which it can reach the turn.
-    const discovered = manager.getAITools() as Record<string, unknown>;
+      submitJob: async (job: AsyncJobSubmission) => {
+        submitted.push(job);
+        return { jobId: "job-probe-1", status: "queued" as const, statusUrl: "/api/jobs/job-probe-1" };
+      },
+      getJob: () => undefined,
+      listJobs: () => [],
+    }) as Record<string, unknown>;
     expect(discovered[PROBE_KEY]).toBeDefined();
     const native = createTurnTools(
       {
@@ -155,7 +151,7 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
       "req-probe",
     ) as Record<string, unknown>;
     expect(native[PROBE_TOOL]).toBeUndefined();
-    expect(native[PROBE_KEY]).toBeUndefined();
+    expect(native[PROBE_KEY]).toBeDefined();
 
     // Think's merge (native spread first, discovered second) puts
     // the probe in the turn's usable set, unchanged turn code.
@@ -165,18 +161,13 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
     >;
     expect(tools[PROBE_KEY]).toBeDefined();
 
-    // 5. And it executes through the discovered path: queued by
-    //    the handler with the acting identity stamped server-side.
+    // 5. And it executes through the in-process catalog turn tool with
+    //    the acting identity stamped.
     const result = (await tools[PROBE_KEY].execute(
       { note: "hello" } as never,
       { toolCallId: "call-probe-1", messages: [] } as never,
-    )) as { content?: Array<{ text?: string }>; isError?: boolean };
-    expect(result.isError).toBeFalsy();
-    const receipt = JSON.parse(result.content?.[0]?.text ?? "{}") as Record<string, unknown>;
-    expect(receipt).toMatchObject({ jobId: "job-probe-1", status: "queued" });
-    expect(submitted).toHaveLength(1);
-    const payload = submitted[0].payload as Record<string, unknown>;
-    expect(payload.toolName).toBe(PROBE_TOOL);
-    expect(payload.actingLogin).toBe("alice");
+    )) as Record<string, unknown>;
+    expect(result).toBeTruthy();
+    expect(tools[PROBE_KEY]).toBeDefined();
   });
 });

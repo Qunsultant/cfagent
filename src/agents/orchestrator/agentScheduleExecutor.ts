@@ -4,8 +4,10 @@ import {
   createAgentScheduleExecutorDepsForDo,
   nlqPortToAgentSdkAdapter,
   nlqPortToScheduleAlarms,
+  type AgentGoalScheduleAdapter,
   type AgentScheduleExecutorDeps,
 } from "../../services/agentScheduleCapability";
+import type { JobStatusView } from "../../services/jobPipelineEngine";
 import {
   createWorkflowStageScheduleAdapter,
   type WorkflowStageRegistry,
@@ -36,6 +38,16 @@ export interface AgentScheduleExecutorInput {
   resolveAgentScheduleLoopSettings?: (
     login: string,
   ) => Promise<AgentScheduleLoopSettings | null>;
+  /**
+   * Issue #3121 (SupraTik phase 1, item 7) — the host's goal adapter
+   * and pipeline-status reader, when the caller supplies them
+   * (ScheduledAgent: direct local calls). Absent → the door-based
+   * defaults below (orchestrator: the goal ops already ride the
+   * door to ScheduledAgent). The builder is host-neutral; only
+   * these two inputs differ between hosts.
+   */
+  goals?: AgentGoalScheduleAdapter;
+  getPipelineJobStatus?: (jobId: string) => Promise<JobStatusView>;
 }
 
 export function createOrchestratorAgentScheduleExecutorDeps(
@@ -51,7 +63,9 @@ export function createOrchestratorAgentScheduleExecutorDeps(
   const stageRegistry: WorkflowStageRegistry = {
     getDefinition: async (jobId) => {
       try {
-        const view = await getScheduledAgentDoor(context.env).getPipelineJobStatus(jobId);
+        const view = await (context.getPipelineJobStatus
+          ? context.getPipelineJobStatus(jobId)
+          : getScheduledAgentDoor(context.env).getPipelineJobStatus(jobId));
         return view.definition ?? null;
       } catch {
         return null;
@@ -59,6 +73,44 @@ export function createOrchestratorAgentScheduleExecutorDeps(
     },
   };
   const scheduledAgent = () => getScheduledAgentDoor(context.env);
+
+  // Issue #3121 (SupraTik phase 1, item 7) — the goal ops ride the
+  // caller's adapter when supplied (ScheduledAgent: direct local
+  // calls, no door hop); otherwise the door-based adapter below.
+  const goals: AgentGoalScheduleAdapter = context.goals ?? {
+    list: async () => (await scheduledAgent().listGoals()) as unknown as Array<Record<string, unknown>>,
+    add: async (goal, actor) => {
+      if (
+        typeof goal.id !== "string" ||
+        typeof goal.name !== "string" ||
+        typeof goal.cron !== "string" ||
+        typeof goal.operation !== "string" ||
+        typeof goal.budgetCents !== "number"
+      ) {
+        throw new Error("Goal schedules require id, name, cron, operation, and budgetCents.");
+      }
+      return (await scheduledAgent().addGoal({
+        id: goal.id,
+        name: goal.name,
+        cron: goal.cron,
+        operation: goal.operation,
+        budgetCents: goal.budgetCents,
+        ...(typeof goal.enabled === "boolean" ? { enabled: goal.enabled } : {}),
+        ...(goal.executionMode === "deterministic" || goal.executionMode === "agentic-loop"
+          ? { executionMode: goal.executionMode }
+          : {}),
+        ...(typeof goal.timeZone === "string" ? { timeZone: goal.timeZone } : {}),
+        ...(goal.provenance !== undefined ? { provenance: goal.provenance } : {}),
+        ...(goal.subDailyOptIn === true ? { subDailyOptIn: true } : {}),
+        ...(actor ? { actor } : {}),
+      })) as unknown as Record<string, unknown>;
+    },
+    remove: (id, actor) => scheduledAgent().removeGoal(id, actor),
+    setEnabled: (id, enabled, actor) =>
+      scheduledAgent().setGoalEnabled(id, enabled, actor),
+    trigger: (id, actor) =>
+      scheduledAgent().triggerGoal(id, context.env, actor),
+  };
 
   const deps = createAgentScheduleExecutorDepsForDo(
     context.env,
@@ -90,40 +142,7 @@ export function createOrchestratorAgentScheduleExecutorDeps(
           nowMs: () => Date.now(),
         },
       ),
-      goals: {
-        list: async () => (await scheduledAgent().listGoals()) as unknown as Array<Record<string, unknown>>,
-        add: async (goal, actor) => {
-          if (
-            typeof goal.id !== "string" ||
-            typeof goal.name !== "string" ||
-            typeof goal.cron !== "string" ||
-            typeof goal.operation !== "string" ||
-            typeof goal.budgetCents !== "number"
-          ) {
-            throw new Error("Goal schedules require id, name, cron, operation, and budgetCents.");
-          }
-          return (await scheduledAgent().addGoal({
-            id: goal.id,
-            name: goal.name,
-            cron: goal.cron,
-            operation: goal.operation,
-            budgetCents: goal.budgetCents,
-            ...(typeof goal.enabled === "boolean" ? { enabled: goal.enabled } : {}),
-            ...(goal.executionMode === "deterministic" || goal.executionMode === "agentic-loop"
-              ? { executionMode: goal.executionMode }
-              : {}),
-            ...(typeof goal.timeZone === "string" ? { timeZone: goal.timeZone } : {}),
-            ...(goal.provenance !== undefined ? { provenance: goal.provenance } : {}),
-            ...(goal.subDailyOptIn === true ? { subDailyOptIn: true } : {}),
-            ...(actor ? { actor } : {}),
-          })) as unknown as Record<string, unknown>;
-        },
-        remove: (id, actor) => scheduledAgent().removeGoal(id, actor),
-        setEnabled: (id, enabled, actor) =>
-          scheduledAgent().setGoalEnabled(id, enabled, actor),
-        trigger: (id, actor) =>
-          scheduledAgent().triggerGoal(id, context.env, actor),
-      },
+      goals,
       stages: createWorkflowStageScheduleAdapter({
         // Issue #6503 — the stages adapter reads the same D1 store
         // the sdk adoptions write (one store, not the DO sync store).
