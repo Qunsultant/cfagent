@@ -323,7 +323,9 @@ export function buildRunDetail(
   const parallelCap = numOrNull(provenanceBody.parallelCap ?? body?.parallelCap);
 
   const requestNames: Array<[string, string[]]> = [
-    ["symbols", ["input.symbols", "symbols", "request.symbols"]],
+    // Issue #6762: the singular `symbol` fallback — options
+    // bodies carry one symbol, not a list.
+    ["symbols", ["input.symbols", "symbols", "request.symbols", "symbol", "input.symbol"]],
     ["universe", ["input.universe", "universe"]],
     ["thesis", ["input.thesis", "thesis"]],
     ["strategyMode", ["strategyMode", "input.strategyMode"]],
@@ -355,22 +357,31 @@ export function buildRunDetail(
     : [];
 
   const captureIds: string[] = [];
-  const rawCaptureIds = body?.captureIds ?? body?.captures ?? null;
+  const rawCaptureIds = body?.captureIds ?? body?.captures ?? body?.lineage?.captureIds ?? null;
   if (Array.isArray(rawCaptureIds)) {
     for (const c of rawCaptureIds) {
       const id = typeof c === "string" ? c : strOrNull((c as any)?.id);
       if (id) captureIds.push(id);
     }
   }
+  // Issue #6762: the analyze handoff lineage refs are capture
+  // linkage too — inputRunId/inputArtifactId join captureIds.
+  for (const ref of [body?.inputRunId, body?.inputArtifactId]) {
+    const id = strOrNull(ref);
+    if (id && !captureIds.includes(id)) captureIds.push(id);
+  }
   if (summary.scanRunId) captureIds.unshift(summary.scanRunId);
   if (summary.discoveryRunId) captureIds.unshift(summary.discoveryRunId);
 
+  // Issue #6762: lineage/feed read paths — the stamped
+  // lineage{} section, the feed output's fields, the handoff
+  // refs (inputArtifactId/inputAsOf), and feed.chainFreshness.
   const captures: RunDetailField[] = [
-    field(mergedBody, "provider", store, "provider", "input.provider", "capture.provider", "feed.connector"),
-    field(mergedBody, "connector", store, "connector", "input.connector", "capture.connector", "feed.connector"),
-    field(mergedBody, "connectorVersion", store, "connectorVersion", "capture.connectorVersion"),
-    field(mergedBody, "snapshotId", store, "snapshotId", "capture.snapshotId", "snapshot.id"),
-    field(mergedBody, "freshness", store, "freshness", "capture.freshness", "quoteAge"),
+    field(mergedBody, "provider", store, "provider", "input.provider", "capture.provider", "feed.connector", "lineage.connector"),
+    field(mergedBody, "connector", store, "connector", "input.connector", "capture.connector", "feed.connector", "lineage.connector"),
+    field(mergedBody, "connectorVersion", store, "connectorVersion", "capture.connectorVersion", "lineage.connectorVersion", "feed.connectorVersion"),
+    field(mergedBody, "snapshotId", store, "snapshotId", "capture.snapshotId", "snapshot.id", "lineage.snapshotId", "feed.snapshotId", "inputArtifactId"),
+    field(mergedBody, "freshness", store, "freshness", "capture.freshness", "quoteAge", "lineage.freshness", "feed.freshness", "inputAsOf", "feed.chainFreshness.label", "feed.chainFreshness.state"),
   ];
 
   const anyGenerated =
@@ -608,25 +619,28 @@ export function buildRunDetail(
       goalId: strOrNull(body?.goalId ?? provenanceBody.goalId) ?? null,
       asyncJobId: strOrNull(body?.asyncJobId ?? provenanceBody.asyncJobId) ?? null,
       jobType: strOrNull(body?.jobType ?? provenanceBody.jobType) ?? null,
-      strategyMode: strOrNull(body?.strategyMode ?? (body?.evaluateAllStrategies === true ? "all" : null)) ?? null,
+      strategyMode: strOrNull(body?.strategyMode ?? provenanceBody.strategyMode ?? body?.input?.strategyMode ?? (body?.evaluateAllStrategies === true ? "all" : null)) ?? null,
       // Issue #5102 (F5 of #5094): the run's binding tuple — the
       // body first (a canonical body that stamps it), else the
       // merged summary's tuple (the ledger-twin inheritance has
       // already run there). Absent reads as null, never guessed.
-      brokerId: strOrNull(mergedBody?.brokerId) ?? strOrNull(summary.brokerId) ?? null,
-      tradingMode: strOrNull(mergedBody?.mode) ?? strOrNull(summary.mode) ?? null,
-      accountType: strOrNull(mergedBody?.accountType) ?? strOrNull(summary.accountType) ?? null,
-      accountId: strOrNull(mergedBody?.accountId) ?? strOrNull(summary.accountId) ?? null,
+      // Issue #6762: the stamped provenance{} section is a
+      // body source too — provenance.brokerId (and the rest of
+      // the tuple) fall back before the summary.
+      brokerId: strOrNull(mergedBody?.brokerId) ?? strOrNull(provenanceBody.brokerId) ?? strOrNull(summary.brokerId) ?? null,
+      tradingMode: strOrNull(mergedBody?.mode) ?? strOrNull(provenanceBody.tradingMode) ?? strOrNull(summary.mode) ?? null,
+      accountType: strOrNull(mergedBody?.accountType) ?? strOrNull(provenanceBody.accountType) ?? strOrNull(summary.accountType) ?? null,
+      accountId: strOrNull(mergedBody?.accountId) ?? strOrNull(provenanceBody.accountId) ?? strOrNull(summary.accountId) ?? null,
       bindingScope: strOrNull(provenanceBody.bindingScope) ?? strOrNull(summary.bindingScope) ?? null,
       bindingSource: strOrNull(provenanceBody.bindingSource) ?? strOrNull(summary.bindingSource) ?? null,
-      workflowId: strOrNull(workflowBody.id ?? body?.workflowId) ?? null,
-      workflowName: strOrNull(workflowBody.name ?? body?.workflowName) ?? null,
-      workflowVersion: strOrNull(workflowBody.version ?? body?.workflowVersion) ?? null,
-      workflowType: strOrNull(workflowBody.type ?? body?.workflowType) ?? null,
+      workflowId: strOrNull(workflowBody.id ?? body?.workflowId ?? provenanceBody.workflowId) ?? null,
+      workflowName: strOrNull(workflowBody.name ?? body?.workflowName ?? provenanceBody.workflowName) ?? null,
+      workflowVersion: strOrNull(workflowBody.version ?? body?.workflowVersion ?? provenanceBody.workflowVersion) ?? null,
+      workflowType: strOrNull(workflowBody.type ?? body?.workflowType ?? provenanceBody.workflowType) ?? null,
     },
     lineage: (() => {
-      const inputHash = strOrNull(body?.inputHash ?? body?.input?.hash) ?? null;
-      const engineVersion = strOrNull(body?.modelVersion ?? body?.engineVersion) ?? null;
+      const inputHash = strOrNull(body?.inputHash ?? body?.lineage?.inputHash ?? body?.input?.hash) ?? null;
+      const engineVersion = strOrNull(body?.modelVersion ?? body?.engineVersion ?? body?.lineage?.engineVersion) ?? null;
       const catalogueVersion = strOrNull(body?.catalogueVersion ?? body?.catalogVersion) ?? null;
       const bodyR2Key = strOrNull(summary.bodyR2Key ?? body?.bodyR2Key) ?? null;
       const storageMode: "r2-pointer" | "inline" | "unknown" = bodyR2Key

@@ -927,6 +927,17 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
         received: result.received,
         failed: result.failed,
         missingSymbols: result.missingSymbols,
+        // Issue #6762: feed lineage on the output — the
+        // connector that served the pull, its version identity
+        // (connectors declare no version today; "unversioned"
+        // is the recorded fact, never a guessed number), the
+        // dataset artifact as the snapshot, and the run's
+        // finish time as the data's freshness. The collation
+        // linkage carries these into the run record.
+        connector: def.sourceId,
+        connectorVersion: "unversioned",
+        snapshotId: result.artifactId,
+        freshness: result.finishedAt,
         ...(requestedSymbols.length > 0 ? { requestedSymbols } : {}),
       },
       descriptor: `feed ${def.sourceId}/${def.dataset}: ${result.received}/${result.requested} rows persisted (artifact ${result.artifactId})`,
@@ -959,6 +970,11 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
         artifactId: artifact?.artifactId ?? null,
         memberCount: artifact?.memberCount ?? 0,
         snapshotDate: artifact?.snapshotDate ?? null,
+        // Issue #6762: the same lineage shape as feed.pull
+        // (connector resolves from sourceId in the linkage).
+        connectorVersion: "unversioned",
+        ...(artifact?.artifactId ? { snapshotId: artifact.artifactId } : {}),
+        ...(artifact?.snapshotDate ? { freshness: artifact.snapshotDate } : {}),
         failures: result.failures,
       },
       descriptor: `${index} universe refreshed: ${artifact?.memberCount ?? 0} members (snapshot ${artifact?.snapshotDate ?? "unknown"})`,
