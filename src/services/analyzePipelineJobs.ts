@@ -370,6 +370,15 @@ async function executeAnalyzeStepRun(
       ruleCoverage: result.ruleCoverage,
     },
     descriptor: `analyze ${def.sourceId}/${def.dataset}: ${result.received}/${result.requested} rows persisted (artifact ${result.artifactId}, input run ${result.inputRunId})`,
+    // Issue #6763 — the analysis counts ride the stage record: rows
+    // requested, analyzed, failed, and persisted as output rows.
+    counts: {
+      requested: result.requested,
+      received: result.received,
+      failed: result.failed,
+      outputRows: result.received,
+    },
+    ...(result.artifactId ? { refs: { artifactIds: [result.artifactId] } } : {}),
   };
 }
 

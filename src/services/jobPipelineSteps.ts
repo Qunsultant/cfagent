@@ -21,6 +21,7 @@ import type {
   JobRunKind,
   JobRunTrigger,
 } from "../data/jobRunRecordPorts";
+import type { StageUnitRefs } from "../workflows/stageRunnerPorts";
 
 export interface JobStepContext {
   jobId: string;
@@ -65,6 +66,21 @@ export interface JobStepContext {
 export interface JobStepResult {
   output?: unknown;
   descriptor?: string;
+  /**
+   * Issue #6763 — the counts this step recorded for its work (rows
+   * requested/received, ranked/screened-out/output rows). The engine
+   * merges them across the unit's steps onto the unit's checkpoint
+   * entry, so a stage's counts live in its stage record, not only in
+   * a report body.
+   */
+  counts?: Record<string, number>;
+  /**
+   * Issue #6763 — minted refs to the durable objects this step produced
+   * (captures, artifacts, the persisted report and its R2 keys). The
+   * engine merges them onto the unit's checkpoint entry alongside its
+   * own artifact keys.
+   */
+  refs?: StageUnitRefs;
 }
 
 export type JobStepHandler = (ctx: JobStepContext) => Promise<JobStepResult>;
