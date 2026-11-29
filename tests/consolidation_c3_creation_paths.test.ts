@@ -118,9 +118,21 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 3,
     role: "the alarms adapter arm only (makeScheduleAlarmsPort, 3: cron/interval/delayed) — resume/update re-arm through the adapter; payloads arrive builder-validated",
   },
+  // Issue #3121 (SupraTik phase 1) — the dispatch moved host: the
+  // alarms-port / route / maintenance / async-job / NLQ contexts are
+  // built on ScheduledAgent now, so its file carries the same
+  // context binding arrows the orchestrator used to carry (8: the
+  // onStart reconcile's makeScheduleAlarmsPort binding arrows ×2,
+  // the schedules-route context ×2, the maintenance context ×1, the
+  // async-jobs context ×1, the NLQ ports context ×2 — schedule /
+  // scheduleEvery bound into the contexts; actual arming happens in
+  // the alarms port, not inline) plus the heartbeat SDK alarm arm
+  // (#4234, ADR 0030) — 9 total. No screening schedule is armed
+  // from this file: the binding arrows carry no payload, and the one
+  // direct arm is the agent's own onCron heartbeat.
   "src/agents/scheduled-agent.ts": {
-    count: 1,
-    role: "the heartbeat SDK alarm arm (#4234, ADR 0030): ensureHeartbeatAlarm arms the ONE recurring onCron alarm via scheduleEvery — not a screening schedule, so no builder payload: the callback is the agent's own onCron heartbeat, and goals are still polled via isDue per goal",
+    count: 9,
+    role: "the heartbeat SDK alarm arm (#4234, ADR 0030): ensureHeartbeatAlarm arms the ONE recurring onCron alarm via scheduleEvery — not a screening schedule, so no builder payload: the callback is the agent's own onCron heartbeat, and goals are still polled via isDue per goal — plus 8 context binding arrows moved here by SupraTik phase 1 (onStart reconcile ×2, schedules-route context ×2, maintenance context ×1, async-jobs context ×1, NLQ ports context ×2: schedule/scheduleEvery bound into the contexts; actual arming happens in the alarms port, not inline)",
   },
   // Issue #6482 — the capability's SDK adapter (nlqPortToAgentSdkAdapter)
   // is deliberately ABSENT from this table: its create records a
@@ -204,11 +216,24 @@ describe("screen-schedule creation paths — enumeration pin", () => {
     // scheduleEvery in ensureHeartbeatAlarm — never a screening
     // schedule. The delineation still holds: no screening callback
     // is armed from this file.
+    // Issue #3121 (SupraTik phase 1) — the dispatch moved host, so
+    // this file now also carries 8 context binding arrows (the
+    // onStart reconcile's alarms-port arrows ×2, the schedules-route
+    // context ×2, the maintenance context ×1, the async-jobs context
+    // ×1, the NLQ ports context ×2): schedule/scheduleEvery bound
+    // into the contexts, never an inline arm — actual arming happens
+    // in the alarms port. The pin therefore counts 9 lines and
+    // separates the one direct arm from the eight bindings.
     const armingLines = src
       .split("\n")
       .filter((line) => ARMING_PATTERN.test(line));
-    expect(armingLines).toHaveLength(1);
-    expect(armingLines[0]).toContain("scheduleEvery");
+    expect(armingLines).toHaveLength(9);
+    const directArms = armingLines.filter((line) => line.includes("await this.scheduleEvery"));
+    expect(directArms).toHaveLength(1);
+    expect(directArms[0]).toContain("scheduleEvery");
+    for (const line of armingLines.filter((l) => !l.includes("await this.scheduleEvery"))) {
+      expect(line.trim()).toMatch(/^this\.schedule(Every)?\(/);
+    }
     expect(src).toContain("ensureHeartbeatAlarm");
     expect(src).toContain("NOT a screening scheduler");
   });

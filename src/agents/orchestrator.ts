@@ -1445,13 +1445,52 @@ export class OrchestratorAgent extends PortThink {
    * login. A payload without a job id throws: a dispatch never guesses.
    */
   /**
+   * Issue #3121 (SupraTik phase 1, item 7) — the ScheduledAgent door,
+   * resolved lazily. actorGateway.stub throws when the binding is not
+   * configured, and the orchestrator builds its schedule capability
+   * eagerly (handleA2A, chat-turn helpers) for operations that never
+   * touch scheduling — an eager resolve would break every A2A call
+   * on an env without the binding. Resolving on first use keeps a
+   * missing binding from breaking unrelated dispatches; a schedule
+   * operation still fails closed at first use, with the same named
+   * ActorGateway error. The proxy is transparent (own-keys and
+   * descriptors forward too), so method calls, property reads, and
+   * the alarms-port / run-callback wrappers see the real stub.
+   */
+  private lazyScheduledAgentStub<T>(): T {
+    let resolved: T | undefined;
+    const resolve = (): T =>
+      (resolved ??= actorGateway.stub<T>(this.env.SCHEDULED_AGENT, "default"));
+    return new Proxy({} as Record<string | symbol, unknown>, {
+      get(_target, prop) {
+        const stub = resolve();
+        const value = (stub as Record<string | symbol, unknown>)[prop];
+        return typeof value === "function"
+          ? (value as (...args: unknown[]) => unknown).bind(stub)
+          : value;
+      },
+      has(_target, prop) {
+        return prop in (resolve() as Record<string | symbol, unknown>);
+      },
+      ownKeys() {
+        return Reflect.ownKeys(resolve() as object);
+      },
+      getOwnPropertyDescriptor(_target, prop) {
+        return Reflect.getOwnPropertyDescriptor(resolve() as object, prop);
+      },
+    }) as unknown as T;
+  }
+
+  /**
    * Issue #3121 (SupraTik phase 1, item 2) — the moved schedule-callback
    * methods, as a typed stub to ScheduledAgent "default". The shims
    * below forward through it; the run is recorded once, on
-   * ScheduledAgent.
+   * ScheduledAgent. Lazily resolved (see lazyScheduledAgentStub):
+   * the capability is built eagerly for operations that never call
+   * a schedule callback.
    */
   private scheduledAgentCallbacks(): ScheduledAgentScheduleCallbackStub {
-    return actorGateway.stub<ScheduledAgentScheduleCallbackStub>(this.env.SCHEDULED_AGENT, "default");
+    return this.lazyScheduledAgentStub<ScheduledAgentScheduleCallbackStub>();
   }
 
   /**
@@ -1459,20 +1498,21 @@ export class OrchestratorAgent extends PortThink {
    * surface on ScheduledAgent "default", as a typed stub. The NLQ
    * scheduling port arms through it, and the capability's alarms
    * port lists/gets/cancels through it. The alarms land on the
-   * scheduler host, where the callbacks resolve (item 2).
+   * scheduler host, where the callbacks resolve (item 2). Lazily
+   * resolved (see lazyScheduledAgentStub).
    */
   private scheduledAgentSchedule(): ScheduledAgentScheduleStub {
-    return actorGateway.stub<ScheduledAgentScheduleStub>(this.env.SCHEDULED_AGENT, "default");
+    return this.lazyScheduledAgentStub<ScheduledAgentScheduleStub>();
   }
 
   /**
    * Issue #3121 (SupraTik phase 1, item 6) — the moved maintenance
    * methods, as a typed stub to ScheduledAgent "default". The shim
    * below forwards through it; the arm is recorded once, on
-   * ScheduledAgent.
+   * ScheduledAgent. Lazily resolved (see lazyScheduledAgentStub).
    */
   private scheduledAgentMaintenance(): ScheduledAgentMaintenanceStub {
-    return actorGateway.stub<ScheduledAgentMaintenanceStub>(this.env.SCHEDULED_AGENT, "default");
+    return this.lazyScheduledAgentStub<ScheduledAgentMaintenanceStub>();
   }
 
   /**

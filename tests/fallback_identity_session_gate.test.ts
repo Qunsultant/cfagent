@@ -138,6 +138,27 @@ function makeEnv() {
         },
       }),
     },
+    // Issue #3121 (SupraTik phase 1, item 1) — /api/schedules now
+    // forwards to the ScheduledAgent "default" (singleton scheduler)
+    // instance instead of the per-user orchestrator instance. Same
+    // recording shape: the harness records the forward the same way,
+    // and the instance id it records is "default", not the login —
+    // the identity rides the x-user-login header (see the schedules
+    // test below).
+    SCHEDULED_AGENT: {
+      idFromName: (name: string) => name,
+      get: (id: string) => ({
+        fetch: async (req: Request) => {
+          forwarded.push({
+            id,
+            pathname: new URL(req.url).pathname,
+            body: await req.json().catch(() => null),
+            userLogin: req.headers.get("x-user-login"),
+          });
+          return Response.json({ ok: true });
+        },
+      }),
+    },
   };
   return { env: env as Env, forwarded };
 }
@@ -341,7 +362,12 @@ describe("worker options/schedules forwarders — session identity only (#154)",
     const res = await worker.fetch(req("/api/schedules", { cookie: SESSION_ID }), env);
     expect(res.status).toBe(200);
     expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe(LOGIN);
+    // Issue #3121 (SupraTik phase 1, item 1) — the schedules
+    // forwarder targets the ScheduledAgent "default" (singleton
+    // scheduler) instance now, not the per-user orchestrator
+    // instance: the recorded id is "default", and the session
+    // identity rides the x-user-login header, not the instance id.
+    expect(forwarded[0].id).toBe("default");
     expect(forwarded[0].pathname).toBe("/schedules");
     expect(forwarded[0].userLogin).toBe(LOGIN);
   });

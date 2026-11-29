@@ -80,6 +80,14 @@ export const ALARM_SURFACE_REGISTER: readonly AlarmSurfaceEntry[] = [
     singleShot: true,
   },
   {
+    file: "src/agents/scheduled-agent.ts",
+    kind: "framework-queue-index",
+    what: "ensureFrameworkQueueIndexes on onStart: creates the #2280 seek indexes on this host's framework queue (issue #3121 SupraTik phase 1, item 3).",
+    documentedGap:
+      "DDL only, schedules nothing. The framework queue has no time index otherwise, and the owner (SDK) does not ship one. The orchestrator keeps its own call until its alarms retire (phase 1 items 4/5/6).",
+    singleShot: true,
+  },
+  {
     file: "src/data/asyncJobPorts.ts",
     kind: "framework-alarm-pairing",
     what: "The mas_async_jobs port family: the record half whose other half is the framework alarm row in cf_agents_jobs (ADR 0022 D-0).",
