@@ -425,8 +425,10 @@ describe("recreate, tenant scope (#4383)", () => {
     // table in the projected model): 317 → 323; the #6101 fix round
     // removes the dead carriers CREATE leg (the DROP is unselected on
     // this world — the stub world never creates the table): 323 → 321.
-    // Union: 321.
-    expect(body.d1.selected).toHaveLength(321);
+    // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
+    // 3 indexes, all selected on this world): 321 → 327.
+    // Union: 327.
+    expect(body.d1.selected).toHaveLength(327);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -544,8 +546,10 @@ describe("recreate, tenant scope (#4383)", () => {
     // table in the projected model): 317 → 323; the #6101 fix round
     // removes the dead carriers CREATE leg (the DROP is unselected on
     // this world): 323 → 321.
-    // Union: 321.
-    expect(body.d1.report.executed).toHaveLength(321);
+    // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
+    // 3 indexes, all executed on this world): 321 → 327.
+    // Union: 327.
+    expect(body.d1.report.executed).toHaveLength(327);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {

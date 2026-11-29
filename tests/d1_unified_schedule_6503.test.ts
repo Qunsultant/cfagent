@@ -289,7 +289,8 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
       .all() as Array<{ n: number }>;
     // #6101 adds migration 0093 (job_run_records identity columns):
     // 92 → 93.
-    expect(rows[0].n).toBe(93);
+    // #6604 adds migration 0094 (stock strategy catalog): 93 → 94.
+    expect(rows[0].n).toBe(94);
   });
 
   it("ensureUnifiedScheduleSchema applies all pending migrations", async () => {
@@ -299,7 +300,8 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     expect(applied).toContain(92);
     // #6101 adds migration 0093 (job_run_records identity columns):
     // 92 → 93.
-    expect(applied).toHaveLength(93);
+    // #6604 adds migration 0094 (stock strategy catalog): 93 → 94.
+    expect(applied).toHaveLength(94);
     const again = await ensureUnifiedScheduleSchema(db);
     expect(again).toEqual([]);
   });

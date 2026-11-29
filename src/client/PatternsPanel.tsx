@@ -24,7 +24,7 @@
  * is rejected, never clamped silently.
  */
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, CardHeader, FieldShell, Notice, PageSection, Stack, TextInput } from "./components/ui";
+import { Badge, Button, Card, CardHeader, FieldShell, Flex, Notice, PageSection, Stack, TextInput } from "./components/ui";
 import {
   createCatalogEntry,
   listCatalogEntries,
@@ -301,7 +301,7 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
         </Notice>
       )}
       <Stack gap="4">
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+        <Stack gap="3">
           {patterns.map((pattern) => {
           const entry = entryById.get(pattern.id);
           const pendingPaired =
@@ -312,7 +312,7 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
               : [];
           return (
             <Card key={pattern.id}>
-              <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+              <Flex gap="2" align="center" wrap>
                 <CardHeader title={pattern.label} />
                 <Badge tone="neutral">stock</Badge>
                 <Badge tone={entry?.status === "active" ? "success" : "neutral"}>
@@ -321,14 +321,14 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
                 {pendingPaired.length > 0 && (
                   <Badge tone="warning">paired strategy pending P2: {pendingPaired.join(", ")}</Badge>
                 )}
-              </div>
+              </Flex>
               <p style={{ color: "var(--color-text-muted)" }}>{pattern.description}</p>
               <p>{pattern.signatureDescription}</p>
-              <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+              <Flex gap="2" wrap>
                 {pattern.indicators.map((indicator) => (
                   <Badge key={indicator} tone="neutral">{indicator}</Badge>
                 ))}
-              </div>
+              </Flex>
               {Object.keys(pattern.guardrails).length > 0 && (
                 <p style={{ fontSize: "var(--font-size-body-sm)", color: "var(--color-text-muted)" }}>
                   Guardrails: {Object.entries(pattern.guardrails).map(([k, v]) => `${k} = ${v}`).join(", ")}
@@ -345,7 +345,7 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
                   <li key={note}>{note}</li>
                 ))}
               </ul>
-              <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
+              <Flex gap="2" wrap align="center">
                 {filterChips(pattern.screenFilter).map((chip) => (
                   <Badge key={chip} tone="neutral">{chip}</Badge>
                 ))}
@@ -357,11 +357,11 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
                     Activate
                   </Button>
                 )}
-              </div>
+              </Flex>
             </Card>
           );
         })}
-        </div>
+        </Stack>
 
         <Card>
           <CardHeader title="Create catalog entry" />
@@ -416,8 +416,8 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
               />
             </FieldShell>
             <div>
-              <Button variant="primary" onClick={() => void create()} disabled={saving}>
-                {saving ? "Creating…" : "Create as draft"}
+              <Button variant="primary" onClick={() => void create()} loading={saving}>
+                Create as draft
               </Button>
             </div>
           </Stack>
