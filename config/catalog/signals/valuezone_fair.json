@@ -1,0 +1,59 @@
+{
+  "id": "valuezone_fair",
+  "kind": "stock",
+  "name": "ValueZone: Fair",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "valueUndervaluedPe",
+        "type": "number",
+        "default": 15,
+        "version": 1
+      },
+      {
+        "name": "valueOvervaluedPe",
+        "type": "number",
+        "default": 30,
+        "version": 1
+      },
+      {
+        "name": "rangeUndervalued",
+        "type": "number",
+        "default": 0.15,
+        "version": 1
+      },
+      {
+        "name": "rangeOvervalued",
+        "type": "number",
+        "default": 0.85,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "close",
+        "peRatio",
+        "week52High",
+        "week52Low"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "yahoo",
+      "freshness": "daily",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Neither undervalued nor overvalued by P/E or 52-week position.",
+      "outputs": [
+        "fair"
+      ]
+    },
+    "details": {
+      "entryKind": "signal",
+      "emittedBy": "classifyValueZone (src/trading/screeningIndicators.ts:118)"
+    }
+  },
+  "gates": {}
+}

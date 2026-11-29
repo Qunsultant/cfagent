@@ -1,0 +1,83 @@
+{
+  "id": "leaps_put",
+  "kind": "options",
+  "name": "LEAPS Put",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 365,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 550,
+        "version": 1
+      },
+      {
+        "name": "minDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 365,
+        "version": 1
+      },
+      {
+        "name": "searchMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 550,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Long put with at least 365 DTE.",
+      "outputs": [
+        "bearish"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "single",
+      "aliases": [],
+      "theses": [
+        "bearish"
+      ],
+      "usesStock": false,
+      "multiExpiry": false,
+      "legs": [
+        {
+          "strikes": 1,
+          "legs": [
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1
+            }
+          ],
+          "minDte": 365,
+          "searchMaxDte": 550
+        }
+      ],
+      "source": "src/trading/options/strategies/catalog.ts leaps_put"
+    }
+  },
+  "gates": {}
+}

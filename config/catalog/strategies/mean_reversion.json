@@ -1,0 +1,70 @@
+{
+  "id": "mean_reversion",
+  "kind": "stock",
+  "name": "Mean Reversion (dip)",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "dipPct",
+        "type": "percent",
+        "bounds": {
+          "min": 0,
+          "max": 10
+        },
+        "default": 1.5,
+        "version": 1
+      },
+      {
+        "name": "exitPct",
+        "type": "percent",
+        "bounds": {
+          "min": 0,
+          "max": 10
+        },
+        "default": 3,
+        "version": 1
+      },
+      {
+        "name": "minBar",
+        "type": "bars",
+        "bounds": {
+          "min": 1,
+          "max": 200
+        },
+        "default": 14,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "close"
+      ],
+      "barsMinimum": 15,
+      "timeframe": "1D",
+      "provider": "yahoo",
+      "freshness": "daily",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Close more than 1.5% below the prior bar (bar ≥ 14) — buy the dip; exit 3% above entry.",
+      "outputs": [
+        "enter_long",
+        "exit_long"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "indicators": [
+        "close"
+      ],
+      "source": "src/services/patternSignals.ts meanReversionFamilyAt — the shared dip rule; canonical id per D5(a)",
+      "canonicalFor": [
+        "rsi_reversal",
+        "breakout"
+      ]
+    }
+  },
+  "gates": {}
+}

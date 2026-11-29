@@ -1,0 +1,84 @@
+{
+  "id": "call_debit_spread",
+  "kind": "options",
+  "name": "Call Debit Spread",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "preferFibLevels",
+        "type": "boolean",
+        "default": true,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Buy lower call, sell higher call.",
+      "outputs": [
+        "bullish"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "vertical",
+      "aliases": [
+        "Bull Call Spread",
+        "Bull Call Debit Spread",
+        "Long Call Vertical Spread"
+      ],
+      "theses": [
+        "bullish"
+      ],
+      "usesStock": false,
+      "multiExpiry": false,
+      "legs": [
+        {
+          "strikes": 2,
+          "legs": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "k": 1,
+              "qty": 1
+            }
+          ],
+          "preferFibLevels": true
+        }
+      ],
+      "source": "src/trading/options/strategies/catalog.ts call_debit_spread"
+    }
+  },
+  "gates": {}
+}

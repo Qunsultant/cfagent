@@ -9,6 +9,17 @@
  *   POST /api/catalog/entries                      — create (draft)
  *   POST /api/catalog/entries/<id>/status           — lifecycle flip
  *        body { status: "active" | "disabled" | ... }
+ *   GET  /api/catalog/definitions                  — the bundled file
+ *        definitions with per-id sync state (in D1? definition
+ *        matches?) for the panel's one-click load
+ *   PUT  /api/catalog/entries/<id>                 — new version
+ *        (draft, for review) body { definition, gates, changeReason? }
+ *
+ * List / one / create / status / update responses mark each entry
+ * fileBacked: true when its id is a file-backed definition
+ * (config/catalog), false when it is a UI-only test entry with no
+ * file yet — the panel shows the distinction and exports the JSON
+ * to promote a tested entry to a file.
  *
  * Identity: the caller's login comes from the instance's screener
  * execution context, the stockCopilot-routes shape — without a
@@ -31,9 +42,17 @@ import {
   CATALOG_UNKNOWN_VERSION,
   CATALOG_VERSION_CONFLICT,
   CatalogError,
+  type CatalogDefinition,
+  type CatalogEntry,
   type CatalogEntryInput,
   type CatalogEntryStatus,
+  type CatalogGates,
 } from "../../data/catalogPorts";
+import {
+  CATALOG_FILE_DEFINITIONS,
+  FILE_DEFINITION_IDS,
+  getLayer,
+} from "../../data/catalogDefinitions";
 import { buildCatalogPorts } from "../../data/createCatalogPorts";
 import { CatalogService } from "../../services/catalogService";
 import type { Env } from "../../types";
@@ -97,6 +116,34 @@ function isCatalogEntryInput(value: unknown): value is CatalogEntryInput {
   );
 }
 
+/** Canonical JSON: object keys sorted recursively, so a definition
+ * round-tripped through D1 compares equal to the file it came from
+ * regardless of key order at write time. */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((v) => canonicalJson(v)).join(",")}]`;
+  }
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
+      a.localeCompare(b),
+    );
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+/** Mark an entry file-backed when its id is a file definition. */
+function markFileBacked(entry: CatalogEntry): CatalogEntry {
+  return { ...entry, fileBacked: FILE_DEFINITION_IDS.has(entry.id) };
+}
+
+function isGatesObject(value: unknown): value is CatalogGates {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  return Object.values(value as Record<string, unknown>).every(
+    (v) => typeof v === "number",
+  );
+}
+
 /**
  * Handles the catalog routes. Returns a Response on match, null
  * when no path matches (the orchestrator then continues its
@@ -109,13 +156,22 @@ export async function handleCatalogRoutes(
   _sessionId: string,
   ctx: CatalogRouteContext,
 ): Promise<Response | null> {
-  const listMatch = path.endsWith("/api/catalog/entries") && request.method === "GET";
-  const createMatch = path.endsWith("/api/catalog/entries") && request.method === "POST";
-  const entryMatch = /\/api\/catalog\/entries\/([^/]+)$/.exec(path);
+  // Live shape (issue #6604 follow-up): the Worker strips the
+  // "/api" prefix before forwarding to this agent
+  // (src/server/routes/core.ts: subPath = path.replace(/^\/api/, "")),
+  // so the DO-facing path is "/catalog/entries", never
+  // "/api/catalog/entries". Match the stripped path — endsWith
+  // also matches the full path, so direct callers passing
+  // "/api/catalog/entries" keep working.
+  const listMatch = path.endsWith("/catalog/entries") && request.method === "GET";
+  const createMatch = path.endsWith("/catalog/entries") && request.method === "POST";
+  const entryMatch = /\/catalog\/entries\/([^/]+)$/.exec(path);
   const getOneMatch = entryMatch !== null && request.method === "GET";
-  const statusMatch = /\/api\/catalog\/entries\/([^/]+)\/status$/.exec(path);
+  const statusMatch = /\/catalog\/entries\/([^/]+)\/status$/.exec(path);
   const setStatusMatch = statusMatch !== null && request.method === "POST";
-  if (!listMatch && !createMatch && !getOneMatch && !setStatusMatch) {
+  const updateMatch = entryMatch !== null && request.method === "PUT";
+  const definitionsMatch = path.endsWith("/catalog/definitions") && request.method === "GET";
+  if (!listMatch && !createMatch && !getOneMatch && !setStatusMatch && !updateMatch && !definitionsMatch) {
     return null;
   }
 
@@ -157,12 +213,45 @@ export async function handleCatalogRoutes(
   }
 
   try {
+    if (definitionsMatch) {
+      // The bundled file definitions with per-id sync state against
+      // D1 — the panel's one-click load follows this: missing →
+      // create as draft, different → new version as draft, identical
+      // → skip. No write happens here.
+      const entries = await service.list();
+      const byId = new Map(entries.map((e) => [e.id, e]));
+      return Response.json({
+        definitions: CATALOG_FILE_DEFINITIONS.map((file) => {
+          const current = byId.get(file.id);
+          return {
+            id: file.id,
+            layer: getLayer(file),
+            kind: file.kind,
+            name: file.name,
+            status: file.status,
+            // The full file content — the panel POSTs/PUTs it through
+            // the catalog routes to load it into D1.
+            definition: file.definition,
+            gates: file.gates,
+            inDb: current !== undefined,
+            definitionMatches:
+              current === undefined
+                ? null
+                : canonicalJson(current.definition) === canonicalJson(file.definition) &&
+                  canonicalJson(current.gates) === canonicalJson(file.gates),
+            currentVersion: current?.version ?? null,
+            currentStatus: current?.status ?? null,
+          };
+        }),
+      });
+    }
+
     if (listMatch) {
       const kind = url.searchParams.get("kind");
       const entries = await service.list(
         kind === "stock" || kind === "options" ? kind : undefined,
       );
-      return Response.json({ entries });
+      return Response.json({ entries: entries.map(markFileBacked) });
     }
 
     if (createMatch) {
@@ -180,12 +269,48 @@ export async function handleCatalogRoutes(
         updatedAt: typeof body.updatedAt === "string" ? body.updatedAt : now,
         createdBy: typeof body.createdBy === "string" ? body.createdBy : userLogin,
       });
-      return Response.json({ entry }, { status: 201 });
+      return Response.json({ entry: markFileBacked(entry) }, { status: 201 });
+    }
+
+    if (updateMatch && entryMatch) {
+      // A new version, landing as a draft for review — same as a
+      // create. Activation is the separate status flip. The file
+      // load and the UI's new-version flow both write through here.
+      const body: unknown = await request.json().catch(() => null);
+      const parsed = body as { definition?: unknown; gates?: unknown; changeReason?: unknown } | null;
+      if (
+        !parsed ||
+        typeof parsed !== "object" ||
+        !parsed.definition ||
+        typeof parsed.definition !== "object" ||
+        !isGatesObject(parsed.gates)
+      ) {
+        return Response.json(
+          {
+            error: CATALOG_INVALID_DEFINITION,
+            message: "Request body needs a definition object and a gates object of numbers.",
+          },
+          { status: 400 },
+        );
+      }
+      const entry = await service.updateDefinition(
+        decodeURIComponent(entryMatch[1]),
+        parsed.definition as CatalogDefinition,
+        parsed.gates,
+        {
+          changeReason:
+            typeof parsed.changeReason === "string" ? parsed.changeReason : undefined,
+          createdBy: userLogin,
+          updatedAt: new Date().toISOString(),
+          status: "draft",
+        },
+      );
+      return Response.json({ entry: markFileBacked(entry) });
     }
 
     if (getOneMatch && entryMatch) {
       const entry = await service.get(decodeURIComponent(entryMatch[1]));
-      return Response.json({ entry });
+      return Response.json({ entry: markFileBacked(entry) });
     }
 
     if (setStatusMatch && statusMatch) {
@@ -204,7 +329,7 @@ export async function handleCatalogRoutes(
         decodeURIComponent(statusMatch[1]),
         status as CatalogEntryStatus,
       );
-      return Response.json({ entry });
+      return Response.json({ entry: markFileBacked(entry) });
     }
   } catch (err) {
     return catalogErrorResponse(err);

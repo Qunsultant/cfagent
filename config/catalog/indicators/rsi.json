@@ -1,0 +1,39 @@
+{
+  "definition": {
+    "dataRequirements": {
+      "barsMinimum": 15,
+      "failClosed": true,
+      "fields": [
+        "close"
+      ],
+      "freshness": "daily",
+      "provider": "yahoo",
+      "timeframe": "1D"
+    },
+    "details": {
+      "computation": "computeRsi14 (src/services/marketDataResearch.ts:1700) — period fixed at 14 today; the parameter becomes tunable when the computation accepts it",
+      "entryKind": "indicator",
+      "source": "src/services/marketDataResearch.ts computeRsi14; screenerConfig.ts yahoo.rsiMinBars 15"
+    },
+    "outputContract": {
+      "outputs": [
+        "rsi"
+      ],
+      "thesis": "Momentum oscillator on closing prices; above 70 is overbought, below 35 is oversold (screener thresholds)."
+    },
+    "parameters": [
+      {
+        "default": 14,
+        "name": "period",
+        "type": "bars",
+        "version": 1
+      }
+    ]
+  },
+  "gates": {},
+  "id": "rsi",
+  "kind": "stock",
+  "name": "Relative Strength Index (RSI)",
+  "owner": "cio",
+  "status": "draft"
+}

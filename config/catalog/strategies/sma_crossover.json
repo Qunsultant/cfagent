@@ -1,0 +1,56 @@
+{
+  "id": "sma_crossover",
+  "kind": "stock",
+  "name": "SMA Crossover",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "fast",
+        "type": "bars",
+        "bounds": {
+          "min": 2,
+          "max": 50
+        },
+        "default": 5,
+        "version": 1
+      },
+      {
+        "name": "slow",
+        "type": "bars",
+        "bounds": {
+          "min": 5,
+          "max": 200
+        },
+        "default": 20,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "close"
+      ],
+      "barsMinimum": 20,
+      "timeframe": "1D",
+      "provider": "yahoo",
+      "freshness": "daily",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Fast SMA crosses above slow SMA (enter long flat); crosses below while holding (exit long). The only distinct sandbox rule.",
+      "outputs": [
+        "sma_cross_up",
+        "sma_cross_down"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "indicators": [
+        "sma"
+      ],
+      "source": "src/services/patternSignals.ts smaCrossoverAt (defaults fast 5 / slow 20)"
+    }
+  },
+  "gates": {}
+}

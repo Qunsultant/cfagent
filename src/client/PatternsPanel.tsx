@@ -22,15 +22,30 @@
  * entered as JSON and validated client-side (the same structural
  * rules the service enforces as a backstop); an out-of-bounds value
  * is rejected, never clamped silently.
+ *
+ * JSON files first (P0 amendment): the definitions live as JSON
+ * files in the repo (config/catalog) and are loaded into D1 with the
+ * one-click "Load file definitions" button, which follows the
+ * server-computed sync state (GET /api/catalog/definitions): missing
+ * → create as draft, different → new version as draft (PUT), identical
+ * → skip. The panel lists the stock patterns + strategies it manages;
+ * indicators and signals load into the catalog the same way but have
+ * their own views later. An entry created here for testing is marked
+ * "UI test" until it is promoted: the Export button downloads the
+ * exact JSON file content to add to the repo (the UI cannot write to
+ * the repo — export is the bridge, the file goes in through a PR).
  */
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, CardHeader, FieldShell, Flex, Notice, PageSection, Stack, TextInput } from "./components/ui";
 import {
   createCatalogEntry,
+  listCatalogDefinitions,
   listCatalogEntries,
   setCatalogEntryStatus,
+  updateCatalogEntry,
   type CatalogEntry,
 } from "./catalogApi";
+import type { CatalogFileDefinition } from "../data/catalogDefinitions";
 import type { StockPattern } from "../workflows/stockPatternCatalog";
 import type { StockScreenerFilter } from "../types";
 
@@ -196,6 +211,48 @@ export function parseCatalogEntryInput(
   return { definition, gates: gates as Record<string, number> };
 }
 
+/**
+ * The exact JSON file content for an entry — the promotion bridge:
+ * a UI-tested entry becomes a repo file by downloading this and
+ * adding it under config/catalog/<layer>/<id>.json through a PR.
+ * The file status is always "draft" (activation happens in the UI
+ * after the load); the layer is details.entryKind, defaulting to
+ * "pattern" for entries created in this panel, which predate the
+ * layer field.
+ */
+export function catalogEntryToFileJson(entry: CatalogEntry): CatalogFileDefinition {
+  const details = (entry.definition.details ?? {}) as Record<string, unknown>;
+  return {
+    id: entry.id,
+    kind: entry.kind,
+    name: entry.name,
+    status: "draft",
+    owner: entry.owner,
+    definition: {
+      ...entry.definition,
+      details: { ...details, entryKind: typeof details.entryKind === "string" ? details.entryKind : "pattern" },
+    },
+    gates: entry.gates,
+  };
+}
+
+function downloadJson(filename: string, text: string): void {
+  const blob = new Blob([text], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+/** The layers this panel manages — indicators and signals live in the catalog but have their own views later. */
+function isPanelLayer(entry: CatalogEntry): boolean {
+  const entryKind = (entry.definition.details as Record<string, unknown> | undefined)
+    ?.entryKind;
+  return entryKind === undefined || entryKind === "pattern" || entryKind === "strategy";
+}
+
 export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
   const [entries, setEntries] = useState<CatalogEntry[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -207,6 +264,7 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const [formNotice, setFormNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [loadingFiles, setLoadingFiles] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -221,8 +279,11 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
     void refresh();
   }, [refresh]);
 
-  const patterns = (entries ?? []).map(catalogEntryToPattern);
-  const entryById = new Map((entries ?? []).map((e) => [e.id, e]));
+  // This panel manages the stock patterns + strategies; indicators
+  // and signals live in the same catalog but have their own views.
+  const visibleEntries = (entries ?? []).filter(isPanelLayer);
+  const patterns = visibleEntries.map(catalogEntryToPattern);
+  const entryById = new Map(visibleEntries.map((e) => [e.id, e]));
 
   const apply = (pattern: StockPattern) => {
     setAppliedId(pattern.id);
@@ -278,11 +339,73 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
     }
   };
 
+  /**
+   * One-click load of the stock file definitions into D1, following
+   * the server-computed sync state: missing → create as draft,
+   * different → new version as draft, identical → skip. Loads every
+   * stock-kind file (patterns, strategies, indicators, signals);
+   * this panel only displays the patterns + strategies.
+   */
+  const loadFromFiles = async () => {
+    setFormError(null);
+    setFormNotice(null);
+    setLoadingFiles(true);
+    try {
+      const defs = await listCatalogDefinitions();
+      const stock = defs.filter((d) => d.kind === "stock");
+      let created = 0;
+      let updated = 0;
+      let skipped = 0;
+      for (const def of stock) {
+        if (!def.inDb) {
+          await createCatalogEntry({
+            id: def.id,
+            kind: def.kind,
+            name: def.name,
+            status: "draft",
+            definition: def.definition,
+            gates: def.gates,
+            owner: "cio",
+          });
+          created++;
+        } else if (def.definitionMatches === false) {
+          await updateCatalogEntry(def.id, {
+            definition: def.definition,
+            gates: def.gates,
+            changeReason: "load from file",
+          });
+          updated++;
+        } else {
+          skipped++;
+        }
+      }
+      setFormNotice(
+        `Loaded the stock file definitions: ${created} created as drafts, ${updated} new versions as drafts, ${skipped} already in sync. Review drafts below, then activate.`,
+      );
+      await refresh();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Failed to load file definitions.");
+    } finally {
+      setLoadingFiles(false);
+    }
+  };
+
+  const exportEntry = (entry: CatalogEntry) => {
+    downloadJson(
+      `${entry.id}.json`,
+      `${JSON.stringify(catalogEntryToFileJson(entry), null, 2)}\n`,
+    );
+    setFormNotice(
+      `Exported "${entry.id}.json" — add it under config/catalog/ through a PR to make it a file definition.`,
+    );
+  };
+
   return (
     <PageSection title="Stock patterns">
       <Notice tone="info" density="compact">
         Stock patterns from the strategy catalog in D1 — applying one fills the New Screen criteria, it never
-        overwrites preset storage. Entries are created below as drafts, reviewed here, then activated.
+        overwrites preset storage. Definitions live as JSON files in the repo first and are loaded below;
+        entries are created as drafts, reviewed here, then activated.
       </Notice>
       {loadError && (
         <Notice tone="danger" density="compact">
@@ -295,7 +418,7 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
           Pattern applied — the New Screen criteria now carry its filter. Run the screen there.
         </Notice>
       )}
-      {entries !== null && entries.length === 0 && !loadError && (
+      {entries !== null && visibleEntries.length === 0 && !loadError && (
         <Notice tone="warning" density="compact">
           No catalog entries yet — create the seed entries below.
         </Notice>
@@ -318,6 +441,11 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
                 <Badge tone={entry?.status === "active" ? "success" : "neutral"}>
                   {entry?.status ?? "unknown"} · v{pattern.version}
                 </Badge>
+                {entry && (
+                  <Badge tone={entry.fileBacked ? "success" : "warning"}>
+                    {entry.fileBacked ? "file" : "UI test"}
+                  </Badge>
+                )}
                 {pendingPaired.length > 0 && (
                   <Badge tone="warning">paired strategy pending P2: {pendingPaired.join(", ")}</Badge>
                 )}
@@ -357,6 +485,11 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
                     Activate
                   </Button>
                 )}
+                {entry && (
+                  <Button variant="secondary" size="sm" onClick={() => exportEntry(entry)}>
+                    Export JSON
+                  </Button>
+                )}
               </Flex>
             </Card>
           );
@@ -368,8 +501,15 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
           <p style={{ color: "var(--color-text-muted)" }}>
             The seeding surface: entries are created as drafts, reviewed above, then activated. The definition
             carries the parameter schema, the data-requirements block and the output contract; gates are the
-            numeric guardrails.
+            numeric guardrails. JSON files first: the definitions live as files in the repo (config/catalog).
+            Loading them creates missing entries as drafts and writes a new draft version where a file differs —
+            nothing is overwritten silently, and identical entries are skipped.
           </p>
+          <div>
+            <Button variant="secondary" onClick={() => void loadFromFiles()} loading={loadingFiles}>
+              Load file definitions
+            </Button>
+          </div>
           {formError && (
             <Notice tone="danger" density="compact">{formError}</Notice>
           )}

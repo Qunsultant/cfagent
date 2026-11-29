@@ -1,0 +1,94 @@
+{
+  "id": "trend_breakout",
+  "kind": "stock",
+  "name": "Stock Trend / Breakout",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "smaPeriod",
+        "type": "bars",
+        "bounds": {
+          "min": 20,
+          "max": 200
+        },
+        "default": 50,
+        "version": 1
+      },
+      {
+        "name": "volumeAvgDays",
+        "type": "bars",
+        "bounds": {
+          "min": 5,
+          "max": 60
+        },
+        "default": 20,
+        "version": 1
+      },
+      {
+        "name": "volumeRatioMin",
+        "type": "number",
+        "bounds": {
+          "min": 1,
+          "max": 3
+        },
+        "default": 1.2,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "close",
+        "volume"
+      ],
+      "barsMinimum": 50,
+      "timeframe": "1D",
+      "provider": "yahoo",
+      "freshness": "daily",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Price above a rising 50-day SMA with volume above its 20-day average — a momentum breakout setup.",
+      "outputs": [
+        "bullish_breakout"
+      ]
+    },
+    "details": {
+      "entryKind": "pattern",
+      "signatureDescription": "Price above rising 50-day SMA with volume above its 20-day average.",
+      "indicators": [
+        "sma",
+        "volume_ratio",
+        "high_52w_distance"
+      ],
+      "momentum": "bullish_breakout",
+      "labels": [
+        "bullish_breakout"
+      ],
+      "pairedStrategies": [
+        {
+          "id": "long_call",
+          "status": "active"
+        },
+        {
+          "id": "call_debit_spread",
+          "status": "active"
+        },
+        {
+          "id": "bull_call_spread",
+          "status": "pending_p2",
+          "note": "Client-only id in setupCatalog.ts; maps to server call_debit_spread in P2 — do not invent an options id in P0 (D7)."
+        }
+      ],
+      "riskNotes": [
+        "Breakouts fail — size for the false-breakout case, not the continuation.",
+        "Check earnings and catalysts inside the holding window before entry."
+      ],
+      "source": "src/trading/setupCatalog.ts trend_breakout + src/workflows/stockPatternCatalog.ts"
+    }
+  },
+  "gates": {
+    "volumeRatioMin": 1.2
+  }
+}
