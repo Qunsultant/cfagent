@@ -4,7 +4,7 @@ import type {
   ThinkTurnContext,
   ThinkTurnConfig,
 } from "../actors/thinkAdapter";
-import { createAgentScheduleManagementTool } from "./mcpAdapter";
+import { createAgentScheduleManagementTool } from "../services/agentScheduleTool";
 import { AGENTIC_SPEND_AGENT_ID } from "../payments/ledger";
 import { actorGateway } from "../services/cloudflareActorGateway";
 import {
@@ -15,7 +15,7 @@ import {
 import type { Env } from "../types";
 import type { DoStubLike } from "../data/durableKv";
 import type { CompiledChain, CompiledChainStep } from "../orchestrate";
-import type { ChainRunResult } from "../mcps/openaimp/goalChainCommands";
+import type { ChainRunResult } from "../services/goalChainRunner";
 import {
   approveSynthesizedInList,
   markSynthesizedFired,
@@ -4098,7 +4098,7 @@ export class ScheduledAgent extends PortThink {
     chainExecutor: (step: CompiledChainStep) => Promise<unknown>,
     project?: { chainId: string; tenantId: string; writer: string },
   ): Promise<ChainRunResult> {
-    const { runChain } = await import("../mcps/openaimp/goalChainCommands");
+    const { runChain } = await import("../services/goalChainRunner");
     return runChain(chain, {
       executeLeg: chainExecutor,
       budgetCheck: async () => true,
@@ -4109,7 +4109,7 @@ export class ScheduledAgent extends PortThink {
       // synthesized record id, matching slice 1's chain rows.
       ...(project
         ? {
-            onLegOutcome: (leg: import("../mcps/openaimp/goalChainCommands").ChainLegResult) =>
+            onLegOutcome: (leg: import("../services/goalChainRunner").ChainLegResult) =>
               projectRunLegs(this.env, {
                 tenantId: project.tenantId,
                 workspaceId: "primary",

@@ -56,6 +56,8 @@ import {
   type JobStageView,
 } from "../services/jobPipelineEngine";
 import { SCREENER_NODE_KINDS } from "../services/screenerPipelineJobs";
+import { SCREENER_DEFAULT_EXECUTION_MODE } from "../config/screenerExecutionMode";
+import type { ResolvedRunContext } from "../services/scheduledReports";
 import {
   workflowIdForJob,
   type ParentScreenReportInput,
@@ -455,6 +457,15 @@ export interface ShardLinkageEvidence {
   captureIds?: string[];
   provider?: string;
   /**
+   * Issue #6762: feed lineage — connector/version, snapshot,
+   * freshness — from the feed output (falling back to the
+   * deepest output's input lineage refs).
+   */
+  connector?: string;
+  connectorVersion?: string;
+  snapshotId?: string;
+  freshness?: string;
+  /**
    * Issue #6752: the feed's expected-vs-actual evidence —
    * symbols requested/received and the full requested set.
    * The universe shard's asked-to-consider count rides here
@@ -476,6 +487,17 @@ export function linkageFromStageOutputs(
     stringField(deepest, "inputArtifactId"),
   ].filter((id): id is string => id !== undefined);
   const provider = stringField(feed, "sourceId") ?? stringField(deepest, "sourceId");
+  // Issue #6762: feed lineage rides the feed output; the
+  // deepest output's input refs are the fallback join.
+  const connector =
+    stringField(feed, "connector") ?? provider;
+  const connectorVersion = stringField(feed, "connectorVersion");
+  const snapshotId =
+    stringField(feed, "snapshotId") ??
+    stringField(feed, "artifactId") ??
+    stringField(deepest, "inputArtifactId");
+  const freshness =
+    stringField(feed, "freshness") ?? stringField(deepest, "inputAsOf");
   const requestedCount =
     typeof feed?.requested === "number" ? feed.requested : undefined;
   const receivedCount =
@@ -488,6 +510,10 @@ export function linkageFromStageOutputs(
   return {
     ...(ids.length > 0 ? { captureIds: [...new Set(ids)] } : {}),
     ...(provider ? { provider } : {}),
+    ...(connector ? { connector } : {}),
+    ...(connectorVersion ? { connectorVersion } : {}),
+    ...(snapshotId ? { snapshotId } : {}),
+    ...(freshness ? { freshness } : {}),
     ...(requestedCount !== undefined ? { requestedCount } : {}),
     ...(receivedCount !== undefined ? { receivedCount } : {}),
     ...(requestedSymbols.length > 0 ? { requestedSymbols } : {}),
@@ -669,6 +695,10 @@ export function shardOutcomeFromStageOutputs(
     ...(timestamp ? { timestamp } : {}),
     ...(linkage.captureIds ? { captureIds: linkage.captureIds } : {}),
     ...(linkage.provider ? { provider: linkage.provider } : {}),
+    ...(linkage.connector ? { connector: linkage.connector } : {}),
+    ...(linkage.connectorVersion ? { connectorVersion: linkage.connectorVersion } : {}),
+    ...(linkage.snapshotId ? { snapshotId: linkage.snapshotId } : {}),
+    ...(linkage.freshness ? { freshness: linkage.freshness } : {}),
     ...(stringField(deepest, "artifactId") ? { generatedArtifactId: stringField(deepest, "artifactId") } : {}),
     ...(canonicalStatus ? { canonicalStatus } : {}),
     ...(formatsGenerated.length > 0 ? { formatsGenerated } : {}),
@@ -1213,6 +1243,107 @@ export interface ScreenerFinalizeArgs {
 }
 
 /**
+ * Issue #6762 — build the run's resolved dispatch context
+ * once, where the command and the collation meet: input from
+ * the command (symbols/universe/sector as dispatched, the
+ * feed's resolved set as the fallback), defaults the
+ * definition builder applied, provenance from the command's
+ * broker/mode/schedule tuple, and lineage aggregated from
+ * the shard outcomes' feed linkage. The store seam stamps
+ * it onto the parent canonical body; fields this builder
+ * cannot resolve stay absent here and stamp explicit
+ * not-applicable values at the seam.
+ */
+export function resolvedRunContextForParent(
+  command: WorkflowJobCommand,
+  collation: WorkflowCollation,
+  outcomes: ShardOutcome[],
+): ResolvedRunContext {
+  const symbols = [
+    ...new Set([
+      ...command.shards.flatMap((s) =>
+        (s.symbols ?? [])
+          .map((v) =>
+            typeof v === "string"
+              ? v
+              : typeof (v as { symbol?: unknown })?.symbol === "string"
+                ? ((v as { symbol: string }).symbol)
+                : null,
+          )
+          .filter((v): v is string => v !== null),
+      ),
+      ...outcomes.flatMap((o) => o.requestedSymbols ?? []),
+    ]),
+  ];
+  const universe =
+    command.shards.find((s) => s.universe)?.universe ??
+    outcomes.find((o) => o.universe)?.universe;
+  const requestedMode = command.executionMode;
+  const shape =
+    requestedMode?.shape ?? (command.shards.length > 1 ? "sharded" : "monolith");
+  const defaultsApplied: Array<{ field: string; value: unknown }> = [];
+  if (!requestedMode) {
+    defaultsApplied.push({
+      field: "executionMode",
+      value: { ...SCREENER_DEFAULT_EXECUTION_MODE, shape },
+    });
+  }
+  if (command.deliver === undefined) {
+    defaultsApplied.push({ field: "deliver", value: false });
+  }
+  if (!command.screenMode) {
+    defaultsApplied.push({ field: "screenMode", value: "deterministic" });
+  }
+  const lineageShard = outcomes.find((o) => o.connector || o.snapshotId);
+  const captureIds = [
+    ...new Set(outcomes.flatMap((o) => o.captureIds ?? [])),
+  ];
+  return {
+    input: {
+      ...(symbols.length > 0 ? { symbols } : {}),
+      ...(universe ? { universe } : {}),
+      ...(command.sector ? { sector: command.sector } : {}),
+      ...(command.filters ? { filters: command.filters } : {}),
+      ...(command.maxItems !== undefined ? { maxItems: command.maxItems } : {}),
+      ...(command.maxSymbols !== undefined
+        ? { maxSymbols: command.maxSymbols }
+        : {}),
+    },
+    defaultsApplied,
+    provenance: {
+      executionMode: shape,
+      syncAsync: "async",
+      interface: command.source,
+      parallelism: shape,
+      parallelCount: outcomes.length,
+      submittedVia: command.source,
+      ...(collation.deliveredShards.length > 0
+        ? { deliveredVia: "deliver-stage" }
+        : {}),
+      ...(command.scheduleId ? { scheduleId: command.scheduleId } : {}),
+      ...(command.goalId ? { goalId: command.goalId } : {}),
+      jobType: command.goalScreen ? "goalScreen" : "screener",
+      ...(command.broker ? { brokerId: command.broker } : {}),
+      ...(command.mode ? { tradingMode: command.mode } : {}),
+      workflowId: collation.workflowId,
+      workflowName: `${command.goalScreen ? "Goal screen" : "Screener"} — ${command.jobId}`,
+      workflowType: command.goalScreen ? "goalScreen" : "screener",
+    },
+    lineage: {
+      ...(lineageShard?.connector ?? command.provider
+        ? { connector: lineageShard?.connector ?? command.provider }
+        : {}),
+      ...(lineageShard?.connectorVersion
+        ? { connectorVersion: lineageShard.connectorVersion }
+        : {}),
+      ...(lineageShard?.snapshotId ? { snapshotId: lineageShard.snapshotId } : {}),
+      ...(lineageShard?.freshness ? { freshness: lineageShard.freshness } : {}),
+      captureIds,
+    },
+  };
+}
+
+/**
  * The flow's tail, shared by the engine composer and the ND
  * refusal path: collate → linkage → project-final legs →
  * store-parent → (when a runId is given) collation artifact.
@@ -1421,6 +1552,9 @@ export async function finalizeScreenerCollation(
             ];
             return symbols.length > 0 ? { symbols } : {};
           })(),
+          // Issue #6762: the resolved dispatch context, built
+          // once here and stamped at the store seam.
+          resolvedRunContext: resolvedRunContextForParent(command, collation, outcomes),
           createdAt: new Date(nowMs).toISOString(),
         },
         command.userLogin,

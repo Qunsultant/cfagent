@@ -2860,6 +2860,15 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/enterprise/ADD.md", "etrade", 3],
   ["docs/architecture/enterprise/ADD.md", "alpaca", 1],
   ["docs/architecture/enterprise/ADD.md", "fidelity", 3],
+  // #6783 INTEGRATION: the pipeline jobs list names the feed providers
+  // (Yahoo, Alpaca, E*TRADE) and the Nasdaq universe as parameter sets of
+  // the one parameterized pipeline — the identifiers are catalog data
+  // provenance (source / universe / symbols list), not platform framing or
+  // brand copy; removing them would falsify the inventory.
+  ["docs/operations/jobs-list.md", "etrade", 8],
+  ["docs/operations/jobs-list.md", "alpaca", 8],
+  ["docs/operations/jobs-list.md", "yahoo", 114],
+  ["docs/operations/jobs-list.md", "nasdaq", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

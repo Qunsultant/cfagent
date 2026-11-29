@@ -10,13 +10,14 @@
  * Two context shapes, one rule: a command reduced here MUST NOT read
  * context.env or context.facade (verified per command in the #1644 issue
  * map). Commands that need the facade (e.g. get_payment_gateways) go
- * through executeMCPTool from src/mcps/openaimp/index.ts, which builds a real
+ * through executePlatformCommand from src/services/platformCommandRegistry.ts, which builds a real
  * McpSystemFacade from the route's env — see payments.ts. This bridge is
  * for the env-free commands only, so route contexts that carry no env
  * (schema, ads/revenue, audit, memory) need no new required fields and
  * existing test literals keep typechecking.
  */
-import { McpToolFactory } from "../../mcps/openaimp/commands";
+import { PlatformCommandRegistry } from "../../services/platformCommandRegistry";
+import "../../services/platformDomainCommands";
 import type { DatabaseORM } from "../../orm";
 import type { McpToolContext } from "../../patterns/interfaces";
 
@@ -41,7 +42,7 @@ export interface RestToolParts {
 /**
  * Build the tool context for a reduced route. The env cast is contained
  * here by design: env-free commands never read it, and any future
- * facade-reading reduction must use executeMCPTool instead of this bridge.
+ * facade-reading reduction must use executePlatformCommand instead of this bridge.
  */
 export function restToolContext(parts: RestToolParts): McpToolContext {
   return {
@@ -64,5 +65,5 @@ export async function runRestTool(
   input: Record<string, unknown>,
   parts: RestToolParts
 ): Promise<unknown> {
-  return McpToolFactory.executeTool(name, input, restToolContext(parts));
+  return PlatformCommandRegistry.executeTool(name, input, restToolContext(parts));
 }

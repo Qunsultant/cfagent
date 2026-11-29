@@ -322,7 +322,13 @@ export async function handlePlatformRetrievalRoutes(request: Request, env: Env, 
  * no branch matches, so handleFetch falls through to the next
  * delegation exactly as the inline chain did.
  */
-export async function handlePlatformMcpRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response | null> {
+export async function handlePlatformMcpRoutes(
+  request: Request,
+  env: Env,
+  _url: URL,
+  path: string,
+  ctx?: ExecutionContext,
+): Promise<Response | null> {
     // --- Served MCP catalogue (#6438, sub-issue of #6266) ---
     // GET /api/mcp/catalog serves the one server catalogue (tools,
     // resources, prompts, server info) the Tools tab, the chat
@@ -391,14 +397,19 @@ export async function handlePlatformMcpRoutes(request: Request, env: Env, url: U
           { status: 401, headers: corsHeaders }
         );
       }
-      const targetUrl = new URL("/mcp" + url.search, "https://agent.internal");
-      const forwardReq = new Request(targetUrl, request);
-      forwardReq.headers.set("x-user-login", userLogin);
-      // #1744: principal kind for the MCP permission gate — the DO
-      // cannot tell session from API-key auth from the login alone.
-      forwardReq.headers.set("x-principal-kind", session ? "session" : "api-key");
-
-      const resp = await actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      const { handleWorkerOpenaimpMcpRequest } = await import(
+        "../../mcps/openaimp/workerHandler"
+      );
+      const resp = await handleWorkerOpenaimpMcpRequest({
+        request,
+        env,
+        userLogin,
+        principalKind: session ? "session" : "api-key",
+        executionWaiter:
+          typeof ctx?.waitUntil === "function"
+            ? (p) => ctx.waitUntil(p)
+            : undefined,
+      });
       const headers = new Headers(resp.headers);
       headers.set("Access-Control-Allow-Origin", "*");
       headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -407,8 +418,10 @@ export async function handlePlatformMcpRoutes(request: Request, env: Env, url: U
     }
 
     // --- Cloudflare Wallets / x402 Pay-Per-Use Options Scanner MCP Endpoint ---
-    // No session auth required — payment IS the access control (x402 paidTool).
-    // MCP clients connect to /mcp/scanner and pay $0.05 USDC via Cloudflare Wallets.
+    // #6770: Served statelessly in the Worker (zero Durable Object dispatch).
+    // `screen_options` is x402 payment-gated and mints an HMAC-SHA256
+    // `receiptToken`; `get_scan_job` / `list_scan_jobs` require a valid
+    // `receiptToken` OR an authenticated session / `cfk_` API key.
     if (path === "/mcp/scanner" || path.startsWith("/mcp/scanner/")) {
       if (request.method === "OPTIONS") {
         return new Response(null, {
@@ -416,44 +429,46 @@ export async function handlePlatformMcpRoutes(request: Request, env: Env, url: U
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
             "Access-Control-Allow-Headers":
-              "Content-Type, Authorization, PAYMENT-SIGNATURE, PAYMENT-REQUIRED",
+              "Content-Type, Authorization, PAYMENT-SIGNATURE, PAYMENT-REQUIRED, x-scanner-receipt",
             "Access-Control-Expose-Headers":
               "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Payment-Receipt",
           },
         });
       }
 
-      // Session AFFINITY, not identity (issue #700): this value only
-      // picks which OptionsScannerMCP instance serves the client, so a
-      // client's queued scans stay on one instance. No identity
-      // propagates downstream on this route — the scanner DO never reads
-      // either header and forwards under its own context — so a
-      // login-shaped value asserts nothing (contrast the #154/#180/#183
-      // routes, where the established identity selects the caller's own
-      // agent instance). The honest header is `x-scanner-session`;
-      // `x-user-id` is a DEPRECATED alias retained only for instance
-      // continuity (superseded by `x-scanner-session`); dropping it would strand in-flight clients on a
-      // different instance and orphan their queued scan jobs. With
-      // neither header, traffic shares the "public_scanner" instance.
-      const scannerAffinityId =
-        request.headers.get("x-scanner-session") ||
-        request.headers.get("x-user-id") ||
-        "public_scanner";
-      const scannerUrl = new URL(
-        path.replace("/mcp/scanner", "") || "/" + url.search,
-        "https://scanner.internal",
-      );
+      let callerLogin: string | undefined;
+      const bearer = bearerKeyFromRequest(request);
+      if (bearer && bearer.startsWith("cfk_")) {
+        const verified = await verifyApiKey(env, bearer);
+        callerLogin = verified?.login;
+      } else if (request.headers.get("cookie")) {
+        const session = await requireAuth(request, env);
+        callerLogin = session?.githubLogin;
+      }
 
-      const resp = await actorGateway.dispatch(
-        (env as any).OPTIONS_SCANNER_MCP,
-        scannerAffinityId,
-        new Request(scannerUrl, request),
+      const { handleWorkerScannerMcpRequest } = await import(
+        "../../mcps/scanner/workerScannerHandler"
       );
+      const resp = await handleWorkerScannerMcpRequest({
+        request,
+        env,
+        callerLogin,
+        executionWaiter:
+          typeof ctx?.waitUntil === "function"
+            ? (p) => ctx.waitUntil(p)
+            : undefined,
+      });
       const headers = new Headers(resp.headers);
       headers.set("Access-Control-Allow-Origin", "*");
       headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, PAYMENT-SIGNATURE");
-      headers.set("Access-Control-Expose-Headers", "PAYMENT-REQUIRED, PAYMENT-RESPONSE");
+      headers.set(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, PAYMENT-SIGNATURE, PAYMENT-REQUIRED, x-scanner-receipt",
+      );
+      headers.set(
+        "Access-Control-Expose-Headers",
+        "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Payment-Receipt",
+      );
       return new Response(resp.body, { status: resp.status, headers });
     }
   return null;

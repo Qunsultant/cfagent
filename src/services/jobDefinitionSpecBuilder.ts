@@ -98,7 +98,12 @@ export function buildJobConfigFromSpec(
   perStage: JobDefinitionPerStage = {},
 ): RawJobConfig {
   const schedule = spec.schedule;
-  const root = withParams(chain(spec.stages, perStage), params);
+  // Issue #6762: defaultsApplied is run-record metadata the
+  // binder returns beside the bound params — never a step
+  // param. Strip it here, at the one spec→config translation,
+  // so no step ever receives it.
+  const { defaultsApplied: _defaultsApplied, ...stepParams } = params;
+  const root = withParams(chain(spec.stages, perStage), stepParams);
   // Issue #4773 — the spec's mode IS the root's execution mode. The
   // engine resolves the job-level mode from root.executionMode only, so
   // a top-level field never reaches a run (a spec-defined job silently

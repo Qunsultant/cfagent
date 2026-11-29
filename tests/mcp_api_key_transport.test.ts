@@ -261,7 +261,7 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
     expect(forwarded).toHaveLength(0);
   });
 
-  it("a valid API key → forwarded to the KEY OWNER's instance with x-user-login set", async () => {
+  it("a valid API key → served statelessly in Worker with zero DO dispatch", async () => {
     const { env, forwarded } = seededWorker();
     const { secret } = await mintApiKey(env, ALICE, "external client");
 
@@ -270,10 +270,10 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
       env
     );
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe(ALICE);
-    expect(forwarded[0].pathname).toBe("/mcp");
-    expect(forwarded[0].userLogin).toBe(ALICE);
+    expect(forwarded).toHaveLength(0);
+    const body = (await res.json()) as { result?: { tools?: unknown[] } };
+    expect(Array.isArray(body.result?.tools)).toBe(true);
+    expect(body.result!.tools!.length).toBeGreaterThan(0);
   });
 
   it("the bare /mcp spelling accepts a valid API key the same way", async () => {
@@ -288,28 +288,28 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
       env
     );
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe(BOB);
+    expect(forwarded).toHaveLength(0);
+    const body = (await res.json()) as { result?: { tools?: unknown[] } };
+    expect(body.result!.tools!.length).toBeGreaterThan(0);
   });
 
-  it("a session cookie → forwarded to the SESSION user's instance (in-app explorer path)", async () => {
+  it("a session cookie → served statelessly in Worker for the SESSION user (in-app explorer path)", async () => {
     const { env, forwarded } = seededWorker();
     const res = await worker.fetch(mcpCall({ cookie: ALICE_SESSION }), env);
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe(ALICE);
-    expect(forwarded[0].userLogin).toBe(ALICE);
+    expect(forwarded).toHaveLength(0);
+    const body = (await res.json()) as { result?: { tools?: unknown[] } };
+    expect(body.result!.tools!.length).toBeGreaterThan(0);
   });
 
-  it("session + spoofed x-user-id → the SESSION identity wins, the header is ignored", async () => {
+  it("session + spoofed x-user-id → served statelessly in Worker, x-user-id ignored", async () => {
     const { env, forwarded } = seededWorker();
     const res = await worker.fetch(
       mcpCall({ cookie: BOB_SESSION, headers: { "x-user-id": ALICE } }),
       env
     );
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe(BOB);
+    expect(forwarded).toHaveLength(0);
   });
 
   it("a garbage Bearer credential → 401, agent never invoked", async () => {

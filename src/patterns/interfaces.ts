@@ -252,8 +252,8 @@ export interface McpToolContext {
     status: "queued";
     statusUrl: string;
   }>;
-  getJob?: (jobId: string) => unknown;
-  listJobs?: () => unknown[];
+  getJob?: (jobId: string) => unknown | Promise<unknown>;
+  listJobs?: () => unknown[] | Promise<unknown[]>;
 }
 
 /**
@@ -319,7 +319,7 @@ export interface IAuditPublisher {
  * Unified high-level interface encapsulating ORM, Payments, NLQ, Memory, and DIDs.
  */
 export interface IMcpSystemFacade {
-  readonly orm: DatabaseORM;
+  readonly orm?: DatabaseORM;
   readonly env: Env;
   readonly sessionId: string;
   readonly auditPublisher: IAuditPublisher;

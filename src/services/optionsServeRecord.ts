@@ -34,7 +34,7 @@ import {
 } from "./optionsAuthFreshness";
 import type { SqlStorage } from "../orm";
 import type { ScreenerRunOutcome } from "./screenerFollowups";
-import type { ScheduledReportInput } from "./scheduledReports";
+import type { ResolvedRunContext, ScheduledReportInput } from "./scheduledReports";
 import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -201,6 +201,32 @@ export function unifiedOptionsRunRecordToStoreInput(
     title: input.title,
     source: input.source,
     summary: input.summary,
+    // Issue #6762: the record's known request fields as the
+    // resolved context; the seam stamps the rest explicitly.
+    resolvedRunContext: {
+      input: {
+        ...(input.symbol ? { symbols: [input.symbol] } : {}),
+        ...(input.thesis ? { thesis: input.thesis } : {}),
+        ...(input.strategyMode ? { strategyMode: input.strategyMode } : {}),
+        ...(input.candidateLimit !== undefined
+          ? { candidateLimit: input.candidateLimit }
+          : {}),
+        ...(input.alternatives !== undefined
+          ? { alternatives: input.alternatives }
+          : {}),
+        ...(input.farDated !== undefined ? { farDated: input.farDated } : {}),
+        ...(input.allowedStrategiesResolved !== undefined
+          ? { allowedStrategiesResolved: input.allowedStrategiesResolved }
+          : {}),
+      },
+      ...(input.provenance ? { provenance: input.provenance } : {}),
+      lineage: {
+        captureIds: [
+          ...(input.scanRunId ? [input.scanRunId] : []),
+          ...(input.replayedFrom?.captureIds ?? []),
+        ],
+      },
+    } satisfies ResolvedRunContext,
     body: {
       trigger: input.trigger,
       strategyMode: input.strategyMode,
@@ -609,12 +635,33 @@ export async function recordStrategyScreenRun(
   const feed = stages[0];
   const strategyMode = input.strategyMode ?? "thesis";
   const submittedVia = input.submittedVia ?? `ui — POST /trading/options/${input.mode === "best-trade" ? "best-trade" : "strategies"} (options-strategy-panel)`;
+  // Issue #6762: the resolved context for the seam stamp —
+  // defaults this record applied (strategyMode, alternatives)
+  // and the feed lineage (connector + chain freshness) join
+  // the input/provenance the body already carries.
+  const resolvedRunContext: ResolvedRunContext = {
+    defaultsApplied: [
+      ...(input.strategyMode === undefined
+        ? [{ field: "strategyMode", value: strategyMode }]
+        : []),
+      ...(input.alternatives === undefined
+        ? [{ field: "alternatives", value: 3 }]
+        : []),
+    ],
+    lineage: {
+      connector: String(feed.evidence.connector ?? ""),
+      ...(chainFreshness
+        ? { freshness: chainFreshness.label ?? chainFreshness.state }
+        : {}),
+    },
+  };
   const stored = await storeOptionsCanonicalReport(orm, {
     runId: generationId,
     generationId,
     title: `${input.mode === "best-trade" ? "Best trade" : "Strategy screen"} — ${input.symbol} (${input.trigger})`,
     source: "options_strategy",
     summary,
+    resolvedRunContext,
     body: {
       timestamp: createdAt,
       trigger: input.trigger,

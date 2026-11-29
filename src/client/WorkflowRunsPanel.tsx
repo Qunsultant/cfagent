@@ -1398,6 +1398,7 @@ export function RunDetail({
                 <span className="ui-meta-sm">
                   {`${stage.checkpoint.units.length} unit${stage.checkpoint.units.length === 1 ? "" : "s"}`}
                   {stage.checkpoint.runId ? ` · ${stage.checkpoint.runId}` : " · run id not recorded"}
+                  {stage.checkpoint.stageId ? ` · ${stage.checkpoint.stageId}` : ""}
                   {stage.checkpoint.kind ? ` · ${stage.checkpoint.kind}` : ""}
                 </span>
               }
@@ -1412,9 +1413,28 @@ export function RunDetail({
                       unit.startedAt ? `started ${unit.startedAt}` : null,
                       unit.endedAt ? `ended ${unit.endedAt}` : null,
                       unit.resultRef ? `result ${unit.resultRef}` : null,
+                      // Issue #6760 — the unit's recorded work (#6763):
+                      // hand-off refs, counts, minted refs, coded error.
+                      unit.inputRef ? `input ${unit.inputRef}` : null,
+                      unit.outputRef ? `output ${unit.outputRef}` : null,
+                      unit.counts
+                        ? `counts ${Object.entries(unit.counts)
+                            .map(([key, value]) => `${key} ${value}`)
+                            .join(", ")}`
+                        : null,
+                      unit.refs?.captureIds?.length ? `captures ${unit.refs.captureIds.join(", ")}` : null,
+                      unit.refs?.artifactIds?.length ? `artifacts ${unit.refs.artifactIds.join(", ")}` : null,
+                      unit.refs?.reportId ? `report ${unit.refs.reportId}` : null,
+                      unit.refs?.bodyR2Key ? `body ${unit.refs.bodyR2Key}` : null,
+                      unit.refs?.formatKeys
+                        ? Object.entries(unit.refs.formatKeys)
+                            .map(([format, key]) => `${format} ${key}`)
+                            .join(", ")
+                        : null,
                       unit.progress
                         ? `resume at step ${unit.progress.stepIndex + 1}, item ${unit.progress.itemIndex + 1}`
                         : null,
+                      unit.errorCode ? unit.errorCode : null,
                       unit.error ? unit.error : null,
                     ]
                       .filter(Boolean)
@@ -1513,7 +1533,7 @@ export function RunDetail({
           <span className="ui-row">
             <span>{run.workflow}</span>
             <span className="ui-mono">{run.runId}</span>
-            <span className="ui-meta-sm">{run.source === "job-chain" ? "Job tree" : run.source === "report" ? "Report record only" : run.stageCount > 0 ? "Unified run record" : "Outcome record only"}</span>
+            <span className="ui-meta-sm">{run.source === "job-chain" ? "Job tree" : run.source === "report" ? (run.stages.some((stage) => stage.checkpoint) ? "Unified run record" : "Report record only") : run.stageCount > 0 ? "Unified run record" : "Outcome record only"}</span>
           </span>
         }
         meta={
@@ -1849,6 +1869,32 @@ export function RunDetail({
             <DocumentCell url={run.documents.csvUrl} status={run.documents.csvStatus} error={run.documents.csvError} kind="CSV" />
           </div>
           <p className="ui-meta-sm">Canonical row {run.documents.reportId}</p>
+          {/* Issue #6760 — the D1->R2 linkage: the canonical row's
+              storage pointer, and which checkpoint entry points at
+              each R2 object (body, formats, captures, artifacts). */}
+          {run.documents.bodyR2Key && (
+            <p className="ui-meta-sm">
+              Storage pointer <span className="ui-mono">{run.documents.bodyR2Key}</span>
+            </p>
+          )}
+          {run.stages.flatMap((stage) =>
+            (stage.checkpoint?.units ?? []).flatMap((unit) => {
+              const refs = unit.refs;
+              if (!refs) return [];
+              const objects: string[] = [
+                ...(refs.bodyR2Key ? [`body ${refs.bodyR2Key}`] : []),
+                ...Object.entries(refs.formatKeys ?? {}).map(([format, key]) => `${format} ${key}`),
+                ...(refs.captureIds ?? []).map((id) => `capture ${id}`),
+                ...(refs.artifactIds ?? []).map((id) => `artifact ${id}`),
+              ];
+              return objects.map((object) => (
+                <p key={`${stage.key}:${unit.unitId}:${object}`} className="ui-meta-sm">
+                  <span className="ui-mono">{object}</span>
+                  {` · ${stage.checkpoint?.stageId ?? stage.key} · ${unit.unitId}`}
+                </p>
+              ));
+            }),
+          )}
         </section>
       )}
 

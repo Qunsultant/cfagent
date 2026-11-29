@@ -93,7 +93,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 /** The per-request context the route shell builds for one /mcp call. */
 export interface OpenaimpMcpHandlerContext {
   env: Env;
-  orm: DatabaseORM;
+  orm?: DatabaseORM;
   sessionId: string;
   /** #1744: calling principal + gate port for tools/call (see executeMCPTool). */
   principal?: McpPrincipal;
@@ -147,8 +147,8 @@ export interface OpenaimpMcpHandlerContext {
     status: "queued";
     statusUrl: string;
   }>;
-  getJob?: (jobId: string) => unknown;
-  listJobs?: () => unknown[];
+  getJob?: (jobId: string) => unknown | Promise<unknown>;
+  listJobs?: () => unknown[] | Promise<unknown[]>;
 }
 
 /**
