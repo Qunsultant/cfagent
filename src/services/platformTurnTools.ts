@@ -17,7 +17,7 @@ import {
   type ChatNlqMode,
   type ChatNlqScopedModes,
 } from "../config/chatNlqModes";
-import { type CopilotRegistrationId } from "../client/chat/copilotRegistry";
+import type { CopilotRegistrationId } from "../services/copilotChannels";
 import {
   resolveAgentCapabilityManifest,
   type CapabilityState,
