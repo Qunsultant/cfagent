@@ -30,12 +30,9 @@ import {
 } from "../src/services/jobPipelineEngine";
 import { buildFeedJobRegistry } from "../src/services/feedJobs";
 import {
-  FEED_PIPELINE_CATALOG,
-  buildFeedJobSurfaceView,
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
 } from "../src/services/feedPipelineJobs";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
@@ -45,7 +42,6 @@ import {
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import {
   configureFeedJobScheduleViaDoor,
-  type ScheduledAgentDoorStub,
 } from "../src/agents/orchestrator/meshDoors";
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 import type { Env } from "../src/types";
@@ -203,25 +199,13 @@ describe("ensure preserves the stored schedule (#3530 scheduling-config)", () =>
 
 describe("configureFeedJobScheduleViaDoor (#3530 scheduling-config)", () => {
   function fakeDoorEnv(control: JobPipelineControl, stores: ReturnType<typeof createInMemoryJobPipelineStores>) {
-    const stub = {
-      configurePipelineJob: async (jobId: string, patch: unknown) => control.configureJob(jobId, patch),
-      getFeedJobSurfaceStatus: async (jobId: string) => {
-        const entry = FEED_PIPELINE_CATALOG.find((e) => e.jobId === jobId)!;
-        return buildFeedJobSurfaceView({
-          entry,
-          datasetStore: new InMemoryFeedDatasetStore(),
-          registry: buildFeedJobRegistry({}),
-          pipeline: await control.getJob(jobId).catch(() => null),
-          nowMs: T0,
-        });
-      },
-    } as unknown as ScheduledAgentDoorStub;
+    // #6796 pin update (§7): the door is the Worker-side
+    // dispatcher now — the test injects its in-memory control
+    // through the PIPELINE_DISPATCHER_SEAMS env seam instead of
+    // faking a SCHEDULED_AGENT stub.
     void stores;
     const env = {
-      SCHEDULED_AGENT: {
-        idFromName: (name: string) => name,
-        get: () => stub,
-      },
+      PIPELINE_DISPATCHER_SEAMS: { control },
     } as unknown as Env;
     return env;
   }

@@ -226,9 +226,15 @@ describe("4425-P05 the queue entry wires the consumer", () => {
     expect(source).toContain("createJobPipelineEventsHandler({");
   });
 
-  it("routes completions and stage events to the host's RPCs", () => {
-    expect(source).toContain("recordPipelineCompletion({");
-    expect(source).toContain("recordStageEvent(event)");
-    expect(source).toContain("fireCompletionSchedules({");
+  it("routes completions and stage events through the Worker-side dispatcher, not a DO stub", () => {
+    // #6796 pin update (§7): the job-pipeline-events intake calls
+    // the dispatcher (getPipelineDispatcher) directly — no
+    // SCHEDULED_AGENT stub, no DO-storage completion log.
+    expect(source).toContain("const dispatcher = getPipelineDispatcher(env);");
+    expect(source).toContain("await dispatcher.recordPipelineCompletion({");
+    expect(source).toContain("await dispatcher.recordStageEvent(event)");
+    expect(source).toContain("await dispatcher.fireCompletionSchedules({");
+    expect(source).not.toContain("interface JobPipelineEventsDoor");
+    expect(source).not.toContain("actorGateway.stub<JobPipelineEventsDoor>");
   });
 });

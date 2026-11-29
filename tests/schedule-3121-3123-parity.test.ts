@@ -607,20 +607,25 @@ describe("3123-P09 worker duties as records", () => {
     }
   });
 
-  it("only the #4234 watchdog cron fires: wrangler.jsonc has one uncommented trigger, the three duty crons stay commented", () => {
+  it("the #4234 watchdog cron and the #6796 pipeline tick fire: wrangler.jsonc has two uncommented triggers, the two remaining duty crons stay commented", () => {
     const wrangler = source("wrangler.jsonc");
     const uncommented = wrangler
       .split("\n")
       .filter((line) => !line.trim().startsWith("//"));
-    // The one live cron is the hourly heartbeat watchdog (ADR 0030):
+    // The two live crons are the hourly heartbeat watchdog (ADR 0030):
     // it checks the heartbeat alarm exists and is fresh, and re-arms
-    // it when missing or stale.
+    // it when missing or stale — and the half-hourly tick (#6796,
+    // SupraFlo R2 parity, owner directive 2026-11-29), whose pipeline
+    // leg fires due pipeline schedules from the Worker.
     expect(
       uncommented.filter((line) => line.includes('"0 * * * *"')),
     ).toHaveLength(1);
-    // The three duty crons stay OFF per #4112: no uncommented line
-    // names one.
-    for (const cron of ["0 3 * * *", "*/30 * * * *", "0 4 * * *"]) {
+    expect(
+      uncommented.filter((line) => line.includes('"*/30 * * * *"')),
+    ).toHaveLength(1);
+    // The two remaining duty crons stay OFF per #4112: no uncommented
+    // line names one.
+    for (const cron of ["0 3 * * *", "0 4 * * *"]) {
       expect(
         uncommented.filter((line) => line.includes(`"${cron}"`)),
       ).toEqual([]);

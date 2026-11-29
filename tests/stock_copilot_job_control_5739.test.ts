@@ -15,8 +15,9 @@
  *    retry→retry) and returns the engine's state;
  *  - 5739-P04 control is never anonymous: a missing or retired-synthetic
  *    identity is refused BEFORE dispatch;
- *  - 5739-P05 an absent binding is a named door failure, never a pretend
- *    success;
+ *  - 5739-P05 an absent binding is a named failure, never a pretend
+ *    success (#6796: no SCHEDULED_AGENT binding any more — the
+ *    dispatcher refuses by name without the AGENT_DB binding);
  *  - 5739-P06 the command executes through the door and audits the call.
  */
 import { describe, expect, it } from "vitest";
@@ -57,15 +58,18 @@ function recordedEnv(result?: Record<string, unknown>) {
       : dispatch;
   };
   const env = {
-    SCHEDULED_AGENT: {
-      idFromName: (name: string) => name,
-      get: () => ({
+    // #6796 pin update (§7): the control plane is the Worker-side
+    // dispatcher now — the recording fake is installed through the
+    // PIPELINE_DISPATCHER_SEAMS dispatcher override, not faked as a
+    // SCHEDULED_AGENT stub.
+    PIPELINE_DISPATCHER_SEAMS: {
+      dispatcher: {
         runPipelineJob: record("runPipelineJob"),
         pausePipelineJob: record("pausePipelineJob"),
         resumePipelineJob: record("resumePipelineJob"),
         cancelPipelineJob: record("cancelPipelineJob"),
         retryPipelineJob: record("retryPipelineJob"),
-      }),
+      },
     },
   };
   return { env, calls };
@@ -155,10 +159,14 @@ describe("5739-P04 control is never anonymous", () => {
 });
 
 describe("5739-P05 an absent binding is a named failure", () => {
-  it("throws door_unavailable instead of pretending success", async () => {
+  it("throws job_stores_unavailable instead of pretending success", async () => {
+    // #6796 pin update (§7): there is no SCHEDULED_AGENT binding
+    // to be absent any more — the dispatcher builds from env, and
+    // without the AGENT_DB binding the module refuses by name
+    // (job_stores_unavailable) before dispatching.
     await expect(
       controlPipelineJobViaDoor({} as never, "alice", JOB, "pause"),
-    ).rejects.toThrow(/unavailable/i);
+    ).rejects.toThrow(/AGENT_DB \(D1 AgentDB\) binding is not configured/);
   });
 });
 

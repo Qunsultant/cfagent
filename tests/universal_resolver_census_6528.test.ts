@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 631 fails;
+ *  - the resolver definition total above its baselined 633 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -197,6 +197,20 @@
  * the question itself. No other row changes.
  * Disposition: CANONICAL — it is the single home for the API-caller
  * question, the one every Worker API route resolves against.
+ * Issue #6796 (2026-11-29) moves the baseline 631 → 633 with TWO new
+ * rows: `resolvePipelineJobResidency`
+ * (`src/services/pipelineJobResidency.ts`, standalone, CANONICAL) —
+ * the single home for a NEW question no existing resolver answers
+ * (which residency a non-feed pipeline job runs in: workflow/R2
+ * default, host/R1, in-memory/R3, selected by
+ * `PIPELINE_JOB_RESIDENCY`); the feed resolver is feed-only by
+ * design and never answers it — and `resolveResidency`
+ * (`src/agents/scheduledTasksPipeline.ts`, interface-method,
+ * CANONICAL), the dispatch core's slot carrying that same resolver
+ * (the core holds the resolver, it defines no new question — the
+ * census counts the interface declaration, so it gets a row).
+ * Disposition: CANONICAL — one question, one home, counted twice
+ * only because the census counts the slot as well as the function.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -876,6 +890,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/feedJobResidency.ts", "resolveFeedJobResidency", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobResidency.ts", "resolveFeedWorkflowPollMs", "standalone", 1, "CANONICAL"],
   ["src/workflows/jobPipelineWorkflowFlow.ts", "resolveWorkflowOperation", "standalone", 1, "CANONICAL"],
+  // Issue #6796 — the non-feed pipeline-residency activation's resolvers.
+  // CANONICAL: the standalone answers a NEW question no existing
+  // resolver answers (the pipeline residency switch); the
+  // interface-method is the dispatch core's slot for that same
+  // resolver, counted because the census counts the declaration.
+  ["src/services/pipelineJobResidency.ts", "resolvePipelineJobResidency", "standalone", 1, "CANONICAL"],
+  ["src/agents/scheduledTasksPipeline.ts", "resolveResidency", "interface-method", 1, "CANONICAL"],
 ];
 
 /** [file, name, kind, definition count] — the measured tests-only resolver set. */
@@ -1305,7 +1326,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 631 − 320 = 311 … 631 − 285 = 346
+    // Implied copies at the seeded total: 633 − 320 = 313 … 633 − 285 = 348
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1315,9 +1336,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #6722 moves 627 → 629 with TWO new rows (the paused-trigger switch resolvers)
     //  and ONE move (`resolveFeedDispatchJobId`, asyncJobs → feedDispatchShape, net zero);
     //  #6761 moves 629 → 630 with ONE new row (`resolveManualDelivery`).
-    //  #6731 moves 630 → 631 with ONE new row (`resolveApiCaller`, the API-caller resolver).)
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(311);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(346);
+    //  #6731 moves 630 → 631 with ONE new row (`resolveApiCaller`, the API-caller resolver).
+    //  #6796 moves 631 → 633 with TWO new rows (`resolvePipelineJobResidency`, the pipeline
+    //  residency switch, + `resolveResidency`, the dispatch core's slot for it).)
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(313);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(348);
   });
 
   it("no test-only or scripts-only resolver is counted as production", () => {
@@ -1376,14 +1399,14 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(631);
+    expect(baselineTotal).toBe(633);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(600);
+    expect(byKind.get("standalone")).toBe(601);
     expect(byKind.get("class-method")).toBe(18);
     expect(byKind.get("resolver-type")).toBe(9);
-    expect(byKind.get("interface-method")).toBe(4);
+    expect(byKind.get("interface-method")).toBe(5);
   });
 });
