@@ -109,7 +109,7 @@ async function setup(opts: { monetization?: boolean; stripe?: boolean } = {}) {
     AGENT_DB: mock,
     COMMERCIAL_STORE_OPERATORS: "op1",
     PAYMENT_WORKFLOW: binding,
-    SCREENER_WORKFLOW: screenerBinding,
+    JOB_PIPELINE_WORKFLOW: screenerBinding,
   };
   // Phase 3 (#6550): monetization is ON via
   // environment.config.json; the free-path tests must pin the flag

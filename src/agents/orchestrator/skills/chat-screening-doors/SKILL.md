@@ -30,7 +30,7 @@ rule it describes is enforced by the doors themselves, in code.
 
 ## run_stock_screen — job carriage
 
-- The door starts a ScreenerScreenWorkflow run and awaits it on a
+- The door starts a JobPipelineWorkflow run and awaits it on a
   bounded poll. The run carries a job id of the shape
   'screener:chat:...'. The door returns the run's outcome, or — if
   the await bound expires — an honest tracked status pointing at

@@ -27,7 +27,7 @@
 import { describe, expect, it } from "vitest";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import {
-  SCREENER_DEFAULT_EXECUTION_MODE,
+  screenerDefaultExecutionMode,
   resolveScreenerDefaultExecutionMode,
 } from "../src/config/screenerExecutionMode";
 import { buildScreenerJobDefinition } from "../src/services/screenerPipelineJobs";
@@ -79,7 +79,7 @@ function command(over: Record<string, unknown> = {}) {
 describe("catalog screener spec is the single execution-mode home (#4773)", () => {
   it("the catalog literal is the one home and the constant derives from it", () => {
     expect(jobDefinitionSpec("screener").executionMode).toEqual(CATALOG_MODE);
-    expect(SCREENER_DEFAULT_EXECUTION_MODE).toEqual(CATALOG_MODE);
+    expect(screenerDefaultExecutionMode()).toEqual(CATALOG_MODE);
     expect(resolveScreenerDefaultExecutionMode()).toEqual(CATALOG_MODE);
   });
 

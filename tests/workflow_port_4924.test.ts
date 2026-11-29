@@ -42,11 +42,6 @@ const WORKFLOW_CLASSES: Array<{ className: string; file: string; params: string 
     params: "TradeApprovalParams",
   },
   {
-    className: "ScreenerScreenWorkflow",
-    file: "src/workflows/screenerWorkflow.ts",
-    params: "WorkflowJobCommand",
-  },
-  {
     className: "JobPipelineWorkflow",
     file: "src/workflows/jobPipelineWorkflow.ts",
     params: "JobPipelineWorkflowPayload",

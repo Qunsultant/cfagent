@@ -1,6 +1,6 @@
 /**
  * Issue #2625 — Goal Screen end-to-end execution:
- * 1. Underlying ThinkWorkflow (ScreenerScreenWorkflow) orchestration for goal-screen runs.
+ * 1. Underlying ThinkWorkflow (JobPipelineWorkflow) orchestration for goal-screen runs.
  * 2. Complete artifact generation and storage (PDF, XLSX, CSV) in blob storage.
  * 3. Persistence of canonical reports and job outcomes with report references.
  * 4. Serving all three artifact formats via /api/screening/goal-screen/report.{pdf,xlsx,csv}.
@@ -17,7 +17,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ThinkWorkflow } from "@cloudflare/think/workflows";
 import * as XLSX from "@e965/xlsx";
-import { ScreenerScreenWorkflow } from "../src/workflows/screenerWorkflow";
+import { JobPipelineWorkflow } from "../src/workflows/jobPipelineWorkflow";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import {
@@ -122,8 +122,8 @@ class InMemoryBlobStorage {
 }
 
 describe("Goal Screen ThinkWorkflow & Reports End-to-End (#2625)", () => {
-  it("ScreenerScreenWorkflow extends ThinkWorkflow", () => {
-    expect(ScreenerScreenWorkflow.prototype instanceof ThinkWorkflow).toBe(true);
+  it("JobPipelineWorkflow extends ThinkWorkflow", () => {
+    expect(JobPipelineWorkflow.prototype instanceof ThinkWorkflow).toBe(true);
   });
 
   it("produces valid PDF, XLSX, and CSV artifacts with matching schemas", async () => {

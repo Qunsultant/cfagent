@@ -1146,8 +1146,6 @@ export interface Env {
   QA_INVESTIGATE_TOKEN?: string;
   /** Trade approval workflow binding (#291 T3b). */
   TRADE_WORKFLOW?: Workflow;
-  /** Screener screen workflow binding (#1737). */
-  SCREENER_WORKFLOW?: Workflow;
   /** Payment workflow binding (#2014). */
   PAYMENT_WORKFLOW?: Workflow;
   /** Cross-domain saga workflow binding (#2041 S1). */

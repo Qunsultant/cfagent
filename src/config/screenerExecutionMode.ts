@@ -21,10 +21,17 @@ export const SCREENER_DEFAULT_EXECUTION_MODE_ENV_VAR = "SCREENER_DEFAULT_EXECUTI
 /**
  * The built-in family default — read from the externalized definition spec
  * (#4365), so the mode has ONE home and cannot drift from the catalog.
+ * Resolved lazily (#6836): the catalog's import graph reaches this
+ * module during its own initialization, so a module-level read would
+ * hit the catalog's uninitialized spec table.
  */
-export const SCREENER_DEFAULT_EXECUTION_MODE: JobExecutionMode = resolveExecutionMode(
-  jobDefinitionSpec("screener").executionMode ?? {},
-);
+let cachedDefault: JobExecutionMode | undefined;
+export function screenerDefaultExecutionMode(): JobExecutionMode {
+  cachedDefault ??= resolveExecutionMode(
+    jobDefinitionSpec("screener").executionMode ?? {},
+  );
+  return cachedDefault;
+}
 
 export interface ScreenerExecutionModeEnv {
   SCREENER_DEFAULT_EXECUTION_MODE?: string;
@@ -38,7 +45,7 @@ export function resolveScreenerDefaultExecutionMode(
   env: ScreenerExecutionModeEnv = {},
 ): JobExecutionMode {
   const raw = env[SCREENER_DEFAULT_EXECUTION_MODE_ENV_VAR];
-  if (typeof raw !== "string" || raw.trim() === "") return { ...SCREENER_DEFAULT_EXECUTION_MODE };
+  if (typeof raw !== "string" || raw.trim() === "") return { ...screenerDefaultExecutionMode() };
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);

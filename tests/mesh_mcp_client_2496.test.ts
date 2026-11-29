@@ -22,7 +22,7 @@
  *     -> the real SDK MCP handler (src/mcps/openaimp/handler),
  *        which queues the call with server-side identity stamps
  *     -> the real executor entry (executeMCPTool, async-job shape)
- *     -> the run_stock_screen door command -> ScreenerScreenWorkflow.
+ *     -> the run_stock_screen door command -> JobPipelineWorkflow.
  *
  * Fakes sit only at binding seams: the manager's DO storage (the
  * Lifecycle services' storage binding), the workflow binding /
@@ -589,7 +589,7 @@ describe("issue #2496 — chat screen through the discovered path (acceptance)",
     ).toBe(true);
 
     // The job executes through the real executor entry; the door
-    // starts the ScreenerScreenWorkflow as the acting user.
+    // starts the JobPipelineWorkflow as the acting user.
     const result = (await executeCapturedJob(drive, { sql: h.sql, seams: h.seams, d1: h.d1 })) as {
       success: boolean;
       universe: string;

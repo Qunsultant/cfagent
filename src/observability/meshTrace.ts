@@ -121,7 +121,7 @@ export class SinkForwardingTraceStore implements MeshTraceStore {
  * names (a run that began outside a traced ingress has no
  * trace to join), and this helper never mints one mid-flight.
  *
- * The emitting workflow defaults to ScreenerScreenWorkflow
+ * The emitting workflow defaults to JobPipelineWorkflow
  * (the original S17 caller); another workflow reusing this
  * mechanism names itself via `command.agent` (#2730:
  * TradingTradeWorkflow, whose params carry the same #1743
@@ -153,7 +153,7 @@ export async function recordWorkflowTraceHop(
     timestampMs: Date.now(),
     tenantId: command.tenantId ?? null,
     caller: command.userLogin,
-    agent: command.agent ?? "ScreenerScreenWorkflow",
+    agent: command.agent ?? "JobPipelineWorkflow",
     jobId: command.jobId,
     ...(event.note ? { note: event.note } : {}),
   });

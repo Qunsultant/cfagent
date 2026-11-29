@@ -368,7 +368,7 @@ async function setup(opts: { monetization?: boolean; stripe?: boolean; webhookSe
     AGENT_DB: mock,
     COMMERCIAL_STORE_OPERATORS: "op1",
     PAYMENT_WORKFLOW: binding,
-    SCREENER_WORKFLOW: screenerBinding,
+    JOB_PIPELINE_WORKFLOW: screenerBinding,
   };
   // Phase 3 (#6550): the monetization flag must be set
   // EXPLICITLY in both directions now. A bare env no longer means

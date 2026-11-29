@@ -18,7 +18,7 @@
  * traceparent stamped server-side) → the real executor entry
  * (executeMCPTool with the async-job executor's context shape) →
  * the run_stock_screen door command → the mesh screen door
- * service → ScreenerScreenWorkflow start. Before #2496 the first
+ * service → JobPipelineWorkflow start. Before #2496 the first
  * leg was the McpAgentToolAdapter queue; the queue/executor/door
  * legs are unchanged. Fakes sit only at binding seams (the
  * WorkflowPort, the D1 job-history read, the instance SQL
@@ -496,7 +496,7 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const hops = await h.traceStore.hopsFor(h.traceId);
     const startHop = hops.find((hop) => hop.kind === "workflow-start");
     expect(startHop?.operation).toBe("screener.start");
-    expect(startHop?.agent).toBe("ScreenerScreenWorkflow");
+    expect(startHop?.agent).toBe("JobPipelineWorkflow");
     expect(startHop?.caller).toBe(LOGIN);
   });
 

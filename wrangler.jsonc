@@ -48,15 +48,11 @@
   // `concurrency` needs Wrangler >= 4.127.0; package.json pins 4.156.0.
   "workflows": [
     { "name": "trading-trade-workflow", "binding": "TRADE_WORKFLOW", "class_name": "TradingTradeWorkflow", "concurrency": { "limit": 1 } },
-    {
-      "name": "screener-screen-workflow",
-      "binding": "SCREENER_WORKFLOW",
-      "class_name": "ScreenerScreenWorkflow",
-      "concurrency": { "limit": 1 }
-      // Issue #4112 (owner direction): NO schedule. The workflow binding
-      // stays so an on-demand run still resolves; to schedule it again,
-      // add: "schedules": ["*/30 * * * *"]
-    },
+    // Issue #6836 — screens dispatch through job-pipeline-workflow;
+    // the bespoke screener workflow binding is retired. Its binding
+    // schedule was already removed by #4112 (no schedule), so no
+    // schedule behavior changes: scheduled screens keep riding the
+    // tick dispatch into the generic host.
     { "name": "payment-workflow", "binding": "PAYMENT_WORKFLOW", "class_name": "PaymentWorkflow", "concurrency": { "limit": 1 } },
     { "name": "saga-workflow", "binding": "SAGA_WORKFLOW", "class_name": "CrossDomainSagaWorkflow", "concurrency": { "limit": 1 } },
     // Issue #4171 — feed runs execute in this workflow residency, so

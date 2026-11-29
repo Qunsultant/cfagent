@@ -1,11 +1,22 @@
 /**
  * Issue #3534 (Pipeline J1) — JobPipelineWorkflow: the workflow
  * adapter for pipeline jobs. Thin by design (mirroring
- * ScreenerScreenWorkflow / TradingTradeWorkflow): run() validates
+ * TradingTradeWorkflow): run() validates
  * the payload, builds the flow deps from the environment, and
  * delegates to runJobPipelineWorkflowFlow. Every decision lives
  * in the flow and the engine, behind fakeable interfaces — this
  * module is the only workflow-side place that names bindings.
+ *
+ * Issue #6836 — this is also the screen host: manual,
+ * scheduled, and goal screens dispatch through this workflow
+ * (the bespoke screener host is retired). A screen run's
+ * command rides a D1 artifact; the flow tail announces and
+ * collates it. The retired host's binding-schedule firing
+ * branch is retained-by-removal: it only cheap-skipped
+ * binding-owned schedules (none were ever migrated, and the
+ * wrangler schedule was already removed by #4112), so no
+ * schedule behavior changes — scheduled screens keep riding
+ * the tick dispatch into this host.
  *
  * Residency: a workflow has no host Durable Object to borrow
  * SQLite from, so the deps build over the shared D1 AgentDB —
@@ -16,7 +27,7 @@
  * in-memory fallback in production wiring.
  *
  * Base class note: ThinkWorkflow, NOT WorkflowEntrypoint (the
- * repo's real runtime base; see screenerWorkflow.ts). The agent
+ * repo's real runtime base). The agent
  * type is intentionally `any`: no single Think agent owns
  * pipeline jobs — the control plane is host-agnostic.
  */
@@ -100,6 +111,11 @@ import {
   type JobPipelineWorkflowPayload,
 } from "./jobPipelineWorkflowFlow";
 import type { JobRunOutcome } from "../services/jobPipelineEngine";
+import { createShardJobAdapter } from "../data/createShardJobPorts";
+import { meshTraceStoreForEnv } from "../data/createMeshTracePorts";
+import { recordWorkflowTraceHop } from "../observability/meshTrace";
+import { storeParentScreenReportCanonical } from "../services/parentScreenReportStore";
+import type { ScreenerCollationTailDeps } from "./screenerCollation";
 
 export type { JobPipelineWorkflowPayload } from "./jobPipelineWorkflowFlow";
 
@@ -525,6 +541,35 @@ export function createJobPipelineWorkflowEventSender(
   };
 }
 
+/**
+ * Issue #6836 — the screen collation tail deps for this
+ * residency: the shard projection store, the parent
+ * canonical row through the D1 service seam
+ * (storeParentScreenReportCanonical — an R2-started run
+ * never crosses to a Durable Object to record its parent
+ * row), and the mesh trace hop recorder. Shared by the
+ * workflow run and the dispatch seam.
+ */
+export function createScreenCollationTailDeps(env: Env): ScreenerCollationTailDeps {
+  return {
+    shardStore: createShardJobAdapter(env),
+    storeParentReport: async (input) => {
+      const stored = await storeParentScreenReportCanonical(env, input);
+      return stored
+        ? { stored: true, reportId: stored.reportId }
+        : { stored: false, storeError: "Parent canonical row was not written (store refused or owner missing)." };
+    },
+    nowMs: () => Date.now(),
+    traceHop: async (cmd, event) => {
+      try {
+        await recordWorkflowTraceHop(meshTraceStoreForEnv(env), cmd, event);
+      } catch {
+        // Best-effort by design (the #1743 degradation rule).
+      }
+    },
+  };
+}
+
 export class JobPipelineWorkflow extends PortThinkWorkflow<
   any,
   JobPipelineWorkflowPayload,
@@ -544,6 +589,7 @@ export class JobPipelineWorkflow extends PortThinkWorkflow<
     // dispatched the still-running run it resumes.
     return runJobPipelineWorkflowFlow(deps, step, event.payload, {
       workflowInstanceId: event.instanceId,
+      screenTail: createScreenCollationTailDeps(this.env),
     });
   }
 }

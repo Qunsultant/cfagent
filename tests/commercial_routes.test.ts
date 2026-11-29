@@ -78,7 +78,7 @@ async function setup() {
     AGENT_DB: mock,
     COMMERCIAL_STORE_OPERATORS: "op1",
     PAYMENT_WORKFLOW: binding,
-    SCREENER_WORKFLOW: screenerBinding,
+    JOB_PIPELINE_WORKFLOW: screenerBinding,
   };
   const ctx = {
     env,
@@ -326,7 +326,7 @@ describe("dedicated paid-submission route (#2015)", () => {
     await store.recordCreditClaim({ creditRunId: "run-9", userId: "u1", family: "goal", amountUSD: 0.1 });
     const noPortCtx = {
       ...ctx,
-      env: { ...(ctx.env as Record<string, unknown>), SCREENER_WORKFLOW: undefined },
+      env: { ...(ctx.env as Record<string, unknown>), JOB_PIPELINE_WORKFLOW: undefined },
     } as unknown as AgenticPaymentsRouteContext;
     const res = await call(noPortCtx, "POST", "/payments/agentic/commercial/submit", "u1", submitBody);
     expect(res?.status).toBe(503);

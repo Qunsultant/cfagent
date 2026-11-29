@@ -1,6 +1,6 @@
 /**
  * Issue #1996 (#1972 slice 1) — goal-screen submission onto
- * the existing ScreenerScreenWorkflow machinery, shared by
+ * the existing JobPipelineWorkflow machinery, shared by
  * the manual route and the scheduled service so both entries
  * build the identical command (no divergent second shape).
  *
@@ -136,7 +136,7 @@ function classifyPortsFailure(env: WorkflowEnv): {
   workflowBinding: "absent" | "malformed" | "present";
   projectionStore: "bound" | "unbound";
 } {
-  const binding = env.SCREENER_WORKFLOW;
+  const binding = env.JOB_PIPELINE_WORKFLOW;
   const projectionStore = env.AGENT_DB ? "bound" as const : "unbound" as const;
   if (!binding) {
     return { code: "workflow_binding_absent", workflowBinding: "absent", projectionStore };

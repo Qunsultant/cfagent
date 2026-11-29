@@ -17,7 +17,6 @@ import {
   bindingScheduleRows,
   lifecycleStateForRunStatus,
   lifecycleStateForRun,
-  resolveScheduleBranch,
   runFromScheduleRecord,
   scheduleProvenanceForJobs,
   type ScheduleRecord,
@@ -268,12 +267,10 @@ describe("agent-scheduler schedule records as runs (#3021 deliverable b)", () =>
   });
 });
 
-describe("workflow binding schedules (#3021 deliverable a)", () => {
-  it("the registry names the screener workflow binding schedule with a reason", () => {
-    const entry = BINDING_SCHEDULES.find((b) => b.binding === "SCREENER_WORKFLOW");
-    expect(entry).toBeDefined();
-    expect(entry!.cron).toBe("*/30 * * * *");
-    expect(entry!.reason.length).toBeGreaterThan(0);
+describe("workflow binding schedules (#3021 deliverable a, retired #6836)", () => {
+  it("no binding schedule is registered (retained-by-removal: none were ever migrated)", () => {
+    expect(BINDING_SCHEDULES).toEqual([]);
+    expect(bindingScheduleRows()).toEqual([]);
   });
 
   it("declares no workflow schedule in wrangler.jsonc (#4112 owner direction)", () => {
@@ -281,34 +278,7 @@ describe("workflow binding schedules (#3021 deliverable a)", () => {
       workflows?: Array<{ binding?: string; schedules?: string[] }>;
     };
     const declared = (wrangler.workflows ?? []).flatMap((w) => w.schedules ?? []);
-    // The binding stays so an on-demand run still resolves; only the
-    // schedule is gone, so nothing fires on a timer.
     expect(declared).toEqual([]);
-    // The registry keeps the capability: re-enabling is a wrangler edit.
-    expect(BINDING_SCHEDULES.length).toBeGreaterThan(0);
-  });
-
-  it("binding schedule rows surface as scheduled runs with workflow-binding provenance", () => {
-    const rows = bindingScheduleRows();
-    expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) {
-      expect(row.source).toBe("schedule");
-      expect(row.lifecycle).toBe("scheduled");
-      expect(row.schedule?.mechanism).toBe("workflow-binding");
-      expect(row.schedule?.identity).toBeTruthy();
-      expect(row.schedule?.reason).toBeTruthy();
-    }
-  });
-
-  it("a binding-schedule firing resolves to the schedule branch, never the command path", () => {
-    const resolved = resolveScheduleBranch({ schedule: { cron: "*/30 * * * *", scheduledTime: 1792000000 } });
-    expect(resolved.handled).toBe(true);
-    expect(resolved.cron).toBe("*/30 * * * *");
-  });
-
-  it("a normal command event does not resolve to the schedule branch", () => {
-    expect(resolveScheduleBranch({ payload: { jobId: "job-1" } }).handled).toBe(false);
-    expect(resolveScheduleBranch({}).handled).toBe(false);
   });
 });
 

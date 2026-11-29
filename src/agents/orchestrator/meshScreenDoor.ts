@@ -14,7 +14,7 @@
  * This module is the door layer's own implementation of that
  * execution, composed ONLY from platform primitives:
  *   - createWorkflowPorts / WorkflowPort (src/workflows) — the
- *     ScreenerScreenWorkflow start + status surface;
+ *     JobPipelineWorkflow start + status surface;
  *   - readJobHistory (src/data/createShardJobPorts) — the D1
  *     projection read the await polls;
  *   - listScheduledReports / resolveCanonicalReportBody
@@ -643,7 +643,7 @@ interface ScreenCommandParts {
 }
 
 /**
- * Build the parent ScreenerScreenWorkflow command for one door
+ * Build the parent JobPipelineWorkflow command for one door
  * screen (the S8 command shape under the door's own source —
  * header difference 2). Job id: the manual scheme
  * (screener:<source>:<universe>:<timestamp>) plus a random
@@ -752,7 +752,7 @@ async function recordScreenStartHop(
     timestampMs: (ctx.nowMs ?? Date.now)(),
     tenantId: parts.tenantId,
     caller: parts.command.userLogin,
-    agent: "ScreenerScreenWorkflow",
+    agent: "JobPipelineWorkflow",
     jobId: parts.jobId,
   };
   try {
@@ -921,7 +921,7 @@ async function runFreeScreen(
         : `the workflow composition root returned no port (${workflowPortsUnavailableReason(ctx.env) ?? "unavailable"})`;
     throw new MeshDoorError(
       "door_unavailable",
-      `run_stock_screen refused: ${reason}. A mesh screen is a ScreenerScreenWorkflow run, and this door has ` +
+      `run_stock_screen refused: ${reason}. A mesh screen is a JobPipelineWorkflow run, and this door has ` +
         "no direct-agent fallback — nothing was started and no screen ran off-workflow.",
     );
   }
@@ -933,7 +933,7 @@ async function runFreeScreen(
   } catch (err) {
     throw new MeshDoorError(
       "door_unavailable",
-      `run_stock_screen refused: the ScreenerScreenWorkflow start failed (${err instanceof Error ? err.message : String(err)}). ` +
+      `run_stock_screen refused: the JobPipelineWorkflow start failed (${err instanceof Error ? err.message : String(err)}). ` +
         "No fallback run was started — a mesh screen is a workflow run or it does not run.",
     );
   }

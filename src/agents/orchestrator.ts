@@ -2637,7 +2637,7 @@ export class OrchestratorAgent extends PortThink {
    * same two functions the synchronous routes use, so the
    * async path stores and delivers through identical code —
    * no new delivery path, no duplicated logic. Called by
-   * ScreenerScreenWorkflow via the shared orchestrator stub.
+   * JobPipelineWorkflow via the shared orchestrator stub.
    */
   async recordWorkflowScreenReport(result: {
     timestamp: string;
@@ -2757,7 +2757,7 @@ export class OrchestratorAgent extends PortThink {
    * module — the same canonical seams the synchronous goal
    * path uses, so a workflow run and a direct run are
    * indistinguishable downstream. Called by
-   * ScreenerScreenWorkflow via the shared orchestrator stub.
+   * JobPipelineWorkflow via the shared orchestrator stub.
    */
   async recordWorkflowGoalScreenReport(
     envelope: WorkflowGoalScreenEnvelope,
@@ -2787,8 +2787,8 @@ export class OrchestratorAgent extends PortThink {
 
   /**
    * Issue #2530: the non-deterministic mode's interpretation
-   * audit door. Called by ScreenerScreenWorkflow (via the
-   * shared orchestrator stub) from the parent's journaled
+   * audit door. Called by the screen dispatch seam (#6836,
+   * via the shared orchestrator stub) from the ND head's
    * audit step: the prompt (the run's screenIntent), the raw
    * artifact the interpreter produced, and the deterministic
    * validator's verdict land in mas_events. Deliberately

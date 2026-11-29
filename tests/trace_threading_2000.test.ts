@@ -96,7 +96,7 @@ describe("recordWorkflowTraceHop contract (slice 3 regression set)", () => {
     expect(hops[0].kind).toBe("workflow-step");
     expect(hops[0].operation).toBe("execute-screen");
     expect(hops[0].caller).toBe("octocat");
-    expect(hops[0].agent).toBe("ScreenerScreenWorkflow");
+    expect(hops[0].agent).toBe("JobPipelineWorkflow");
     expect(hops[0].jobId).toBe("job-1");
   });
 
@@ -243,7 +243,7 @@ describe("adapter step emission (engine path, slice 3)", () => {
       expect(hop.traceId).toBe(TRACE_ID);
       expect(hop.parentSpanId).toBe(PARENT_SPAN);
       expect(hop.caller).toBe("octocat");
-      expect(hop.agent).toBe("ScreenerScreenWorkflow");
+      expect(hop.agent).toBe("JobPipelineWorkflow");
       expect(hop.jobId).toBe("job-2000-trace");
     }
   });

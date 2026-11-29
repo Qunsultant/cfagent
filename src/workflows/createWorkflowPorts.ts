@@ -7,7 +7,9 @@
  * port types, never a binding.
  *
  * Bindings (both required, both fail-open to legacy behavior):
- *  - SCREENER_WORKFLOW: the workflow binding. Absence means
+ *  - JOB_PIPELINE_WORKFLOW: the generic workflow host binding
+ *    (#6836 — screens dispatch through JobPipelineWorkflow).
+ *    Absence means
  *    no workflow ports at all (null) — callers keep their
  *    legacy behavior (the synchronous screen).
  *  - AGENT_DB: the projection store. The workflow path
@@ -22,6 +24,11 @@
  */
 
 import { CfWorkflowAdapter, type WorkflowBindingLike } from "./cfWorkflowAdapter";
+import {
+  prepareScreenDispatch,
+  screenDispatchDepsForEnv,
+} from "./screenDispatch";
+import type { Env } from "../types";
 import type { WorkflowPort } from "./workflowPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -32,7 +39,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 
 export interface WorkflowEnv {
-  SCREENER_WORKFLOW?: unknown;
+  JOB_PIPELINE_WORKFLOW?: unknown;
   AGENT_DB?: unknown;
 }
 
@@ -65,17 +72,17 @@ export type WorkflowPortsUnavailableReason = "workflow_binding_unavailable" | "p
 export function workflowPortsUnavailableReason(
   env: WorkflowEnv,
 ): WorkflowPortsUnavailableReason | null {
-  if (!asWorkflowBinding(env.SCREENER_WORKFLOW)) return "workflow_binding_unavailable";
+  if (!asWorkflowBinding(env.JOB_PIPELINE_WORKFLOW)) return "workflow_binding_unavailable";
   if (!env.AGENT_DB) return "projection_store_unavailable";
   return null;
 }
 
 export function createWorkflowPorts(env: WorkflowEnv): WorkflowPort | null {
-  const binding = asWorkflowBinding(env.SCREENER_WORKFLOW);
+  const binding = asWorkflowBinding(env.JOB_PIPELINE_WORKFLOW);
   if (!binding) {
-    if (env.SCREENER_WORKFLOW) {
+    if (env.JOB_PIPELINE_WORKFLOW) {
       structuredLog.warn("createWorkflowPorts.workflow_binding_malformed", {
-        message: "[workflows] SCREENER_WORKFLOW binding is present but has no create/get capability — workflow ports unavailable.",
+        message: "[workflows] JOB_PIPELINE_WORKFLOW binding is present but has no create/get capability — workflow ports unavailable.",
       });
     }
     return null;
@@ -86,5 +93,14 @@ export function createWorkflowPorts(env: WorkflowEnv): WorkflowPort | null {
     });
     return null;
   }
-  return new CfWorkflowAdapter(binding);
+  // Issue #6836 — the adapter prepares each dispatch (ND
+  // admission/head, per-run job definition, command
+  // artifact) against the D1 stores before starting the
+  // generic host instance.
+  return new CfWorkflowAdapter(binding, (command) =>
+    prepareScreenDispatch(
+      screenDispatchDepsForEnv(env as Env, command.userLogin),
+      command,
+    ),
+  );
 }

@@ -75,7 +75,7 @@ import type {
 } from "../workflows/workflowPorts";
 import type { StockScreenDelivery } from "../workflows/stockScreenRunSpec";
 import type { WorkflowGoalScreenEnvelope } from "../agents/orchestrator/goalScreenDispatch";
-import { SCREENER_DEFAULT_EXECUTION_MODE } from "../config/screenerExecutionMode";
+import { screenerDefaultExecutionMode } from "../config/screenerExecutionMode";
 import { jobDefinitionSpec } from "../config/jobDefinitionCatalog";
 import { FEED_PIPELINE_CATALOG } from "./feedPipelineJobs";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
@@ -2012,9 +2012,9 @@ export function buildScreenerJobDefinition(command: WorkflowJobCommand): unknown
   // unless the caller chose one.
   const requestedMode = command.executionMode;
   root.executionMode = {
-    concurrency: requestedMode?.concurrency ?? SCREENER_DEFAULT_EXECUTION_MODE.concurrency,
-    pacing: requestedMode?.pacing ?? SCREENER_DEFAULT_EXECUTION_MODE.pacing,
-    delivery: requestedMode?.delivery ?? SCREENER_DEFAULT_EXECUTION_MODE.delivery,
+    concurrency: requestedMode?.concurrency ?? screenerDefaultExecutionMode().concurrency,
+    pacing: requestedMode?.pacing ?? screenerDefaultExecutionMode().pacing,
+    delivery: requestedMode?.delivery ?? screenerDefaultExecutionMode().delivery,
     shape: requestedMode?.shape ?? (shardIds.length > 1 ? "sharded" : "monolith"),
   };
   return {
@@ -2068,7 +2068,7 @@ function screenerAgentStub(env: Env, userLogin: string): ScreenerAgentPort {
   return env.SCREENER_AGENT.get(id) as unknown as ScreenerAgentPort;
 }
 
-/** The store door, mirroring screenerWorkflow.ts buildDeps (goal branch + market branch). */
+/** The store door (goal branch + market branch). */
 function buildStoreDoor(env: Env): ScreenerStepDeps["storeReport"] {
   return async (payload, userLogin, opts) => {
     const orchestrator = orchestratorDoor(env);
@@ -2146,7 +2146,7 @@ export function buildScreenerMarketOutcome(
     : outcome;
 }
 
-/** The deliver door, mirroring screenerWorkflow.ts buildDeps (goal seam + market outcome sink). */
+/** The deliver door (goal seam + market outcome sink). */
 export function buildDeliverDoor(env: Env): ScreenerStepDeps["deliverOutcome"] {
   return async (payload, userLogin, opts) => {
     const orchestrator = orchestratorDoor(env);

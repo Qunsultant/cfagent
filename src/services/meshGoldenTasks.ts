@@ -94,7 +94,7 @@ export interface GoldenRunOptions {
 export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   {
     id: "chat-screen-run",
-    title: "NLQ-surface stock screen runs as a ScreenerScreenWorkflow run (S8 path, via the NLQ stock-screen port — the surface the async nlq.execute capability, A2A, and the error fallback bind; since #2488 the chat turn itself reaches the same workflow through the door tasks below)",
+    title: "NLQ-surface stock screen runs as a JobPipelineWorkflow run (S8 path, via the NLQ stock-screen port — the surface the async nlq.execute capability, A2A, and the error fallback bind; since #2488 the chat turn itself reaches the same workflow through the door tasks below)",
     door: "chat-turn",
     className: "ScreenerAgent",
     operation: "nlq.execute",
@@ -118,7 +118,7 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-screen-run",
-    title: "Chat-turn stock screen through the mesh screen door runs as a ScreenerScreenWorkflow run (#2488 door path: turn tool → queue → executor → run_stock_screen → door service)",
+    title: "Chat-turn stock screen through the mesh screen door runs as a JobPipelineWorkflow run (#2488 door path: turn tool → queue → executor → run_stock_screen → door service)",
     door: "chat-turn",
     className: "ScreenerAgent",
     operation: "run_stock_screen",

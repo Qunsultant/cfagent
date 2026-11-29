@@ -2,14 +2,16 @@
  * DEPRECATED — frozen 2026-11-12 (#4192, #3550 S2 cutover).
  *
  * Production screens no longer dispatch through these flows:
- * `ScreenerScreenWorkflow.run()` dispatches through the one
- * workflow engine (`src/services/screenerPipelineJobs.ts` +
- * `src/agents/screener-agent.ts` stage methods) and reads the
- * collation back from `src/workflows/screenerCollation.ts`.
+ * the screen dispatch seam (`src/workflows/screenDispatch.ts`,
+ * #6836) dispatches through the one workflow engine
+ * (`src/services/screenerPipelineJobs.ts` +
+ * `src/agents/screener-agent.ts` stage methods) on
+ * JobPipelineWorkflow and reads the collation back from
+ * `src/workflows/screenerCollation.ts`.
  * Nothing imports this file anymore; it is kept frozen as the
  * reference implementation of the retired child-workflow
  * fan-out, and per the no-deletion rule it is renamed, not
- * deleted. Superseded by `src/workflows/screenerWorkflow.ts`
+ * deleted. Superseded by `src/workflows/screenDispatch.ts` + the generic host
  * (dispatch) + `src/workflows/screenerCollation.ts`
  * (collation) + `src/services/screenerPipelineJobs.ts`
  * (definition). Do not extend this file; do not re-enable it.
@@ -136,7 +138,7 @@ import type { ScenarioDefinition } from "../services/goalScenarioEngine";
 // The pure collation helpers moved to screenerCollation.ts in
 // #4192; this frozen file imports them back (one home, no copy).
 import {
-  SCREENER_WORKFLOW_CAPABILITY,
+  SCREENER_SCREEN_CAPABILITY,
   WORKFLOW_PROVENANCE_WRITER,
   WORKFLOW_WORKSPACE_ID,
   asShardScreenResult,
@@ -414,7 +416,7 @@ export async function runShardFlow(
       await projectBestEffort(deps, command.tenantId, command.parentJobId ?? command.jobId, [
       {
         stepId: shardId,
-        capabilityId: SCREENER_WORKFLOW_CAPABILITY,
+        capabilityId: SCREENER_SCREEN_CAPABILITY,
         stage: "analysis",
         status: result.success ? "completed" : "failed",
         detail: result.success
@@ -571,7 +573,7 @@ export async function runParentFlow(
       await projectBestEffort(deps, command.tenantId, command.jobId, [
         {
           stepId: "parent",
-          capabilityId: SCREENER_WORKFLOW_CAPABILITY,
+          capabilityId: SCREENER_SCREEN_CAPABILITY,
           stage: "feed",
           status: "submitted",
           detail: `Workflow started: ${command.shards.length} shard(s), trigger ${command.trigger}, mode ${screenMode}.`,
@@ -829,7 +831,7 @@ export async function runParentFlow(
     const legs: LegOutcome[] = [
       {
         stepId: "parent",
-        capabilityId: SCREENER_WORKFLOW_CAPABILITY,
+        capabilityId: SCREENER_SCREEN_CAPABILITY,
         stage: "deliver",
         status: collation.lifecycle === "Failed" ? "failed" : "completed",
         detail: collationDetail(collation),
@@ -847,7 +849,7 @@ export async function runParentFlow(
       if (o.status === "completed") {
         legs.push({
           stepId: o.shardId,
-          capabilityId: SCREENER_WORKFLOW_CAPABILITY,
+          capabilityId: SCREENER_SCREEN_CAPABILITY,
           stage: "analysis",
           status: "completed",
           detail: `Shard ${o.shardId} completed.`,
@@ -880,7 +882,7 @@ export async function runParentFlow(
       }
       legs.push({
         stepId: o.shardId,
-        capabilityId: SCREENER_WORKFLOW_CAPABILITY,
+        capabilityId: SCREENER_SCREEN_CAPABILITY,
         stage: "analysis",
         status: "failed",
         detail:

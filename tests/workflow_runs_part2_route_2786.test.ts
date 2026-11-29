@@ -179,11 +179,11 @@ describe("GET /workflow-runs Part 2 params (D1-only, #6103)", () => {
     expect(countD1Jobs(fx)).toBe(2);
     const body = await get(fx, "/workflow-runs");
     expect(body.storeErrors?.runs).toBeUndefined();
-    // Issue #3021: the registered binding schedule joins the page as
-    // a scheduled row (sorted last — a configured schedule has no
-    // start time), after the execution rows.
-    expect(body.runs.map((r) => r.title)).toEqual(["Ad impression — e1", "Market data comparison — NVDA, AAPL", "Scheduled — screener-screen-workflow (*/30 * * * *)"]);
-    expect(body.runs.map((r) => r.workflow)).toEqual(["Advertising", "Market data research", "Scheduled task"]);
+    // Issue #6836: no binding schedule is registered (the
+    // retired host's schedule was retained-by-removal), so
+    // only the execution rows join the page.
+    expect(body.runs.map((r) => r.title)).toEqual(["Ad impression — e1", "Market data comparison — NVDA, AAPL"]);
+    expect(body.runs.map((r) => r.workflow)).toEqual(["Advertising", "Market data research"]);
   });
 
   it("hides GET traces by default with a count, and reveals them with traces=all (D1-only, #6103)", async () => {
@@ -192,12 +192,11 @@ describe("GET /workflow-runs Part 2 params (D1-only, #6103)", () => {
     insertJob(fx, { jobId: "cmp-1", displayName: "POST /market-data/compare", payload: comparePayload(["NVDA"]), createdAt: "2026-11-03T10:00:00.000Z" });
     expect(countD1Jobs(fx)).toBe(2);
     const hidden = await get(fx, "/workflow-runs");
-    // The trace hides (count 1); the compare row and the #3021
-    // binding schedule row remain.
-    expect(hidden.runs).toHaveLength(2);
+    // The trace hides (count 1); the compare row remains.
+    expect(hidden.runs).toHaveLength(1);
     expect(hidden.hiddenTraceCount).toBe(1);
     const shown = await get(fx, "/workflow-runs?traces=all");
-    expect(shown.runs).toHaveLength(3);
+    expect(shown.runs).toHaveLength(2);
     expect(shown.hiddenTraceCount).toBe(0);
   });
 
@@ -211,8 +210,8 @@ describe("GET /workflow-runs Part 2 params (D1-only, #6103)", () => {
     expect(searched.totalMatched).toBe(1);
     expect(searched.runs.map((r) => r.title)).toEqual(["Market data comparison — SYM4"]);
     const paged = await get(fx, "/workflow-runs?limit=2&offset=2");
-    // Five executions plus the #3021 binding schedule row (last).
-    expect(paged.totalMatched).toBe(6);
+    // Five executions; no binding schedule row joins (#6836).
+    expect(paged.totalMatched).toBe(5);
     expect(paged.offset).toBe(2);
     expect(paged.limit).toBe(2);
     expect(paged.runs.map((r) => r.title)).toEqual(["Market data comparison — SYM2", "Market data comparison — SYM1"]);
