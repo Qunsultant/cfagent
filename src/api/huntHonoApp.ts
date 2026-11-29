@@ -21,11 +21,12 @@
  * path. Absent executionMode means sync (the definition's delivery).
  *
  * Reuse, not a new hunt: the one hunt service
- * (src/services/opportunityHunt.ts), the DO route's own loader
- * composition (loadHuntHoldings / loadHuntCloses — the interim shared
- * loader home until slice 3 consolidates them), the unified report
- * pipeline (runReportPipeline), and the Worker entry's AGENT_DB D1
- * binding. No new evaluator, no new report builder, no new store.
+ * (src/services/opportunityHunt.ts) and its one bar loader
+ * (loadHuntCloses, same module — issue #6733 consolidated the
+ * loaders there; the DO route's loadHuntHoldings stays the interim
+ * home for holdings), the unified report pipeline
+ * (runReportPipeline), and the Worker entry's AGENT_DB D1 binding.
+ * No new evaluator, no new report builder, no new store.
  *
  * Auth: resolveApiCaller (src/server/resolveApiCaller.ts) — the same
  * session-first, tenant-bound-service-token-second resolution as the
@@ -47,12 +48,10 @@ import { Scalar } from "@scalar/hono-api-reference";
 import { z } from "zod";
 import type { Env } from "../types";
 import { resolveApiCaller } from "../server/resolveApiCaller";
-import {
-  loadHuntCloses,
-  loadHuntHoldings,
-} from "../agents/routes/opportunityHunt";
+import { loadHuntHoldings } from "../agents/routes/opportunityHunt";
 import {
   executeOpportunityHunt,
+  loadHuntCloses,
   type OpportunityHuntResult,
 } from "../services/opportunityHunt";
 import { getPdfAsset } from "../agents/report-asset-agent";

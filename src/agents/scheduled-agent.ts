@@ -36,13 +36,10 @@ import {
 } from "../agentic/chainFiring";
 import {
   executeOpportunityHunt,
+  loadHuntCloses,
   OPPORTUNITY_HUNT_OPERATION,
   type OpportunityHuntResult,
 } from "../services/opportunityHunt";
-import {
-  readPersistedTechnicalsBars,
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
-} from "../services/feedJobs";
 
 import {
   type ScheduledGoal,
@@ -615,44 +612,17 @@ export class ScheduledAgent extends PortThink {
    * live persisted technicals bars. The bar source is the same artifact the
    * screener reads; a missing or stale artifact is a named failure
    * (`opportunity_hunt_no_bars`), never an empty "success".
+   *
+   * Issue #6733 — the bar loader is the ONE loader (`loadHuntCloses`,
+   * src/services/opportunityHunt.ts); this handler no longer carries
+   * its own inline copy. The run is entries-only by design in this
+   * phase (parity — the plan, #6725 §10): no holdings are passed, so
+   * the result carries holdingsStatus "holdings_not_loaded".
    */
   private async huntOpportunities(now: Date): Promise<OpportunityHuntResult> {
-    const envStrings: Record<string, string> = {};
-    for (const [key, value] of Object.entries(
-      this.env as unknown as Record<string, unknown>,
-    )) {
-      if (typeof value === "string") envStrings[key] = value;
-    }
-    const technicalsDef = buildFeedJobRegistry(envStrings).get(
-      YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
-    );
     return executeOpportunityHunt({
       now: () => now,
-      loadCloses: async () => {
-        const store = createFeedDatasetAdapter(this.env);
-        // An unbound store is a configuration state, not an empty universe:
-        // fail with its own name so the ledger row says which one it is.
-        if (!store) {
-          throw new Error(
-            "opportunity_hunt_store_unbound: AGENT_DB is not bound on this host",
-          );
-        }
-        const persisted = await readPersistedTechnicalsBars(store, {
-          ...(technicalsDef
-            ? { maxAgeSeconds: technicalsDef.staleAfterMinutes * 60 }
-            : {}),
-          nowMs: now.getTime(),
-        });
-        const closes = new Map<string, number[]>();
-        if (!persisted || persisted.stale) return closes;
-        for (const [symbol, bars] of persisted.barsBySymbol) {
-          const series = bars
-            .map((bar) => bar.close)
-            .filter((close) => Number.isFinite(close));
-          if (series.length > 0) closes.set(symbol, series);
-        }
-        return closes;
-      },
+      loadCloses: () => loadHuntCloses(this.env, now),
     });
   }
 

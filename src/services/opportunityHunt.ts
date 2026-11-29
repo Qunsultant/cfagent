@@ -27,6 +27,12 @@ import {
   OPPORTUNITY_HUNT_CHART_BARS,
   type OpportunityHuntPriceLevels,
 } from "../config/opportunityHuntLevels";
+import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
+import {
+  buildFeedJobRegistry,
+  readPersistedTechnicalsBars,
+  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+} from "./feedJobs";
 
 /** The catalog operation this module implements (issue #3652). */
 export const OPPORTUNITY_HUNT_OPERATION = "search.opportunity_hunt";
@@ -220,8 +226,65 @@ export function runOpportunityHunt(input: OpportunityHuntInput): OpportunityHunt
 }
 
 /**
+ * Load the hunt's closes from the persisted technicals bars — the ONE
+ * bar loader (issue #6733). Every consumer uses this function: the
+ * Worker route, the (deprecated) DO route, and the scheduled handler.
+ * Before slice 3 the scheduled handler carried its own inline copy of
+ * this body; the two could drift (different staleness handling,
+ * different failure modes) and a fix landed twice — or once, silently.
+ * One loader, one staleness rule, one failure contract.
+ *
+ * An unbound store is a configuration state, not an empty universe;
+ * a missing or stale artifact yields no closes, and the execute step
+ * names that failure (opportunity_hunt_no_bars).
+ */
+export async function loadHuntCloses(
+  env: unknown,
+  now: Date,
+): Promise<ReadonlyMap<string, readonly number[]>> {
+  const envStrings: Record<string, string> = {};
+  for (const [key, value] of Object.entries(
+    env as unknown as Record<string, unknown>,
+  )) {
+    if (typeof value === "string") envStrings[key] = value;
+  }
+  const technicalsDef = buildFeedJobRegistry(envStrings).get(
+    YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+  );
+  const store = createFeedDatasetAdapter(env as { AGENT_DB?: unknown });
+  if (!store) {
+    throw new Error(
+      "opportunity_hunt_store_unbound: AGENT_DB is not bound on this host",
+    );
+  }
+  const persisted = await readPersistedTechnicalsBars(store, {
+    ...(technicalsDef
+      ? { maxAgeSeconds: technicalsDef.staleAfterMinutes * 60 }
+      : {}),
+    nowMs: now.getTime(),
+  });
+  const closes = new Map<string, number[]>();
+  if (!persisted || persisted.stale) return closes;
+  for (const [symbol, bars] of persisted.barsBySymbol) {
+    const series = bars
+      .map((bar) => bar.close)
+      .filter((close) => Number.isFinite(close));
+    if (series.length > 0) closes.set(symbol, series);
+  }
+  return closes;
+}
+
+/**
  * Execute the operation with a supplied bar loader. Fails — with a named
  * reason, never a fabricated empty result — when the source cannot be read.
+ *
+ * Issue #6733 — the holdings difference is NAMED here, not hidden in
+ * two call sites. The scheduled path passes no holdings: entries-only
+ * by design, in this phase (parity — the plan, #6725 §10), and the
+ * result carries holdingsStatus `{ available: false, reason:
+ * "holdings_not_loaded" }` so the panel states it instead of silently
+ * showing entries only. The API paths pass the tenant's holdings
+ * (loaded by loadHuntHoldings), so exit signals can fire there.
  */
 export async function executeOpportunityHunt(input: {
   loadCloses: () => Promise<ReadonlyMap<string, readonly number[]>>;
