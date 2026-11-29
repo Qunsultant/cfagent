@@ -35,7 +35,7 @@ The full mechanism inventory (~70 security mechanisms, 13 SecurityHub UI surface
 
 | DO | Security work it carries | Disposition |
 |---|---|---|
-| `SessionStore` (`src/security/sessionStore.ts:167`) | ALL durable security state: sessions, memberships + per-user indexes, IAAA audit (`iaaa-audit:` keys + `iaaa_audit_events` SQLite table), bindings, aliases, access requests, grant/bootstrap/policy proposals, permission denials, service tokens, MCP API keys, broker OAuth tokens (E*TRADE, IBKR, Public) | **Removed entirely.** All state + logic to D1/Worker. |
+| `SessionStore` (`src/security/sessionStore.ts:167`) | ALL durable security state: sessions, memberships + per-user indexes, IAAA audit (`iaaa-audit:` keys + `iaaa_audit_events` SQLite table), bindings, aliases, access requests, grant/bootstrap/policy proposals, permission denials, service tokens, MCP API keys, broker OAuth tokens (one per connected brokerage) | **Removed entirely.** All state + logic to D1/Worker. |
 | `OrchestratorAgent` | `SESSION_STORE` + audit + `agentAccess` | Relieved of security work; keeps only agent chat. |
 | `ScheduledAgent` | `SESSION_STORE` + audit + `agentAccess` (incl. the scheduled security jobs: resource rollup, cap alerts, dashboard comparison, stale-identity cleanup, membership index repair) | Relieved of security work; jobs move to Workflows/Worker. |
 | `SlackAgent` | Audit / `mas_events` writes | Relieved of security audit writes; audits through Security Hub. |
@@ -44,13 +44,13 @@ The other **9 agent DOs do NO security work** (Research, Screener, Trading, Paym
 
 **Platform-wide count: 14 DOs** (2 removed — `SessionStore` + `OptionsScannerMCP` (`src/mcps/scanner/cloudflareWalletsScanner.ts:49`, extends `McpAgent`) — and 12 agents relieved of storage/processing/jobs, keeping only chat). The 5 Cloudflare Workflows are not DOs and are unaffected as a primitive (jobs run there / in the Worker).
 
-**Workflow security at dispatch — a real gap (verified 2026-11-29):** Workflows are NOT secured at the dispatch point. `evaluateDispatchRoute` (`src/agents/routes/etradeOptionsEvaluate.ts`) checks ONLY that the binding is configured; `jobPipelineWorkflow.ts` `run()` does NOT verify caller identity on start (only checks the job has a resolvable tenant, line 111). Real enforcement is at the HTTP route layer before dispatch. Filed as **#6818** (workflow dispatch authorization — PDP check before `workflow.create()`).
+**Workflow security at dispatch — a real gap (verified 2026-11-29):** Workflows are NOT secured at the dispatch point. `evaluateDispatchRoute` (the options-evaluate dispatch route) checks ONLY that the binding is configured; `jobPipelineWorkflow.ts` `run()` does NOT verify caller identity on start (only checks the job has a resolvable tenant, line 111). Real enforcement is at the HTTP route layer before dispatch. Filed as **#6818** (workflow dispatch authorization — PDP check before `workflow.create()`).
 
 ### 2.3 Where security state lives today (store map)
 
 | Store | What lives there today | What moves |
 |---|---|---|
-| **SessionStore DO** (`SESSION_STORE` binding) | Sessions, memberships + per-user indexes, IAAA audit (`iaaa-audit:` keys + `iaaa_audit_events` table), bindings, aliases, access requests, grant/bootstrap/policy proposals, permission denials, service tokens, MCP API keys, broker OAuth tokens (E*TRADE, IBKR, Public), session registry | **Everything** → D1 (§3). The DO is removed. |
+| **SessionStore DO** (`SESSION_STORE` binding) | Sessions, memberships + per-user indexes, IAAA audit (`iaaa-audit:` keys + `iaaa_audit_events` table), bindings, aliases, access requests, grant/bootstrap/policy proposals, permission denials, service tokens, MCP API keys, broker OAuth tokens (one per connected brokerage), session registry | **Everything** → D1 (§3). The DO is removed. |
 | **DO SQLite** (`mas_events`, via `DoSqliteEventLogAdapter`) | Agent-chain audit log (`mas_events`, hash-chained) | → D1 canonical audit (§3, `iaaa_audit_events`). The Audit Vault reads `mas_events` today, not the canonical store (#5264). |
 | **D1** (`AGENT_DB`) | `agent_chain_audit`, `agent_audit_policy_actions` (audit projections/policy), store-operator membership rows, report-run quota counters, credits, tenant settings/channels, commercial accounts | Stays. The IAAA security tables are ADDED here (§3). Only 1 security module reads D1 today (`storeOperatorGate.ts`); after the move, all security reads go to D1. |
 | **Isolate memory** | Rate-limiter buckets, session cache, token cache, breaker state | Stays as cache only — never the system of record. A cache miss re-reads D1; a cache loss loses nothing durable. |
@@ -70,7 +70,7 @@ From the ~70-mechanism inventory (verified in code). Each is fixed AS PART of th
 4. **Two PDP/policy representations** — TypeScript policy tables (`authorization.ts`, `obligations.ts`) vs portable PolicySnapshot (`pdpPorts.ts`). One policy source (the PAP-owned snapshot); the other is its projection.
 5. **Legacy store-operator gate alongside IAAA** — a second admin gate outside IAAA. Being migrated into IAAA; do not build new consumers on it.
 6. **Two DID identity systems** — custom `did:agent:` label vs provider-neutral login key / `did:user:`. The DID program (#5066) unifies under real did:web/did:key.
-7. **Two revocation paths** — run revocation gate (membership-based) vs lifecycle/offboard path (sessions+keys+E*TRADE). They must agree on what "revoked" means (the `revocationTargets.ts` bounds are the shared contract).
+7. **Two revocation paths** — run revocation gate (membership-based) vs lifecycle/offboard path (sessions+keys+broker tokens). They must agree on what "revoked" means (the `revocationTargets.ts` bounds are the shared contract).
 8. **Two rate limiters + a third quota** — `rateLimiter.ts` (inbound) and `outboundRateLimiter.ts` (outbound) are the same token-bucket pattern twice. One token-bucket implementation, two directions.
 9. **Two audit-policy stores** — `agent_audit_policy_actions` (D1) and the obligation policy (`obligations.ts`, code). One policy source (PAP-owned snapshot) with the D1 table as its projection.
 10. **Two per-user limit systems** — per-user session cap (10 sessions, DO) and per-user report-run quota (tiers, D1). Different limits, but one shared quota/limit service shape.
@@ -133,7 +133,7 @@ D1 (`AGENT_DB`) holds NO IAAA security tables today. The tables below are the sc
 |---|---|---|
 | `iaaa_service_tokens` | `id` (PK), `token_hash` (SHA-256 hash only, indexed — the token itself is shown once and never stored), `tenant_id` (indexed), `service_login`, `expires_at_ms`, `status` (`active`/`revoked`), `revoked_at_ms`, `created_at_ms` | Service tokens (`serviceTokens.ts` — `svc_token`). |
 | `iaaa_api_keys` | `id` (PK), `key_hash` (SHA-256 hash only, indexed), `internal_user_id` (indexed), `tenant_id`, `expires_at_ms`, `status`, `created_at_ms` | Per-user MCP API keys (`apiKeys.ts`). |
-| `iaaa_broker_tokens` | `id` (PK), `internal_user_id` (indexed), `broker` (`etrade`/`ibkr`/`public`), `token_set_json` **(encrypted)**, `expires_at_ms`, `status`, `created_at_ms`, `updated_at_ms` | Broker OAuth tokens (E*TRADE `etradeOAuth.ts`, IBKR `ibkrOAuth.ts`, Public `publicOAuth.ts`). Tokens live ONLY here — never in logs. |
+| `iaaa_broker_tokens` | `id` (PK), `internal_user_id` (indexed), `broker` (the broker identifier — one per connected brokerage), `token_set_json` **(encrypted)**, `expires_at_ms`, `status`, `created_at_ms`, `updated_at_ms` | Broker OAuth tokens (one module per connected brokerage). Tokens live ONLY here — never in logs. |
 | `iaaa_agent_access` | `agent_id` (`agent:<kind>:<slug>`, PK), `grants_json` (TEXT — the agent's grants), `delegation_json` (TEXT — bounded delegation: budget, scope, expiry), `status`, `created_at_ms`, `updated_at_ms` | Agent authorization (`agentAccess.ts`) + delegation (`delegation.ts`). Mode `IAAA_AGENT_ACCESS_MODE` (off/audit/enforce) stays config. |
 
 ### 3.6 Quotas & limits
@@ -168,7 +168,7 @@ One family at a time, each browser-verified before the next starts. The order is
 - **Sessions are transient.** Users sign in again; no session rows are carried over.
 - **Audit history is NOT carried over by default.** The canonical audit history in the DO is retained in place (the DO is removed only after its families have moved and the retention decision is recorded). If the owner later decides the audit history must be preserved, that is a named, separate decision — not a silent migration.
 - **Bindings / aliases / requests / proposals / denials are re-creatable.** A binding is re-created on next login; an alias is re-created by the login-time migration; a request/proposal/denial is re-created through the UX.
-- **Tokens are re-issued, not migrated.** Service tokens and API keys are re-created through the UX (shown once, hash-only). Broker tokens are re-authorized through the OAuth flow (E*TRADE re-authorization is already an owner step).
+- **Tokens are re-issued, not migrated.** Service tokens and API keys are re-created through the UX (shown once, hash-only). Broker tokens are re-authorized through the OAuth flow (broker re-authorization is already an owner step).
 
 ## 6. What Phase 0 does not do
 
