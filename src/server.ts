@@ -89,7 +89,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 // be exported from the entrypoint (Q3, contract §8.3).
 export { OrchestratorAgent } from "./server/exports";
 export { TickerAgent, TICKER_INSTANCE_NAME } from "./server/exports";
-export { OptionsScannerMCP } from "./server/exports";
 export { BrowserAgent } from "./server/exports";
 export { SlackAgent } from "./server/exports";
 export { AiSearchAgent } from "./server/exports";

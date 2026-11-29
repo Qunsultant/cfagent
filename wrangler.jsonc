@@ -142,10 +142,6 @@
   "durable_objects": {
     "bindings": [
       { "name": "ORCHESTRATOR_AGENT", "class_name": "OrchestratorAgent" },
-      {
-        "name": "OPTIONS_SCANNER_MCP",
-        "class_name": "OptionsScannerMCP"
-      },
       // PR #3 — x402 PaymentsAgent DO (ledger + budget guards)
       { "name": "PAYMENTS_AGENT", "class_name": "PaymentsAgent" },
       // PR #4 — ScheduledAgent DO (autonomous cron-driven goals)
@@ -248,7 +244,11 @@
     // are not namespace keys — namespaces are per class — so no
     // migration accompanies the binding rename and the per-login
     // instances and their stored state are untouched by it.
-    { "tag": "v15", "renamed_classes": [{ "from": "SearchAgent", "to": "OrchestratorAgent" }] }
+    { "tag": "v15", "renamed_classes": [{ "from": "SearchAgent", "to": "OrchestratorAgent" }] },
+    // Issue #6775 (Epic #6765, Slice 8) — Retire OptionsScannerMCP DO; /mcp/scanner
+    // is served statelessly by src/mcps/scanner/workerScannerHandler.ts + D1.
+    // SessionStore (SESSION_STORE) remains untouched for zero historical migration.
+    { "tag": "v16", "deleted_classes": ["OptionsScannerMCP"] }
   ],
   // Issue #606 (phase 4 of #415): no KV binding is declared — sessions and
   // E*TRADE credentials live in the SessionStore DO (#329), report PDFs

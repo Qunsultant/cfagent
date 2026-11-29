@@ -36,8 +36,6 @@ export { OrchestratorAgent } from "../agents/orchestrator";
 
 export { TickerAgent, TICKER_INSTANCE_NAME } from "../agents/ticker-agent";
 
-export { OptionsScannerMCP } from "../mcps/scanner/cloudflareWalletsScanner";
-
 export { BrowserAgent } from "../agents/browserAgent";
 
 export { SlackAgent } from "../agents/slackAgent";
