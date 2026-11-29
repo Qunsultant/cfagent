@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildOpenApiSpec, STOCK_SPEC_PATHS } from "../src/security/openapiSpec";
+import { buildOpenApiSpec, HUNT_SPEC_PATHS, STOCK_SPEC_PATHS } from "../src/security/openapiSpec";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 import { COMMERCIAL_ROUTES } from "../src/data/commercialUrlCatalog";
 import { PLATFORM_ROUTES } from "../src/data/platformUrlCatalog";
@@ -143,7 +143,7 @@ describe("OpenAPI spec document", () => {
     expect(auditView.required).toContain("action");
   });
 
-  it("marks every non-pilot, non-stock, non-CBO path as not yet specified, and no pilot, stock, or CBO path as such", () => {
+  it("marks every non-pilot, non-stock, non-hunt, non-CBO path as not yet specified, and no pilot, stock, hunt, or CBO path as such", () => {
     const spec = buildOpenApiSpec();
     const paths = spec.paths as Record<string, Record<string, any>>;
     const pilot = new Set(["/api/me", "/health", "/api/health", "/api/iaaa/overview"]);
@@ -151,7 +151,7 @@ describe("OpenAPI spec document", () => {
     const cbo = new Set(cboExpectedPaths().keys());
     for (const [p, item] of Object.entries(paths)) {
       const text = (item.description as string) || "";
-      if (pilot.has(p) || spikeMeta.has(p) || STOCK_SPEC_PATHS.has(p) || cbo.has(p)) {
+      if (pilot.has(p) || spikeMeta.has(p) || STOCK_SPEC_PATHS.has(p) || HUNT_SPEC_PATHS.has(p) || cbo.has(p)) {
         expect(text).not.toContain(NOT_SPECIFIED);
       } else {
         expect(text, `missing marker on ${p}`).toContain(NOT_SPECIFIED);
@@ -256,6 +256,85 @@ describe("OpenAPI spec document", () => {
     // the projection read and the operator seed stay not-yet-specified.
     expect(paths["/api/reports/list"].get.description).toContain(NOT_SPECIFIED);
     expect(paths["/api/reports/seed-canonical"].post.description).toContain(NOT_SPECIFIED);
+  });
+
+  it("carries chanfana-generated schemas for the hunt set (#6731)", () => {
+    const spec = buildOpenApiSpec();
+    const paths = spec.paths as Record<string, Record<string, any>>;
+    const components = spec.components as Record<string, Record<string, any>>;
+    const schemas = components.schemas as Record<string, any>;
+    // Every hunt path is present, carries no not-yet-specified marker
+    // anywhere (item or operations), and every $ref its operations
+    // use resolves to a component schema.
+    const refs = new Set<string>();
+    const collect = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        for (const v of node) collect(v);
+      } else if (node && typeof node === "object") {
+        for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+          if (k === "$ref" && typeof v === "string") refs.add(v);
+          else collect(v);
+        }
+      }
+    };
+    const expectedOps: Record<string, string[]> = {
+      "/api/opportunity-hunt/run": ["post"],
+      "/api/opportunity-hunt/report": ["post"],
+      "/api/opportunity-hunt/report.pdf": ["get"],
+    };
+    expect([...HUNT_SPEC_PATHS].sort()).toEqual(Object.keys(expectedOps).sort());
+    for (const [p, methods] of Object.entries(expectedOps)) {
+      const item = paths[p];
+      expect(item, `missing hunt path ${p}`).toBeDefined();
+      expect(item.description as string).not.toContain(NOT_SPECIFIED);
+      expect(JSON.stringify(item)).not.toContain(NOT_SPECIFIED);
+      for (const m of methods) {
+        const op = item[m];
+        expect(op, `${p} missing ${m}`).toBeDefined();
+        // The operation keeps its catalog entry's gating note first.
+        expect(op.description as string).toContain(
+          "Requires an authenticated",
+        );
+        expect(op.responses["200"]).toBeDefined();
+        expect(op.responses["400"]).toBeDefined();
+        expect(op.responses["401"]).toBeDefined();
+        expect(op.responses["500"]).toBeDefined();
+        collect(op);
+      }
+    }
+    for (const ref of refs) {
+      const name = ref.replace("#/components/schemas/", "");
+      expect(schemas[name], `unresolved $ref ${ref}`).toBeDefined();
+    }
+    // Spot-checks against the zod schemas the operations were
+    // generated from (src/api/opportunityHuntSchemas.ts).
+    const run = paths["/api/opportunity-hunt/run"].post;
+    expect(
+      run.requestBody.content["application/json"].schema,
+    ).toBeDefined();
+    expect(
+      run.requestBody.content["application/json"].schema.properties
+        .executionMode,
+    ).toBeDefined();
+    expect(run.responses["501"]).toBeDefined();
+    expect(
+      run.responses["200"].content["application/json"].schema.properties
+        .setups,
+    ).toBeDefined();
+    const report = paths["/api/opportunity-hunt/report"].post;
+    expect(
+      report.requestBody.content["application/json"].schema.properties
+        .result,
+    ).toBeDefined();
+    expect(report.responses["502"]).toBeDefined();
+    expect(
+      report.responses["200"].content["application/json"].schema.properties
+        .pdfKey,
+    ).toBeDefined();
+    const pdf = paths["/api/opportunity-hunt/report.pdf"].get;
+    expect(pdf.requestBody).toBeUndefined();
+    expect(pdf.responses["200"].content["application/pdf"]).toBeDefined();
+    expect(pdf.responses["404"]).toBeDefined();
   });
 });
 

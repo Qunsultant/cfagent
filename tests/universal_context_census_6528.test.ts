@@ -32,9 +32,9 @@
  * NOT copied from the `3e516f1c` survey — the recount is
  * `~/workspace/6528-recount.md`; the seed reconciliation is
  * `docs/architecture/survey/6528-census-seed.md`):
- * - app-created: 213 = 133 itemized `*Context` rows (this baseline) − 1
- *   alias row (`BrokerOrderRouteContext`, a type alias, not a shape) − 2
- *   config-named rows (counted inside the 77 instead) + 1
+ * - app-created: 213 = 134 itemized `*Context` rows (this baseline) − 2
+ *   alias rows (`BrokerOrderRouteContext`, `HuntAppContext` — type aliases,
+ *   not shapes) − 2 config-named rows (counted inside the 77 instead) + 1
  *   `PlatformIdentity` (a counted non-`*Context*` name) + 77 config
  *   objects + 3 client React contexts + 2 unitemized Tier A companion
  *   shapes (recorded allowance — see below).
@@ -68,6 +68,13 @@
  * orchestrator's execution context, the schedules.ts / stockCopilot.ts /
  * copilotChannels.ts idiom; routes do not import the orchestrator, so
  * each route module carries its own mirror).
+ *
+ * Issue #6731 adds ONE row: `HuntAppContext` (`src/api/huntHonoApp.ts`,
+ * route, ALIAS) — a type alias for Hono's `Context<{ Bindings: Env }>`,
+ * the route-module context for the hunt API, the same idiom as the
+ * `BrokerOrderRouteContext` alias row. The itemized baseline grows
+ * 133 → 134 rows; the app-created total stays 213 because the row is
+ * an ALIAS and cancels in the counted − alias arithmetic.
  * - platform-provided: 3 types (Workers `ExecutionContext` at
  *   `scheduled`/`queue`/`email`, `DurableObjectState` at 3 constructors,
  *   Agents-SDK `AgentContext`) — 5 rows in the survey's §1.6 table, 7
@@ -162,7 +169,7 @@ const RECORDED_CONFIG_TOTAL = 78;
 const RECORDED_UNITEMIZED_TIER_A = 2;
 const RECORDED_APP_CREATED_TOTAL = 213;
 
-/** [file, name, kind, disposition] — shrink-only baseline (133 rows). */
+/** [file, name, kind, disposition] — shrink-only baseline (134 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agentic/chainExecutor.ts", "ChainExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/chatErrorFallback.ts", "ChatErrorFallbackContext", "di-ports", "CANONICAL"],
@@ -259,6 +266,7 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agents/routes/workspace.ts", "WorkspaceRouteContext", "route", "CANONICAL"],
   ["src/agents/scheduledTasksPipeline.ts", "ScheduledTasksPipelineContext", "di-ports", "CANONICAL"],
   ["src/agents/trading-agent.ts", "TradingServiceContext", "execution-identity", "CANONICAL"],
+  ["src/api/huntHonoApp.ts", "HuntAppContext", "route", "ALIAS"],
   ["src/client/ScannerPanel.tsx", "ScanRunContext", "client-data", "CANONICAL"],
   ["src/client/commercialApi.ts", "OfferContext", "client-data", "CANONICAL"],
   ["src/client/platformContextStore.ts", "PlatformContext", "client-data", "CANONICAL"],
@@ -752,7 +760,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const [, , , reason] of EXCLUDED) {
       expect(reason.length).toBeGreaterThan(0);
     }
-    expect(BASELINE.length).toBe(133);
+    expect(BASELINE.length).toBe(134);
     expect(EXCLUDED.length).toBe(45);
   });
 });

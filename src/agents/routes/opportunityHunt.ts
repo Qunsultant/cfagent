@@ -19,6 +19,19 @@
  *
  * Note: server.ts strips the /api prefix before forwarding, so the DO
  * sees /opportunity-hunt/run.
+ *
+ * Issue #6731 — DEPRECATED as a route (in place, never deleted): the
+ * Worker Hono app (src/api/huntHonoApp.ts) serves the hunt API now,
+ * and the Worker claims the hunt paths before the /api/* fallthrough,
+ * so this handler no longer receives Worker traffic. It stays as the
+ * frozen fallback for direct DO calls, and its loader helpers
+ * (loadHuntHoldings, loadHuntCloses) stay the interim shared loader
+ * home until slice 3 (#6733) consolidates them with the scheduled
+ * handler — no new features, refactoring only to migrate consumers
+ * off. The canonical row this route wrote via storeReportStage (DO
+ * mas_reports) is retired: the Worker report route writes the D1 row
+ * instead. See docs/architecture/transition/deprecations.md
+ * (2026-11-29, #6731).
  */
 import type { Env } from "../../types";
 import type { DatabaseORM } from "../../orm";
@@ -167,8 +180,11 @@ export async function loadHuntHoldings(
  * blocks. An unbound store is a configuration state, not an empty
  * universe; a missing or stale artifact yields no closes, and the
  * execute step names that failure (opportunity_hunt_no_bars).
+ *
+ * Issue #6731 — exported for the Worker Hono route (the interim shared
+ * loader home until slice 3 consolidates the loaders).
  */
-async function loadHuntCloses(
+export async function loadHuntCloses(
   env: unknown,
   now: Date,
 ): Promise<ReadonlyMap<string, readonly number[]>> {
@@ -204,6 +220,13 @@ async function loadHuntCloses(
   return closes;
 }
 
+/**
+ * @deprecated Issue #6731 — superseded by the Worker Hono app
+ * (src/api/huntHonoApp.ts). Frozen: no new features, no behavior
+ * changes. The storeReportStage call below is the retired DO canonical
+ * write (mas_reports); the Worker report route writes the D1 row
+ * instead.
+ */
 export async function handleOpportunityHuntRoutes(
   request: Request,
   url: URL,

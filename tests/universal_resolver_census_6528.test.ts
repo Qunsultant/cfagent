@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 630 fails;
+ *  - the resolver definition total above its baselined 631 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -185,6 +185,18 @@
  * settings > env > default-on), with a coded skip reason when no
  * channel is deliverable. It composes `resolvePipelinePolicy`
  * rather than duplicating it.
+ * Issue #6731 (2026-11-29) moves the baseline 630 → 631 with ONE new
+ * row: `resolveApiCaller` (`src/server/resolveApiCaller.ts`,
+ * standalone, CANONICAL) — the IAAA API caller resolution, extracted
+ * verbatim from the /api/* fallthrough in `src/server/routes/core.ts`
+ * so the Worker Hono routes authorize exactly the way the fallthrough
+ * does (session first, then a tenant-bound service token). It answers
+ * a question no existing resolver answers as one function (which
+ * caller — session or service token — a Worker API request carries);
+ * `requireAuth` and `verifyServiceToken` are its composed parts, not
+ * the question itself. No other row changes.
+ * Disposition: CANONICAL — it is the single home for the API-caller
+ * question, the one every Worker API route resolves against.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -600,6 +612,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/security/tenantQueueMapping.ts", "resolveTenantLogins", "standalone", 1, "CANONICAL"],
   ["src/security/userRequestQuota.ts", "resolveUserRequestQuota", "standalone", 1, "CANONICAL"],
   ["src/security/webhookReplay.ts", "resolveScheduleWebhookIdempotencyTtlMs", "standalone", 1, "CANONICAL"],
+  ["src/server/resolveApiCaller.ts", "resolveApiCaller", "standalone", 1, "CANONICAL"],
   ["src/server/routes/auth.ts", "resolveCurrentList", "standalone", 1, "CANONICAL"],
   ["src/server/routes/nav.ts", "resolveNavCaller", "standalone", 1, "CANONICAL"],
   ["src/server/routes/otelSlo.ts", "resolveReadThresholds", "standalone", 1, "CANONICAL"],
@@ -1292,7 +1305,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 630 − 320 = 310 … 630 − 285 = 345
+    // Implied copies at the seeded total: 631 − 320 = 311 … 631 − 285 = 346
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1301,9 +1314,10 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  (`src/services/scheduledReports.ts`, standalone, CANONICAL);
     //  #6722 moves 627 → 629 with TWO new rows (the paused-trigger switch resolvers)
     //  and ONE move (`resolveFeedDispatchJobId`, asyncJobs → feedDispatchShape, net zero);
-    //  #6761 moves 629 → 630 with ONE new row (`resolveManualDelivery`).)
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(310);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(345);
+    //  #6761 moves 629 → 630 with ONE new row (`resolveManualDelivery`).
+    //  #6731 moves 630 → 631 with ONE new row (`resolveApiCaller`, the API-caller resolver).)
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(311);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(346);
   });
 
   it("no test-only or scripts-only resolver is counted as production", () => {
@@ -1362,12 +1376,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(630);
+    expect(baselineTotal).toBe(631);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(599);
+    expect(byKind.get("standalone")).toBe(600);
     expect(byKind.get("class-method")).toBe(18);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(4);
