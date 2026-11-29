@@ -77,10 +77,10 @@ export function classifyError(error: unknown): { status: number; body: ErrorBody
   };
 }
 
-export function withErrorBoundary<TEnv>(
-  handler: (request: Request, env: TEnv) => Promise<Response>,
+export function withErrorBoundary<TEnv, TCtx = unknown>(
+  handler: (request: Request, env: TEnv, ctx?: TCtx) => Promise<Response>,
   options: ErrorBoundaryOptions = {}
-): (request: Request, env: TEnv) => Promise<Response> {
+): (request: Request, env: TEnv, ctx?: TCtx) => Promise<Response> {
   const log =
     options.log ??
     ((message: string, error: unknown) =>
@@ -89,9 +89,9 @@ export function withErrorBoundary<TEnv>(
         error: error instanceof Error ? error.message : String(error),
       }));
 
-  return async (request: Request, env: TEnv): Promise<Response> => {
+  return async (request: Request, env: TEnv, ctx?: TCtx): Promise<Response> => {
     try {
-      return await handler(request, env);
+      return await handler(request, env, ctx);
     } catch (error) {
       // A handler that throws a Response is using it as control flow (e.g. a
       // redirect helper); honour it instead of wrapping it as a 500.

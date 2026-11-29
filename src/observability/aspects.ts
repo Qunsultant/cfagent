@@ -211,14 +211,14 @@ function dimensionsForOutcome(
  * request has no tenant, recorded as null, not fabricated.
  */
 export function withRequestObservability(
-  handler: (request: Request, env: any) => Promise<Response>,
+  handler: (request: Request, env: any, ctx?: any) => Promise<Response>,
   opts: RequestObservabilityOptions = {},
-): (request: Request, env: any) => Promise<Response> {
+): (request: Request, env: any, ctx?: any) => Promise<Response> {
   const sinkFor =
     opts.sinkFor ??
     ((env: unknown) => createObservabilitySink(env as { OBSERVABILITY?: unknown }));
   const nowMs = opts.nowMs ?? Date.now;
-  return async (request: Request, env: any): Promise<Response> => {
+  return async (request: Request, env: any, ctx?: any): Promise<Response> => {
     const sink = sinkFor(env);
     const trace = traceContextFromHeaders(request.headers);
     const start = nowMs();
@@ -301,7 +301,7 @@ export function withRequestObservability(
       return observation;
     };
     try {
-      const response = await handler(request, env);
+      const response = await handler(request, env, ctx);
       await observe(response.status);
       return response;
     } catch (err) {

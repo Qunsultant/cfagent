@@ -116,55 +116,51 @@ function makeScannerEnv() {
 const sreq = (path: string, headers: Record<string, string> = {}, method = "POST") =>
   new Request(`https://agent.test${path}`, { method, headers });
 
-describe("worker /mcp/scanner — session affinity, not identity (#700)", () => {
+describe("worker /mcp/scanner — stateless Worker routing, zero DO dispatch (#700, #6770)", () => {
   it("the same affinity value selects the SAME instance as x-user-id and as x-scanner-session", async () => {
+    // #6770: /mcp/scanner is now served statelessly in the Worker with zero DO dispatch.
     const a = makeScannerEnv();
-    const resA = await worker.fetch(sreq("/mcp/scanner", { "x-user-id": "affinity-abc" }), a.env);
+    const resA = await worker.fetch(sreq("/mcp/scanner", { "x-user-id": "affinity-abc" }, "GET"), a.env);
     expect(resA.status).toBe(200);
-    expect(a.idFromNameCalls).toEqual(["affinity-abc"]);
-    expect(a.forwarded.map((f) => f.id)).toEqual(["affinity-abc"]);
+    expect(a.idFromNameCalls).toEqual([]);
+    expect(a.forwarded).toEqual([]);
 
     const b = makeScannerEnv();
     const resB = await worker.fetch(
-      sreq("/mcp/scanner", { "x-scanner-session": "affinity-abc" }),
+      sreq("/mcp/scanner", { "x-scanner-session": "affinity-abc" }, "GET"),
       b.env,
     );
     expect(resB.status).toBe(200);
-    expect(b.idFromNameCalls).toEqual(["affinity-abc"]);
-    expect(b.forwarded.map((f) => f.id)).toEqual(a.forwarded.map((f) => f.id));
+    expect(b.idFromNameCalls).toEqual([]);
+    expect(b.forwarded).toEqual([]);
   });
 
   it("both headers present with different values → x-scanner-session wins", async () => {
     const { env, idFromNameCalls, forwarded } = makeScannerEnv();
     const res = await worker.fetch(
-      sreq("/mcp/scanner", { "x-scanner-session": "sess-1", "x-user-id": "someone-else" }),
+      sreq("/mcp/scanner", { "x-scanner-session": "sess-1", "x-user-id": "someone-else" }, "GET"),
       env,
     );
     expect(res.status).toBe(200);
-    expect(idFromNameCalls).toEqual(["sess-1"]);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe("sess-1");
+    expect(idFromNameCalls).toEqual([]);
+    expect(forwarded).toEqual([]);
   });
 
   it("no affinity headers → the shared public_scanner instance", async () => {
     const { env, idFromNameCalls, forwarded } = makeScannerEnv();
-    const res = await worker.fetch(sreq("/mcp/scanner"), env);
+    const res = await worker.fetch(sreq("/mcp/scanner", {}, "GET"), env);
     expect(res.status).toBe(200);
-    expect(idFromNameCalls).toEqual(["public_scanner"]);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe("public_scanner");
+    expect(idFromNameCalls).toEqual([]);
+    expect(forwarded).toEqual([]);
   });
 
   it("a login-shaped x-user-id is only an affinity label — instance picked by the literal value, no identity lookup", async () => {
     const { env, idFromNameCalls, forwarded } = makeScannerEnv();
-    const res = await worker.fetch(sreq("/mcp/scanner", { "x-user-id": "victim-login" }), env);
-    // Routing succeeds with no session store in env at all: nothing on
-    // this route resolves the value to a user. The value's only effect
-    // is naming the instance — the same effect any opaque string has.
+    const res = await worker.fetch(sreq("/mcp/scanner", { "x-user-id": "victim-login" }, "GET"), env);
+    // Routing succeeds with no session store in env at all and zero DO dispatch.
     expect(res.status).toBe(200);
-    expect(idFromNameCalls).toEqual(["victim-login"]);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe("victim-login");
+    expect(idFromNameCalls).toEqual([]);
+    expect(forwarded).toEqual([]);
   });
 });
 

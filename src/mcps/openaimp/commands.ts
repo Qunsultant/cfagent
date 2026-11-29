@@ -886,7 +886,7 @@ export class GetAsyncJobCommand implements IMcpToolCommand<{ jobId: string }> {
 
   async execute(input: { jobId: string }, context: McpToolContext) {
     if (!context.getJob) throw new Error("Async job status is unavailable in this MCP context.");
-    const job = context.getJob(input.jobId);
+    const job = await Promise.resolve(context.getJob(input.jobId));
     if (!job) throw new Error("Async job not found.");
     return job;
   }
@@ -940,7 +940,7 @@ export class ListAsyncJobsCommand implements IMcpToolCommand<{ envelope?: string
 
   async execute(input: { envelope?: string }, context: McpToolContext) {
     if (!context.listJobs) throw new Error("Async job listing is unavailable in this MCP context.");
-    const jobs = context.listJobs();
+    const jobs = await Promise.resolve(context.listJobs());
     // #1724: run-level JOB_LIST_ENVELOPE (the per-call `envelope`
     // input); unset = MCP legacy ("count"). The rows themselves are
     // result-stripped by the route context, unchanged in both modes.

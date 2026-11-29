@@ -109,7 +109,7 @@ export { SessionStore } from "./server/exports";
 // Slice 8 (#2902): ensureBreakerDurability moved to src/server/routes/core.ts
 // (contract §2.5 Core prelude); imported below and called by handleFetch.
 
-async function handleFetch(request: Request, env: Env): Promise<Response> {
+async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     // Phase 5 Slice 2 (#2000) — durable breaker production path.
     // Configures the shared registry's store + trip subscriber once
     // per isolate, before any breaker use in this request (the
@@ -256,7 +256,7 @@ async function handleFetch(request: Request, env: Env): Promise<Response> {
     if (authIaaaResponse) return authIaaaResponse;
     // Slice 7 (#2902): MCP moved to src/server/routes/platform.ts —
     // /mcp, /api/mcp, /mcp/scanner, /mcp/scanner/*.
-    const platformMcpResponse = await handlePlatformMcpRoutes(request, env, url, path);
+    const platformMcpResponse = await handlePlatformMcpRoutes(request, env, url, path, ctx);
     if (platformMcpResponse) return platformMcpResponse;
     // Slice 7 (#2902): payments family moved to src/server/routes/platform.ts —
     // OPTIONS preflight, /api/payments/agentic/* + /payments/agentic/commercial/*,

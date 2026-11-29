@@ -252,8 +252,8 @@ export interface McpToolContext {
     status: "queued";
     statusUrl: string;
   }>;
-  getJob?: (jobId: string) => unknown;
-  listJobs?: () => unknown[];
+  getJob?: (jobId: string) => unknown | Promise<unknown>;
+  listJobs?: () => unknown[] | Promise<unknown[]>;
 }
 
 /**
