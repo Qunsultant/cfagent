@@ -472,6 +472,11 @@ export async function runOptionsScreenStep(
   return {
     output: { stageId, artifactKeys: result.nextArtifactKeys },
     descriptor: `options stage ${stageId} ${result.record.status}`,
+    // Issue #6763 — the stage's recorded artifact keys ride its stage
+    // record as minted refs.
+    ...(result.nextArtifactKeys.length > 0
+      ? { refs: { artifactIds: [...result.nextArtifactKeys] } }
+      : {}),
   };
 }
 
