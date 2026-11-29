@@ -856,12 +856,11 @@ describe("routing pins — round 1 (#2339)", () => {
     expect(read("src/server.ts") + read("src/server/routes/messaging.ts")).toContain("routeAgentRequest(request, env");
   });
 
-  it("the OptionsScannerMCP surface is addressed from the server entry by its binding", () => {
-    // Slice 7 of Qunsultant/cfagent#2902 (2026-11-05): the scanner
-    // block moved from src/server.ts to src/server/routes/platform.ts;
-    // the entry surface is server.ts + routes/*.ts, so the pin reads
-    // both files (assertion unchanged).
-    expect(read("src/server.ts") + read("src/server/routes/platform.ts")).toContain("OPTIONS_SCANNER_MCP");
+  it("the OptionsScannerMCP surface is served statelessly from the server entry via Worker handler (#6770)", () => {
+    // #6770 (Epic #6765): /mcp/scanner now dispatches directly to the
+    // stateless Worker handler (handleWorkerScannerMcpRequest) instead of
+    // the OptionsScannerMCP Durable Object.
+    expect(read("src/server.ts") + read("src/server/routes/platform.ts")).toContain("handleWorkerScannerMcpRequest");
   });
 
   it("every registry agent's source file exists (routing cells cite real classes)", () => {

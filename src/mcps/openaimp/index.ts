@@ -291,8 +291,8 @@ export async function executeMCPTool(
       status: "queued";
       statusUrl: string;
     }>;
-    getJob?: (jobId: string) => unknown;
-    listJobs?: () => unknown[];
+    getJob?: (jobId: string) => unknown | Promise<unknown>;
+    listJobs?: () => unknown[] | Promise<unknown[]>;
   }
 ): Promise<any> {
   return executePlatformCommand(toolName, args, context);
