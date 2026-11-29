@@ -24,14 +24,15 @@
  * Worker Hono app (src/api/huntHonoApp.ts) serves the hunt API now,
  * and the Worker claims the hunt paths before the /api/* fallthrough,
  * so this handler no longer receives Worker traffic. It stays as the
- * frozen fallback for direct DO calls, and its loader helpers
- * (loadHuntHoldings, loadHuntCloses) stay the interim shared loader
- * home until slice 3 (#6733) consolidates them with the scheduled
- * handler — no new features, refactoring only to migrate consumers
- * off. The canonical row this route wrote via storeReportStage (DO
- * mas_reports) is retired: the Worker report route writes the D1 row
- * instead. See docs/architecture/transition/deprecations.md
- * (2026-11-29, #6731).
+ * frozen fallback for direct DO calls, and its loader helper
+ * (loadHuntHoldings) stays the interim shared loader home — no new
+ * features, refactoring only to migrate consumers off. Issue #6733
+ * consolidated the bar loader into the one service
+ * (loadHuntCloses, src/services/opportunityHunt.ts); this file
+ * imports it rather than defining its own copy. The canonical row
+ * this route wrote via storeReportStage (DO mas_reports) is retired:
+ * the Worker report route writes the D1 row instead. See
+ * docs/architecture/transition/deprecations.md (2026-11-29, #6731).
  */
 import type { Env } from "../../types";
 import type { DatabaseORM } from "../../orm";
@@ -40,14 +41,9 @@ import { resolveTenantBroker } from "../../services/tenantProviders";
 import { isFeatureEnabled } from "../../config/featureFlags";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
 import { BROKER_PANEL_CONTRACT_FLAG } from "./brokerReads";
-import { createFeedDatasetAdapter } from "../../data/createFeedDatasetPorts";
-import {
-  buildFeedJobRegistry,
-  readPersistedTechnicalsBars,
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
-} from "../../services/feedJobs";
 import {
   executeOpportunityHunt,
+  loadHuntCloses,
   type OpportunityHuntHoldingsStatus,
   type OpportunityHuntResult,
 } from "../../services/opportunityHunt";
@@ -172,52 +168,6 @@ export async function loadHuntHoldings(
       `BROKER_POSITIONS_FAILED: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
-}
-
-/**
- * Load the hunt's closes from the persisted technicals bars — the same
- * loader the scheduled-agent hunt handler uses, composed from the same
- * blocks. An unbound store is a configuration state, not an empty
- * universe; a missing or stale artifact yields no closes, and the
- * execute step names that failure (opportunity_hunt_no_bars).
- *
- * Issue #6731 — exported for the Worker Hono route (the interim shared
- * loader home until slice 3 consolidates the loaders).
- */
-export async function loadHuntCloses(
-  env: unknown,
-  now: Date,
-): Promise<ReadonlyMap<string, readonly number[]>> {
-  const envStrings: Record<string, string> = {};
-  for (const [key, value] of Object.entries(
-    env as unknown as Record<string, unknown>,
-  )) {
-    if (typeof value === "string") envStrings[key] = value;
-  }
-  const technicalsDef = buildFeedJobRegistry(envStrings).get(
-    YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
-  );
-  const store = createFeedDatasetAdapter(env as { AGENT_DB?: unknown });
-  if (!store) {
-    throw new Error(
-      "opportunity_hunt_store_unbound: AGENT_DB is not bound on this host",
-    );
-  }
-  const persisted = await readPersistedTechnicalsBars(store, {
-    ...(technicalsDef
-      ? { maxAgeSeconds: technicalsDef.staleAfterMinutes * 60 }
-      : {}),
-    nowMs: now.getTime(),
-  });
-  const closes = new Map<string, number[]>();
-  if (!persisted || persisted.stale) return closes;
-  for (const [symbol, bars] of persisted.barsBySymbol) {
-    const series = bars
-      .map((bar) => bar.close)
-      .filter((close) => Number.isFinite(close));
-    if (series.length > 0) closes.set(symbol, series);
-  }
-  return closes;
 }
 
 /**

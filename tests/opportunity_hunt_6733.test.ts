@@ -1,0 +1,299 @@
+/**
+ * Issue #6733 — one hunt service + one bar loader.
+ *
+ * Pins (Red on main, Green with this change):
+ * - the scheduled path runs the hunt through the ONE loader
+ *   (`loadHuntCloses`, src/services/opportunityHunt.ts) — the inline
+ *   copy in `huntOpportunities` is gone, so the scheduled run and the
+ *   API run can no longer drift (different staleness handling,
+ *   different failure modes);
+ * - the Hono API path and the scheduled path return the same entries
+ *   for the same mocked bars (replay parity across consumers);
+ * - two scheduled runs over the same bars are identical (replay
+ *   parity within the scheduled path);
+ * - the scheduled path stays entries-only by design in this phase
+ *   (parity — the plan, #6725 §10) and names it: holdingsStatus
+ *   `{ available: false, reason: "holdings_not_loaded" }`;
+ * - the scheduled path's loader failure contract: an unbound store
+ *   and a missing/stale artifact fail named, never as an empty
+ *   "success".
+ *
+ * Fixtures reuse the 6273/6731 dip bars (a 2% dip on the latest bar
+ * enters the three mean-reversion-family strategies), so the setups
+ * asserted here are the evaluator's own answers.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+vi.mock("agents", () => ({
+  routeAgentRequest: async () => null,
+  Agent: class MockAgent {
+    ctx: any;
+    env: any;
+    constructor(ctx: any, env: any) {
+      this.ctx = ctx;
+      this.env = env;
+    }
+  },
+}));
+
+vi.mock("../src/data/createFeedDatasetPorts", () => ({
+  createFeedDatasetAdapter: vi.fn(),
+}));
+
+vi.mock("../src/services/feedJobs", () => ({
+  buildFeedJobRegistry: vi.fn(),
+  readPersistedTechnicalsBars: vi.fn(),
+  YAHOO_NASDAQ100_TECHNICALS_JOB_ID: "yahoo-nasdaq100-technicals",
+}));
+
+vi.mock("../src/server/resolveApiCaller", () => ({
+  resolveApiCaller: vi.fn(),
+}));
+
+import { createFeedDatasetAdapter } from "../src/data/createFeedDatasetPorts";
+import {
+  buildFeedJobRegistry,
+  readPersistedTechnicalsBars,
+} from "../src/services/feedJobs";
+import { resolveApiCaller } from "../src/server/resolveApiCaller";
+import { ScheduledAgent } from "../src/agents/scheduled-agent";
+import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
+import { loadHuntCloses } from "../src/services/opportunityHunt";
+import { MockD1Database } from "./mock-d1";
+import { makeLedgerStub } from "./ledger-stub";
+import type { YahooDailyBar } from "../src/trading/technicals";
+
+const CALLER = { userLogin: "test-user", principalKind: "session" as const };
+const HUNT_ENV = { AGENT_DB: {} } as never;
+const NOW = new Date("2026-11-23T12:00:00.000Z");
+
+function makeCtx() {
+  const store = new Map<string, unknown>();
+  return {
+    store,
+    ctx: {
+      storage: {
+        get: async (k: string) => (store.has(k) ? store.get(k) : undefined),
+        put: async (k: string, v: unknown) => void store.set(k, v),
+      },
+    },
+  };
+}
+
+function makeEnv() {
+  return {
+    AGENT_DB: new MockD1Database(),
+    ORCHESTRATOR_AGENT: makeLedgerStub().namespace,
+    PAYMENTS_AGENT: {
+      idFromName: () => "payments-default",
+      get: () => ({ budgetCheck: async () => ({ allowed: true }) }),
+    },
+  } as any;
+}
+
+function makeAgent(): any {
+  const { ctx } = makeCtx();
+  return new (ScheduledAgent as any)(ctx, makeEnv());
+}
+
+function bars(closes: number[]): YahooDailyBar[] {
+  return closes.map((close, i) => ({
+    date: `2026-11-${String(i + 1).padStart(2, "0")}`,
+    open: close,
+    high: close,
+    low: close,
+    close,
+    volume: 1000,
+  }));
+}
+
+function mockBars(bySymbol: Map<string, YahooDailyBar[]>, stale = false) {
+  vi.mocked(readPersistedTechnicalsBars).mockResolvedValue({
+    barsBySymbol: bySymbol,
+    label: "Persisted technicals bars",
+    asOf: "2026-11-23T00:00:00.000Z",
+    universeIndex: "NASDAQ-100",
+    universeLabel: "Nasdaq-100",
+    ageSeconds: 60,
+    stale,
+  } as never);
+}
+
+function mockDipBars() {
+  mockBars(
+    new Map([
+      // 2% dip on the latest bar: enters the three family strategies.
+      ["AAAA", bars([...Array(14).fill(100), 98])],
+      // Flat series: scanned, no setups.
+      ["BBBB", bars(Array(15).fill(100))],
+      // Too few bars: skipped.
+      ["CCCC", bars([100, 101, 102])],
+    ]),
+  );
+}
+
+const huntReq = (method: string, path: string) =>
+  new Request(`https://agent.openaimp.com${path}`, { method });
+
+const FAMILY_LEVELS = {
+  entryLow: 97.51,
+  entryHigh: 98.49,
+  stopLoss: 95.06,
+  takeProfit: 100.94,
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(resolveApiCaller).mockResolvedValue(CALLER);
+  vi.mocked(createFeedDatasetAdapter).mockReturnValue({} as never);
+  vi.mocked(buildFeedJobRegistry).mockReturnValue(new Map() as never);
+});
+
+describe("one loader: the scheduled path (#6733)", () => {
+  it("runs the hunt through loadHuntCloses and stays entries-only", async () => {
+    mockDipBars();
+    const agent = makeAgent();
+    const result = await agent.huntOpportunities(NOW);
+
+    expect(result.scanned).toBe(2);
+    expect(result.skipped).toBe(1);
+    expect(result.setups).toEqual([
+      {
+        symbol: "AAAA",
+        strategy: "breakout",
+        direction: "entry",
+        lastClose: 98,
+        detail: "(dip >1.5% below prior bar)",
+        levels: FAMILY_LEVELS,
+      },
+      {
+        symbol: "AAAA",
+        strategy: "mean_reversion",
+        direction: "entry",
+        lastClose: 98,
+        detail: "(dip >1.5% below prior bar)",
+        levels: FAMILY_LEVELS,
+      },
+      {
+        symbol: "AAAA",
+        strategy: "rsi_reversal",
+        direction: "entry",
+        lastClose: 98,
+        detail: "(dip >1.5% below prior bar)",
+        levels: FAMILY_LEVELS,
+      },
+    ]);
+    expect(result.seriesBySymbol.AAAA).toEqual([
+      ...Array(14).fill(100),
+      98,
+    ]);
+    // Issue #6733 — entries-only is NAMED on the service, not hidden
+    // in the call site: the scheduled path passes no holdings, so the
+    // result carries the reason instead of silently showing entries.
+    expect(result.holdingsStatus).toEqual({
+      available: false,
+      reason: "holdings_not_loaded",
+    });
+    // The loader the handler used is the one loader: it read the
+    // mocked persisted bars through the shared feed blocks.
+    expect(vi.mocked(readPersistedTechnicalsBars)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(createFeedDatasetAdapter)).toHaveBeenCalled();
+  });
+
+  it("the Hono API path and the scheduled path return the same result for the same bars", async () => {
+    mockDipBars();
+    const agent = makeAgent();
+    const scheduled = await agent.huntOpportunities(NOW);
+
+    mockDipBars();
+    const honoRes = await handleHuntApiRoutes(
+      huntReq("POST", "/api/opportunity-hunt/run"),
+      HUNT_ENV,
+      "/api/opportunity-hunt/run",
+    );
+    expect(honoRes).not.toBeNull();
+    expect(honoRes!.status).toBe(200);
+    const honoBody = await honoRes!.json();
+
+    // asOf is each call's own timestamp, so it is compared separately
+    // (a valid ISO string on both sides) and stripped for the rest.
+    // The hunt output must be identical; the holdingsStatus REASON
+    // differs by design and is compared separately below: the API
+    // path attempts the holdings read and reports its failure, while
+    // the scheduled path passes no holdings at all.
+    expect(typeof scheduled.asOf).toBe("string");
+    expect(Number.isNaN(Date.parse(scheduled.asOf))).toBe(false);
+    expect(typeof honoBody.asOf).toBe("string");
+    expect(Number.isNaN(Date.parse(honoBody.asOf))).toBe(false);
+    const { asOf: _schedAsOf, holdingsStatus: _schedHoldings, ...schedRest } =
+      scheduled;
+    const {
+      ok,
+      asOf: _honoAsOf,
+      holdingsStatus: honoHoldings,
+      ...honoRest
+    } = honoBody;
+    expect(ok).toBe(true);
+    expect(honoRest).toEqual(schedRest);
+    // Both runs are entries-only (no holdings were available on
+    // either path), each with its own named reason attached.
+    expect(_schedHoldings).toEqual({
+      available: false,
+      reason: "holdings_not_loaded",
+    });
+    expect(honoHoldings.available).toBe(false);
+    expect(typeof honoHoldings.reason).toBe("string");
+  });
+
+  it("replay parity: two scheduled runs over the same bars are identical", async () => {
+    mockDipBars();
+    const agent = makeAgent();
+    const first = await agent.huntOpportunities(NOW);
+    const second = await agent.huntOpportunities(NOW);
+    const { asOf: _firstAsOf, ...firstRest } = first;
+    const { asOf: _secondAsOf, ...secondRest } = second;
+    expect(secondRest).toEqual(firstRest);
+  });
+
+  it("the one loader is the function both consumers import", async () => {
+    // A direct call pins the loader's own contract (the scheduled
+    // handler and the Hono route both delegate to this function).
+    mockDipBars();
+    const closes = await loadHuntCloses({ AGENT_DB: {} }, NOW);
+    expect([...closes.keys()].sort()).toEqual(["AAAA", "BBBB", "CCCC"]);
+    expect(closes.get("AAAA")).toEqual([...Array(14).fill(100), 98]);
+  });
+
+  it("names the unbound store instead of failing silently", async () => {
+    vi.mocked(createFeedDatasetAdapter).mockReturnValue(null);
+    const agent = makeAgent();
+    let message = "";
+    try {
+      await agent.huntOpportunities(NOW);
+    } catch (err) {
+      message = err instanceof Error ? err.message : String(err);
+    }
+    // executeOpportunityHunt wraps any loader failure as
+    // bar_source_failed; the inner reason stays in the message.
+    expect(message).toContain("opportunity_hunt_bar_source_failed");
+    expect(message).toContain("opportunity_hunt_store_unbound");
+  });
+
+  it("fails named when no bars are available", async () => {
+    vi.mocked(readPersistedTechnicalsBars).mockResolvedValue(
+      undefined as never,
+    );
+    const agent = makeAgent();
+    await expect(agent.huntOpportunities(NOW)).rejects.toThrow(
+      /opportunity_hunt_no_bars/,
+    );
+  });
+
+  it("fails named when the persisted copy is stale", async () => {
+    mockBars(new Map([["AAAA", bars(Array(15).fill(100))]]), true);
+    const agent = makeAgent();
+    await expect(agent.huntOpportunities(NOW)).rejects.toThrow(
+      /opportunity_hunt_no_bars/,
+    );
+  });
+});
