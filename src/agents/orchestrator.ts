@@ -96,8 +96,8 @@ import {
   definePipelineJobFromSpecViaDoor,
   jobStatusRouteContext,
   getPipelineJobStatusViaDoor,
-  getScheduledAgentDoor,
 } from "./orchestrator/meshDoors";
+import { getPipelineDispatcher } from "./pipelineDispatcher";
 import { handleJobStatusRoutes } from "./routes/jobStatus";
 import { handleJobDefinitionsRoutes } from "./routes/jobDefinitions";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "./routes/schedules";
@@ -1203,8 +1203,8 @@ export class OrchestratorAgent extends PortThink {
       payload,
       schedule,
       async () => {
-        const door = getScheduledAgentDoor(this.env);
-        await door.runPipelineJob(jobId, {
+        const dispatcher = getPipelineDispatcher(this.env);
+        await dispatcher.runPipelineJob(jobId, {
           userLogin,
           ...(provenance ? { provenance } : {}),
         });

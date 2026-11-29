@@ -152,7 +152,10 @@ describe("the composed chains on the host (#3540)", () => {
   });
 
   it("a scheduled chain firing lands a run record and the roll-up shows the halt at feed", async () => {
-    const { ctx, d1 } = makeHostContext();
+    // #6796 pin update (§7): chain dispatch goes to workflow
+    // residency by default — this host-plane assertion opts the
+    // context into PIPELINE_JOB_RESIDENCY=host.
+    const { ctx, d1 } = makeHostContext({ PIPELINE_JOB_RESIDENCY: "host" });
     const dispatch = await dispatchScheduledPipelineJob(ctx, CHAIN_ID, "");
     expect(dispatch?.jobId).toBe(CHAIN_ID);
     const records = await pollRecords(d1, CHAIN_ID);

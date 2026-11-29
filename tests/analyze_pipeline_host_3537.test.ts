@@ -115,7 +115,10 @@ describe("the enrich → analyze host hand-off (#3537)", () => {
   });
 
   it("a completed enrich run dispatches its analyze job on the host plane", async () => {
-    const { ctx, d1 } = makeHostContext();
+    // #6796 pin update (§7): the hand-off dispatches to workflow
+    // residency by default — this host-plane assertion opts the
+    // context into PIPELINE_JOB_RESIDENCY=host.
+    const { ctx, d1 } = makeHostContext({ PIPELINE_JOB_RESIDENCY: "host" });
     await expect(dispatchAnalyzeAfterEnrichCompletion(ctx, note())).resolves.toBeUndefined();
     const records = await pollRecords(d1, ANALYZE_ID);
     expect(records).toHaveLength(1);

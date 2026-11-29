@@ -233,7 +233,7 @@ import {
   validateWorkflowStageScheduleInput,
   type WorkflowStageRegistry,
 } from "../../services/workflowStageSchedule";
-import { getScheduledAgentDoor } from "../orchestrator/meshDoors";
+import { getPipelineDispatcher } from "../pipelineDispatcher";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import {
   IAAA_AUDIT_POLICY_VERSION,
@@ -1702,16 +1702,17 @@ export async function handleSchedulesRoutes(
     }
     // Issue #3121 #3310 — the stages adapter over the one
     // management service: the registry read goes through the
-    // ScheduledAgent door (a job with no definition reads null —
-    // the adapter names the refusal); the trigger firing dispatches
-    // through the class's runScheduleCallback, whose runWorkflowStage
-    // method records its own run, so no second recording here.
+    // Worker-side pipeline dispatcher (a job with no definition
+    // reads null — the adapter names the refusal); the trigger
+    // firing dispatches through the class's runScheduleCallback,
+    // whose runWorkflowStage method records its own run, so no
+    // second recording here.
     const workflowStageAdapter = (): AgentWorkflowStageScheduleAdapter => {
       const registry: WorkflowStageRegistry = {
         getDefinition: async (jobId) => {
           try {
-            const door = getScheduledAgentDoor(ctx.env);
-            const view = await door.getPipelineJobStatus(jobId);
+            const dispatcher = getPipelineDispatcher(ctx.env);
+            const view = await dispatcher.getPipelineJobStatus(jobId);
             return view.definition ?? null;
           } catch {
             return null;

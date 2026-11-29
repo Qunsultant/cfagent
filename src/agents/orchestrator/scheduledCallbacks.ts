@@ -21,7 +21,7 @@ import {
 import { defaultStockScreenProvider } from "../../trading";
 import { defaultUniverseId } from "../../config/defaultUniverse";
 import { resolveScheduledLogin, type ScreenerExecutionContext } from "./scheduleMaintenance";
-import { getScheduledAgentDoor } from "./meshDoors";
+import { getPipelineDispatcher } from "../pipelineDispatcher";
 import { workflowStageId } from "../../services/workflowStageSchedule";
 import { deliverGatedSlack } from "../../services/gatedSlackDelivery";
 import { recordBlockingAuditAsync } from "../../security/auditChain";
@@ -1118,8 +1118,8 @@ export async function runWorkflowStage(
       ? payload.stageId
       : workflowStageId(nodePath);
   try {
-    const door = getScheduledAgentDoor(ctx.env);
-    const result = await door.runPipelineStage(jobId, {
+    const dispatcher = getPipelineDispatcher(ctx.env);
+    const result = await dispatcher.runPipelineStage(jobId, {
       nodePath,
       userLogin: dispatch.login,
       ...(scheduleId ? { scheduleId } : {}),

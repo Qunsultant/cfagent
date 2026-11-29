@@ -3,13 +3,14 @@
  * in the src/config/*Modes.ts idiom (a documented Worker env var, a
  * named built-in default, no magic number in the read path).
  *
- * ADR 0030 decides ONE Worker cron is the watchdog — and the only
- * cron. It fires hourly and does no work itself: it checks the
- * heartbeat SDK alarm (the recurring `onCron` alarm on the
+ * ADR 0030 decides ONE Worker cron is the watchdog — and, until
+ * #6796, the only cron. It fires hourly and does no work itself: it
+ * checks the heartbeat SDK alarm (the recurring `onCron` alarm on the
  * ScheduledAgent) exists and has fired recently, and re-arms it when
- * it is missing or stale. The three duty crons (tick `*\/30`, token
- * renewal `0 3`, retention `0 4`) stay OFF per #4112 and are NOT
- * restored by this slice.
+ * it is missing or stale. The two remaining duty crons (token renewal
+ * `0 3`, retention `0 4`) stay OFF per #4112 and are NOT restored by
+ * this slice; the tick `*\/30` was restored by #6796 (SupraFlo R2
+ * parity, owner directive 2026-11-29) as the pipeline's only firer.
  *
  * HEARTBEAT_INTERVAL_SECONDS (non-secret, owner-set; this slice sets
  * NO production value):

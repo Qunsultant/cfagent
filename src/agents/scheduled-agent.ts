@@ -144,37 +144,53 @@ import { createSocialStoresFromNamespace } from "./social/durableStores";
 // pattern transposed); the RPC surface below delegates to it.
 import {
   awaitFeedJobDispatchOutcome,
-  buildScheduledAgentChainSurfaceView,
+  cancelPipelineChainStage,
+  cancelPipelineJob,
+  configurePipelineJob,
+  controlPipelineStage,
   createScheduledAgentPipelineControl,
-  createScheduledAgentStageEventStore,
-  declarePipelineTasks,
-  dispatchFeedJob,
-  dispatchAnalyzeAfterEnrichCompletion,
-  dispatchDeliverAfterGenerateCompletion,
-  dispatchEnrichAfterFeedCompletion,
-  dispatchGenerateAfterAnalyzeCompletion,
+  definePipelineJobFromSpec,
   ensureScheduledAgentPipelineJobs,
+  fireCompletionSchedules,
+  getAnalyzeJobSurfaceStatus,
+  getDeliverJobSurfaceStatus,
+  getEnrichJobSurfaceStatus,
+  getFeedJobSurfaceStatus,
+  getGenerateJobSurfaceStatus,
+  getPipelineChainSurfaceStatus,
+  getPipelineJobStatus,
+  getPipelineRunStages,
+  handlePipelineCompletion,
+  listAnalyzeJobSurfaceStatuses,
+  listDeliverJobSurfaceStatuses,
+  listEnrichJobSurfaceStatuses,
+  listFeedJobSurfaceStatuses,
+  listGenerateJobSurfaceStatuses,
+  listPipelineChainSurfaceStatuses,
   listPipelineCompletions,
-  pipelineAnalyzeJobIds,
-  pipelineChainJobIds,
-  pipelineChainStageNodePath,
-  pipelineDeliverJobIds,
-  pipelineEnrichJobIds,
-  pipelineGenerateJobIds,
-  pipelineJobIds,
-  recordPipelineCompletion,
-  refreshScheduledAgentChainDefinition,
+  listPipelineJobs,
+  listStageEvents,
+  pausePipelineJob,
+  recordStageEvent,
+  replayPipelineRun,
+  resumePipelineChain,
+  resumePipelineChainStage,
+  resumePipelineJob,
+  retryPipelineChain,
+  retryPipelineJob,
+  runPipelineChain,
+  runPipelineJob,
+  runPipelineStage,
+  setPipelineJobExecutionMode,
   settleOrphanedPipelineRuns,
   startFeedJobDispatch,
   startPipelineJobWorkflow,
+  stopPipelineChainStage,
   type PipelineChainSurfaceView,
   type PipelineCompletionNote,
   type ScheduledTasksPipelineContext,
 } from "./scheduledTasksPipeline";
-import {
-  dispatchCompletionSchedules,
-  type CompletionFiringResult,
-} from "./scheduledTasksCompletion";
+import type { CompletionFiringResult } from "./scheduledTasksCompletion";
 import type { CompletionEvent } from "../services/completionTrigger";
 import type { ThinkScheduledTasks } from "../actors/thinkAdapter";
 import type {
@@ -1219,9 +1235,12 @@ export class ScheduledAgent extends PortThink {
     return buildFeedJobRegistry(this.feedEnvStrings()).get(jobId) !== undefined;
   }
 
-  /** Think scheduled-task declarations for the pipeline's jobs. */
+  /** Issue #6796 — the pipeline no longer declares Think tasks:
+   * the Worker-side tick (fireDuePipelineSchedules) fires from
+   * the same spec set (collectPipelineScheduleSpecs), so the DO
+   * declares nothing and the schedules cannot double-fire. */
   override async getScheduledTasks(): Promise<ThinkScheduledTasks> {
-    return declarePipelineTasks(this.pipelineContext());
+    return {};
   }
 
   /**
@@ -1403,94 +1422,7 @@ export class ScheduledAgent extends PortThink {
       runInputs?: Record<string, unknown>;
     },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    // Issue #3992 — a feed dispatch at this door is bounded:
-    // ensure + dispatch + settle must complete within the feed
-    // execution bound plus the capture bound for the terminal
-    // writes. The engine's own race settles the run record
-    // first in the ordinary hang; this bound covers the legs
-    // outside it (definition ensure, door reads) so the caller
-    // refuses by name instead of hanging until the async
-    // executor's 90-minute backstop.
-    const envStrings: Record<string, string> = {};
-    for (const [key, value] of Object.entries(this.env as Record<string, unknown>)) {
-      if (typeof value === "string") envStrings[key] = value;
-    }
-    const isFeedJob = buildFeedJobRegistry(envStrings).get(jobId) !== undefined;
-    const runDispatch = async (): Promise<{ jobId: string; runId: string; state: string; error?: string }> => {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    // Issue #6682 — the one run-input carrier: bound inputs define an
-    // ephemeral per-run job through the same bind → build → define
-    // sequence as the define route; the run then dispatches that
-    // definition. A binder refusal propagates by name before any run.
-    const carried = buildFeedRunInputDefinition(jobId, opts?.runInputs, opts?.userLogin);
-    const dispatchJobId = carried ? carried.ephemeralJobId : jobId;
-    if (carried) {
-      await control.defineJob(carried.config);
-    }
-    // Issue #4767 — a Run-now records the dispatch trigger: an
-    // explicit trigger from a caller that knows it (a copilot
-    // dispatch passes "copilot"); otherwise the job's root
-    // schedule decides — "triggered" for a scheduled job, "manual"
-    // for an unscheduled one. Never a hardcoded "manual".
-    const definition = await control.getDefinition(jobId);
-    const trigger =
-      opts?.trigger !== undefined
-        ? normalizeJobRunTrigger(opts.trigger)
-        : resolveRunNowTrigger(definition);
-    // Issue #6557 — a scheduled firing passes the payload's provenance;
-    // every other caller passes none and the run records nulls.
-    // Issue #4171/#6715 — a feed job dispatches to the
-    // configured residency (workflow/R2 by default; host/R1
-    // and in-memory/R3 by FEED_JOB_RESIDENCY). Non-feed jobs
-    // keep the host dispatch below.
-    if (isFeedJob) {
-      const outcome = await dispatchFeedJob(ctx, dispatchJobId, {
-        trigger,
-        ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
-        ...(opts?.provenance ? { provenance: opts.provenance } : {}),
-        operation: "run",
-      });
-      return {
-        jobId,
-        runId: outcome.runId,
-        state: outcome.state,
-        ...(outcome.error ? { error: outcome.error } : {}),
-      };
-    }
-    const dispatch = await control.runJob(dispatchJobId, {
-      trigger,
-      ...(opts?.provenance ? { provenance: opts.provenance } : {}),
-    });
-    if (!dispatch.completion) {
-      return { jobId, runId: dispatch.runId, state: dispatch.state };
-    }
-    const outcome = await dispatch.completion;
-    return {
-      jobId,
-      runId: outcome.runId,
-      state: outcome.state,
-      ...(outcome.error ? { error: outcome.error } : {}),
-    };
-    };
-    if (!isFeedJob) return runDispatch();
-    const timeouts = resolveFeedJobTimeouts(envStrings);
-    const doorBoundMs = timeouts.executionMs + timeouts.captureMs;
-    try {
-      return await withFeedDeadline(
-        runDispatch(),
-        doorBoundMs,
-        FEED_JOB_CODES.deadlineExceeded,
-      );
-    } catch (error) {
-      if (error instanceof FeedJobTimeoutError) {
-        throw new Error(
-          `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch did not settle within ${doorBoundMs}ms at the pipeline host door.`,
-        );
-      }
-      throw error;
-    }
+    return runPipelineJob(this.pipelineContext(), jobId, opts);
   }
 
   /**
@@ -1607,45 +1539,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { nodePath?: string; userLogin?: string; scheduleId?: string; trigger?: JobRunTrigger },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    // Issue #4171/#6715 — a scoped feed dispatch executes in
-    // the configured residency, like every feed run.
-    if (this.isFeedPipelineJob(jobId)) {
-      const outcome = await dispatchFeedJob(ctx, jobId, {
-        trigger: normalizeJobRunTrigger(opts?.trigger ?? "scheduled"),
-        scopePath: opts?.nodePath ?? "",
-        ...(opts?.scheduleId ? { scheduleId: opts.scheduleId } : {}),
-        ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
-        operation: "run",
-      });
-      return {
-        jobId,
-        runId: outcome.runId,
-        state: outcome.state,
-        ...(outcome.error ? { error: outcome.error } : {}),
-      };
-    }
-    const dispatch = await control.runJob(jobId, {
-      // Issue #4767 — the scoped run inherits the dispatch trigger
-      // (Q5); the default caller is the schedule callback, so an
-      // absent trigger means the schedule fired it. Widened to the
-      // five modes: a Run-now of a stage passes "triggered".
-      trigger: normalizeJobRunTrigger(opts?.trigger ?? "scheduled"),
-      scopePath: opts?.nodePath ?? "",
-      ...(opts?.scheduleId ? { scheduleId: opts.scheduleId } : {}),
-    });
-    if (!dispatch.completion) {
-      return { jobId, runId: dispatch.runId, state: dispatch.state };
-    }
-    const outcome = await dispatch.completion;
-    return {
-      jobId,
-      runId: outcome.runId,
-      state: outcome.state,
-      ...(outcome.error ? { error: outcome.error } : {}),
-    };
+    return runPipelineStage(this.pipelineContext(), jobId, opts);
   }
 
   /**
@@ -1655,18 +1549,12 @@ export class ScheduledAgent extends PortThink {
    * idiom as every RPC here: build control, ensure, dispatch.
    */
   async configurePipelineJob(jobId: string, patch: unknown): Promise<JobDefinition> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    return control.configureJob(jobId, patch);
+    return configurePipelineJob(this.pipelineContext(), jobId, patch);
   }
 
   /** Pause a running pipeline job (honored at the next step boundary). */
   async pausePipelineJob(jobId: string): Promise<JobInstanceRecord> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    return control.pauseJob(jobId);
+    return pausePipelineJob(this.pipelineContext(), jobId);
   }
 
   /** Resume a paused pipeline job from its persisted checkpoint. */
@@ -1674,41 +1562,12 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    // Issue #4171/#6715 — a feed resume executes in the configured residency.
-    if (this.isFeedPipelineJob(jobId)) {
-      const outcome = await dispatchFeedJob(ctx, jobId, {
-        ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
-        operation: "resume",
-      });
-      return {
-        jobId,
-        runId: outcome.runId,
-        state: outcome.state,
-        ...(outcome.error ? { error: outcome.error } : {}),
-      };
-    }
-    const dispatch = await control.resumeJob(jobId);
-    if (!dispatch.completion) {
-      return { jobId, runId: dispatch.runId, state: dispatch.state };
-    }
-    const outcome = await dispatch.completion;
-    return {
-      jobId,
-      runId: outcome.runId,
-      state: outcome.state,
-      ...(outcome.error ? { error: outcome.error } : {}),
-    };
+    return resumePipelineJob(this.pipelineContext(), jobId, opts);
   }
 
   /** Cancel a pipeline job (terminal). */
   async cancelPipelineJob(jobId: string): Promise<JobInstanceRecord> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    return control.cancelJob(jobId);
+    return cancelPipelineJob(this.pipelineContext(), jobId);
   }
 
   /** Retry a pipeline job's last run as a new run. */
@@ -1716,41 +1575,12 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    // Issue #4171/#6715 — a feed retry executes in the configured residency.
-    if (this.isFeedPipelineJob(jobId)) {
-      const outcome = await dispatchFeedJob(ctx, jobId, {
-        ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
-        operation: "retry",
-      });
-      return {
-        jobId,
-        runId: outcome.runId,
-        state: outcome.state,
-        ...(outcome.error ? { error: outcome.error } : {}),
-      };
-    }
-    const dispatch = await control.retryJob(jobId);
-    if (!dispatch.completion) {
-      return { jobId, runId: dispatch.runId, state: dispatch.state };
-    }
-    const outcome = await dispatch.completion;
-    return {
-      jobId,
-      runId: outcome.runId,
-      state: outcome.state,
-      ...(outcome.error ? { error: outcome.error } : {}),
-    };
+    return retryPipelineJob(this.pipelineContext(), jobId, opts);
   }
 
   /** The control plane's status view for one job. */
   async getPipelineJobStatus(jobId: string): Promise<JobStatusView> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    return control.getJob(jobId);
+    return getPipelineJobStatus(this.pipelineContext(), jobId);
   }
 
   /**
@@ -1760,21 +1590,7 @@ export class ScheduledAgent extends PortThink {
    * unknown id is skipped, never invented into a stage list.
    */
   async getPipelineRunStages(jobIds: string[]): Promise<Record<string, JobStagesRead>> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    const limit = resolveWorkflowRunsStageReadLimit({
-      WORKFLOW_RUNS_STAGE_READ_LIMIT: (this.env as unknown as Record<string, string | undefined>)
-        .WORKFLOW_RUNS_STAGE_READ_LIMIT,
-    });
-    const out: Record<string, JobStagesRead> = {};
-    for (const jobId of [...new Set(jobIds)].slice(0, limit)) {
-      try {
-        out[jobId] = await control.getJobStages(jobId);
-      } catch {
-        // Not an engine job (no definition on this host): no entry.
-      }
-    }
-    return out;
+    return getPipelineRunStages(this.pipelineContext(), jobIds);
   }
 
   /**
@@ -1783,12 +1599,7 @@ export class ScheduledAgent extends PortThink {
    * dedup makes a re-delivery a no-op rather than a second row.
    */
   async recordStageEvent(event: JobStageEventRecord): Promise<boolean> {
-    const ctx = this.pipelineContext();
-    const store = createScheduledAgentStageEventStore(ctx);
-    // #6101 step 7: null when AGENT_DB is unbound — nothing is
-    // recorded anywhere, so the persist honestly reports false.
-    if (!store) return false;
-    return store.record(event);
+    return recordStageEvent(this.pipelineContext(), event);
   }
 
   /**
@@ -1812,77 +1623,7 @@ export class ScheduledAgent extends PortThink {
     state: string;
     runId: string | null;
   }> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
-    const view = await control.getJob(jobId);
-    const report = buildJobStatusReport(jobId, view);
-    const resolved = resolveSubJob(report, stage);
-    if (!resolved.ok) throw new Error(resolved.reason);
-    const nodePath = resolved.subJob.nodePath;
-    const stageId = resolved.subJob.stageId;
-    // Issue #4171/#6715 — feed stage execution (run / re-run /
-    // resume) dispatches to the configured residency;
-    // stop/cancel stay control plane writes on this host.
-    if (
-      this.isFeedPipelineJob(jobId) &&
-      (operation === "run" || operation === "rerun" || operation === "resume")
-    ) {
-      const outcome = await dispatchFeedJob(ctx, jobId, {
-        ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
-        operation:
-          operation === "run"
-            ? "runStage"
-            : operation === "rerun"
-              ? "rerunStage"
-              : "resumeStage",
-        nodePath,
-      });
-      return {
-        jobId,
-        stageId,
-        nodePath,
-        operation,
-        state: outcome.state,
-        runId: outcome.runId ?? null,
-      };
-    }
-    if (operation === "run" || operation === "rerun") {
-      const dispatch =
-        operation === "run"
-          ? await control.runStage(jobId, nodePath)
-          : await control.rerunStage(jobId, nodePath);
-      return {
-        jobId,
-        stageId,
-        nodePath,
-        operation,
-        state: dispatch.state,
-        runId: dispatch.runId ?? null,
-      };
-    }
-    if (operation === "resume") {
-      const dispatch = await control.resumeStage(jobId, nodePath);
-      return {
-        jobId,
-        stageId,
-        nodePath,
-        operation,
-        state: dispatch.state,
-        runId: dispatch.runId ?? null,
-      };
-    }
-    const next =
-      operation === "stop"
-        ? await control.stopStage(jobId, nodePath)
-        : await control.cancelStage(jobId, nodePath);
-    return {
-      jobId,
-      stageId,
-      nodePath,
-      operation,
-      state: next.state,
-      runId: next.currentRunId ?? null,
-    };
+    return controlPipelineStage(this.pipelineContext(), jobId, stage, operation, opts);
   }
 
   /**
@@ -1912,48 +1653,12 @@ export class ScheduledAgent extends PortThink {
     state: string;
     stage?: string;
   }> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
-    const nodePath =
-      opts?.stage && isJobStageId(opts.stage)
-        ? jobStageNodePath(opts.stage)
-        : opts?.stage;
-    // Issue #4171/#6715 — a feed replay executes in the configured residency.
-    if (this.isFeedPipelineJob(jobId)) {
-      const outcome = await dispatchFeedJob(ctx, jobId, {
-        ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
-        operation: nodePath ? "replayStage" : "replayRun",
-        replayRunId: runId,
-        ...(nodePath ? { nodePath } : {}),
-      });
-      return {
-        jobId,
-        replayedRunId: runId,
-        runId: outcome.runId,
-        state: outcome.state,
-        ...(opts?.stage ? { stage: opts.stage } : {}),
-      };
-    }
-    const dispatch = nodePath
-      ? await control.replayStage(jobId, runId, nodePath)
-      : await control.replayRun(jobId, runId);
-    return {
-      jobId,
-      replayedRunId: runId,
-      runId: dispatch.runId,
-      state: dispatch.state,
-      ...(opts?.stage ? { stage: opts.stage } : {}),
-    };
+    return replayPipelineRun(this.pipelineContext(), jobId, runId, opts);
   }
 
   /** Issue #4360 — a run's recorded stage events, in recorded order. */
   async listStageEvents(runId: string): Promise<JobStageEventRecord[]> {
-    const ctx = this.pipelineContext();
-    const store = createScheduledAgentStageEventStore(ctx);
-    // #6101 step 7: null when AGENT_DB is unbound — unbound means no
-    // stage rows exist anywhere, so the list is honestly empty.
-    if (!store) return [];
-    return store.listByRun(runId);
+    return listStageEvents(this.pipelineContext(), runId);
   }
 
   /**
@@ -1966,27 +1671,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     mode: unknown,
   ): Promise<{ jobId: string; executionMode: Record<string, string>; appliedTo: "next-run" }> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    const view = await control.getJob(jobId);
-    const state = view.instance?.state ?? "idle";
-    if (state === "running" || state === "queued" || state === "paused") {
-      throw new Error(
-        `Job "${jobId}" is ${state} — the execution mode is fixed at start and cannot change mid-run. Next-run-only: stop or cancel this run, set the mode, then start a new run.`,
-      );
-    }
-    const resolved = resolveExecutionMode(mode);
-    assertExecutionModeSupported(resolved);
-    // Issue #4773 — the patch must land on the root node: the engine
-    // resolves the job-level mode from root.executionMode only, so a
-    // top-level executionMode was never read and the set silently did
-    // nothing (the tool still reported appliedTo: "next-run").
-    await control.configureJob(jobId, { root: { executionMode: resolved } });
-    return {
-      jobId,
-      executionMode: resolved as unknown as Record<string, string>,
-      appliedTo: "next-run",
-    };
+    return setPipelineJobExecutionMode(this.pipelineContext(), jobId, mode);
   }
 
   /**
@@ -2019,245 +1704,74 @@ export class ScheduledAgent extends PortThink {
       stageProcessing?: Record<string, { checkpointEverySteps?: number }>;
     },
   ): Promise<{ jobId: string; name: string; version: number; stages: number }> {
-    const spec = jobDefinitionSpec(specId);
-    const id = typeof jobId === "string" ? jobId.trim() : "";
-    if (!id) {
-      throw new Error(
-        `Defining the "${specId}" job requires a job id — none was supplied, and one is never invented.`,
-      );
-    }
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    const ownerLogin =
-      typeof opts?.userLogin === "string" && opts.userLogin.trim()
-        ? opts.userLogin.trim()
-        : undefined;
-    // The flow's parameter values are validated and bound to the family's
-    // run parameters (universe → shards for the screener); a missing or
-    // undeclared parameter refuses here, before the definition exists.
-    const runParams = bindJobDefinitionParams(spec, opts?.params ?? {}, ownerLogin);
-    // Issue #4466 — per-stage parameters and mode overrides, validated
-    // against the spec before the definition exists.
-    const perStage = bindStageOverrides(spec, {
-      stageParams: opts?.stageParams,
-      stageModes: opts?.stageModes,
-      stageSchedules: opts?.stageSchedules,
-      stageTimeouts: opts?.stageTimeouts,
-      stageMaxParallel: opts?.stageMaxParallel,
-      stageRetryBuckets: opts?.stageRetryBuckets,
-      stageProcessing: opts?.stageProcessing,
-    });
-    const definition = await control.defineJob(
-      buildJobConfigFromSpec(spec, id, runParams, perStage),
-    );
-    return {
-      jobId: definition.jobId,
-      name: definition.name,
-      version: definition.version,
-      stages: addressableStages(spec).length,
-    };
+    return definePipelineJobFromSpec(this.pipelineContext(), specId, jobId, opts);
   }
 
   /** Every pipeline job definition this host manages. */
   async listPipelineJobs(): Promise<JobDefinition[]> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    return control.listJobs();
+    return listPipelineJobs(this.pipelineContext());
   }
 
   /** One feed job's merged surface status (dataset + pipeline). */
   async getFeedJobSurfaceStatus(jobId: string): Promise<FeedJobSurfaceView> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const entry = FEED_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
-    if (!entry) {
-      throw new Error(
-        `FEED_JOB_NOT_FOUND: no feed job with id "${jobId}" exists in the feed catalog.`,
-      );
-    }
-    const envStrings: Record<string, string | undefined> = {};
-    for (const [key, value] of Object.entries(
-      this.env as unknown as Record<string, unknown>,
-    )) {
-      if (typeof value === "string") envStrings[key] = value;
-    }
-    return buildFeedJobSurfaceView({
-      entry,
-      datasetStore: createFeedDatasetAdapter(this.env),
-      registry: buildFeedJobRegistry(envStrings),
-      pipeline: await control.getJob(jobId),
-      nowMs: Date.now(),
-    });
+    return getFeedJobSurfaceStatus(this.pipelineContext(), jobId);
   }
 
   /** Every feed job's merged surface status, in catalog order. */
   async listFeedJobSurfaceStatuses(): Promise<FeedJobSurfaceView[]> {
-    const views: FeedJobSurfaceView[] = [];
-    for (const jobId of pipelineJobIds()) {
-      views.push(await this.getFeedJobSurfaceStatus(jobId));
-    }
-    return views;
+    return listFeedJobSurfaceStatuses(this.pipelineContext());
   }
 
   /** One enrich job's merged surface status (dataset + pipeline, #3536). */
   async getEnrichJobSurfaceStatus(jobId: string): Promise<EnrichJobSurfaceView> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const entry = ENRICH_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
-    if (!entry) {
-      throw new Error(
-        `ENRICH_JOB_NOT_FOUND: no enrich job with id "${jobId}" exists in the enrich catalog.`,
-      );
-    }
-    const envStrings: Record<string, string | undefined> = {};
-    for (const [key, value] of Object.entries(
-      this.env as unknown as Record<string, unknown>,
-    )) {
-      if (typeof value === "string") envStrings[key] = value;
-    }
-    return buildEnrichJobSurfaceView({
-      entry,
-      enrichedStore: createEnrichedDatasetAdapter(this.env),
-      registry: buildEnrichJobRegistry(envStrings),
-      pipeline: await control.getJob(jobId),
-      nowMs: Date.now(),
-    });
+    return getEnrichJobSurfaceStatus(this.pipelineContext(), jobId);
   }
 
   /** Every enrich job's merged surface status, in catalog order (#3536). */
   async listEnrichJobSurfaceStatuses(): Promise<EnrichJobSurfaceView[]> {
-    const views: EnrichJobSurfaceView[] = [];
-    for (const jobId of pipelineEnrichJobIds()) {
-      views.push(await this.getEnrichJobSurfaceStatus(jobId));
-    }
-    return views;
+    return listEnrichJobSurfaceStatuses(this.pipelineContext());
   }
 
   /** One analyze job's merged surface status (dataset + pipeline, #3537). */
   async getAnalyzeJobSurfaceStatus(jobId: string): Promise<AnalyzeJobSurfaceView> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const entry = ANALYZE_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
-    if (!entry) {
-      throw new Error(
-        `ANALYZE_JOB_NOT_FOUND: no analyze job with id "${jobId}" exists in the analyze catalog.`,
-      );
-    }
-    const envStrings: Record<string, string | undefined> = {};
-    for (const [key, value] of Object.entries(
-      this.env as unknown as Record<string, unknown>,
-    )) {
-      if (typeof value === "string") envStrings[key] = value;
-    }
-    return buildAnalyzeJobSurfaceView({
-      entry,
-      analyzedStore: createAnalyzedDatasetPorts(this.env),
-      registry: buildAnalyzeJobRegistry(envStrings),
-      pipeline: await control.getJob(jobId),
-      nowMs: Date.now(),
-    });
+    return getAnalyzeJobSurfaceStatus(this.pipelineContext(), jobId);
   }
 
   /** Every analyze job's merged surface status, in catalog order (#3537). */
   async listAnalyzeJobSurfaceStatuses(): Promise<AnalyzeJobSurfaceView[]> {
-    const views: AnalyzeJobSurfaceView[] = [];
-    for (const jobId of pipelineAnalyzeJobIds()) {
-      views.push(await this.getAnalyzeJobSurfaceStatus(jobId));
-    }
-    return views;
+    return listAnalyzeJobSurfaceStatuses(this.pipelineContext());
   }
 
   /** One generate job's merged surface status (dataset + pipeline, #3538). */
   async getGenerateJobSurfaceStatus(jobId: string): Promise<GenerateJobSurfaceView> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const entry = GENERATE_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
-    if (!entry) {
-      throw new Error(
-        `GENERATE_JOB_NOT_FOUND: no generate job with id "${jobId}" exists in the generate catalog.`,
-      );
-    }
-    const envStrings: Record<string, string | undefined> = {};
-    for (const [key, value] of Object.entries(
-      this.env as unknown as Record<string, unknown>,
-    )) {
-      if (typeof value === "string") envStrings[key] = value;
-    }
-    return buildGenerateJobSurfaceView({
-      entry,
-      generatedStore: createGeneratedDatasetPorts(this.env),
-      registry: buildGenerateJobRegistry(envStrings),
-      pipeline: await control.getJob(jobId),
-      nowMs: Date.now(),
-    });
+    return getGenerateJobSurfaceStatus(this.pipelineContext(), jobId);
   }
 
   /** Every generate job's merged surface status, in catalog order (#3538). */
   async listGenerateJobSurfaceStatuses(): Promise<GenerateJobSurfaceView[]> {
-    const views: GenerateJobSurfaceView[] = [];
-    for (const jobId of pipelineGenerateJobIds()) {
-      views.push(await this.getGenerateJobSurfaceStatus(jobId));
-    }
-    return views;
+    return listGenerateJobSurfaceStatuses(this.pipelineContext());
   }
 
   /** One deliver job's merged surface status (dataset + pipeline, #3539). */
   async getDeliverJobSurfaceStatus(jobId: string): Promise<DeliverJobSurfaceView> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const entry = DELIVER_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
-    if (!entry) {
-      throw new Error(
-        `DELIVER_JOB_NOT_FOUND: no deliver job with id "${jobId}" exists in the deliver catalog.`,
-      );
-    }
-    const envStrings: Record<string, string | undefined> = {};
-    for (const [key, value] of Object.entries(
-      this.env as unknown as Record<string, unknown>,
-    )) {
-      if (typeof value === "string") envStrings[key] = value;
-    }
-    return buildDeliverJobSurfaceView({
-      entry,
-      deliveryStore: createDeliveryDatasetPorts(this.env),
-      registry: buildDeliverJobRegistry(envStrings),
-      pipeline: await control.getJob(jobId),
-      nowMs: Date.now(),
-    });
+    return getDeliverJobSurfaceStatus(this.pipelineContext(), jobId);
   }
 
   /** Every deliver job's merged surface status, in catalog order (#3539). */
   async listDeliverJobSurfaceStatuses(): Promise<DeliverJobSurfaceView[]> {
-    const views: DeliverJobSurfaceView[] = [];
-    for (const jobId of pipelineDeliverJobIds()) {
-      views.push(await this.getDeliverJobSurfaceStatus(jobId));
-    }
-    return views;
+    return listDeliverJobSurfaceStatuses(this.pipelineContext());
   }
 
   /** One pipeline chain's end-to-end surface status (#3540): per-stage states + the frontier, one query. */
   async getPipelineChainSurfaceStatus(
     jobId: string,
   ): Promise<PipelineChainSurfaceView> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    return buildScheduledAgentChainSurfaceView(ctx, control, jobId);
+    return getPipelineChainSurfaceStatus(this.pipelineContext(), jobId);
   }
 
   /** Every pipeline chain's end-to-end surface status, in catalog order (#3540). */
   async listPipelineChainSurfaceStatuses(): Promise<PipelineChainSurfaceView[]> {
-    const views: PipelineChainSurfaceView[] = [];
-    for (const jobId of pipelineChainJobIds()) {
-      views.push(await this.getPipelineChainSurfaceStatus(jobId));
-    }
-    return views;
+    return listPipelineChainSurfaceStatuses(this.pipelineContext());
   }
 
   /**
@@ -2270,29 +1784,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { userLogin?: string; trigger?: JobRunTrigger },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    await refreshScheduledAgentChainDefinition(ctx, control, jobId);
-    // Issue #4767 — same Run-now rule as runPipelineJob, read
-    // after the chain definition refresh so the schedule check
-    // sees the refreshed definition.
-    const definition = await control.getDefinition(jobId);
-    const trigger =
-      opts?.trigger !== undefined
-        ? normalizeJobRunTrigger(opts.trigger)
-        : resolveRunNowTrigger(definition);
-    const dispatch = await control.runJob(jobId, { trigger });
-    if (!dispatch.completion) {
-      return { jobId, runId: dispatch.runId, state: dispatch.state };
-    }
-    const outcome = await dispatch.completion;
-    return {
-      jobId,
-      runId: outcome.runId,
-      state: outcome.state,
-      ...(outcome.error ? { error: outcome.error } : {}),
-    };
+    return runPipelineChain(this.pipelineContext(), jobId, opts);
   }
 
   /** Resume a paused pipeline chain from its persisted checkpoint (#3540). */
@@ -2300,21 +1792,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    await refreshScheduledAgentChainDefinition(ctx, control, jobId);
-    const dispatch = await control.resumeJob(jobId);
-    if (!dispatch.completion) {
-      return { jobId, runId: dispatch.runId, state: dispatch.state };
-    }
-    const outcome = await dispatch.completion;
-    return {
-      jobId,
-      runId: outcome.runId,
-      state: outcome.state,
-      ...(outcome.error ? { error: outcome.error } : {}),
-    };
+    return resumePipelineChain(this.pipelineContext(), jobId, opts);
   }
 
   /** Retry a pipeline chain's last run as a new run (#3540). */
@@ -2322,21 +1800,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    await refreshScheduledAgentChainDefinition(ctx, control, jobId);
-    const dispatch = await control.retryJob(jobId);
-    if (!dispatch.completion) {
-      return { jobId, runId: dispatch.runId, state: dispatch.state };
-    }
-    const outcome = await dispatch.completion;
-    return {
-      jobId,
-      runId: outcome.runId,
-      state: outcome.state,
-      ...(outcome.error ? { error: outcome.error } : {}),
-    };
+    return retryPipelineChain(this.pipelineContext(), jobId, opts);
   }
 
   /** Stop (pause) one stage of a pipeline chain's run — resumable, never a failure (#3540). */
@@ -2344,10 +1808,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     stage: string,
   ): Promise<JobInstanceRecord> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    return control.stopStage(jobId, pipelineChainStageNodePath(ctx, jobId, stage));
+    return stopPipelineChainStage(this.pipelineContext(), jobId, stage);
   }
 
   /** Resume the stopped stage of a pipeline chain's run from its checkpoint (#3540). */
@@ -2356,23 +1817,7 @@ export class ScheduledAgent extends PortThink {
     stage: string,
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const dispatch = await control.resumeStage(
-      jobId,
-      pipelineChainStageNodePath(ctx, jobId, stage),
-    );
-    if (!dispatch.completion) {
-      return { jobId, runId: dispatch.runId, state: dispatch.state };
-    }
-    const outcome = await dispatch.completion;
-    return {
-      jobId,
-      runId: outcome.runId,
-      state: outcome.state,
-      ...(outcome.error ? { error: outcome.error } : {}),
-    };
+    return resumePipelineChainStage(this.pipelineContext(), jobId, stage, opts);
   }
 
   /** Cancel one stage of a pipeline chain's run — terminal for that stage; its downstream never proceeds (#3540). */
@@ -2380,10 +1825,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     stage: string,
   ): Promise<JobInstanceRecord> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    return control.cancelStage(jobId, pipelineChainStageNodePath(ctx, jobId, stage));
+    return cancelPipelineChainStage(this.pipelineContext(), jobId, stage);
   }
 
   /**
@@ -2398,12 +1840,7 @@ export class ScheduledAgent extends PortThink {
    * of the chain: its completions dispatch nothing.
    */
   async recordPipelineCompletion(note: PipelineCompletionNote): Promise<void> {
-    const ctx = this.pipelineContext();
-    await recordPipelineCompletion(ctx, note);
-    await dispatchEnrichAfterFeedCompletion(ctx, note);
-    await dispatchAnalyzeAfterEnrichCompletion(ctx, note);
-    await dispatchGenerateAfterAnalyzeCompletion(ctx, note);
-    await dispatchDeliverAfterGenerateCompletion(ctx, note);
+    return handlePipelineCompletion(this.pipelineContext(), note);
   }
 
   /**
@@ -2419,31 +1856,7 @@ export class ScheduledAgent extends PortThink {
    * says why a chained schedule did not run.
    */
   async fireCompletionSchedules(event: CompletionEvent): Promise<CompletionFiringResult> {
-    const ctx = this.pipelineContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    return dispatchCompletionSchedules(control, event, async (jobId, opts) => {
-      // Issue #4171/#6715 — a feed target starts in the
-      // configured residency; every other target keeps the
-      // host dispatch.
-      if (this.isFeedPipelineJob(jobId)) {
-        // Preserve the host dispatch's refusal surface: a target
-        // already running is skipped with its reason, not fired
-        // into a dispatch that can only error.
-        const view = await control.getJob(jobId);
-        const state = view.instance?.state;
-        if (state === "running" || state === "queued") {
-          throw new Error(
-            `Job "${jobId}" is ${state} (run ${view.instance?.currentRunId ?? "unknown"})`,
-          );
-        }
-        return startFeedJobDispatch(ctx, jobId, {
-          trigger: opts.trigger,
-          ...(opts.scopePath ? { scopePath: opts.scopePath } : {}),
-          operation: "run",
-        });
-      }
-      return control.runJob(jobId, opts);
-    });
+    return fireCompletionSchedules(this.pipelineContext(), event);
   }
 
   /** Recorded pipeline completions, newest first. */

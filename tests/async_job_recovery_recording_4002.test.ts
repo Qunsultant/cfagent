@@ -20,14 +20,14 @@
  *   message (the row's error column, rendered by the Workflow
  *   Runs view) and in the async_job.failed / async_job.retried
  *   audit fields;
- * - the pipeline run id is read from the pipeline host through
- *   the existing getFeedJobSurfaceStatus door method
+ * - the pipeline run id is read from the pipeline dispatcher through
+ *   the existing getFeedJobSurfaceStatus method
  *   (pipeline.currentRunId) and recorded the same way — but
  *   ONLY when the run started before the executor's last
  *   activity (pipeline.runStartedAt <= lastActivityAt): a run
  *   that started after is a LATER run, not this row's orphan,
  *   and must never be attributed to it;
- * - when the door is unavailable, the call throws, or the guard
+ * - when the dispatcher is unavailable, the call throws, or the guard
  *   fails, the feed job id is still recorded and the pipeline
  *   run id is honestly null — the recovery never fails because
  *   the lookup failed, and a non-feed row records nothing extra.
@@ -145,17 +145,17 @@ const feedRunPayload = (provider = "yahoo") =>
 const runFeedJobPayload = (source: string) =>
   JSON.stringify({ toolName: "run_feed_job", arguments: { source } });
 
-/** A fake SCHEDULED_AGENT namespace whose door returns one canned surface view. */
+/** A fake dispatcher (PIPELINE_DISPATCHER_SEAMS override) whose
+ *  getFeedJobSurfaceStatus returns one canned surface view. */
 function doorEnv(view: Record<string, unknown> | null, throwOnCall = false) {
   return {
-    SCHEDULED_AGENT: {
-      idFromName: () => "default-id",
-      get: () => ({
+    PIPELINE_DISPATCHER_SEAMS: {
+      dispatcher: {
         getFeedJobSurfaceStatus: async (_jobId: string) => {
           if (throwOnCall) throw new Error("door down");
           return view;
         },
-      }),
+      },
     },
   };
 }

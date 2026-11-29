@@ -38,13 +38,7 @@
  */
 import type { AgentContext } from "agents";
 import type { SqlStorage } from "../orm";
-import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
-import { filterUndeclaredTasks } from "../services/unifiedScheduleManagement";
 import { createFormatAssetStore } from "../services/reportBlobStore";
-import type {
-  ThinkScheduledTasks,
-  ThinkScheduledTaskContext,
-} from "../actors/thinkAdapter";
 import type { Env } from "../types";
 import {
   getServiceUserLogin,
@@ -82,12 +76,34 @@ import { createDeadLetterStoreAdapter } from "../data/createDeadLetterStorePorts
 import { deadLetterRunSink } from "../services/jobPipelineDeadLetter";
 import {
   JobPipelineControl,
+  resolveRunNowTrigger,
   type JobDispatchResult,
   type JobRunOutcome,
   type JobScheduleHost,
+  type JobStagesRead,
   type JobStatusView,
 } from "../services/jobPipelineEngine";
 import { JobPipelineError } from "../services/jobPipelineConfig";
+import {
+  assertExecutionModeSupported,
+  resolveExecutionMode,
+} from "../services/jobPipelineConfig";
+import { buildJobStatusReport, resolveSubJob } from "../services/jobStageStatus";
+import { isJobStageId, jobStageNodePath } from "../workflows/stageRunnerPorts";
+import { resolveWorkflowRunsStageReadLimit } from "../config/workflowRunsStageRead";
+import { addressableStages, jobDefinitionSpec } from "../config/jobDefinitionCatalog";
+import { buildJobConfigFromSpec } from "../services/jobDefinitionSpecBuilder";
+import { buildFeedRunInputDefinition } from "../services/runInputCarrier";
+import {
+  bindJobDefinitionParams,
+  bindStageOverrides,
+} from "../services/jobDefinitionParamBinders";
+import {
+  dispatchCompletionSchedules,
+  type CompletionFiringResult,
+} from "./scheduledTasksCompletion";
+import type { CompletionEvent } from "../services/completionTrigger";
+import type { JobStageEventRecord } from "../data/jobStageEventPorts";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
 import { buildFeedJobRegistry } from "../services/feedJobs";
 import { FEED_JOB_CODES } from "../services/feedJobCodes";
@@ -96,6 +112,14 @@ import {
   resolveFeedWorkflowPollMs,
   type FeedJobResidency,
 } from "../services/feedJobResidency";
+import {
+  resolvePipelineJobResidency,
+  type PipelineJobResidency,
+} from "../services/pipelineJobResidency";
+import {
+  createDoorDeliverySuppressor,
+  type DeliveryClaimsDoor,
+} from "../services/deliveryClaimsDoor";
 import { feedRunSettledObserverForEnv } from "../services/feedRunSettledObserverWiring";
 import type { JobPipelineWorkflowOperation } from "../workflows/jobPipelineWorkflowFlow";
 import {
@@ -104,15 +128,19 @@ import {
   withFeedDeadline,
 } from "../services/feedJobTimeouts";
 import {
+  buildFeedJobSurfaceView,
   ensureFeedPipelineJobs,
   FEED_PIPELINE_CATALOG,
+  type FeedJobSurfaceView,
   type FeedStepDeps,
 } from "../services/feedPipelineJobs";
 import { buildEnrichJobRegistry } from "../services/enrichJobs";
 import {
+  buildEnrichJobSurfaceView,
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
   ENRICH_PIPELINE_CATALOG,
+  type EnrichJobSurfaceView,
   type EnrichStepDeps,
 } from "../services/enrichPipelineJobs";
 import {
@@ -124,8 +152,10 @@ import { optionsChainStepDepsForScheduledAgent } from "../services/optionsChainP
 import { createDefaultResearchStepDeps } from "../services/researchPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../services/analyzeJobs";
 import {
+  buildAnalyzeJobSurfaceView,
   ensureAnalyzePipelineJobs,
   ANALYZE_PIPELINE_CATALOG,
+  type AnalyzeJobSurfaceView,
   type AnalyzeStepDeps,
 } from "../services/analyzePipelineJobs";
 import {
@@ -134,14 +164,18 @@ import {
   type PipelineGenerateReportDoor,
 } from "../services/generateJobs";
 import {
+  buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
   GENERATE_PIPELINE_CATALOG,
+  type GenerateJobSurfaceView,
   type GenerateStepDeps,
 } from "../services/generatePipelineJobs";
 import { buildDeliverJobRegistry, createDeliverChannelSenders } from "../services/deliverJobs";
 import {
+  buildDeliverJobSurfaceView,
   ensureDeliverPipelineJobs,
   DELIVER_PIPELINE_CATALOG,
+  type DeliverJobSurfaceView,
   type DeliverStepDeps,
 } from "../services/deliverPipelineJobs";
 import { createDeliveryDatasetPorts } from "../data/createDeliveryDatasetPorts";
@@ -168,7 +202,11 @@ import {
   createWikipediaIndexMembershipAdapter,
 } from "../trading";
 import { fetchAllUsStockListings } from "../services/nasdaqListings";
-import type { JobInstanceRecord, JobRunProvenance } from "../data/jobPipelinePorts";
+import type {
+  JobDefinition,
+  JobInstanceRecord,
+  JobRunProvenance,
+} from "../data/jobPipelinePorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -195,7 +233,18 @@ export interface PipelineWorkflowStartOpts {
 /** Ports the pipeline declaration receives from the class. */
 export interface ScheduledTasksPipelineContext {
   env: Env;
-  agentCtx: AgentContext;
+  /**
+   * Issue #6796 — the host DO's agent context. OPTIONAL now: a
+   * Worker-side dispatcher builds this context from env alone
+   * (no DO), so every use must tolerate its absence. The only
+   * consumers are the DO-storage completion log
+   * (record/listPipelineCompletions, which refuse by name
+   * without it) and the deliver suppressor's lazy DO-SQLite
+   * getter (which throws its named error when invoked without
+   * it). Everything the dispatcher runs — ensure, dispatch,
+   * control verbs, status reads — is D1 + env.
+   */
+  agentCtx?: AgentContext;
   /** Composition seam (tests): a prebuilt control plane. */
   control?: JobPipelineControl;
   /** Composition seam (tests): the workflow starter. */
@@ -435,12 +484,21 @@ export function deliverStepDepsForScheduledAgent(
     // host DO's own SQLite (the orchestrator's claims table
     // is a different DO's storage); the cross-residency
     // claims door exists (#4438) and the workflow residency
-    // claims through it — adopting the door on this host,
-    // so all residencies share the one table, is follow-up
-    // work, not this slice.
-    suppressor: createDeliverySuppressor(
-      createSqlDeliverySuppressionStore(() => pipelineSql(ctx)),
-    ),
+    // claims through it. Issue #6796 — a Worker-side context
+    // (no agentCtx) has no DO SQLite to claim into, so it
+    // claims through that same door (the orchestrator's table,
+    // via the lazy door); the DO-host context keeps its local
+    // SQLite claims store. Non-default-host-path only.
+    suppressor: ctx.agentCtx
+      ? createDeliverySuppressor(
+          createSqlDeliverySuppressionStore(() => pipelineSql(ctx)),
+        )
+      : createDoorDeliverySuppressor(() =>
+          actorGateway.stub<DeliveryClaimsDoor>(
+            ctx.env.ORCHESTRATOR_AGENT,
+            SHARED_ORCHESTRATOR_INSTANCE,
+          ),
+        ),
     shardsFor: (jobId) => shardsForPipelineJob(ctx, jobId),
     // Issue #5885 (6c): the flipped deliver node runs generic
     // deliver.apply, so the host wires the real sink — the
@@ -697,6 +755,44 @@ export async function ensureScheduledAgentPipelineJobs(
 }
 
 /**
+ * Issue #6796 — the ensure the Worker-side operations run: a
+ * control built here always ensures (its definitions live in
+ * the D1 stores); an injected control (the composition seam)
+ * owns its definitions already, and ensuring over the D1
+ * stores would read the wrong stores — so it is skipped.
+ */
+async function ensurePipelineJobs(
+  ctx: ScheduledTasksPipelineContext,
+  control: JobPipelineControl,
+): Promise<void> {
+  if (ctx.control) return;
+  await ensureScheduledAgentPipelineJobs(ctx, control);
+}
+
+/**
+ * Issue #6796 — the chain refresh the Worker-side operations
+ * run: same seam rule as the ensure — an injected control owns
+ * its definitions already (chains included), so the D1-backed
+ * refresh is skipped for it.
+ */
+async function refreshPipelineChainDefinition(
+  ctx: ScheduledTasksPipelineContext,
+  control: JobPipelineControl,
+  jobId: string,
+): Promise<void> {
+  if (ctx.control) return;
+  await refreshScheduledAgentChainDefinition(ctx, control, jobId);
+}
+
+/** Module-level feed-job test: the same registry the DO's isFeedPipelineJob reads. */
+export function isFeedPipelineJobId(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+): boolean {
+  return buildFeedJobRegistry(envStrings(ctx.env)).get(jobId) !== undefined;
+}
+
+/**
  * Issue #4002: settle the pipeline runs orphaned by a host
  * restart — the host-side half of the recovery. Called from
  * ScheduledAgent.onStart: definitions are ensured first (a
@@ -813,7 +909,7 @@ export async function dispatchScheduledPipelineJob(
   // The workflow firing returns once the instance is started;
   // a host/in-memory firing falls through to the control
   // dispatch below, which claims the run durably before it
-  // returns. Non-feed jobs keep the host dispatch below.
+  // returns.
   if (buildFeedJobRegistry(envStrings(ctx.env)).get(jobId)) {
     const residency = resolveFeedJobResidency(envStrings(ctx.env));
     if (residency === "workflow") {
@@ -831,9 +927,30 @@ export async function dispatchScheduledPipelineJob(
         "feed_job_in_memory_residency_unavailable: FEED_JOB_RESIDENCY=in-memory requires an explicitly composed in-memory pipeline control; this host composition does not build one, so no run was created.",
       );
     }
+  } else {
+    // Issue #6796 — a scheduled non-feed firing dispatches to
+    // the configured pipeline residency (workflow/R2 by
+    // default), the same shape as the feed branch above: the
+    // workflow firing returns once the instance is started; a
+    // host/in-memory firing falls through to the control
+    // dispatch below.
+    const residency = resolvePipelineJobResidency(envStrings(ctx.env));
+    if (residency === "workflow") {
+      await startPipelineJobWorkflow(ctx, jobId, {
+        trigger: "scheduled",
+        ...(scopePath ? { scopePath } : {}),
+        ...(scheduleId ? { scheduleId } : {}),
+        ...(serviceLogin ? { userLogin: serviceLogin } : {}),
+        operation: "run",
+      });
+      return null;
+    }
+    if (residency === "in-memory" && !ctx.control) {
+      throw new Error(PIPELINE_DISPATCH_CORE.inMemoryUnavailableMessage);
+    }
   }
   const control = createScheduledAgentPipelineControl(ctx, serviceLogin);
-  await ensureScheduledAgentPipelineJobs(ctx, control);
+  await ensurePipelineJobs(ctx, control);
   const dispatch = await control.runJob(jobId, {
     trigger: "scheduled",
     ...(scopePath ? { scopePath } : {}),
@@ -908,7 +1025,7 @@ export async function startPipelineJobWorkflow(
   // workflow reads — the host control and the workflow share
   // the same stores now, so there is no DO→D1 mirror step.
   const hostControl = createScheduledAgentPipelineControl(ctx);
-  await ensureScheduledAgentPipelineJobs(ctx, hostControl);
+  await ensurePipelineJobs(ctx, hostControl);
   const stores = pipelineStores(ctx);
   const definition = await stores.definitions.getDefinition(jobId);
   if (!definition) {
@@ -945,10 +1062,65 @@ export interface FeedWorkflowDispatchOutcome {
   error?: string;
 }
 
-function parseWorkflowOutcome(
+/**
+ * Issue #6796 — the dispatch core: the one parameterized shape behind the
+ * feed dispatch trio and the pipeline dispatch trio. The two trios differ
+ * only in which residency selector validates the dispatch and which noun
+ * the refusal strings name — the mechanics (bound, control selection,
+ * operation switch, workflow start/await) are identical, so they share
+ * one implementation instead of a second copy that would drift. The feed
+ * core reproduces the #4171/#6715 behaviour byte-for-byte (same resolver,
+ * same strings); the pipeline core resolves PIPELINE_JOB_RESIDENCY and
+ * names "pipeline job".
+ */
+interface PipelineDispatchCore {
+  /** The env var this core resolves ("FEED_JOB_RESIDENCY" | "PIPELINE_JOB_RESIDENCY"). */
+  envKey: string;
+  /** Resolve + validate the residency from env strings (throws on invalid). */
+  resolveResidency(env: Record<string, unknown> | undefined | null): PipelineJobResidency;
+  /** "feed job" | "pipeline job" — the noun in deadline/outcome errors. */
+  jobLabel: string;
+  /** Error-code prefix for the unreadable-outcome error. */
+  outcomeErrorCode: string;
+  /** Error-code prefix for the errored/terminated-instance error. */
+  workflowErrorCodePrefix: string;
+  /** Full in-memory-unavailable message (names the env var). */
+  inMemoryUnavailableMessage: string;
+}
+
+const FEED_DISPATCH_CORE: PipelineDispatchCore = {
+  envKey: "FEED_JOB_RESIDENCY",
+  resolveResidency: (env) => resolveFeedJobResidency(env),
+  jobLabel: "feed job",
+  outcomeErrorCode: "feed_job_workflow_outcome_unreadable",
+  workflowErrorCodePrefix: "feed_job",
+  inMemoryUnavailableMessage:
+    "feed_job_in_memory_residency_unavailable: FEED_JOB_RESIDENCY=in-memory requires an explicitly composed in-memory pipeline control; this host composition does not build one, so no run was created.",
+};
+
+const PIPELINE_DISPATCH_CORE: PipelineDispatchCore = {
+  envKey: "PIPELINE_JOB_RESIDENCY",
+  resolveResidency: (env) => resolvePipelineJobResidency(env),
+  jobLabel: "pipeline job",
+  outcomeErrorCode: "pipeline_job_workflow_outcome_unreadable",
+  workflowErrorCodePrefix: "pipeline_job",
+  inMemoryUnavailableMessage:
+    "pipeline_job_in_memory_residency_unavailable: PIPELINE_JOB_RESIDENCY=in-memory requires an explicitly composed in-memory pipeline control; this host composition does not build one, so no run was created.",
+};
+
+/** The outcome view the pipeline dispatch door returns (#6796). */
+export interface PipelineWorkflowDispatchOutcome {
+  jobId: string;
+  runId: string;
+  state: string;
+  error?: string;
+}
+
+function parseWorkflowOutcomeFor(
   jobId: string,
   instanceId: string,
   output: unknown,
+  core: PipelineDispatchCore,
 ): FeedWorkflowDispatchOutcome {
   const record =
     output && typeof output === "object" && !Array.isArray(output)
@@ -960,7 +1132,7 @@ function parseWorkflowOutcome(
     typeof record.state !== "string"
   ) {
     throw new Error(
-      `feed_job_workflow_outcome_unreadable: workflow instance "${instanceId}" for feed job "${jobId}" completed without a readable run outcome.`,
+      `${core.outcomeErrorCode}: workflow instance "${instanceId}" for ${core.jobLabel} "${jobId}" completed without a readable run outcome.`,
     );
   }
   return {
@@ -971,6 +1143,14 @@ function parseWorkflowOutcome(
       ? { error: record.error }
       : {}),
   };
+}
+
+function parseWorkflowOutcome(
+  jobId: string,
+  instanceId: string,
+  output: unknown,
+): FeedWorkflowDispatchOutcome {
+  return parseWorkflowOutcomeFor(jobId, instanceId, output, FEED_DISPATCH_CORE);
 }
 
 export interface FeedWorkflowDispatchOptions {
@@ -984,9 +1164,10 @@ export interface FeedWorkflowDispatchOptions {
   provenance?: JobRunProvenance | null;
 }
 
-function feedDispatchBound(
+function dispatchBoundFor(
   ctx: ScheduledTasksPipelineContext,
   jobId: string,
+  core: PipelineDispatchCore,
   deadlineMs?: number,
 ): {
   boundMs: number;
@@ -995,14 +1176,14 @@ function feedDispatchBound(
   bounded: <T>(work: () => Promise<T>) => Promise<T>;
 } {
   const env = envStrings(ctx.env);
-  resolveFeedJobResidency(env);
+  core.resolveResidency(env);
   const timeouts = resolveFeedJobTimeouts(env);
   const boundMs = timeouts.executionMs + timeouts.captureMs;
   const pollMs = resolveFeedWorkflowPollMs(env);
   const deadline = deadlineMs ?? Date.now() + boundMs;
   const deadlineError = (): Error =>
     new Error(
-      `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
+      `${FEED_JOB_CODES.deadlineExceeded}: ${core.jobLabel} "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
     );
   // Issue #6710 — every await on this dispatch path races the
   // remaining budget: the deadline was previously checked only
@@ -1026,20 +1207,14 @@ function feedDispatchBound(
   return { boundMs, pollMs, deadline, bounded };
 }
 
-/**
- * Issue #6715 — start one feed operation's workflow instance
- * without awaiting its outcome. Queued HTTP delivery uses this
- * in the request/door path before the async wrapper is
- * submitted, so executor death after claim cannot lose the
- * start; the wrapper later awaits this exact instance.
- */
-export async function startFeedJobWorkflow(
+async function startJobWorkflowFor(
   ctx: ScheduledTasksPipelineContext,
   jobId: string,
-  opts: FeedWorkflowDispatchOptions = {},
+  opts: FeedWorkflowDispatchOptions,
+  core: PipelineDispatchCore,
   deadlineMs?: number,
 ): Promise<{ instanceId: string }> {
-  const { bounded } = feedDispatchBound(ctx, jobId, deadlineMs);
+  const { bounded } = dispatchBoundFor(ctx, jobId, core, deadlineMs);
   return bounded(() =>
     startPipelineJobWorkflow(ctx, jobId, {
       trigger: opts.trigger ?? "manual",
@@ -1055,18 +1230,29 @@ export async function startFeedJobWorkflow(
 }
 
 /**
- * Issue #6715 — await one already-started feed workflow
- * instance's outcome. The instance id is the identity:
- * simultaneous dispatches each await their own instance, so a
- * winner's outcome is never read as a loser's.
+ * Issue #6715 — start one feed operation's workflow instance
+ * without awaiting its outcome. Queued HTTP delivery uses this
+ * in the request/door path before the async wrapper is
+ * submitted, so executor death after claim cannot lose the
+ * start; the wrapper later awaits this exact instance.
  */
-export async function awaitFeedJobWorkflowOutcome(
+export async function startFeedJobWorkflow(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts: FeedWorkflowDispatchOptions = {},
+  deadlineMs?: number,
+): Promise<{ instanceId: string }> {
+  return startJobWorkflowFor(ctx, jobId, opts, FEED_DISPATCH_CORE, deadlineMs);
+}
+
+async function awaitJobWorkflowOutcomeFor(
   ctx: ScheduledTasksPipelineContext,
   jobId: string,
   instanceId: string,
+  core: PipelineDispatchCore,
   deadlineMs?: number,
 ): Promise<FeedWorkflowDispatchOutcome> {
-  const { boundMs, pollMs, deadline, bounded } = feedDispatchBound(ctx, jobId, deadlineMs);
+  const { boundMs, pollMs, deadline, bounded } = dispatchBoundFor(ctx, jobId, core, deadlineMs);
   const readStatus = async (): Promise<ManagedWorkflowStatus> => {
     if (ctx.workflowStatus) return ctx.workflowStatus(instanceId);
     const workflow = ctx.env.JOB_PIPELINE_WORKFLOW;
@@ -1083,21 +1269,36 @@ export async function awaitFeedJobWorkflowOutcome(
   for (;;) {
     const status = await bounded(readStatus);
     if (status.status === "complete") {
-      return parseWorkflowOutcome(jobId, instanceId, status.output);
+      return parseWorkflowOutcomeFor(jobId, instanceId, status.output, core);
     }
     if (status.status === "errored" || status.status === "terminated") {
       throw new Error(
         status.error?.message ??
-          `feed_job_workflow_${status.status}: workflow instance "${instanceId}" for feed job "${jobId}" ${status.status} without an error message.`,
+          `${core.workflowErrorCodePrefix}_workflow_${status.status}: workflow instance "${instanceId}" for ${core.jobLabel} "${jobId}" ${status.status} without an error message.`,
       );
     }
     if (Date.now() >= deadline) {
       throw new Error(
-        `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
+        `${FEED_JOB_CODES.deadlineExceeded}: ${core.jobLabel} "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
       );
     }
     await new Promise((resolve) => setTimeout(resolve, pollMs));
   }
+}
+
+/**
+ * Issue #6715 — await one already-started feed workflow
+ * instance's outcome. The instance id is the identity:
+ * simultaneous dispatches each await their own instance, so a
+ * winner's outcome is never read as a loser's.
+ */
+export async function awaitFeedJobWorkflowOutcome(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  instanceId: string,
+  deadlineMs?: number,
+): Promise<FeedWorkflowDispatchOutcome> {
+  return awaitJobWorkflowOutcomeFor(ctx, jobId, instanceId, FEED_DISPATCH_CORE, deadlineMs);
 }
 
 /** One started feed dispatch, in whichever residency configuration selected. */
@@ -1109,26 +1310,43 @@ export interface FeedDispatchStart {
   workflowInstanceId?: string;
 }
 
-function feedDispatchControl(
+/** One started pipeline dispatch, in whichever residency configuration selected. */
+export interface PipelineDispatchStart {
+  residency: PipelineJobResidency;
+  /** Workflow instance id (R2) or engine run id (R1/R3). */
+  dispatchId: string;
+  runId?: string;
+  workflowInstanceId?: string;
+}
+
+function dispatchControlFor(
   ctx: ScheduledTasksPipelineContext,
-  residency: FeedJobResidency,
+  residency: PipelineJobResidency,
+  core: PipelineDispatchCore,
   userLogin?: string,
 ): JobPipelineControl {
   if (residency === "in-memory") {
     if (!ctx.control) {
-      throw new Error(
-        "feed_job_in_memory_residency_unavailable: FEED_JOB_RESIDENCY=in-memory requires an explicitly composed in-memory pipeline control; this host composition does not build one, so no run was created.",
-      );
+      throw new Error(core.inMemoryUnavailableMessage);
     }
     return ctx.control;
   }
   return createScheduledAgentPipelineControl(ctx, userLogin);
 }
 
-async function dispatchFeedOperationOnControl(
+function feedDispatchControl(
+  ctx: ScheduledTasksPipelineContext,
+  residency: FeedJobResidency,
+  userLogin?: string,
+): JobPipelineControl {
+  return dispatchControlFor(ctx, residency, FEED_DISPATCH_CORE, userLogin);
+}
+
+async function dispatchOperationOnControlFor(
   control: JobPipelineControl,
   jobId: string,
   opts: FeedWorkflowDispatchOptions,
+  core: PipelineDispatchCore,
 ): Promise<JobDispatchResult> {
   const operation = opts.operation ?? "run";
   const nodePath = opts.nodePath ?? "";
@@ -1146,14 +1364,14 @@ async function dispatchFeedOperationOnControl(
     case "replayRun":
       if (!opts.replayRunId) {
         throw new Error(
-          "job_config_invalid: feed replayRun dispatch requires a replayRunId; no run was created.",
+          `job_config_invalid: ${core.jobLabel} replayRun dispatch requires a replayRunId; no run was created.`,
         );
       }
       return control.replayRun(jobId, opts.replayRunId);
     case "replayStage":
       if (!opts.replayRunId) {
         throw new Error(
-          "job_config_invalid: feed replayStage dispatch requires a replayRunId; no run was created.",
+          `job_config_invalid: ${core.jobLabel} replayStage dispatch requires a replayRunId; no run was created.`,
         );
       }
       return control.replayStage(jobId, opts.replayRunId, nodePath);
@@ -1167,7 +1385,15 @@ async function dispatchFeedOperationOnControl(
   }
 }
 
-function feedOutcomeFromRunOutcome(
+async function dispatchFeedOperationOnControl(
+  control: JobPipelineControl,
+  jobId: string,
+  opts: FeedWorkflowDispatchOptions,
+): Promise<JobDispatchResult> {
+  return dispatchOperationOnControlFor(control, jobId, opts, FEED_DISPATCH_CORE);
+}
+
+function outcomeFromRunOutcome(
   jobId: string,
   outcome: JobRunOutcome,
 ): FeedWorkflowDispatchOutcome {
@@ -1177,6 +1403,42 @@ function feedOutcomeFromRunOutcome(
     state: outcome.state,
     ...(outcome.error ? { error: outcome.error } : {}),
   };
+}
+
+function feedOutcomeFromRunOutcome(
+  jobId: string,
+  outcome: JobRunOutcome,
+): FeedWorkflowDispatchOutcome {
+  return outcomeFromRunOutcome(jobId, outcome);
+}
+
+async function startJobDispatchFor(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts: FeedWorkflowDispatchOptions,
+  core: PipelineDispatchCore,
+  deadlineMs?: number,
+): Promise<FeedDispatchStart> {
+  const residency = core.resolveResidency(envStrings(ctx.env));
+  if (residency === "workflow") {
+    const { instanceId } = await startJobWorkflowFor(ctx, jobId, opts, core, deadlineMs);
+    return { residency, dispatchId: instanceId, workflowInstanceId: instanceId };
+  }
+  const { bounded } = dispatchBoundFor(ctx, jobId, core, deadlineMs);
+  const control = dispatchControlFor(ctx, residency, core, opts.userLogin);
+  // Issue #6796 — the host control dispatches over the D1
+  // definitions: ensure them first, like the door does before
+  // dispatching (idempotent — an unchanged definition is
+  // skipped). Skipped for an injected control (the composition
+  // seam: the caller owns its prebuilt plane and its jobs are
+  // already ensured there) and for in-memory (the injected
+  // control carries its own stores; the D1 ensure would read
+  // the wrong stores).
+  if (residency === "host" && !ctx.control) {
+    await ensureScheduledAgentPipelineJobs(ctx, control);
+  }
+  const dispatch = await bounded(() => dispatchOperationOnControlFor(control, jobId, opts, core));
+  return { residency, dispatchId: dispatch.runId, runId: dispatch.runId };
 }
 
 /**
@@ -1194,40 +1456,50 @@ export async function startFeedJobDispatch(
   opts: FeedWorkflowDispatchOptions = {},
   deadlineMs?: number,
 ): Promise<FeedDispatchStart> {
-  const residency = resolveFeedJobResidency(envStrings(ctx.env));
-  if (residency === "workflow") {
-    const { instanceId } = await startFeedJobWorkflow(ctx, jobId, opts, deadlineMs);
-    return { residency, dispatchId: instanceId, workflowInstanceId: instanceId };
-  }
-  const { bounded } = feedDispatchBound(ctx, jobId, deadlineMs);
-  const control = feedDispatchControl(ctx, residency, opts.userLogin);
-  const dispatch = await bounded(() => dispatchFeedOperationOnControl(control, jobId, opts));
-  return { residency, dispatchId: dispatch.runId, runId: dispatch.runId };
+  return startJobDispatchFor(ctx, jobId, opts, FEED_DISPATCH_CORE, deadlineMs);
 }
 
 /**
- * Issue #6715 — await one already-started feed dispatch's
- * outcome in its stamped residency. The dispatch id is the
- * identity: simultaneous dispatches each await their own run.
+ * Issue #6796 — start one pipeline operation in the configured
+ * residency without awaiting its outcome. The pipeline twin of
+ * startFeedJobDispatch: workflow (R2) is the default for every
+ * family, selected by PIPELINE_JOB_RESIDENCY.
  */
-export async function awaitFeedJobDispatchOutcome(
+export async function startPipelineJobDispatch(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts: FeedWorkflowDispatchOptions = {},
+  deadlineMs?: number,
+): Promise<PipelineDispatchStart> {
+  // Issue #6796 — a feed job delegates to the feed start
+  // verbatim (feed behaviour unchanged — FEED_JOB_RESIDENCY,
+  // never PIPELINE_, selects its residency), like
+  // dispatchPipelineJob delegates to dispatchFeedJob.
+  if (buildFeedJobRegistry(envStrings(ctx.env)).get(jobId)) {
+    return startFeedJobDispatch(ctx, jobId, opts, deadlineMs);
+  }
+  return startJobDispatchFor(ctx, jobId, opts, PIPELINE_DISPATCH_CORE, deadlineMs);
+}
+
+async function awaitJobDispatchOutcomeFor(
   ctx: ScheduledTasksPipelineContext,
   jobId: string,
   dispatchId: string,
+  core: PipelineDispatchCore,
   residencyRaw?: string,
   deadlineMs?: number,
 ): Promise<FeedWorkflowDispatchOutcome> {
   const residency = residencyRaw
-    ? resolveFeedJobResidency({ FEED_JOB_RESIDENCY: residencyRaw })
-    : resolveFeedJobResidency(envStrings(ctx.env));
+    ? core.resolveResidency({ [core.envKey]: residencyRaw })
+    : core.resolveResidency(envStrings(ctx.env));
   if (residency === "workflow") {
-    return awaitFeedJobWorkflowOutcome(ctx, jobId, dispatchId, deadlineMs);
+    return awaitJobWorkflowOutcomeFor(ctx, jobId, dispatchId, core, deadlineMs);
   }
-  const { boundMs, pollMs, deadline, bounded } = feedDispatchBound(ctx, jobId, deadlineMs);
-  const control = feedDispatchControl(ctx, residency);
+  const { boundMs, pollMs, deadline, bounded } = dispatchBoundFor(ctx, jobId, core, deadlineMs);
+  const control = dispatchControlFor(ctx, residency, core);
   const pending = control.waitForRun(dispatchId);
   if (pending) {
-    return feedOutcomeFromRunOutcome(jobId, await bounded(() => pending));
+    return outcomeFromRunOutcome(jobId, await bounded(() => pending));
   }
   for (;;) {
     const view = await bounded(() => control.getJob(jobId));
@@ -1263,11 +1535,58 @@ export async function awaitFeedJobDispatchOutcome(
     }
     if (Date.now() >= deadline) {
       throw new Error(
-        `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
+        `${FEED_JOB_CODES.deadlineExceeded}: ${core.jobLabel} "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
       );
     }
     await new Promise((resolve) => setTimeout(resolve, pollMs));
   }
+}
+
+/**
+ * Issue #6715 — await one already-started feed dispatch's
+ * outcome in its stamped residency. The dispatch id is the
+ * identity: simultaneous dispatches each await their own run.
+ */
+export async function awaitFeedJobDispatchOutcome(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  dispatchId: string,
+  residencyRaw?: string,
+  deadlineMs?: number,
+): Promise<FeedWorkflowDispatchOutcome> {
+  return awaitJobDispatchOutcomeFor(ctx, jobId, dispatchId, FEED_DISPATCH_CORE, residencyRaw, deadlineMs);
+}
+
+/**
+ * Issue #6796 — await one already-started pipeline dispatch's
+ * outcome in its stamped residency. The pipeline twin of
+ * awaitFeedJobDispatchOutcome.
+ */
+export async function awaitPipelineJobDispatchOutcome(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  dispatchId: string,
+  residencyRaw?: string,
+  deadlineMs?: number,
+): Promise<PipelineWorkflowDispatchOutcome> {
+  // Issue #6796 — a feed job delegates to the feed await
+  // verbatim, like dispatchPipelineJob delegates to
+  // dispatchFeedJob.
+  if (buildFeedJobRegistry(envStrings(ctx.env)).get(jobId)) {
+    return awaitFeedJobDispatchOutcome(ctx, jobId, dispatchId, residencyRaw, deadlineMs);
+  }
+  return awaitJobDispatchOutcomeFor(ctx, jobId, dispatchId, PIPELINE_DISPATCH_CORE, residencyRaw, deadlineMs);
+}
+
+async function dispatchJobFor(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts: FeedWorkflowDispatchOptions,
+  core: PipelineDispatchCore,
+): Promise<FeedWorkflowDispatchOutcome> {
+  const { deadline } = dispatchBoundFor(ctx, jobId, core);
+  const started = await startJobDispatchFor(ctx, jobId, opts, core, deadline);
+  return awaitJobDispatchOutcomeFor(ctx, jobId, started.dispatchId, core, started.residency, deadline);
 }
 
 /**
@@ -1281,9 +1600,25 @@ export async function dispatchFeedJob(
   jobId: string,
   opts: FeedWorkflowDispatchOptions = {},
 ): Promise<FeedWorkflowDispatchOutcome> {
-  const { deadline } = feedDispatchBound(ctx, jobId);
-  const started = await startFeedJobDispatch(ctx, jobId, opts, deadline);
-  return awaitFeedJobDispatchOutcome(ctx, jobId, started.dispatchId, started.residency, deadline);
+  return dispatchJobFor(ctx, jobId, opts, FEED_DISPATCH_CORE);
+}
+
+/**
+ * Issue #6796 — dispatch one pipeline operation to the configured
+ * residency and await THAT dispatch's outcome. The pipeline twin
+ * of dispatchFeedJob: a feed job delegates to dispatchFeedJob
+ * verbatim (feed behaviour unchanged); every other family resolves
+ * PIPELINE_JOB_RESIDENCY (workflow/R2 by default).
+ */
+export async function dispatchPipelineJob(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts: FeedWorkflowDispatchOptions = {},
+): Promise<PipelineWorkflowDispatchOutcome> {
+  if (buildFeedJobRegistry(envStrings(ctx.env)).get(jobId)) {
+    return dispatchFeedJob(ctx, jobId, opts);
+  }
+  return dispatchJobFor(ctx, jobId, opts, PIPELINE_DISPATCH_CORE);
 }
 
 /**
@@ -1299,41 +1634,56 @@ export async function dispatchFeedJobWorkflow(
   jobId: string,
   opts: FeedWorkflowDispatchOptions = {},
 ): Promise<FeedWorkflowDispatchOutcome> {
-  const { deadline } = feedDispatchBound(ctx, jobId);
+  const { deadline } = dispatchBoundFor(ctx, jobId, FEED_DISPATCH_CORE);
   const { instanceId } = await startFeedJobWorkflow(ctx, jobId, opts, deadline);
   return awaitFeedJobWorkflowOutcome(ctx, jobId, instanceId, deadline);
 }
 
+/** One registered (job, node) schedule: the control plane's registerSchedules output. */
+export interface PipelineScheduleSpec {
+  jobId: string;
+  nodePath: string;
+  cron?: string;
+  interval?: string;
+}
+
 /**
- * The getScheduledTasks() contribution for ScheduledAgent: one
- * declaration per registered (job, node) schedule, built from
- * the control plane's registerSchedules output. Re-declaring is
- * a no-op shape-wise (Think reconciles by task id + schedule).
+ * The Think task id one schedule declares under — the same id
+ * the D1 unified-schedules row carries (#4351, #6503), so the
+ * Worker tick's paused/deleted filter reads the same row the
+ * Think declarations used to.
  */
-export async function declarePipelineTasks(
+export function pipelineScheduleTaskId(spec: PipelineScheduleSpec): string {
+  return `${PIPELINE_TASK_ID_PREFIX}${spec.jobId}${spec.nodePath ? `:${spec.nodePath}` : ""}`;
+}
+
+/**
+ * Issue #6796 — the pipeline's schedule specs, built from the
+ * control plane's registerSchedules output over a recording
+ * host. The one source both firers read: the Think declarations
+ * used to consume it here, and the Worker-side tick
+ * (fireDuePipelineSchedules) consumes it now that the tick
+ * lives in the Worker, not the DO alarm.
+ */
+export async function collectPipelineScheduleSpecs(
   ctx: ScheduledTasksPipelineContext,
-): Promise<ThinkScheduledTasks> {
+): Promise<PipelineScheduleSpec[]> {
   // A host without AGENT_DB has no D1 pipeline stores and
-  // therefore nothing to declare — the declaration reconciles
-  // on every boot, so absence is a state, not a crash.
+  // therefore nothing to schedule — absence is a state, not a
+  // crash.
   if (!ctx.env.AGENT_DB) {
     structuredLog.warn("job_pipeline.schedule_declarations_skipped_no_d1", {
       message:
         "[job-pipeline] AGENT_DB is not bound; no pipeline schedule declarations were made.",
     });
-    return {};
+    return [];
   }
   const control = createScheduledAgentPipelineControl(
     ctx,
     getServiceUserLogin(ctx.env) ?? undefined,
   );
   await ensureScheduledAgentPipelineJobs(ctx, control);
-  const specs: Array<{
-    jobId: string;
-    nodePath: string;
-    cron?: string;
-    interval?: string;
-  }> = [];
+  const specs: PipelineScheduleSpec[] = [];
   const recordingHost: JobScheduleHost = {
     schedule: async (spec) => {
       specs.push(spec);
@@ -1341,38 +1691,980 @@ export async function declarePipelineTasks(
     },
   };
   await control.registerSchedules(recordingHost);
-  const declared: ThinkScheduledTasks = {};
-  for (const spec of specs) {
-    const schedule = spec.cron ?? spec.interval;
-    if (!schedule) continue;
-    const taskId = `${PIPELINE_TASK_ID_PREFIX}${spec.jobId}${spec.nodePath ? `:${spec.nodePath}` : ""}`;
-    // The Think task type is a union discriminated by schedule
-    // literal form; the engine's schedule grammar produces
-    // exactly those forms (cron expressions, `every …`
-    // intervals) but carries them as plain strings, so the
-    // narrowing happens on the whole task value here — Think
-    // re-validates the schedule when it reconciles the task.
-    declared[taskId] = {
-      schedule,
-      handler: async (_taskCtx: ThinkScheduledTaskContext): Promise<void> => {
-        await dispatchScheduledPipelineJob(ctx, spec.jobId, spec.nodePath, taskId).catch(
-          () => {
-            // Best-effort at the declaration boundary (see
-            // dispatchScheduledPipelineJob): the run's records
-            // are the failure surface; a throw here would only
-            // invite a retry double-fire.
-          },
-        );
-      },
-    } as ThinkScheduledTasks[string];
+  return specs;
+}
+
+/* ------------------------------------------------------------------ */
+/* Worker-side pipeline operations (#6796)                             */
+/*                                                                     */
+/* The pipeline's control-plane verbs as ctx-taking module             */
+/* functions — moved out of the ScheduledAgent DO methods so the       */
+/* Worker-side dispatcher (src/agents/pipelineDispatcher.ts) runs     */
+/* the same verbs over the same D1 stores without a DO stub. The       */
+/* DO methods delegate to these (1-line calls); the verbs            */
+/* themselves never touch agentCtx. Non-feed execution goes            */
+/* through dispatchPipelineJob (workflow/R2 by default); feed jobs     */
+/* keep dispatchFeedJob verbatim. Control-plane writes (pause /       */
+/* cancel / configure / stop-stage) stay on the host control:          */
+/* they are D1 writes, not executions, and have no residency.         */
+/* ------------------------------------------------------------------ */
+
+/** One settled pipeline run, the shape every run verb returns. */
+export interface PipelineRunOutcome {
+  jobId: string;
+  runId: string;
+  state: string;
+  error?: string;
+}
+
+/**
+ * Run one pipeline job now and settle it (#3535). A feed job
+ * dispatches to the configured feed residency (workflow/R2 by
+ * default; the feed execution bound covers the door legs). Any
+ * other job dispatches through dispatchPipelineJob — workflow
+ * residency (R2) by default, host/in-memory by
+ * PIPELINE_JOB_RESIDENCY.
+ */
+export async function runPipelineJob(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts?: {
+    userLogin?: string;
+    trigger?: JobRunTrigger;
+    /** Issue #6557 — the firing schedule payload's provenance. */
+    provenance?: JobRunProvenance | null;
+    /**
+     * Issue #6682 — dispatch run inputs (universe/symbols/source/…),
+     * bound by the one carrier into an ephemeral spec definition.
+     * Absent ⇒ the job's own definition runs, as before.
+     */
+    runInputs?: Record<string, unknown>;
+  },
+): Promise<PipelineRunOutcome> {
+  // Issue #3992 — a feed dispatch at this door is bounded:
+  // ensure + dispatch + settle must complete within the feed
+  // execution bound plus the capture bound for the terminal
+  // writes. The engine's own race settles the run record
+  // first in the ordinary hang; this bound covers the legs
+  // outside it (definition ensure, door reads) so the caller
+  // refuses by name instead of hanging until the async
+  // executor's 90-minute backstop.
+  const envStringsMap: Record<string, string> = {};
+  for (const [key, value] of Object.entries(ctx.env as unknown as Record<string, unknown>)) {
+    if (typeof value === "string") envStringsMap[key] = value;
   }
-  // Issue #4351 — one declaration filter for every declarer: a pipeline task the
-  // user paused or deleted is not declared, so Think cancels its schedule and
-  // never arms it again. The store is the D1 unified store (#6503).
-  const d1 = ctx.env.AGENT_DB;
-  if (!d1) return declared;
-  const { unifiedSchedules } = createD1UnifiedSchedulePorts({ d1 });
-  return filterUndeclaredTasks(unifiedSchedules, declared);
+  const isFeedJob = buildFeedJobRegistry(envStringsMap).get(jobId) !== undefined;
+  const runDispatch = async (): Promise<PipelineRunOutcome> => {
+    const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
+    await ensurePipelineJobs(ctx, control);
+    // Issue #6682 — the one run-input carrier: bound inputs define an
+    // ephemeral per-run job through the same bind → build → define
+    // sequence as the define route; the run then dispatches that
+    // definition. A binder refusal propagates by name before any run.
+    const carried = buildFeedRunInputDefinition(jobId, opts?.runInputs, opts?.userLogin);
+    const dispatchJobId = carried ? carried.ephemeralJobId : jobId;
+    if (carried) {
+      await control.defineJob(carried.config);
+    }
+    // Issue #4767 — a Run-now records the dispatch trigger: an
+    // explicit trigger from a caller that knows it (a copilot
+    // dispatch passes "copilot"); otherwise the job's root
+    // schedule decides — "triggered" for a scheduled job, "manual"
+    // for an unscheduled one. Never a hardcoded "manual".
+    const definition = await control.getDefinition(jobId);
+    const trigger =
+      opts?.trigger !== undefined
+        ? normalizeJobRunTrigger(opts.trigger)
+        : resolveRunNowTrigger(definition);
+    // Issue #6557 — a scheduled firing passes the payload's provenance;
+    // every other caller passes none and the run records nulls.
+    // Issue #4171/#6715 — a feed job dispatches to the
+    // configured residency (workflow/R2 by default; host/R1
+    // and in-memory/R3 by FEED_JOB_RESIDENCY). Issue #6796 —
+    // a non-feed job dispatches through dispatchPipelineJob
+    // (workflow/R2 by default; host/R1 and in-memory/R3 by
+    // PIPELINE_JOB_RESIDENCY).
+    if (isFeedJob) {
+      const outcome = await dispatchFeedJob(ctx, dispatchJobId, {
+        trigger,
+        ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+        ...(opts?.provenance ? { provenance: opts.provenance } : {}),
+        operation: "run",
+      });
+      return {
+        jobId,
+        runId: outcome.runId,
+        state: outcome.state,
+        ...(outcome.error ? { error: outcome.error } : {}),
+      };
+    }
+    const outcome = await dispatchPipelineJob(ctx, dispatchJobId, {
+      trigger,
+      ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+      ...(opts?.provenance ? { provenance: opts.provenance } : {}),
+      operation: "run",
+    });
+    return {
+      jobId,
+      runId: outcome.runId,
+      state: outcome.state,
+      ...(outcome.error ? { error: outcome.error } : {}),
+    };
+  };
+  if (!isFeedJob) return runDispatch();
+  const timeouts = resolveFeedJobTimeouts(envStringsMap);
+  const doorBoundMs = timeouts.executionMs + timeouts.captureMs;
+  try {
+    return await withFeedDeadline(
+      runDispatch(),
+      doorBoundMs,
+      FEED_JOB_CODES.deadlineExceeded,
+    );
+  } catch (error) {
+    if (error instanceof FeedJobTimeoutError) {
+      throw new Error(
+        `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch did not settle within ${doorBoundMs}ms at the pipeline host door.`,
+      );
+    }
+    throw error;
+  }
+}
+
+/**
+ * Issue #3121 #3310 — run one pipeline job stage now and settle
+ * it; the scoped dispatch (scopePath = the stage's node path)
+ * with the dispatching schedule id threaded, so the terminal run
+ * record joins to the schedule and to the workflow instance.
+ * Same door idiom as runPipelineJob: build control, ensure,
+ * dispatch. The engine refuses a retired scope (fail-closed).
+ */
+export async function runPipelineStage(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts?: { nodePath?: string; userLogin?: string; scheduleId?: string; trigger?: JobRunTrigger },
+): Promise<PipelineRunOutcome> {
+  const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
+  await ensurePipelineJobs(ctx, control);
+  // Issue #4171/#6715 — a scoped feed dispatch executes in
+  // the configured residency, like every feed run.
+  if (isFeedPipelineJobId(ctx, jobId)) {
+    const outcome = await dispatchFeedJob(ctx, jobId, {
+      trigger: normalizeJobRunTrigger(opts?.trigger ?? "scheduled"),
+      scopePath: opts?.nodePath ?? "",
+      ...(opts?.scheduleId ? { scheduleId: opts.scheduleId } : {}),
+      ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+      operation: "run",
+    });
+    return {
+      jobId,
+      runId: outcome.runId,
+      state: outcome.state,
+      ...(outcome.error ? { error: outcome.error } : {}),
+    };
+  }
+  // Issue #6796 — a scoped non-feed dispatch executes in the
+  // configured pipeline residency, like every non-feed run.
+  const outcome = await dispatchPipelineJob(ctx, jobId, {
+    // Issue #4767 — the scoped run inherits the dispatch trigger
+    // (Q5); the default caller is the schedule callback, so an
+    // absent trigger means the schedule fired it. Widened to the
+    // five modes: a Run-now of a stage passes "triggered".
+    trigger: normalizeJobRunTrigger(opts?.trigger ?? "scheduled"),
+    scopePath: opts?.nodePath ?? "",
+    ...(opts?.scheduleId ? { scheduleId: opts.scheduleId } : {}),
+    ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+    operation: "run",
+  });
+  return {
+    jobId,
+    runId: outcome.runId,
+    state: outcome.state,
+    ...(outcome.error ? { error: outcome.error } : {}),
+  };
+}
+
+/**
+ * Reconfigure one pipeline job (#3530 scheduling-config): the
+ * patch merges into the stored raw config through the engine's
+ * configureJob — the schedule route's write path. Same door
+ * idiom as every RPC here: build control, ensure, dispatch.
+ */
+export async function configurePipelineJob(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  patch: unknown,
+): Promise<JobDefinition> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  return control.configureJob(jobId, patch);
+}
+
+/** Pause a running pipeline job (honored at the next step boundary). */
+export async function pausePipelineJob(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+): Promise<JobInstanceRecord> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  return control.pauseJob(jobId);
+}
+
+/** Resume a paused pipeline job from its persisted checkpoint. */
+export async function resumePipelineJob(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts?: { userLogin?: string },
+): Promise<PipelineRunOutcome> {
+  const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
+  await ensurePipelineJobs(ctx, control);
+  // Issue #4171/#6715 — a feed resume executes in the configured residency.
+  if (isFeedPipelineJobId(ctx, jobId)) {
+    const outcome = await dispatchFeedJob(ctx, jobId, {
+      ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+      operation: "resume",
+    });
+    return {
+      jobId,
+      runId: outcome.runId,
+      state: outcome.state,
+      ...(outcome.error ? { error: outcome.error } : {}),
+    };
+  }
+  // Issue #6796 — a non-feed resume executes in the configured
+  // pipeline residency.
+  const outcome = await dispatchPipelineJob(ctx, jobId, {
+    ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+    operation: "resume",
+  });
+  return {
+    jobId,
+    runId: outcome.runId,
+    state: outcome.state,
+    ...(outcome.error ? { error: outcome.error } : {}),
+  };
+}
+
+/** Cancel a pipeline job (terminal). */
+export async function cancelPipelineJob(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+): Promise<JobInstanceRecord> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  return control.cancelJob(jobId);
+}
+
+/** Retry a pipeline job's last run as a new run. */
+export async function retryPipelineJob(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts?: { userLogin?: string },
+): Promise<PipelineRunOutcome> {
+  const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
+  await ensurePipelineJobs(ctx, control);
+  // Issue #4171/#6715 — a feed retry executes in the configured residency.
+  if (isFeedPipelineJobId(ctx, jobId)) {
+    const outcome = await dispatchFeedJob(ctx, jobId, {
+      ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+      operation: "retry",
+    });
+    return {
+      jobId,
+      runId: outcome.runId,
+      state: outcome.state,
+      ...(outcome.error ? { error: outcome.error } : {}),
+    };
+  }
+  // Issue #6796 — a non-feed retry executes in the configured
+  // pipeline residency.
+  const outcome = await dispatchPipelineJob(ctx, jobId, {
+    ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+    operation: "retry",
+  });
+  return {
+    jobId,
+    runId: outcome.runId,
+    state: outcome.state,
+    ...(outcome.error ? { error: outcome.error } : {}),
+  };
+}
+
+/** The control plane's status view for one job. */
+export async function getPipelineJobStatus(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+): Promise<JobStatusView> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  return control.getJob(jobId);
+}
+
+/**
+ * Issue #4359 — the Workflow Runs stage read: one batch call for the
+ * page's engine job ids. Same projection as getPipelineJobStatus
+ * (control.getJobStages), never a second stage-read mechanism. An
+ * unknown id is skipped, never invented into a stage list.
+ */
+export async function getPipelineRunStages(
+  ctx: ScheduledTasksPipelineContext,
+  jobIds: string[],
+): Promise<Record<string, JobStagesRead>> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  const limit = resolveWorkflowRunsStageReadLimit({
+    WORKFLOW_RUNS_STAGE_READ_LIMIT: (ctx.env as unknown as Record<string, string | undefined>)
+      .WORKFLOW_RUNS_STAGE_READ_LIMIT,
+  });
+  const out: Record<string, JobStagesRead> = {};
+  for (const jobId of [...new Set(jobIds)].slice(0, limit)) {
+    try {
+      out[jobId] = await control.getJobStages(jobId);
+    } catch {
+      // Not an engine job (no definition on this host): no entry.
+    }
+  }
+  return out;
+}
+
+/**
+ * Issue #4360 — persist one stage publication durably. The queue
+ * consumer calls this once per `job.stage.*` envelope; the store's
+ * dedup makes a re-delivery a no-op rather than a second row.
+ */
+export async function recordStageEvent(
+  ctx: ScheduledTasksPipelineContext,
+  event: JobStageEventRecord,
+): Promise<boolean> {
+  const store = createScheduledAgentStageEventStore(ctx);
+  // #6101 step 7: null when AGENT_DB is unbound — nothing is
+  // recorded anywhere, so the persist honestly reports false.
+  if (!store) return false;
+  return store.record(event);
+}
+
+/** Issue #4360 — a run's recorded stage events, in recorded order. */
+export async function listStageEvents(
+  ctx: ScheduledTasksPipelineContext,
+  runId: string,
+): Promise<JobStageEventRecord[]> {
+  const store = createScheduledAgentStageEventStore(ctx);
+  // #6101 step 7: null when AGENT_DB is unbound — unbound means no
+  // stage rows exist anywhere, so the list is honestly empty.
+  if (!store) return [];
+  return store.listByRun(runId);
+}
+
+/**
+ * Issue #4362 — drive one stage of one stock (engine) run from the
+ * stock surface: run / rerun / stop / resume / cancel, addressed by the
+ * same stage vocabulary the status read uses (stage id, kind, or node
+ * path). The engine's own control-plane methods do the work; an unknown
+ * job or stage refuses by name with the stages that exist, and a
+ * terminal stage refuses with its current state — never a silent no-op.
+ */
+export async function controlPipelineStage(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  stage: string,
+  operation: "run" | "rerun" | "stop" | "resume" | "cancel",
+  opts?: { userLogin?: string },
+): Promise<{
+  jobId: string;
+  stageId: string;
+  nodePath: string;
+  operation: string;
+  state: string;
+  runId: string | null;
+}> {
+  const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
+  const view = await control.getJob(jobId);
+  const report = buildJobStatusReport(jobId, view);
+  const resolved = resolveSubJob(report, stage);
+  if (!resolved.ok) throw new Error(resolved.reason);
+  const nodePath = resolved.subJob.nodePath;
+  const stageId = resolved.subJob.stageId;
+  // Issue #4171/#6715 — feed stage execution (run / re-run /
+  // resume) dispatches to the configured residency;
+  // stop/cancel stay control plane writes on this host.
+  if (
+    isFeedPipelineJobId(ctx, jobId) &&
+    (operation === "run" || operation === "rerun" || operation === "resume")
+  ) {
+    const outcome = await dispatchFeedJob(ctx, jobId, {
+      ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+      operation:
+        operation === "run"
+          ? "runStage"
+          : operation === "rerun"
+            ? "rerunStage"
+            : "resumeStage",
+      nodePath,
+    });
+    return {
+      jobId,
+      stageId,
+      nodePath,
+      operation,
+      state: outcome.state,
+      runId: outcome.runId ?? null,
+    };
+  }
+  // Issue #6796 — a non-feed stage execution dispatches to the
+  // configured pipeline residency, like the feed branch above.
+  if (operation === "run" || operation === "rerun" || operation === "resume") {
+    const outcome = await dispatchPipelineJob(ctx, jobId, {
+      ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+      operation:
+        operation === "run"
+          ? "runStage"
+          : operation === "rerun"
+            ? "rerunStage"
+            : "resumeStage",
+      nodePath,
+    });
+    return {
+      jobId,
+      stageId,
+      nodePath,
+      operation,
+      state: outcome.state,
+      runId: outcome.runId ?? null,
+    };
+  }
+  const next =
+    operation === "stop"
+      ? await control.stopStage(jobId, nodePath)
+      : await control.cancelStage(jobId, nodePath);
+  return {
+    jobId,
+    stageId,
+    nodePath,
+    operation,
+    state: next.state,
+    runId: next.currentRunId ?? null,
+  };
+}
+
+/**
+ * Issue #4467 — replay a past run: a NEW run of the definition version
+ * the original executed, with the original's trigger. The engine's own
+ * `replayRun` does the work; this is the host seam behind the door, and
+ * it shares `createScheduledAgentPipelineControl` with every other
+ * control verb, so the operator identity and store residency are the
+ * same as stage control.
+ *
+ * Issue #6400 — the SAME seam, narrowed to one stage by `opts.stage`
+ * (the engine's `replayStage`): that stage's own work becomes its own new
+ * run. The stage is addressed by its stage id (`job:2` — the id the runs
+ * view and the stage tools show) or by the node path itself. Both are
+ * self-describing, so neither is resolved against TODAY's definition
+ * vocabulary: the replay executes the RECORDED version's tree, and a
+ * name resolved against a newer tree could point at a different stage.
+ */
+export async function replayPipelineRun(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  runId: string,
+  opts?: { userLogin?: string; stage?: string },
+): Promise<{
+  jobId: string;
+  replayedRunId: string;
+  runId: string;
+  state: string;
+  stage?: string;
+}> {
+  const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
+  const nodePath =
+    opts?.stage && isJobStageId(opts.stage)
+      ? jobStageNodePath(opts.stage)
+      : opts?.stage;
+  // Issue #4171/#6715 — a feed replay executes in the configured residency.
+  if (isFeedPipelineJobId(ctx, jobId)) {
+    const outcome = await dispatchFeedJob(ctx, jobId, {
+      ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+      operation: nodePath ? "replayStage" : "replayRun",
+      replayRunId: runId,
+      ...(nodePath ? { nodePath } : {}),
+    });
+    return {
+      jobId,
+      replayedRunId: runId,
+      runId: outcome.runId,
+      state: outcome.state,
+      ...(opts?.stage ? { stage: opts.stage } : {}),
+    };
+  }
+  // Issue #6796 — a non-feed replay executes in the configured
+  // pipeline residency.
+  const outcome = await dispatchPipelineJob(ctx, jobId, {
+    ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+    operation: nodePath ? "replayStage" : "replayRun",
+    replayRunId: runId,
+    ...(nodePath ? { nodePath } : {}),
+  });
+  return {
+    jobId,
+    replayedRunId: runId,
+    runId: outcome.runId,
+    state: outcome.state,
+    ...(opts?.stage ? { stage: opts.stage } : {}),
+  };
+}
+
+/**
+ * Issue #4363 — set a job's execution mode for its NEXT run. The mode is
+ * fixed at start, so a live run refuses by name with the next-run-only
+ * rule; a terminal/idle job takes the new mode and the next dispatch uses
+ * it (the definition is versioned, so the change is a new version).
+ */
+export async function setPipelineJobExecutionMode(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  mode: unknown,
+): Promise<{ jobId: string; executionMode: Record<string, string>; appliedTo: "next-run" }> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  const view = await control.getJob(jobId);
+  const state = view.instance?.state ?? "idle";
+  if (state === "running" || state === "queued" || state === "paused") {
+    throw new Error(
+      `Job "${jobId}" is ${state} — the execution mode is fixed at start and cannot change mid-run. Next-run-only: stop or cancel this run, set the mode, then start a new run.`,
+    );
+  }
+  const resolved = resolveExecutionMode(mode);
+  assertExecutionModeSupported(resolved);
+  // Issue #4773 — the patch must land on the root node: the engine
+  // resolves the job-level mode from root.executionMode only, so a
+  // top-level executionMode was never read and the set silently did
+  // nothing (the tool still reported appliedTo: "next-run").
+  await control.configureJob(jobId, { root: { executionMode: resolved } });
+  return {
+    jobId,
+    executionMode: resolved as unknown as Record<string, string>,
+    appliedTo: "next-run",
+  };
+}
+
+/**
+ * Issue #4366 — define an engine job from the externalized definition
+ * spec. The spec is validated on load (the catalogue's own resolver),
+ * so an invalid definition refuses here, before any schedule can point
+ * at it. The resolved definition is versioned by the engine as usual.
+ */
+export async function definePipelineJobFromSpec(
+  ctx: ScheduledTasksPipelineContext,
+  specId: string,
+  jobId: string,
+  opts?: {
+    userLogin?: string;
+    params?: Record<string, unknown>;
+    /** Issue #4466 — per-stage values the flow collected, keyed by stage kind. */
+    stageParams?: Record<string, Record<string, unknown>>;
+    stageModes?: Record<string, Partial<import("../data/jobPipelinePorts").JobExecutionMode>>;
+    /** Issue #4479 — per-stage cadence: minutes or a cron expression. */
+    stageSchedules?: Record<string, { intervalMinutes?: number; cron?: string }>;
+    /** Issue #4775 S1 — per-stage per-unit deadline, in milliseconds. */
+    stageTimeouts?: Record<string, number>;
+    /** Issue #4781 S2 — per-stage fan-out cap. */
+    stageMaxParallel?: Record<string, number>;
+    /** Issue #4781 S2 — per-stage retry bucket. */
+    stageRetryBuckets?: Record<
+      string,
+      import("../workflows/stageRunnerPorts").StageRetryBucket
+    >;
+    /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval). */
+    stageProcessing?: Record<string, { checkpointEverySteps?: number }>;
+  },
+): Promise<{ jobId: string; name: string; version: number; stages: number }> {
+  const spec = jobDefinitionSpec(specId);
+  const id = typeof jobId === "string" ? jobId.trim() : "";
+  if (!id) {
+    throw new Error(
+      `Defining the "${specId}" job requires a job id — none was supplied, and one is never invented.`,
+    );
+  }
+  const control = createScheduledAgentPipelineControl(ctx);
+  const ownerLogin =
+    typeof opts?.userLogin === "string" && opts.userLogin.trim()
+      ? opts.userLogin.trim()
+      : undefined;
+  // The flow's parameter values are validated and bound to the family's
+  // run parameters (universe → shards for the screener); a missing or
+  // undeclared parameter refuses here, before the definition exists.
+  const runParams = bindJobDefinitionParams(spec, opts?.params ?? {}, ownerLogin);
+  // Issue #4466 — per-stage parameters and mode overrides, validated
+  // against the spec before the definition exists.
+  const perStage = bindStageOverrides(spec, {
+    stageParams: opts?.stageParams,
+    stageModes: opts?.stageModes,
+    stageSchedules: opts?.stageSchedules,
+    stageTimeouts: opts?.stageTimeouts,
+    stageMaxParallel: opts?.stageMaxParallel,
+    stageRetryBuckets: opts?.stageRetryBuckets,
+    stageProcessing: opts?.stageProcessing,
+  });
+  const definition = await control.defineJob(
+    buildJobConfigFromSpec(spec, id, runParams, perStage),
+  );
+  return {
+    jobId: definition.jobId,
+    name: definition.name,
+    version: definition.version,
+    stages: addressableStages(spec).length,
+  };
+}
+
+/** Every pipeline job definition this host manages. */
+export async function listPipelineJobs(
+  ctx: ScheduledTasksPipelineContext,
+): Promise<JobDefinition[]> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  return control.listJobs();
+}
+
+/** One feed job's merged surface status (dataset + pipeline). */
+export async function getFeedJobSurfaceStatus(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+): Promise<FeedJobSurfaceView> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  const entry = FEED_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
+  if (!entry) {
+    throw new Error(
+      `FEED_JOB_NOT_FOUND: no feed job with id "${jobId}" exists in the feed catalog.`,
+    );
+  }
+  const envStringsMap: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(
+    ctx.env as unknown as Record<string, unknown>,
+  )) {
+    if (typeof value === "string") envStringsMap[key] = value;
+  }
+  return buildFeedJobSurfaceView({
+    entry,
+    datasetStore: createFeedDatasetAdapter(ctx.env),
+    registry: buildFeedJobRegistry(envStringsMap),
+    pipeline: await control.getJob(jobId),
+    nowMs: Date.now(),
+  });
+}
+
+/** Every feed job's merged surface status, in catalog order. */
+export async function listFeedJobSurfaceStatuses(
+  ctx: ScheduledTasksPipelineContext,
+): Promise<FeedJobSurfaceView[]> {
+  const views: FeedJobSurfaceView[] = [];
+  for (const jobId of pipelineJobIds()) {
+    views.push(await getFeedJobSurfaceStatus(ctx, jobId));
+  }
+  return views;
+}
+
+/** One enrich job's merged surface status (dataset + pipeline, #3536). */
+export async function getEnrichJobSurfaceStatus(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+): Promise<EnrichJobSurfaceView> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  const entry = ENRICH_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
+  if (!entry) {
+    throw new Error(
+      `ENRICH_JOB_NOT_FOUND: no enrich job with id "${jobId}" exists in the enrich catalog.`,
+    );
+  }
+  const envStringsMap: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(
+    ctx.env as unknown as Record<string, unknown>,
+  )) {
+    if (typeof value === "string") envStringsMap[key] = value;
+  }
+  return buildEnrichJobSurfaceView({
+    entry,
+    enrichedStore: createEnrichedDatasetAdapter(ctx.env),
+    registry: buildEnrichJobRegistry(envStringsMap),
+    pipeline: await control.getJob(jobId),
+    nowMs: Date.now(),
+  });
+}
+
+/** Every enrich job's merged surface status, in catalog order (#3536). */
+export async function listEnrichJobSurfaceStatuses(
+  ctx: ScheduledTasksPipelineContext,
+): Promise<EnrichJobSurfaceView[]> {
+  const views: EnrichJobSurfaceView[] = [];
+  for (const jobId of pipelineEnrichJobIds()) {
+    views.push(await getEnrichJobSurfaceStatus(ctx, jobId));
+  }
+  return views;
+}
+
+/** One analyze job's merged surface status (dataset + pipeline, #3537). */
+export async function getAnalyzeJobSurfaceStatus(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+): Promise<AnalyzeJobSurfaceView> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  const entry = ANALYZE_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
+  if (!entry) {
+    throw new Error(
+      `ANALYZE_JOB_NOT_FOUND: no analyze job with id "${jobId}" exists in the analyze catalog.`,
+    );
+  }
+  const envStringsMap: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(
+    ctx.env as unknown as Record<string, unknown>,
+  )) {
+    if (typeof value === "string") envStringsMap[key] = value;
+  }
+  return buildAnalyzeJobSurfaceView({
+    entry,
+    analyzedStore: createAnalyzedDatasetPorts(ctx.env),
+    registry: buildAnalyzeJobRegistry(envStringsMap),
+    pipeline: await control.getJob(jobId),
+    nowMs: Date.now(),
+  });
+}
+
+/** Every analyze job's merged surface status, in catalog order (#3537). */
+export async function listAnalyzeJobSurfaceStatuses(
+  ctx: ScheduledTasksPipelineContext,
+): Promise<AnalyzeJobSurfaceView[]> {
+  const views: AnalyzeJobSurfaceView[] = [];
+  for (const jobId of pipelineAnalyzeJobIds()) {
+    views.push(await getAnalyzeJobSurfaceStatus(ctx, jobId));
+  }
+  return views;
+}
+
+/** One generate job's merged surface status (dataset + pipeline, #3538). */
+export async function getGenerateJobSurfaceStatus(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+): Promise<GenerateJobSurfaceView> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  const entry = GENERATE_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
+  if (!entry) {
+    throw new Error(
+      `GENERATE_JOB_NOT_FOUND: no generate job with id "${jobId}" exists in the generate catalog.`,
+    );
+  }
+  const envStringsMap: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(
+    ctx.env as unknown as Record<string, unknown>,
+  )) {
+    if (typeof value === "string") envStringsMap[key] = value;
+  }
+  return buildGenerateJobSurfaceView({
+    entry,
+    generatedStore: createGeneratedDatasetPorts(ctx.env),
+    registry: buildGenerateJobRegistry(envStringsMap),
+    pipeline: await control.getJob(jobId),
+    nowMs: Date.now(),
+  });
+}
+
+/** Every generate job's merged surface status, in catalog order (#3538). */
+export async function listGenerateJobSurfaceStatuses(
+  ctx: ScheduledTasksPipelineContext,
+): Promise<GenerateJobSurfaceView[]> {
+  const views: GenerateJobSurfaceView[] = [];
+  for (const jobId of pipelineGenerateJobIds()) {
+    views.push(await getGenerateJobSurfaceStatus(ctx, jobId));
+  }
+  return views;
+}
+
+/** One deliver job's merged surface status (dataset + pipeline, #3539). */
+export async function getDeliverJobSurfaceStatus(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+): Promise<DeliverJobSurfaceView> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  const entry = DELIVER_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
+  if (!entry) {
+    throw new Error(
+      `DELIVER_JOB_NOT_FOUND: no deliver job with id "${jobId}" exists in the deliver catalog.`,
+    );
+  }
+  const envStringsMap: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(
+    ctx.env as unknown as Record<string, unknown>,
+  )) {
+    if (typeof value === "string") envStringsMap[key] = value;
+  }
+  return buildDeliverJobSurfaceView({
+    entry,
+    deliveryStore: createDeliveryDatasetPorts(ctx.env),
+    registry: buildDeliverJobRegistry(envStringsMap),
+    pipeline: await control.getJob(jobId),
+    nowMs: Date.now(),
+  });
+}
+
+/** Every deliver job's merged surface status, in catalog order (#3539). */
+export async function listDeliverJobSurfaceStatuses(
+  ctx: ScheduledTasksPipelineContext,
+): Promise<DeliverJobSurfaceView[]> {
+  const views: DeliverJobSurfaceView[] = [];
+  for (const jobId of pipelineDeliverJobIds()) {
+    views.push(await getDeliverJobSurfaceStatus(ctx, jobId));
+  }
+  return views;
+}
+
+/** One pipeline chain's end-to-end surface status (#3540): per-stage states + the frontier, one query. */
+export async function getPipelineChainSurfaceStatus(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+): Promise<PipelineChainSurfaceView> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  return buildScheduledAgentChainSurfaceView(ctx, control, jobId);
+}
+
+/** Every pipeline chain's end-to-end surface status, in catalog order (#3540). */
+export async function listPipelineChainSurfaceStatuses(
+  ctx: ScheduledTasksPipelineContext,
+): Promise<PipelineChainSurfaceView[]> {
+  const views: PipelineChainSurfaceView[] = [];
+  for (const jobId of pipelineChainJobIds()) {
+    views.push(await getPipelineChainSurfaceStatus(ctx, jobId));
+  }
+  return views;
+}
+
+/**
+ * Run one pipeline chain end-to-end (#3540). The chain's
+ * definition is refreshed from the stage jobs' stored
+ * definitions first, so a stage reconfigured through the
+ * control plane is what the chain runs.
+ */
+export async function runPipelineChain(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts?: { userLogin?: string; trigger?: JobRunTrigger },
+): Promise<PipelineRunOutcome> {
+  const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
+  await ensurePipelineJobs(ctx, control);
+  await refreshPipelineChainDefinition(ctx, control, jobId);
+  // Issue #4767 — same Run-now rule as runPipelineJob, read
+  // after the chain definition refresh so the schedule check
+  // sees the refreshed definition.
+  const definition = await control.getDefinition(jobId);
+  const trigger =
+    opts?.trigger !== undefined
+      ? normalizeJobRunTrigger(opts.trigger)
+      : resolveRunNowTrigger(definition);
+  // Issue #6796 — a chain is a non-feed job: it dispatches
+  // through dispatchPipelineJob (workflow/R2 by default).
+  const outcome = await dispatchPipelineJob(ctx, jobId, {
+    trigger,
+    ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+    operation: "run",
+  });
+  return {
+    jobId,
+    runId: outcome.runId,
+    state: outcome.state,
+    ...(outcome.error ? { error: outcome.error } : {}),
+  };
+}
+
+/** Resume a paused pipeline chain from its persisted checkpoint (#3540). */
+export async function resumePipelineChain(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts?: { userLogin?: string },
+): Promise<PipelineRunOutcome> {
+  const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
+  await ensurePipelineJobs(ctx, control);
+  await refreshPipelineChainDefinition(ctx, control, jobId);
+  // Issue #6796 — a chain resume dispatches through
+  // dispatchPipelineJob (workflow/R2 by default).
+  const outcome = await dispatchPipelineJob(ctx, jobId, {
+    ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+    operation: "resume",
+  });
+  return {
+    jobId,
+    runId: outcome.runId,
+    state: outcome.state,
+    ...(outcome.error ? { error: outcome.error } : {}),
+  };
+}
+
+/** Retry a pipeline chain's last run as a new run (#3540). */
+export async function retryPipelineChain(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  opts?: { userLogin?: string },
+): Promise<PipelineRunOutcome> {
+  const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
+  await ensurePipelineJobs(ctx, control);
+  await refreshPipelineChainDefinition(ctx, control, jobId);
+  // Issue #6796 — a chain retry dispatches through
+  // dispatchPipelineJob (workflow/R2 by default).
+  const outcome = await dispatchPipelineJob(ctx, jobId, {
+    ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+    operation: "retry",
+  });
+  return {
+    jobId,
+    runId: outcome.runId,
+    state: outcome.state,
+    ...(outcome.error ? { error: outcome.error } : {}),
+  };
+}
+
+/** Stop (pause) one stage of a pipeline chain's run — resumable, never a failure (#3540). */
+export async function stopPipelineChainStage(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  stage: string,
+): Promise<JobInstanceRecord> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  return control.stopStage(jobId, pipelineChainStageNodePath(ctx, jobId, stage));
+}
+
+/** Resume the stopped stage of a pipeline chain's run from its checkpoint (#3540). */
+export async function resumePipelineChainStage(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  stage: string,
+  opts?: { userLogin?: string },
+): Promise<PipelineRunOutcome> {
+  const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
+  await ensurePipelineJobs(ctx, control);
+  // Issue #6796 — a chain stage resume is an execution: it
+  // dispatches through dispatchPipelineJob (workflow/R2 by
+  // default).
+  const outcome = await dispatchPipelineJob(ctx, jobId, {
+    ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
+    operation: "resumeStage",
+    nodePath: pipelineChainStageNodePath(ctx, jobId, stage),
+  });
+  return {
+    jobId,
+    runId: outcome.runId,
+    state: outcome.state,
+    ...(outcome.error ? { error: outcome.error } : {}),
+  };
+}
+
+/** Cancel one stage of a pipeline chain's run — terminal for that stage; its downstream never proceeds (#3540). */
+export async function cancelPipelineChainStage(
+  ctx: ScheduledTasksPipelineContext,
+  jobId: string,
+  stage: string,
+): Promise<JobInstanceRecord> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  await ensurePipelineJobs(ctx, control);
+  return control.cancelStage(jobId, pipelineChainStageNodePath(ctx, jobId, stage));
 }
 
 /* ------------------------------------------------------------------ */
@@ -1401,6 +2693,16 @@ export async function recordPipelineCompletion(
   ctx: ScheduledTasksPipelineContext,
   note: PipelineCompletionNote,
 ): Promise<void> {
+  // Issue #6796 — the completion log lives in the host DO's
+  // storage. A Worker-side context has none: the Worker intake
+  // never calls this (it fires the hand-offs directly), so a
+  // call without an agent context refuses by name instead of
+  // crashing on an absent store.
+  if (!ctx.agentCtx) {
+    throw new Error(
+      "pipeline_completions_unavailable: the pipeline completion log lives in the ScheduledAgent DO storage; this Worker-side context has no agent context, so the completion was not recorded.",
+    );
+  }
   const stored =
     (await ctx.agentCtx.storage.get<PipelineCompletionNote[]>(COMPLETIONS_KEY)) ??
     [];
@@ -1416,6 +2718,13 @@ export async function listPipelineCompletions(
   ctx: ScheduledTasksPipelineContext,
   jobId?: string,
 ): Promise<PipelineCompletionNote[]> {
+  // Issue #6796 — see recordPipelineCompletion: no agent
+  // context, no DO-storage log to read.
+  if (!ctx.agentCtx) {
+    throw new Error(
+      "pipeline_completions_unavailable: the pipeline completion log lives in the ScheduledAgent DO storage; this Worker-side context has no agent context, so no completions can be listed.",
+    );
+  }
   const stored =
     (await ctx.agentCtx.storage.get<PipelineCompletionNote[]>(COMPLETIONS_KEY)) ??
     [];
@@ -1479,13 +2788,13 @@ export async function dispatchEnrichAfterFeedCompletion(
   );
   if (!enrichDef) return;
   try {
-    const serviceLogin = getServiceUserLogin(ctx.env) ?? undefined;
-    const control = createScheduledAgentPipelineControl(ctx, serviceLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const dispatch = await control.runJob(enrichDef.id, {
-      trigger: "scheduled",
-    });
-    if (dispatch.completion) {
+    // Issue #6796 — the hand-off rides the widened scheduled
+    // dispatch: the consumer starts on R2 by default (the
+    // workflow firing returns null once started); a host
+    // residency returns a dispatch whose completion settles in
+    // the background, as before.
+    const dispatch = await dispatchScheduledPipelineJob(ctx, enrichDef.id, "");
+    if (dispatch?.completion) {
       void dispatch.completion.catch(() => undefined);
     }
   } catch (err) {
@@ -1525,13 +2834,10 @@ export async function dispatchAnalyzeAfterEnrichCompletion(
   );
   if (!analyzeDef) return;
   try {
-    const serviceLogin = getServiceUserLogin(ctx.env) ?? undefined;
-    const control = createScheduledAgentPipelineControl(ctx, serviceLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const dispatch = await control.runJob(analyzeDef.id, {
-      trigger: "scheduled",
-    });
-    if (dispatch.completion) {
+    // Issue #6796 — the hand-off rides the widened scheduled
+    // dispatch (R2 by default; see dispatchEnrichAfterFeedCompletion).
+    const dispatch = await dispatchScheduledPipelineJob(ctx, analyzeDef.id, "");
+    if (dispatch?.completion) {
       void dispatch.completion.catch(() => undefined);
     }
   } catch (err) {
@@ -1571,13 +2877,10 @@ export async function dispatchGenerateAfterAnalyzeCompletion(
   );
   if (!generateDef) return;
   try {
-    const serviceLogin = getServiceUserLogin(ctx.env) ?? undefined;
-    const control = createScheduledAgentPipelineControl(ctx, serviceLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const dispatch = await control.runJob(generateDef.id, {
-      trigger: "scheduled",
-    });
-    if (dispatch.completion) {
+    // Issue #6796 — the hand-off rides the widened scheduled
+    // dispatch (R2 by default; see dispatchEnrichAfterFeedCompletion).
+    const dispatch = await dispatchScheduledPipelineJob(ctx, generateDef.id, "");
+    if (dispatch?.completion) {
       void dispatch.completion.catch(() => undefined);
     }
   } catch (err) {
@@ -1617,13 +2920,10 @@ export async function dispatchDeliverAfterGenerateCompletion(
   );
   if (!deliverDef) return;
   try {
-    const serviceLogin = getServiceUserLogin(ctx.env) ?? undefined;
-    const control = createScheduledAgentPipelineControl(ctx, serviceLogin);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const dispatch = await control.runJob(deliverDef.id, {
-      trigger: "scheduled",
-    });
-    if (dispatch.completion) {
+    // Issue #6796 — the hand-off rides the widened scheduled
+    // dispatch (R2 by default; see dispatchEnrichAfterFeedCompletion).
+    const dispatch = await dispatchScheduledPipelineJob(ctx, deliverDef.id, "");
+    if (dispatch?.completion) {
       void dispatch.completion.catch(() => undefined);
     }
   } catch (err) {
@@ -1633,6 +2933,77 @@ export async function dispatchDeliverAfterGenerateCompletion(
       deliverJobId: deliverDef.id,
     });
   }
+}
+
+/**
+ * Issue #6796 — the queue consumer's intake as a module
+ * function: record one routed completion, then the stage
+ * hand-offs (feed → enrich → analyze → generate → deliver,
+ * best-effort; the recording never depends on a dispatch).
+ * The DO-storage completion log is written only when a DO
+ * context exists: a Worker-side context has no DO storage, so
+ * the Worker intake (queue.ts) skips the log and still fires
+ * the hand-offs. Deliver is the end of the chain: its
+ * completions dispatch nothing.
+ */
+export async function handlePipelineCompletion(
+  ctx: ScheduledTasksPipelineContext,
+  note: PipelineCompletionNote,
+): Promise<void> {
+  if (ctx.agentCtx) {
+    await recordPipelineCompletion(ctx, note);
+  }
+  await dispatchEnrichAfterFeedCompletion(ctx, note);
+  await dispatchAnalyzeAfterEnrichCompletion(ctx, note);
+  await dispatchGenerateAfterAnalyzeCompletion(ctx, note);
+  await dispatchDeliverAfterGenerateCompletion(ctx, note);
+}
+
+/**
+ * Issue #4425 — fire the owner-defined completion triggers this terminal
+ * event matches.
+ *
+ * Distinct from the four fixed data-pipeline dispatches above: those are
+ * the feed pipeline's own wiring (feed → enrich → analyze → generate →
+ * deliver), not owner-definable. This door is the generic binding — any
+ * target job whose raw config carries `completionTrigger` — and it reuses
+ * the same control plane, so a fired target is an ordinary scheduled run.
+ * The result names what fired and what could not, so the consumer's log
+ * says why a chained schedule did not run.
+ */
+export async function fireCompletionSchedules(
+  ctx: ScheduledTasksPipelineContext,
+  event: CompletionEvent,
+): Promise<CompletionFiringResult> {
+  const control = createScheduledAgentPipelineControl(ctx);
+  return dispatchCompletionSchedules(control, event, async (jobId, opts) => {
+    // Issue #4171/#6715 — a feed target starts in the
+    // configured residency; every other target keeps the
+    // host dispatch.
+    if (isFeedPipelineJobId(ctx, jobId)) {
+      // Preserve the host dispatch's refusal surface: a target
+      // already running is skipped with its reason, not fired
+      // into a dispatch that can only error.
+      const view = await control.getJob(jobId);
+      const state = view.instance?.state;
+      if (state === "running" || state === "queued") {
+        throw new Error(
+          `Job "${jobId}" is ${state} (run ${view.instance?.currentRunId ?? "unknown"})`,
+        );
+      }
+      return startFeedJobDispatch(ctx, jobId, {
+        trigger: opts.trigger,
+        ...(opts.scopePath ? { scopePath: opts.scopePath } : {}),
+        operation: "run",
+      });
+    }
+    // Issue #6796 — every other target rides the widened
+    // scheduled dispatch (workflow/R2 by default). A running
+    // host target refuses through the engine's claim gate;
+    // a workflow target's claim-check is the same gate, run
+    // inside the workflow.
+    return dispatchScheduledPipelineJob(ctx, jobId, opts.scopePath ?? "");
+  });
 }
 
 export type { JobStatusView, JobInstanceRecord, PipelineChainSurfaceView };

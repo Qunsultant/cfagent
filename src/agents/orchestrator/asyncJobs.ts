@@ -18,6 +18,7 @@
  * rowsWritten verification are the mechanism, pinned as-is).
  */
 
+import { getPipelineDispatcher } from "../pipelineDispatcher";
 import type { AgentContext, ScheduleOptions } from "agents";
 import type { DatabaseORM } from "../../orm";
 import { TradingPlatformRegistry } from "../../trading";
@@ -944,14 +945,10 @@ async function resolveFeedDispatchPipelineRunId(
   lastActivityAt: string | null,
 ): Promise<string | null> {
   try {
-    const ns = env.SCHEDULED_AGENT;
-    if (!ns) return null;
-    const door = ns.get(ns.idFromName("default")) as unknown as {
-      getFeedJobSurfaceStatus(jobId: string): Promise<{
-        pipeline?: { currentRunId?: string | null; runStartedAt?: string | null } | null;
-      } | null>;
-    };
-    const view = await door.getFeedJobSurfaceStatus(feedJobId);
+    // Issue #6796 — the status read goes through the
+    // Worker-side dispatcher, not the ScheduledAgent DO stub.
+    // Best-effort: any failure returns null, as before.
+    const view = await getPipelineDispatcher(env).getFeedJobSurfaceStatus(feedJobId);
     const pipeline = view?.pipeline;
     if (!pipeline?.currentRunId) return null;
     const runStartedAt = pipeline.runStartedAt;

@@ -63,6 +63,7 @@
 
 import type { SqlStorage } from "../../orm";
 import type { Env } from "../../types";
+import { getPipelineDispatcher } from "../pipelineDispatcher";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../config/tenantDefaults";
 import {
   AlpacaMarketDataProvider,
@@ -208,33 +209,34 @@ export interface DataProviderRoutesContext {
   buildVerifier?(providerId: string): ProviderVerifier | undefined;
   /** #3530 S1 — feed-dataset store override (tests); undefined ⇒ built from the request env (AGENT_DB); explicit null ⇒ none. Since #3578 the store is this surface's READ side (status + the feed-run outcome read); execution wiring lives on the pipeline host. */
   feedDatasetStore?: FeedDatasetStore | null;
-  /** #3535 — the pipeline host door override (tests); undefined ⇒ the ScheduledAgent stub from env; explicit null ⇒ no pipeline surface. */
+  /** #3535 — the pipeline dispatcher override (tests); undefined ⇒ the Worker-side dispatcher from env; explicit null ⇒ no pipeline surface. */
   feedPipelineDoor?: FeedPipelineDoorLike | null;
 }
 
 /**
  * #3535 — the pipeline host's RPC surface as the routes consume
- * it (the ScheduledAgent's control-plane door, #3543). The
- * default construction resolves the stub from the env binding,
- * exactly as the mesh doors do.
+ * it (the Worker-side dispatcher, #6796 — the same verbs the
+ * ScheduledAgent door used to expose, now without the DO). The
+ * default construction builds the dispatcher from the request
+ * env; a test door overrides it through ctx.feedPipelineDoor.
  */
 export interface FeedPipelineDoorLike {
   listFeedJobSurfaceStatuses(): Promise<FeedJobSurfaceView[]>;
   getFeedJobSurfaceStatus(jobId: string): Promise<FeedJobSurfaceView>;
-  // #3536: the enrich jobs' surface reads on the same host door.
+  // #3536: the enrich jobs' surface reads on the same dispatcher.
   listEnrichJobSurfaceStatuses(): Promise<EnrichJobSurfaceView[]>;
   getEnrichJobSurfaceStatus(jobId: string): Promise<EnrichJobSurfaceView>;
-  // #3537: the analyze jobs' surface reads on the same host door.
+  // #3537: the analyze jobs' surface reads on the same dispatcher.
   listAnalyzeJobSurfaceStatuses(): Promise<AnalyzeJobSurfaceView[]>;
   getAnalyzeJobSurfaceStatus(jobId: string): Promise<AnalyzeJobSurfaceView>;
-  // #3538: the generate jobs' surface reads on the same host door.
+  // #3538: the generate jobs' surface reads on the same dispatcher.
   listGenerateJobSurfaceStatuses(): Promise<GenerateJobSurfaceView[]>;
   getGenerateJobSurfaceStatus(jobId: string): Promise<GenerateJobSurfaceView>;
-  // #3539: the deliver jobs' surface reads on the same host door.
+  // #3539: the deliver jobs' surface reads on the same dispatcher.
   listDeliverJobSurfaceStatuses(): Promise<DeliverJobSurfaceView[]>;
   getDeliverJobSurfaceStatus(jobId: string): Promise<DeliverJobSurfaceView>;
   // #3540: the composed chains' surface reads + dispatches +
-  // per-stage operations on the same host door.
+  // per-stage operations on the same dispatcher.
   listPipelineChainSurfaceStatuses(): Promise<PipelineChainSurfaceView[]>;
   getPipelineChainSurfaceStatus(jobId: string): Promise<PipelineChainSurfaceView>;
   runPipelineChain(
@@ -558,9 +560,22 @@ function feedPipelineDoorFor(
   ctx: DataProviderRoutesContext,
 ): FeedPipelineDoorLike | null {
   if (ctx.feedPipelineDoor !== undefined) return ctx.feedPipelineDoor;
-  const ns = ctx.env.SCHEDULED_AGENT;
-  if (!ns) return null;
-  return ns.get(ns.idFromName("default")) as unknown as FeedPipelineDoorLike;
+  // Issue #6796 — the default is the Worker-side dispatcher,
+  // not the ScheduledAgent DO stub. The dispatcher already
+  // implements the interface's verbs; only the two feed
+  // start/await seams need mapping onto the generic pair
+  // (the feed start's { jobId, dispatchId, residency } shape
+  // is preserved for the queued-delivery callers).
+  const dispatcher = getPipelineDispatcher(ctx.env);
+  return {
+    ...dispatcher,
+    startFeedPipelineJobDispatch: async (jobId, opts) => {
+      const started = await dispatcher.startPipelineJobDispatch(jobId, opts);
+      return { jobId, dispatchId: started.dispatchId, residency: started.residency };
+    },
+    awaitFeedPipelineJobDispatch: (jobId, dispatchId, residency) =>
+      dispatcher.awaitPipelineJobDispatchOutcome(jobId, dispatchId, residency),
+  };
 }
 
 /**

@@ -18,6 +18,7 @@ import {
 import type { Env } from "../../types";
 import type { AgentScheduleLoopSettings } from "../../services/agentScheduleLoopSettings";
 import { getScheduledAgentDoor } from "./meshDoors";
+import { getPipelineDispatcher } from "../pipelineDispatcher";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../routes/schedules";
 
 type ScheduleActionAudit = (
@@ -51,7 +52,7 @@ export function createOrchestratorAgentScheduleExecutorDeps(
   const stageRegistry: WorkflowStageRegistry = {
     getDefinition: async (jobId) => {
       try {
-        const view = await getScheduledAgentDoor(context.env).getPipelineJobStatus(jobId);
+        const view = await getPipelineDispatcher(context.env).getPipelineJobStatus(jobId);
         return view.definition ?? null;
       } catch {
         return null;
