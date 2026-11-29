@@ -185,7 +185,7 @@ describe("Order ticket page (issue #3088)", () => {
     expect(symbolInput()!.value).toBe("NVDA");
   });
 
-  it("order ticket carries the account selector inline (issue #6153)", async () => {
+  it("order ticket carries NO inline account selector (issue #6248 supersedes #6153)", async () => {
     const fetchMock = vi.fn(async (input: any, init?: any) => {
       const url = String(input);
       const okJson = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
@@ -228,11 +228,11 @@ describe("Order ticket page (issue #3088)", () => {
     // this test's stubbed binding.
     invalidateAccountBindings();
     await renderOrderPage();
+    // #6248: broker binding lives in Settings only — the inline
+    // account selector (#6153) is retired from the order ticket.
     const select = document.querySelector('select[aria-label="Account"]') as HTMLSelectElement | null;
-    expect(select).not.toBeNull();
-    expect(select!.value).toBe("PA-100");
-    expect(select!.textContent).toContain("Alpaca Paper (••••-100)");
-    // The badge stays the display beside it.
+    expect(select).toBeNull();
+    // The badge stays as the display-only account indicator.
     expect(document.body.textContent).toContain("Stock ••••-100");
   });
 });
