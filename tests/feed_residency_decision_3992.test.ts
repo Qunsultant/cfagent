@@ -7,10 +7,11 @@
  *
  * The decision doc (docs/architecture/feed-run-residency-and-scheduled-
  * silence-3992.md) records: feed jobs execute in workflow residency
- * by default, dispatched by the ScheduledAgent host as control
- * plane; host/R1 and in-memory/R3 are selectable through
- * FEED_JOB_RESIDENCY; non-feed pipeline jobs and chains remain
- * host-resident.
+ * by default, dispatched by the Worker-side pipeline dispatcher
+ * as control plane; host/R1 and in-memory/R3 are selectable through
+ * FEED_JOB_RESIDENCY; non-feed pipeline jobs and chains execute in
+ * workflow residency by default since #6796, selectable through
+ * PIPELINE_JOB_RESIDENCY.
  *
  * Pins, in the fleet's doc-pin idiom (cf. platform_decoupling_doc,
  * neutrality_live_docs_3525, alarm_inventory_3026's src walk):
@@ -18,13 +19,15 @@
  *  (b) the doc names the activation, the FEED_DEADLINE_EXCEEDED code,
  *      and #4002's orphan settlement;
  *  (c) CODE INVARIANT: the workflow start path's holders stay its
- *      definition file (src/agents/scheduledTasksPipeline.ts) and
- *      the Durable Object door that dispatches through it
- *      (src/agents/scheduled-agent.ts) — activation moved the
- *      dispatch, not the start path's ownership;
+ *      definition file (src/agents/scheduledTasksPipeline.ts), the
+ *      Durable Object door that delegates to it
+ *      (src/agents/scheduled-agent.ts), and the Worker-side
+ *      dispatcher that calls it (src/agents/pipelineDispatcher.ts)
+ *      — #6796 moved the dispatch off the DO, not the start path's
+ *      ownership;
  *  (d) CODE INVARIANT: settleOrphanedPipelineRuns remains wired from
  *      ScheduledAgent.onStart;
- *  (e) CODE INVARIANT: the feed dispatch door routes through
+ *  (e) CODE INVARIANT: the feed dispatch routes through
  *      dispatchFeedJob (the configured-residency dispatch), and
  *      the workflow deps carry the feed run-settled observer.
  */
@@ -84,10 +87,11 @@ describe("#3992 PR-5 — residency decision doc", () => {
 });
 
 describe("#3992 PR-5 — residency code invariants", () => {
-  it("(c) the workflow start path stays owned by its definition and its DO door", () => {
+  it("(c) the workflow start path stays owned by its definition, its DO door, and the Worker-side dispatcher", () => {
     const ALLOWED = new Set([
       "src/agents/scheduledTasksPipeline.ts",
       "src/agents/scheduled-agent.ts",
+      "src/agents/pipelineDispatcher.ts",
     ]);
     const holders = srcFiles().filter((file) =>
       read(file).includes("startPipelineJobWorkflow"),
@@ -96,6 +100,10 @@ describe("#3992 PR-5 — residency code invariants", () => {
     // finds nothing proves nothing.
     expect(holders).toContain("src/agents/scheduledTasksPipeline.ts");
     expect(holders).toContain("src/agents/scheduled-agent.ts");
+    // #6796 pin update (§7): the Worker-side dispatcher is the
+    // third holder — it calls the same start path the DO door
+    // delegates to, over the same D1 stores.
+    expect(holders).toContain("src/agents/pipelineDispatcher.ts");
     expect(holders.filter((file) => !ALLOWED.has(file))).toEqual([]);
   });
 
@@ -117,11 +125,19 @@ describe("#3992 PR-5 — residency code invariants", () => {
   });
 
   it("(e) feed dispatch routes through the configured-residency dispatch and the workflow deps carry the observer", () => {
+    // #6796 pin update (§7): the DO no longer calls
+    // dispatchFeedJob directly — its runPipelineJob delegates to
+    // the module runPipelineJob, which routes feed jobs through
+    // dispatchFeedJob; the dispatcher exposes that same verb.
     const agent = read("src/agents/scheduled-agent.ts");
-    expect(agent).toContain("dispatchFeedJob");
+    expect(agent).toContain("runPipelineJob(this.pipelineContext(), jobId, opts)");
     const host = read("src/agents/scheduledTasksPipeline.ts");
     expect(host).toContain("export async function dispatchFeedJob");
+    expect(host).toContain("export async function runPipelineJob");
+    expect(host).toContain("await dispatchFeedJob(ctx, dispatchJobId");
     expect(host).toContain("resolveFeedJobResidency");
+    const dispatcher = read("src/agents/pipelineDispatcher.ts");
+    expect(dispatcher).toContain("runPipelineJob: (jobId, opts) => runPipelineJob(ctx, jobId, opts)");
     const workflow = read("src/workflows/jobPipelineWorkflow.ts");
     expect(workflow).toContain("runSettledObserver: feedRunSettledObserverForEnv(env)");
   });

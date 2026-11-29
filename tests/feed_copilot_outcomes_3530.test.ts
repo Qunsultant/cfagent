@@ -437,10 +437,11 @@ async function makeScheduleStub() {
 async function makeScheduleContext(withIdentity = true) {
   const { control, stub } = await makeScheduleStub();
   const env = {
-    SCHEDULED_AGENT: {
-      idFromName: (name: string) => ({ name }),
-      get: () => stub,
-    },
+    // #6796 pin update (§7): the schedule tools dispatch through
+    // the Worker-side dispatcher now — the in-memory harness is
+    // installed through the PIPELINE_DISPATCHER_SEAMS dispatcher
+    // override, not faked as a SCHEDULED_AGENT stub.
+    PIPELINE_DISPATCHER_SEAMS: { dispatcher: stub },
   } as unknown as Env;
   const audits: Array<{ type: string }> = [];
   const context = {
