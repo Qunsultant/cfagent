@@ -67,11 +67,11 @@ import {
   screenUniverse,
   type QuoteScreenerDeps,
 } from "./screenerPipeline";
-import { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId } from "./sectorIds";
+import { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId } from "../data/sectorIds";
 
-// Issue #6733 — the sector vocabulary lives in the leaf ./sectorIds
-// (no imports), re-exported here so existing importers keep their
-// path. The leaf must stay a leaf: see its header.
+// Issue #6733 — the sector vocabulary lives in the leaf
+// ../data/sectorIds (no imports), re-exported here so existing
+// importers keep their path. The leaf must stay a leaf: see its header.
 export { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId };
 
 /**
