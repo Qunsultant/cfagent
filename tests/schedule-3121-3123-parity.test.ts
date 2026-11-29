@@ -460,7 +460,12 @@ describe("3123-P04 goals KV migrated", () => {
     // store is D1-only (fail-closed without AGENT_DB).
     expect(body.split('put("goals"').length - 1).toBe(0);
     expect(body.split('get("goals"').length - 1).toBe(0);
-    expect(body).toContain("AGENT_DB is not bound");
+    // Issue #6733 — the "AGENT_DB is not bound" string moved with the
+    // bar loader to src/services/opportunityHunt.ts (loadHuntCloses
+    // throws it); the goals-KV assertions above still read the agent.
+    expect(source("src/services/opportunityHunt.ts")).toContain(
+      "AGENT_DB is not bound",
+    );
     expect(body).toContain("unified");
   });
 });

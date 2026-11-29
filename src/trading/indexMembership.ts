@@ -67,50 +67,12 @@ import {
   screenUniverse,
   type QuoteScreenerDeps,
 } from "./screenerPipeline";
+import { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId } from "./sectorIds";
 
-/** The 11 GICS sectors, keyed `sector-<slug>` (#2962). */
-export type SectorId =
-  | "sector-energy"
-  | "sector-materials"
-  | "sector-industrials"
-  | "sector-consumer-discretionary"
-  | "sector-consumer-staples"
-  | "sector-health-care"
-  | "sector-financials"
-  | "sector-information-technology"
-  | "sector-communication-services"
-  | "sector-utilities"
-  | "sector-real-estate";
-
-/** All sector keys, in GICS code order (10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60). */
-export const SECTOR_IDS: SectorId[] = [
-  "sector-energy",
-  "sector-materials",
-  "sector-industrials",
-  "sector-consumer-discretionary",
-  "sector-consumer-staples",
-  "sector-health-care",
-  "sector-financials",
-  "sector-information-technology",
-  "sector-communication-services",
-  "sector-utilities",
-  "sector-real-estate",
-];
-
-/** Wikipedia GICS Sector cell value per sector key (#2962). */
-export const SECTOR_GICS_NAME: Record<SectorId, string> = {
-  "sector-energy": "Energy",
-  "sector-materials": "Materials",
-  "sector-industrials": "Industrials",
-  "sector-consumer-discretionary": "Consumer Discretionary",
-  "sector-consumer-staples": "Consumer Staples",
-  "sector-health-care": "Health Care",
-  "sector-financials": "Financials",
-  "sector-information-technology": "Information Technology",
-  "sector-communication-services": "Communication Services",
-  "sector-utilities": "Utilities",
-  "sector-real-estate": "Real Estate",
-};
+// Issue #6733 — the sector vocabulary lives in the leaf ./sectorIds
+// (no imports), re-exported here so existing importers keep their
+// path. The leaf must stay a leaf: see its header.
+export { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId };
 
 /**
  * Wikipedia GICS Sector cell → sector key. Case-insensitive:

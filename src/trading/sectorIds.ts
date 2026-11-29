@@ -1,0 +1,66 @@
+/**
+ * Issue #6733 — the sector vocabulary as a LEAF module: this file
+ * imports nothing, so `indexListJob` and `feedJobs` can import the
+ * sector keys without pulling in the `../trading` barrel — and,
+ * through it, the module cycle that made `SECTOR_IDS` read as
+ * undefined at module scope.
+ *
+ * The cycle (PR #6793, shards 1–3, `TypeError: SECTOR_IDS is not
+ * iterable`): the hunt service imports `feedJobs`, which imports
+ * `indexListJob`, which spread `SECTOR_IDS` at module scope; the
+ * sector keys lived in `indexMembership`, which is reached through
+ * the barrel (`indexMembership` → `types` → the barrel → the
+ * hunt-report PDF → the hunt view → the hunt service), so the
+ * barrel was re-entered mid-evaluation and the keys were still
+ * undefined when `indexListJob` (and `feedJobs`) evaluated.
+ * (The #4060/#4068 pattern: move the seam to a leaf, re-export
+ * from the old home — `indexMembership` re-exports these names,
+ * so every existing importer keeps its path.)
+ *
+ * This file must stay a leaf: no imports, only the sector
+ * vocabulary literals. Do not add an import here.
+ */
+
+/** The 11 GICS sectors, keyed `sector-<slug>` (#2962). */
+export type SectorId =
+  | "sector-energy"
+  | "sector-materials"
+  | "sector-industrials"
+  | "sector-consumer-discretionary"
+  | "sector-consumer-staples"
+  | "sector-health-care"
+  | "sector-financials"
+  | "sector-information-technology"
+  | "sector-communication-services"
+  | "sector-utilities"
+  | "sector-real-estate";
+
+/** All sector keys, in GICS code order (10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60). */
+export const SECTOR_IDS: SectorId[] = [
+  "sector-energy",
+  "sector-materials",
+  "sector-industrials",
+  "sector-consumer-discretionary",
+  "sector-consumer-staples",
+  "sector-health-care",
+  "sector-financials",
+  "sector-information-technology",
+  "sector-communication-services",
+  "sector-utilities",
+  "sector-real-estate",
+];
+
+/** Wikipedia GICS Sector cell value per sector key (#2962). */
+export const SECTOR_GICS_NAME: Record<SectorId, string> = {
+  "sector-energy": "Energy",
+  "sector-materials": "Materials",
+  "sector-industrials": "Industrials",
+  "sector-consumer-discretionary": "Consumer Discretionary",
+  "sector-consumer-staples": "Consumer Staples",
+  "sector-health-care": "Health Care",
+  "sector-financials": "Financials",
+  "sector-information-technology": "Information Technology",
+  "sector-communication-services": "Communication Services",
+  "sector-utilities": "Utilities",
+  "sector-real-estate": "Real Estate",
+};

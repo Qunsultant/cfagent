@@ -30,7 +30,7 @@
 import type { IndexListStore } from "../data/indexListPorts";
 import { getCuratedStockUniverse } from "../config/curatedStockUniverse";
 import type { IndexId } from "../trading";
-import { SECTOR_IDS } from "../trading";
+import { SECTOR_IDS } from "../trading/sectorIds";
 import {
   produceIndexListSnapshot,
   type IndexListDescriptor,
