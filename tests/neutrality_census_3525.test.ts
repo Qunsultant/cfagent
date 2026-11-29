@@ -2865,6 +2865,29 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/plans/strategy-catalog-2026-11-26.md", "thinkorswim", 3],
   ["docs/plans/strategy-catalog-2026-11-26.md", "yahoo", 3],
   ["docs/plans/strategy-catalog-2026-11-26.md", "nasdaq", 1],
+  // #6604 (2026-11-28): INTEGRATION — the create-entry form's definition
+  // template in the Patterns panel carries the verified daily-bars provider
+  // (Yahoo only, per the strategy-catalog survey's verified universe/feed
+  // mapping). The provider id is catalog data provenance, not brand copy;
+  // changing it would falsify the seeded entries' data requirements.
+  ["src/client/PatternsPanel.tsx", "yahoo", 1],
+  // #6777 INTEGRATION: the enterprise ADD names the existing broker and
+  // market-data providers in its current-state and target adapter mappings;
+  // removing these identifiers would obscure provider-specific evidence
+  // and authorization/freshness constraints. The three "fidelity" hits are
+  // the generic quality attribute, not the Fidelity provider (FALSE-POSITIVE).
+  ["docs/architecture/enterprise/ADD.md", "etrade", 3],
+  ["docs/architecture/enterprise/ADD.md", "alpaca", 1],
+  ["docs/architecture/enterprise/ADD.md", "fidelity", 3],
+  // #6783 INTEGRATION: the pipeline jobs list names the feed providers
+  // (Yahoo, Alpaca, E*TRADE) and the Nasdaq universe as parameter sets of
+  // the one parameterized pipeline — the identifiers are catalog data
+  // provenance (source / universe / symbols list), not platform framing or
+  // brand copy; removing them would falsify the inventory.
+  ["docs/operations/jobs-list.md", "etrade", 8],
+  ["docs/operations/jobs-list.md", "alpaca", 8],
+  ["docs/operations/jobs-list.md", "yahoo", 114],
+  ["docs/operations/jobs-list.md", "nasdaq", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

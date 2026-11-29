@@ -91,7 +91,7 @@ import {
 } from "../services/agentScheduleLoopSettings";
 import { resolveAgentConfig } from "../services/agentConfigResolver";
 import { createOrchestratorAgentScheduleExecutorDeps } from "./orchestrator/agentScheduleExecutor";
-import { resolveEffectiveScheduleFloor, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
+import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
 import {
   definePipelineJobFromSpecViaDoor,
   jobStatusRouteContext,
@@ -3603,6 +3603,11 @@ export class OrchestratorAgent extends PortThink {
               // the control is off (resume arms it through the NLQ
               // port's alarms).
               startPaused: resolveEffectiveScheduleStartPaused(this.ctx.storage.sql, this.env).paused,
+              // Issue #6722 — the paused-trigger switch, resolved here
+              // so a paused record can be triggered through chat/NLQ
+              // when the switch is on (default OFF keeps the 409).
+              allowPausedTrigger:
+                resolveEffectiveSchedulePausedTriggerEnabled(this.ctx.storage.sql, this.env).enabled,
               alarms: nlqPortToScheduleAlarms(this.nlqSchedulingPort(), () =>
                 resolveEffectiveScheduleFloor(this.ctx.storage.sql, this.env).seconds,
               ),
@@ -3845,7 +3850,12 @@ export class OrchestratorAgent extends PortThink {
     // fast seams. Without this prefix the DO entry queued every panel
     // Run as an `http.request` async job behind a 10-minute poll, and
     // an orphaned or slow job left the hunt with no result at all.
-    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i.test(path);
+    // Issue #6604 — the catalog seams are the same shape: seconds-fast
+    // D1 writes the routes run synchronously. Without this prefix the
+    // DO entry queued every panel Load / create / PUT as an
+    // `http.request` async job behind a 10-minute poll, and the load
+    // hung with no result at all (live 2026-11-29).
+    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|catalog|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i.test(path);
     const isJobsEndpoint = /(?:^|\/api)\/jobs(?:\/|$)/.test(path);
     const isApiRequest = path.startsWith("/api/") || request.headers.get("x-async-eligible") === "1";
     // #1724: HTTP_DELIVERY_MODE over the queue decision (run =
