@@ -1001,7 +1001,7 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
       ["OPTIONS", "/mcp", 200],
       ["GET", "/mcp/scanner", 200],
       ["OPTIONS", "/mcp/scanner", 200],
-      ["POST", "/mcp/scanner", 400],
+      ["POST", "/mcp/scanner", 415],
       ["OPTIONS", "/api/premium/foo", 200],
       ["OPTIONS", "/api/payments/agentic/foo", 200],
       ["OPTIONS", "/payments/agentic/commercial/foo", 200],
