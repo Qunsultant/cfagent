@@ -97,7 +97,7 @@ describe("OrchestratorAgent binding rename (issue #2570)", () => {
 
   it("the migrations array is unchanged history: v1 SearchAgent, v14 tombstone, v15 rename, v15 last (no new migration)", () => {
     const tags = wrangler.migrations.map((m) => m.tag);
-    expect(tags[tags.length - 1]).toBe("v15");
+    expect(tags[tags.length - 1]).toBe("v16");
     const v1 = wrangler.migrations.find((m) => m.tag === "v1");
     expect(v1!.new_sqlite_classes ?? []).toEqual(["SearchAgent"]);
     const v14 = wrangler.migrations.find((m) => m.tag === "v14");

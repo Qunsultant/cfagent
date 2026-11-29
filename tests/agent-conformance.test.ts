@@ -396,7 +396,9 @@ describe("Agent conformance (issue #1738)", () => {
     // so every agent class is now bound under its own name and the
     // exception is empty. The exact-membership assertion keeps the
     // exception itself pinned rather than open-ended.
-    const TRANSITIONAL_ALIAS_ONLY: string[] = [];
+    // #6775: OptionsScannerMCP is retired in Wrangler migration v16
+    // (frozen in place per gitops §22) and has no DO binding.
+    const TRANSITIONAL_ALIAS_ONLY: string[] = ["OptionsScannerMCP"];
     expect(boundClasses.has("OrchestratorAgent")).toBe(true);
     const unbound = [...agentClasses]
       .filter(
