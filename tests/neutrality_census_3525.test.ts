@@ -1043,6 +1043,25 @@ function measure(): Map<string, number> {
  * bindings, and neutralizing the binding names would falsify the
  * source record. No other row moves.
  * Baseline totals move 1433/11510 -> 1433/11515.
+ * Baseline update (#3121, 2026-11-28): SupraTik phase 1 moves the
+ * scheduling capability as-is from OrchestratorAgent into
+ * ScheduledAgent — dispatch moves, domain execution stays. The moved
+ * code names the provider it serves: the token-renewal callback's own
+ * name is the provider brand, so the rows grow where the moved code
+ * lands and cannot be neutralized without renaming the callback (out
+ * of scope, behavioral — the #3788 precedent): 3 raises, dispositioned
+ * INTEGRATION — orchestrator.ts/etrade 20 -> 22 (the deprecated
+ * forwarding shims name the callback they forward to, incl. the
+ * ETradeEnvironment type); scheduleMaintenance.ts/etrade 2 -> 3 (the
+ * moved stagger comment names the E*TRADE budget the :35 stagger
+ * protects — the comment moved here from orchestrator.ts with the
+ * strategy-scan arming); scheduled-agent.ts/etrade 2 -> 6 (the moved
+ * callback methods now live on this host: the autoRenewETradeTokens
+ * method, dispatch entry, and host doc comment). No other row moves.
+ * Baseline totals move 1448/11593 -> 1448/11600. (Counted totals
+ * before this update are 1448/11593 — the #6540 note's 1433/11515 is
+ * stale by 15 rows / 78 lines of drift since, incl. the #6610 rows,
+ * the same class the #6528 note records.)
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -1343,7 +1362,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/nlq/types.ts", "etrade", 1],
   ["src/agents/nlqOptionsStrategy.ts", "alpaca", 2],
   ["src/agents/nlqOptionsStrategy.ts", "etrade", 21],
-  ["src/agents/orchestrator.ts", "etrade", 20],
+  ["src/agents/orchestrator.ts", "etrade", 22],
   ["src/agents/orchestrator/asyncJobs.ts", "etrade", 12],
   ["src/agents/orchestrator/autopilot.ts", "etrade", 4],
   ["src/agents/orchestrator/goalScreenDispatch.ts", "yahoo", 1],
@@ -1366,7 +1385,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator/routeRequest.ts", "alpaca", 4],
   ["src/agents/orchestrator/routeRequest.ts", "etrade", 39],
   ["src/agents/orchestrator/scheduleCallbacks.ts", "etrade", 1],
-  ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 2],
+  ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
   ["src/agents/orchestrator/scheduledTasksCopilot.ts", "alpaca", 3],
   ["src/agents/orchestrator/settingsWebhook.ts", "alpaca", 1],
@@ -1468,7 +1487,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/routes/watchlists.ts", "etrade", 29],
   ["src/agents/sandbox-agent.ts", "etrade", 7],
   ["src/agents/sandboxA2aDispatch.ts", "etrade", 1],
-  ["src/agents/scheduled-agent.ts", "etrade", 2],
+  ["src/agents/scheduled-agent.ts", "etrade", 6],
   ["src/agents/scheduledTasksPipeline.ts", "alpaca", 1],
   // #4452 INTEGRATION, fallen back in #3960: the host-side
   // options-step wiring no longer binds the chain source to the
