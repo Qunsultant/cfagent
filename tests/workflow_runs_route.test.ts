@@ -275,13 +275,14 @@ describe("GET /workflow-runs", () => {
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
-    // Issue #6103 — two runs: the chain run (the outcome attaches
-    // to it — its `workflow:job-main:…` id names the main job) and
-    // the #3021 binding schedule row (last). The fold-created D1
-    // engine record for the outcome does NOT render a third run:
-    // fold rows are carried by the outcomes input, not the engine
+    // Issue #6103 — one run: the chain run (the outcome attaches
+    // to it — its `workflow:job-main:…` id names the main job).
+    // The #3021 binding schedule row retired with
+    // ScreenerScreenWorkflow (#6836). The fold-created D1 engine
+    // record for the outcome does NOT render another run: fold
+    // rows are carried by the outcomes input, not the engine
     // records read (one run, one row).
-    expect(body.count).toBe(2);
+    expect(body.count).toBe(1);
     expect(body.storeErrors.jobs).toMatch(FROZEN_JOBS);
     expect(body.storeErrors.outcomes).toBeUndefined();
     expect(body.storeErrors.runs).toBeUndefined();
@@ -300,10 +301,8 @@ describe("GET /workflow-runs", () => {
     expect(run.status).toBe("failed");
     expect(run.trigger).toBe("scheduled");
     expect(run.artifacts[0]).toMatchObject({ kind: "pdf" });
-    expect(body.runs[1]).toMatchObject({ source: "schedule", lifecycle: "scheduled" });
-    expect(body.runs[1].schedule.mechanism).toBe("workflow-binding");
-    expect(body.summary.total).toBe(2);
-    expect(body.summary.scheduled).toBe(1);
+    expect(body.summary.total).toBe(1);
+    expect(body.summary.scheduled).toBe(0);
     expect(body.summary.failed).toBe(1);
     expect(body.summary.completed).toBe(0);
     expect(body.generatedAt).toMatch(/^\d{4}-/);
@@ -327,16 +326,16 @@ describe("GET /workflow-runs", () => {
     );
     const res = await handleWorkflowRunsRoutes(request(), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1", ctxFor(sql, "analyst", env));
     const body = (await res!.json()) as any;
-    // Issue #6103 — two runs: the outcome's own run and the #3021
-    // binding schedule row (last). The fold-created D1 engine
-    // record for the same outcome does NOT render a second view:
-    // fold rows are carried by the outcomes input, not the engine
-    // records read (one run, one row).
-    expect(body.count).toBe(2);
+    // Issue #6103 — one run: the outcome's own run. The #3021
+    // binding schedule row retired with ScreenerScreenWorkflow
+    // (#6836). The fold-created D1 engine record for the same
+    // outcome does NOT render a second view: fold rows are
+    // carried by the outcomes input, not the engine records read
+    // (one run, one row).
+    expect(body.count).toBe(1);
     expect(body.storeErrors.outcomes).toBeUndefined();
     expect(body.runs[0]).toMatchObject({ id: "discovery-9", source: "job-outcome", trigger: "manual", status: "completed" });
     expect(body.runs[0].stages).toEqual([]);
-    expect(body.runs[1]).toMatchObject({ source: "schedule", lifecycle: "scheduled" });
   });
 
   it("never returns raw payloads or secret values", async () => {
@@ -380,10 +379,11 @@ describe("GET /workflow-runs", () => {
         ctxFor(sql, login, env),
       );
       const body = (await res!.json()) as any;
-      // No job/outcome rows are seeded, so only the #3021 binding
-      // schedule row (platform config, not user data) shows.
-      expect(body.count).toBe(1);
-      expect(body.runs[0]).toMatchObject({ source: "schedule", lifecycle: "scheduled" });
+      // No job/outcome rows are seeded, and the #3021 binding
+      // schedule row retired with ScreenerScreenWorkflow (#6836),
+      // so the page is empty.
+      expect(body.count).toBe(0);
+      expect(body.runs).toEqual([]);
       expect(body.storeErrors.stages).toContain("not projected");
       expect(body.storeErrors.stages).toContain("#4116");
       expect(body.storeErrors.runs).toBeUndefined();
@@ -414,7 +414,10 @@ describe("GET /workflow-runs", () => {
       "session-1",
       ctxFor(sql),
     );
-    expect(((await limited!.json()) as any).count).toBe(1);
+    // No env → no readable rows, and the #3021 binding schedule
+    // row retired with ScreenerScreenWorkflow (#6836), so the
+    // clamped page is empty.
+    expect(((await limited!.json()) as any).count).toBe(0);
 
     const post = await handleWorkflowRunsRoutes(
       new Request("https://agent.internal/workflow-runs", { method: "POST" }),
