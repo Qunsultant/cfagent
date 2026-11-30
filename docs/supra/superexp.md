@@ -112,10 +112,7 @@ reaches the agent.
 
 **Why Chat does not speak MCP:**
 
-- **MCP is agent → tool request/response tool-calling.** It has no streaming
-  conversation, no human-in-the-loop interrupts, and no UI events. A chat is a
-  conversation with a person in it; MCP is a function call with no person in it.
-  The two shapes do not substitute for each other.
+- **MCP is agent → tool invocation — and yes, it can stream.** Its Streamable HTTP transport answers a tool call with a single JSON object or an SSE stream scoped to that request (progress notifications, then the final result). Streaming was never the missing piece. What is missing is the conversation: every MCP message is client-initiated — the server answers a request, it cannot open a new turn unprompted — and the protocol carries no multi-turn human dialogue, no approvals, and no UI events. Its server-to-client input requests (sampling, elicitation) are structured input, not a conversational turn. A chat is a conversation with a person in it; MCP is a function call with no person in it. The two shapes do not substitute for each other.
 - **MCP in the browser would expose tool credentials and session material** to the
   client and duplicate the REST API in a second protocol. The browser is not a
   trusted tool-calling environment. Tools are called server-side, behind the API,
@@ -135,8 +132,8 @@ one place — no protocol doing two jobs.
 | Leg | Protocol | What crosses it |
 |---|---|---|
 | Sync | REST `/api/*` | Commands and queries — anything the user does deliberately (reads, CRUD, commands). Typed, versioned. The workhorse. |
-| Async | WebSocket state sync | Push — agent state (`useAgent` / OrchestratorAgent `setState` broadcast), live data (TickerAgent quotes), run/job progress. Server-initiated; the UX subscribes, never polls. |
-| Async | Webhooks + queues | Server-to-server ingress — signed webhook → `onWebhook` → `setState` broadcast; durable async work on `job-pipeline-events` / `screener-events`. |
+| Async | WebSocket state sync | Push — agent state (`useAgent` / OrchestratorAgent `setState` broadcast — the #6152 pattern), live data (TickerAgent quotes), run/job progress. Server-initiated; the UX subscribes, never polls. |
+| Async | Webhooks + queues | Server-to-server ingress — signed webhook → `onWebhook` (`src/agents/orchestrator.ts:430`) → `setState` broadcast; durable async work on `job-pipeline-events` / `screener-events`. |
 | Capability | MCP (behind the API) | Agent → tool invocation, server-side only. The UX consumes the same capabilities through REST/WS; it only explores/registers MCP surfaces (`McpApiExplorer`). |
 | Agent | A2A (server-side) | Agent → agent negotiation. Surfaced in the UX (approvals, verdicts, census), never spoken by it. |
 | Agent-to-UI | AG-UI / A2UI (#3082) | Agents stream events to the UI and emit UI from one catalog, under the one control plane. |
