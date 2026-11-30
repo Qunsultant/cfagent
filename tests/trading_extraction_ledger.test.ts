@@ -197,6 +197,9 @@ const PINNED_NAMED_REEXPORTS = [
  * #4066 — the mesh options stage-control door constructs its own
  * ETradeService for the acting login, mirroring the mesh options-strategy
  * door (#2581): +1 in a new file.
+ * #6699 — the workflow-resident screener stage services construct
+ * their ETradeService for the portfolio book, mirroring
+ * ScreenerAgent's construction: +1 in a new file.
  */
 const CONSTRUCTION_LEDGER: Record<string, number> = {
   "agents/nlq/execution.ts": 2,
@@ -212,6 +215,7 @@ const CONSTRUCTION_LEDGER: Record<string, number> = {
   "mcps/openaimp/etradeCommands.ts": 6,
   "mcps/openaimp/index.ts": 1,
   "services/scheduledTasks.ts": 2,
+  "services/screenerStageServices.ts": 1,
   "services/thinkHarness.ts": 1,
   "services/tradingWebhooks.ts": 1,
 };
@@ -259,7 +263,7 @@ describe("trading extraction ledger (issue #291 T0)", () => {
     // (C5 precedent); the construction lives in the sibling
     // module etradeOptionsNoView.ts, not in etradeOptions.ts,
     // which keeps its count at 6 and stays under the #359 ratchet.
-    // 54 ? 52 in #3388: discovery composes on the platform port, so\r\n    // services/discoveryService.ts no longer constructs ETradeService.\r\n    expect(total).toBe(52);
+    // 54 ? 52 in #3388: discovery composes on the platform port, so\r\n    // services/discoveryService.ts no longer constructs ETradeService.\r\n    // 52 → 53 in #6699: the workflow-resident screener stage services\n    // construct their ETradeService for the portfolio book, mirroring\n    // ScreenerAgent's construction in the DO residency.\n    expect(total).toBe(53);
   });
 });
 

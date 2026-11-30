@@ -97,6 +97,11 @@ import {
   type ScreenerTask,
 } from "./screenerTaskLedger";
 import { createD1ScreenerTaskStore } from "../data/d1ScreenerTaskStoreAdapter";
+import { createScreenerStageServices } from "./screenerStageServices";
+import {
+  createWorkflowScreenDeliverService,
+  createWorkflowScreenStoreService,
+} from "./workflowScreenDelivery";
 import type { AnalyzedDatasetArtifact } from "../data/analyzedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
 import { defaultUniverseId } from "../config/defaultUniverse";
@@ -213,7 +218,14 @@ export const SCREENER_NODE_STEPS: Record<(typeof SCREENER_NODE_KINDS)[number], s
  */
 export interface ScreenerStepDeps {
   /** The ScreenerAgent port for one owner login (a DO stub in production). */
-  agentFor: (userLogin: string) => ScreenerAgentPort;
+  agentFor?: (userLogin: string) => ScreenerAgentPort;
+  /**
+   * Issue #6699 — the workflow-resident stage services: the same
+   * ScreenerAgentPort surface computed in the workflow runtime
+   * over D1/R2 ports. When bound, steps resolve stages through
+   * it and never touch a DO stub.
+   */
+  stageServices?: (userLogin: string) => ScreenerAgentPort;
   /**
    * Issue #5823 — the bound quote deps for one screen request,
    * over the #3941 capture-wired provider (built by
@@ -428,6 +440,22 @@ export function createScreenerFeedDepsFactories(
       }
     },
   };
+}
+
+/**
+ * Issue #6699 — resolve the stage port for one step: workflow
+ * residency binds stageServices (D1/R2 services); DO residency
+ * binds agentFor (the stub). Neither bound refuses by name —
+ * a step never falls back to an unwired agent.
+ */
+function stagePortFor(deps: ScreenerStepDeps, userLogin: string): ScreenerAgentPort {
+  const port = deps.stageServices ?? deps.agentFor;
+  if (!port) {
+    throw new Error(
+      "SCREENER_STAGE_PORT_MISSING: no screener stage port bound for this residency — workflow residency binds stageServices, DO residency binds agentFor (#6699)",
+    );
+  }
+  return port(userLogin);
 }
 
 function requireUserLogin(params: Record<string, unknown>): string {
@@ -1119,7 +1147,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
   registry.register(SCREENER_FEED_STEP, async (ctx: JobStepContext) => {
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
-    const agent = deps.agentFor(userLogin);
+    const agent = stagePortFor(deps, userLogin);
     const symbols = shardSymbolsFor(params, ctx.shardKey);
     const req = screenRequestFromParams(params, symbols, ctx.shardKey);
     const goalScreen = goalScreenParam(params);
@@ -1142,7 +1170,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     if (isDupOutput(prior)) return { output: prior };
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
-    const agent = deps.agentFor(userLogin);
+    const agent = stagePortFor(deps, userLogin);
     const req = screenRequestFromParams(params, shardSymbolsFor(params, ctx.shardKey), ctx.shardKey);
     const output = await agent.screenGatherStage(ctx.runId, {
       request: req,
@@ -1161,7 +1189,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     if (isDupOutput(prior)) return { output: prior };
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
-    const agent = deps.agentFor(userLogin);
+    const agent = stagePortFor(deps, userLogin);
     const req = screenRequestFromParams(params, shardSymbolsFor(params, ctx.shardKey), ctx.shardKey);
     const output = await agent.screenAnalysisStage(ctx.runId, {
       request: req,
@@ -1178,7 +1206,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     if (isDupOutput(prior)) return { output: prior };
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
-    const agent = deps.agentFor(userLogin);
+    const agent = stagePortFor(deps, userLogin);
     const req = screenRequestFromParams(params, shardSymbolsFor(params, ctx.shardKey), ctx.shardKey);
     const goalScreen = goalScreenParam(params);
     if (!goalScreen) {
@@ -1219,7 +1247,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
     requireGoalScreen(params);
-    const agent = deps.agentFor(userLogin);
+    const agent = stagePortFor(deps, userLogin);
     // The quota run id is the engine run id, exactly as
     // runGoalScreenOnEngine charged it (`goalScreen:<runId>`) — a
     // duplicate delivery re-charges the same id, and the port
@@ -1500,7 +1528,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
     const goalScreen = requireGoalScreen(params);
-    const agent = deps.agentFor(userLogin);
+    const agent = stagePortFor(deps, userLogin);
     const state = goalCompositionState(ctx.input, ctx.shardKey);
     const result = state.result ? { ...state.result } : undefined;
     if (result) {
@@ -1547,7 +1575,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     if (isDupOutput(prior)) return { output: prior };
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
-    const agent = deps.agentFor(userLogin);
+    const agent = stagePortFor(deps, userLogin);
     const req = screenRequestFromParams(params, shardSymbolsFor(params, ctx.shardKey), ctx.shardKey);
     const goalScreen = goalScreenParam(params);
     const output = await agent.screenStoreStage(ctx.runId, {
@@ -1564,7 +1592,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     if (isDupOutput(prior)) return { output: prior };
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
-    const agent = deps.agentFor(userLogin);
+    const agent = stagePortFor(deps, userLogin);
     const output = await agent.screenServeStage(ctx.runId, { storeOutput: prior });
     return { output };
   });
@@ -1583,7 +1611,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
     }
     const params = ctx.params;
     const userLogin = requireUserLogin(params);
-    const agent = deps.agentFor(userLogin);
+    const agent = stagePortFor(deps, userLogin);
     const goalScreen = goalScreenParam(params);
     const output = await agent.screenDeliverStage(ctx.runId, {
       serveOutput: prior,
@@ -2146,6 +2174,87 @@ export function buildScreenerMarketOutcome(
     : outcome;
 }
 
+/**
+ * Issue #6699 — the workflow-resident store service: the store
+ * door's two branches over the env-only canonical persists.
+ */
+export function buildWorkflowStoreService(env: Env): ScreenerStepDeps["storeReport"] {
+  const store = createWorkflowScreenStoreService(env);
+  return async (payload, userLogin, opts) => {
+    if (opts?.goalScreen) {
+      return store.storeGoalReport(payload as WorkflowGoalScreenEnvelope, userLogin);
+    }
+    await store.storeReport(payload as ScreenerRunResult);
+  };
+}
+
+/**
+ * Issue #6699 — the workflow-resident deliver service: the
+ * deliver door's goal/market branches over the inline followup
+ * chain (same outcome construction, same delivery ids).
+ */
+export function buildWorkflowDeliverService(env: Env): ScreenerStepDeps["deliverOutcome"] {
+  const deliver = createWorkflowScreenDeliverService(env);
+  return async (payload, userLogin, opts) => {
+    if (opts?.goalScreen) {
+      if (opts.goalScreen.stageChain) {
+        const envelope = payload as WorkflowGoalScreenEnvelope;
+        const result = envelope.result;
+        const goalOutcome: ScreenerRunOutcome = {
+          kind: "goal",
+          trigger: envelope.trigger === "scheduled" ? "scheduled" : "manual",
+          success: true,
+          pdfKeys: [],
+          thesis: `Goal screen — ${result.goalKind}`,
+          matchedCount: result.counts.hits,
+          totalScanned:
+            (result.counts.stocksScanned ?? 0) + (result.counts.optionsUnderlyingsScanned ?? 0),
+          deliverViaChain: true,
+          ...(opts.canonicalReportId ? { canonicalReportId: opts.canonicalReportId } : {}),
+          ...(opts.goalScreen.emailTo ? { emailTo: opts.goalScreen.emailTo } : {}),
+          ...(opts.goalScreen.slackChannel ? { slackChannel: opts.goalScreen.slackChannel } : {}),
+          ...(opts.goalScreen.deliver && opts.goalScreen.deliver.length > 0
+            ? {
+                deliveryChannels: opts.goalScreen.deliver.filter(
+                  (c): c is AsyncJobChannel => c === "slack" || c === "email" || c === "webhook",
+                ),
+              }
+            : {}),
+          stageChain: opts.goalScreen.stageChain,
+          ...(opts.goalScreen.yahooDataMode
+            ? { yahooDataMode: opts.goalScreen.yahooDataMode }
+            : {}),
+        };
+        await deliver.deliverOutcome(
+          goalOutcome,
+          userLogin,
+          opts?.deliveryId ?? `workflow:${(payload as { jobId?: string }).jobId ?? "unknown"}`,
+          opts?.chainId,
+        );
+        return;
+      }
+      await deliver.deliverGoalOutcome(
+        payload as WorkflowGoalScreenEnvelope,
+        userLogin,
+        opts.goalScreen.deliver ?? [],
+        opts.goalScreen.emailTo,
+      );
+      return;
+    }
+    const outcome = overlayEngineDelivery(
+      buildScreenerMarketOutcome(payload as Record<string, unknown>, env.APP_BASE_URL),
+      opts?.delivery,
+      opts?.stageChain,
+    );
+    await deliver.deliverOutcome(
+      outcome,
+      userLogin,
+      opts?.deliveryId ?? `workflow:${(payload as { jobId?: string }).jobId ?? "unknown"}`,
+      opts?.chainId,
+    );
+  };
+}
+
 /** The deliver door (goal seam + market outcome sink). */
 export function buildDeliverDoor(env: Env): ScreenerStepDeps["deliverOutcome"] {
   return async (payload, userLogin, opts) => {
@@ -2298,13 +2407,13 @@ export function screenerStepDepsForScheduledAgent(
  */
 export function screenerStepDepsForWorkflow(env: Env, feedDeps: FeedStepDeps): ScreenerStepDeps {
   return {
-    agentFor: (userLogin) => screenerAgentStub(env, userLogin),
+    stageServices: createScreenerStageServices(env),
     ...createScreenerFeedDepsFactories(
       feedDeps,
       defaultBreakerRegistry().breakerFor("yahoo"),
     ),
-    storeReport: buildStoreDoor(env),
-    deliverOutcome: buildDeliverDoor(env),
+    storeReport: buildWorkflowStoreService(env),
+    deliverOutcome: buildWorkflowDeliverService(env),
     // Issue #6072 — the goal composition's ledger is D1-resident
     // (env.AGENT_DB, the same binding the run ledger reads); unbound
     // = a named refusal at claim time, never a silent fallback.

@@ -2888,6 +2888,14 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/operations/jobs-list.md", "alpaca", 8],
   ["docs/operations/jobs-list.md", "yahoo", 114],
   ["docs/operations/jobs-list.md", "nasdaq", 1],
+  // #6699 INTEGRATION: the workflow-resident screener stage services
+  // mirror the ScreenerAgent stage bodies over D1/R2 ports; the
+  // provider ids are data provenance (provider selection for quote
+  // acquisition, the E*TRADE portfolio book) — naming the serving
+  // provider is the integration's job, as in screener-agent.ts.
+  ["src/services/screenerStageServices.ts", "etrade", 5],
+  ["src/services/screenerStageServices.ts", "alpaca", 3],
+  ["src/services/screenerStageServices.ts", "yahoo", 3],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

@@ -93,3 +93,27 @@ export interface UserRequestQuotaPort {
 }
 
 export type UserRequestQuotaSqlExecutor = SqlStorage;
+
+/**
+ * Issue #6699 — the async quota port over D1. The synchronous
+ * port above is DO-SQLite-bound (its atomicity is the DO's
+ * single thread); workflow residency and the one-pool cutover
+ * (#2842: screen and goalScreen share one pool in every
+ * residency) run this port instead. Atomicity on D1 is the
+ * conditional insert: chargeWindowIfBelowLimit inserts only
+ * while the window count is below the limit (or the run is
+ * already counted), in one statement — two concurrent charges
+ * can never push a window over its limit. Its `charged` result
+ * means the run is counted in the window when the call returns
+ * (inserted by this call or by a concurrent duplicate), so a
+ * duplicate delivery never reads as an exceeded refusal.
+ */
+export interface UserRequestQuotaAsyncPort {
+  ensureSchema(): Promise<void>;
+  probe(input: UserRequestQuotaProbeInput): Promise<UserRequestQuotaProbe>;
+  chargeWindowIfBelowLimit(
+    input: UserRequestQuotaChargeInput & { limit: number },
+  ): Promise<{ usage: number; charged: boolean }>;
+  grantOverride(input: UserRequestQuotaOverrideInput): Promise<UserRequestQuotaOverride>;
+  listOverrides(input: { tenantId: string; userLogin: string }): Promise<UserRequestQuotaOverride[]>;
+}

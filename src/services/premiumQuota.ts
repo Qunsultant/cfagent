@@ -26,12 +26,14 @@
  */
 import {
   checkAndChargeUserRequestQuota,
+  checkAndChargeUserRequestQuotaAsync,
   quotaExceededDetails,
   resolveUserRequestQuota,
   UserRequestQuotaExceededError,
   type QuotaExceededDetails,
   type UserRequestQuotaPolicy,
 } from "../security/userRequestQuota";
+import { createD1UserRequestQuotaPort } from "../data/d1UserRequestQuotaAdapter";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import type { OtelMetricsHandle } from "../observability/otelMetricsProvider";
 import type { OtelMetricsRecorder } from "../observability/otelMetricsRecorder";
@@ -112,6 +114,50 @@ export function premiumQuotaGate(input: {
 }
 
 /**
+ * Issue #6699 — the async gate over the D1 quota port: the same
+ * outcome mapping as premiumQuotaGate, charging the one D1 pool.
+ */
+export async function premiumQuotaGateAsync(input: {
+  port: import("../data/userRequestQuotaPorts").UserRequestQuotaAsyncPort;
+  policy: UserRequestQuotaPolicy;
+  tenantId: string;
+  userLogin: string;
+  kind: PremiumQuotaKind;
+  runId: string;
+  nowMs?: number;
+  onCharge?: (charge: { userLogin: string; kind: string; tenantId: string }) => void;
+}): Promise<PremiumQuotaOutcome> {
+  try {
+    const outcome = await checkAndChargeUserRequestQuotaAsync({
+      port: input.port,
+      policy: input.policy,
+      tenantId: input.tenantId,
+      userLogin: input.userLogin,
+      kind: input.kind,
+      runId: input.runId,
+      nowMs: input.nowMs,
+      onCharge: input.onCharge,
+    });
+    return {
+      ok: true,
+      charged: outcome.charged,
+      usage: Object.fromEntries(
+        Object.entries(outcome.usage).filter(([, v]) => typeof v === "number"),
+      ) as Record<string, number>,
+    };
+  } catch (err) {
+    if (err instanceof UserRequestQuotaExceededError) {
+      return { ok: false, code: "QUOTA_EXCEEDED", details: quotaExceededDetails(err) };
+    }
+    return {
+      ok: false,
+      code: "QUOTA_UNAVAILABLE",
+      reason: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/**
  * Production wiring: policy from env, the payer's tenant from the account
  * store, the port from the route's SQL handle, then the gate.
  */
@@ -159,6 +205,33 @@ export async function chargePremiumQuota(input: {
     tenantId = UNATTRIBUTED_PREMIUM_TENANT;
   }
 
+  // Issue #6699 — the quota ledger's one home is D1: when the
+  // deployment binds AGENT_DB the premium gate charges the same
+  // pool as every other residency; the route SQL port remains
+  // only for hosts without the D1 binding.
+  const d1 = (input.env as { AGENT_DB?: D1Database }).AGENT_DB;
+  if (d1) {
+    return premiumQuotaGateAsync({
+      port: createD1UserRequestQuotaPort(d1),
+      policy,
+      tenantId,
+      userLogin: input.userLogin,
+      kind: input.kind,
+      runId: input.runId,
+      nowMs: input.nowMs,
+      onCharge: (charge) => {
+        try {
+          const recorder = premiumQuotaMetricsRecorder(input.env);
+          recorder?.recordQuotaCharge(charge);
+          premiumQuotaMetricsFlush()?.catch(() => {
+            // Best-effort.
+          });
+        } catch {
+          // Best-effort metrics hook.
+        }
+      },
+    });
+  }
   return premiumQuotaGate({
     port,
     policy,

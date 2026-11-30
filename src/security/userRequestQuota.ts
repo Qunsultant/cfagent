@@ -490,6 +490,105 @@ export function checkAndChargeUserRequestQuota(input: QuotaGateInput): QuotaGate
   }
 }
 
+export interface QuotaGateAsyncInput extends Omit<QuotaGateInput, "port"> {
+  port: import("../data/userRequestQuotaPorts").UserRequestQuotaAsyncPort;
+}
+
+/**
+ * Issue #6699 — the async gate over the D1 quota port, mirroring
+ * checkAndChargeUserRequestQuota: probe all three windows first
+ * (refuse before charging anything), then charge through the
+ * port's conditional insert so the limit holds under
+ * concurrency. A conditional insert that lands nothing for a
+ * run the window does not already count means the window filled
+ * between probe and charge — the same exceeded refusal.
+ */
+export async function checkAndChargeUserRequestQuotaAsync(
+  input: QuotaGateAsyncInput,
+): Promise<QuotaGateOutcome> {
+  const nowMs = input.nowMs ?? Date.now();
+  if (!input.policy.enabled) return { charged: false, skipped: "disabled", usage: {} };
+  if (quotaConsumptionVerdict(input.kind).verdict !== "consumes") {
+    return { charged: false, skipped: "no-charge", usage: {} };
+  }
+  try {
+    await input.port.ensureSchema();
+    const probes = [];
+    for (const window of USER_REQUEST_QUOTA_WINDOWS) {
+      const bounds = quotaWindowBounds(window, nowMs);
+      const probe = await input.port.probe({
+        tenantId: input.tenantId,
+        userLogin: input.userLogin,
+        windowKind: window,
+        windowKey: quotaWindowKey(window, nowMs),
+        runId: input.runId,
+        nowMs,
+      });
+      const limit =
+        input.policy[window] +
+        activeOverrides(probe.overrides, nowMs).reduce((s, o) => s + o.extraRuns, 0);
+      probes.push({ window, bounds, probe, limit });
+    }
+    for (const p of probes) {
+      if (!p.probe.alreadyCounted && p.probe.usage >= p.limit) {
+        throw new UserRequestQuotaExceededError({
+          window: p.window,
+          limit: p.limit,
+          usage: p.probe.usage,
+          resetAtMs: p.bounds.resetAtMs,
+          runId: input.runId,
+        });
+      }
+    }
+    const usage: Partial<Record<UserRequestQuotaWindowKind, number>> = {};
+    let anyCharged = false;
+    let allCounted = true;
+    for (const p of probes) {
+      if (p.probe.alreadyCounted) {
+        usage[p.window] = p.probe.usage;
+        continue;
+      }
+      allCounted = false;
+      const charged = await input.port.chargeWindowIfBelowLimit({
+        tenantId: input.tenantId,
+        userLogin: input.userLogin,
+        windowKind: p.window,
+        windowKey: quotaWindowKey(p.window, nowMs),
+        kind: input.kind,
+        runId: input.runId,
+        nowMs,
+        limit: p.limit,
+      });
+      if (!charged.charged) {
+        throw new UserRequestQuotaExceededError({
+          window: p.window,
+          limit: p.limit,
+          usage: charged.usage,
+          resetAtMs: p.bounds.resetAtMs,
+          runId: input.runId,
+        });
+      }
+      usage[p.window] = charged.usage;
+      anyCharged = true;
+    }
+    if (anyCharged && input.onCharge) {
+      try {
+        input.onCharge({
+          userLogin: input.userLogin,
+          kind: input.kind,
+          tenantId: input.tenantId,
+        });
+      } catch {
+        // Best-effort metrics hook.
+      }
+    }
+    return { charged: anyCharged, alreadyCounted: allCounted && !anyCharged ? true : undefined, usage };
+  } catch (err) {
+    if (err instanceof UserRequestQuotaExceededError) throw err;
+    throw new UserRequestQuotaUnavailableError(err instanceof Error ? err.message : String(err));
+  }
+}
+
 export interface QuotaWindowUsage {
   window: UserRequestQuotaWindowKind;
   limit: number;
@@ -527,6 +626,50 @@ export function getUserRequestQuotaUsage(input: {
     let probe;
     try {
       probe = input.port.probe({
+        tenantId: input.tenantId,
+        userLogin: input.userLogin,
+        windowKind: window,
+        windowKey: quotaWindowKey(window, nowMs),
+        nowMs,
+      });
+    } catch (err) {
+      throw new UserRequestQuotaUnavailableError(err instanceof Error ? err.message : String(err));
+    }
+    const overrides = activeOverrides(probe.overrides, nowMs);
+    const limit = input.policy[window] + overrides.reduce((s, o) => s + o.extraRuns, 0);
+    view[window] = {
+      window,
+      limit,
+      usage: probe.usage,
+      remaining: Math.max(0, limit - probe.usage),
+      resetAtMs: bounds.resetAtMs,
+      resetAtIso: bounds.resetAtIso,
+      overrides,
+    };
+  }
+  return { tenantId: input.tenantId, userLogin: input.userLogin, ...view };
+}
+
+/** Issue #6699 — the usage view over the async D1 quota port. */
+export async function getUserRequestQuotaUsageAsync(input: {
+  port: import("../data/userRequestQuotaPorts").UserRequestQuotaAsyncPort;
+  policy: UserRequestQuotaPolicy;
+  tenantId: string;
+  userLogin: string;
+  nowMs?: number;
+}): Promise<QuotaUsageView> {
+  const nowMs = input.nowMs ?? Date.now();
+  try {
+    await input.port.ensureSchema();
+  } catch (err) {
+    throw new UserRequestQuotaUnavailableError(err instanceof Error ? err.message : String(err));
+  }
+  const view = {} as Record<UserRequestQuotaWindowKind, QuotaWindowUsage>;
+  for (const window of USER_REQUEST_QUOTA_WINDOWS) {
+    const bounds = quotaWindowBounds(window, nowMs);
+    let probe;
+    try {
+      probe = await input.port.probe({
         tenantId: input.tenantId,
         userLogin: input.userLogin,
         windowKind: window,

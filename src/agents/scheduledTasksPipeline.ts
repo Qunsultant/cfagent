@@ -161,8 +161,9 @@ import {
 import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
-  type PipelineGenerateReportDoor,
 } from "../services/generateJobs";
+import { recordPipelineGenerateReportFromEnv } from "./orchestrator/reportDispatch";
+import { createD1DeliverySuppressor } from "../services/workflowScreenDelivery";
 import {
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
@@ -431,13 +432,9 @@ export function generateStepDepsForScheduledAgent(
     generatedStore: createGeneratedDatasetPorts(ctx.env),
     canonicalReportStore: createTenantAwareCanonicalReportStore({
       ownerLogin: getServiceUserLogin(ctx.env) ?? undefined,
-      record: (input) => {
-        const door = actorGateway.stub<PipelineGenerateReportDoor>(
-          ctx.env.ORCHESTRATOR_AGENT,
-          SHARED_ORCHESTRATOR_INSTANCE,
-        );
-        return door.recordPipelineGenerateReport(input);
-      },
+      // Issue #6699 — the canonical write runs through the
+      // env-only D1 store seam; the door was transport only.
+      record: (input) => recordPipelineGenerateReportFromEnv(ctx.env, input),
     }),
     // Issue #6087: format assets persist to R2 where bound.
     formatAssetStore: createFormatAssetStore(ctx.env),
@@ -493,12 +490,14 @@ export function deliverStepDepsForScheduledAgent(
       ? createDeliverySuppressor(
           createSqlDeliverySuppressionStore(() => pipelineSql(ctx)),
         )
-      : createDoorDeliverySuppressor(() =>
-          actorGateway.stub<DeliveryClaimsDoor>(
-            ctx.env.ORCHESTRATOR_AGENT,
-            SHARED_ORCHESTRATOR_INSTANCE,
+      : ctx.env.AGENT_DB
+        ? createD1DeliverySuppressor(ctx.env)
+        : createDoorDeliverySuppressor(() =>
+            actorGateway.stub<DeliveryClaimsDoor>(
+              ctx.env.ORCHESTRATOR_AGENT,
+              SHARED_ORCHESTRATOR_INSTANCE,
+            ),
           ),
-        ),
     shardsFor: (jobId) => shardsForPipelineJob(ctx, jobId),
     // Issue #5885 (6c): the flipped deliver node runs generic
     // deliver.apply, so the host wires the real sink — the

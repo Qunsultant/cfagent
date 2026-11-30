@@ -22,16 +22,12 @@
  * from the goal run's. The stage records the omission with the
  * coded reason below, identically in both residencies.
  */
-import { actorGateway } from "../services/cloudflareActorGateway";
+import { recordPipelineGenerateReportFromEnv } from "../agents/orchestrator/reportDispatch";
 import {
   createTenantAwareCanonicalReportStore,
   type CanonicalReportStoreSeam,
-  type PipelineGenerateReportDoor,
 } from "../services/canonicalReportLeg";
-import {
-  getServiceUserLogin,
-  SHARED_ORCHESTRATOR_INSTANCE,
-} from "../security/serviceIdentity";
+import { getServiceUserLogin } from "../security/serviceIdentity";
 import {
   unifiedOptionsRunRecordToStoreInput,
   type UnifiedOptionsRunRecord,
@@ -137,12 +133,8 @@ export async function recordUnifiedOptionsRunThroughLeg(
 export function createManualOptionsCanonicalLeg(env: Env): CanonicalReportStoreSeam {
   return createTenantAwareCanonicalReportStore({
     ownerLogin: getServiceUserLogin(env) ?? undefined,
-    record: (input) => {
-      const door = actorGateway.stub<PipelineGenerateReportDoor>(
-        env.ORCHESTRATOR_AGENT,
-        SHARED_ORCHESTRATOR_INSTANCE,
-      );
-      return door.recordPipelineGenerateReport(input);
-    },
+    // Issue #6699 — the canonical write runs through the
+    // env-only D1 store seam, not the Orchestrator door.
+    record: (input) => recordPipelineGenerateReportFromEnv(env, input),
   });
 }

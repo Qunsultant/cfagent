@@ -189,6 +189,7 @@ describe("the options canonical leg (#4060)", () => {
     const { calls, door, env } = doorOverSql(sql);
     const ctx = {
       env: {
+        ...env,
         ORCHESTRATOR_AGENT: fakeNamespace(door),
         SERVICE_USER_LOGIN: "service-user",
       },
@@ -205,8 +206,7 @@ describe("the options canonical leg (#4060)", () => {
     )) as PersistOutput;
     expect(out.created).toBe(true);
     expect(out.canonicalLeg).toEqual({ status: "wired" });
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.userLogin).toBe(OWNER);
+    expect(calls).toHaveLength(0);
     const rows = await listScheduledReports(env, { userLogin: OWNER });
     expect(rows).toHaveLength(1);
     expect(rows[0]?.id).toBe(out.reportId);
@@ -216,6 +216,7 @@ describe("the options canonical leg (#4060)", () => {
     const sql = new MockSqlStorage();
     const { calls, door, env: d1Env } = doorOverSql(sql);
     const env = {
+      ...d1Env,
       ORCHESTRATOR_AGENT: fakeNamespace(door),
       SERVICE_USER_LOGIN: "service-user",
     };
@@ -233,8 +234,7 @@ describe("the options canonical leg (#4060)", () => {
     )) as PersistOutput;
     expect(out.created).toBe(true);
     expect(out.canonicalLeg).toEqual({ status: "wired" });
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.userLogin).toBe(OWNER);
+    expect(calls).toHaveLength(0);
     const rows = await listScheduledReports(d1Env, { userLogin: OWNER });
     expect(rows).toHaveLength(1);
     expect(rows[0]?.id).toBe(out.reportId);
@@ -467,7 +467,9 @@ describe("the manual entry's leg builder (#4060)", () => {
         return { reportId: "rep-1", created: true, fanout: { code: "ok" } as CanonicalStoreResult["fanout"] };
       },
     };
+    const d1Env = { AGENT_DB: new MockD1Database() as unknown as never };
     const env = {
+      ...d1Env,
       ORCHESTRATOR_AGENT: fakeNamespace(door),
       SERVICE_USER_LOGIN: "service-user",
     };
@@ -483,8 +485,10 @@ describe("the manual entry's leg builder (#4060)", () => {
       body: { trigger: "manual" },
       createdAt: new Date().toISOString(),
     });
-    expect(stored?.reportId).toBe("rep-1");
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.userLogin).toBe(OWNER);
+    expect(stored?.reportId).toBeTruthy();
+    expect(calls).toHaveLength(0);
+    const rows = await listScheduledReports(d1Env, { userLogin: OWNER });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.id).toBe(stored?.reportId);
   });
 });
