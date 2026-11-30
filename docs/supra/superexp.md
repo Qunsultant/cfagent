@@ -675,7 +675,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 | WCAG 2.2 AA / WAI-ARIA APG | Accessibility target + widget behavior/roles/keyboard reference | `ux-architecture.md` §3, §13 |
 | Microsoft Human–AI Interaction (HAX) | Capability disclosure, uncertainty, correction, control, feedback, change communication | `ux-architecture.md` §3 |
 | OWASP agentic / LLM guidance | Permission boundaries, untrusted content, tool-action transparency, misuse-resistant interaction | `ux-architecture.md` §3 |
-| Carbon / Polaris / Spectrum (reference systems) | **Governance + documentation patterns only — not components** ("steal their governance + documentation patterns, not their components") | `docs/architecture/survey/ux-framework-survey.md:62` |
+| Carbon / Polaris / Spectrum (reference systems) | **Governance + documentation patterns only — not components** ("steal their governance + documentation patterns, not their components") | `docs/architecture/UX/ux-framework-survey.md:62` |
 | Radix Primitives | Behavior layer UNDER the primitives (focus traps, keyboard nav, ARIA, portals) — adopted incrementally for new/changed interactive primitives; existing primitives NOT rewritten in a big bang | `ux-framework-survey.md`; program #3132–#3133 |
 | shadcn/ui | Patterns only: semantic CSS-variable tokens, cva-style variants, `cn()` merging, data-slot hooks — NOT the kit (requires Tailwind v4, i.e. a 14k-line CSS + 26-primitive rewrite) | `ux-framework-survey.md:58` |
 | Base UI | Fallback only (Radix is the pick; Base UI stays noted, not adopted) | `ux-framework-survey.md:60` |

@@ -4,7 +4,7 @@
 - **Directed by:** Mars, 2026-11-18 — bring full parity between chat and UX; enumerate the discrete flows chat/LLM can compose; simplest first; sub-issues prioritized as quick wins. Extended brief the same day: APIs/MCPs fully AOP- and ADD.md-compliant, holistic, never duplicate — reuse/enhance/optimize/extend first.
 - **Scope:** CBO domain only — Platform Admin views (tenants, accounts, channels, free-runs, products), checkout, billing, payment-assurance, and the underlying commercial routes. NOT trading/order ticket (CPO), NOT research jobs / J-stack, NOT saga (CAIO #2041), NOT users/IAAA (CISO), NOT bundles (COO #2781) except where noted as cross-lane.
 - **Analysis only.** No issue filed, no PR opened, no GitHub write. The parent files after review.
-- **Evidence files:** [ux-actions.md](ux-actions.md) (134 UX action rows), [routes.md](routes.md) (150 routes + provenance + shared-layer check), [compliance.md](compliance.md) (AOP/ADD assessment, 12 groups). Issue bodies saved under `issues/` (4514–4522, 4741–4743).
+- **Evidence files:** [ux-actions.md](../UX/ux-actions.md) (134 UX action rows), [routes.md](routes.md) (150 routes + provenance + shared-layer check), [compliance.md](compliance.md) (AOP/ADD assessment, 12 groups). Issue bodies saved under `issues/` (4514–4522, 4741–4743).
 - **Key:** `B` = `/api/payments/agentic/commercial`. "Chat today" = deterministic intent / MCP tool / none, as verified in code. "Cx" = complexity: S = simple (single route call), C = composed (multi-step). "Gap?" = YES means no chat path exists. Decision flags mean Mars's call is needed before build.
 
 ## A. Flow inventory

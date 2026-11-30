@@ -2,7 +2,7 @@
  * Consolidation C4 (issue #1329, epic #1151) — the Recommendation Kernel.
  *
  * What is pinned here (design of record:
- * docs/architecture/recommendation-engine-rationalization.md):
+ * docs/architecture/business/recommendation-engine-rationalization.md):
  *  - ONE candidate contract (KernelCandidate) across the D1 panel path,
  *    the D4 research path, and the LLM path; builders wrap the existing
  *    construction functions, they do not reimplement them.

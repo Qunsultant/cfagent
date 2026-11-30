@@ -29,6 +29,11 @@
 | `schedule-surface-01.md` | **LIVE** | Schedules surface pattern. |
 | `template-gate-layout-freeze-3136.md` | **LIVE** | Route-to-template gate spec (#3136). |
 | `token-mapping-order-options-autopilot.md` | **LIVE** | Token mapping for the order / options / autopilot legacy classes (#3135; 651 rows, pinned by `tests/template_token_tiers_3135.test.ts`). |
+| `issue_goal_1_stock_copilot_uniform_ux.md` | **REFERENCE** | Issue record: Stock Copilot uniform UX — divergent split-screen layout vs the uniform single-screen conversational layout with sticky composer (#3488, #3514). Authored by #ceo-aimp. |
+| `ux-actions.md` | **REFERENCE** | Survey record: CBO commercial/platform UX actions enumerated from code (134 UX action rows; grounded in main `cd094b6`, 2026-11-18). |
+| `ux-framework-survey.md` | **REFERENCE** | Survey record: UX framework survey — requirements baseline + build-vs-reuse decision (filed 2026-11-16, #4792). The inspiration record superexp.md §14 cites. |
+| `ux-primitives-1772-verification.md` | **REFERENCE** | Verification record: re-audit of the 44 exception files (CLOSED evidence: 44/44 converted). |
+| `ux-token-architecture-plan.md` | **REFERENCE** | Completed program record: UX Token Architecture & Theme Plan (COMPLETE 2026-10-20; phases, 3 layers, one vocabulary). The live rule is ADR 0004-UX; `baseline/` machine artifacts remain in `docs/plans/UX/baseline/` (tooling-owned, do not move as docs). |
 
 ## Retired — moved to `docs/archive/`
 
@@ -36,7 +41,7 @@
 | --- | --- | --- |
 | `design-system-01.md` | `docs/archive/design-system-01.md` | `consolidated-design-system.md` (DRAFT, #3096). Superseded in substance; also carries stale counts (C1, C2, C4) and a self-contradictory header. |
 | `assessment-01.md` | `docs/archive/assessment-01.md` | No successor: point-in-time snapshot (2026-10-25). Its findings are partially addressed since, with no doc recording what remains open (C6). It states no live rule; the live gates are the current enforcement. |
-| `exceptions-01.md` | `docs/archive/exceptions-01.md` | No successor: point-in-time snapshot (2026-10-25, pre-ADR-0004). The live state is the freeze allowlist (empty) and `docs/architecture/security/ux-primitives-1772-verification.md` (44/44 converted). |
+| `exceptions-01.md` | `docs/archive/exceptions-01.md` | No successor: point-in-time snapshot (2026-10-25, pre-ADR-0004). The live state is the freeze allowlist (empty) and `docs/architecture/UX/ux-primitives-1772-verification.md` (44/44 converted). |
 
 ## Canonical sources elsewhere (linked, not copied)
 
@@ -54,12 +59,6 @@
   [`docs/architecture/reference/tabbed-browsing.md`](../reference/tabbed-browsing.md)
   (note: C3 — the hub never adopted the `Tabs` primitive; fix work
   under Q6, not an exception).
-- **Completed program record:**
-  [`docs/plans/UX/ux-token-architecture-plan.md`](../../plans/UX/ux-token-architecture-plan.md)
-  + `baseline/` (live machine artifacts, do not move as docs).
-- **Verification record:**
-  [`docs/architecture/security/ux-primitives-1772-verification.md`](../security/ux-primitives-1772-verification.md)
-  (CLOSED evidence: 44/44 exception files converted).
 - **Anti-drift framework:**
   [`docs/compliance/anti-drift.md`](../../compliance/anti-drift.md)
   (the consolidation precedent #3802 lives here).

@@ -3,7 +3,7 @@
 **Status date:** 2026-10-23
 **Tracking:** epic [#1151](https://github.com/OpenAIMP/cfagent/issues/1151) · implementation [#1256](https://github.com/OpenAIMP/cfagent/issues/1256) (discovery-engine rationalization — C4 core) · [#1257](https://github.com/OpenAIMP/cfagent/issues/1257) (recommendation-family rationalization — C4/C5 window) · landed by [#1261](https://github.com/OpenAIMP/cfagent/issues/1261)
 **Filed by:** #COO-spr9
-**Companion document:** [System overview](business/system-overview.md) (`docs/architecture/business/system-overview.md`) — what the screening program is building, how it integrates, and what it enables; this document is the engine-level design record beneath it.
+**Companion document:** [System overview](system-overview.md) (`docs/architecture/business/system-overview.md`) — what the screening program is building, how it integrates, and what it enables; this document is the engine-level design record beneath it.
 **Provenance:** first posted as [epic #1151 comment 6375867524](https://github.com/OpenAIMP/cfagent/issues/1151#issuecomment-6375867524); the owner correction of record for `llmIdeas` is [comment 6376050382](https://github.com/OpenAIMP/cfagent/issues/1151#issuecomment-6376050382) and the 3-way comparison design amendment (§4) is [comment 6376168666](https://github.com/OpenAIMP/cfagent/issues/1151#issuecomment-6376168666) — both incorporated in the text below.
 
 ---

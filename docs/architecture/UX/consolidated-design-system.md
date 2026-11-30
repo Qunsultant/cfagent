@@ -852,7 +852,7 @@ resolve; nothing may cite it as a live mechanism.
 |---|---|
 | §0 rule of three | Owner directive 2026-11-03 (new; no prior doc states it) |
 | §1 page template | `docs/archive/design-system-01.md` §2–§3 (shell, route table, retained views, tabbed browsing, composition); `docs/architecture/UX/ux-architecture.md` §5 (information architecture), §16 (frontend–backend contracts); code: `routes.ts`, `navConfig.ts`, `deepLinks.ts`, `router.ts`, `useUrlSyncedTabs.ts`, `Chat.tsx` outlets, `LeftNavBar.tsx`, `featureFlags.tsx` |
-| §2.1 layers | `../archive/design-system-01.md` §1; `docs/plans/UX/ux-token-architecture-plan.md` (phases, 3 layers, one vocabulary); `branding.ts` (#1297); `designTokens.ts`; `tokens.css` |
+| §2.1 layers | `../archive/design-system-01.md` §1; `docs/architecture/UX/ux-token-architecture-plan.md` (phases, 3 layers, one vocabulary); `branding.ts` (#1297); `designTokens.ts`; `tokens.css` |
 | §2.2 tokens | `ux-architecture.md` §6 (design tokens); plan doc (one vocabulary, shim deletion, 3 themes one mechanism); `tokens.css` header; `designTokens.ts` |
 | §2.3 primitives | `../archive/design-system-01.md` §1; `src/client/components/ui/index.ts` inventory; `composable_ui_primitives.test.ts` |
 | §2.4 composition | `ux-architecture.md` §8–§11, §13–§16; `../archive/design-system-01.md` §2; `gitops.md` §7 (pin rule) |

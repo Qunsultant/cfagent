@@ -225,8 +225,8 @@ describe("Issue #3731: Order Ticket Crash & Broker Neutrality", () => {
   });
 
   describe("Documentation of /assets", () => {
-    it("docs/architecture/client-assets.md exists and documents bundle lifecycle and triage", () => {
-      const doc = readFileSync(join(__dirname, "../docs/architecture/client-assets.md"), "utf8");
+    it("docs/architecture/application/client-assets.md exists and documents bundle lifecycle and triage", () => {
+      const doc = readFileSync(join(__dirname, "../docs/architecture/application/client-assets.md"), "utf8");
       expect(doc).toContain("/assets");
       expect(doc).toContain("index-lWjLEYmK.js");
       expect(doc).toContain("npm run build");

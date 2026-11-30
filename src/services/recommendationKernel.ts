@@ -1,7 +1,7 @@
 /**
  * Consolidation C4 (issue #1329, epic #1151) — the Recommendation Kernel.
  *
- * Design of record: docs/architecture/recommendation-engine-rationalization.md.
+ * Design of record: docs/architecture/business/recommendation-engine-rationalization.md.
  *
  * One pipeline, pattern-oriented (GoF / GRASP / SOLID):
  *  - Facade + Controller: RecommendationService — the single entry for the

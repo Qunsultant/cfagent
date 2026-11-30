@@ -27,7 +27,7 @@ Reviewed:
 - `docs/plans/rsi-product-plan.md`
 - `docs/plans/rsi-tech-plan-2026-10-20.md`
 - `docs/plans/architecture-audit-1.md`
-- `docs/plans/UX/ux-token-architecture-plan.md`
+- `docs/architecture/UX/ux-token-architecture-plan.md`
 
 This was a planning-document review. I did not independently execute tests, inspect the implementation behind every referenced issue, verify GitHub settings, or validate deployed behavior. When a document says “shipped” or “verified,” that remains the document’s claim unless stated otherwise below.
 

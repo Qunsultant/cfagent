@@ -1,6 +1,6 @@
 # Codebase Architectural Review: Domains and Capabilities with Multiple Implementations
 
-Based on a thorough review of the codebase, source modules, and architectural design records (specifically `docs/architecture/recommendation-engine-rationalization.md`, `docs/architecture/application/screener.md`, and `docs/architecture/application/api-mcp.md`), here is a detailed breakdown of all functional domains and capabilities that currently have more than one implementation or parallel pipelines in the system.
+Based on a thorough review of the codebase, source modules, and architectural design records (specifically `docs/architecture/business/recommendation-engine-rationalization.md`, `docs/architecture/application/screener.md`, and `docs/architecture/application/api-mcp.md`), here is a detailed breakdown of all functional domains and capabilities that currently have more than one implementation or parallel pipelines in the system.
 
 ## 1. Strategy Discovery & Options Recommendation Engines
 
