@@ -131,7 +131,7 @@ type ScreenerExecutionContext = {
 export interface StockCopilotRouteContext {
   env: Env;
   /** The instance's storage handle the ports compose over. */
-  sql: StockCopilotStoreSqlExecutor;
+  sql?: StockCopilotStoreSqlExecutor;
   /** The instance's KV storage handle (the #4001 dispatch-probe
    *  read). Optional: read-only hosts omit it and the probe reads
    *  null. */
@@ -270,9 +270,9 @@ export async function handleStockCopilotRoutes(
     return Response.json({ error: "Authentication required" }, { status: 401 });
   }
 
-  const positions = createStockCopilotPositionPort(ctx.sql);
-  const activity = createStockCopilotActivityPort(ctx.sql);
-  const control = createStockCopilotControlPort(ctx.sql);
+  const positions = createStockCopilotPositionPort((ctx.sql as any));
+  const activity = createStockCopilotActivityPort((ctx.sql as any));
+  const control = createStockCopilotControlPort((ctx.sql as any));
 
   if (isStatusRead) {
     try {
@@ -432,7 +432,7 @@ export async function handleStockCopilotRoutes(
         // Issue #3899 (RC3): the real commercial store, composed from
         // env by the resolver when absent — never the fake default.
         commercial: ctx.commercial,
-        sql: ctx.sql,
+        sql: (ctx.sql as any),
       });
       return Response.json(introspection);
     } catch (err) {
@@ -470,7 +470,7 @@ export async function handleStockCopilotRoutes(
         activityPort: activity,
         controlPort: control,
         commercial: ctx.commercial,
-        sql: ctx.sql,
+        sql: (ctx.sql as any),
       });
       const proposal = introspection.reflection.capabilityProposals.find(
         (p) => p.gapId === gapId,
@@ -513,7 +513,7 @@ export async function handleStockCopilotRoutes(
 
   if (isLearningsRead) {
     try {
-      const memory = createStockCopilotMemoryPort(ctx.sql);
+      const memory = createStockCopilotMemoryPort((ctx.sql as any));
       memory.ensureSchema();
       const limitParam = url.searchParams.get("limit");
       const limit = limitParam ? parseInt(limitParam, 10) : 20;

@@ -1,0 +1,60 @@
+import { describe, expect, it, vi } from "vitest";
+vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class MockAIChatAgent {} }));
+vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class MockAgent {} }));
+vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
+vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
+import worker from "../src/server";
+import type { Env } from "../src/types";
+import { makeFakeSessionStore } from "./fake-session-store";
+const SESSION_ID = "0d9a6853-1c2b-4e3f-8a5b-000000000001";
+
+function createTestEnv(): { env: Env; forwarded: string[] } {
+  const forwarded: string[] = [];
+  const doNamespace = {
+    idFromName: (name: string) => ({ name }),
+    get: () => ({
+      fetch: async (req: Request) => {
+        forwarded.push(new URL(req.url).pathname);
+        return Response.json({ ok: true });
+      },
+    }),
+  };
+
+  const { namespace: sessionStoreNs, seed } = makeFakeSessionStore();
+  seed("sessions", SESSION_ID, { githubLogin: "alice", userLogin: "alice" });
+  const env = {
+    SESSION_STORE: sessionStoreNs,
+    ORCHESTRATOR_AGENT: doNamespace,
+    SERVICE_API_TOKEN: "test-token-6885",
+    SERVICE_API_TOKEN_USER: "alice",
+  } as unknown as Env;
+
+  return { env, forwarded };
+}
+
+function authedReq(path: string, method = "GET"): Request {
+  return new Request(`https://app.example.com${path}`, {
+    method,
+    headers: {
+      Cookie: `session_id=${SESSION_ID}; csrf_token=csrf-test-token`,
+      "X-CSRF-Token": "csrf-test-token",
+      "Content-Type": "application/json",
+    },
+  });
+}
+
+describe("Worker Reports / Schedules / Copilot / SearchHub API routes (#6885)", () => {
+  it("rejects unauthenticated requests before DO forwarding", async () => {
+    const { env, forwarded } = createTestEnv();
+    const res = await worker.fetch(new Request("https://app.example.com/api/copilot-channels"), env);
+    expect(res.status).toBe(401);
+    expect(forwarded).toHaveLength(0);
+  });
+
+  it("handles GET /api/copilot-channels in Worker with zero DO forwards", async () => {
+    const { env, forwarded } = createTestEnv();
+    const res = await worker.fetch(authedReq("/api/copilot-channels?registration=general"), env);
+    expect(res.status).toBe(200);
+    expect(forwarded).toHaveLength(0);
+  });
+});

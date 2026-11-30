@@ -80,7 +80,7 @@ import {
 
 /** The subset of OrchestratorAgent surface the reports/HITL handlers need. */
 export interface ReportsRouteContext {
-  ensureTables(): SqlStorage;
+  ensureTables?: () => SqlStorage;
   /** Worker bindings for the semantic-search handler (#2120 slice 0):
    *  AI + Vectorize arrive via the orchestrator mount ctx. Optional so
    *  older callers without bindings keep working; the handler falls
@@ -372,7 +372,7 @@ export async function handleReportsRoutes(
       // Issue #2359 (#1976 step 4d): the read serves through
       // the report-confirmation port (same projection, same
       // newest-first order) instead of raw SQL.
-      const rows = createOrchestratorTablePorts(ctx.ensureTables() as never)
+      const rows = createOrchestratorTablePorts((ctx.ensureTables?.() as any) as never)
         .confirmations.listPending() as any[];
       const ttlMs = ctx.reportConfirmationTtlMs();
       const nowMs = Date.now();
@@ -441,7 +441,7 @@ export async function handleReportsRoutes(
       if (!runId) {
         return Response.json({ error: "runId is required." }, { status: 400 });
       }
-      const sql = ctx.ensureTables();
+      const sql = (ctx.ensureTables?.() as any);
       // Issue #2359 (#1976 step 4d): both halves of the join
       // serve through their ports — the canonical-report read
       // for the run's row id, the confirmation port for
@@ -1044,7 +1044,7 @@ export async function handleReportsRoutes(
       // limit/offset and returns the page result as-is.
       const page = await runCanonicalIndexBackfillPage(
         ctx.env,
-        ctx.ensureTables(),
+        (ctx.ensureTables?.() as any),
         { limit, offset }
       );
       return Response.json(page);
@@ -1081,7 +1081,7 @@ export async function handleReportsRoutes(
     // Recording never changes the responses below.
     const traceId =
       parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
-    const sql = ctx.ensureTables();
+    const sql = (ctx.ensureTables?.() as any);
     const decision = shouldFireReportsIndexBackfillTick(
       new Date(),
       settingReadFromSql(sql)(REPORTS_INDEX_BACKFILL_LAST_RUN_KEY)
@@ -1297,7 +1297,7 @@ export async function handleReportsRoutes(
       if (!sourceRunId) {
         return Response.json({ error: "sourceRunId is required" }, { status: 400 });
       }
-      const sql = ctx.ensureTables();
+      const sql = (ctx.ensureTables?.() as any);
       const { listScheduledReports } = await import("../../services/scheduledReports");
       const { replayOptionsReport } = await import("../../services/optionsReportReplay");
       const tenantId = resolveIaaaTenant((ctx as any).env as { IAAA_TENANT_ID?: string } | null | undefined);

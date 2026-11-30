@@ -27,6 +27,7 @@ import { handleTradingBrokerWorkerRoutes } from "./tradingBrokerApi";
 import { handleOpsDataWorkerRoutes } from "./opsDataApi";
 import { handleOpsAuditWorkerRoutes } from "./opsAuditWorkerApi";
 import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
+import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
@@ -218,6 +219,17 @@ export async function handleCoreLateRoutes(
       path,
     );
     if (paymentsCopilotResponse) return paymentsCopilotResponse;
+
+    // Issue #6885 (Epic #6853) — Reports, Schedules, KnowledgeCorpus,
+    // StockCopilot, CopilotChannels, Autopilot, Chat/NLQ, and SearchHub
+    // `/api/*` routes execute statelessly in the Worker + D1.
+    const copilotSchedulesResponse = await handleCopilotSchedulesWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (copilotSchedulesResponse) return copilotSchedulesResponse;
 
     // Issue #6882 (Epic #6853) — Payments, AgenticPayments, Commercial,
     // Billing, Subscriptions, CfPay, Store, Products, Bundles, PriceCatalogue,
