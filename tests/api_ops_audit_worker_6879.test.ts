@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class MockAIChatAgent {} }));
+vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class MockAgent {} }));
+vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
+vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import worker from "../src/server";
 import type { Env } from "../src/types";
 
