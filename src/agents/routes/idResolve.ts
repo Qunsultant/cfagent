@@ -23,7 +23,7 @@
  */
 import type { SqlStorage } from "../../orm";
 import { createRunRegistryPorts } from "../../data/createRunRegistryPorts";
-import { resolveRunIdInD1 } from "../../data/d1WorkerApiQueryAdapter";
+import { lookupRunIdInD1 } from "../../data/d1WorkerApiQueryAdapter";
 import { toIdResolution } from "../../services/idResolution";
 
 /** The subset of OrchestratorAgent surface the id-resolve handler needs. */
@@ -55,7 +55,7 @@ export async function handleIdResolveRoutes(
       return Response.json(toIdResolution(id, resolve.resolveId(id)));
     }
     if (ctx.db) {
-      return Response.json(toIdResolution(id, await resolveRunIdInD1(ctx.db, id)));
+      return Response.json(toIdResolution(id, await lookupRunIdInD1(ctx.db, id)));
     }
     return Response.json(toIdResolution(id, { found: false, id }));
   } catch (err) {
