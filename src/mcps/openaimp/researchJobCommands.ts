@@ -347,7 +347,7 @@ export class ResearchConfigCommand implements IMcpToolCommand<ResearchConfigInpu
         "research_config_patch_missing: an update must name the settings to change; nothing was written.",
       );
     }
-    const kvKey = `research:config:${actingLogin}`;
+    const kvKey = `research_config:${actingLogin}`;
     const sessionsKv = (
       context.env as {
         SESSIONS?: {

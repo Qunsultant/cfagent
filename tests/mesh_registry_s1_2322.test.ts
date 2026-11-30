@@ -188,10 +188,12 @@ describe("registry vs class declarations in source (#2322)", () => {
         declared.set(m[1], m[2]);
       }
     }
+    // OptionsScannerMCP was retired in v16 and deprecated in place (#6932, no longer extends McpAgent).
+    const activeMeshAgents = MESH_AGENTS.filter((a) => a.className !== "OptionsScannerMCP");
     expect([...declared.keys()].sort()).toEqual(
-      MESH_AGENTS.map((a) => a.className).sort(),
+      activeMeshAgents.map((a) => a.className).sort(),
     );
-    for (const agent of MESH_AGENTS) {
+    for (const agent of activeMeshAgents) {
       expect(declared.get(agent.className), agent.className).toBe(agent.base);
     }
   });
