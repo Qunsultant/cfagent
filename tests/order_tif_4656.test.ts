@@ -18,7 +18,7 @@
  *    the default by name instead of placing a silent day order.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { handleBrokerOrderRoutes, type BrokerOrderRouteContext } from "../src/agents/routes/brokerOrders";
+import { handleBrokerOrderRoutes, type BrokerOrderRouteContext } from "../src/server/routes/handlers/brokerOrders";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 import { MockD1Database } from "./mock-d1";

@@ -2,7 +2,7 @@
  * Issue #2681 — service-token admin routes.
  *
  * The token routes extend handleServiceUserRoutes in
- * src/agents/routes/serviceUser.ts (same gate, same audit funnel):
+ * src/server/routes/handlers/serviceUser.ts (same gate, same audit funnel):
  * POST /api/admin/service-user/tokens (mint),
  * GET  /api/admin/service-user/tokens (list),
  * POST /api/admin/service-user/tokens/rotate,
@@ -14,7 +14,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   handleServiceUserRoutes,
   type ServiceUserRouteContext,
-} from "../src/agents/routes/serviceUser";
+} from "../src/server/routes/handlers/serviceUser";
 import {
   createMemoryMembershipStore,
   type Membership,

@@ -62,7 +62,7 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
 import {
   handleCopilotChannelsRoutes,
   type CopilotChannelsRouteContext,
-} from "../src/agents/routes/copilotChannels";
+} from "../src/server/routes/handlers/copilotChannels";
 import {
   COPILOT_VOICE_BACKEND_ENV,
   TRADING_DESK_VOICE_SURFACE_ID,
@@ -73,7 +73,7 @@ import {
   voiceBackendSettingKey,
 } from "../src/services/copilotVoiceBackend";
 import { COPILOT_CHANNELS_ENV } from "../src/services/copilotChannels";
-import { CHANNEL_BROKER_UNAVAILABLE } from "../src/agents/routes/tradingIntegrations";
+import { CHANNEL_BROKER_UNAVAILABLE } from "../src/server/routes/handlers/tradingIntegrations";
 
 /* ------------------------------------------------------------------ */
 /* 1. Surface-parameterized resolution                                 */

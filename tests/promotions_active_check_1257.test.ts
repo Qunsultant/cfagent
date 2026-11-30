@@ -19,7 +19,7 @@ import type { SqlStorage } from "../src/data/repositoryPorts";
 import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteContext,
-} from "../src/agents/routes/screenerResearch";
+} from "../src/server/routes/handlers/screenerResearch";
 
 const PATH = "/adaptation/promotions/active-check";
 

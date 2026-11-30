@@ -2,7 +2,7 @@
  * Issue #359-10: characterization for the trading-integrations route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/agents/routes/tradingIntegrations.ts — the matching order in
+ * src/server/routes/handlers/tradingIntegrations.ts — the matching order in
  * routeRequest is load-bearing, so the module must handle the (path, method)
  * pairs in the same sequence as the original inline blocks; (b) the
  * delegation call site in orchestrator.ts — one call site, between the
@@ -26,7 +26,7 @@ import { readFileSync } from "node:fs";
 import {
   handleTradingIntegrationsRoutes,
   type TradingIntegrationsRouteContext,
-} from "../src/agents/routes/tradingIntegrations";
+} from "../src/server/routes/handlers/tradingIntegrations";
 import {
   ETradeEmailTradingService,
   ETradeSlackTradingService,
@@ -94,7 +94,7 @@ const ROUTE_MARKERS = [
 
 describe("trading-integrations route inventory (extraction #373)", () => {
   it("the route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/tradingIntegrations.ts");
+    const moduleSrc = src("server/routes/handlers/tradingIntegrations.ts");
     let last = -1;
     for (const marker of ROUTE_MARKERS) {
       const idx = moduleSrc.indexOf(marker);
@@ -115,7 +115,7 @@ describe("trading-integrations route inventory (extraction #373)", () => {
       expect(orchSrc, `inline condition should be gone: ${cond}`).not.toContain(cond);
     }
     // The extracted module is the sole owner of these blocks now.
-    const moduleSrc = src("agents/routes/tradingIntegrations.ts");
+    const moduleSrc = src("server/routes/handlers/tradingIntegrations.ts");
     expect(moduleSrc).toContain("// Omnichannel Trading Channel: Inbound Email Trading Agent");
     expect(moduleSrc).toContain("// Omnichannel Trading Channel: Voice Trading Welcome Greeting");
     // Single call site.
@@ -142,8 +142,8 @@ describe("trading-integrations route inventory (extraction #373)", () => {
   });
 
   it("trading access stays behind the src/trading/index.ts boundary (#290)", () => {
-    const moduleSrc = src("agents/routes/tradingIntegrations.ts");
-    // From src/agents/routes/, the boundary is "../../trading".
+    const moduleSrc = src("server/routes/handlers/tradingIntegrations.ts");
+    // From src/server/routes/handlers/, the boundary is "../../trading".
     expect(moduleSrc).toContain('from "../../trading"');
     // No direct imports of trading internals (only "../../trading" and types).
     const tradingImports = [...moduleSrc.matchAll(/from\s+"(\.\.\/\.\.\/trading[^"]*)"/g)].map((m) => m[1]);

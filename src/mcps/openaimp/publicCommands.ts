@@ -33,8 +33,8 @@ import { notifyOrderExecution } from "../../services/orderExecutionNotifier";
 import { getUserDid } from "../../agents/did";
 import { getPublicCredentialSource } from "../../security/publicOAuth";
 import { marketDataQuoteAuditEvent } from "../../config/marketDataModes";
-import { resolveTradeEnvironmentFromSettings } from "../../agents/routes/brokerEnvironment";
-import type { BrokerEnvironment } from "../../agents/routes/brokerEnvironment";
+import { resolveTradeEnvironmentFromSettings } from "../../server/routes/handlers/brokerEnvironment";
+import type { BrokerEnvironment } from "../../server/routes/handlers/brokerEnvironment";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 
 /** MCP-mode symbol requirement (legacy): a missing/blank symbol throws, it never defaults. */

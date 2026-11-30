@@ -41,7 +41,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { handleOptionsIvHistory } from "../src/agents/routes/etradeOptionsRuns";
+import { handleOptionsIvHistory } from "../src/server/routes/handlers/etradeOptionsRuns";
 import {
   buildOptionsDiscoveryPorts,
 } from "../src/data/createOptionsDiscoveryPorts";
@@ -382,9 +382,9 @@ function stripComments(src: string): string {
 const STRIPPED = new Map(SRC_FILES.map((f) => [f, stripComments(TEXT.get(f)!)]));
 const COMPOSITION_ROOT = "src/data/createOptionsDiscoveryPorts.ts";
 const IV_SITE_FILES = [
-  "src/agents/routes/etradeOptionsRuns.ts",
+  "src/server/routes/handlers/etradeOptionsRuns.ts",
   "src/agents/orchestrator/scheduledCallbacks.ts",
-  "src/agents/routes/schedules.ts",
+  "src/server/routes/handlers/schedules.ts",
   "src/services/discoveryService.ts",
 ];
 

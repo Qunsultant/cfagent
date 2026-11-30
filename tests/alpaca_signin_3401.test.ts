@@ -12,7 +12,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import type { Env } from "../src/types";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
-import { handleBrokerConnectRoutes as handleConnectRoute } from "../src/agents/routes/brokerConnect";
+import { handleBrokerConnectRoutes as handleConnectRoute } from "../src/server/routes/handlers/brokerConnect";
 import { getAlpacaCredentials, storeAlpacaCredentials } from "../src/trading/alpaca/credentialStore";
 
 function fakeSessionStore() {

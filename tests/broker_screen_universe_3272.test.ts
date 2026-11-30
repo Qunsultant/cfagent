@@ -36,7 +36,7 @@ vi.mock("../src/services/nasdaqListings", () => ({
   },
 }));
 
-import { handleBrokerScreenRoutes, MAX_SCREEN_SYMBOLS, type BrokerScreenRouteContext } from "../src/agents/routes/brokerScreen";
+import { handleBrokerScreenRoutes, MAX_SCREEN_SYMBOLS, type BrokerScreenRouteContext } from "../src/server/routes/handlers/brokerScreen";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import type { BrokerQuote } from "../src/types";
 

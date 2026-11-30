@@ -13,7 +13,7 @@
  *    broken link (the #1278 failure contract).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { executeUnifiedOptions } from "../src/agents/routes/etradeOptionsScreen";
+import { executeUnifiedOptions } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { UnifiedOptionsService } from "../src/trading";
 import type { StrategyReportInput } from "../src/trading/strategyReport";
 

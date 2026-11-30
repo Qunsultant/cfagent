@@ -19,7 +19,7 @@ import {
   recordSagaProjectionRow,
   type SagaStatusBinding,
   type SagaStatusStore,
-} from "../src/agents/routes/sagaStatus";
+} from "../src/server/routes/handlers/sagaStatus";
 
 function auditRow(
   type: string,

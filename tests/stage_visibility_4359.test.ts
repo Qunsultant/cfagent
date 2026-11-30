@@ -43,7 +43,7 @@ import {
   stagesFromEngineViews,
   type WorkflowRunJobRow,
 } from "../src/services/workflowRuns";
-import { handleWorkflowRunsRoutes } from "../src/agents/routes/workflowRuns";
+import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
 
 const T0 = Date.parse("2026-11-13T12:00:00.000Z");
 

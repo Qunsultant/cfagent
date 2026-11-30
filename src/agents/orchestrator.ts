@@ -98,9 +98,9 @@ import {
   jobStatusRouteContext,
   getPipelineJobStatusViaDoor,
 } from "./orchestrator/meshDoors";
-import { handleJobStatusRoutes } from "./routes/jobStatus";
-import { handleJobDefinitionsRoutes } from "./routes/jobDefinitions";
-import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "./routes/schedules";
+import { handleJobStatusRoutes } from "../server/routes/handlers/jobStatus";
+import { handleJobDefinitionsRoutes } from "../server/routes/handlers/jobDefinitions";
+import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../server/routes/handlers/schedules";
 import { buildChatErrorFallback, type ChatErrorFallbackContext } from "./chatErrorFallback";
 import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceContext, type ScheduledAgentMaintenanceStub, type ScreenerExecutionContext } from "./orchestrator/scheduleMaintenance";
 import { handleSettingsWebhook } from "./orchestrator/settingsWebhook";
@@ -215,7 +215,7 @@ import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 // Issue #359-01: reports + HITL routes live in src/agents/routes/reports.ts;
 // routeRequest delegates to handleReportsRoutes at the original position.
-import { handleReportsRoutes } from "./routes/reports";
+import { handleReportsRoutes } from "../server/routes/handlers/reports";
 
 
 
@@ -243,7 +243,7 @@ import type { D1ProviderCaptureAdapter } from "../data/d1ProviderCaptureAdapter"
 
 // Issue #359-08: premium routes live in src/agents/routes/premium.ts;
 // routeRequest delegates to handlePremiumRoutes at the original position.
-import { handlePremiumRoutes } from "./routes/premium";
+import { handlePremiumRoutes } from "../server/routes/handlers/premium";
 
 
 
@@ -254,7 +254,7 @@ import { handlePremiumRoutes } from "./routes/premium";
 
 
 
-import { handleScheduledJobOutcomeRoute } from "./routes/scheduledJobOutcome";
+import { handleScheduledJobOutcomeRoute } from "../server/routes/handlers/scheduledJobOutcome";
 import type {
   Env,
   AgentName,

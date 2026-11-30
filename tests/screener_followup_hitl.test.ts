@@ -255,7 +255,7 @@ describe("reportDispatch screener confirmations", () => {
 
 describe("approval-release wiring pins", () => {
   it("the reports approve handler releases screener confirmations via the resubmission port", () => {
-    const src = readFileSync("src/agents/routes/reports.ts", "utf8");
+    const src = readFileSync("src/server/routes/handlers/reports.ts", "utf8");
     expect(src).toContain('row.kind === "screener"');
     expect(src).toContain("submitFollowupDelivery");
   });

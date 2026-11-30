@@ -40,7 +40,7 @@ vi.mock("../src/data/createOptionsDiscoveryPorts", async (importOriginal) => {
 import {
   handleOptionsDiscoveryRunById,
   handleOptionsDiscoveryRunsList,
-} from "../src/agents/routes/etradeOptionsRuns";
+} from "../src/server/routes/handlers/etradeOptionsRuns";
 import { brokerSupports } from "../src/trading/brokerCatalog";
 import { discoveryRefusal } from "../src/client/options/DiscoveryRunsPanel";
 

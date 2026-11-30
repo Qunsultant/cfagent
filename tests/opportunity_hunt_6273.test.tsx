@@ -61,7 +61,7 @@ import {
 import {
   handleOpportunityHuntRoutes,
   type OpportunityHuntRouteContext,
-} from "../src/agents/routes/opportunityHunt";
+} from "../src/server/routes/handlers/opportunityHunt";
 import { SUB_MENU_CONFIGS } from "../src/client/navConfig";
 import {
   deepLinkForNavNode,

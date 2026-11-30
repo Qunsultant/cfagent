@@ -102,7 +102,7 @@ import {
   makeRunScheduleCallback,
   makeScheduleAlarmsPort,
   type SchedulesRouteContext,
-} from "./routes/schedules";
+} from "../server/routes/handlers/schedules";
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
   CREATABLE_SCHEDULE_CALLBACKS,

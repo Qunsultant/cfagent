@@ -32,7 +32,7 @@
  * - empty query -> 400; wrong method / unknown path -> null.
  */
 import { describe, it, expect } from "vitest";
-import { handleSearchHubRoutes } from "../src/agents/routes/searchHub";
+import { handleSearchHubRoutes } from "../src/server/routes/handlers/searchHub";
 import type { AiSearchAgentSearchResult } from "../src/agents/aiSearchPaths";
 
 const SERVICE_INSTANCE = "aisearch";

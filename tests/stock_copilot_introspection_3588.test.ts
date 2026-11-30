@@ -12,7 +12,7 @@ import {
 import {
   handleStockCopilotRoutes,
   type StockCopilotRouteContext,
-} from "../src/agents/routes/stockCopilot";
+} from "../src/server/routes/handlers/stockCopilot";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import type { StockCopilotStoreSqlExecutor } from "../src/data/stockCopilotStorePorts";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";

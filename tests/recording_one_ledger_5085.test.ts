@@ -145,7 +145,7 @@ import {
   type StockCopilotDoorContext,
 } from "../src/agents/orchestrator/meshStockCopilotDoor";
 import { introspectStockCopilot } from "../src/services/stockCopilotIntrospection";
-import { handleStockCopilotRoutes } from "../src/agents/routes/stockCopilot";
+import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 import {
   createStockCopilotActivityPort,
   createStockCopilotPositionPort,
@@ -153,7 +153,7 @@ import {
 } from "../src/data/createStockCopilotStorePorts";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { STOCK_COPILOT_TASK_ID } from "../src/agents/orchestrator/scheduledTasksCopilot";
-import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/agents/routes/brokerEnvironment";
+import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 
 class SqliteTestStorage {
   readonly sqlite = new DatabaseSync(":memory:");

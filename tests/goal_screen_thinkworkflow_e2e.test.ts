@@ -39,7 +39,7 @@ import {
   generateGoalScreenXlsx,
 } from "../src/services/goalScreenReports";
 import { persistWorkflowGoalScreenReport } from "../src/agents/orchestrator/goalScreenDispatch";
-import { handleScreenerResearchRoutes } from "../src/agents/routes/screenerResearch";
+import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import { getScheduledReportById } from "../src/services/scheduledReports";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";

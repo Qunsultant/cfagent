@@ -51,11 +51,11 @@ import {
 import {
   handleWorkflowRunsRoutes,
   readInnerShardScanStages,
-} from "../src/agents/routes/workflowRuns";
+} from "../src/server/routes/handlers/workflowRuns";
 import {
   handleReportsRoutes,
   type ReportsRouteContext,
-} from "../src/agents/routes/reports";
+} from "../src/server/routes/handlers/reports";
 import { runFromJobRunRecord } from "../src/services/workflowRuns";
 import { attachWorkflowRuns } from "../src/services/runLedgerWorkflowRuns";
 import {

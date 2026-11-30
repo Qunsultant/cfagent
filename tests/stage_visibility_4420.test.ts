@@ -59,7 +59,7 @@ import {
   type WorkflowRun,
   type WorkflowRunJobRow,
 } from "../src/services/workflowRuns";
-import { handleWorkflowRunsRoutes } from "../src/agents/routes/workflowRuns";
+import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
 import { shardScanJobId, shardScanRunId } from "../src/workflows/optionsScreenEngine";
 
 const T0 = Date.parse("2026-11-13T12:00:00.000Z");

@@ -87,7 +87,7 @@ describe("Alpaca cancel is a DELETE with the broker's own answer (#3390)", () =>
 
 describe("there is one cancel path (#3390)", () => {
   it("the neutral route exists and refuses a broker without the capability", () => {
-    const source = readFileSync("src/agents/routes/brokerOrders.ts", "utf8");
+    const source = readFileSync("src/server/routes/handlers/brokerOrders.ts", "utf8");
     expect(source).toContain('path.endsWith("/broker/order/cancel")');
     expect(source).toContain('brokerSupports(broker, "orderCancel")');
     expect(source).toContain("platform.cancelOrderRemote(cancelOrderId)");

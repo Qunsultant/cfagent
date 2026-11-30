@@ -12,7 +12,7 @@
  *     correction: the payload now carries `trigger: "scheduled"`,
  *     the stamp the S7 builder applies to every schedule payload
  *     and the exact value the create route stamps server-side when
- *     it is absent (src/agents/routes/schedules.ts), so the stored
+ *     it is absent (src/server/routes/handlers/schedules.ts), so the stored
  *     schedule is unchanged.
  *  2. ONE CONSTRUCTION PATH (source pins): exactly three client files
  *     post schedule creates — the one schedule UI's section, the

@@ -39,7 +39,7 @@ vi.mock("../src/services/optionsAuthFreshness", async (importOriginal) => {
 import {
   handleEtradeOptionsRoutes,
   type EtradeOptionsRouteContext,
-} from "../src/agents/routes/etradeOptions";
+} from "../src/server/routes/handlers/etradeOptions";
 
 const baseCtx = (
   overrides: Partial<EtradeOptionsRouteContext> = {},

@@ -24,7 +24,7 @@ import {
   handleDataProviderRoutes,
   type DataProviderRoutesContext,
   type FeedPipelineDoorLike,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";

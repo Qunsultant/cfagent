@@ -49,8 +49,8 @@ import {
   PLATFORM_CLEAN_TARGETS,
   type DataLifecycleRouteContext,
   type DataLifecycleKvStores,
-} from "../src/agents/routes/dataLifecycle";
-import { handleMaintenanceRoutes } from "../src/agents/routes/maintenance";
+} from "../src/server/routes/handlers/dataLifecycle";
+import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
 import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
 import {
   createMembership,

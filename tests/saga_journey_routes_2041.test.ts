@@ -20,7 +20,7 @@
  *   silent drop; non-matching paths → null (caller keeps routing).
  */
 import { describe, expect, it } from "vitest";
-import { handleSagaJourneyRoutes } from "../src/agents/routes/sagaJourney";
+import { handleSagaJourneyRoutes } from "../src/server/routes/handlers/sagaJourney";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import {

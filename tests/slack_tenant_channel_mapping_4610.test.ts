@@ -14,7 +14,7 @@ import {
   DEFAULT_TENANT_CHANNELS,
   normalizeTenantSlackChannel,
 } from "../src/data/tenantChannelPorts";
-import { handlePlatformChannelRoutes } from "../src/agents/routes/platformChannels";
+import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platformChannels";
 import { channelGateFromConfig } from "../src/services/tenantChannelGate";
 import { resolveAndVerifySlackRecipientAtDelivery } from "../src/services/channelRecipientVerification";
 import { deliverGatedSlack } from "../src/services/gatedSlackDelivery";

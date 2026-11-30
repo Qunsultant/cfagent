@@ -24,7 +24,7 @@
 import { describe, expect, it, afterEach } from "vitest";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
-import { executeOptionsScreen } from "../src/agents/routes/etradeOptionsScreen";
+import { executeOptionsScreen } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";
 import { listD1JobRunRecords } from "../src/services/jobRunRecordReads";

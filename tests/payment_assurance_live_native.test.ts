@@ -13,7 +13,7 @@
  * #5607 (FAILURE_PAYMENT_ASSURANCE_UNAVAILABLE).
  */
 import { describe, expect, it } from "vitest";
-import { handlePaymentAssuranceLiveRoutes } from "../src/agents/routes/paymentAssuranceLive";
+import { handlePaymentAssuranceLiveRoutes } from "../src/server/routes/handlers/paymentAssuranceLive";
 import { codedMessage } from "../src/outcomes/outcomeAspects";
 import type {
   CardSessionEvidence,

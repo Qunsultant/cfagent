@@ -58,13 +58,13 @@ import { describe, expect, it, vi } from "vitest";
 import {
   handleMaintenanceRoutes,
   type MaintenanceRouteContext,
-} from "../src/agents/routes/maintenance";
+} from "../src/server/routes/handlers/maintenance";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import {
   handleOrchestratorMigrationRoutes,
   migrationInsertSql,
   type OrchestratorMigrationContext,
-} from "../src/agents/routes/orchestratorMigration";
+} from "../src/server/routes/handlers/orchestratorMigration";
 import {
   createMemoryMembershipStore,
   type Membership,
@@ -81,8 +81,8 @@ import { executeDoDml } from "../src/data/schemaComponent/doDmlExecutor";
 import { isValidStatementCode } from "../src/data/schemaComponent/statementCodes";
 
 const ROUTE_FILES = [
-  "src/agents/routes/maintenance.ts",
-  "src/agents/routes/orchestratorMigration.ts",
+  "src/server/routes/handlers/maintenance.ts",
+  "src/server/routes/handlers/orchestratorMigration.ts",
 ];
 
 /** Strip block + line comments so comment-only SQL never trips the pin. */

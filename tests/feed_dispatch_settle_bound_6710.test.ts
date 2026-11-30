@@ -18,7 +18,7 @@ import {
   handleDataProviderRoutes,
   type DataProviderRoutesContext,
   type FeedPipelineDoorLike,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
 import { dispatchFeedJobWorkflow } from "../src/agents/scheduledTasksPipeline";
 import { boundedPipelineHostStartupLeg } from "../src/agents/scheduled-agent";

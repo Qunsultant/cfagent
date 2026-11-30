@@ -27,7 +27,7 @@ import { MockSqlStorage } from "./mock-sql";
 import {
   handleAuditRoutes,
   type AuditRouteContext,
-} from "../src/agents/routes/audit";
+} from "../src/server/routes/handlers/audit";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,

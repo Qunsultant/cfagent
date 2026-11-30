@@ -57,11 +57,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   handleCopilotChannelsRoutes,
   type CopilotChannelsRouteContext,
-} from "../src/agents/routes/copilotChannels";
+} from "../src/server/routes/handlers/copilotChannels";
 import {
   handleStockCopilotRoutes,
   type StockCopilotRouteContext,
-} from "../src/agents/routes/stockCopilot";
+} from "../src/server/routes/handlers/stockCopilot";
 import {
   COPILOT_CHANNELS_ENV,
   copilotChannelsSettingKey,
@@ -70,7 +70,7 @@ import { CAPABILITY_CHANNELS } from "../src/actors/capabilityManifest";
 import { MockSqlStorage } from "./mock-sql";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
-import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/agents/routes/brokerEnvironment";
+import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 
 /* ------------------------------------------------------------------ */
 /* The generic projection read                                         */

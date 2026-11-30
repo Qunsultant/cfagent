@@ -77,7 +77,7 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
-import { handlePaymentsRoutes } from "../src/agents/routes/payments";
+import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 import {
   levelsForPaymentsFlowMode,
   resolvePaymentsFlowModeScoped,

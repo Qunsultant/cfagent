@@ -34,7 +34,7 @@ import {
   resolveEtradeAuthorizerDid,
 } from "../../services/etradeExecutionGate";
 import { notifyOrderExecution } from "../../services/orderExecutionNotifier";
-import { orderPayloadHash, parseStrategyOrder } from "../../agents/routes/orderPayloadHash";
+import { orderPayloadHash, parseStrategyOrder } from "../../server/routes/handlers/orderPayloadHash";
 import { ETradeBrowserService } from "../../services/browserAgent";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -623,7 +623,7 @@ export class ETradeAccountDiscoveryCommand implements IMcpToolCommand<{}> {
  */
 async function etradeOrderPlatform(context: McpToolContext) {
   const { TradingPlatformRegistry } = await import("../../trading");
-  const { resolveTradeEnvironmentFromSettings } = await import("../../agents/routes/brokerEnvironment");
+  const { resolveTradeEnvironmentFromSettings } = await import("../../server/routes/handlers/brokerEnvironment");
   const environment = resolveTradeEnvironmentFromSettings(context.readSettingRaw, context.env);
   const platform = TradingPlatformRegistry.getPlatform(
     "etrade",

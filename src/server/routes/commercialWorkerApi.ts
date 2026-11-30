@@ -11,7 +11,7 @@ import {
 import {
   handleAdsRevenueReferralsRoutes,
   handleReferralsAdsRoutes,
-} from "../../agents/routes/adsRevenueReferrals";
+} from "./handlers/adsRevenueReferrals";
 
 const COMMERCIAL_WORKER_PREFIXES = [
   "/api/categories",

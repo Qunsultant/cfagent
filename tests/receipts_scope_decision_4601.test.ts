@@ -6,7 +6,7 @@ import {
   RECEIPTS_SCOPE_BOUNDARY,
   readReceipts,
 } from "../src/services/receiptSurface";
-import { handlePaymentsRoutes } from "../src/agents/routes/payments";
+import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 
 function makeStore() {
   const usageRows = [

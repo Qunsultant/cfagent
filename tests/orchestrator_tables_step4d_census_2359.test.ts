@@ -187,9 +187,9 @@ describe("4d family census: surface-1 execution sites", () => {
       "src/services/screenerPresetResolution.ts",
       "src/agents/orchestrator/autopilot.ts",
       "src/agents/orchestrator/chatTurnHelpers.ts",
-      "src/agents/routes/autopilot.ts",
-      "src/agents/routes/screenerPresets.ts",
-      "src/agents/routes/reports.ts",
+      "src/server/routes/handlers/autopilot.ts",
+      "src/server/routes/handlers/screenerPresets.ts",
+      "src/server/routes/handlers/reports.ts",
     ];
     for (const f of zero) {
       expect(count(read(f), STORAGE_EXEC_PATTERN), f).toBe(0);

@@ -30,7 +30,7 @@ import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import { PaymentsAgent } from "../src/agents/payments-agent";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { handleAgenticPaymentsRoutes } from "../src/agents/routes/agenticPayments";
+import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type {
   Membership,
   MembershipStore,

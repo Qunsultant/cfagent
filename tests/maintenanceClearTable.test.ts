@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   handleMaintenanceRoutes,
   type MaintenanceRouteContext,
-} from "../src/agents/routes/maintenance";
+} from "../src/server/routes/handlers/maintenance";
 import type { SqlStorage } from "../src/orm";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
@@ -383,7 +383,7 @@ describe("POST /api/maintenance/clear-table — platform-admin gate (#6503 step 
   it("mas_async_jobs stays ungated: the WorkflowRunsPanel prune is a legitimate non-admin use", async () => {
     // The prune is session-scoped (the caller's own rows only) and
     // never deletes running rows — see the gate comment in
-    // src/agents/routes/maintenance.ts. Anonymous preview + confirm
+    // src/server/routes/handlers/maintenance.ts. Anonymous preview + confirm
     // still work, exactly as the general-user ledger calls them.
     const ctx = makeCtx(db, mockD1);
     const preview = await postClear(ctx, { table: "mas_async_jobs" });

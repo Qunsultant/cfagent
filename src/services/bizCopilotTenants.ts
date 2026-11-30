@@ -50,7 +50,7 @@
  * trail, and adoption is a PR.
  */
 
-import { handlePlatformTenantRoutes, isTenantIdShaped } from "../agents/routes/platformTenants";
+import { handlePlatformTenantRoutes, isTenantIdShaped } from "../server/routes/handlers/platformTenants";
 import { platformPath, platformPathParams } from "../data/platformUrlCatalog";
 import type { CommercialStore } from "../data/commercialPorts";
 import type { TenantDirectory } from "../data/tenantDirectoryPorts";

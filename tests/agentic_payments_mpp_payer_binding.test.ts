@@ -192,7 +192,7 @@ import type { Env } from "../src/types";
 import {
   handlePremiumRoutes,
   type PremiumRouteContext,
-} from "../src/agents/routes/premium";
+} from "../src/server/routes/handlers/premium";
 
 // ---------------------------------------------------------------------------
 // Fixtures

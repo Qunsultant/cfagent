@@ -17,7 +17,7 @@ import {
   servedFileLinkFor,
   verifySeedManifest,
 } from "../src/services/knowledgeCorpus";
-import { handleKnowledgeCorpusRoutes } from "../src/agents/routes/knowledgeCorpus";
+import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
 import { createMAS } from "../src/agents/mas";
 
 /**

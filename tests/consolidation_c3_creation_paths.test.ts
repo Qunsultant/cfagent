@@ -8,7 +8,7 @@
  * through the one schedule store with payloads built by the one
  * shared builder (buildSchedulePayload, src/trading/screeningSchemas):
  *
- *   1. REST create route        src/agents/routes/schedules.ts
+ *   1. REST create route        src/server/routes/handlers/schedules.ts
  *   2. NLQ executor             src/agents/nlq/execution.ts (via the
  *                               scheduling port in nlqPorts.ts)
  *   3. UI (ScheduledOptionsManager / StrategyDiscoveryPanel) — via
@@ -102,11 +102,11 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 7,
     role: "dispatcher context binding arrows moved verbatim from orchestrator.ts by #2942 (etrade-broker, etrade-broker-activity, migration, schedules — schedule/scheduleEvery bound into the delegation contexts; actual arming happens in the route modules, not inline) + the #3089 broker-order route context binding arrow (same pass-through pattern as the E*TRADE route context; no inline arming)",
   },
-  "src/agents/routes/orchestratorMigration.ts": {
+  "src/server/routes/handlers/orchestratorMigration.ts": {
     count: 3,
     role: "migration re-arm: re-arms exported schedules on the target instance from the migration payload (#2681)",
   },
-  "src/agents/routes/schedules.ts": {
+  "src/server/routes/handlers/schedules.ts": {
     count: 3,
     role: "the alarms adapter arm only (makeScheduleAlarmsPort, 3: cron/interval/delayed, #3123 unified-store alarms port) — the create route and the approve path write paused records instead of arming (#6482 P12), and resume/update re-arm through the adapter; payloads arrive builder-validated",
   },
@@ -155,7 +155,7 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 2,
     role: "strategy-scan baseline arm; payload built by buildSchedulePayload (#1277) + the #6301 blank-broker repair re-stamp (a re-arm, not a new creation: it overlays the resolved binding tuple onto the existing payload and preserves its cron)",
   },
-  "src/agents/routes/etradeBrokerOrders.ts": {
+  "src/server/routes/handlers/etradeBrokerOrders.ts": {
     count: 1,
     role: "order-draft expiry arm (expireStaleOrderDraft — not a screening schedule)",
   },
@@ -194,7 +194,7 @@ describe("screen-schedule creation paths — enumeration pin", () => {
 
   it("every screening creation/validation path routes through buildSchedulePayload", () => {
     for (const file of [
-      "src/agents/routes/schedules.ts",
+      "src/server/routes/handlers/schedules.ts",
       "src/agents/nlq/execution.ts",
       "src/services/unifiedScheduleManagement.ts",
       "src/agents/orchestrator/scheduleMaintenance.ts",
@@ -204,7 +204,7 @@ describe("screen-schedule creation paths — enumeration pin", () => {
   });
 
   it("the three trigger routes are run-now paths validated by the builder (not creation paths)", () => {
-    const src = readFileSync("src/agents/routes/schedules.ts", "utf8");
+    const src = readFileSync("src/server/routes/handlers/schedules.ts", "utf8");
     const occurrences = src.split("applyCreationDefaults: false").length - 1;
     expect(occurrences).toBe(3);
   });

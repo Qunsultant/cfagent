@@ -31,7 +31,7 @@ describe("auto-refresh config externalization (#2513)", () => {
   });
 
   it("clamps the server interval via the polling config helper", () => {
-    const reports = readFileSync("src/agents/routes/reports.ts", "utf8");
+    const reports = readFileSync("src/server/routes/handlers/reports.ts", "utf8");
     expect(reports).toContain("clampAutoRefreshIntervalS");
     expect(reports).toContain("resolvePollingConfigFromEnv");
   });

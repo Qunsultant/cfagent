@@ -29,7 +29,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   handleMaintenanceRoutes,
   type MaintenanceRouteContext,
-} from "../src/agents/routes/maintenance";
+} from "../src/server/routes/handlers/maintenance";
 import type { SqlStorage } from "../src/orm";
 import {
   planForLeg,

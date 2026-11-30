@@ -74,7 +74,7 @@ import {
   AI_SEARCH_CORPUS_INDEX_FAILED,
 } from "../src/services/corpusAiSearchIndex";
 import { runCorpusSync } from "../src/services/corpusSync";
-import { handleKnowledgeCorpusRoutes } from "../src/agents/routes/knowledgeCorpus";
+import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
 
 afterEach(() => {
   vi.restoreAllMocks();

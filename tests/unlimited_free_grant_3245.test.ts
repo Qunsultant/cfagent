@@ -47,7 +47,7 @@ import {
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteContext,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 
 const NOW = 1_790_000_000_000;

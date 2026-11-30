@@ -7,7 +7,7 @@
  * (x-user-login -> alias -> internalUserId -> isPlatformAdmin).
  */
 import { describe, it, expect, vi } from "vitest";
-import { handleAdminTenantQueueRoutes } from "../src/agents/routes/adminTenantQueues";
+import { handleAdminTenantQueueRoutes } from "../src/server/routes/handlers/adminTenantQueues";
 import type { Membership } from "../src/security/authorization";
 
 function membership(

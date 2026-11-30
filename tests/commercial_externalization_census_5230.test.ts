@@ -86,7 +86,7 @@ const PATTERNS: Record<string, PatternDef> = {
     note: "Catalog teaser candidate cap — lives in config/lifecycle-defaults.json (teaserCandidateCap).",
   },
   adsListLimit: {
-    files: ["src/agents/routes/adsRevenueReferrals.ts"],
+    files: ["src/server/routes/handlers/adsRevenueReferrals.ts"],
     regex: /limit:\s*20\b/,
     note: "Marketplace ads list page size — lives in config/commercial-defaults.json (adsListLimit).",
   },
@@ -251,7 +251,7 @@ describe("commercial externalization census (#5230)", () => {
     expect(marketing).not.toMatch(/TEASER_CANDIDATE_CAP\s*=/);
 
     const adsRoute = readFileSync(
-      path.join(REPO_ROOT, "src/agents/routes/adsRevenueReferrals.ts"),
+      path.join(REPO_ROOT, "src/server/routes/handlers/adsRevenueReferrals.ts"),
       "utf8",
     );
     expect(adsRoute).toContain("COMMERCIAL_DEFAULTS");

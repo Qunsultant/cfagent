@@ -2,7 +2,7 @@
  * Issue #359-01: characterization for the reports + HITL route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handlers in
- * src/agents/routes/reports.ts — the matching order in routeRequest is
+ * src/server/routes/handlers/reports.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the same 7 (path, method) pairs in
  * the same sequence as the original inline blocks; and (b) the extracted
  * entry point's behavior with a mock context: each moved path responds as
@@ -12,7 +12,7 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-import { handleReportsRoutes, type ReportsRouteContext } from "../src/agents/routes/reports";
+import { handleReportsRoutes, type ReportsRouteContext } from "../src/server/routes/handlers/reports";
 import { MockD1Database as SharedMockD1Database } from "./mock-d1";
 import { storeReportAtGeneration } from "../src/services/scheduledReports";
 
@@ -70,7 +70,7 @@ const xlsxB64 = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x05]).toString("base64");
 
 describe("reports/HITL route inventory (extraction #363)", () => {
   it("the 7 route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/reports.ts");
+    const moduleSrc = src("server/routes/handlers/reports.ts");
     const markers = [
       'path.endsWith("/trading/reports/pending") && request.method === "GET"',
       'path.endsWith("/trading/settings/report-dispatch-hitl") && request.method === "GET"',
@@ -98,7 +98,7 @@ describe("reports/HITL route inventory (extraction #363)", () => {
     expect(orchSrc).not.toContain("// Issue #277: list pending report-dispatch confirmations");
     expect(orchSrc).not.toContain("// List persisted reports (issue #309).");
     // The extracted module is the sole owner of these conditions now.
-    const moduleSrc = src("agents/routes/reports.ts");
+    const moduleSrc = src("server/routes/handlers/reports.ts");
     expect(moduleSrc).toContain("// Issue #277: list pending report-dispatch confirmations");
   });
 });

@@ -134,11 +134,11 @@ describe("the identity has one home (#4624)", () => {
   });
 
   it("the manual publishers build through the module", () => {
-    const publish = read("src/agents/routes/etradeBrokerPublish.ts");
+    const publish = read("src/server/routes/handlers/etradeBrokerPublish.ts");
     expect(publish).not.toContain("`manual:${result.timestamp}");
     expect((publish.match(/manualDeliveryIdentity\(/g) ?? []).length).toBe(2);
 
-    const screen = read("src/agents/routes/etradeBrokerScreen.ts");
+    const screen = read("src/server/routes/handlers/etradeBrokerScreen.ts");
     expect(screen).not.toContain("`manual:${(enriched");
     expect(screen).toContain("manualDeliveryIdentity({");
   });

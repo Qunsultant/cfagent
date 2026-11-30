@@ -88,7 +88,7 @@ import {
 import { optionsStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";
-import { manualScreenDispatchRoute } from "../src/agents/routes/etradeOptionsScreen";
+import { manualScreenDispatchRoute } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { ETradeRestClient } from "../src/trading";
 import type { ITradingPlatform, OptionChainSource } from "../src/trading";

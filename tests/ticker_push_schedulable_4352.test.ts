@@ -133,7 +133,7 @@ describe("4352-P04 the record carries both facts", () => {
 });
 
 describe("4352-P05 the route reaches the feed by id", () => {
-  const route = source("src/agents/routes/schedules.ts");
+  const route = source("src/server/routes/handlers/schedules.ts");
 
   it("branches pause / resume / cadence on the feed's record id", () => {
     expect(route).toContain("scheduleId === TICKER_PUSH_RECORD_ID");

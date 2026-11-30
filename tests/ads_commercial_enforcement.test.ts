@@ -14,7 +14,7 @@ import {
   handleAdsRevenueReferralsRoutes,
   handleReferralsAdsRoutes,
   type AdsRevenueReferralsRouteContext,
-} from "../src/agents/routes/adsRevenueReferrals";
+} from "../src/server/routes/handlers/adsRevenueReferrals";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,

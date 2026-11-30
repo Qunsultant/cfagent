@@ -25,7 +25,7 @@ import {
 } from "../src/observability/scheduledJobOutcomes";
 import { resolveScheduledJobAlertThreshold } from "../src/config/scheduledJobAlert";
 import { backgroundDispatchHeadersWithTrace } from "../src/security/backgroundAttribution";
-import { handleScheduledJobOutcomeRoute } from "../src/agents/routes/scheduledJobOutcome";
+import { handleScheduledJobOutcomeRoute } from "../src/server/routes/handlers/scheduledJobOutcome";
 import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
 import { newTraceContext } from "../src/observability/observabilityPorts";
 import { MockD1Database } from "./mock-d1";
@@ -38,7 +38,7 @@ import {
 // (measured 2026-11-25), which exceeds the 25s per-test timeout
 // when charged inside a test under parallel load. Loading it at
 // file collection keeps both handler tests' timed bodies fast.
-import { handleScreenerResearchRoutes } from "../src/agents/routes/screenerResearch";
+import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 
 const TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
 const TRACEPARENT = `00-${TRACE_ID}-00f067aa0ba902b7-01`;
@@ -305,7 +305,7 @@ describe("handler outcome audits (#2037 acceptance: a skip leaves a record)", ()
     try {
       vi.setSystemTime(new Date("2026-11-03T12:00:00.000Z")); // Tuesday
       const { handleReflectionRun } = await import(
-        "../src/agents/routes/etradeBrokerLearning"
+        "../src/server/routes/handlers/etradeBrokerLearning"
       );
       const audit = vi.fn();
       const ctx = {

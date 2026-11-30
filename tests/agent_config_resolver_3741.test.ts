@@ -52,7 +52,7 @@ import {
   resolveAgentCapabilityManifest,
   type CapabilityId,
 } from "../src/actors/capabilityManifest";
-import { handleCopilotChannelsRoutes } from "../src/agents/routes/copilotChannels";
+import { handleCopilotChannelsRoutes } from "../src/server/routes/handlers/copilotChannels";
 import type { Env } from "../src/types";
 
 /** Production's current deployment layer (wrangler.jsonc vars). */

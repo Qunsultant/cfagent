@@ -37,7 +37,7 @@ import {
   StockCopilotEvaluateCommand,
   meshStockCopilotDoorContextFromMcp,
 } from "../src/mcps/openaimp/meshDoorCommands";
-import { handleStockCopilotRoutes } from "../src/agents/routes/stockCopilot";
+import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import type { Env } from "../src/types";
 

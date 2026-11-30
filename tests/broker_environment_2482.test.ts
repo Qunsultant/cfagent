@@ -17,11 +17,11 @@ import {
   isBrokerEnvironment,
   resolveBrokerEnvironment,
   resolveBrokerEnvironmentFromSettings,
-} from "../src/agents/routes/brokerEnvironment";
+} from "../src/server/routes/handlers/brokerEnvironment";
 import {
   handleBrokerEnvironmentGet,
   handleEnvironmentSwitch,
-} from "../src/agents/routes/brokerEnvironment";
+} from "../src/server/routes/handlers/brokerEnvironment";
 
 function stubCtx(initial?: Record<string, string>) {
   const store = new Map<string, string>(Object.entries(initial ?? {}));

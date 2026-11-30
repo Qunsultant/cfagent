@@ -8,7 +8,7 @@
 import { describe, it, expect } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { routeRequest, type RouteRequestDeps } from "../src/agents/orchestrator/routeRequest";
-import { handleAccountBindingRoutes } from "../src/agents/routes/accountBindings";
+import { handleAccountBindingRoutes } from "../src/server/routes/handlers/accountBindings";
 import {
   getBrokerAssetAccountRegistry,
   listAccountBindings,

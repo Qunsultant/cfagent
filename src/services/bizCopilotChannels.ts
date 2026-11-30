@@ -57,9 +57,9 @@
  * the audit trail, and adoption is a PR.
  */
 
-import { handlePlatformChannelRoutes } from "../agents/routes/platformChannels";
+import { handlePlatformChannelRoutes } from "../server/routes/handlers/platformChannels";
 import { platformPathParams } from "../data/platformUrlCatalog";
-import { isTenantIdShaped } from "../agents/routes/platformTenants";
+import { isTenantIdShaped } from "../server/routes/handlers/platformTenants";
 import type { AuditStore } from "../security/iaaaAudit";
 import type { Env } from "../types";
 import type { StoreOperators } from "../data/storeOperatorsPorts";

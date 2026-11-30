@@ -2,7 +2,7 @@
 /**
  * Issue #1180 (E4 of epic #1116): Data Providers admin panel — the
  * Settings surface over the E3 lifecycle API (issue #1170,
- * src/agents/routes/dataProviders.ts).
+ * src/server/routes/handlers/dataProviders.ts).
  *
  * Harness follows the established panel tests (agentic_wallet_panel /
  * api-keys idiom): the REAL apiFetch is driven against a stubbed
@@ -40,7 +40,7 @@ import {
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 // Fixtures typed against the client view of the real E3 response
-// (providerView in src/agents/routes/dataProviders.ts) so a backend
+// (providerView in src/server/routes/handlers/dataProviders.ts) so a backend
 // shape change breaks these tests on purpose.
 const VERIFICATION = {
   verifiedAt: "2026-10-23T10:30:00.000Z",

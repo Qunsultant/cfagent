@@ -56,8 +56,8 @@
  * the audit trail, and adoption is a PR.
  */
 
-import { handlePlatformAccountRoutes } from "../agents/routes/platformAccounts";
-import { handleAgenticPaymentsRoutes } from "../agents/routes/agenticPayments";
+import { handlePlatformAccountRoutes } from "../server/routes/handlers/platformAccounts";
+import { handleAgenticPaymentsRoutes } from "../server/routes/handlers/agenticPayments";
 import {
   commercialBarePath,
   commercialBarePathParams,

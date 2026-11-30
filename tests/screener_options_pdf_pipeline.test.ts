@@ -3,7 +3,7 @@ import { generateOptionsPdf, optionsPdfFileName } from "../src/trading/optionsRe
 import { generateScreenerPdf, screenerPdfFileName } from "../src/trading/screenerReportPdf";
 import { getPdfAsset } from "../src/agents/report-asset-agent";
 import { deliverScreenerToSlackA2A } from "../src/services/screenerSlackDelivery";
-import { handleScreenerResearchRoutes } from "../src/agents/routes/screenerResearch";
+import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import type { OptionScreenResult, ScreenerRunResult } from "../src/types";
 
 vi.mock("agents", () => ({

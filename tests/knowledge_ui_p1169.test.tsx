@@ -36,7 +36,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { runCorpusIntegrityCheck } from "../src/services/corpusSync";
 import { sha256Hex, KNOWLEDGE_CATEGORIES } from "../src/services/knowledgeCorpus";
-import { handleKnowledgeCorpusRoutes } from "../src/agents/routes/knowledgeCorpus";
+import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
 import { SearchHub, SEARCH_HUB_TABS } from "../src/client/search/SearchHub";
 import { CorpusTab } from "../src/client/search/tabs/CorpusTab";
 

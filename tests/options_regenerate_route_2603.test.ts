@@ -13,11 +13,11 @@ import { DatabaseSync } from "node:sqlite";
 
 const executeUnifiedOptions = vi.fn(async () => Response.json({ status: "ok", runId: "options:new" }));
 
-vi.mock("../src/agents/routes/etradeOptionsScreen", () => ({
+vi.mock("../src/server/routes/handlers/etradeOptionsScreen", () => ({
   executeUnifiedOptions: (...args: unknown[]) => executeUnifiedOptions(...(args as [])),
 }));
 
-import { executeOptionsRegenerate } from "../src/agents/routes/optionsRegenerate";
+import { executeOptionsRegenerate } from "../src/server/routes/handlers/optionsRegenerate";
 import { storeReportAtGeneration } from "../src/services/scheduledReports";
 import { MockD1Database } from "./mock-d1";
 

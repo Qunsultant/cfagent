@@ -29,7 +29,7 @@ import {
   persistScreenerReportCanonical,
   storeResearchReportCanonicalAsync,
 } from "../src/agents/orchestrator/reportDispatch";
-import { handleReportsRoutes } from "../src/agents/routes/reports";
+import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 
 type Upserted = {
   id: string;

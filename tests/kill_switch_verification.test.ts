@@ -77,7 +77,7 @@ describe("entry-point enumeration (#756)", () => {
       .map((f) => f.rel)
       .sort();
     expect(v2Callers).toEqual([
-      "agents/routes/screenerResearch.ts",
+      "server/routes/handlers/screenerResearch.ts",
       "services/scheduledScreeningSteps.ts",
     ]);
     // The entry dispatches the route over HTTP; it names the path, not

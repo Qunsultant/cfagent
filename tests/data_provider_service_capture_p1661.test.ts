@@ -89,7 +89,7 @@ describe("S1 scheduled discovery constructions", () => {
 
   it("trigger-discovery route construction passes platformDeps with blobStorage", () => {
     const block = constructionBefore(
-      src("agents/routes/schedules.ts"),
+      src("server/routes/handlers/schedules.ts"),
       "service.autonomousStrategyDiscovery(built.value"
     );
     expect(block).toContain("blobStorage");
@@ -288,7 +288,7 @@ describe("S4 seam helper + route legs", () => {
 
   it("all six options-discovery route sites pass storage to getUniverseDeps (none bare)", () => {
     const calls: string[] = [];
-    for (const rel of ["agents/routes/etradeOptions.ts", "agents/routes/etradeOptionsEvaluate.ts"]) {
+    for (const rel of ["server/routes/handlers/etradeOptions.ts", "server/routes/handlers/etradeOptionsEvaluate.ts"]) {
       for (const line of src(rel).split("\n")) {
         if (line.includes("getUniverseDeps?.(")) calls.push(line.trim());
       }
@@ -300,7 +300,7 @@ describe("S4 seam helper + route legs", () => {
   });
 
   it("backtest route passes blobStorage to resolveYahooHistoryDeps", () => {
-    const fileSrc = src("agents/routes/screenerResearch.ts");
+    const fileSrc = src("server/routes/handlers/screenerResearch.ts");
     const start = fileSrc.indexOf("resolveYahooHistoryDeps({");
     expect(start).toBeGreaterThan(-1);
     const span = fileSrc.slice(start, fileSrc.indexOf("});", start));
@@ -309,7 +309,7 @@ describe("S4 seam helper + route legs", () => {
 
   it("NLQ route site passes blobStorage + storage to the discovery runners", () => {
     const line = lineWith(
-      src("agents/routes/mcpChatNlq.ts"),
+      src("server/routes/handlers/mcpChatNlq.ts"),
       "createDiscoveryService({"
     );
     expect(line).toContain("blobStorage");
@@ -317,7 +317,7 @@ describe("S4 seam helper + route legs", () => {
   });
 
   it("trading-integrations route site passes blobStorage + storage to the discovery runners", () => {
-    const fileSrc = src("agents/routes/tradingIntegrations.ts");
+    const fileSrc = src("server/routes/handlers/tradingIntegrations.ts");
     const disc = lineWith(fileSrc, "discoveryRunner: createDiscoveryService({");
     expect(disc).toContain("blobStorage");
     const fit = lineWith(fileSrc, "fitDiscoveryRunner: createFitDiscoveryRunner({");

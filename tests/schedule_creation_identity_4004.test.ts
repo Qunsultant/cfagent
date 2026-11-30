@@ -10,7 +10,7 @@
  * owner chose live.
  */
 import { describe, it, expect } from "vitest";
-import { resolveTrustedScheduleIdentity } from "../src/agents/routes/schedules";
+import { resolveTrustedScheduleIdentity } from "../src/server/routes/handlers/schedules";
 
 describe("Issue #4004 follow-up — trusted schedule identity", () => {
   it("prefers the request's verified login and environment over a stale context", () => {

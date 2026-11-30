@@ -71,8 +71,8 @@ class InMemoryD1 {
 describe("Decoupled Worker MCP services (#6769)", () => {
   it("severs ScheduledAgent, restToolBridge, and payments routes from src/mcps/ and mcpAdapter", () => {
     const scheduledSrc = readFileSync("src/agents/scheduled-agent.ts", "utf8");
-    const bridgeSrc = readFileSync("src/agents/routes/restToolBridge.ts", "utf8");
-    const paymentsSrc = readFileSync("src/agents/routes/payments.ts", "utf8");
+    const bridgeSrc = readFileSync("src/server/routes/handlers/restToolBridge.ts", "utf8");
+    const paymentsSrc = readFileSync("src/server/routes/handlers/payments.ts", "utf8");
 
     expect(scheduledSrc).not.toContain("mcps/");
     expect(scheduledSrc).not.toContain("./mcpAdapter");

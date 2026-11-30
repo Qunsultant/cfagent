@@ -8,7 +8,7 @@
  * shape, never live index results.
  */
 import { describe, it, expect } from "vitest";
-import { handleSearchHubRoutes } from "../src/agents/routes/searchHub";
+import { handleSearchHubRoutes } from "../src/server/routes/handlers/searchHub";
 
 const ctx = (env: any = {}, userLogin = "tester") => ({ env, userLogin });
 

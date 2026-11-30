@@ -26,71 +26,71 @@ import type { AsyncJobsContext } from "./asyncJobs";
 import type { PaymentsFlowScopedModes } from "../../config/paymentsFlowModes";
 import type { ScreenerRunOutcome } from "../../services/screenerFollowups";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
-import type { ReportsRouteContext } from "../routes/reports";
+import type { ReportsRouteContext } from "../../server/routes/handlers/reports";
 import type { ReportDispatchContext } from "./reportDispatch";
-import type { McpChatNlqRouteContext } from "../routes/mcpChatNlq";
-import type { AutopilotRouteContext } from "../routes/autopilot";
-import type { SchedulesRouteContext } from "../routes/schedules";
-import type { EtradeBrokerRouteContext } from "../routes/etradeBroker";
-import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../routes/reports";
+import type { McpChatNlqRouteContext } from "../../server/routes/handlers/mcpChatNlq";
+import type { AutopilotRouteContext } from "../../server/routes/handlers/autopilot";
+import type { SchedulesRouteContext } from "../../server/routes/handlers/schedules";
+import type { EtradeBrokerRouteContext } from "../../server/routes/handlers/etradeBroker";
+import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";
 import {
   createSettingsChangeNotifier,
   type SettingsChangeNotifier,
 } from "../settingsWebhookNotify";
-import { handleScreenerPresetRoutes } from "../routes/screenerPresets";
-import { handleMcpChatNlqRoutes } from "../routes/mcpChatNlq";
-import { handleSchemaRoutes } from "../routes/schema";
-import { handleAdsRevenueReferralsRoutes, handleReferralsAdsRoutes } from "../routes/adsRevenueReferrals";
-import { handleAuditRoutes } from "../routes/audit";
-import { handleIdResolveRoutes } from "../routes/idResolve";
-import { handleMeterRoutes } from "../routes/meter";
-import { handleDlqRoutes } from "../routes/dlq";
-import { handleDataProviderRoutes } from "../routes/dataProviders";
-import { handleEnrichmentRoutes } from "../routes/enrichment";
-import { handleWorkflowRunsRoutes } from "../routes/workflowRuns";
-import { handleKnowledgeCorpusRoutes } from "../routes/knowledgeCorpus";
-import { handleSearchHubRoutes } from "../routes/searchHub";
-import { handleAutopilotRoutes } from "../routes/autopilot";
-import { handleMemoryResetRoutes } from "../routes/memoryReset";
-import { handlePaymentsRoutes } from "../routes/payments";
-import { handlePaymentAssuranceLiveRoutes } from "../routes/paymentAssuranceLive";
-import { handleAgenticPaymentsRoutes } from "../routes/agenticPayments";
-import { handlePlatformUsersRoutes } from "../routes/platformUsers";
-import { handlePlatformAccountRoutes } from "../routes/platformAccounts";
-import { handlePremiumRoutes, makePremiumRouteContext } from "../routes/premium";
-import { handleTradingIntegrationsRoutes } from "../routes/tradingIntegrations";
-import { handleEtradeBrokerRoutes, handleEtradeBrokerActivityRoutes } from "../routes/etradeBroker";
-import { handleBrokerOrderRoutes } from "../routes/brokerOrders";
-import { handleBrokerOptionsRoutes } from "../routes/brokerOptions";
-import { handleBrokerReadsRoutes } from "../routes/brokerReads";
-import { handleBrokerConnectRoutes } from "../routes/brokerConnect";
-import { handleAccountBindingRoutes } from "../routes/accountBindings";
-import { handleBrokerRiskRoutes } from "../routes/brokerRisk";
-import { handleBrokerScreenRoutes } from "../routes/brokerScreen";
-import { handleEtradeOptionsRoutes } from "../routes/etradeOptions";
-import { handleOptionsProviderGateRoutes } from "../routes/optionsProviderGate";
-import { resolveBrokerEnvironmentFromSettings } from "../routes/brokerEnvironment";
-import { handleWatchlistsRoutes } from "../routes/watchlists";
-import { handleBrokerGateRoutes } from "../routes/brokerGate";
-import { handleAlpacaMarketDataRoutes, handleAlpacaTradingRoutes } from "../routes/alpaca";
-import { handleMarketDataQuoteResearchRoutes, handleMarketDataCompareScreenRoutes } from "../routes/marketDataResearch";
-import { handleScreenerResearchRoutes } from "../routes/screenerResearch";
-import { handleOpportunityHuntRoutes } from "../routes/opportunityHunt";
-import { handleSchedulesRoutes, makeRunScheduleCallback } from "../routes/schedules";
-import { handleStockCopilotRoutes } from "../routes/stockCopilot";
-import { handleCatalogRoutes } from "../routes/catalog";
-import { handleCopilotChannelsRoutes } from "../routes/copilotChannels";
-import { handleMaintenanceRoutes } from "../routes/maintenance";
-import { handleServiceUserRoutes } from "../routes/serviceUser";
-import { handleDelegationRoutes } from "../routes/delegations";
-import { handleOrchestratorMigrationRoutes } from "../routes/orchestratorMigration";
+import { handleScreenerPresetRoutes } from "../../server/routes/handlers/screenerPresets";
+import { handleMcpChatNlqRoutes } from "../../server/routes/handlers/mcpChatNlq";
+import { handleSchemaRoutes } from "../../server/routes/handlers/schema";
+import { handleAdsRevenueReferralsRoutes, handleReferralsAdsRoutes } from "../../server/routes/handlers/adsRevenueReferrals";
+import { handleAuditRoutes } from "../../server/routes/handlers/audit";
+import { handleIdResolveRoutes } from "../../server/routes/handlers/idResolve";
+import { handleMeterRoutes } from "../../server/routes/handlers/meter";
+import { handleDlqRoutes } from "../../server/routes/handlers/dlq";
+import { handleDataProviderRoutes } from "../../server/routes/handlers/dataProviders";
+import { handleEnrichmentRoutes } from "../../server/routes/handlers/enrichment";
+import { handleWorkflowRunsRoutes } from "../../server/routes/handlers/workflowRuns";
+import { handleKnowledgeCorpusRoutes } from "../../server/routes/handlers/knowledgeCorpus";
+import { handleSearchHubRoutes } from "../../server/routes/handlers/searchHub";
+import { handleAutopilotRoutes } from "../../server/routes/handlers/autopilot";
+import { handleMemoryResetRoutes } from "../../server/routes/handlers/memoryReset";
+import { handlePaymentsRoutes } from "../../server/routes/handlers/payments";
+import { handlePaymentAssuranceLiveRoutes } from "../../server/routes/handlers/paymentAssuranceLive";
+import { handleAgenticPaymentsRoutes } from "../../server/routes/handlers/agenticPayments";
+import { handlePlatformUsersRoutes } from "../../server/routes/handlers/platformUsers";
+import { handlePlatformAccountRoutes } from "../../server/routes/handlers/platformAccounts";
+import { handlePremiumRoutes, makePremiumRouteContext } from "../../server/routes/handlers/premium";
+import { handleTradingIntegrationsRoutes } from "../../server/routes/handlers/tradingIntegrations";
+import { handleEtradeBrokerRoutes, handleEtradeBrokerActivityRoutes } from "../../server/routes/handlers/etradeBroker";
+import { handleBrokerOrderRoutes } from "../../server/routes/handlers/brokerOrders";
+import { handleBrokerOptionsRoutes } from "../../server/routes/handlers/brokerOptions";
+import { handleBrokerReadsRoutes } from "../../server/routes/handlers/brokerReads";
+import { handleBrokerConnectRoutes } from "../../server/routes/handlers/brokerConnect";
+import { handleAccountBindingRoutes } from "../../server/routes/handlers/accountBindings";
+import { handleBrokerRiskRoutes } from "../../server/routes/handlers/brokerRisk";
+import { handleBrokerScreenRoutes } from "../../server/routes/handlers/brokerScreen";
+import { handleEtradeOptionsRoutes } from "../../server/routes/handlers/etradeOptions";
+import { handleOptionsProviderGateRoutes } from "../../server/routes/handlers/optionsProviderGate";
+import { resolveBrokerEnvironmentFromSettings } from "../../server/routes/handlers/brokerEnvironment";
+import { handleWatchlistsRoutes } from "../../server/routes/handlers/watchlists";
+import { handleBrokerGateRoutes } from "../../server/routes/handlers/brokerGate";
+import { handleAlpacaMarketDataRoutes, handleAlpacaTradingRoutes } from "../../server/routes/handlers/alpaca";
+import { handleMarketDataQuoteResearchRoutes, handleMarketDataCompareScreenRoutes } from "../../server/routes/handlers/marketDataResearch";
+import { handleScreenerResearchRoutes } from "../../server/routes/handlers/screenerResearch";
+import { handleOpportunityHuntRoutes } from "../../server/routes/handlers/opportunityHunt";
+import { handleSchedulesRoutes, makeRunScheduleCallback } from "../../server/routes/handlers/schedules";
+import { handleStockCopilotRoutes } from "../../server/routes/handlers/stockCopilot";
+import { handleCatalogRoutes } from "../../server/routes/handlers/catalog";
+import { handleCopilotChannelsRoutes } from "../../server/routes/handlers/copilotChannels";
+import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenance";
+import { handleServiceUserRoutes } from "../../server/routes/handlers/serviceUser";
+import { handleDelegationRoutes } from "../../server/routes/handlers/delegations";
+import { handleOrchestratorMigrationRoutes } from "../../server/routes/handlers/orchestratorMigration";
 import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "./scheduleCallbacks";
 import { REPORT_CONFIRMATION_TTL_MS } from "./reportConfirmationTtl";
-import { handleAdminTenantQueueRoutes } from "../routes/adminTenantQueues";
-import { handlePlatformTenantRoutes } from "../routes/platformTenants";
-import { handlePlatformChannelRoutes } from "../routes/platformChannels";
-import { handleKvWipeRoutes } from "../routes/kvWipe";
-import { handleDataLifecycleRoutes } from "../routes/dataLifecycle";
+import { handleAdminTenantQueueRoutes } from "../../server/routes/handlers/adminTenantQueues";
+import { handlePlatformTenantRoutes } from "../../server/routes/handlers/platformTenants";
+import { handlePlatformChannelRoutes } from "../../server/routes/handlers/platformChannels";
+import { handleKvWipeRoutes } from "../../server/routes/handlers/kvWipe";
+import { handleDataLifecycleRoutes } from "../../server/routes/handlers/dataLifecycle";
 import { scheduleScreenerFollowups } from "./asyncJobs";
 
 /** The orchestrator surface the route dispatch needs (see header note). */
@@ -103,7 +103,7 @@ export interface RouteRequestDeps {
   getStorageSql: McpChatNlqRouteContext["getStorageSql"];
   getStorage: McpChatNlqRouteContext["getStorage"];
   audit(type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>): void;
-  recordAudit: import("../routes/audit").AuditRouteContext["recordAudit"];
+  recordAudit: import("../../server/routes/handlers/audit").AuditRouteContext["recordAudit"];
   getScreenerAgent: ReportsRouteContext["getScreenerAgent"];
   getScreenerExecutionContext: ReportsRouteContext["getScreenerExecutionContext"];
   getReportDispatchHitl: ReportsRouteContext["getReportDispatchHitl"];
@@ -919,7 +919,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     storage: deps.ctx.storage as never,
-    listSchedules: () => deps.listSchedules() as unknown as Promise<import("../routes/orchestratorMigration").MigrationSchedule[]>,
+    listSchedules: () => deps.listSchedules() as unknown as Promise<import("../../server/routes/handlers/orchestratorMigration").MigrationSchedule[]>,
     schedule: (when, callback, payload, options) => deps.schedule(when, callback as string, payload, options),
     scheduleEvery: (intervalSeconds, callback, payload) => deps.scheduleEvery(intervalSeconds, callback as string, payload),
   });

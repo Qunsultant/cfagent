@@ -894,7 +894,7 @@ describe("cross-store pin scanners (#4935)", () => {
       "recordAuditEvent",
     ]);
     const iaaa = scanFileForProjectionCalls(
-      "src/agents/routes/dataLifecycle.ts",
+      "src/server/routes/handlers/dataLifecycle.ts",
       stripComments(iaaaRaw),
       iaaaRaw,
     );

@@ -10,9 +10,9 @@
  *    shims: zero storage-exec sites, and their text points at
  *    the data-layer successors;
  *  - the five rewired above-layer consumers (agents/mas.ts,
- *    mcp/commands.ts, agents/routes/memoryReset.ts,
+ *    mcp/commands.ts, server/routes/handlers/memoryReset.ts,
  *    security/storageRetention.ts,
- *    agents/routes/adsRevenueReferrals.ts) hold ZERO
+ *    server/routes/handlers/adsRevenueReferrals.ts) hold ZERO
  *    storage-exec sites — every statement they used to run
  *    against the 13 tables (the mas_transactions status
  *    UPDATEs, the mas_memory upsert/DELETE, the mas_messages
@@ -40,9 +40,9 @@ const SHIM_FILES = ["src/orm/index.ts", "src/orm/schema.ts"] as const;
 const CONSUMER_FILES = [
   "src/agents/mas.ts",
   "src/mcps/openaimp/commands.ts",
-  "src/agents/routes/memoryReset.ts",
+  "src/server/routes/handlers/memoryReset.ts",
   "src/security/storageRetention.ts",
-  "src/agents/routes/adsRevenueReferrals.ts",
+  "src/server/routes/handlers/adsRevenueReferrals.ts",
 ] as const;
 
 const DATA_LAYER_FILES: Array<[string, number]> = [

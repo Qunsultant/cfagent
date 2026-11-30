@@ -49,7 +49,7 @@ import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirect
 import { mapChargeToJournalEntries } from "../src/data/journalPorts";
 import { activateSubscription, grantSubscription } from "../src/services/subscriptionActivation";
 import { moveSubscriptionToVersion, runBulkMove } from "../src/services/versionMoves";
-import { handlePlatformTenantRoutes } from "../src/agents/routes/platformTenants";
+import { handlePlatformTenantRoutes } from "../src/server/routes/handlers/platformTenants";
 import {
   bufferInAmbientUnit,
   doSqlTransactionBackend,

@@ -33,7 +33,7 @@ import {
   stagesFromEngineViews,
   type WorkflowRunDocuments,
 } from "../src/services/workflowRuns";
-import { handleWorkflowRunsRoutes, reportDocumentsFromCanonicalHit } from "../src/agents/routes/workflowRuns";
+import { handleWorkflowRunsRoutes, reportDocumentsFromCanonicalHit } from "../src/server/routes/handlers/workflowRuns";
 import type { ScheduledReportHit } from "../src/services/scheduledReports";
 import { DatabaseSync } from "node:sqlite";
 import { MockSqlStorage } from "./mock-sql";

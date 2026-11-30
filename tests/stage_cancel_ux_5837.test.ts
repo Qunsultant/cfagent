@@ -15,7 +15,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { handleJobStatusRoutes } from "../src/agents/routes/jobStatus";
+import { handleJobStatusRoutes } from "../src/server/routes/handlers/jobStatus";
 
 const panel = readFileSync(join(__dirname, "../src/client/WorkflowRunsPanel.tsx"), "utf8");
 const jobsApi = readFileSync(join(__dirname, "../src/client/jobsApi.ts"), "utf8");

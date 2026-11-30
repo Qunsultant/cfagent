@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { annotateQuantRanking } from "../src/services/rankingCore";
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "../src");
-const screenerResearch = readFileSync(path.join(SRC, "agents/routes/screenerResearch.ts"), "utf8");
+const screenerResearch = readFileSync(path.join(SRC, "server/routes/handlers/screenerResearch.ts"), "utf8");
 
 type Ranked = { candidate: { id: string; label: string }; compositeScore: number };
 

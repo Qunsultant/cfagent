@@ -1,7 +1,7 @@
 /**
  * Issue #524: both payment create paths silently defaulted an omitted
  * or unparseable amount to $10 — `Number(body.amount) || 10` in
- * POST /payments/create (src/agents/routes/payments.ts) and
+ * POST /payments/create (src/server/routes/handlers/payments.ts) and
  * `Number(input.amount) || 10` in the MCP draft_payment command
  * (src/mcps/openaimp/commands.ts). A create that never named an amount produced
  * a real $10 checkout session and a $10 ledger row; an amount-less

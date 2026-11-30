@@ -21,11 +21,11 @@ import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperatorsAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import type { PlatformAccountPorts } from "../src/agents/routes/platformAccounts";
+import type { PlatformAccountPorts } from "../src/server/routes/handlers/platformAccounts";
 import {
   handlePlatformAccountRoutes,
   type PlatformAccountRouteContext,
-} from "../src/agents/routes/platformAccounts";
+} from "../src/server/routes/handlers/platformAccounts";
 import {
   FirstRunApiError,
   setupAccount,

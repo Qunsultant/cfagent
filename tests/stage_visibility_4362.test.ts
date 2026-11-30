@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { handleJobStatusRoutes } from "../src/agents/routes/jobStatus";
+import { handleJobStatusRoutes } from "../src/server/routes/handlers/jobStatus";
 import { controlPipelineStageViaDoor } from "../src/agents/orchestrator/meshDoors";
 import { StockCopilotStageControlCommand } from "../src/mcps/openaimp/jobStageControlCommands";
 

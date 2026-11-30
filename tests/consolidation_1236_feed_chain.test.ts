@@ -24,7 +24,7 @@ import {
   retryAsyncJob,
   type AsyncJobsContext,
 } from "../src/agents/orchestrator/asyncJobs";
-import { handleSchedulesRoutes } from "../src/agents/routes/schedules";
+import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
 import type { StrategyRequest } from "../src/trading/options/strategyEngine";
 
 const mockedExecute = vi.mocked(executeFeedSnapshotJob);

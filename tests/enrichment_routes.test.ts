@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   handleEnrichmentRoutes,
   type EnrichmentRouteContext,
-} from "../src/agents/routes/enrichment";
+} from "../src/server/routes/handlers/enrichment";
 import { InMemoryEnrichmentStore } from "../src/enrichment/enrichmentStore";
 import type { EnrichmentMarketData } from "../src/enrichment/enrichmentService";
 import { InMemoryFeatureFlagAdapter } from "../src/features/inMemoryFeatureFlagAdapter";

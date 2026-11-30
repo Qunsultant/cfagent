@@ -61,8 +61,8 @@ import { resolveScanBackfillLinkage } from "../src/data/scanRunPorts";
 import type { ScanRunSummary } from "../src/data/scanRunPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import { handleReportsRoutes } from "../src/agents/routes/reports";
-import { handleWorkflowRunsRoutes } from "../src/agents/routes/workflowRuns";
+import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
+import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
 import { d1JobRunRecordId } from "../src/services/jobRunRecordReads";
 import {
   createD1JobRunRecordDb,

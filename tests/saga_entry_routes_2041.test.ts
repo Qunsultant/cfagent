@@ -20,7 +20,7 @@ import {
   startSagaViaBinding,
   validateSagaEntryBody,
   type SagaEntryBinding,
-} from "../src/agents/routes/sagaEntry";
+} from "../src/server/routes/handlers/sagaEntry";
 import { sagaWorkflowInstanceId } from "../src/workflows/sagaJourneyGate";
 
 function validBody(over: Record<string, unknown> = {}) {

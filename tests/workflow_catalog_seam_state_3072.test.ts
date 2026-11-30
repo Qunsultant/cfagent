@@ -95,7 +95,7 @@ describe("the flows behind the declarations still emit (#3072/#3073)", () => {
     // drives the same composer — the shared runOptionsStageOnce still
     // publishes after persist. This pin proves the route runs the pipeline
     // through the engine and the composer publishes after persist.
-    const route = read("src/agents/routes/etradeOptionsScreen.ts");
+    const route = read("src/server/routes/handlers/etradeOptionsScreen.ts");
     expect(route).toContain("runOptionsScreenViaEngine");
     const composer = read("src/workflows/optionsScreenWorkflow.ts");
     expect(composer).toContain("publishStageBoundaryMessage");

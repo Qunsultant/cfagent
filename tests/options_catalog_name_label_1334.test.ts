@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import {
   handleEtradeOptionsRoutes,
   type EtradeOptionsRouteContext,
-} from "../src/agents/routes/etradeOptions";
+} from "../src/server/routes/handlers/etradeOptions";
 import { defaultRegistry } from "../src/trading";
 import { resolveCatalogStrategyLabels } from "../src/client/options/strategyLibrary";
 
@@ -55,7 +55,7 @@ describe("options catalog name/label (#1334)", () => {
   });
 
   it("exactly one catalog condition remains in the route module (dead handler gone)", () => {
-    const moduleSrc = src("agents/routes/etradeOptions.ts");
+    const moduleSrc = src("server/routes/handlers/etradeOptions.ts");
     const occurrences = moduleSrc.split('path.endsWith("/trading/options/catalog")').length - 1;
     expect(occurrences).toBe(1);
   });

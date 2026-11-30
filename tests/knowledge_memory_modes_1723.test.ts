@@ -46,7 +46,7 @@ import {
   ManageSessionMemoryCommand,
   QueryPlatformKnowledgeCommand,
 } from "../src/mcps/openaimp/commands";
-import { handleMemoryResetRoutes, type MemoryResetRouteContext } from "../src/agents/routes/memoryReset";
+import { handleMemoryResetRoutes, type MemoryResetRouteContext } from "../src/server/routes/handlers/memoryReset";
 import { readMCPResource } from "../src/mcps/openaimp/index";
 
 afterEach(() => {
@@ -418,10 +418,10 @@ describe("REST /memory under MEMORY_READ_MODE + new POST remember", () => {
 
 describe("scope boundaries (no merge into corpus, no new store)", () => {
   it("corpus routes stay independent of the search switch and of the memory command", () => {
-    const corpus = readFileSync("src/agents/routes/knowledgeCorpus.ts", "utf8");
+    const corpus = readFileSync("src/server/routes/handlers/knowledgeCorpus.ts", "utf8");
     expect(corpus).not.toContain("KNOWLEDGE_MODE");
     expect(corpus).not.toContain("knowledge_search");
-    const memoryRoute = readFileSync("src/agents/routes/memoryReset.ts", "utf8");
+    const memoryRoute = readFileSync("src/server/routes/handlers/memoryReset.ts", "utf8");
     expect(memoryRoute).toContain('runRestTool("manage_session_memory", { action: "remember"');
     expect(memoryRoute).not.toMatch(/CREATE TABLE/i);
   });

@@ -1,7 +1,7 @@
 /**
  * Issue #2943: portfolio-risk / positions tails moved from
- * src/agents/routes/etradeBroker.ts to
- * src/agents/routes/etradeBrokerPortfolioRisk.ts (the #995 pattern).
+ * src/server/routes/handlers/etradeBroker.ts to
+ * src/server/routes/handlers/etradeBrokerPortfolioRisk.ts (the #995 pattern).
  * Pins: the dispatcher is back under the #359 50,000 B target, the
  * new module is under it too, every route condition stays in the
  * dispatcher, the dispatcher still constructs ETradeService (21
@@ -12,8 +12,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, statSync, existsSync } from "node:fs";
 
 const LIMIT = 50_000;
-const BROKER_FILE = "src/agents/routes/etradeBroker.ts";
-const NEW_MODULE = "src/agents/routes/etradeBrokerPortfolioRisk.ts";
+const BROKER_FILE = "src/server/routes/handlers/etradeBroker.ts";
+const NEW_MODULE = "src/server/routes/handlers/etradeBrokerPortfolioRisk.ts";
 
 describe("etradeBroker portfolio-risk split (#2943)", () => {
   it("dispatcher and new module are both under the 50,000 B target", () => {

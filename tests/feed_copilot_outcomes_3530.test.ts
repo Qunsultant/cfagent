@@ -57,7 +57,7 @@ import {
   buildFeedJobOutcomeInput,
   FEED_JOB_OUTCOME_ORIGIN,
 } from "../src/services/feedJobOutcomes";
-import { handleAutopilotRoutes } from "../src/agents/routes/autopilot";
+import { handleAutopilotRoutes } from "../src/server/routes/handlers/autopilot";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";

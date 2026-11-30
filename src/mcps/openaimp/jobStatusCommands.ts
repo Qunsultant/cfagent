@@ -18,7 +18,7 @@ import {
   resolveSubJob,
   type JobStatusReport,
 } from "../../services/jobStageStatus";
-import { jobStatusPayload } from "../../agents/routes/jobStatus";
+import { jobStatusPayload } from "../../server/routes/handlers/jobStatus";
 
 async function readReport(context: McpToolContext, jobId: string): Promise<JobStatusReport> {
   const view = await getPipelineJobStatusViaDoor(context.env, jobId);

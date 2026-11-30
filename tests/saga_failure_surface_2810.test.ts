@@ -54,7 +54,7 @@ import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
 import {
   handleSagaStatusRoutes,
   mapSagaAuditToJobs,
-} from "../src/agents/routes/sagaStatus";
+} from "../src/server/routes/handlers/sagaStatus";
 import type { ShardJobRow } from "../src/data/shardJobPorts";
 
 const baseAccount: NativeCommercialAccount = {

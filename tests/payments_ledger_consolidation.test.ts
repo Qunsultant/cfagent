@@ -38,7 +38,7 @@ import { PaymentsAgent } from "../src/agents/payments-agent";
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { handleAgenticPaymentsRoutes } from "../src/agents/routes/agenticPayments";
+import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type {
   Membership,
   MembershipStore,
@@ -69,7 +69,7 @@ function provisionedGateStore(): MembershipStore {
     revokeMembership: async () => false,
   };
 }
-import { handlePaymentsRoutes } from "../src/agents/routes/payments";
+import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 
 afterEach(() => {
   vi.unstubAllGlobals();

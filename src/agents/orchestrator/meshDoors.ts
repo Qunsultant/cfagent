@@ -109,7 +109,7 @@ import {
   AGENTIC_SPEND_AGENT_ID,
   type PaymentRecord,
 } from "../../payments/ledger";
-import type { JobStatusRouteContext } from "../routes/jobStatus";
+import type { JobStatusRouteContext } from "../../server/routes/handlers/jobStatus";
 import { tradingAgentName } from "../trading-agent";
 import { getUserDid } from "../did";
 import {

@@ -75,8 +75,8 @@ import { storeAccessTokens } from "../src/security/etradeOAuth";
 import {
   handlePremiumRoutes,
   type PremiumRouteContext,
-} from "../src/agents/routes/premium";
-import * as premiumModule from "../src/agents/routes/premium";
+} from "../src/server/routes/handlers/premium";
+import * as premiumModule from "../src/server/routes/handlers/premium";
 import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
 import {
   bootstrapDataProviders,

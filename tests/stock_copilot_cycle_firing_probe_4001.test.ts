@@ -122,8 +122,8 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/agents/routes/brokerEnvironment";
-import { handleStockCopilotRoutes } from "../src/agents/routes/stockCopilot";
+import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
+import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 
 /** Minimal D1Database stand-in over node:sqlite (the #6101 double). */
 class MockD1Database {

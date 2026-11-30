@@ -44,7 +44,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { makeFakeSessionStore } from "./fake-session-store";
-import { handleSchedulesRoutes } from "../src/agents/routes/schedules";
+import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
 import { MockSqlStorage } from "./mock-sql";
 import {
   AGENT_SCHEDULE_MIN_INTERVAL_ENV_VAR,
@@ -136,7 +136,7 @@ function ledgerD1() {
   const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1));
   return { mock, store, env: { AGENT_DB: d1 } };
 }
-import { makeScheduleAlarmsPort } from "../src/agents/routes/schedules";
+import { makeScheduleAlarmsPort } from "../src/server/routes/handlers/schedules";
 import {
   classifyAgentScheduleRequest,
   createPausedAgentSdkScheduleRecord,

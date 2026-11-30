@@ -1,7 +1,7 @@
 /**
  * Issue #1635: unified-route default UI response omits csvUrl (toUi path).
  *
- * In `src/agents/routes/etradeOptionsScreen.ts`, the webhook path (line 503)
+ * In `src/server/routes/handlers/etradeOptionsScreen.ts`, the webhook path (line 503)
  * returns `{ ...result.toWebhook(), reportUrl, xlsxUrl, csvUrl }`, but the
  * default path (line 508) returns `{ ...result.toUi(), reportUrl, xlsxUrl }`
  * — no `csvUrl`, so a UI client on the default path cannot discover the
@@ -24,7 +24,7 @@
  *   generator files touched) and by #1587's pins, not re-proven here.
  */
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { executeUnifiedOptions } from "../src/agents/routes/etradeOptionsScreen";
+import { executeUnifiedOptions } from "../src/server/routes/handlers/etradeOptionsScreen";
 
 // Issue #3186 step 3e - the opportunities action no longer calls
 // service.execute(); it runs the one scanner pipeline. These seam

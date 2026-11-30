@@ -99,7 +99,7 @@ import {
 import {
   handleAuditRoutes,
   type AuditRouteContext,
-} from "../src/agents/routes/audit";
+} from "../src/server/routes/handlers/audit";
 import { resolveMarketDataRestSwitch } from "../src/config/marketDataModes";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");

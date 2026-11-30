@@ -100,7 +100,7 @@ import { ScheduledAgent, SCHEDULED_AGENT_AUDIT_ACTOR } from "../src/agents/sched
 import { handleReconcileChainsRoute } from "../src/data/chainStatusRoute";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { handleAgenticPaymentsRoutes } from "../src/agents/routes/agenticPayments";
+import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type {
   Membership,
   MembershipStore,

@@ -19,7 +19,7 @@ import {
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteContext,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 import { recordLedgerPayment } from "../src/payments/ledger";
 import { recordCfpayLedgerRow } from "../src/services/cfpayLedger";

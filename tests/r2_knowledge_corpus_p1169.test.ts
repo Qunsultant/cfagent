@@ -7,7 +7,7 @@ import {
   knowledgeStorageKey,
   KnowledgeCorpusError,
 } from "../src/services/knowledgeCorpus";
-import { handleKnowledgeCorpusRoutes } from "../src/agents/routes/knowledgeCorpus";
+import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
 
 /**
  * #1169 (S1): knowledge-corpus storage in R2 (bucket `screener`).

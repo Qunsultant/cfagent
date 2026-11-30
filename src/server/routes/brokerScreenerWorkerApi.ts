@@ -7,21 +7,21 @@
  * Durable Object forwarding.
  */
 import type { Env } from "../../types";
-import { handleWatchlistsRoutes } from "../../agents/routes/watchlists";
-import { handleScreenerPresetRoutes } from "../../agents/routes/screenerPresets";
-import { handleScreenerResearchRoutes } from "../../agents/routes/screenerResearch";
+import { handleWatchlistsRoutes } from "./handlers/watchlists";
+import { handleScreenerPresetRoutes } from "./handlers/screenerPresets";
+import { handleScreenerResearchRoutes } from "./handlers/screenerResearch";
 import {
   handleMarketDataCompareScreenRoutes,
   handleMarketDataQuoteResearchRoutes,
-} from "../../agents/routes/marketDataResearch";
-import { handleTradingIntegrationsRoutes } from "../../agents/routes/tradingIntegrations";
-import { handleBrokerOrderRoutes } from "../../agents/routes/brokerOrders";
-import { handleBrokerScreenRoutes } from "../../agents/routes/brokerScreen";
+} from "./handlers/marketDataResearch";
+import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
+import { handleBrokerOrderRoutes } from "./handlers/brokerOrders";
+import { handleBrokerScreenRoutes } from "./handlers/brokerScreen";
 import {
   handleEtradeBrokerActivityRoutes,
   handleEtradeBrokerRoutes,
-} from "../../agents/routes/etradeBroker";
-import { handleEtradeOptionsRoutes } from "../../agents/routes/etradeOptions";
+} from "./handlers/etradeBroker";
+import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
 import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
 
 const BROKER_SCREENER_WORKER_PREFIXES = [

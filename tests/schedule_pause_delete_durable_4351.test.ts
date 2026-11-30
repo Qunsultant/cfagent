@@ -252,7 +252,7 @@ describe("4351-P06 one declaration path", () => {
   });
 
   it("the schedules route re-reconciles on resume", () => {
-    const route = readFileSync(join(here, "..", "src/agents/routes/schedules.ts"), "utf8");
+    const route = readFileSync(join(here, "..", "src/server/routes/handlers/schedules.ts"), "utf8");
     expect(route).toContain("reconcileDeclared: ctx.reconcileScheduledTasks");
   });
 });

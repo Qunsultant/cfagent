@@ -35,7 +35,7 @@ import {
   type DeliverySuppressor,
 } from "../src/workflows/screenDeliverySuppression";
 import { createSqlDeliverySuppressionStore } from "../src/data/deliveryClaimsStore";
-import { executeOptionsScreen } from "../src/agents/routes/etradeOptionsScreen";
+import { executeOptionsScreen } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";

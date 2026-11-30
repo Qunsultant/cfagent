@@ -6,11 +6,11 @@
  * Durable Object forwarding.
  */
 import type { AgentName, Env } from "../../types";
-import { handleAuditRoutes } from "../../agents/routes/audit";
-import { handleIdResolveRoutes } from "../../agents/routes/idResolve";
-import { handleWorkflowRunsRoutes } from "../../agents/routes/workflowRuns";
-import { handleMemoryResetRoutes } from "../../agents/routes/memoryReset";
-import { handleSchemaRoutes } from "../../agents/routes/schema";
+import { handleAuditRoutes } from "./handlers/audit";
+import { handleIdResolveRoutes } from "./handlers/idResolve";
+import { handleWorkflowRunsRoutes } from "./handlers/workflowRuns";
+import { handleMemoryResetRoutes } from "./handlers/memoryReset";
+import { handleSchemaRoutes } from "./handlers/schema";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
 

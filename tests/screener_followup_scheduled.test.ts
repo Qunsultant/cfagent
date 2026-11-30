@@ -280,6 +280,6 @@ describe("scheduled wiring pins", () => {
   });
   it("scheduled callbacks and schedule routes pass a follow-up scheduler to the service", () => {
     expect(readFileSync("src/agents/orchestrator/scheduledCallbacks.ts", "utf8")).toContain("scheduleScreenerFollowups");
-    expect(readFileSync("src/agents/routes/schedules.ts", "utf8")).toContain("scheduleScreenerFollowups");
+    expect(readFileSync("src/server/routes/handlers/schedules.ts", "utf8")).toContain("scheduleScreenerFollowups");
   });
 });

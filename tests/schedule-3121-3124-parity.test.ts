@@ -460,12 +460,12 @@ describe("3124-P05 one ledger read path (census)", () => {
   });
 
   it("Autopilot and Workflow Runs read their own row types, never the ledger store", () => {
-    const autopilot = source("src/agents/routes/autopilot.ts");
+    const autopilot = source("src/server/routes/handlers/autopilot.ts");
     // Issue #6101 — Autopilot reads its job feed from D1 now
     // (listD1JobOutcomes); the DO listJobOutcomes reader is gone.
     expect(autopilot).toContain("listD1JobOutcomes");
     expect(autopilot).not.toContain("SqlJobRunRecordStore");
-    const workflowRuns = source("src/agents/routes/workflowRuns.ts");
+    const workflowRuns = source("src/server/routes/handlers/workflowRuns.ts");
     // Issue #6926 — the orchestrator-stub SQL reads are deleted:
     // readWorkflowRunJobs / readWorkflowRunTransitions no longer
     // exist in the route. The ledger reads D1 only.

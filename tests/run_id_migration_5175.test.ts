@@ -38,7 +38,7 @@ import { dirname, join } from "node:path";
 import { parseId, generationId, newRunId, shardScanRunId } from "../src/services/executionTreeIds";
 import { InMemoryDiscoveryRunStore } from "../src/data/inMemoryDiscoveryRunAdapter";
 import { InMemoryGoalScenarioStore } from "../src/data/inMemoryGoalScenarioAdapter";
-import { validateSagaEntryBody } from "../src/agents/routes/sagaEntry";
+import { validateSagaEntryBody } from "../src/server/routes/handlers/sagaEntry";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..");
@@ -154,12 +154,12 @@ describe("5175 slice 3 — run-id migration", () => {
     expect(scheduled).toContain("generationId(args.run.id)");
     expect(scheduled).toContain("generationId(reportRunId)");
 
-    const premium = read("src/agents/routes/premium.ts");
+    const premium = read("src/server/routes/handlers/premium.ts");
     expect(premium).not.toContain("options_scanner:${timestamp}");
     expect(premium).toContain("const runId = newRunId();");
     expect(premium).toContain("generationId: generationId(runId)");
 
-    const etrade = read("src/agents/routes/etradeOptionsScreen.ts");
+    const etrade = read("src/server/routes/handlers/etradeOptionsScreen.ts");
     expect(etrade).not.toContain("options_scanner:unified:");
     expect(etrade).not.toContain("options_scanner:${generatedAt}");
     expect(etrade).not.toContain("options_strategy:${action}:${symbol}:${generatedAt}");
@@ -180,7 +180,7 @@ describe("5175 slice 3 — run-id migration", () => {
     expect(retention).not.toContain("retention:${cutoffIso}");
     expect(retention).toContain("generationId: generationId(runId)");
 
-    const saga = read("src/agents/routes/sagaEntry.ts");
+    const saga = read("src/server/routes/handlers/sagaEntry.ts");
     expect(saga).not.toContain("`saga-${");
     expect(saga).toContain("newRunId()");
 
@@ -207,12 +207,12 @@ describe("5175 slice 3 — run-id migration", () => {
     expect(generationId(runId)).not.toBe(runId);
     // Each migrated report-row site calls the leaf derivation.
     expect(read("src/services/scheduledTasks.ts")).toContain("generationId(reportRunId)");
-    expect(read("src/agents/routes/premium.ts")).toContain("generationId(runId)");
+    expect(read("src/server/routes/handlers/premium.ts")).toContain("generationId(runId)");
     expect(read("src/security/storageRetention.ts")).toContain("generationId(runId)");
-    expect(read("src/agents/routes/etradeOptionsScreen.ts")).toContain("generationId(runId)");
+    expect(read("src/server/routes/handlers/etradeOptionsScreen.ts")).toContain("generationId(runId)");
     // The dual run==generation pattern is gone at the migrated rows...
     expect(read("src/services/scheduledTasks.ts")).not.toContain("const generationId = reportRunId");
-    expect(read("src/agents/routes/etradeOptionsScreen.ts")).not.toContain("runId: generationId,\n      generationId,");
+    expect(read("src/server/routes/handlers/etradeOptionsScreen.ts")).not.toContain("runId: generationId,\n      generationId,");
     // ...and survives ONLY at the deferred :180 pair (see P06).
   });
 });

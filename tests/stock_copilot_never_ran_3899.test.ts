@@ -134,7 +134,7 @@ import {
   type StockCopilotDoorContext,
 } from "../src/agents/orchestrator/meshStockCopilotDoor";
 import { introspectStockCopilot } from "../src/services/stockCopilotIntrospection";
-import { handleStockCopilotRoutes } from "../src/agents/routes/stockCopilot";
+import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
 import {
@@ -151,7 +151,7 @@ import {
 } from "../src/services/stockCopilotConfiguration";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { PRESET_UNIVERSES } from "../src/services/stockCopilotConfiguration";
-import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/agents/routes/brokerEnvironment";
+import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 import type { IndexMember } from "../src/trading";
 
 /** Minimal D1Database stand-in over node:sqlite (the #6101 double). */

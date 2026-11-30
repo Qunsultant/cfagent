@@ -2,7 +2,7 @@
  * Issue #359-05: characterization for the autopilot route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/agents/routes/autopilot.ts — the matching order in routeRequest is
+ * src/server/routes/handlers/autopilot.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the 5 (path, method) pairs in the
  * same sequence as the original inline blocks; and (b) the extracted entry
  * point's behavior with a mock context: each moved path responds as before,
@@ -20,7 +20,7 @@ import {
   handleAutopilotRoutes,
   type AutopilotRouteContext,
   type AutopilotState,
-} from "../src/agents/routes/autopilot";
+} from "../src/server/routes/handlers/autopilot";
 import { DEFAULT_AUTOPILOT_LIMITS } from "../src/services/riskPolicyEngine";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 
@@ -92,7 +92,7 @@ const req = (method: string, path: string, body?: unknown, headers: Record<strin
 
 describe("autopilot route inventory (extraction #368)", () => {
   it("the 5 route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/autopilot.ts");
+    const moduleSrc = src("server/routes/handlers/autopilot.ts");
     const markers = [
       'path.endsWith("/autopilot") && request.method === "GET"',
       'path.endsWith("/autopilot/jobs") && request.method === "GET"',
@@ -117,7 +117,7 @@ describe("autopilot route inventory (extraction #368)", () => {
     // The extracted module is the sole owner of these blocks now.
     expect(orchSrc).not.toContain('if (path.endsWith("/autopilot") && request.method === "GET") {');
     expect(orchSrc).not.toContain('if (path.endsWith("/autopilot/evaluate") && request.method === "POST") {');
-    const moduleSrc = src("agents/routes/autopilot.ts");
+    const moduleSrc = src("server/routes/handlers/autopilot.ts");
     expect(moduleSrc).toContain("// Autopilot control center (autopilot Phase 1)");
   });
 

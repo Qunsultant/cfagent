@@ -28,7 +28,7 @@ import {
 } from "../../config/quoteModes";
 import { getCuratedStockBySymbol } from "../../config/curatedStockUniverse";
 import { getETradeAuthStatus, etradeIdentityFromLogin } from "../../security/etradeOAuth";
-import { parseStrategyOrder } from "../../agents/routes/orderPayloadHash";
+import { parseStrategyOrder } from "../../server/routes/handlers/orderPayloadHash";
 import { AGENT_DIDS, createDidAttestationSync, getUserDid } from "../../agents/did";
 import { isAuctionTimeInForce, type NormalizedTimeInForce } from "../timeInForce";
 import { validateReplaceOrder } from "../advancedOrders";

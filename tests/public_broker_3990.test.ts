@@ -45,7 +45,7 @@ import { DEFAULT_PUBLIC_OAUTH_SCOPES } from "../src/security/publicOAuth";
 import { getOutcome } from "../src/outcomes/outcomeAspects";
 import outcomeCatalog from "../src/outcomes/outcomeCatalog.json";
 import { connectStatusEndpoint } from "../src/client/brokerEndpoints";
-import { handleBrokerConnectRoutes as handleConnectRoute } from "../src/agents/routes/brokerConnect";
+import { handleBrokerConnectRoutes as handleConnectRoute } from "../src/server/routes/handlers/brokerConnect";
 import { storePublicPersonalToken } from "../src/security/publicOAuth";
 import type { Env } from "../src/types";
 
@@ -547,7 +547,7 @@ describe("Slice C — catalog, registry, presentation, identities carry public",
     expect(menu).toContain("PublicTokenCard");
     const card = readFileSync("src/client/PublicTokenCard.tsx", "utf8");
     expect(card).toContain("/api/public/connect");
-    const routes = readFileSync("src/agents/routes/brokerConnect.ts", "utf8");
+    const routes = readFileSync("src/server/routes/handlers/brokerConnect.ts", "utf8");
     // #4035: the status the card reads carries the verification evidence.
     expect(routes).toContain("verifiedAt: status.verifiedAt");
     expect(routes).toContain("toolCount: status.toolCount");

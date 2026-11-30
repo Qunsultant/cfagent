@@ -4,7 +4,7 @@
  * MCP layer carries the one validated ExecutionContext.
  *
  * The resolution happens once per MCP exchange at the DO route
- * shell (src/agents/routes/mcpChatNlq.ts), is carried unchanged
+ * shell (src/server/routes/handlers/mcpChatNlq.ts), is carried unchanged
  * through the tool call on the handler context, and is read by
  * the permission gate (role-derived scopes via the #5350 seam B
  * adapter + attributed denial observations) and the request

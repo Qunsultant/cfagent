@@ -40,7 +40,7 @@ import {
   deriveScheduleWebhookNonce,
   sharedMemoryReplayStore,
 } from "../../security/webhookReplay";
-import { handleSchedulesRoutes } from "../../agents/routes/schedules";
+import { handleSchedulesRoutes } from "./handlers/schedules";
 import { createWorkerAuditFn } from "./workerApiDispatch";
 
 /** The one canonical spelling for the schedule webhook (no legacy aliases). */

@@ -225,7 +225,7 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
     // surfaces). Session login comes from requireAuth; the
     // handler 401s when absent (never a synthetic identity).
     if (path === "/api/saga/journey-gates" || path === "/api/saga/journey-decision") {
-      const { handleSagaJourneyRoutes } = await import("../../agents/routes/sagaJourney");
+      const { handleSagaJourneyRoutes } = await import("./handlers/sagaJourney");
       const session = await requireAuth(request, env).catch(() => null);
       const sagaJourneyResponse = await handleSagaJourneyRoutes(
         request,
@@ -243,8 +243,8 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
     // and the status route is deliberately NOT flag-gated (a read
     // path for one's own sagas must survive a flag flip).
     if (path === "/api/saga/start" || /^\/api\/saga\/[^/]+\/status$/.test(path)) {
-      const { handleSagaEntryRoutes } = await import("../../agents/routes/sagaEntry");
-      const { handleSagaStatusRoutes } = await import("../../agents/routes/sagaStatus");
+      const { handleSagaEntryRoutes } = await import("./handlers/sagaEntry");
+      const { handleSagaStatusRoutes } = await import("./handlers/sagaStatus");
       const session = await requireAuth(request, env).catch(() => null);
       const login = session?.githubLogin ?? null;
       const sagaEntryResponse = await handleSagaEntryRoutes(

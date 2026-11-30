@@ -40,7 +40,7 @@ const wrangler = readFileSync("wrangler.jsonc", "utf8");
 describe("DO bindings verification (#2470 S3)", () => {
   it("ORCHESTRATOR_AGENT is bound and used by the merged cross-tenant fan-out (#2465, repointed by #2516; binding renamed by #2570)", () => {
     expect(wrangler).toMatch(/"name":\s*"ORCHESTRATOR_AGENT",\s*"class_name":\s*"OrchestratorAgent"/);
-    const queues = readFileSync("src/agents/routes/adminTenantQueues.ts", "utf8");
+    const queues = readFileSync("src/server/routes/handlers/adminTenantQueues.ts", "utf8");
     expect(queues).toContain("ORCHESTRATOR_AGENT");
     expect(queues).toContain("idFromName");
     // instanceStub resolves the target instance through the binding.

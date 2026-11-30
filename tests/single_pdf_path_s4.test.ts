@@ -217,8 +217,8 @@ vi.mock("../src/trading", async (importActual) => {
   return { ...actual, UnifiedOptionsService: FakeUnifiedOptionsService };
 });
 
-import { handleEtradeOptionsRoutes } from "../src/agents/routes/etradeOptions";
-import { handleScreenerResearchRoutes } from "../src/agents/routes/screenerResearch";
+import { handleEtradeOptionsRoutes } from "../src/server/routes/handlers/etradeOptions";
+import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 
 const PIPELINE_KEY = "report:pdf:options:s4mock01";
 const PDF_BYTES = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]);

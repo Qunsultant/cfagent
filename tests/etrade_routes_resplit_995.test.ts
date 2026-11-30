@@ -1,7 +1,7 @@
 /**
  * Issue #995: re-split of the two route modules that outgrew #359's
- * <50 KB target — src/agents/routes/etradeOptions.ts (72,232 B) and
- * src/agents/routes/etradeBroker.ts (57,032 B). Owner decision on #995:
+ * <50 KB target — src/server/routes/handlers/etradeOptions.ts (72,232 B) and
+ * src/server/routes/handlers/etradeBroker.ts (57,032 B). Owner decision on #995:
  * option (a) RE-SPLIT; the target is NOT amended.
  *
  * The split is constrained by the unmodified #359 pins, which anchor the
@@ -57,19 +57,19 @@ const LIMIT = 50_000;
 // change does not churn the pin.
 const BROKER_LIMIT = 52_000;
 
-const OPTIONS_FILE = "src/agents/routes/etradeOptions.ts";
-const BROKER_FILE = "src/agents/routes/etradeBroker.ts";
-const PAID_SEAM_FILE = "src/agents/routes/paidStockScreenSeam.ts";
+const OPTIONS_FILE = "src/server/routes/handlers/etradeOptions.ts";
+const BROKER_FILE = "src/server/routes/handlers/etradeBroker.ts";
+const PAID_SEAM_FILE = "src/server/routes/handlers/paidStockScreenSeam.ts";
 
 const NEW_MODULES = [
-  "src/agents/routes/etradeOptionsRuns.ts",
-  "src/agents/routes/etradeOptionsProfiles.ts",
-  "src/agents/routes/etradeOptionsEvaluate.ts",
-  "src/agents/routes/etradeOptionsScreen.ts",
-  "src/agents/routes/etradeBrokerDiagnostics.ts",
-  "src/agents/routes/etradeBrokerScreen.ts",
-  "src/agents/routes/etradeBrokerOrders.ts",
-  "src/agents/routes/etradeBrokerLearning.ts",
+  "src/server/routes/handlers/etradeOptionsRuns.ts",
+  "src/server/routes/handlers/etradeOptionsProfiles.ts",
+  "src/server/routes/handlers/etradeOptionsEvaluate.ts",
+  "src/server/routes/handlers/etradeOptionsScreen.ts",
+  "src/server/routes/handlers/etradeBrokerDiagnostics.ts",
+  "src/server/routes/handlers/etradeBrokerScreen.ts",
+  "src/server/routes/handlers/etradeBrokerOrders.ts",
+  "src/server/routes/handlers/etradeBrokerLearning.ts",
 ];
 
 const COND_RE = /path\.(endsWith|includes|startsWith)\("([^"]+)"\)|path === "([^"]+)"/g;
@@ -229,7 +229,7 @@ describe("route module re-split (#995)", () => {
     expect(broker).toContain("export interface EtradeBrokerRouteContext");
     // Issue #2482 split: the switch handler lives in brokerEnvironment.ts
     // (same #995 pattern as diagnostics); etradeBroker.ts delegates.
-    expect(readFileSync("src/agents/routes/brokerEnvironment.ts", "utf8")).toContain(
+    expect(readFileSync("src/server/routes/handlers/brokerEnvironment.ts", "utf8")).toContain(
       "export async function handleEnvironmentSwitch",
     );
     expect(broker).toContain("return handleEnvironmentSwitch(request, ctx);");

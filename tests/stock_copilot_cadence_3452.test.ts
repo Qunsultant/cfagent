@@ -26,7 +26,7 @@ import {
   getStockCopilotStatusViaDoor,
   type StockCopilotDoorContext,
 } from "../src/agents/orchestrator/meshStockCopilotDoor";
-import { handleStockCopilotRoutes } from "../src/agents/routes/stockCopilot";
+import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 import { findCopilot } from "../src/client/chat/copilotRegistry";
 import type { Env } from "../src/types";
 

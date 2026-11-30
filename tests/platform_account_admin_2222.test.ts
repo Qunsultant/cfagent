@@ -41,7 +41,7 @@ import {
   handlePlatformAccountRoutes,
   type PlatformAccountRouteContext,
   type PlatformAccountPorts,
-} from "../src/agents/routes/platformAccounts";
+} from "../src/server/routes/handlers/platformAccounts";
 
 function makePorts(overrides: Partial<PlatformAccountPorts> = {}): PlatformAccountPorts {
   return {

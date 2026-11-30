@@ -43,9 +43,9 @@ function countIn(file: string, pattern: RegExp = STORAGE_EXEC_PATTERN): number {
 
 const FAMILY_FILES = [
   "src/agents/orchestrator/asyncJobs.ts",
-  "src/agents/routes/maintenance.ts",
+  "src/server/routes/handlers/maintenance.ts",
   "src/agentic/chainExecutor.ts",
-  "src/agents/routes/workflowRuns.ts",
+  "src/server/routes/handlers/workflowRuns.ts",
   "src/services/asyncJobGate.ts",
   "src/services/shardJobs.ts",
 ] as const;
@@ -139,7 +139,7 @@ describe("step-4a family census (#2358)", () => {
   });
 
   it("the maintenance bypasses are closed: outcome/paused deletes live only in their adapters", () => {
-    const maintenance = readFileSync("src/agents/routes/maintenance.ts", "utf8");
+    const maintenance = readFileSync("src/server/routes/handlers/maintenance.ts", "utf8");
     expect(maintenance).not.toContain("DELETE FROM mas_async_jobs");
     expect(maintenance).not.toMatch(/DELETE FROM mas_job_outcomes(?!_meta)/);
     expect(maintenance).not.toContain("DELETE FROM paused_schedules");

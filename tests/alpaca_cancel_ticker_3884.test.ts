@@ -185,7 +185,7 @@ describe("#3884 — records and surfaces", () => {
     // cancel port per broker (Alpaca keeps its service port; any other
     // broker with the capability runs the same engine over its adapter),
     // and only a broker WITHOUT the capability is refused by name.
-    const source = readFileSync("src/agents/routes/brokerOrders.ts", "utf8");
+    const source = readFileSync("src/server/routes/handlers/brokerOrders.ts", "utf8");
     expect(source).toContain('path.endsWith("/broker/orders/cancel-ticker")');
     expect(source).toContain("cancelTickerOrders(port,");
     expect(source).toContain("cancelPortForBroker(");

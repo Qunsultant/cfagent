@@ -7,14 +7,14 @@
  * Durable Object forwarding.
  */
 import type { Env } from "../../types";
-import { handleReportsRoutes } from "../../agents/routes/reports";
-import { handleSchedulesRoutes } from "../../agents/routes/schedules";
-import { handleKnowledgeCorpusRoutes } from "../../agents/routes/knowledgeCorpus";
-import { handleStockCopilotRoutes } from "../../agents/routes/stockCopilot";
-import { handleCopilotChannelsRoutes } from "../../agents/routes/copilotChannels";
-import { handleAutopilotRoutes } from "../../agents/routes/autopilot";
-import { handleMcpChatNlqRoutes } from "../../agents/routes/mcpChatNlq";
-import { handleSearchHubRoutes } from "../../agents/routes/searchHub";
+import { handleReportsRoutes } from "./handlers/reports";
+import { handleSchedulesRoutes } from "./handlers/schedules";
+import { handleKnowledgeCorpusRoutes } from "./handlers/knowledgeCorpus";
+import { handleStockCopilotRoutes } from "./handlers/stockCopilot";
+import { handleCopilotChannelsRoutes } from "./handlers/copilotChannels";
+import { handleAutopilotRoutes } from "./handlers/autopilot";
+import { handleMcpChatNlqRoutes } from "./handlers/mcpChatNlq";
+import { handleSearchHubRoutes } from "./handlers/searchHub";
 import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
 import { createWorkerSchedulesRouteContext } from "./workerSchedulesContext";
 

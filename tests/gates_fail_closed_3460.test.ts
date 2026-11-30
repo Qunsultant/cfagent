@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { readTenantBrokerSelection } from "../src/services/providerConnections";
-import { handleBrokerGateRoutes } from "../src/agents/routes/brokerGate";
+import { handleBrokerGateRoutes } from "../src/server/routes/handlers/brokerGate";
 
 /**
  * Issue #3460 slice 3 — gates fail-closed.

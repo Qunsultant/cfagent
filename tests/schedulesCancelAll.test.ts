@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   handleSchedulesRoutes,
   type SchedulesRouteContext,
-} from "../src/agents/routes/schedules";
+} from "../src/server/routes/handlers/schedules";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";

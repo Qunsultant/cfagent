@@ -23,7 +23,7 @@ import { serviceUserInternalUserId } from "../src/security/serviceIdentity";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteContext,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 import { recordCfpayLedgerRow } from "../src/services/cfpayLedger";
 import type { Env, TransactionRecord } from "../src/types";

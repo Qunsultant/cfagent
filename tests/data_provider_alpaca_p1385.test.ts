@@ -76,11 +76,11 @@ import {
 } from "../src/trading/dataProviders/providerConfigStore";
 import { transitionProvider } from "../src/trading/dataProviders/lifecycle";
 import { runDataProviderConformance } from "../src/trading/dataProviders/conformance";
-import { buildDataProviderVerifier } from "../src/agents/routes/dataProviders";
+import { buildDataProviderVerifier } from "../src/server/routes/handlers/dataProviders";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesContext,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
 import { MockSqlStorage } from "./mock-sql";
 import type { MarketDataResearchQuote } from "../src/types";

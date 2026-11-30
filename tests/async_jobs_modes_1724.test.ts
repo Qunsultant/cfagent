@@ -162,7 +162,7 @@ import {
   evaluateScreenerOutcome,
   type ScreenerTaskStore,
 } from "../src/services/screenerTaskLedger";
-import { handleAutopilotRoutes } from "../src/agents/routes/autopilot";
+import { handleAutopilotRoutes } from "../src/server/routes/handlers/autopilot";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { seedD1Session } from "./d1-session-seed";
 import worker from "../src/server";

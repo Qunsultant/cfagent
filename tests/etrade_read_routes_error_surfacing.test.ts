@@ -67,7 +67,7 @@
  * lastError> }` (which pasted the raw upstream body, e.g.
  * `oauth_problem=...`, into the UI) to the coded form
  * `{ code, message, retryable }` from the single outcome catalog
- * (see src/agents/routes/brokerCodedError.ts), with the catalog
+ * (see src/server/routes/handlers/brokerCodedError.ts), with the catalog
  * httpStatus (502 for the per-section codes). The tests below were
  * updated to that contract in this slice: every former
  * `body.error` assertion now asserts the section code and its
@@ -82,11 +82,11 @@ import {
   handleEtradeBrokerRoutes,
   handleEtradeBrokerActivityRoutes,
   type EtradeBrokerRouteContext,
-} from "../src/agents/routes/etradeBroker";
+} from "../src/server/routes/handlers/etradeBroker";
 import {
   handleWatchlistsRoutes,
   type WatchlistsRouteContext,
-} from "../src/agents/routes/watchlists";
+} from "../src/server/routes/handlers/watchlists";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { storeAccessTokens } from "../src/security/etradeOAuth";

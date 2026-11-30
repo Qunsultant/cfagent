@@ -24,7 +24,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { handleReportsRoutes } from "../src/agents/routes/reports";
+import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import {
   createD1AuditReportDb,
   D1AuditReportAdapter,

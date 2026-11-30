@@ -27,7 +27,7 @@ import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { TradingPlatformRegistry } from "../src/trading";
 import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { handleBrokerOrderRoutes, type BrokerOrderRouteContext } from "../src/agents/routes/brokerOrders";
+import { handleBrokerOrderRoutes, type BrokerOrderRouteContext } from "../src/server/routes/handlers/brokerOrders";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
 

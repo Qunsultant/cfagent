@@ -16,7 +16,7 @@
  * (a misbound stored reference delivers nothing).
  */
 import { describe, expect, it } from "vitest";
-import { handlePaymentAssuranceLiveRoutes } from "../src/agents/routes/paymentAssuranceLive";
+import { handlePaymentAssuranceLiveRoutes } from "../src/server/routes/handlers/paymentAssuranceLive";
 import type {
   CardSessionEvidence,
   CheckoutPort,

@@ -21,12 +21,12 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { runRestTool } from "../src/agents/routes/restToolBridge";
-import { handleSchemaRoutes } from "../src/agents/routes/schema";
-import { handleAdsRevenueReferralsRoutes } from "../src/agents/routes/adsRevenueReferrals";
-import { handleAuditRoutes } from "../src/agents/routes/audit";
-import { handleMemoryResetRoutes } from "../src/agents/routes/memoryReset";
-import { handlePaymentsRoutes } from "../src/agents/routes/payments";
+import { runRestTool } from "../src/server/routes/handlers/restToolBridge";
+import { handleSchemaRoutes } from "../src/server/routes/handlers/schema";
+import { handleAdsRevenueReferralsRoutes } from "../src/server/routes/handlers/adsRevenueReferrals";
+import { handleAuditRoutes } from "../src/server/routes/handlers/audit";
+import { handleMemoryResetRoutes } from "../src/server/routes/handlers/memoryReset";
+import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -404,17 +404,17 @@ describe("bridge: restToolBridge dispatches by command name", () => {
 
   it("source pin: reduced routes dispatch through the bridge, not inline queries", async () => {
     const { readFileSync } = await import("node:fs");
-    const schemaSrc = readFileSync("src/agents/routes/schema.ts", "utf8");
+    const schemaSrc = readFileSync("src/server/routes/handlers/schema.ts", "utf8");
     expect(schemaSrc).toContain("runRestTool");
     expect(schemaSrc).not.toContain("orm.listTables()");
     expect(schemaSrc).not.toContain("orm.getTableData(");
-    const auditSrc = readFileSync("src/agents/routes/audit.ts", "utf8");
+    const auditSrc = readFileSync("src/server/routes/handlers/audit.ts", "utf8");
     expect(auditSrc).toContain("runRestTool");
     expect(auditSrc).not.toContain("FROM mas_events WHERE session_id");
-    const memorySrc = readFileSync("src/agents/routes/memoryReset.ts", "utf8");
+    const memorySrc = readFileSync("src/server/routes/handlers/memoryReset.ts", "utf8");
     expect(memorySrc).toContain("runRestTool");
     expect(memorySrc).not.toContain("FROM mas_memory ORDER BY");
-    const paymentsSrc = readFileSync("src/agents/routes/payments.ts", "utf8");
+    const paymentsSrc = readFileSync("src/server/routes/handlers/payments.ts", "utf8");
     expect(paymentsSrc).toContain("executePlatformCommand");
     expect(paymentsSrc).not.toContain("FROM mas_transactions ORDER BY created_at DESC LIMIT 50");
   });

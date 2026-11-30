@@ -173,7 +173,7 @@ describe("Issue #17 — wiring pins (run hook + flag plumbing)", () => {
   });
 
   it("the manual route reads the flag and passes it to both run paths", () => {
-    const route = src("agents/routes/etradeBrokerScreen.ts");
+    const route = src("server/routes/handlers/etradeBrokerScreen.ts");
     expect(route).toContain("isPortfolioContextEnabled(ctx.readSettingRaw)");
     // Issue #4278: both run paths (sync + sharded) now go through the
     // one engine seam call, which carries environment + portfolioContext.

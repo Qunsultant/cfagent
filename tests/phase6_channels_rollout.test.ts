@@ -756,7 +756,7 @@ import { shouldFireResearchTick } from "../src/services/researchScheduleGuard";
 import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteContext,
-} from "../src/agents/routes/screenerResearch";
+} from "../src/server/routes/handlers/screenerResearch";
 import { listReselectionProposals } from "../src/services/strategyBankReselection";
 
 const req = (method: string, path: string, body?: unknown, headers?: Record<string, string>) =>

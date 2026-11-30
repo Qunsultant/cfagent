@@ -557,9 +557,9 @@ describe("3123-P06 one merged read", () => {
 
 describe("3123-P07 one management path", () => {
   it("both route families delegate to the unified service", () => {
-    expect(source("src/agents/routes/schedules.ts")).toContain("unifiedScheduleManagement");
-    expect(source("src/agents/routes/schedules.ts")).not.toContain("pausedStore()");
-    expect(source("src/agents/routes/schedules.ts")).not.toContain("pausedRecordToListItem");
+    expect(source("src/server/routes/handlers/schedules.ts")).toContain("unifiedScheduleManagement");
+    expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedStore()");
+    expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedRecordToListItem");
     expect(source("src/agents/scheduled-agent.ts")).toContain("unifiedScheduleManagement");
   });
 
@@ -667,7 +667,7 @@ describe("3123-P10 before/after counts", () => {
       )
       .sort();
     expect(literalHomes).toEqual([
-      "src/agents/routes/maintenance.ts",
+      "src/server/routes/handlers/maintenance.ts",
       "src/client/AdminQueueWipePanel.tsx",
       "src/client/SchedulesPanel.tsx",
       "src/client/adminQueueApi.ts",
@@ -691,7 +691,7 @@ describe("3123-P10 before/after counts", () => {
       "src/privacy/privacyDsar.ts",
     ]);
     expect(liveSrcContaining("/schedules/runs/record")).toEqual([
-      "src/agents/routes/schedules.ts",
+      "src/server/routes/handlers/schedules.ts",
       "src/services/unifiedLedger.ts",
     ]);
   });

@@ -2,7 +2,7 @@
  * Issue #359-13: characterization for the alpaca route extraction.
  *
  * Pins (a) the route inventory and relative order of the two extracted
- * handlers in src/agents/routes/alpaca.ts — the matching order in
+ * handlers in src/server/routes/handlers/alpaca.ts — the matching order in
  * routeRequest is load-bearing, so each module handler must match the
  * (path, method) pairs in the same sequence as the original inline blocks;
  * (b) the two delegation call sites in orchestrator.ts, at the exact
@@ -72,7 +72,7 @@ import {
   handleAlpacaTradingRoutes,
   handleAlpacaMarketDataRoutes,
   type AlpacaRouteContext,
-} from "../src/agents/routes/alpaca";
+} from "../src/server/routes/handlers/alpaca";
 import * as marketDataMod from "../src/services/marketDataResearch";
 
 const mocks = (marketDataMod as any).__mockMarketData as {
@@ -132,12 +132,12 @@ function assertOrdered(moduleSrc: string, markers: string[]) {
 
 describe("alpaca route inventory (extraction #376)", () => {
   it("the trading route conditions appear in the module in the original relative order", () => {
-    const tradingSrc = src("agents/routes/alpaca.ts").split("handleAlpacaMarketDataRoutes")[0];
+    const tradingSrc = src("server/routes/handlers/alpaca.ts").split("handleAlpacaMarketDataRoutes")[0];
     assertOrdered(tradingSrc, TRADING_MARKERS);
   });
 
   it("the alpaca route conditions appear in the module in the original relative order", () => {
-    const alpacaSrc = src("agents/routes/alpaca.ts").split("handleAlpacaMarketDataRoutes")[1];
+    const alpacaSrc = src("server/routes/handlers/alpaca.ts").split("handleAlpacaMarketDataRoutes")[1];
     assertOrdered(alpacaSrc, ALPACA_MARKERS);
     // The non-alpaca market-data routes are NOT moved (slice #359-14's domain).
     for (const cond of [
@@ -154,7 +154,7 @@ describe("alpaca route inventory (extraction #376)", () => {
   it("the original inline blocks are gone from orchestrator.ts; two delegations stand at the original positions", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const moduleSrc = src("agents/routes/alpaca.ts");
+    const moduleSrc = src("server/routes/handlers/alpaca.ts");
     expect(moduleSrc).toContain("export async function handleAlpacaTradingRoutes");
     expect(moduleSrc).toContain("export async function handleAlpacaMarketDataRoutes");
     expect(moduleSrc).toContain("export interface AlpacaRouteContext");
@@ -172,12 +172,12 @@ describe("alpaca route inventory (extraction #376)", () => {
     }
     // Slice #359-14 (market-data research) legitimately moved this import: no
     // inline market-data blocks remain in orchestrator.ts, so MarketDataResearchService
-    // and marketDataResearchBarsSourceLabel are owned by src/agents/routes/marketDataResearch.ts
+    // and marketDataResearchBarsSourceLabel are owned by src/server/routes/handlers/marketDataResearch.ts
     // now (swap per the #405 landmark rule - the "stays inline" premise was
     // stale after extraction).
     expect(moduleSrc).toContain('import { MarketDataResearchService } from "../../services/marketDataResearch"');
     expect(orchSrc).not.toContain('import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../services/marketDataResearch"');
-    expect(src("agents/routes/marketDataResearch.ts")).toContain('import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../../services/marketDataResearch"');
+    expect(src("server/routes/handlers/marketDataResearch.ts")).toContain('import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../../services/marketDataResearch"');
   });
 
   it("the trading delegation sits after the watchlists delegation; the market-data delegation follows it", () => {

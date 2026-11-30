@@ -37,7 +37,7 @@ import type { MessageEnvelope } from "../src/messaging/messagingPorts";
 import {
   handleServiceUserRoutes,
   type ServiceUserRouteContext,
-} from "../src/agents/routes/serviceUser";
+} from "../src/server/routes/handlers/serviceUser";
 import {
   createMemoryMembershipStore,
   type Membership,

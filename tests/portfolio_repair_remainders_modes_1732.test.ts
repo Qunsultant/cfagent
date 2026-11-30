@@ -46,7 +46,7 @@ import type { RepairAnalysis } from "../src/services/repairProposals";
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "../src");
 const brokerSrc = readFileSync(
-  path.join(SRC, "agents/routes/etradeBroker.ts"),
+  path.join(SRC, "server/routes/handlers/etradeBroker.ts"),
   "utf8",
 );
 const policiesSrc = readFileSync(

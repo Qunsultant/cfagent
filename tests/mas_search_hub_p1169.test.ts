@@ -17,7 +17,7 @@
 import { describe, it, expect, beforeEach, beforeAll } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { storeReportAtGeneration } from "../src/services/scheduledReports";
-import { handleSearchHubRoutes } from "../src/agents/routes/searchHub";
+import { handleSearchHubRoutes } from "../src/server/routes/handlers/searchHub";
 import { __resetAiSearchCacheForTests } from "../src/services/aiSearchCache";
 
 const REPORT_ROWS = [

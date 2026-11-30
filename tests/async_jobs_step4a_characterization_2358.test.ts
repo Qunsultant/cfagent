@@ -5,7 +5,7 @@
  * Written against the UNMODIFIED implementation (the legacy
  * modules src/agents/orchestrator/asyncJobs.ts, src/services/
  * asyncJobGate.ts, src/services/shardJobs.ts, src/agents/
- * routes/workflowRuns.ts and src/agents/routes/maintenance.ts,
+ * routes/workflowRuns.ts and src/server/routes/handlers/maintenance.ts,
  * before any of them served through the ports) and passing
  * pre-cutover; the same file must pass post-cutover unchanged,
  * which is what proves the port move changed no behaviour.
@@ -41,7 +41,7 @@ import {
   hasActiveChain,
 } from "../src/services/asyncJobGate";
 import { chainRowsFromSql } from "../src/services/shardJobs";
-import { handleMaintenanceRoutes } from "../src/agents/routes/maintenance";
+import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
 import { createChainLegExecutor } from "../src/agentic/chainExecutor";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";

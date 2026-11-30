@@ -47,7 +47,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { handleReportsRoutes, type ReportsRouteContext } from "../src/agents/routes/reports";
+import { handleReportsRoutes, type ReportsRouteContext } from "../src/server/routes/handlers/reports";
 import { MockSqlStorage } from "./mock-sql";
 import { buildJobRunRecord } from "../src/services/jobRunRecords";
 import { d1JobRunRecordId } from "../src/services/jobRunRecordReads";

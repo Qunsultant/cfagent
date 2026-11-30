@@ -314,7 +314,7 @@ export class BrokerOrderCreateCommand
 
 async function resolveRequestedEnv(context: McpToolContext) {
   const { resolveTradeEnvironmentFromSettings } = await import(
-    "../../agents/routes/brokerEnvironment"
+    "../../server/routes/handlers/brokerEnvironment"
   );
   return resolveTradeEnvironmentFromSettings(context.readSettingRaw, context.env);
 }

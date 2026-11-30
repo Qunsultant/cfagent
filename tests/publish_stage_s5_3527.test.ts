@@ -44,8 +44,8 @@ import {
   type ScheduledJobOutcomeInput,
   type ScheduledJobOutcomeStore,
 } from "../src/observability/scheduledJobOutcomes";
-import { handleKnowledgeCorpusRoutes } from "../src/agents/routes/knowledgeCorpus";
-import { handleReportsRoutes } from "../src/agents/routes/reports";
+import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
+import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import {
   listJobOutcomes,
   recordJobOutcome,

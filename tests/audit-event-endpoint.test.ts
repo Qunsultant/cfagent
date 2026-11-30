@@ -174,9 +174,9 @@ describe("POST /api/audit/event (#270)", () => {
       .map((m) => m[1])
       .find((s) => s.includes("/api/audit"));
     expect(advertised).toBe("GET /api/audit · POST /api/audit/event");
-    // Issue #359-04: the audit routes now live in src/agents/routes/audit.ts;
+    // Issue #359-04: the audit routes now live in src/server/routes/handlers/audit.ts;
     // orchestrator.ts delegates to handleAuditRoutes at the same position.
-    const moduleSrc = readFileSync("src/agents/routes/audit.ts", "utf8");
+    const moduleSrc = readFileSync("src/server/routes/handlers/audit.ts", "utf8");
     expect(moduleSrc).toContain('path.endsWith("/audit/event") && request.method === "POST"');
     // #2942: the delegation moved with routeRequest into orchestrator/routeRequest.ts.
     const orch = readFileSync("src/agents/orchestrator/routeRequest.ts", "utf8");

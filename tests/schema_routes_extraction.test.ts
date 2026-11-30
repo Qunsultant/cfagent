@@ -2,7 +2,7 @@
  * Issue #359-17: characterization for the schema routes extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler
- * in src/agents/routes/schema.ts — the matching order in routeRequest is
+ * in src/server/routes/handlers/schema.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the delegation call
  * site in orchestrator.ts — one call site, between the MCP/chat/NLQ
@@ -27,7 +27,7 @@ import { readFileSync } from "node:fs";
 import {
   handleSchemaRoutes,
   type SchemaRouteContext,
-} from "../src/agents/routes/schema";
+} from "../src/server/routes/handlers/schema";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -56,7 +56,7 @@ const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
 describe("schema route inventory (extraction #380)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/schema.ts");
+    const moduleSrc = src("server/routes/handlers/schema.ts");
     const markers = [
       'path.endsWith("/schema/tables")',
       'path.endsWith("/schema/query")',

@@ -57,7 +57,7 @@ import type { Env } from "../src/types";
  *     drift-pinned against the code they describe.
  *  2. Slack ingress is ONE implementation: SlackAgent.onRequest
  *     delegates to the shared channel handler
- *     (src/agents/routes/tradingIntegrations.ts) the production
+ *     (src/server/routes/handlers/tradingIntegrations.ts) the production
  *     server.ts forwards also terminate in — a signed event is
  *     processed by the single service, a forged one is refused at
  *     the gate before any service work.
@@ -129,7 +129,7 @@ describe("Agent Mesh S13 (#2412) — channel registry completeness", () => {
   it("Slack's posture is converged (no longer MIXED) and its adapter is the shared channel handler", () => {
     const slack = getChannel("slack")!;
     expect(slack.posture).not.toBe("MIXED");
-    expect(slack.adapter).toContain("src/agents/routes/tradingIntegrations.ts");
+    expect(slack.adapter).toContain("src/server/routes/handlers/tradingIntegrations.ts");
     expect(slack.identity).toContain("link");
     expect(slack.gate).toContain("gateSlackRequest");
   });

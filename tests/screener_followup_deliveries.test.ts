@@ -333,12 +333,12 @@ describe("inline-suppression wiring pins", () => {
     expect(occurrences).toBeGreaterThanOrEqual(2);
   });
   it("the stock screen route defers publishing when running as a job", () => {
-    const src = readFileSync("src/agents/routes/etradeBrokerScreen.ts", "utf8");
+    const src = readFileSync("src/server/routes/handlers/etradeBrokerScreen.ts", "utf8");
     expect(src).toContain("ctx.asyncJobId");
     expect(src).toContain("publishManualScreenerRun");
   });
   it("the options screen defers its Slack delivery when running as a job", () => {
-    const src = readFileSync("src/agents/routes/etradeOptionsScreen.ts", "utf8");
+    const src = readFileSync("src/server/routes/handlers/etradeOptionsScreen.ts", "utf8");
     expect(src).toContain("deferDelivery");
   });
 });

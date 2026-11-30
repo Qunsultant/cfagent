@@ -80,7 +80,7 @@ import {
 import {
   resolveBrokerEnvironmentFromSettings,
   type BrokerEnvironment,
-} from "../agents/routes/brokerEnvironment";
+} from "../server/routes/handlers/brokerEnvironment";
 import type { Env } from "../types";
 
 // ---------------------------------------------------------------------------

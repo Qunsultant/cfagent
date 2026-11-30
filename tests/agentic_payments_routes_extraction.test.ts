@@ -3,7 +3,7 @@
  * route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler
- * in src/agents/routes/agenticPayments.ts — the matching order in
+ * in src/server/routes/handlers/agenticPayments.ts — the matching order in
  * routeRequest is load-bearing, so the module must handle the (path,
  * method) pairs in the same sequence as the original inline block; (b)
  * the delegation call site in orchestrator.ts — one call site, between
@@ -57,7 +57,7 @@ vi.mock("../src/services/agenticPayments", () => ({
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteContext,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -86,7 +86,7 @@ beforeEach(() => {
 
 describe("agentic payments route inventory (extraction #380)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/agenticPayments.ts");
+    const moduleSrc = src("server/routes/handlers/agenticPayments.ts");
     const markers = [
       'path.endsWith("/payments/agentic/wallet")',
       'path.includes("/payments/agentic/wallet")',

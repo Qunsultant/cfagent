@@ -20,7 +20,7 @@ import {
   resolveUserAccountBinding,
   validateAndUpsertAccountBinding,
 } from "../src/services/accountBindings";
-import { handleAccountBindingRoutes } from "../src/agents/routes/accountBindings";
+import { handleAccountBindingRoutes } from "../src/server/routes/handlers/accountBindings";
 import { BrokerAccountBindingCommand } from "../src/mcps/openaimp/accountBindingCommands";
 import { maskAccountId } from "../src/config/accountBindings";
 import type { Env } from "../src/types";

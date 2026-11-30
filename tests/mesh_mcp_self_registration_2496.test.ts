@@ -65,7 +65,7 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
     // 2. Only now load the server + route + discovery + turn
     //    assembly (the server's catalog snapshot now includes the
     //    probe command, as a deploy-time registration would).
-    const { handleMcpChatNlqRoutes } = await import("../src/agents/routes/mcpChatNlq");
+    const { handleMcpChatNlqRoutes } = await import("../src/server/routes/handlers/mcpChatNlq");
     const { createOpenaimpMcpFetch, ensureOpenaimpMcpConnection } = await import(
       "../src/agents/orchestrator/meshMcpClient"
     );

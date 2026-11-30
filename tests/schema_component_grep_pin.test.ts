@@ -33,7 +33,7 @@
  * testkits, not using code — they are EXEMPT by scope, not by
  * allow-list, and the count is recorded here so a future fixture-count
  * change is visible, not silent. The named route files
- * (src/agents/routes/maintenance.ts, orchestratorMigration.ts) are
+ * (src/server/routes/handlers/maintenance.ts, orchestratorMigration.ts) are
  * inside src/ and therefore inside the pin's scope already.
  *
  * DROP TABLE / DROP INDEX lines are enumerated informationally: P3

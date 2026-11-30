@@ -202,14 +202,14 @@
  * Batch 3 (this slice) migrated `src/agents` — all 42 files, 180
  * real sites — to the same logger, and moved them from REMAINING_PIN
  * to MIGRATED_ZERO; after batch 3 the remaining total is 234. One
- * judgment call: `src/agents/routes/paymentAssuranceLive.ts` `logError`
+ * judgment call: `src/server/routes/handlers/paymentAssuranceLive.ts` `logError`
  * was `console.log` in a catch handler — re-pinned to error severity,
  * since the call's purpose is error logging. One follow-up: the
- * migration pushed `src/agents/routes/etradeBroker.ts` to 50,533 B,
+ * migration pushed `src/server/routes/handlers/etradeBroker.ts` to 50,533 B,
  * over the #359 50,000 B dispatcher ceiling (pinned by
  * tests/etrade_broker_portfolio_risk_split_2943.test.ts), so the
  * autopilot execution-verdict gate moved to the new
- * `src/agents/routes/etradeBrokerAutopilot.ts` (no route condition,
+ * `src/server/routes/handlers/etradeBrokerAutopilot.ts` (no route condition,
  * no ETradeService construction — the #2943 pins are untouched);
  * the new file is at zero and listed in MIGRATED_ZERO below.
  * Seven tests asserted on raw `console.*` spies and were updated to
@@ -414,27 +414,27 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/agents/orchestrator/settingsWebhook.ts",
   "src/agents/report-asset-agent.ts",
   "src/agents/research-agent.ts",
-  "src/agents/routes/adsRevenueReferrals.ts",
-  "src/agents/routes/agenticPayments.ts",
-  "src/agents/routes/brokerConnect.ts",
-  "src/agents/routes/brokerOrders.ts",
-  "src/agents/routes/dlq.ts",
-  "src/agents/routes/etradeBroker.ts",
-  "src/agents/routes/etradeBrokerAutopilot.ts",
-  "src/agents/routes/etradeBrokerOrders.ts",
-  "src/agents/routes/etradeOptions.ts",
-  "src/agents/routes/etradeOptionsEvaluate.ts",
-  "src/agents/routes/etradeOptionsScreen.ts",
-  "src/agents/routes/knowledgeCorpus.ts",
-  "src/agents/routes/mcpChatNlq.ts",
-  "src/agents/routes/memoryReset.ts",
-  "src/agents/routes/paidStockScreenSeam.ts",
-  "src/agents/routes/paymentAssuranceLive.ts",
-  "src/agents/routes/payments.ts",
-  "src/agents/routes/premium.ts",
-  "src/agents/routes/sagaEntry.ts",
-  "src/agents/routes/schedules.ts",
-  "src/agents/routes/screenerResearch.ts",
+  "src/server/routes/handlers/adsRevenueReferrals.ts",
+  "src/server/routes/handlers/agenticPayments.ts",
+  "src/server/routes/handlers/brokerConnect.ts",
+  "src/server/routes/handlers/brokerOrders.ts",
+  "src/server/routes/handlers/dlq.ts",
+  "src/server/routes/handlers/etradeBroker.ts",
+  "src/server/routes/handlers/etradeBrokerAutopilot.ts",
+  "src/server/routes/handlers/etradeBrokerOrders.ts",
+  "src/server/routes/handlers/etradeOptions.ts",
+  "src/server/routes/handlers/etradeOptionsEvaluate.ts",
+  "src/server/routes/handlers/etradeOptionsScreen.ts",
+  "src/server/routes/handlers/knowledgeCorpus.ts",
+  "src/server/routes/handlers/mcpChatNlq.ts",
+  "src/server/routes/handlers/memoryReset.ts",
+  "src/server/routes/handlers/paidStockScreenSeam.ts",
+  "src/server/routes/handlers/paymentAssuranceLive.ts",
+  "src/server/routes/handlers/payments.ts",
+  "src/server/routes/handlers/premium.ts",
+  "src/server/routes/handlers/sagaEntry.ts",
+  "src/server/routes/handlers/schedules.ts",
+  "src/server/routes/handlers/screenerResearch.ts",
   "src/agents/scheduled-agent.ts",
   "src/agents/screener-agent.ts",
   "src/agents/settingsWebhookNotify.ts",

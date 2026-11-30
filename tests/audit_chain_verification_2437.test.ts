@@ -21,7 +21,7 @@ import {
   verifyStoredAuditChainAndAlertCheckpointed,
 } from "../src/services/auditChainVerification";
 import { settingReadFromSql, settingWriteFromSql } from "../src/services/screeningFlags";
-import { handleAuditRoutes, type AuditRouteContext } from "../src/agents/routes/audit";
+import { handleAuditRoutes, type AuditRouteContext } from "../src/server/routes/handlers/audit";
 
 function makeOrm() {
   const sql = new MockSqlStorage();

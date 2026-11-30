@@ -25,8 +25,8 @@ import { createDiscoveryService } from "../src/services/discoveryService";
 const PRODUCERS = [
   "src/trading/options/unifiedOptionsService.ts",
   "src/agents/orchestrator/asyncJobs.ts",
-  "src/agents/routes/mcpChatNlq.ts",
-  "src/agents/routes/tradingIntegrations.ts",
+  "src/server/routes/handlers/mcpChatNlq.ts",
+  "src/server/routes/handlers/tradingIntegrations.ts",
 ];
 
 describe("both brokers declare options discovery (#3388)", () => {

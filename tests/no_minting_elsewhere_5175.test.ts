@@ -304,9 +304,9 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // carries the `?? crypto.randomUUID()` quota-key fallback —
     // the excluded quota family, not a run mint.)
     // Literal-segment forms, same family, found by the slice-4 survey (4):
-    // - src/agents/routes/paymentAssuranceLive.ts:263 —
+    // - src/server/routes/handlers/paymentAssuranceLive.ts:263 —
     //   `goal-screen:live-test:${runRequestId}` (live-test job id)
-    // - src/agents/routes/screenerResearch.ts:1641 —
+    // - src/server/routes/handlers/screenerResearch.ts:1641 —
     //   `goal-screen:manual:${userLogin}:${scenario.goalKind}:${iso}`
     //   (manual idempotency key)
     // - src/services/scheduledTasks.ts:2308 —
@@ -353,7 +353,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // in optionsScreenEngine.ts says the `:service:` run id is part of
     // the #4275 contract). Sibling `:service:` tests assert the
     // `strategy-screen:options-panel:service:` shape and still pass.
-    // - src/agents/routes/etradeOptionsEvaluate.ts:387
+    // - src/server/routes/handlers/etradeOptionsEvaluate.ts:387
     // - src/services/discoveryService.ts:494
     // - src/workflows/manualPanelScreen.ts:61
     // - src/workflows/optionsScreenEngine.ts:641
@@ -370,7 +370,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/agents/nlq/execution.ts:125 —
     //   `options_scanner:nlq:${generatedAt}` (derived from the passed-in
     //   timestamp; the literal itself contains no entropy).
-    // - src/agents/routes/etradeOptionsScreen.ts:181 —
+    // - src/server/routes/handlers/etradeOptionsScreen.ts:181 —
     //   `options_scanner:manual:${iso}` (deferred, slice 3).
     // Bare-prefix pattern (not `${`-anchored): the templates carry the
     // `nlq:` / `manual:` literal segment before the first interpolation.
@@ -533,7 +533,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // DECIDED EXEMPTION — the 2.5 job-chain correlation UUIDs (6):
     // - src/agents/orchestrator/asyncJobs.ts:472 (`httpChainId`),
     //   1642 (`chainId` fallback)
-    // - src/agents/routes/schedules.ts:2334 (`chainId`)
+    // - src/server/routes/handlers/schedules.ts:2334 (`chainId`)
     // - src/services/scheduledTasks.ts:1399, 3209 (`chainId`)
     // - src/services/workflowScreenDelivery.ts:291 (`chainId` fallback,
     //   #6699 — the workflow-resident mirror of the asyncJobs fallback)
@@ -542,12 +542,12 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // run's identity; they scope history / universe capture rows:
     // - src/agents/research-agent.ts:499, 514, 591, 606, 874, 889, 1020,
     //   1035 (`resolveYahooHistoryDeps` runId)
-    // - src/agents/routes/screenerResearch.ts:1906 (same)
+    // - src/server/routes/handlers/screenerResearch.ts:1906 (same)
     // - src/services/fitDiscoveryRunner.ts:236 (history), 253 (universe)
     // - src/trading/screenerPipeline.ts:708 (universe)
     // Quota-charge correlation ids (2) — the `chargePremiumQuota` probe
     // key, same family as the excluded screen/goalScreen quota keys:
-    // - src/agents/routes/premium.ts:429 (optionsScan), 577 (marketResearch)
+    // - src/server/routes/handlers/premium.ts:429 (optionsScan), 577 (marketResearch)
     // KNOWN UNMIGRATED — the platform run id (7): the data-provider
     // leg's run id, minted when no provider block has minted one yet
     // ("so the listings capture shares the screen's run id"):

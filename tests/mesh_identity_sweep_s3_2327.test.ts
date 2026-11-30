@@ -79,7 +79,7 @@ vi.mock("../src/services/researchProviders", () => ({
 
 import { ResearchAgent } from "../src/agents/research-agent";
 import { runResearchAndPublish } from "../src/agents/orchestrator/researchPublish";
-import { handleScreenerResearchRoutes } from "../src/agents/routes/screenerResearch";
+import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import {
   triggerManualResearch,
   triggerScheduledResearch,
@@ -93,7 +93,7 @@ import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import { compileGoal } from "../src/orchestrate";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { handleAgenticPaymentsRoutes } from "../src/agents/routes/agenticPayments";
+import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type {
   Membership,
   MembershipStore,
@@ -670,7 +670,7 @@ describe("retired fallback literals — source evidence (#2327)", () => {
     // runResearchAndPublish (pinned above) and the unowned skip in
     // ScheduledAgent.runResearchSchedule (pinned below; SupraTik
     // phase 1 item 2 moved the callback there).
-    const src = read("../src/agents/routes/screenerResearch.ts");
+    const src = read("../src/server/routes/handlers/screenerResearch.ts");
     expect(src).not.toContain("/research/scheduled-tick");
   });
 

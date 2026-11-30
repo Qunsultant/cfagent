@@ -100,7 +100,7 @@ import {
   sha256Hex,
   type KnowledgeDocMeta,
 } from "../src/services/knowledgeCorpus";
-import { handleKnowledgeCorpusRoutes } from "../src/agents/routes/knowledgeCorpus";
+import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCatalogFeedJobSurfaceViews } from "../src/agents/routes/dataProviders";
+import { buildCatalogFeedJobSurfaceViews } from "../src/server/routes/handlers/dataProviders";
 import { buildFeedJobRegistry } from "../src/services/feedJobs";
 import { FEED_PIPELINE_CATALOG } from "../src/services/feedPipelineJobs";
 

@@ -44,11 +44,11 @@ vi.mock("../src/trading", () => ({
   brokerSupports: vi.fn(),
 }));
 
-vi.mock("../src/agents/routes/brokerEnvironment", () => ({
+vi.mock("../src/server/routes/handlers/brokerEnvironment", () => ({
   resolveBrokerEnvironmentFromSettings: vi.fn(() => "paper"),
 }));
 
-vi.mock("../src/agents/routes/brokerReads", () => ({
+vi.mock("../src/server/routes/handlers/brokerReads", () => ({
   BROKER_PANEL_CONTRACT_FLAG: "broker_panel_contract",
 }));
 
@@ -91,7 +91,7 @@ import {
 import {
   loadHuntHoldings,
   type OpportunityHuntRouteContext,
-} from "../src/agents/routes/opportunityHunt";
+} from "../src/server/routes/handlers/opportunityHunt";
 import {
   OPPORTUNITY_HUNT_CHART_BARS,
   OPPORTUNITY_HUNT_LEVELS,

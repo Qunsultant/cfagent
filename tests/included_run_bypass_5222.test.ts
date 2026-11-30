@@ -46,7 +46,7 @@ import {
 } from "../src/services/agenticPayments";
 import type { MeteredGateOptions } from "../src/services/meteredPaymentGate";
 import { buildCoveredCallEvent } from "../src/services/meteredPaymentGate";
-import { premiumMeteredGateOptions, type PremiumRouteContext } from "../src/agents/routes/premium";
+import { premiumMeteredGateOptions, type PremiumRouteContext } from "../src/server/routes/handlers/premium";
 import type { X402ClaimVerifier } from "../src/services/x402Verifier";
 import type { UsageEventPort, InsertUsageEventRow } from "../src/data/canonicalReportStorePorts";
 import { DatabaseORM } from "../src/orm";

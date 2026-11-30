@@ -28,7 +28,7 @@ import {
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteContext,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 
 /** Minimal D1Database stand-in over node:sqlite (mirrors #2659). */
 class MockD1Database {

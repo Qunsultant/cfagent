@@ -31,7 +31,7 @@ import {
   channelBrokerRefusal,
   handleTradingIntegrationsRoutes,
   isChannelDeskPath,
-} from "../src/agents/routes/tradingIntegrations";
+} from "../src/server/routes/handlers/tradingIntegrations";
 
 /** Deliberately too thin to run a channel service: a request past the gate throws. */
 const STUB_CTX = {

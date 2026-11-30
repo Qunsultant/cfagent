@@ -12,17 +12,17 @@ import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,
 } from "./workerApiDispatch";
-import { handlePlatformUsersRoutes } from "../../agents/routes/platformUsers";
-import { handlePlatformTenantRoutes } from "../../agents/routes/platformTenants";
-import { handlePlatformAccountRoutes } from "../../agents/routes/platformAccounts";
-import { handlePlatformChannelRoutes } from "../../agents/routes/platformChannels";
-import { handleServiceUserRoutes } from "../../agents/routes/serviceUser";
-import { handleDelegationRoutes } from "../../agents/routes/delegations";
-import { handleAdminTenantQueueRoutes } from "../../agents/routes/adminTenantQueues";
-import { handleKvWipeRoutes } from "../../agents/routes/kvWipe";
-import { handleDataLifecycleRoutes } from "../../agents/routes/dataLifecycle";
-import { handleDlqRoutes } from "../../agents/routes/dlq";
-import { handleAccountBindingRoutes } from "../../agents/routes/accountBindings";
+import { handlePlatformUsersRoutes } from "./handlers/platformUsers";
+import { handlePlatformTenantRoutes } from "./handlers/platformTenants";
+import { handlePlatformAccountRoutes } from "./handlers/platformAccounts";
+import { handlePlatformChannelRoutes } from "./handlers/platformChannels";
+import { handleServiceUserRoutes } from "./handlers/serviceUser";
+import { handleDelegationRoutes } from "./handlers/delegations";
+import { handleAdminTenantQueueRoutes } from "./handlers/adminTenantQueues";
+import { handleKvWipeRoutes } from "./handlers/kvWipe";
+import { handleDataLifecycleRoutes } from "./handlers/dataLifecycle";
+import { handleDlqRoutes } from "./handlers/dlq";
+import { handleAccountBindingRoutes } from "./handlers/accountBindings";
 import { PLATFORM_ROUTES } from "../../data/platformUrlCatalog";
 
 /**

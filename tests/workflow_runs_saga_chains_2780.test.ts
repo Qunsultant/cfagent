@@ -15,7 +15,7 @@ import { runFromSagaChain } from "../src/services/workflowRuns";
 import {
   buildSagaChainRuns,
   handleWorkflowRunsRoutes,
-} from "../src/agents/routes/workflowRuns";
+} from "../src/server/routes/handlers/workflowRuns";
 import { sagaWorkflowRunsLink } from "../src/client/GoalScreenPanel";
 import { createRunLedgerAdapter, ensureRunLedgerTables } from "../src/data/createRunLedgerPorts";
 

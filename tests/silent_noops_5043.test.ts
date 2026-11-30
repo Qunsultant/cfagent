@@ -20,7 +20,7 @@ describe("#5043 silent no-ops", () => {
 
   it("G-4: /schedules/trigger-retention wires pruneAuditChainForTenant and reports d1AuditChainPrune", () => {
     const schedulesSrc = readFileSync(
-      resolve(process.cwd(), "src/agents/routes/schedules.ts"),
+      resolve(process.cwd(), "src/server/routes/handlers/schedules.ts"),
       "utf8",
     );
     expect(schedulesSrc).toContain("pruneAuditChainForTenant");

@@ -28,8 +28,8 @@
  *   and that pin must not touch the network.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { handleEtradeBrokerRoutes } from "../src/agents/routes/etradeBroker";
-import { handleMarketDataCompareScreenRoutes } from "../src/agents/routes/marketDataResearch";
+import { handleEtradeBrokerRoutes } from "../src/server/routes/handlers/etradeBroker";
+import { handleMarketDataCompareScreenRoutes } from "../src/server/routes/handlers/marketDataResearch";
 import {
   buildStockScreenWorkflowCommand,
   startStockScreenWorkflowOrNull,

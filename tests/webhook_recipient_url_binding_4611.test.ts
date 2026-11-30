@@ -23,7 +23,7 @@ import {
   DEFAULT_TENANT_CHANNELS,
 } from "../src/data/tenantChannelPorts";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
-import { handlePlatformChannelRoutes } from "../src/agents/routes/platformChannels";
+import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platformChannels";
 import { channelGateFromConfig } from "../src/services/tenantChannelGate";
 import {
   resolveAndVerifyWebhookRecipientAtDelivery,

@@ -17,7 +17,7 @@
  * operator's ADMINISTRATION target, never the caller's scope.
  */
 import { describe, it, expect } from "vitest";
-import { handlePlatformTenantRoutes } from "../src/agents/routes/platformTenants";
+import { handlePlatformTenantRoutes } from "../src/server/routes/handlers/platformTenants";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 import type { TenantDirectory } from "../src/data/tenantDirectoryPorts";
