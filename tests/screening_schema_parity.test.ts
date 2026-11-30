@@ -68,32 +68,6 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
   };
 });
 
-/** The #5112 in-memory DO-namespace stub, for seeding NLQ bindings. */
-function makeMemoryDoNamespace() {
-  const store = new Map<string, string>();
-  const stub = {
-    async fetch(request: Request): Promise<Response> {
-      const payload = (await request.json()) as { op: string; key: string; value?: string };
-      if (payload.op === "get") {
-        return Response.json({ ok: true, value: store.get(payload.key) ?? null });
-      }
-      if (payload.op === "put" && payload.value !== undefined) {
-        store.set(payload.key, payload.value);
-        return Response.json({ ok: true });
-      }
-      if (payload.op === "delete") {
-        store.delete(payload.key);
-        return Response.json({ ok: true });
-      }
-      return new Response("Bad request", { status: 400 });
-    },
-  };
-  return {
-    idFromName: () => "singleton" as unknown as DurableObjectId,
-    get: () => stub as unknown as DurableObjectStub,
-  };
-}
-
 async function seedNlqBindings(env: any, login: string): Promise<void> {
   for (const binding of [
     { broker: "alpaca", mode: "paper", accountType: "stock", scope: "tenant", accountId: "PA-900" },
@@ -672,7 +646,6 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
   let scheduleCalls: any[];
   let orm: DatabaseORM;
   const sessionId = "parity_user";
-  const nlqSessionNs = makeMemoryDoNamespace();
   const env = {
     APP_ENV: "TEST",
     // Phase 3 (#6550): monetization is ON via
@@ -686,7 +659,8 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     // is OFF — unconfigured NLQ scheduling refuses FEATURE_DISABLED).
     FEATURE_SCHEDULE_NLQ: "1",
     // Issue #5100 (F3 of #5094): the binding store for the NLQ arm.
-    SESSION_STORE: nlqSessionNs,
+    // #6874: bindings moved from the SessionStore DO to D1.
+    AGENT_DB: new MockD1Database(),
   } as any;
 
   beforeEach(async () => {
@@ -705,15 +679,9 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     // Issue #5100 (F3 of #5094): creation of an account-scoped
     // schedule refuses when the tenant has no binding, so the
     // success-path tests seed the bound E*TRADE paper account.
-    // Seeded raw (the read path JSON-parses the stored array).
-    seedSession(
-      "account_bindings",
-      `acctbind:v1:${authenticatedLogin}`,
-      JSON.stringify([
-        { broker: "etrade", mode: "paper", accountType: "stock", scope: "tenant", accountId: "ET-123" },
-        { broker: "etrade", mode: "paper", accountType: "options", scope: "tenant", accountId: "ET-123" },
-      ])
-    );
+    // #6874: bindings live in D1 now — the read path no longer
+    // parses the stored DO array, so seed via the service into
+    // the agent's AGENT_DB (below, after agent.env exists).
     agent.env = {
       APP_ENV: "TEST",
       SESSION_STORE: sessionStoreNs,
@@ -721,6 +689,14 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
       // D1 unified store (fail-closed without AGENT_DB: 503).
       AGENT_DB: new MockD1Database(),
     } as any;
+    // #6874: seed the bound E*TRADE paper account into D1 (the
+    // binding read path) — the raw DO seed is gone with the DO seam.
+    for (const binding of [
+      { broker: "etrade", mode: "paper", accountType: "stock", scope: "tenant", accountId: "ET-123" },
+      { broker: "etrade", mode: "paper", accountType: "options", scope: "tenant", accountId: "ET-123" },
+    ] as const) {
+      await upsertAccountBinding(agent.env, authenticatedLogin, binding);
+    }
     // #6503 — binding AGENT_DB also makes the commercial adapter
     // real, so the create route reads the tenant broker selection
     // from D1 instead of falling back to the legacy E*TRADE leg:
