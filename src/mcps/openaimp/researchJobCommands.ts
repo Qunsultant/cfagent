@@ -348,7 +348,15 @@ export class ResearchConfigCommand implements IMcpToolCommand<ResearchConfigInpu
       );
     }
     const kvKey = `research:config:${actingLogin}`;
-    const raw = await context.env?.SESSIONS?.get?.(kvKey);
+    const sessionsKv = (
+      context.env as {
+        SESSIONS?: {
+          get?: (key: string) => Promise<string | null>;
+          put?: (key: string, value: string) => Promise<void>;
+        };
+      } | undefined
+    )?.SESSIONS;
+    const raw = await sessionsKv?.get?.(kvKey);
     const store = new Map<string, string>(
       typeof raw === "string" && raw ? (JSON.parse(raw) as Array<[string, string]>) : [],
     );
@@ -363,8 +371,8 @@ export class ResearchConfigCommand implements IMcpToolCommand<ResearchConfigInpu
     let result: Record<string, unknown>;
     if (input.action === "update") {
       const saved = svc.save(input.patch as Partial<ResearchConfig>);
-      if (saved.errors.length === 0 && context.env?.SESSIONS?.put) {
-        await context.env.SESSIONS.put(kvKey, JSON.stringify(Array.from(store.entries())));
+      if (saved.errors.length === 0 && sessionsKv?.put) {
+        await sessionsKv.put(kvKey, JSON.stringify(Array.from(store.entries())));
       }
       result = {
         config: saved.config as unknown as Record<string, unknown>,

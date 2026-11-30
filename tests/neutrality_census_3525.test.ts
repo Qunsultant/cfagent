@@ -2428,7 +2428,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/providerConfigPorts.ts", "nasdaq", 3],
   ["src/mcps/openaimp/etradeCommands.ts", "nasdaq", 4],
   ["src/mcps/openaimp/meshDoorCommands.ts", "nasdaq", 2],
-  ["src/mcps/scanner/cloudflareWalletsScanner.ts", "nasdaq", 1],
   ["src/orchestrate.ts", "nasdaq", 1],
   ["src/services/etrade.ts", "nasdaq", 1],
   ["src/services/marketDataResearch.ts", "nasdaq", 2],
