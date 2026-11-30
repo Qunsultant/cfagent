@@ -1,7 +1,8 @@
-import defaultConfig from "../../environment.config.json";
+import defaultConfig from "./environment.config.json";
 import type { Env } from "../types";
 import { resolvePlatformId } from "../security/attributionEnvelope";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "./tenantDefaults";
+import { getBrandPort } from "./brand";
 import type { OtelResolutionSource } from "./otelModes";
 import type { ExecutionContext } from "../security/executionContext";
 
@@ -165,6 +166,24 @@ export interface WorkspaceSettings {
   root: string;
 }
 
+/** Issue #6765 / #6768: Worker-hosted MCP runtime & scanner settings externalized in environment.config.json defaults.mcp. */
+export interface McpSettings {
+  enabled: boolean;
+  paperMode: boolean;
+  liveTradingEnabled: boolean;
+  killSwitchEnabled: boolean;
+  protocolVersion: string;
+  serverName: string;
+  serverVersion: string;
+  scannerServerName: string;
+  scannerServerVersion: string;
+  scannerPriceUsd: number;
+  scannerReceiptTtlSeconds: number;
+  jobsListDefaultLimit: number;
+  jobsListMaxLimit: number;
+  remoteCallTimeoutMs: number;
+}
+
 export interface MovedWorkerSettings {
   aiSearch: AiSearchSettings;
   stockCopilot: StockCopilotSettings;
@@ -179,6 +198,7 @@ export interface MovedWorkerSettings {
   service: ServiceSettings;
   features: FeatureSettings;
   workspace: WorkspaceSettings;
+  mcp: McpSettings;
 }
 
 /** The file-backed `defaults` sections the moved vars live in (Phase 3, #6550). */
@@ -196,6 +216,7 @@ interface MovedFileSections {
   service?: Partial<ServiceSettings>;
   features?: Partial<FeatureSettings>;
   workspace?: Partial<WorkspaceSettings>;
+  mcp?: Partial<McpSettings>;
 }
 
 /**
@@ -623,7 +644,11 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
       copilotVoiceBackend: pickText(envRecord?.COPILOT_VOICE_BACKEND, fileText("agent", "copilotVoiceBackend", "")),
     },
     app: {
-      name: pickText(envRecord?.APP_NAME, fileText("app", "name", "NextGenTP")),
+      // #6709: the app name has no file default of its own — the
+      // fallback is the brand manifest platform name via the
+      // BrandPort, so a rename needs no code or config change. A
+      // still-set APP_NAME env var wins (operator override).
+      name: pickText(envRecord?.APP_NAME, fileText("app", "name", getBrandPort().getBrand().platform.name)),
     },
     polling: {
       quotesRestFallbackMs: pickPositiveNumber(envRecord?.QUOTES_REST_FALLBACK_MS, fileNumber("polling", "quotesRestFallbackMs", 300000)),
@@ -681,6 +706,22 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
     // verbatim, no read site consumes it today.
     workspace: {
       root: pickText(envRecord?.WORKSPACE_ROOT, fileText("workspace", "root", "/workspace")),
+    },
+    mcp: {
+      enabled: fileFlag("mcp", "enabled", true),
+      paperMode: fileFlag("mcp", "paperMode", true),
+      liveTradingEnabled: fileFlag("mcp", "liveTradingEnabled", false),
+      killSwitchEnabled: fileFlag("mcp", "killSwitchEnabled", false),
+      protocolVersion: fileText("mcp", "protocolVersion", "2024-11-05"),
+      serverName: fileText("mcp", "serverName", "openaimp"),
+      serverVersion: fileText("mcp", "serverVersion", "1.0.0"),
+      scannerServerName: fileText("mcp", "scannerServerName", "OptionsScannerMCP"),
+      scannerServerVersion: fileText("mcp", "scannerServerVersion", "1.0.0"),
+      scannerPriceUsd: fileNumber("mcp", "scannerPriceUsd", 0.05),
+      scannerReceiptTtlSeconds: fileNumber("mcp", "scannerReceiptTtlSeconds", 604800),
+      jobsListDefaultLimit: fileNumber("mcp", "jobsListDefaultLimit", 20),
+      jobsListMaxLimit: fileNumber("mcp", "jobsListMaxLimit", 100),
+      remoteCallTimeoutMs: fileNumber("mcp", "remoteCallTimeoutMs", 20000),
     },
   };
 

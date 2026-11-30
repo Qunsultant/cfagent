@@ -12,7 +12,7 @@
  * Default: disabled.
  */
 
-import environmentConfig from "../../environment.config.json";
+import environmentConfig from "./environment.config.json";
 
 export function isDemoCalibratedChainsEnabled(): boolean {
   const raw = typeof process !== "undefined" ? process.env?.CFAGENT_DEMO_CALIBRATED_CHAINS : undefined;
