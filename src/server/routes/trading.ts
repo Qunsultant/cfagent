@@ -30,6 +30,9 @@ import type { JobRunRecord } from "../../services/jobRunRecords";
 import { scheduleIdToLedgerJobId } from "../../services/jobRunRecords";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
+import { handleTradingIntegrationsRoutes } from "../../agents/routes/tradingIntegrations";
+import { handleEtradeBrokerRoutes } from "../../agents/routes/etradeBroker";
+import { createWorkerAuditFn } from "./workerApiDispatch";
 import { requireAuth } from "../auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { evaluateRoutePep } from "../../security/pepGateway";
@@ -389,13 +392,22 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
         return renderPage("Approval link invalid", fastCheck.error);
       }
       const targetUrl = new URL("/trading/email/approve-link", "https://agent.internal");
-      const forwardRes = await actorGateway.dispatch(env.ORCHESTRATOR_AGENT, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE,
-        new Request(targetUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        })
-      );
+      const approveReq = new Request(targetUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const forwardRes =
+        (await handleTradingIntegrationsRoutes(
+          approveReq,
+          targetUrl,
+          "/trading/email/approve-link",
+          INBOUND_EMAIL_ORCHESTRATOR_INSTANCE,
+          {
+            env,
+            audit: createWorkerAuditFn(env, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE),
+          } as never,
+        )) ?? Response.json({ success: false, message: "Approval handler unavailable" }, { status: 500 });
       const result = (await forwardRes.json().catch(() => ({}))) as any;
       if (result.success) {
         return renderPage(
@@ -621,7 +633,17 @@ export async function handleTradingApproveRoutes(request: Request, env: Env, url
         headers: { "Content-Type": "application/json", "x-user-login": userLogin },
         body: JSON.stringify({ orderId, decision: "approved" }),
       });
-      const res = await actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      const res =
+        (await handleEtradeBrokerRoutes(
+          forwardReq,
+          targetUrl,
+          "/etrade/order/execute",
+          userLogin,
+          {
+            env,
+            audit: createWorkerAuditFn(env, userLogin),
+          } as never,
+        )) ?? Response.json({ success: false, error: "Execution handler unavailable" }, { status: 500 });
       const json = (await res.json().catch(() => ({}))) as any;
 
       if (json.success) {
