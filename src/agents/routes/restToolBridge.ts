@@ -23,7 +23,7 @@ import type { McpToolContext } from "../../patterns/interfaces";
 
 /** The pieces a reduced route already carries; env stays optional. */
 export interface RestToolParts {
-  orm: DatabaseORM;
+  orm?: DatabaseORM;
   sessionId: string;
   audit: McpToolContext["audit"];
   env?: unknown;
