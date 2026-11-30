@@ -500,3 +500,57 @@ broker selections, persona overrides, provider registry, plan catalogue) and use
 config, and today they are recoverable only by re-doing the admin/user action — there is
 no export/snapshot of D1 overrides into files. If overrides must be file-recreatable
 too, that needs a new mechanism (e.g. an admin-config export), not a documentation fix.
+
+### 13.1 All configuration files
+
+- **Root (6 files):** `environment.config.json` (the consolidated defaults, #6550),
+  `wrangler.jsonc` (deploy: one active var, `CF_DEPLOY_VERSION`; ~50 vars moved to
+  `environment.config.json` in #6550), `package.json` (dependencies + scripts),
+  `package-lock.json`, `tsconfig.json`, `vite.config.ts`. No `.env` files — no secrets
+  live in files.
+- **`config/` (54 files):** 19 top-level JSON files — auto-merge, brand,
+  builtin-scheduled-goals, channel-brokers, commercial-defaults, idp-profile,
+  job-catalogue, lifecycle-defaults, options-reports, order-capabilities, otel,
+  platform-context, profile-limits, public-data, session-limits, sessionstore,
+  shard-pacing, social-rewards, vocabulary — plus `config/catalog/` (35 files:
+  indicators 9, patterns 3, signals 12, strategies 11).
+- **`src/config/`:** the per-domain mode defaults (one `*Modes.ts` file per domain —
+  screener, schedule, payments, NLQ, market-data, research, jobs, runs, and more),
+  the config readers/ports (`brand.ts`, `channelBrokers.ts`, `commercialDefaults.ts`,
+  `environment.ts`, `vocabulary.ts`, `sessionStoreConfig.ts`, `tenantDefaults.ts`,
+  `platformContext.ts`, `featureFlags.ts`, `demoMode.ts`, `jobCatalogue.ts`,
+  `orderCapabilities.ts`, `lifecycleDefaults.ts`, `profileLimits.ts`, `publicData.ts`,
+  `sessionLimits.ts`, `shardPacing.ts`, `sloThresholds.ts`, `turnStepTimeout.ts`,
+  `quoteModes.ts`, `tradingAgentConfig.ts`), `curatedStockUniverse.json` +
+  `defaultUniverse.ts`. (Per-domain mode files are listed by class, not by name: the
+  file names carry provider brands, and the neutrality census (#3525) treats a brand
+  name in a doc as a row to baseline — the class is the inventory, the names live in
+  the directory.)
+- **`src/client/`:** `nav-config.json` (the nav definition), `navPresets.ts` (built-in
+  presets, computed), `designTokens.ts` (the token system).
+- **Not config files:** the D1 tables, `mas_settings` (DO), and `localStorage` are the
+  runtime stores (§13 table) — they hold overrides and records, not the shipped
+  defaults.
+
+### 13.2 How defaults are externalized
+
+The rule (repo AGENTS.md): no hard coding — every default, constant, and setting must
+be externalized and configurable through a config file. The mechanism:
+
+1. **Defaults live in files.** Every default is written in a versioned JSON/TS config
+   file (§13.1) — never as a literal in component or server code.
+2. **One resolver reads them.** `src/config/environment.ts` — `resolveUniversalContext`
+   builds the `UniversalEnvContext`, which records the resolution source per setting,
+   and `fileBackedEnvValue` (line 311) is the single string view over the file-backed
+   values.
+3. **Resolution order (highest wins):** explicit env var > file value
+   (`environment.config.json` / `config/*.json` / `src/config/*`) > code default (the
+   last resort, in the `*Modes.ts` / reader modules). A wiped D1/DO falls back to the
+   file values, and a missing file value falls back to the code default.
+4. **The #6550 consolidation.** ~50 vars that used to live in `wrangler.jsonc` moved
+   into `environment.config.json` (`defaults.*`); `wrangler.jsonc` keeps one active var
+   (`CF_DEPLOY_VERSION`). Env vars still override file values where they exist, but
+   the file is the home.
+5. **Per-domain modes.** Each domain's modes live in its own `*Modes.ts` file under
+   `src/config/` (one file per domain, no cross-domain literals), read through the
+   same resolver — so a domain's defaults change by editing its file, never its code.
