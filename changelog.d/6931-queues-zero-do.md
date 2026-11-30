@@ -1,0 +1,2 @@
+### Changed
+- **#6931 (Slice 3 — Unidirectional DO boundary in queue consumers):** Removed all Durable Object (`ORCHESTRATOR_AGENT`, `SCREENER_AGENT`) stub and `.idFromName`/`.get` calls from `handleQueueBatch` in `src/server/routes/queue.ts`. Queued `options_analysis` dispatches now execute via `ScheduledTasksService.autonomousOptionsAnalysis`, `analysis-done` and `stage-boundary` messages run in Worker mode over `REPORTS_BUCKET`/D1, and canonical PDF refreshes call `refreshCanonicalReportPdfFields` directly on D1.
