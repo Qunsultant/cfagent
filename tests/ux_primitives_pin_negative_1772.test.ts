@@ -31,7 +31,7 @@ import * as ts from "typescript";
  * src/client/__1772_pin_probe.tsx with one raw <button> failed the
  * freeze test with "NEW raw controls ... renders 1 raw control(s)
  * but is not in the allowlist" (see
- * docs/architecture/security/ux-primitives-1772-verification.md).
+ * docs/architecture/UX/ux-primitives-1772-verification.md).
  * No file is deleted by this slice.
  */
 

@@ -4,7 +4,7 @@
 > re-written, with the verification recorded below.
 >
 > **Authority rule:** where this document and the code disagree, the code, the tests and the ADRs under
-> [`adr/`](adr/) are current. This is a dated snapshot, not a specification.
+> [`adr/`](../adr/) are current. This is a dated snapshot, not a specification.
 >
 > **Verified on recovery (2026-11-06):** every agent class named here exists on `main` except
 > `SearchAgent` — corrected in place, because `src/agents/search.ts` no longer exists and search lives
