@@ -46,13 +46,13 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 /** The subset of OrchestratorAgent surface the memory/reset handlers need. */
 export interface MemoryResetRouteContext {
-  ensureTables(): SqlStorage;
+  ensureTables?: () => SqlStorage;
   /**
    * #1723: Worker env for the MEMORY_READ_MODE env level on GET
    * /memory (optional — unset falls through to the builtin "capped").
    * Populated by the orchestrator call site.
    */
-  env?: { MEMORY_READ_MODE?: unknown };
+  env?: { MEMORY_READ_MODE?: unknown; AGENT_DB?: unknown };
   /**
    * #1723: optional session/user carriers for MEMORY_READ_MODE on GET
    * /memory (run = the `?mode=` query param). Populated by the
@@ -105,9 +105,10 @@ export async function handleMemoryResetRoutes(
   // forward its carriers into the command call, so an invalid value
   // is audited exactly once, here.
   if (path.endsWith("/memory")) {
-    const orm = ctx.getOrm?.() ?? new DatabaseORM(ctx.ensureTables());
+    const orm = ctx.getOrm?.() ?? (ctx.ensureTables ? new DatabaseORM(ctx.ensureTables()) : (undefined as unknown as DatabaseORM));
     const toolParts = {
       orm,
+      env: ctx.env,
       sessionId,
       audit: (type: string, agent: unknown, payload: Record<string, unknown>) =>
         ctx.audit(type, agent as AgentName, payload),
@@ -214,7 +215,7 @@ export async function handleMemoryResetRoutes(
   // Clear active conversation transcript and reset session state
   if ((path.endsWith("/clear") || path.endsWith("/reset")) && (request.method === "POST" || request.method === "DELETE" || request.method === "GET")) {
     try {
-      ctx.ensureTables();
+      ctx.ensureTables?.();
       ctx.abortAllRequests("Session reset requested by user");
       ctx.resetTurnState();
       await ctx.clearConversationMessages();
@@ -222,8 +223,8 @@ export async function handleMemoryResetRoutes(
       if (purge) {
         // #2345: the purge is the message port's session delete
         // now — the raw DELETE that used to run here is retired.
-        const orm = ctx.getOrm?.() ?? new DatabaseORM(ctx.ensureTables());
-        orm.messages.deleteBySessionId(sessionId);
+        const orm = ctx.getOrm?.() ?? (ctx.ensureTables ? new DatabaseORM(ctx.ensureTables()) : undefined);
+        orm?.messages.deleteBySessionId(sessionId);
         ctx.audit("history.purged", "orchestrator", {});
       } else {
         ctx.audit("history.cleared", "orchestrator", {});

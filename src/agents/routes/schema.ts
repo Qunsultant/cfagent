@@ -24,7 +24,8 @@ import { runRestTool } from "./restToolBridge";
 /** The subset of OrchestratorAgent surface the schema handlers need. */
 export interface SchemaRouteContext {
   /** ORM accessor (owner: OrchestratorAgent.getOrm - was `this.getOrm()`). */
-  getOrm(): DatabaseORM;
+  getOrm?: () => DatabaseORM;
+  env?: unknown;
   /**
    * #1644: audit sink for command execution. Optional — the reduced schema
    * commands never audit, so routes without it run with a no-op.
@@ -50,10 +51,11 @@ export async function handleSchemaRoutes(
   if (path.endsWith("/schema/tables") && request.method === "GET") {
     try {
       const out = await runRestTool("list_database_tables", {}, {
-        orm: ctx.getOrm(),
+        orm: ctx.getOrm?.(),
+        env: ctx.env,
         sessionId,
         audit: ctx.audit ?? (() => {}),
-      });
+      } as never);
       return Response.json(out);
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to inspect database tables" }, { status: 500 });
@@ -79,7 +81,8 @@ export async function handleSchemaRoutes(
         limit: body.limit,
         offset: body.offset,
       }, {
-        orm: ctx.getOrm(),
+        orm: ctx.getOrm?.(),
+        env: ctx.env,
         sessionId,
         audit: ctx.audit ?? (() => {}),
         allowUnlistedTables: true,

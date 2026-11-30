@@ -24,6 +24,7 @@ import { ensureCsrfCookie } from "../../security/csrf";
 import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
 import { handleOpsDataWorkerRoutes } from "./opsDataApi";
+import { handleOpsAuditWorkerRoutes } from "./opsAuditWorkerApi";
 import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
@@ -168,6 +169,16 @@ export async function handleCoreLateRoutes(request: Request, env: Env, url: URL,
       const huntResponse = await handleHuntApiRoutes(request, env, path);
       if (huntResponse) return huntResponse;
     }
+
+    // Issue #6879 (Epic #6853) — Audit, ID resolve, WorkflowRuns, Memory & Schema
+    // `/api/*` routes execute statelessly in the Worker + D1.
+    const opsAuditResponse = await handleOpsAuditWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (opsAuditResponse) return opsAuditResponse;
 
     // Issue #6870 (Epic #6853, Slice 4B) — Catalog, Broker Limits & Data Providers
     // `/api/*` routes execute statelessly in the Worker + D1.
