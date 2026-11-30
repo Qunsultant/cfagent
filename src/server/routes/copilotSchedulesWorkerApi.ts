@@ -29,6 +29,7 @@ const COPILOT_SCHEDULES_PREFIXES = [
   "/api/nlq",
   "/api/mcp",
   "/api/search",
+  "/api/tenant",
 ] as const;
 
 function isCopilotSchedulesWorkerPath(path: string): boolean {
@@ -58,7 +59,12 @@ export async function handleCopilotSchedulesWorkerRoutes(
   const normalizedUrl = new URL(normalizedRequest.url);
   const auditFn = createWorkerAuditFn(env, sessionId);
 
-  if (subPath === "/reports" || subPath.startsWith("/reports/")) {
+  if (
+    subPath === "/reports" ||
+    subPath.startsWith("/reports/") ||
+    subPath === "/tenant" ||
+    subPath.startsWith("/tenant/")
+  ) {
     const res = await handleReportsRoutes(
       normalizedRequest,
       normalizedUrl,

@@ -631,6 +631,7 @@ const EXPECTED_ROUTES: string[] = [
   "ANY /openapi.json",
   "ANY /api/docs",
   "ANY PREFIX /api/opportunity-hunt/",
+  "POST /api/chat",
   "ANY PREFIX /api/",
   "ANY /checkout/sandbox",
   "ANY /",

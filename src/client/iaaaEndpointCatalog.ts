@@ -1507,8 +1507,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "catchall",
     auth: "session",
-    authNote: "Catch-all forwarder to the caller's ORCHESTRATOR_AGENT DO — NOT an endpoint. Anything under /api not matched above lands here; immediate-sync sub-paths (clear, reset, memory, audit, chat) are served inline.",
-    source: "src/server.ts branch: path.startsWith /api/",
+    authNote: "Unmatched /api/* terminus — returns 404 JSON in the Worker with zero DO forwarding (#6858).",
+    source: "src/server/routes/core.ts branch: path.startsWith /api/",
     prefixes: ["/api/"],
   },
   {

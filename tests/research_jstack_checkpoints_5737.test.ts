@@ -15,16 +15,11 @@ const ORCH_SRC = fs.readFileSync(
 
 describe("Issue #5737 / #5597 — OODA research runs on J-stack with durable SQLite+D1 checkpoints", () => {
   it("routes /research/* as immediate J-stack dispatch instead of wrapping in 0/1 http.request", () => {
-    const coreMatch = CORE_SRC.match(/const isImmediateSync = (\/[^;]+\/[a-z]*)\.test/);
     const orchMatch = ORCH_SRC.match(/const isImmediateEndpoint = (\/[^;]+\/[a-z]*)\.test/);
-    expect(coreMatch).not.toBeNull();
     expect(orchMatch).not.toBeNull();
 
-    const isImmediateSync = eval(coreMatch![1]) as RegExp;
     const isImmediateEndpoint = eval(orchMatch![1]) as RegExp;
 
-    expect(isImmediateSync.test("/research/run")).toBe(true);
-    expect(isImmediateSync.test("/research/evaluate")).toBe(true);
     expect(isImmediateEndpoint.test("/research/run")).toBe(true);
     expect(isImmediateEndpoint.test("/api/research/run")).toBe(true);
     expect(isImmediateEndpoint.test("/research/evaluate")).toBe(true);

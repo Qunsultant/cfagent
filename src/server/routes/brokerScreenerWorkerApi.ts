@@ -31,6 +31,8 @@ const BROKER_SCREENER_WORKER_PREFIXES = [
   "/api/integrations",
   "/api/broker/orders",
   "/api/broker/screen",
+  "/api/broker/etrade",
+  "/api/environment",
   "/api/etrade",
 ] as const;
 
@@ -157,7 +159,13 @@ export async function handleBrokerScreenerWorkerRoutes(
     if (res) return res;
   }
 
-  if (subPath === "/etrade" || subPath.startsWith("/etrade/")) {
+  if (
+    subPath === "/etrade" ||
+    subPath.startsWith("/etrade/") ||
+    subPath.startsWith("/broker/etrade/") ||
+    subPath === "/environment" ||
+    subPath.startsWith("/environment/")
+  ) {
     const optRes = await handleEtradeOptionsRoutes(
       normalizedRequest,
       normalizedUrl,
