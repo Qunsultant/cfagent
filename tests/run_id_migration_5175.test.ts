@@ -67,6 +67,9 @@ describe("5175 slice 3 — run-id migration", () => {
     const commands = read("src/mcps/openaimp/commands.ts");
     expect(commands).toContain('v.startsWith("job:")');
     expect(commands).toContain("jobId must be a UUID or a job:<uuid> id");
+    const scanner = read("src/mcps/scanner/cloudflareWalletsScanner.ts");
+    expect(scanner).toContain('v.startsWith("job:")');
+    expect(scanner).not.toContain("z.string().uuid().describe(\"Job ID returned by screen_options\")");
   });
 
   it("P03 discovery-run store default idFactory mints run: ids", async () => {
