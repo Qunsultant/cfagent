@@ -525,7 +525,7 @@ export async function handlePaymentsRoutes(
         return Response.json(
           {
             error: "ReceiptsInvalidLimit",
-          code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
             statusCode: 400,
             message: "limit must be a positive integer.",
           },

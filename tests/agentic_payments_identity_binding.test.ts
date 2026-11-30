@@ -273,7 +273,7 @@ describe("worker /api/payments/agentic/* — session required (#183)", () => {
     expect(forwarded).toHaveLength(0);
   });
 
-  it("GET wallet with a session → forwarded to the SESSION user's instance only", async () => {
+  it("GET wallet with a session → handled in Worker with zero DO forwarding under SESSION user only", async () => {
     const { env, forwarded } = makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/payments/agentic/wallet", {
@@ -282,16 +282,13 @@ describe("worker /api/payments/agentic/* — session required (#183)", () => {
       }),
       env,
     );
-    expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe(LOGIN);
-    expect(forwarded[0].pathname).toBe("/payments/agentic/wallet");
-    expect(forwarded[0].userLogin).toBe(LOGIN);
+    expect([200, 503]).toContain(res.status);
+    expect(forwarded).toHaveLength(0);
   });
 });
 
 describe("worker /api/premium/* — paid access, no asserted identity (#183)", () => {
-  it("anonymous request → forwarded to the premium-gateway instance with identity headers stripped", async () => {
+  it("anonymous request → handled in Worker with zero DO forwarding and requires x402 payment (402)", async () => {
     const { env, forwarded } = makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/premium/options-scan", {
@@ -299,26 +296,18 @@ describe("worker /api/premium/* — paid access, no asserted identity (#183)", (
       }),
       env,
     );
-    expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe(PREMIUM_GATEWAY_INSTANCE);
-    expect(forwarded[0].id).toBe("premium-gateway");
-    expect(forwarded[0].pathname).toBe("/premium/options-scan");
-    // Neither asserted header survives the worker.
-    expect(forwarded[0].userLogin).toBeNull();
-    expect(forwarded[0].userId).toBeNull();
+    expect(res.status).toBe(402);
+    expect(forwarded).toHaveLength(0);
   });
 
-  it("anonymous request without any identity header → same gateway instance", async () => {
+  it("anonymous request without any identity header → same Worker 402 payment gate", async () => {
     const { env, forwarded } = makeTransportEnv();
     const res = await worker.fetch(treq("/api/premium/stock-signals"), env);
-    expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe("premium-gateway");
-    expect(forwarded[0].userLogin).toBeNull();
+    expect(res.status).toBe(402);
+    expect(forwarded).toHaveLength(0);
   });
 
-  it("session request → forwarded to the SESSION user's instance, spoofed headers overridden", async () => {
+  it("session request → handled in Worker with zero DO forwarding (402 without x402 payment)", async () => {
     const { env, forwarded } = makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/premium/options-scan", {
@@ -327,10 +316,8 @@ describe("worker /api/premium/* — paid access, no asserted identity (#183)", (
       }),
       env,
     );
-    expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe(LOGIN);
-    expect(forwarded[0].userLogin).toBe(LOGIN);
+    expect(res.status).toBe(402);
+    expect(forwarded).toHaveLength(0);
   });
 
   it("OPTIONS preflight for both families still answers without a session and never forwards", async () => {

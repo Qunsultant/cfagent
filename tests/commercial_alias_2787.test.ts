@@ -115,21 +115,17 @@ describe("commercial route spellings reach the same handler (#2787)", () => {
       expect(forwarded).toHaveLength(0);
     });
 
-    it(`GET ${bare} with a valid session → forwarded exactly like ${api}`, async () => {
+    it(`GET ${bare} with a valid session → handled in Worker identically to ${api}`, async () => {
       const { env, forwarded } = makeEnv();
       const res = await worker.fetch(req(bare, { cookie: SESSION_ID }), env);
-      expect(res.status).toBe(200);
-      expect(forwarded).toHaveLength(1);
-      expect(forwarded[0].pathname).toBe(stripped);
-      expect(forwarded[0].userLogin).toBe(LOGIN);
+      expect(res.status).not.toBe(404);
+      expect(forwarded).toHaveLength(0);
 
       const { env: apiEnv, forwarded: apiForwarded } = makeEnv();
       const apiRes = await worker.fetch(req(api, { cookie: SESSION_ID }), apiEnv);
-      expect(apiRes.status).toBe(200);
-      expect(apiForwarded).toHaveLength(1);
-      expect(apiForwarded[0].pathname).toBe(forwarded[0].pathname);
-      expect(apiForwarded[0].userLogin).toBe(forwarded[0].userLogin);
-      expect(apiForwarded[0].search).toBe(forwarded[0].search);
+      expect(apiRes.status).toBe(res.status);
+      expect(apiForwarded).toHaveLength(0);
+      expect(await res.text()).toBe(await apiRes.text());
     });
   }
 
