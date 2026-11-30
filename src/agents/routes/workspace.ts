@@ -13,6 +13,7 @@ import { createCfActorWorkspace, type WorkspaceHostEntryLike, type WorkspaceHost
 import { handlePortWorkspaceRequest } from "../../actors/thinkAdapter";
 import { resolveThinkWorkspacePath, thinkWorkspaceEndpointFromPath } from "../../actors/thinkPortMapping";
 import type { ActorWorkspaceFileEntry } from "../../actors/actorPorts";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
 
 export type WorkspaceHostEntry = WorkspaceHostEntryLike;
 export type WorkspaceRouteHost = WorkspaceHostLike;
@@ -20,7 +21,7 @@ export type WorkspaceFileMetadata = ActorWorkspaceFileEntry;
 
 export interface WorkspaceRouteContext {
   sql: SqlStorage;
-  getScreenerExecutionContext: () => Promise<{ userLogin?: string } | undefined>;
+  getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
   hostWorkspace?: WorkspaceRouteHost;
   audit?: (type: string, agent: "orchestrator", payload: Record<string, unknown>) => void;
 }

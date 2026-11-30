@@ -47,6 +47,7 @@ import { resolveResearchJobConfig } from "../../config/researchJobConfig";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import { describeResearchExecution } from "../../services/researchExecutionView";
 import { researchUniverseIds } from "../../trading";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
 import type {
   ResearchStageModes,
   ResearchStageRetryBuckets,
@@ -86,10 +87,6 @@ import {
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/screenerResearch",
 });
-
-/** Structural mirror of OrchestratorAgent's private ScreenerExecutionContext
- * (src/agents/orchestrator.ts) - the module reads only `userLogin` from it. */
-type ScreenerExecutionContext = { userLogin: string; environment?: "TEST" | "PROD" };
 
 /** The subset of OrchestratorAgent surface the screener/research handlers need. */
 /**
@@ -186,7 +183,7 @@ export interface ScreenerResearchRouteContext {
     report?: unknown;
   }>;
   /** ORM accessor (owner: OrchestratorAgent.getOrm - was `this.getOrm()`); the #754 adaptation services take it as their SqlStorage (post-#887 the ORM satisfies that interface). */
-  getOrm(): DatabaseORM;
+  getOrm?: () => DatabaseORM;
   /**
    * Issue #1661: DO blob handle for full capture (mirrors the
    * getStorageSql idiom). Optional — mock ctxs without it degrade
@@ -331,7 +328,7 @@ export async function handleScreenerResearchRoutes(
         const context = await ctx.getScreenerExecutionContext();
         const ownerLogin = request.headers.get("x-user-login") || context?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent(ownerLogin);
+        const agent = ctx.getScreenerAgent?.(ownerLogin);
         const latest = await agent.getLatest();
         const history = await agent.getHistory();
         return Response.json({
@@ -353,8 +350,8 @@ export async function handleScreenerResearchRoutes(
         const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
         const pdf = key
-          ? await ctx.getScreenerAgent(ownerLogin).getPdfByKey(key)
-          : await ctx.getScreenerAgent(ownerLogin).getLatestPdf();
+          ? await ctx.getScreenerAgent?.(ownerLogin).getPdfByKey(key)
+          : await ctx.getScreenerAgent?.(ownerLogin).getLatestPdf();
         if (!pdf) {
           return Response.json({ error: "No screener report available yet" }, { status: 404 });
         }
@@ -378,7 +375,7 @@ export async function handleScreenerResearchRoutes(
       try {
         const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent(ownerLogin);
+        const agent = ctx.getScreenerAgent?.(ownerLogin);
         const out = await agent.regenerateLatestReport();
         if (!out.timestamp) {
           return Response.json({ error: out.pdfError || "No screener run to regenerate" }, { status: 404 });
@@ -402,7 +399,7 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key");
         const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent(ownerLogin);
+        const agent = ctx.getScreenerAgent?.(ownerLogin);
         const xlsx = key ? await agent.getXlsxByKey(key) : await agent.getLatestXlsx();
         if (!xlsx) {
           return Response.json({ error: "No screener XLSX report available yet" }, { status: 404 });
@@ -429,7 +426,7 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key");
         const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent(ownerLogin);
+        const agent = ctx.getScreenerAgent?.(ownerLogin);
         const csv = key ? await agent.getCsvByKey(key) : await agent.getLatestCsv();
         if (!csv) {
           return Response.json({ error: "No screener CSV report available yet" }, { status: 404 });
@@ -464,7 +461,7 @@ export async function handleScreenerResearchRoutes(
         }
         const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent(ownerLogin);
+        const agent = ctx.getScreenerAgent?.(ownerLogin);
         const artifact = await agent.getGoalScreenArtifactByKey(key);
         if (!artifact) {
           return Response.json({ error: "No goal-screen report found for that key" }, { status: 404 });
@@ -498,7 +495,7 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key");
         const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent(ownerLogin);
+        const agent = ctx.getScreenerAgent?.(ownerLogin);
         const xlsx = key ? await agent.getOptionsXlsxByKey(key) : await agent.getLatestOptionsXlsx();
         if (!xlsx) {
           return Response.json({ error: "No options XLSX report available yet" }, { status: 404 });
@@ -524,7 +521,7 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key");
         const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent(ownerLogin);
+        const agent = ctx.getScreenerAgent?.(ownerLogin);
         const csv = key ? await agent.getOptionsCsvByKey(key) : await agent.getLatestOptionsCsv();
         if (!csv) {
           return Response.json({ error: "No options CSV report available yet" }, { status: 404 });
@@ -549,8 +546,8 @@ export async function handleScreenerResearchRoutes(
         const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
         const pdf = key
-          ? await ctx.getScreenerAgent(ownerLogin).getOptionsPdfByKey(key)
-          : await ctx.getScreenerAgent(ownerLogin).getLatestOptionsPdf();
+          ? await ctx.getScreenerAgent?.(ownerLogin).getOptionsPdfByKey(key)
+          : await ctx.getScreenerAgent?.(ownerLogin).getLatestOptionsPdf();
         if (!pdf) {
           return Response.json({ error: "No options report available yet" }, { status: 404 });
         }
@@ -918,10 +915,10 @@ export async function handleScreenerResearchRoutes(
       // unchanged, plus the full regime map for transparency); the
       // evaluation builder is the same, fed the collapsed map.
       const { getStrategyWeightsV2, getStrategyWeightsV2Collapsed } = await import("../../services/strategyWeightsV2");
-      const weights = getStrategyWeightsV2Collapsed(ctx.getOrm());
+      const weights = getStrategyWeightsV2Collapsed(ctx.getOrm?.() as DatabaseORM);
       return Response.json({
         weights,
-        weightsByRegime: getStrategyWeightsV2(ctx.getOrm()),
+        weightsByRegime: getStrategyWeightsV2(ctx.getOrm?.() as DatabaseORM),
         weightsSource: "v2",
         evaluation: buildWeightPolicyEvaluation(trackRecord, weights),
       });
@@ -991,7 +988,7 @@ export async function handleScreenerResearchRoutes(
           timestamp: now.toISOString(),
         });
       }
-      const result = runWeightsV2Adjustment(ctx.getOrm(), slices, { now });
+      const result = runWeightsV2Adjustment(ctx.getOrm?.() as DatabaseORM, slices, { now });
       if (!result.halted && body?.force !== true) {
         ctx.writeSetting(WEIGHTS_LAST_RUN_WEEK_KEY, isoWeekKey(now));
       }
@@ -1020,7 +1017,7 @@ export async function handleScreenerResearchRoutes(
     if (path.endsWith("/adaptation/candidates") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const { listChallengers } = await import("../../services/championChallenger");
-      const candidates = listChallengers(ctx.getOrm(), userLogin);
+      const candidates = listChallengers(ctx.getOrm?.() as DatabaseORM, userLogin);
       return Response.json({ candidates });
     }
     // Consolidation #1257: generate creates challengers from the
@@ -1030,7 +1027,7 @@ export async function handleScreenerResearchRoutes(
     if (path.endsWith("/adaptation/candidates/generate") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const { generateChallengersFromProposals } = await import("../../services/proposalChallengerBridge");
-      const result = generateChallengersFromProposals(ctx.getOrm(), userLogin);
+      const result = generateChallengersFromProposals(ctx.getOrm?.() as DatabaseORM, userLogin);
       return Response.json({
         success: true,
         created: result.created,
@@ -1048,7 +1045,7 @@ export async function handleScreenerResearchRoutes(
       const { getChallenger, evaluateChallenger, getActiveStrategySet } = await import("../../services/championChallenger");
       const { getStrategyWeightsV2ForRegime } = await import("../../services/strategyWeightsV2");
       const { buildEvaluationSpecs } = await import("../../services/proposalChallengerBridge");
-      const orm = ctx.getOrm();
+      const orm = ctx.getOrm?.() as DatabaseORM;
       const challenger = getChallenger(orm, userLogin, candidateId);
       if (!challenger) {
         return Response.json({ error: `challenger ${candidateId} not found.` }, { status: 404 });
@@ -1089,7 +1086,7 @@ export async function handleScreenerResearchRoutes(
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const { getChallenger } = await import("../../services/championChallenger");
-      const challenger = getChallenger(ctx.getOrm(), userLogin, candidateId);
+      const challenger = getChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId);
       // Fail-soft read (the panel idiom): an unknown challenger has
       // no evaluations, not an error.
       return Response.json({ evaluations: challenger?.evaluation ? [challenger.evaluation] : [] });
@@ -1105,7 +1102,7 @@ export async function handleScreenerResearchRoutes(
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const { listChallengerApprovals } = await import("../../services/championChallenger");
-      return Response.json({ approvals: listChallengerApprovals(ctx.getOrm(), userLogin, candidateId) });
+      return Response.json({ approvals: listChallengerApprovals(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId) });
     }
     if (path.endsWith("/adaptation/candidates/verdicts") && request.method === "GET") {
       const candidateId = url.searchParams.get("candidateId") || "";
@@ -1115,7 +1112,7 @@ export async function handleScreenerResearchRoutes(
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const { getChallenger } = await import("../../services/championChallenger");
       const { verdictReasons } = await import("../../services/proposalChallengerBridge");
-      const challenger = getChallenger(ctx.getOrm(), userLogin, candidateId);
+      const challenger = getChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId);
       if (!challenger?.evaluation) {
         return Response.json({ verdicts: [] });
       }
@@ -1152,10 +1149,10 @@ export async function handleScreenerResearchRoutes(
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const { getChallenger, recordChallengerApproval } = await import("../../services/championChallenger");
-      if (!getChallenger(ctx.getOrm(), userLogin, candidateId)) {
+      if (!getChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
         return Response.json({ error: `challenger ${candidateId} not found.` }, { status: 404 });
       }
-      const result = recordChallengerApproval(ctx.getOrm(), userLogin, candidateId, {
+      const result = recordChallengerApproval(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId, {
         approver: userLogin,
         decision,
       });
@@ -1199,7 +1196,7 @@ export async function handleScreenerResearchRoutes(
       const userLogin = request.headers.get("x-user-login") || sessionId;
       if (!userLogin) return unauthenticatedResponse();
       try {
-        const sql = ctx.getOrm().getSql();
+        const sql = (ctx.getOrm?.() as DatabaseORM | undefined)?.getSql();
         const { readPromotionsActiveCheck } = await import("../../data/promotionsReadAdapter");
         const { inFlight, byStage } = readPromotionsActiveCheck(sql);
         return Response.json({
@@ -1228,7 +1225,7 @@ export async function handleScreenerResearchRoutes(
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const { listPromotionRecords } = await import("../../services/championChallenger");
-      return Response.json({ promotions: listPromotionRecords(ctx.getOrm(), userLogin, candidateId) });
+      return Response.json({ promotions: listPromotionRecords(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId) });
     }
     // Consolidation #1257: challenger promotion + rollback. The
     // promoter/actor must be the approver of record (enforced inside
@@ -1246,14 +1243,14 @@ export async function handleScreenerResearchRoutes(
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const { getChallenger, promoteChallenger } = await import("../../services/championChallenger");
-      if (!getChallenger(ctx.getOrm(), userLogin, candidateId)) {
+      if (!getChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
         return Response.json({ error: `challenger ${candidateId} not found.` }, { status: 404 });
       }
       // Issue #2346: the DO storage argument turns on the
       // transaction wrap for the promotion transition (the ctx
       // getStorage idiom, #1661); mock ctxs without it keep the
       // sequential legacy execution.
-      const result = promoteChallenger(ctx.getOrm(), userLogin, candidateId, { actor: userLogin }, ctx.getStorage?.());
+      const result = promoteChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId, { actor: userLogin }, ctx.getStorage?.());
       return Response.json({ success: result.ok, reason: result.reason ?? null, timestamp: new Date().toISOString() });
     }
     if (path.endsWith("/adaptation/promotions/rollback") && request.method === "POST") {
@@ -1269,12 +1266,12 @@ export async function handleScreenerResearchRoutes(
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const { getChallenger, rollbackChallengerPromotion } = await import("../../services/championChallenger");
-      if (!getChallenger(ctx.getOrm(), userLogin, candidateId)) {
+      if (!getChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
         return Response.json({ error: `challenger ${candidateId} not found.` }, { status: 404 });
       }
       // Issue #2346: as the promote handler above — the storage
       // argument turns on the transaction wrap for the rollback.
-      const result = rollbackChallengerPromotion(ctx.getOrm(), userLogin, candidateId, { actor: userLogin }, ctx.getStorage?.());
+      const result = rollbackChallengerPromotion(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId, { actor: userLogin }, ctx.getStorage?.());
       return Response.json({ success: result.ok, reason: result.reason ?? null, timestamp: new Date().toISOString() });
     }
 
@@ -1340,7 +1337,7 @@ export async function handleScreenerResearchRoutes(
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const limitParam = Number(url.searchParams.get("limit") || 50);
       const { buildScreeningActivityFeed } = await import("../../services/screeningActivity");
-      const feed = buildScreeningActivityFeed(ctx.getOrm(), userLogin, limitParam);
+      const feed = buildScreeningActivityFeed(ctx.getOrm?.() as DatabaseORM, userLogin, limitParam);
       return Response.json({ count: feed.length, feed });
     }
 
@@ -1395,7 +1392,7 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "No recognized control was supplied." }, { status: 400 });
       }
       const { recordScreeningActivity } = await import("../../services/screeningActivity");
-      recordScreeningActivity(ctx.getOrm(), {
+      recordScreeningActivity(ctx.getOrm?.() as DatabaseORM, {
         userLogin,
         kind: "schedule_control",
         summary: `Screening controls updated: ${changes.join(", ")}.`,
@@ -1429,7 +1426,7 @@ export async function handleScreenerResearchRoutes(
         );
       }
       const store = await import("../../services/goalScenarioStore");
-      const orm = ctx.getOrm() as any;
+      const orm = ctx.getOrm?.() as DatabaseORM as any;
       store.ensureGoalScenarioTables(orm);
       const goals = store
         .listGoals(orm, userLogin, statusParam as any)
@@ -1449,7 +1446,7 @@ export async function handleScreenerResearchRoutes(
         );
       }
       const store = await import("../../services/goalScenarioStore");
-      const orm = ctx.getOrm() as any;
+      const orm = ctx.getOrm?.() as DatabaseORM as any;
       store.ensureGoalScenarioTables(orm);
       const goal = store.getGoal(orm, userLogin, body.id);
       if (!goal) {
@@ -1488,7 +1485,7 @@ export async function handleScreenerResearchRoutes(
       const limitParam = Number(url.searchParams.get("limit") || 20);
       const limit = Math.max(1, Math.min(Math.floor(limitParam) || 20, 100));
       const { listReselectionProposals } = await import("../../services/strategyBankReselection");
-      const proposals = listReselectionProposals(ctx.getOrm(), userLogin, limit);
+      const proposals = listReselectionProposals(ctx.getOrm?.() as DatabaseORM, userLogin, limit);
       return Response.json({ proposals });
     }
 
@@ -1500,7 +1497,7 @@ export async function handleScreenerResearchRoutes(
     if (path.endsWith("/screening/outcomes") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const { listOutcomeTracking } = await import("../../services/outcomeTracking");
-      const outcomes = listOutcomeTracking(ctx.getOrm(), userLogin);
+      const outcomes = listOutcomeTracking(ctx.getOrm?.() as DatabaseORM, userLogin);
       return Response.json({ outcomes });
     }
 
@@ -1536,7 +1533,7 @@ export async function handleScreenerResearchRoutes(
       }
       const { GOAL_KINDS, buildScenario } = await import("../../services/goalScenarioEngine");
       const runtime = await import("../../services/screeningRuntime");
-      const orm = ctx.getOrm();
+      const orm = ctx.getOrm?.() as DatabaseORM;
       let scenario: ReturnType<typeof buildScenario>;
       let scenarioSource: "built" | "stored";
       if (body.scenarioId) {
@@ -1906,7 +1903,7 @@ export async function handleScreenerResearchRoutes(
       // excludes the symbol with its reason — the route never 500s
       // on a history outage. See resolveYahooHistoryDeps.
       const historyDeps = await resolveYahooHistoryDeps({
-        sql: ctx.getOrm() as any,
+        sql: ctx.getOrm?.() as DatabaseORM as any,
         env: ctx.env as any,
         userLogin,
         runId: crypto.randomUUID(),
@@ -1920,7 +1917,7 @@ export async function handleScreenerResearchRoutes(
         ...(typeof body.capital === "number" ? { capital: body.capital } : {}),
       });
       const { recordScreeningActivity } = await import("../../services/screeningActivity");
-      recordScreeningActivity(ctx.getOrm() as any, {
+      recordScreeningActivity(ctx.getOrm?.() as DatabaseORM as any, {
         userLogin,
         kind: "screen_run",
         summary:

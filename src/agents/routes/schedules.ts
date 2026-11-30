@@ -47,6 +47,7 @@
 import type { AgentContext, Schedule, ScheduleCriteria } from "agents";
 import { defaultAccountTypeForCallback } from "../../config/accountBindings";
 import { resolveEnvironmentConfig } from "../../config/environment";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
 import { getStoredTokens, isTokenExpiredEt, etradeIdentityFromLogin } from "../../security/etradeOAuth";
 import {
   BROKER_DISPLAY_NAMES,
@@ -59,6 +60,7 @@ import {
   type ExecutionAccountContext,
 } from "../../services/accountBindings";
 import { TradingPlatformRegistry, tradingTypeFor } from "../../trading";
+import { createScreenerAgentDoor } from "../scheduledTasksPipeline";
 import { AGENTIC_LOOP_UNAVAILABLE_REASON } from "../../schedule";
 import type { BrokerAccount } from "../../types";
 // Issue #5104 (DEFAULT part of B1): the brokerCatalog helpers are
@@ -122,6 +124,7 @@ import {
 import {
   applyScheduleControlsPatch,
   resolveEffectiveScheduleFloor,
+  resolveEffectiveSchedulePausedTriggerEnabled,
   resolveEffectiveScheduleStartPaused,
   resolveScheduleControlsView,
 } from "../../services/scheduleControls";
@@ -232,7 +235,7 @@ import {
   validateWorkflowStageScheduleInput,
   type WorkflowStageRegistry,
 } from "../../services/workflowStageSchedule";
-import { getScheduledAgentDoor } from "../orchestrator/meshDoors";
+import { getPipelineDispatcher } from "../pipelineDispatcher";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import {
   IAAA_AUDIT_POLICY_VERSION,
@@ -269,10 +272,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 /** Structural mirror of OrchestratorAgent's private ETradeEnvironment
  * (src/agents/orchestrator.ts). */
 type ETradeEnvironment = "TEST" | "PROD";
-
-/** Structural mirror of OrchestratorAgent's private ScreenerExecutionContext
- * (src/agents/orchestrator.ts). */
-type ScreenerExecutionContext = { userLogin: string; environment?: ETradeEnvironment };
 
 /** The subset of OrchestratorAgent surface the schedules handlers need. */
 export interface SchedulesRouteContext {
@@ -325,7 +324,7 @@ export interface SchedulesRouteContext {
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext - was `this.getScreenerExecutionContext`). */
   getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined>;
   /** ORM accessor (owner: OrchestratorAgent.getOrm - was `this.getOrm()`). */
-  getOrm(): DatabaseORM;
+  getOrm?: () => DatabaseORM;
   /** Issue #1123 S5b: follow-up bridge for screener runs triggered
    *  through the schedule routes (optional — hosts without it keep
    *  the service's event-bus behavior). */
@@ -381,6 +380,37 @@ export interface SchedulesRouteContext {
    * probe uses the session store.
    */
   flagAliasKv?: import("../../security/kvResilience").KvLike;
+  /**
+   * Issue #3121 (SupraTik phase 1, completion sweep) — when true,
+   * this host serves only the delegated execution triggers (POST +
+   * isDelegatedScheduleExecutionPath); every other schedules path
+   * returns null from handleSchedulesRoutes, so the caller falls
+   * through to its Not-found terminus instead of serving a
+   * split-brain management surface. The orchestrator sets it (its
+   * family moved to ScheduledAgent in item 1); ScheduledAgent
+   * leaves it unset and serves the full family.
+   */
+  serveOnlyDelegatedExecutionPaths?: boolean;
+}
+
+/**
+ * Issue #3121 (SupraTik phase 1) — the schedules paths whose
+ * execution still lives on the orchestrator (their data has not
+ * moved): the retention sweep and the three options-discovery
+ * triggers. ScheduledAgent delegates these (its onRequest) and
+ * the orchestrator's narrowed routeRequest branch serves only
+ * these; every other schedules path belongs to ScheduledAgent.
+ * feed-snapshot is NOT here since item 5: the route mints feed
+ * jobs against ScheduledAgent's async-job surface, and the jobs
+ * execute locally there.
+ */
+export function isDelegatedScheduleExecutionPath(path: string): boolean {
+  return (
+    path.endsWith("/schedules/trigger-retention") ||
+    path.endsWith("/schedules/trigger-options-analysis") ||
+    path.endsWith("/schedules/trigger-discovery") ||
+    path.endsWith("/schedules/trigger-iv-collection")
+  );
 }
 
 /**
@@ -1171,6 +1201,18 @@ export async function handleSchedulesRoutes(
   sessionId: string,
   ctx: SchedulesRouteContext
 ): Promise<Response | null> {
+    // Issue #3121 (SupraTik phase 1, completion sweep) — a host
+    // that only serves the delegated execution triggers (the
+    // orchestrator: its family moved to ScheduledAgent in item 1)
+    // declines every other schedules path here, so the caller falls
+    // through to its Not-found terminus instead of serving a
+    // split-brain management surface.
+    if (
+      ctx.serveOnlyDelegatedExecutionPaths &&
+      !(request.method === "POST" && isDelegatedScheduleExecutionPath(path))
+    ) {
+      return null;
+    }
     // Issue #3121 Phase 2 (#3123): the one schedule store — the
     // unified D1 `unified_schedules` table (#6503, D1 only) — and
     // the one management path behind every route in this file.
@@ -1596,7 +1638,7 @@ export async function handleSchedulesRoutes(
         );
         let replayStore: ReplayStore;
         try {
-          replayStore = new OrmReplayStore(ctx.getOrm());
+          replayStore = new OrmReplayStore((ctx.getOrm?.() as any));
         } catch {
           replayStore = sharedMemoryReplayStore();
         }
@@ -1701,16 +1743,17 @@ export async function handleSchedulesRoutes(
     }
     // Issue #3121 #3310 — the stages adapter over the one
     // management service: the registry read goes through the
-    // ScheduledAgent door (a job with no definition reads null —
-    // the adapter names the refusal); the trigger firing dispatches
-    // through the class's runScheduleCallback, whose runWorkflowStage
-    // method records its own run, so no second recording here.
+    // Worker-side pipeline dispatcher (a job with no definition
+    // reads null — the adapter names the refusal); the trigger
+    // firing dispatches through the class's runScheduleCallback,
+    // whose runWorkflowStage method records its own run, so no
+    // second recording here.
     const workflowStageAdapter = (): AgentWorkflowStageScheduleAdapter => {
       const registry: WorkflowStageRegistry = {
         getDefinition: async (jobId) => {
           try {
-            const door = getScheduledAgentDoor(ctx.env);
-            const view = await door.getPipelineJobStatus(jobId);
+            const dispatcher = getPipelineDispatcher(ctx.env);
+            const view = await dispatcher.getPipelineJobStatus(jobId);
             return view.definition ?? null;
           } catch {
             return null;
@@ -2650,7 +2693,14 @@ export async function handleSchedulesRoutes(
         const triggerStoreAuditRefusal = await auditScheduleControlBeforeWrite(ctx, triggerGate.caller, "schedule.triggered", scheduleId);
         if (triggerStoreAuditRefusal) return triggerStoreAuditRefusal;
         const result = await triggerUnifiedSchedule(
-          { store: unifiedStore(), alarms },
+          {
+            store: unifiedStore(),
+            alarms,
+            // Issue #6722 — the paused-trigger switch, resolved per
+            // trigger (managed setting > env carrier > default OFF).
+            allowPausedTrigger:
+              resolveEffectiveSchedulePausedTriggerEnabled(ctx.agentCtx.storage.sql, ctx.env).enabled,
+          },
           scheduleId,
           (callback, payload) => runScheduleCallbackNow(callback, payload, scheduleId),
         );
@@ -3112,7 +3162,7 @@ export async function handleSchedulesRoutes(
                 availableAccounts = await TradingPlatformRegistry.getPlatform(
                   createBrokerId,
                   ctx.env,
-                  ctx.getOrm(),
+                  (ctx.getOrm?.() as any),
                   trustedUserLogin,
                   trustedEnvironment === "TEST" ? "TEST" : "PROD",
                 ).getAccounts();
@@ -3479,7 +3529,7 @@ export async function handleSchedulesRoutes(
         const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD"
           ? rawEnvironment
           : context?.environment;
-        const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), userLogin, createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, env: ctx.env }, undefined, ctx.env.SCREENER_EVENTS ?? null);
+        const service = new ScheduledTasksService(ctx.env, (ctx.getOrm?.() as any), userLogin, createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, env: ctx.env }, undefined, ctx.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) });
         // Issue #959: validate through the shared schedule builder.
         const { userLogin: _bodyLogin, environment: _bodyEnv, ...triggerCriteria } = body ?? {};
         // Issue #5052: a Run-now dispatch stamps "triggered", never "manual".
@@ -3604,7 +3654,7 @@ export async function handleSchedulesRoutes(
         // catch returns 500) instead of silently writing to DO.
         const result = auditChainPruneSkipped
           ? { skipped: true, pruned: 0 }
-          : await runStorageRetention(ctx.getOrm(), {
+          : await runStorageRetention((ctx.getOrm?.() as any), {
               env: ctx.env,
               retentionDays: ctx.env.MAS_MESSAGES_RETENTION_DAYS,
               eventsRetentionDays: ctx.env.MAS_EVENTS_RETENTION_DAYS,
@@ -3940,7 +3990,7 @@ export async function handleSchedulesRoutes(
         // scheduled collector and the read paths use.
         const service = new ScheduledTasksService(
           ctx.env,
-          ctx.getOrm(),
+          (ctx.getOrm?.() as any),
           userLogin,
           createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns,
           (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).ivHistory,
@@ -3982,7 +4032,7 @@ export async function handleSchedulesRoutes(
         // from the missing-seam throw — disclosed, Q3).
         const service = new ScheduledTasksService(
           ctx.env,
-          ctx.getOrm(),
+          (ctx.getOrm?.() as any),
           userLogin,
           createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns,
           undefined,
@@ -3993,7 +4043,8 @@ export async function handleSchedulesRoutes(
           createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).feedSnapshots, ctx.env.SCREENER_EVENTS ?? null,
           // Issue #4275: the firer's engine run record is durable
           // in the host DO (runStockScreenViaEngine seam: none).
-          undefined, ctx.agentCtx.storage.sql
+          undefined, ctx.agentCtx.storage.sql,
+          undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) },
         );
         // Issue #959: validate through the shared schedule builder
         // (the service's own derivation validation still runs inside).

@@ -126,13 +126,7 @@ import {
 } from "./copilotChannelProjection";
 import { channelBrokerRefusal } from "./tradingIntegrations";
 import type { Env } from "../../types";
-
-/** Structural mirror of OrchestratorAgent's ScreenerExecutionContext
- *  (the routes idiom — routes do not import the orchestrator). */
-type ScreenerExecutionContext = {
-  userLogin: string;
-  environment?: "TEST" | "PROD";
-};
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
 
 /** The subset of OrchestratorAgent surface this handler needs. */
 export interface CopilotChannelsRouteContext {
