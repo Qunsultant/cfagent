@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 const ADR_PATH = "docs/architecture/adr/0031-legacy-chain-per-stage-scheduling.md";
 const adr = readFileSync(ADR_PATH, "utf8");
 const index = readFileSync("docs/architecture/adr/README.md", "utf8");
-const schedulesRoute = readFileSync("src/agents/routes/schedules.ts", "utf8");
+const schedulesRoute = readFileSync("src/server/routes/handlers/schedules.ts", "utf8");
 const jobsApi = readFileSync("src/client/jobsApi.ts", "utf8");
 const shardJobs = readFileSync("src/services/shardJobs.ts", "utf8");
 

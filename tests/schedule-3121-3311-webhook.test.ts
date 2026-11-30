@@ -16,7 +16,7 @@
  *     oversize, 409 replay, forward with trusted identity only.
  *  4. Worker routing (§17.3) — the route fires through server.ts
  *     dispatch (503 probe with no secret configured).
- *  5. DO route (src/agents/routes/schedules.ts) — edge-marker gate,
+ *  5. DO route (src/server/routes/handlers/schedules.ts) — edge-marker gate,
  *     trusted identity, PDP deny (403 + denied audit, no mint),
  *     mint + ledger row round-trip + both audits, unwired-host 500,
  *     ledger-write failure never breaks the mint.
@@ -79,7 +79,7 @@ import {
 import {
   handleSchedulesRoutes,
   type SchedulesRouteContext,
-} from "../src/agents/routes/schedules";
+} from "../src/server/routes/handlers/schedules";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

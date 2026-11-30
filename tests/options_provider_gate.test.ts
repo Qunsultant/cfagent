@@ -17,7 +17,7 @@ import { describe, it, expect } from "vitest";
 import {
   handleOptionsProviderGateRoutes,
   optionsFeedGateResponse,
-} from "../src/agents/routes/optionsProviderGate";
+} from "../src/server/routes/handlers/optionsProviderGate";
 
 const gated: Array<[string, string]> = [
   ["GET", "/api/etrade/options/chains"],

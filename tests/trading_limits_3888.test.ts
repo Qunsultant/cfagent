@@ -26,7 +26,7 @@ import {
   tradingLimitEnvVar,
   tradingLimitTickerSettingKey,
 } from "../src/trading";
-import { handleBrokerLimitRoutes } from "../src/agents/routes/brokerLimits";
+import { handleBrokerLimitRoutes } from "../src/server/routes/handlers/brokerLimits";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { resolveToolScope } from "../src/mcps/openaimp/mcpPermissionPorts";
 import { MockSqlStorage } from "./mock-sql";
@@ -446,7 +446,7 @@ describe("#3888 — the trading_limits tool", () => {
 
 describe("#3888 — the limits module is the only source", () => {
   it("the route delegates to it instead of resolving values inline", () => {
-    const route = require("node:fs").readFileSync("src/agents/routes/brokerLimits.ts", "utf8") as string;
+    const route = require("node:fs").readFileSync("src/server/routes/handlers/brokerLimits.ts", "utf8") as string;
     expect(route).toContain("resolveTradingLimits");
     expect(route).toContain("applyTradingLimitChange");
     expect(route).not.toMatch(/maxNotionalPerTicker\s*=/);

@@ -21,7 +21,7 @@ import type { Env } from "../../types";
 import type { AgentScheduleLoopSettings } from "../../services/agentScheduleLoopSettings";
 import { getScheduledAgentDoor } from "./meshDoors";
 import { getPipelineDispatcher } from "../pipelineDispatcher";
-import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../routes/schedules";
+import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../../server/routes/handlers/schedules";
 
 type ScheduleActionAudit = (
   type: string,

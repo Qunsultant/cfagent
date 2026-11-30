@@ -27,7 +27,7 @@ import {
   applyScheduleChannelToggle,
   resolveScheduleChannelFlagsView,
 } from "../src/features/scheduleChannelFlags";
-import { handleSchedulesRoutes } from "../src/agents/routes/schedules";
+import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
 import { MockSqlStorage } from "./mock-sql";
 import {
   ScheduleChannelFlagsPanel,

@@ -112,9 +112,9 @@ import {
   PREMIUM_SCREENER_MODE_SWITCH,
   PREMIUM_RESEARCH_MODE_SWITCH,
 } from "../src/config/agenticPaymentsModes";
-import { handlePaymentsRoutes } from "../src/agents/routes/payments";
-import { handleAgenticPaymentsRoutes } from "../src/agents/routes/agenticPayments";
-import { handlePremiumRoutes } from "../src/agents/routes/premium";
+import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
+import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
+import { handlePremiumRoutes } from "../src/server/routes/handlers/premium";
 import type { Env } from "../src/types";
 
 const mockEnv: any = {
@@ -705,7 +705,7 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
   });
 
   it("PAYMENTS_FLOW_MODE is untouched by this slice (still hitl | immediate, default hitl)", async () => {
-    const routes = (await import("node:fs")).readFileSync("src/agents/routes/payments.ts", "utf8");
+    const routes = (await import("node:fs")).readFileSync("src/server/routes/handlers/payments.ts", "utf8");
     expect(routes).toContain("PAYMENTS_FLOW_MODE");
     expect(routes).toContain('resolvePaymentsFlowMode');
   });

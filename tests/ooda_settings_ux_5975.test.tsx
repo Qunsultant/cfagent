@@ -28,7 +28,7 @@ import { createRoot, type Root } from "react-dom/client";
 import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteContext,
-} from "../src/agents/routes/screenerResearch";
+} from "../src/server/routes/handlers/screenerResearch";
 import {
   EXECUTION_MODE_AXES,
   RESEARCH_STAGE_KINDS,

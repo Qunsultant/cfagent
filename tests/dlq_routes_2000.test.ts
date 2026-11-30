@@ -8,7 +8,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
-import { handleDlqRoutes, type DlqRouteContext } from "../src/agents/routes/dlq";
+import { handleDlqRoutes, type DlqRouteContext } from "../src/server/routes/handlers/dlq";
 
 const ENVELOPE = {
   specversion: "1.0",

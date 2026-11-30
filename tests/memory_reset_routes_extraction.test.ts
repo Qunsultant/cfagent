@@ -2,7 +2,7 @@
  * Issue #359-06: characterization for the memory + reset route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/agents/routes/memoryReset.ts — the matching order in routeRequest is
+ * src/server/routes/handlers/memoryReset.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the delegation call site
  * in orchestrator.ts — one call site, between the autopilot handler and the
@@ -25,7 +25,7 @@ import { readFileSync } from "node:fs";
 import {
   handleMemoryResetRoutes,
   type MemoryResetRouteContext,
-} from "../src/agents/routes/memoryReset";
+} from "../src/server/routes/handlers/memoryReset";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -56,7 +56,7 @@ const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
 describe("memory/reset route inventory (extraction #369)", () => {
   it("the route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/memoryReset.ts");
+    const moduleSrc = src("server/routes/handlers/memoryReset.ts");
     const markers = [
       'path.endsWith("/memory")',
       'request.method === "GET"',
@@ -87,7 +87,7 @@ describe("memory/reset route inventory (extraction #369)", () => {
       expect(orchSrc, `inline condition should be gone: ${cond}`).not.toContain(cond);
     }
     // The extracted module is the sole owner of these blocks now.
-    const moduleSrc = src("agents/routes/memoryReset.ts");
+    const moduleSrc = src("server/routes/handlers/memoryReset.ts");
     expect(moduleSrc).toContain("// Persistent Memory facts endpoint");
     expect(moduleSrc).toContain("// Clear active conversation transcript and reset session state");
     // Single call site.

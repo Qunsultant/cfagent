@@ -219,7 +219,7 @@ describe("route bridge wiring pins", () => {
     expect(occurrences).toBeGreaterThanOrEqual(2);
   });
   it("the stock route prefers the bridge over the inline publishers", () => {
-    const src = readFileSync("src/agents/routes/etradeBrokerScreen.ts", "utf8");
+    const src = readFileSync("src/server/routes/handlers/etradeBrokerScreen.ts", "utf8");
     expect(src).toContain("scheduleScreenerFollowups");
     expect(src).toContain("screenerOutcomeFromRunResult");
   });
@@ -233,7 +233,7 @@ describe("route bridge wiring pins", () => {
     const deliver = readFileSync("src/workflows/manualOptionsScreen.ts", "utf8");
     expect(deliver).toContain("scheduleScreenerFollowups");
     expect(deliver).toContain("screenerOutcomeFromRunResult");
-    const route = readFileSync("src/agents/routes/etradeOptionsScreen.ts", "utf8");
+    const route = readFileSync("src/server/routes/handlers/etradeOptionsScreen.ts", "utf8");
     expect(route).toContain("createManualOptionsScreenDelivery");
     expect(route).toMatch(/createManualOptionsScreenDelivery\(\{\s*\n?\s*ctx: ctx/);
   });

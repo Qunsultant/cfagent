@@ -41,7 +41,7 @@ import {
   runCorpusSync,
 } from "../src/services/corpusSync";
 import { sha256Hex } from "../src/services/knowledgeCorpus";
-import { handleKnowledgeCorpusRoutes } from "../src/agents/routes/knowledgeCorpus";
+import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
 import {
   runCanonicalIndexBackfillAll,
   runCanonicalIndexBackfillPage,
@@ -276,7 +276,7 @@ describe("shared index backfill (S4-4 extraction)", () => {
   });
 
   it("the reports route handler still calls the shared page fn (source pin)", () => {
-    const src = readFileSync("src/agents/routes/reports.ts", "utf8");
+    const src = readFileSync("src/server/routes/handlers/reports.ts", "utf8");
     expect(src).toContain("runCanonicalIndexBackfillPage(");
     expect(src).toContain("/trading/reports/index-backfill");
   });

@@ -88,7 +88,7 @@ import {
   executeLlmIdeasEvaluation,
   resolveEvaluateHostDispatch,
   runEvaluatePanelViaHost,
-} from "../src/agents/routes/etradeOptionsEvaluate";
+} from "../src/server/routes/handlers/etradeOptionsEvaluate";
 
 const USER = "evaluate_cutover_tester";
 

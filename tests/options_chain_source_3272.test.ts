@@ -29,7 +29,7 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-import { handleBrokerOptionsRoutes, type BrokerOptionsRouteContext } from "../src/agents/routes/brokerOptions";
+import { handleBrokerOptionsRoutes, type BrokerOptionsRouteContext } from "../src/server/routes/handlers/brokerOptions";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 

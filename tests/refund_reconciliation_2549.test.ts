@@ -57,7 +57,7 @@ import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogu
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteContext,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,

@@ -38,9 +38,9 @@ import {
   handlePlatformAccountRoutes,
   type PlatformAccountPorts,
   type PlatformAccountRouteContext,
-} from "../src/agents/routes/platformAccounts";
-import { handlePlatformTenantRoutes } from "../src/agents/routes/platformTenants";
-import { handlePlatformChannelRoutes } from "../src/agents/routes/platformChannels";
+} from "../src/server/routes/handlers/platformAccounts";
+import { handlePlatformTenantRoutes } from "../src/server/routes/handlers/platformTenants";
+import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platformChannels";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
@@ -186,9 +186,9 @@ describe("platform url catalog (#5610)", () => {
     }
     const fromHandlers = new Set<string>();
     for (const rel of [
-      "src/agents/routes/platformAccounts.ts",
-      "src/agents/routes/platformTenants.ts",
-      "src/agents/routes/platformUsers.ts",
+      "src/server/routes/handlers/platformAccounts.ts",
+      "src/server/routes/handlers/platformTenants.ts",
+      "src/server/routes/handlers/platformUsers.ts",
     ]) {
       for (const line of readSrc(rel).split("\n")) {
         const m = line.match(/path\.endsWith\(PLATFORM_ROUTE_SUFFIXES\.([A-Za-z]+)\)/);
@@ -202,7 +202,7 @@ describe("platform url catalog (#5610)", () => {
           // entries' catalog methods are the set, and the 405s are
           // pinned by the users route tests + the tenants routing test.
           expect(
-            ["src/agents/routes/platformUsers.ts", "src/agents/routes/platformTenants.ts"],
+            ["src/server/routes/handlers/platformUsers.ts", "src/server/routes/handlers/platformTenants.ts"],
             `no method on endsWith line: ${line.trim()}`,
           ).toContain(rel);
           const entry = PLATFORM_ROUTES.find((r) => r.id === m[1]);
@@ -217,10 +217,10 @@ describe("platform url catalog (#5610)", () => {
 
   it("every entry is referenced by its handler file", () => {
     const handlerFor = (id: string): string => {
-      if (id.startsWith("account") || id === "onboardingState") return "src/agents/routes/platformAccounts.ts";
-      if (id.startsWith("tenant") || id === "tenants") return "src/agents/routes/platformTenants.ts";
-      if (id.startsWith("channel")) return "src/agents/routes/platformChannels.ts";
-      return "src/agents/routes/platformUsers.ts";
+      if (id.startsWith("account") || id === "onboardingState") return "src/server/routes/handlers/platformAccounts.ts";
+      if (id.startsWith("tenant") || id === "tenants") return "src/server/routes/handlers/platformTenants.ts";
+      if (id.startsWith("channel")) return "src/server/routes/handlers/platformChannels.ts";
+      return "src/server/routes/handlers/platformUsers.ts";
     };
     for (const r of PLATFORM_ROUTES) {
       const src = readSrc(handlerFor(r.id));

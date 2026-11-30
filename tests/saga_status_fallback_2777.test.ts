@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import {
   handleSagaStatusRoutes,
-} from "../src/agents/routes/sagaStatus";
+} from "../src/server/routes/handlers/sagaStatus";
 import type { ShardJobRow } from "../src/data/shardJobPorts";
 
 function auditRow(

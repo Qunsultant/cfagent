@@ -60,11 +60,11 @@ import {
   BROKER_ENVIRONMENT_SETTING_KEY,
   handleEnvironmentSwitch,
   type BrokerEnvironmentSwitchContext,
-} from "../src/agents/routes/brokerEnvironment";
+} from "../src/server/routes/handlers/brokerEnvironment";
 import {
   handleReportsRoutes,
   type ReportsRouteContext,
-} from "../src/agents/routes/reports";
+} from "../src/server/routes/handlers/reports";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { createInMemoryStockCopilotActivityPort } from "../src/data/createStockCopilotStorePorts";
 import type { StockCopilotActivityPort } from "../src/data/stockCopilotStorePorts";

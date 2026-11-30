@@ -34,7 +34,7 @@ const dialog = readFileSync(
   join(here, "..", "src/client/scheduledOptionsManager/CadenceModal.tsx"),
   "utf8",
 );
-const route = readFileSync(join(here, "..", "src/agents/routes/schedules.ts"), "utf8");
+const route = readFileSync(join(here, "..", "src/server/routes/handlers/schedules.ts"), "utf8");
 
 describe("4389-P01 one button set, every kind", () => {
   it("renders the five controls in one cell, with no per-kind branch", () => {

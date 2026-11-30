@@ -10,7 +10,7 @@
  * the same ORCHESTRATOR_AGENT channel every /api route uses — where the
  * email/voice services run against the DO's real ORM. The DO-side
  * handlers already exist (POST /trading/email/inbound and
- * POST /trading/voice/turn in src/agents/routes/tradingIntegrations.ts);
+ * POST /trading/voice/turn in src/server/routes/handlers/tradingIntegrations.ts);
  * these pins hold the worker-side wiring:
  *
  *  - An emailed APPROVE acts on the real pending preview: the full chain
@@ -102,7 +102,7 @@ vi.mock("agents/x402", () => {
 import worker from "../src/server";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { handleTradingIntegrationsRoutes } from "../src/agents/routes/tradingIntegrations";
+import { handleTradingIntegrationsRoutes } from "../src/server/routes/handlers/tradingIntegrations";
 import { issueApprovalLink } from "../src/trading/channels/signedLinks";
 import {
   handleVoiceWebSocketConnection,

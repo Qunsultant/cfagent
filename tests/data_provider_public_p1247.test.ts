@@ -102,7 +102,7 @@ import {
   handleDataProviderRoutes,
   buildDataProviderVerifier,
   type DataProviderRoutesContext,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import type { Env } from "../src/types";
 
 // ---------------------------------------------------------------------------

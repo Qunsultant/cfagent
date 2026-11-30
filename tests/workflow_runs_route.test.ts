@@ -32,7 +32,7 @@
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { MockSqlStorage } from "./mock-sql";
-import { handleWorkflowRunsRoutes } from "../src/agents/routes/workflowRuns";
+import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
 import { createRunLedgerAdapter, ensureRunLedgerTables } from "../src/data/createRunLedgerPorts";
 import {
   createD1JobRunRecordDb,

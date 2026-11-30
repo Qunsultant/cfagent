@@ -22,7 +22,7 @@ import type {
  * initiator, workload, delegation, policy, approval, outcome" and
  * "Audit failures are detected and handled per policy". This module
  * is NOT live enforcement and does NOT replace the existing audit
- * route (src/agents/routes/audit.ts, mas_events): no route, API,
+ * route (src/server/routes/handlers/audit.ts, mas_events): no route, API,
  * job, tool, storage backend, or consequential action flow is
  * touched, and no production audit data is changed. A later slice
  * wires these pure rules into live call sites; until then they are

@@ -32,7 +32,7 @@ import { getTableName, isTable } from "drizzle-orm";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteContext,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,

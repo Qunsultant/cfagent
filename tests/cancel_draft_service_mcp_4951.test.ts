@@ -3,7 +3,7 @@ import {
   markDraftRowCancelledIfPresent,
   markScopedDraftsCancelledIfPresent,
 } from "../src/services/orderCancellation";
-import { markDraftCancelledIfPresent } from "../src/agents/routes/brokerOrders";
+import { markDraftCancelledIfPresent } from "../src/server/routes/handlers/brokerOrders";
 
 describe("Issue #4951 — Service & route draft cancellation sync", () => {
   it("updates mas_trades draft row to cancelled when orderId and orm.trades.update are present", () => {

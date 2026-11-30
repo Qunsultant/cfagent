@@ -11,9 +11,9 @@ import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,
 } from "./workerApiDispatch";
-import { handleCatalogRoutes } from "../../agents/routes/catalog";
-import { handleBrokerLimitRoutes } from "../../agents/routes/brokerLimits";
-import { handleDataProviderRoutes } from "../../agents/routes/dataProviders";
+import { handleCatalogRoutes } from "./handlers/catalog";
+import { handleBrokerLimitRoutes } from "./handlers/brokerLimits";
+import { handleDataProviderRoutes } from "./handlers/dataProviders";
 
 const OPS_DATA_PREFIXES = [
   "/api/catalog/",

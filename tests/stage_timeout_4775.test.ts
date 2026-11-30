@@ -37,7 +37,7 @@ import { GOAL_SCREEN_AWAIT_DEADLINE_MS } from "../src/workflows/runGoalScreenVia
 import { resolveJobDefinition } from "../src/services/jobPipelineConfig";
 import { bindStageOverrides } from "../src/services/jobDefinitionParamBinders";
 import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
-import { handleJobDefinitionsRoutes } from "../src/agents/routes/jobDefinitions";
+import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
 import type { JobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";

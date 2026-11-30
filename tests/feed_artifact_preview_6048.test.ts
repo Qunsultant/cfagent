@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { previewFeedArtifact } from "../src/agents/routes/dataProviders";
+import { previewFeedArtifact } from "../src/server/routes/handlers/dataProviders";
 import type { FeedDatasetArtifact } from "../src/data/feedDatasetPorts";
 
 function artifact(over: Partial<FeedDatasetArtifact>): FeedDatasetArtifact {

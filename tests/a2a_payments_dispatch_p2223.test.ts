@@ -47,7 +47,7 @@ import { handleA2A } from "../src/a2a/index";
 import { PaymentsAgent } from "../src/agents/payments-agent";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { handleAgenticPaymentsRoutes } from "../src/agents/routes/agenticPayments";
+import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type {
   Membership,
   MembershipStore,

@@ -47,7 +47,7 @@ import {
   blankNoViewConstraintsDraft,
 } from "../src/client/ScheduledOptionsManager";
 import { ScheduledOptionsRunForm } from "../src/client/options/ScheduledOptionsRunForm";
-import { manualScreenDeliveryEnrichment } from "../src/agents/routes/etradeBrokerScreen";
+import { manualScreenDeliveryEnrichment } from "../src/server/routes/handlers/etradeBrokerScreen";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -390,7 +390,7 @@ describe("panel wiring pins (#2545)", () => {
   });
 
   it("the Schedules Trigger path is untouched: trigger routes still build via buildSchedulePayload", () => {
-    const routes = read("src/agents/routes/schedules.ts");
+    const routes = read("src/server/routes/handlers/schedules.ts");
     expect(routes).toContain('buildSchedulePayload("autonomousMarketScreen"');
     expect(routes).toContain('buildSchedulePayload("autonomousOptionsAnalysis"');
   });

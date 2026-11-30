@@ -48,7 +48,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   handlePaymentsRoutes,
   type PaymentsRouteContext,
-} from "../src/agents/routes/payments";
+} from "../src/server/routes/handlers/payments";
 import { AGENT_DIDS, getUserDid } from "../src/agents/did";
 import { SETTLEMENT_OWNER_HEADER } from "../src/payments/draftOwners";
 import { PaymentGatewayService } from "../src/services/payments";

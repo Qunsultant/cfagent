@@ -4,7 +4,7 @@
  * Worker routes (POST /api/broker/order/preview|execute|cancel).
  *
  * The handler lives in the Orchestrator DO route chain
- * (src/agents/routes/brokerOrders.ts) because order drafts are
+ * (src/server/routes/handlers/brokerOrders.ts) because order drafts are
  * DO-resident execution state (mas_trades, ADR D-0); zero-API-in-DO
  * Worker routing (#6858) 404s unmatched /api/* in the Worker, so the
  * singular paths 404'd in production. The Worker now declares the

@@ -10,7 +10,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   handleStockCopilotRoutes,
   type StockCopilotRouteContext,
-} from "../src/agents/routes/stockCopilot";
+} from "../src/server/routes/handlers/stockCopilot";
 
 function sqlStub() {
   return {

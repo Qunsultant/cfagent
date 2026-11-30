@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 import { resolveJobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
 import { bindStageOverrides } from "../src/services/jobDefinitionParamBinders";
-import { handleJobDefinitionsRoutes } from "../src/agents/routes/jobDefinitions";
+import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";

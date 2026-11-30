@@ -21,7 +21,7 @@ import { describe, it, expect } from "vitest";
 import {
   resolveBrokerEnvironmentFromSettings,
   resolveTradeEnvironmentFromSettings,
-} from "../src/agents/routes/brokerEnvironment";
+} from "../src/server/routes/handlers/brokerEnvironment";
 
 const readSetting = (stored: string | null | undefined) => (key: string) =>
   key === "etrade:environment" ? (stored ?? null) : null;

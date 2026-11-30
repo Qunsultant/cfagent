@@ -8,9 +8,9 @@
  * Durable Object forwarding.
  */
 import type { Env } from "../../types";
-import { handlePaymentsRoutes } from "../../agents/routes/payments";
-import { handleAgenticPaymentsRoutes } from "../../agents/routes/agenticPayments";
-import { handlePremiumRoutes } from "../../agents/routes/premium";
+import { handlePaymentsRoutes } from "./handlers/payments";
+import { handleAgenticPaymentsRoutes } from "./handlers/agenticPayments";
+import { handlePremiumRoutes } from "./handlers/premium";
 import { createEnsuredAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
 import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
 

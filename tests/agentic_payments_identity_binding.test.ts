@@ -170,11 +170,11 @@ import { AGENT_DIDS } from "../src/agents/did";
 import {
   handlePremiumRoutes,
   type PremiumRouteContext,
-} from "../src/agents/routes/premium";
+} from "../src/server/routes/handlers/premium";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteContext,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 
 // ===========================================================================
 // Part 1 — worker transport (src/server.ts)

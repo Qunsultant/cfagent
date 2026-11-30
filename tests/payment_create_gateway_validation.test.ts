@@ -390,14 +390,14 @@ describe("PaymentGatewayService.createCheckout — validation at the service sea
 describe("Source pins (#156)", () => {
   it("the create route validates the gateway before the draft_payment call (row write moved into the command, #1690)", () => {
     // Slice 07 (#370): the /payments/create route moved from
-    // src/agents/orchestrator.ts to src/agents/routes/payments.ts — the pin
+    // src/agents/orchestrator.ts to src/server/routes/handlers/payments.ts — the pin
     // follows the ownership. #1690 moved the row write from a route
     // INSERT into the draft_payment command (ORM), so the pin now
     // anchors validation before the executeMCPTool("draft_payment")
     // call — the same guarantee (400 before any row is written), with
     // the new owner. The route's gateway 400 still precedes the call
     // because the draft command does not validate the gateway itself.
-    const routes = src("agents/routes/payments.ts");
+    const routes = src("server/routes/handlers/payments.ts");
     const start = routes.indexOf('"/payments/create"');
     const callIdx = routes.indexOf('executePlatformCommand("draft_payment"', start);
     expect(callIdx).toBeGreaterThan(start);

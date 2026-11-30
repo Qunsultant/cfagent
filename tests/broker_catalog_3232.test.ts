@@ -151,7 +151,7 @@ describe("the shared contract is broker-neutral, with the old names kept as alia
   });
 
   it("the routed order surface takes its broker list from the catalog, not a second copy", () => {
-    const source = readFileSync(new URL("../src/agents/routes/brokerOrders.ts", import.meta.url), "utf8");
+    const source = readFileSync(new URL("../src/server/routes/handlers/brokerOrders.ts", import.meta.url), "utf8");
     expect(source).toContain("const ROUTED_BROKERS = ROUTED_BROKER_IDS;");
     expect(source).not.toMatch(/const ROUTED_BROKERS = \["etrade"/);
   });

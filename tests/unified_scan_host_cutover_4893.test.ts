@@ -810,7 +810,7 @@ describe("unified scan through the host (#4893)", () => {
 
 describe("unified-scan composition (#4893)", () => {
   it("the action derives the pair from the tenant selection, gates, and dispatches through the host, keeping the sync call", () => {
-    const source = readFileSync("src/agents/routes/etradeOptionsScreen.ts", "utf8");
+    const source = readFileSync("src/server/routes/handlers/etradeOptionsScreen.ts", "utf8");
     expect(source).toContain("resolveUnifiedScanHostDispatch(ctx.env, ctx.requestedEnv)");
     expect(source).toContain("runUnifiedScanViaHost({");
     expect(source).toContain("runOptionsScreenViaEngine(");

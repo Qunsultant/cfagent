@@ -71,7 +71,7 @@ import {
   handleDataProviderRoutes,
   type DataProviderRoutesContext,
   type FeedPipelineDoorLike,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,

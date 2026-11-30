@@ -10,8 +10,8 @@ import {
 } from "../src/services/paidScreenSubmission";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import { handleSagaEntryRoutes } from "../src/agents/routes/sagaEntry";
-import { submitPaidStockScreenOrNull } from "../src/agents/routes/paidStockScreenSeam";
+import { handleSagaEntryRoutes } from "../src/server/routes/handlers/sagaEntry";
+import { submitPaidStockScreenOrNull } from "../src/server/routes/handlers/paidStockScreenSeam";
 import { activateSubscription } from "../src/services/subscriptionActivation";
 
 describe("Issue #4604 — pin tenant-mismatch HTTP status per caller", () => {

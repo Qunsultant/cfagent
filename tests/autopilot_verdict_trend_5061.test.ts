@@ -17,7 +17,7 @@ import {
 import {
   handleAutopilotRoutes,
   type AutopilotRouteContext,
-} from "../src/agents/routes/autopilot";
+} from "../src/server/routes/handlers/autopilot";
 
 const policy = { ...AUTOPILOT_VERDICT_TREND_DEFAULTS };
 

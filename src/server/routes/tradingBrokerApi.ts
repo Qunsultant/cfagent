@@ -10,16 +10,16 @@ import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,
 } from "./workerApiDispatch";
-import { handleBrokerGateRoutes } from "../../agents/routes/brokerGate";
-import { handleOptionsProviderGateRoutes } from "../../agents/routes/optionsProviderGate";
+import { handleBrokerGateRoutes } from "./handlers/brokerGate";
+import { handleOptionsProviderGateRoutes } from "./handlers/optionsProviderGate";
 import {
   handleAlpacaMarketDataRoutes,
   handleAlpacaTradingRoutes,
-} from "../../agents/routes/alpaca";
-import { handleBrokerOptionsRoutes } from "../../agents/routes/brokerOptions";
-import { handleBrokerReadsRoutes } from "../../agents/routes/brokerReads";
-import { handleBrokerRiskRoutes } from "../../agents/routes/brokerRisk";
-import { handleBrokerConnectRoutes } from "../../agents/routes/brokerConnect";
+} from "./handlers/alpaca";
+import { handleBrokerOptionsRoutes } from "./handlers/brokerOptions";
+import { handleBrokerReadsRoutes } from "./handlers/brokerReads";
+import { handleBrokerRiskRoutes } from "./handlers/brokerRisk";
+import { handleBrokerConnectRoutes } from "./handlers/brokerConnect";
 
 const TRADING_BROKER_PREFIXES = [
   "/api/broker/gate",

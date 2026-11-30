@@ -3,7 +3,7 @@
  *
  * The rename of SHARED_ORCHESTRATOR_INSTANCE away from "default_trader"
  * must not orphan live state. The migration routes (new
- * src/agents/routes/orchestratorMigration.ts) export SDK schedules,
+ * src/server/routes/handlers/orchestratorMigration.ts) export SDK schedules,
  * paused_schedules, all KV keys, and user SQL tables from a source
  * instance and import them into the target instance, with schedule
  * fingerprint dedupe so a re-run never double-arms. In-flight
@@ -18,7 +18,7 @@ import {
   handleOrchestratorMigrationRoutes,
   type OrchestratorMigrationContext,
   type MigrationSchedule,
-} from "../src/agents/routes/orchestratorMigration";
+} from "../src/server/routes/handlers/orchestratorMigration";
 import {
   createMemoryMembershipStore,
   type Membership,

@@ -36,7 +36,7 @@ import {
 } from "../src/workflows/sagaTradeLeg";
 import {
   validateSagaEntryBody,
-} from "../src/agents/routes/sagaEntry";
+} from "../src/server/routes/handlers/sagaEntry";
 import type {
   SagaAuditEvent,
   SagaWorkflowStep,

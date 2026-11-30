@@ -17,7 +17,7 @@ import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { agentShardJobs } from "../src/data/drizzleSchema";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { projectLegOutcomes } from "../src/data/shardJobProjection";
-import { recordSagaProjectionRow } from "../src/agents/routes/sagaStatus";
+import { recordSagaProjectionRow } from "../src/server/routes/handlers/sagaStatus";
 
 describe("shard job row carries the workflow run id (#2989)", () => {
   it("in-memory round-trip preserves workflowRunId", async () => {

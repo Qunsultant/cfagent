@@ -1,7 +1,7 @@
 /**
  * Issue #1587: unified-route CSV built from opportunities-shaped data.
  *
- * `executeUnifiedOptions` (src/agents/routes/etradeOptionsScreen.ts) under
+ * `executeUnifiedOptions` (src/server/routes/handlers/etradeOptionsScreen.ts) under
  * the `action === "opportunities"` gate passes `result.data` — an
  * OpportunityScanResult from UnifiedOptionsService.execute — straight into
  * `agent.generateAndStoreOptionsCsv`, but the generator
@@ -25,7 +25,7 @@
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import * as XLSX from "@e965/xlsx";
-import { executeUnifiedOptions } from "../src/agents/routes/etradeOptionsScreen";
+import { executeUnifiedOptions } from "../src/server/routes/handlers/etradeOptionsScreen";
 
 // Issue #3186 step 3e - the opportunities action no longer calls
 // service.execute(); it runs the one scanner pipeline. This seam

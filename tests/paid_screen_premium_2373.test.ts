@@ -2,7 +2,7 @@
  * #2373 Slice B (verification, NOT re-routing): premium stock-signals is
  * ALREADY paid on both branches in ALL monetization-flag states.
  *
- * The stock-signals handler (src/agents/routes/premium.ts) returns
+ * The stock-signals handler (src/server/routes/handlers/premium.ts) returns
  * ETradeAgenticPaymentService.handleGatedEndpoint directly, and BOTH the
  * async branch (tryStartScreenerWorkflow) and the sync branch
  * (the engine seam) run INSIDE its fulfill callback — behind verified
@@ -39,7 +39,7 @@ import { readFileSync } from "node:fs";
 import {
   handlePremiumRoutes,
   type PremiumRouteContext,
-} from "../src/agents/routes/premium";
+} from "../src/server/routes/handlers/premium";
 import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
@@ -297,7 +297,7 @@ beforeEach(() => {
 // Source pins: the paid shape itself
 // ---------------------------------------------------------------------------
 describe("stock-signals paid shape on current main (#2373 Slice B)", () => {
-  const premiumSrc = readFileSync("src/agents/routes/premium.ts", "utf8");
+  const premiumSrc = readFileSync("src/server/routes/handlers/premium.ts", "utf8");
   const gateSrc = readFileSync("src/services/agenticPayments.ts", "utf8");
 
   it("the gate reads no monetization flag — it is flag-independent", () => {

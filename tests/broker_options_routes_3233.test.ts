@@ -29,7 +29,7 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
 import {
   handleBrokerOptionsRoutes,
   type BrokerOptionsRouteContext,
-} from "../src/agents/routes/brokerOptions";
+} from "../src/server/routes/handlers/brokerOptions";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 
 const BASE = "https://example.test/api";

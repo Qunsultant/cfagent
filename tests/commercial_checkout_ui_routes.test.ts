@@ -24,7 +24,7 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteContext,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 import {
   createD1CommercialDb,

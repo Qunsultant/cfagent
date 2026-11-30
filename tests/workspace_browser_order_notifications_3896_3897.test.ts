@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { handleOpenaimpMcpHttpRequest, type OpenaimpMcpHandlerContext } from "../src/mcps/openaimp/handler";
-import { handleWorkspaceRoutes, resolveCanonicalWorkspacePath } from "../src/agents/routes/workspace";
+import { handleWorkspaceRoutes, resolveCanonicalWorkspacePath } from "../src/server/routes/handlers/workspace";
 import { PortThink, createThinkActorPort } from "../src/actors/thinkAdapter";
 import { createActorPorts } from "../src/actors/createActorPorts";
 import { thinkWorkspaceEndpointFromPath } from "../src/actors/thinkPortMapping";

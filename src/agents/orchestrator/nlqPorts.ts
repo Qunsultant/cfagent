@@ -13,7 +13,7 @@ import type { AgentScheduleItem, Env, StockScreenerFilter } from "../../types";
 import type { NLQSchedulingPort, NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../nlq";
 import type { ScreenerAgent, ScreenerRunRequest } from "../screener-agent";
 import type { SocialBriefStore } from "../social/briefStore";
-import type { SchedulesRouteContext } from "../routes/schedules";
+import type { SchedulesRouteContext } from "../../server/routes/handlers/schedules";
 import {
   buildParentScreenCommand,
   shardsForUniverse,

@@ -29,7 +29,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
   };
 });
 
-import { executeUnifiedOptions } from "../src/agents/routes/etradeOptionsScreen";
+import { executeUnifiedOptions } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { DynamicOptionsScreener } from "../src/trading";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";

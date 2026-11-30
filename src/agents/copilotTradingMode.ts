@@ -46,7 +46,7 @@ import {
   BROKER_ENVIRONMENT_SETTING_KEY,
   resolveTradeEnvironmentFromSettings,
   type BrokerEnvironment,
-} from "./routes/brokerEnvironment";
+} from "../server/routes/handlers/brokerEnvironment";
 
 /** The copilot's broker id: the platform the cycle would trade on. */
 export const COPILOT_BROKER_ID = "alpaca";

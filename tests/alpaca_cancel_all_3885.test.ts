@@ -229,7 +229,7 @@ describe("#3885 — records and surfaces", () => {
   });
 
   it("the route exposes cancel-all and needs a preview store", () => {
-    const route = readFileSync("src/agents/routes/brokerOrders.ts", "utf8");
+    const route = readFileSync("src/server/routes/handlers/brokerOrders.ts", "utf8");
     expect(route).toContain('path.endsWith("/broker/orders/cancel-all")');
     expect(route).toContain("createSqlCancelPreviewStore(sql)");
     expect(route).toContain("cancel_preview_store_unavailable");

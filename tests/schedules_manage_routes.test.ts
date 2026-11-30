@@ -7,7 +7,7 @@
  * in-memory schedule map and a MockSqlStorage paused store.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { handleSchedulesRoutes } from "../src/agents/routes/schedules";
+import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";

@@ -18,7 +18,7 @@ vi.mock("../src/services/tenantProviders", () => ({
 import { normalizeAlpacaBaseUrl, withAlpacaCredentials } from "../src/trading/alpaca/credentials";
 import { resolveAlpacaTradingBase } from "../src/trading/alpaca/platform";
 import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
-import { handleBrokerReadsRoutes } from "../src/agents/routes/brokerReads";
+import { handleBrokerReadsRoutes } from "../src/server/routes/handlers/brokerReads";
 import type { Env } from "../src/types";
 
 const PAPER = "https://paper-api.alpaca.markets";

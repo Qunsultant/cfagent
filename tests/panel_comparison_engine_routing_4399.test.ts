@@ -23,7 +23,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { SqlStorage } from "../src/orm";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
 import { DynamicOptionsScreener } from "../src/trading";
-import { handleEtradeOptionsRoutes } from "../src/agents/routes/etradeOptions";
+import { handleEtradeOptionsRoutes } from "../src/server/routes/handlers/etradeOptions";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import { MockD1Database } from "./mock-d1";
 import {

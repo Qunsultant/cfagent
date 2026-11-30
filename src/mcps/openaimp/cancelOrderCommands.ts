@@ -122,7 +122,7 @@ export class AlpacaCancelOrderCommand implements IMcpToolCommand {
 }
 
 async function resolveSelectedAlpacaPlatform(context: McpToolContext) {
-  const { resolveTradeEnvironmentFromSettings } = await import("../../agents/routes/brokerEnvironment");
+  const { resolveTradeEnvironmentFromSettings } = await import("../../server/routes/handlers/brokerEnvironment");
   const environment = resolveTradeEnvironmentFromSettings(context.readSettingRaw, context.env);
   return {
     environment,

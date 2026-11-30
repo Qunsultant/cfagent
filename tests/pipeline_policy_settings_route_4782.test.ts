@@ -233,7 +233,7 @@ describe("Issue #4782 S3 — pipeline-policy route source pins", () => {
       "validatePipelinePolicySetting",
     );
     expect(src("server/routes/core.ts")).toContain("handlePipelinePolicyWorkerRoutes");
-    expect(src("agents/routes/reports.ts")).not.toContain(
+    expect(src("server/routes/handlers/reports.ts")).not.toContain(
       "/trading/settings/pipeline-policy",
     );
   });

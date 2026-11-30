@@ -46,7 +46,7 @@ import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 import {
   handleReportsRoutes,
   type ReportsRouteContext,
-} from "../src/agents/routes/reports";
+} from "../src/server/routes/handlers/reports";
 import {
   labelForBroker,
   labelForDataProvider,

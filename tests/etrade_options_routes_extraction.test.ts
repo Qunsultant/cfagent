@@ -2,7 +2,7 @@
  * Issue #359-11: characterization for the E*TRADE options route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/agents/routes/etradeOptions.ts — the matching order in routeRequest is
+ * src/server/routes/handlers/etradeOptions.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the single delegation
  * call site in orchestrator.ts, at the exact original position (after the
@@ -29,7 +29,7 @@ import {
   handleEtradeOptionsRoutes,
   handleOptionsStrategyRecommend,
   type EtradeOptionsRouteContext,
-} from "../src/agents/routes/etradeOptions";
+} from "../src/server/routes/handlers/etradeOptions";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -59,7 +59,7 @@ const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
 describe("E*TRADE options route inventory (extraction #374)", () => {
   it("the options route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/etradeOptions.ts");
+    const moduleSrc = src("server/routes/handlers/etradeOptions.ts");
     // Sequential search: duplicate conditions (profiles GET/POST)
     // must appear in their original relative order too.
     const markers = [
@@ -114,7 +114,7 @@ describe("E*TRADE options route inventory (extraction #374)", () => {
     }
     // The #314 single-owner handler moved with the block (not duplicated).
     expect(orchSrc).not.toContain("export async function handleOptionsStrategyRecommend");
-    const moduleSrc = src("agents/routes/etradeOptions.ts");
+    const moduleSrc = src("server/routes/handlers/etradeOptions.ts");
     expect(moduleSrc).toContain("export async function handleOptionsStrategyRecommend");
     expect(moduleSrc).toContain("export async function handleEtradeOptionsRoutes");
     expect(moduleSrc).toContain("export interface EtradeOptionsRouteContext");
@@ -146,7 +146,7 @@ describe("E*TRADE options route inventory (extraction #374)", () => {
   });
 
   it("the strategy routes delegate to the single-owner handler (both spellings)", () => {
-    const moduleSrc = src("agents/routes/etradeOptions.ts");
+    const moduleSrc = src("server/routes/handlers/etradeOptions.ts");
     // The advertised /etrade/options/strategy spelling delegates to the same
     // handler as /trading/options/recommend — one logic owner.
     const strategyCall = "return handleOptionsStrategyRecommend(request,";

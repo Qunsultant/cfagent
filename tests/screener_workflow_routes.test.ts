@@ -14,8 +14,8 @@
  */
 import { MockD1Database } from "./mock-d1";
 import { describe, expect, it } from "vitest";
-import { executeEtradeScreen } from "../src/agents/routes/etradeBrokerScreen";
-import { handleMarketDataCompareScreenRoutes } from "../src/agents/routes/marketDataResearch";
+import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
+import { handleMarketDataCompareScreenRoutes } from "../src/server/routes/handlers/marketDataResearch";
 import type { WorkflowInstanceStatus } from "../src/workflows/workflowPorts";
 
 function fakeBinding() {

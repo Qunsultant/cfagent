@@ -72,7 +72,7 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
-import { resolvePaymentsFlowMode } from "../src/agents/routes/payments";
+import { resolvePaymentsFlowMode } from "../src/server/routes/handlers/payments";
 import type { Env } from "../src/types";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
@@ -304,7 +304,7 @@ describe("POST /payments/create + /payments/confirm per mode (#1711)", () => {
 
 describe("Source pins (#1711)", () => {
   it("the route resolves one switch, branches create/confirm on it, and restores the immediate audit", () => {
-    const routes = src("agents/routes/payments.ts");
+    const routes = src("server/routes/handlers/payments.ts");
     expect(routes).toContain("PAYMENTS_FLOW_MODE");
     expect(routes).toContain("resolvePaymentsFlowMode");
     expect(routes).toContain('ctx.audit("payment.created"');

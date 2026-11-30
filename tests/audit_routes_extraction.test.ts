@@ -2,7 +2,7 @@
  * Issue #359-04: characterization for the audit route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/agents/routes/audit.ts — the matching order in routeRequest is
+ * src/server/routes/handlers/audit.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the 4 (path, method) pairs in the
  * same sequence as the original inline blocks (plus the #2437
  * chain-verification status read, which precedes them); and (b) the extracted entry
@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import {
   handleAuditRoutes,
   type AuditRouteContext,
-} from "../src/agents/routes/audit";
+} from "../src/server/routes/handlers/audit";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -83,7 +83,7 @@ const req = (method: string, path: string, body?: unknown) =>
 
 describe("audit route inventory (extraction #367)", () => {
   it("the 4 route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/audit.ts");
+    const moduleSrc = src("server/routes/handlers/audit.ts");
     const markers = [
       'path.endsWith("/audit/chain-verification") && request.method === "GET"',
       'path.endsWith("/audit") && request.method === "GET"',
@@ -109,7 +109,7 @@ describe("audit route inventory (extraction #367)", () => {
     expect(orchSrc).not.toContain("// Audit event append");
     expect(orchSrc).not.toContain('if (path.endsWith("/audit/event") && request.method === "POST") {');
     // The extracted module is the sole owner of these blocks now.
-    const moduleSrc = src("agents/routes/audit.ts");
+    const moduleSrc = src("server/routes/handlers/audit.ts");
     expect(moduleSrc).toContain("// Audit logs endpoint");
     expect(moduleSrc).toContain("// Audit event append");
   });

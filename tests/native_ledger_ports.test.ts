@@ -392,14 +392,14 @@ describe("native ledger structural pins (#2192)", () => {
 
   it("the agentic-payments route builds the port via the composition root, never an adapter", () => {
     // Multi-line imports: scan the whole module, not just `import ` lines.
-    const src = readFileSync(resolve(__dirname, "../src/agents/routes/agenticPayments.ts"), "utf8");
+    const src = readFileSync(resolve(__dirname, "../src/server/routes/handlers/agenticPayments.ts"), "utf8");
     expect(src).toContain("data/createNativeLedgerPorts");
     expect(src).not.toContain("d1NativeLedgerAdapter");
     expect(src).not.toContain("inMemoryNativeLedgerAdapter");
   });
 
   it("the webhook route builds the port via the composition root, never an adapter", () => {
-    const src = readFileSync(resolve(__dirname, "../src/agents/routes/payments.ts"), "utf8");
+    const src = readFileSync(resolve(__dirname, "../src/server/routes/handlers/payments.ts"), "utf8");
     expect(src).toContain("data/createNativeLedgerPorts");
     expect(src).not.toContain("d1NativeLedgerAdapter");
     expect(src).not.toContain("inMemoryNativeLedgerAdapter");

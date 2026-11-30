@@ -34,7 +34,7 @@ import {
 import {
   handleReportsRoutes,
   type ReportsRouteContext,
-} from "../src/agents/routes/reports";
+} from "../src/server/routes/handlers/reports";
 import {
   MeshDoorError,
   getReportAssetViaDoor,

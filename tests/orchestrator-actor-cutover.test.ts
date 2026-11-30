@@ -422,7 +422,7 @@ describe("#686 R1 — identity stability under the cutover", () => {
     const orch = read("src/agents/orchestrator.ts");
     expect(orch).toContain("getMessages: () => this.getPortMessages()");
     expect(orch).not.toContain("this.messages");
-    const routes = read("src/agents/routes/mcpChatNlq.ts");
+    const routes = read("src/server/routes/handlers/mcpChatNlq.ts");
     expect(routes).not.toContain("setMessages");
     expect(routes).not.toContain("persistMessages");
   });

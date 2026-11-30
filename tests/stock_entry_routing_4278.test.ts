@@ -483,8 +483,8 @@ describe("seam: shard aggregation (#4278)", () => {
 /* Site routing: each entry through the seam, contract preserved.      */
 /* ------------------------------------------------------------------ */
 
-import { executeEtradeScreen } from "../src/agents/routes/etradeBrokerScreen";
-import { handleMarketDataCompareScreenRoutes } from "../src/agents/routes/marketDataResearch";
+import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
+import { handleMarketDataCompareScreenRoutes } from "../src/server/routes/handlers/marketDataResearch";
 import { nlqStockScreenPort } from "../src/agents/orchestrator/nlqPorts";
 import { dispatchScreenerA2A } from "../src/agents/screenerA2aDispatch";
 
@@ -857,9 +857,9 @@ describe("site: A2A screener.run_screen (#4278)", () => {
 describe("allow list: no direct runScreen/runShardedRetired5828 remains in routed files (#4278)", () => {
   it("the routed production files contain no direct agent call", () => {
     const routed = [
-      "agents/routes/etradeBrokerScreen.ts",
-      "agents/routes/marketDataResearch.ts",
-      "agents/routes/premium.ts",
+      "server/routes/handlers/etradeBrokerScreen.ts",
+      "server/routes/handlers/marketDataResearch.ts",
+      "server/routes/handlers/premium.ts",
       "agents/orchestrator/nlqPorts.ts",
       "services/scheduledTasks.ts",
       "agents/screenerA2aDispatch.ts",

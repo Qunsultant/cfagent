@@ -51,7 +51,7 @@ describe("#5039 single deployment-default tenant", () => {
   });
 
   it("wires every default-tenant call site to tenantDefaults without diverging literals", () => {
-    const dataProvidersSrc = readSource("src/agents/routes/dataProviders.ts");
+    const dataProvidersSrc = readSource("src/server/routes/handlers/dataProviders.ts");
     expect(dataProvidersSrc).toContain("DEPLOYMENT_DEFAULT_TENANT_ID");
     expect(dataProvidersSrc).not.toMatch(/const CAPTURE_TENANT_ID\s*=\s*"default"/);
 
@@ -64,7 +64,7 @@ describe("#5039 single deployment-default tenant", () => {
     expect(scheduledAgentSrc).toContain("DEPLOYMENT_DEFAULT_WORKSPACE_ID");
     expect(scheduledAgentSrc).not.toMatch(/tenantId:\s*string\s*=\s*"primary"/);
 
-    const workflowRunsSrc = readSource("src/agents/routes/workflowRuns.ts");
+    const workflowRunsSrc = readSource("src/server/routes/handlers/workflowRuns.ts");
     expect(workflowRunsSrc).toContain("DEPLOYMENT_DEFAULT_TENANT_ID");
     expect(workflowRunsSrc).not.toMatch(/resolveIaaaTenant\([^)]+\)\s*:\s*"primary"/);
   });

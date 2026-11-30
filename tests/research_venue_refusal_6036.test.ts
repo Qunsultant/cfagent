@@ -113,7 +113,7 @@ describe("#6036 every path goes through the resolver", () => {
   });
 
   it("the run route refuses before dispatch, with the coded 400", () => {
-    const source = readFileSync("src/agents/routes/screenerResearch.ts", "utf8");
+    const source = readFileSync("src/server/routes/handlers/screenerResearch.ts", "utf8");
     const refusal = source.indexOf("isResearchVenueRefusal(error)");
     const dispatch = source.indexOf("dispatchResearchEngineRun({");
     expect(refusal).toBeGreaterThan(-1);

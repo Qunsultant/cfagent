@@ -151,7 +151,7 @@ describe("the refusal contract is the one stock-signals already uses (#4622)", (
 });
 
 describe("both premium routes charge before they run (#4622)", () => {
-  const src = readFileSync("src/agents/routes/premium.ts", "utf8");
+  const src = readFileSync("src/server/routes/handlers/premium.ts", "utf8");
 
   it("options-scan and market-research both call the gate", () => {
     expect(src).toContain("PREMIUM_QUOTA_KINDS.optionsScan");

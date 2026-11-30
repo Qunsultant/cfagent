@@ -43,7 +43,7 @@ describe("#5038 tenant isolation boundaries", () => {
 
   it("H-7: SessionStore kv-wipe route enforces server-side platform-admin gate", () => {
     const kvWipeSrc = readFileSync(
-      resolve(process.cwd(), "src/agents/routes/kvWipe.ts"),
+      resolve(process.cwd(), "src/server/routes/handlers/kvWipe.ts"),
       "utf8",
     );
     expect(kvWipeSrc).toContain("checkPlatformPermission");

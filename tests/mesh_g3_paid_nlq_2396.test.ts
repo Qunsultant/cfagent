@@ -10,7 +10,7 @@
  * no signing key — so it cannot collect or verify a real x402 payment.
  * The verified rail is the premium HTTP endpoint the tier names
  * (402 → wallet pays → on-chain claim verification → verified receipt
- * recorded from the settlement, src/agents/routes/premium.ts).
+ * recorded from the settlement, src/server/routes/handlers/premium.ts).
  *
  * Pins here:
  *  - paid_scan / paid_research refuse honestly on the async executor:

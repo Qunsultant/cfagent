@@ -18,7 +18,7 @@ import { ETradeService } from "../src/services/etrade";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeBrowserService } from "../src/services/browserAgent";
 import { DynamicMarketScreener } from "../src/trading/screener";
-import { handleEtradeBrokerRoutes } from "../src/agents/routes/etradeBroker";
+import { handleEtradeBrokerRoutes } from "../src/server/routes/handlers/etradeBroker";
 import {
   resolveEtradeScanMode,
   resolveEtradeQuoteMode,

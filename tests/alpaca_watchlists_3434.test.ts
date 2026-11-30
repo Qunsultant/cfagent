@@ -18,7 +18,7 @@ import { mapAlpacaWatchlist } from "../src/trading/alpaca/platform";
 import { brokerSupports } from "../src/trading/brokerCatalog";
 import { panelAvailability } from "../src/trading/brokerPanels";
 
-const READS_SRC = readFileSync(join(__dirname, "../src/agents/routes/brokerReads.ts"), "utf8");
+const READS_SRC = readFileSync(join(__dirname, "../src/server/routes/handlers/brokerReads.ts"), "utf8");
 
 describe("mapAlpacaWatchlist (#3434)", () => {
   it("maps the broker's row onto the neutral shape", () => {

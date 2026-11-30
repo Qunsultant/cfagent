@@ -13,7 +13,7 @@
  * routes/agenticPayments.ts), OrchestratorAgent.routeRequest is a THIN
  * ordered dispatcher: a prelude (url/path, ensureTables, sessionKey, the
  * requestedEnv binding), a sequence of delegation calls to
- * src/agents/routes/*.ts - each guarded by `if (response) return
+ * src/server/routes/handlers/*.ts - each guarded by `if (response) return
  * response;` - and the Not-found fallthrough. NO path-matched handler
  * block remains inline.
  *
@@ -1590,7 +1590,7 @@ function conditionsIn(text: string): string[] {
 function handlerConditions(handler: string): string[] {
   const file = HANDLER_FILE[handler];
   expect(file, `no route module mapped for ${handler}`).toBeTruthy();
-  const moduleSrc = src(`agents/routes/${file}`);
+  const moduleSrc = src(`server/routes/handlers/${file}`);
   const start = moduleSrc.indexOf(`export async function ${handler}(`);
   expect(start, `${handler} must be exported from routes/${file}`).toBeGreaterThan(-1);
   const rest = moduleSrc.slice(start);

@@ -98,9 +98,9 @@ import {
   type ReportDispatchContext,
 } from "../src/agents/orchestrator/reportDispatch";
 import { assembleGrounding, type ChatTurnHelpersContext } from "../src/agents/orchestrator/chatTurnHelpers";
-import { handleAutopilotRoutes, type AutopilotRouteContext } from "../src/agents/routes/autopilot";
-import { handleReportsRoutes } from "../src/agents/routes/reports";
-import { handleScreenerPresetRoutes } from "../src/agents/routes/screenerPresets";
+import { handleAutopilotRoutes, type AutopilotRouteContext } from "../src/server/routes/handlers/autopilot";
+import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
+import { handleScreenerPresetRoutes } from "../src/server/routes/handlers/screenerPresets";
 import { resolvePresetFilter } from "../src/services/screenerPresetResolution";
 import {
   deleteCanonicalReport,

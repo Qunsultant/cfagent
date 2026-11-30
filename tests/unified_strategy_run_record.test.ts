@@ -24,7 +24,7 @@ import {
 } from "../src/services/optionsServeRecord";
 import { buildRunDetail } from "../src/services/runDetails";
 import { buildWorkflowRuns, runFromOutcome } from "../src/services/workflowRuns";
-import { unifiedRecordsFromCanonicalReports } from "../src/agents/routes/workflowRuns";
+import { unifiedRecordsFromCanonicalReports } from "../src/server/routes/handlers/workflowRuns";
 import type { RunSummary } from "../src/services/runSummaries";
 
 const TSLA_SCREEN = {

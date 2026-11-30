@@ -48,7 +48,7 @@ import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfig
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesContext,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import type { Env } from "../src/types";
 import { DataProvidersPanel } from "../src/client/DataProvidersPanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";

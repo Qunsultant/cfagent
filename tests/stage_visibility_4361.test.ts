@@ -26,7 +26,7 @@ import {
   buildJobStatusReport,
   resolveSubJob,
 } from "../src/services/jobStageStatus";
-import { handleJobStatusRoutes, jobStatusPayload } from "../src/agents/routes/jobStatus";
+import { handleJobStatusRoutes, jobStatusPayload } from "../src/server/routes/handlers/jobStatus";
 import {
   GetJobStageStatusCommand,
   GetJobStatusCommand,

@@ -31,7 +31,7 @@ import {
   dispatchResearchEngineRun,
   readResearchStages,
 } from "../src/workflows/researchScreenEngine";
-import { readResearchRunStages } from "../src/agents/routes/workflowRuns";
+import { readResearchRunStages } from "../src/server/routes/handlers/workflowRuns";
 import { runResearchAndPublish } from "../src/agents/orchestrator/researchPublish";
 
 const USER = "alice@example.com";

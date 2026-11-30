@@ -6,7 +6,7 @@
  */
 import type { Env } from "../../types";
 import { authenticateWorkerApiRequest } from "./workerApiDispatch";
-import { handlePaymentAssuranceLiveRoutes } from "../../agents/routes/paymentAssuranceLive";
+import { handlePaymentAssuranceLiveRoutes } from "./handlers/paymentAssuranceLive";
 
 const PAYMENTS_COPILOT_PREFIXES = [
   "/api/assurance/payment-workflow/",

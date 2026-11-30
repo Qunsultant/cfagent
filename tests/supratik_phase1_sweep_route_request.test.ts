@@ -26,7 +26,7 @@ import {
   handleSchedulesRoutes,
   isDelegatedScheduleExecutionPath,
   type SchedulesRouteContext,
-} from "../src/agents/routes/schedules";
+} from "../src/server/routes/handlers/schedules";
 import {
   migrateLegacyScreenSchedules,
   LEGACY_SCHEDULE_MIGRATION_KEY,
@@ -117,7 +117,7 @@ describe("narrowed-branch wiring (source pins)", () => {
   });
 
   it("the gate lives in the routes module, not inline in routeRequest", () => {
-    expect(src("agents/routes/schedules.ts")).toContain(
+    expect(src("server/routes/handlers/schedules.ts")).toContain(
       "ctx.serveOnlyDelegatedExecutionPaths",
     );
     expect(src("agents/orchestrator/routeRequest.ts")).not.toContain(

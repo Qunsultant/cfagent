@@ -25,7 +25,7 @@ import {
   storeAlpacaCredentials,
 } from "../src/trading/alpaca/credentialStore";
 import { resolveAlpacaPair } from "../src/trading/alpaca/credentialResolution";
-import { handleBrokerConnectRoutes as handleConnectRoute } from "../src/agents/routes/brokerConnect";
+import { handleBrokerConnectRoutes as handleConnectRoute } from "../src/server/routes/handlers/brokerConnect";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 
 /**

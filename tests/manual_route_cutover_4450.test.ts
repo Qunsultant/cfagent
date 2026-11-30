@@ -63,7 +63,7 @@ import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
 import {
   manualScreenDispatchRoute,
   manualScreenResponseBody,
-} from "../src/agents/routes/etradeOptionsScreen";
+} from "../src/server/routes/handlers/etradeOptionsScreen";
 import type { BrokerId } from "../src/services/tenantProviders";
 
 /** In-memory R2 bucket double: put/get/delete/list over a Map. */

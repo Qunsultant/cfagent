@@ -90,7 +90,7 @@ import { listCapturesByRun } from "../src/trading/dataProviders/captureStore";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesContext,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsService";
 import { InMemoryScanRunStore } from "../src/trading/options/scanRunStore";
 import { DataProvidersPanel } from "../src/client/DataProvidersPanel";

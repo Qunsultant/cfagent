@@ -29,7 +29,7 @@ import {
   runAiSearchPaths,
   searchAiSearchNamespaceChunks,
 } from "../src/agents/aiSearchPaths";
-import { handleSearchHubRoutes } from "../src/agents/routes/searchHub";
+import { handleSearchHubRoutes } from "../src/server/routes/handlers/searchHub";
 import { createMAS } from "../src/agents/mas";
 import { __resetAiSearchCacheForTests } from "../src/services/aiSearchCache";
 import { AiSearchInstanceService, mapAiSearchChunks } from "../src/services/aiSearch";

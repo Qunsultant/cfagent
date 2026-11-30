@@ -138,7 +138,7 @@ describe("S0-P01 worker crons: two live triggers, the #4234 watchdog + the #6796
 
 describe("S0-P02 SDK timing forms (B-T2-01): four forms resolve through ctx.schedule/scheduleEvery", () => {
   it("lists all four forms in the route table and resolves each", () => {
-    const routes = read("src/agents/routes/schedules.ts");
+    const routes = read("src/server/routes/handlers/schedules.ts");
     expect(routes).toContain("?type=cron|interval|delayed|scheduled");
     // Arming lives in the `alarms` adapter (#3123): the receiver is
     // `ctx` (one line up), so the forms assert without the prefix.
@@ -182,7 +182,7 @@ describe("S0-P03 creatable callbacks (B-T2-02): allow-list is the four screening
 
 describe("S0-P04 idempotent creates (B-T2-03): duplicate suppression + idempotent cron creates", () => {
   it("suppresses exact duplicates and audits duplicate_suppressed", () => {
-    const routes = read("src/agents/routes/schedules.ts");
+    const routes = read("src/server/routes/handlers/schedules.ts");
     expect(routes).toContain("findDuplicateSchedule");
     expect(routes).toContain('ctx.audit("schedule.duplicate_suppressed"');
     // Issue #6482 — the idempotent opt-out rides the paused record
@@ -194,7 +194,7 @@ describe("S0-P04 idempotent creates (B-T2-03): duplicate suppression + idempoten
 
 describe("S0-P05 pause/resume/trigger/delete/detail (B-T2-04): unified store round-trips", () => {
   it("names the pause/resume/trigger/delete/detail routes and the unified store", () => {
-    const routes = read("src/agents/routes/schedules.ts");
+    const routes = read("src/server/routes/handlers/schedules.ts");
     for (const route of [
       "POST        /schedules/:id/pause",
       "POST        /schedules/:id/resume",
@@ -216,7 +216,7 @@ describe("S0-P05 pause/resume/trigger/delete/detail (B-T2-04): unified store rou
 
 describe("S0-P06 system-job trigger routes (B-T2-05): all six routes exist", () => {
   it("pins the trigger routes in the schedules route table and the options manager", () => {
-    const routes = read("src/agents/routes/schedules.ts");
+    const routes = read("src/server/routes/handlers/schedules.ts");
     for (const route of [
       "/schedules/trigger-screen",
       "/schedules/trigger-renew",
@@ -237,7 +237,7 @@ describe("S0-P06 system-job trigger routes (B-T2-05): all six routes exist", () 
 
 describe("S0-P07 per-schedule audit events (B-T2-06): the eight lifecycle events", () => {
   it("pins every audited schedule lifecycle event name", () => {
-    const routes = read("src/agents/routes/schedules.ts");
+    const routes = read("src/server/routes/handlers/schedules.ts");
     for (const event of [
       "schedule.created",
       "schedule.cancelled",
@@ -515,7 +515,7 @@ describe("S0-P18 retention (B-T1-03/05): window, defaults, audit-chain guard", (
   });
 
   it("verifies the audit chain before pruning and skips the prune on failure", () => {
-    const routes = read("src/agents/routes/schedules.ts");
+    const routes = read("src/server/routes/handlers/schedules.ts");
     expect(routes).toContain("verifyStoredAuditChainAndAlert");
     expect(routes).toContain("audit chain verification FAILED");
   });
@@ -652,8 +652,8 @@ describe("S0-P24 ledger gap (B-L-01/02/03): S1 closes B-L-01 on job_run_records;
 
 describe("S0-P25 provenance gap (B-L-04): S1 stamps provenance on the create route; the update path preserves it", () => {
   it("finds provenance stamping on the schedule create route, and the update service carries provenance through", () => {
-    expect(read("src/agents/routes/schedules.ts")).toContain("provenance");
-    expect(read("src/agents/routes/schedules.ts")).toContain("stampScheduleProvenance");
+    expect(read("src/server/routes/handlers/schedules.ts")).toContain("provenance");
+    expect(read("src/server/routes/handlers/schedules.ts")).toContain("stampScheduleProvenance");
     // Issue #3121 Phase 2 (#3123) — scheduleManagement.ts is retired;
     // the update rule lives in unifiedScheduleManagement.ts, where a
     // rebuilt payload keeps the original creation provenance verbatim

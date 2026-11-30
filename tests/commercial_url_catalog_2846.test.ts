@@ -43,7 +43,7 @@ import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteContext,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,
@@ -75,7 +75,7 @@ import {
 import type { DatabaseORM } from "../src/orm";
 import { DatabaseORM as ReceiptORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { handlePaymentsRoutes } from "../src/agents/routes/payments";
+import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 import { ensureSharedTable } from "../src/data/ormSchema";
 import { createCanonicalReportStorePorts } from "../src/data/createCanonicalReportStorePorts";
 import { ensureMasRetentionIndexes } from "../src/data/masRetentionIndexSchema";
@@ -213,7 +213,7 @@ describe("commercial URL catalog (#2846 §1)", () => {
     // route (productBulkMoveDetail, #5610) — the includes strings.
     const matchKey = (r: (typeof COMMERCIAL_ROUTES)[number]): string =>
       r.matchSuffix.length > 0 ? r.matchSuffix : `includes:${(r.matchIncludes ?? []).join("+")}`;
-    const handler = readSrc("src/agents/routes/agenticPayments.ts");
+    const handler = readSrc("src/server/routes/handlers/agenticPayments.ts");
     const fromHandler = new Set<string>();
     for (const line of handler.split("\n")) {
       // The handler must match through the catalog, never a literal path:
@@ -458,7 +458,7 @@ describe("commercial outcome codes (#2846 §3)", () => {
     // `const message = err.message` indirection evaded. The pin now
     // also flags the indirection itself and any regex classification
     // over message text — both are gone from this file.
-    const handler = readSrc("src/agents/routes/agenticPayments.ts");
+    const handler = readSrc("src/server/routes/handlers/agenticPayments.ts");
     const bad: string[] = [];
     handler.split("\n").forEach((line, idx) => {
       if (
@@ -488,7 +488,7 @@ describe("commercial outcome codes (#2846 §3)", () => {
     // topUpCodedResponse, quotaErrorBody, channelErrorResponse,
     // referralCodeErrorResponse) are coded by construction and need
     // no literal here.
-    const handler = readSrc("src/agents/routes/agenticPayments.ts");
+    const handler = readSrc("src/server/routes/handlers/agenticPayments.ts");
     const missing: string[] = [];
     const catchRe = /\} catch[^{]*\{/g;
     let cm: RegExpExecArray | null;

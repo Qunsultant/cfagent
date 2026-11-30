@@ -20,7 +20,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { StageOutputView } from "../src/client/options/ResearchRunsPanel";
-import { withRequestedStageOutput } from "../src/agents/routes/screenerResearch";
+import { withRequestedStageOutput } from "../src/server/routes/handlers/screenerResearch";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

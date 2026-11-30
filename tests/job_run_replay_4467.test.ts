@@ -24,7 +24,7 @@ import {
 } from "../src/services/jobPipelineEngine";
 import { buildJobRunRecord } from "../src/services/jobRunRecords";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { handleJobStatusRoutes } from "../src/agents/routes/jobStatus";
+import { handleJobStatusRoutes } from "../src/server/routes/handlers/jobStatus";
 
 function makeHarness() {
   const stores = createInMemoryJobPipelineStores();

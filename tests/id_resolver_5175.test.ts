@@ -38,7 +38,7 @@ import {
   jobInstanceId,
 } from "../src/services/executionTreeIds";
 import { toIdResolution } from "../src/services/idResolution";
-import { handleIdResolveRoutes } from "../src/agents/routes/idResolve";
+import { handleIdResolveRoutes } from "../src/server/routes/handlers/idResolve";
 import { MockSqlStorage } from "./mock-sql";
 
 const NOW = "2026-11-19T10:00:00.000Z";
@@ -296,7 +296,7 @@ describe("5175-S5-P04 the resolver never mints", () => {
   const MINTER_CALLS = /newRunId|newAsyncJobId|newPaymentDraftId|newTaskProposalId|newLocalOrderId|newDidProofId|newGoalRecordId|newScheduleId|newPlatformRowId|crypto\.randomUUID|Date\.now\(\)/;
 
   it("the two new resolver modules contain no minter call and no entropy source", () => {
-    for (const file of ["src/services/idResolution.ts", "src/agents/routes/idResolve.ts"]) {
+    for (const file of ["src/services/idResolution.ts", "src/server/routes/handlers/idResolve.ts"]) {
       const source = read(file);
       expect(source).not.toMatch(MINTER_CALLS);
       expect(source).not.toMatch(/newRunId|newAsyncJobId/);
@@ -305,8 +305,8 @@ describe("5175-S5-P04 the resolver never mints", () => {
     // (the parser, not the minters); the route reads through the
     // shared shaping function and the resolve port instead.
     expect(read("src/services/idResolution.ts")).toMatch(/parseId/);
-    expect(read("src/agents/routes/idResolve.ts")).toMatch(/toIdResolution/);
-    expect(read("src/agents/routes/idResolve.ts")).toMatch(/createRunRegistryPorts/);
+    expect(read("src/server/routes/handlers/idResolve.ts")).toMatch(/toIdResolution/);
+    expect(read("src/server/routes/handlers/idResolve.ts")).toMatch(/createRunRegistryPorts/);
   });
 
   it("the ResolveIdCommand block contains no minter call and reads through the resolve port", () => {
@@ -321,7 +321,7 @@ describe("5175-S5-P04 the resolver never mints", () => {
   });
 
   it("both endpoints read through the same single resolve port", () => {
-    expect(read("src/agents/routes/idResolve.ts")).toMatch(/createRunRegistryPorts\(ctx\.ensureTables\(\)\)\.resolve/);
+    expect(read("src/server/routes/handlers/idResolve.ts")).toMatch(/createRunRegistryPorts\(ctx\.ensureTables\(\)\)\.resolve/);
     expect(read("src/mcps/openaimp/commands.ts")).toMatch(/createRunRegistryPorts\(sql as RunRegistrySqlExecutor\)\.resolve/);
   });
 });

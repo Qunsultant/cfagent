@@ -32,7 +32,7 @@ import {
   submitAsyncJob,
   type AsyncJobsContext,
 } from "../src/agents/orchestrator/asyncJobs";
-import { executeEtradeScreen } from "../src/agents/routes/etradeBrokerScreen";
+import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
 import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
 import type { SqlStorage } from "../src/data/repositoryPorts";

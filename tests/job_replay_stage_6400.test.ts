@@ -28,7 +28,7 @@ import {
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { handleJobStatusRoutes } from "../src/agents/routes/jobStatus";
+import { handleJobStatusRoutes } from "../src/server/routes/handlers/jobStatus";
 
 const JOB_ID = "replay-stage-job";
 

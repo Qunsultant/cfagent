@@ -92,7 +92,7 @@ describe("the store stamps and scopes by broker (#3388)", () => {
 
 describe("the read routes scope by the resolved broker (#3388)", () => {
   it("passes the broker to both store reads", () => {
-    const source = readFileSync("src/agents/routes/etradeOptionsRuns.ts", "utf8");
+    const source = readFileSync("src/server/routes/handlers/etradeOptionsRuns.ts", "utf8");
     expect(source).toContain("store.list({ limit, offset, userLogin, broker })");
     expect(source).toContain("{ userLogin, broker }");
   });

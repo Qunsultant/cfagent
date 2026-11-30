@@ -319,17 +319,17 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
    * other module below still has a live consumer.
    */
   const LIVE_CONSUMERS: Array<[string, string, string]> = [
-    ["src/agents/routes/schedules.ts", "src/agents/orchestrator/routeRequest.ts", "schedules"],
-    ["src/services/unifiedScheduleManagement.ts", "src/agents/routes/schedules.ts", "unifiedScheduleManagement"],
+    ["src/server/routes/handlers/schedules.ts", "src/agents/orchestrator/routeRequest.ts", "schedules"],
+    ["src/services/unifiedScheduleManagement.ts", "src/server/routes/handlers/schedules.ts", "unifiedScheduleManagement"],
     ["src/agents/orchestrator/scheduleCallbacks.ts", "src/agents/orchestrator.ts", "scheduleCallbacks"],
-    ["src/agents/orchestrator/scheduleCallbackRunRecords.ts", "src/agents/routes/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],
+    ["src/agents/orchestrator/scheduleCallbackRunRecords.ts", "src/server/routes/handlers/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],
     ["src/agents/scheduled-agent.ts", "src/server/exports.ts", "scheduled-agent"],
     ["src/schedule.ts", "src/agents/scheduled-agent.ts", "schedule"],
     ["src/services/goalFiringClaims.ts", "src/agents/scheduled-agent.ts", "goalFiringClaims"],
     ["src/agents/orchestrator/asyncJobs.ts", "src/agents/orchestrator.ts", "asyncJobs"],
     ["src/data/doSqliteAsyncJobAdapter.ts", "src/data/createAsyncJobPorts.ts", "doSqliteAsyncJobAdapter"],
     ["src/services/scheduleSystems.ts", "src/server/routes/trading.ts", "scheduleSystems"],
-    ["src/services/scheduleDedupe.ts", "src/agents/routes/schedules.ts", "scheduleDedupe"],
+    ["src/services/scheduleDedupe.ts", "src/server/routes/handlers/schedules.ts", "scheduleDedupe"],
     ["src/services/researchScheduleGuard.ts", "src/agents/research-agent.ts", "researchScheduleGuard"],
     ["src/services/scheduledTasks.ts", "src/agents/orchestrator.ts", "scheduledTasks"],
     ["src/services/scheduledReports.ts", "src/agents/mas.ts", "scheduledReports"],

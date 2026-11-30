@@ -23,7 +23,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { RunResearchJobCommand } from "../src/mcps/openaimp/researchJobCommands";
-import { handleScreenerResearchRoutes } from "../src/agents/routes/screenerResearch";
+import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import {
   dispatchResearchEngineRun,
   type ResearchDispatchTarget,

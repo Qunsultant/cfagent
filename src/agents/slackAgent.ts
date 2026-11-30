@@ -78,7 +78,7 @@ import { BrowserAgent } from "./browserAgent";
 import {
   handleTradingIntegrationsRoutes,
   type TradingIntegrationsRouteContext,
-} from "./routes/tradingIntegrations";
+} from "../server/routes/handlers/tradingIntegrations";
 import type { NLQSchedulingPort } from "./nlq/types";
 import { auditEventPort } from "../data/createAuditEventPorts";
 import type { AgentName, AuditEvent } from "../types";

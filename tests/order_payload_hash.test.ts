@@ -17,7 +17,7 @@ import {
   orderPayloadHash,
   orderPayloadCanonical,
   parseStrategyOrder,
-} from "../src/agents/routes/orderPayloadHash";
+} from "../src/server/routes/handlers/orderPayloadHash";
 
 const stored = {
   symbol: "NVDA",
@@ -94,9 +94,9 @@ describe("Issue #1703 — order payload version", () => {
   });
 
   it("orders list handler attaches the server-computed version (source pin)", () => {
-    const routes = readFileSync("src/agents/routes/etradeBroker.ts", "utf8");
+    const routes = readFileSync("src/server/routes/handlers/etradeBroker.ts", "utf8");
     expect(routes).toContain("payloadHash: await orderPayloadHash(trade)");
-    const orders = readFileSync("src/agents/routes/etradeBrokerOrders.ts", "utf8");
+    const orders = readFileSync("src/server/routes/handlers/etradeBrokerOrders.ts", "utf8");
     expect(orders).toContain("payloadHash: previewPayloadHash");
     expect(orders).toContain("payloadHash: executedPayloadHash");
   });

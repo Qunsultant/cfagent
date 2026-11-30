@@ -38,8 +38,8 @@ const SAGA_SURFACE = [
   "src/workflows/sagaCompensation.ts",
   "src/workflows/sagaJourneyGate.ts",
   "src/workflows/sagaLegPort.ts",
-  "src/agents/routes/sagaEntry.ts",
-  "src/agents/routes/sagaStatus.ts",
+  "src/server/routes/handlers/sagaEntry.ts",
+  "src/server/routes/handlers/sagaStatus.ts",
 ];
 
 describe("saga network scope (Q4 ruled: no exclusion, mainnet in scope)", () => {

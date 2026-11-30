@@ -22,7 +22,7 @@
  *    persist and no notification.
  */
 import { describe, it, expect } from "vitest";
-import { executeEtradeScreen } from "../src/agents/routes/etradeBrokerScreen";
+import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
 import { persistScreenerReportCanonical, type ReportDispatchContext } from "../src/agents/orchestrator/reportDispatch";
 import { listScheduledReports } from "../src/services/scheduledReports";
 import { runSummaryFromReport } from "../src/services/runSummaries";

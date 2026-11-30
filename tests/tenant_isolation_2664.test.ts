@@ -25,7 +25,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { handleReportsRoutes } from "../src/agents/routes/reports";
+import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import {
   canonicalResearchEmailBody,
   canonicalResearchWebhookBody,
@@ -47,7 +47,7 @@ import { buildSchedulePayload } from "../src/trading/screeningSchemas";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteContext,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,

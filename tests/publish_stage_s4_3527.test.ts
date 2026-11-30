@@ -47,8 +47,8 @@ import {
   REPORTS_INDEX_BACKFILL_INTERVAL_MS,
 } from "../src/services/reportSemanticIndex";
 import { sha256Hex } from "../src/services/knowledgeCorpus";
-import { handleKnowledgeCorpusRoutes } from "../src/agents/routes/knowledgeCorpus";
-import { handleReportsRoutes } from "../src/agents/routes/reports";
+import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
+import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import { MockD1Database } from "./mock-d1";
 import { foldReportsBackfillRunOutcome } from "../src/services/discreteJobExecutors";
 import {
@@ -321,7 +321,7 @@ describe("B. reports sweep home + weekly guard (#3527 S4)", () => {
     expect(corpusSyncSrc).not.toContain("runCanonicalIndexBackfillPage(");
     expect(corpusSyncSrc).not.toContain("backfill?:");
     expect(corpusSyncSrc).not.toContain("backfill:");
-    const routeSrc = readFileSync("src/agents/routes/knowledgeCorpus.ts", "utf8");
+    const routeSrc = readFileSync("src/server/routes/handlers/knowledgeCorpus.ts", "utf8");
     expect(routeSrc).not.toContain("runCanonicalIndexBackfillAll");
     // Issue #3121 S5 moved the tick dispatch out of queue.ts into
     // the named entry points module — the sweep/corpus rider order
@@ -335,7 +335,7 @@ describe("B. reports sweep home + weekly guard (#3527 S4)", () => {
     const corpusAt = tickSrc.indexOf("/knowledge/corpus-sync");
     expect(corpusAt).toBeGreaterThan(-1);
     expect(sweepAt).toBeGreaterThan(corpusAt);
-    const reportsSrc = readFileSync("src/agents/routes/reports.ts", "utf8");
+    const reportsSrc = readFileSync("src/server/routes/handlers/reports.ts", "utf8");
     expect(reportsSrc).toContain("/trading/reports/index-backfill-sweep");
   });
 });

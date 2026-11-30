@@ -25,7 +25,7 @@ import type { ResearchFeedStageOutput } from "../../services/researchFeedHandoff
 import type { ResearchReportArtifactOutcome, ResearchWorkbookOutcome } from "../../trading";
 import { resolveCopilotTradingSelection } from "../copilotTradingMode";
 import { resolveTenantBroker } from "../../services/tenantProviders";
-import { resolveSharedTradingEnvironment } from "../routes/brokerEnvironment";
+import { resolveSharedTradingEnvironment } from "../../server/routes/handlers/brokerEnvironment";
 import { tradingTypeFor } from "../../trading";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";

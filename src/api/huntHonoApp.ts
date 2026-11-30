@@ -48,7 +48,7 @@ import { Scalar } from "@scalar/hono-api-reference";
 import { z } from "zod";
 import type { Env } from "../types";
 import { resolveApiCaller } from "../server/resolveApiCaller";
-import { loadHuntHoldings } from "../agents/routes/opportunityHunt";
+import { loadHuntHoldings } from "../server/routes/handlers/opportunityHunt";
 import {
   executeOpportunityHunt,
   loadHuntCloses,

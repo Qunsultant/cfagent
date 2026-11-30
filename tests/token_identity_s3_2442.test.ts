@@ -20,7 +20,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { fetchBrokerBalanceSnapshot } from "../src/agents/orchestrator/autopilot";
-import { handleEtradeDiagnostics } from "../src/agents/routes/etradeBrokerDiagnostics";
+import { handleEtradeDiagnostics } from "../src/server/routes/handlers/etradeBrokerDiagnostics";
 import {
   renewAllStoredETradeTokens,
   getStoredTokens,

@@ -59,7 +59,7 @@ import {
   WORKER_CRONS,
   WORKER_TICK_CRON,
 } from "../src/services/consolidatedScheduling";
-import { handleCronDispatchRecordRoute } from "../src/agents/routes/cronDispatchRecord";
+import { handleCronDispatchRecordRoute } from "../src/server/routes/handlers/cronDispatchRecord";
 import { recordCronDispatchRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
 import {
   createD1JobRunRecordDb,

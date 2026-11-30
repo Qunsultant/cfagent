@@ -43,7 +43,7 @@ describe("#1257 retirement: v1 modules are gone", () => {
   });
 
   it("no route imports a retired module", () => {
-    const routes = readFileSync(path.join(ROOT, "src/agents/routes/screenerResearch.ts"), "utf8");
+    const routes = readFileSync(path.join(ROOT, "src/server/routes/handlers/screenerResearch.ts"), "utf8");
     // The v1 path ends with a quote; the v2 path (strategyWeightsV2)
     // must not trip this pin.
     expect(routes).not.toMatch(/services\/strategyWeights"/);
@@ -53,7 +53,7 @@ describe("#1257 retirement: v1 modules are gone", () => {
   });
 
   it("the drain endpoints are gone from the route table", () => {
-    const routes = readFileSync(path.join(ROOT, "src/agents/routes/screenerResearch.ts"), "utf8");
+    const routes = readFileSync(path.join(ROOT, "src/server/routes/handlers/screenerResearch.ts"), "utf8");
     // Exact-match (closing quote): the #1257 live-check route
     // /adaptation/promotions/active-check shares the "active" prefix, so
     // a bare substring check would trip on it. The deleted drain
@@ -64,7 +64,7 @@ describe("#1257 retirement: v1 modules are gone", () => {
   });
 
   it("the challenger endpoints under the same prefix stay", () => {
-    const routes = readFileSync(path.join(ROOT, "src/agents/routes/screenerResearch.ts"), "utf8");
+    const routes = readFileSync(path.join(ROOT, "src/server/routes/handlers/screenerResearch.ts"), "utf8");
     for (const endpoint of ["/adaptation/promotions", "/adaptation/promotions/promote", "/adaptation/promotions/rollback"]) {
       expect(routes, `challenger endpoint ${endpoint} must stay`).toContain(endpoint);
     }

@@ -49,7 +49,7 @@ describe("trading leg runtime ids (#3191)", () => {
 });
 
 describe("options screen phases (#3191, retired by #3186 step 3d)", () => {
-  const handler = read("src/agents/routes/etradeOptionsScreen.ts");
+  const handler = read("src/server/routes/handlers/etradeOptionsScreen.ts");
   const ports = read("src/workflows/optionsScreenPorts.ts");
   const manual = read("src/workflows/manualOptionsScreen.ts");
 

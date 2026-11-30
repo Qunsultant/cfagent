@@ -45,7 +45,7 @@ import {
 import {
   handleMcpChatNlqRoutes,
   type McpChatNlqRouteContext,
-} from "../src/agents/routes/mcpChatNlq";
+} from "../src/server/routes/handlers/mcpChatNlq";
 import {
   createTurnTools,
   type ChatTurnHelpersContext,

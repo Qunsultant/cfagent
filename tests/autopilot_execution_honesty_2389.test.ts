@@ -662,7 +662,7 @@ describe("#2389 source-scan pins", () => {
       "src/trading/etrade/platform.ts": 0,
       "src/trading/alpaca/platform.ts": 0,
       "src/trading/channels/approval.ts": 0,
-      "src/agents/routes/etradeBrokerOrders.ts": 1,
+      "src/server/routes/handlers/etradeBrokerOrders.ts": 1,
       "src/mcps/openaimp/etradeCommands.ts": 1,
       "src/services/etrade.ts": 1,
     };

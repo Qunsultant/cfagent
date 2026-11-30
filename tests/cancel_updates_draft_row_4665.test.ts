@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { handleBrokerOrderRoutes } from "../src/agents/routes/brokerOrders";
+import { handleBrokerOrderRoutes } from "../src/server/routes/handlers/brokerOrders";
 import { TradingPlatformRegistry } from "../src/trading";
 import * as tenantProviders from "../src/services/tenantProviders";
 

@@ -48,7 +48,7 @@ import { scheduleTitle } from "../src/client/scheduledOptionsManager/scheduleDet
 import {
   handleSchedulesRoutes,
   type SchedulesRouteContext,
-} from "../src/agents/routes/schedules";
+} from "../src/server/routes/handlers/schedules";
 
 function source(rel: string): string {
   return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");

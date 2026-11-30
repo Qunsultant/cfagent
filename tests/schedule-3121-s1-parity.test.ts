@@ -782,7 +782,7 @@ describe("S1-P09 provenance — origin travels in the payload (#3121, #2366)", (
   });
 
   it("stamping is wired at the create route, the re-arms, and addGoal", () => {
-    expect(source("src/agents/routes/schedules.ts")).toContain(
+    expect(source("src/server/routes/handlers/schedules.ts")).toContain(
       "stampScheduleProvenance",
     );
     expect(source("src/agents/orchestrator/asyncJobs.ts")).toContain(

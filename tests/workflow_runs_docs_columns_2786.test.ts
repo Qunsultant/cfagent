@@ -45,7 +45,7 @@ import {
   dropAbsorbedReportSummaries,
   reportDocumentsFromCanonicalHit,
   handleWorkflowRunsRoutes,
-} from "../src/agents/routes/workflowRuns";
+} from "../src/server/routes/handlers/workflowRuns";
 import { documentRunSource } from "../src/client/docsAndReports";
 import type { ScheduledReportHit } from "../src/services/scheduledReports";
 import type { JobOutcomeInput, JobOutcomeRow } from "../src/services/jobOutcomes";

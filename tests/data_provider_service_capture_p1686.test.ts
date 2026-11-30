@@ -329,7 +329,7 @@ describe("source pins: NLQ threading", () => {
   });
 
   it("NLQ route rest-mode options literal carries top-level storage", () => {
-    const line = lineWith(src("agents/routes/mcpChatNlq.ts"), "fitDiscoveryRunner: createFitDiscoveryRunner");
+    const line = lineWith(src("server/routes/handlers/mcpChatNlq.ts"), "fitDiscoveryRunner: createFitDiscoveryRunner");
     expect(line).toContain("socialBriefPort, storage: ctx.getStorage?.()");
   });
 
@@ -469,7 +469,7 @@ describe("source pins: trading-agent threading", () => {
 
 describe("source pins: NLQ mcp-mode coverage (scope update — fully in scope)", () => {
   it("NLQ mcp mode passes storage (no exception; ports/stores/runners stay absent)", () => {
-    const fileSrc = src("agents/routes/mcpChatNlq.ts");
+    const fileSrc = src("server/routes/handlers/mcpChatNlq.ts");
     const mcpIdx = fileSrc.indexOf('resolvedNlqMode.mode === "mcp"');
     expect(mcpIdx).toBeGreaterThan(-1);
     const span = fileSrc.slice(mcpIdx, fileSrc.indexOf(": await executeNaturalLanguageQuery(", mcpIdx));

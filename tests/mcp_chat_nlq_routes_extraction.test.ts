@@ -2,7 +2,7 @@
  * Issue #359-02: characterization for the MCP + chat + NLQ route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handlers in
- * src/agents/routes/mcpChatNlq.ts — the matching order in routeRequest is
+ * src/server/routes/handlers/mcpChatNlq.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the same 3 (path, method) pairs in
  * the same sequence as the original inline blocks; and (b) the extracted
  * entry point's behavior with a mock context: each moved path responds as
@@ -32,7 +32,7 @@ vi.mock("../src/agents/nlq", async (importOriginal) => {
 import {
   handleMcpChatNlqRoutes,
   type McpChatNlqRouteContext,
-} from "../src/agents/routes/mcpChatNlq";
+} from "../src/server/routes/handlers/mcpChatNlq";
 import { executeNaturalLanguageQuery } from "../src/agents/nlq";
 import { MockD1Database } from "./mock-d1";
 
@@ -83,7 +83,7 @@ const req = (method: string, path: string, body?: unknown, headers?: Record<stri
 
 describe("mcp/chat/nlq route inventory (extraction #364)", () => {
   it("the 3 route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/mcpChatNlq.ts");
+    const moduleSrc = src("server/routes/handlers/mcpChatNlq.ts");
     const markers = [
       'path.endsWith("/mcp")',
       '(path === "/chat" || path === "/api/chat") && request.method === "POST"',
@@ -107,7 +107,7 @@ describe("mcp/chat/nlq route inventory (extraction #364)", () => {
     expect(orchSrc).not.toContain('if (path.endsWith("/mcp")) {');
     expect(orchSrc).not.toContain('if (path.endsWith("/nlq") && request.method === "POST") {');
     // The extracted module is the sole owner of chat/nlq now; /mcp returns null (#6771).
-    const moduleSrc = src("agents/routes/mcpChatNlq.ts");
+    const moduleSrc = src("server/routes/handlers/mcpChatNlq.ts");
     expect(moduleSrc).toContain('if (path.endsWith("/mcp"))');
     expect(moduleSrc).toContain("// Issue #312: the advertised POST /api/chat.");
   });

@@ -90,7 +90,7 @@ import {
 import { optionsStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import { resolveUniverseDepsFromStageInput } from "../src/workflows/universeDepsResidency";
-import { manualScreenDispatchRoute } from "../src/agents/routes/etradeOptionsScreen";
+import { manualScreenDispatchRoute } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { NasdaqUniverseDeps } from "../src/trading/screenerPipeline";

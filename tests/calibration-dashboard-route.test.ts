@@ -11,7 +11,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteContext,
-} from "../src/agents/routes/screenerResearch";
+} from "../src/server/routes/handlers/screenerResearch";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 

@@ -39,7 +39,7 @@ import {
   TickerAgent,
   resolveTickerPushStaleAfterIntervals,
 } from "../src/agents/ticker-agent";
-import { handleSchedulesRoutes } from "../src/agents/routes/schedules";
+import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
 
 function source(rel: string): string {
   return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");

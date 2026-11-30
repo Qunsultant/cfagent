@@ -44,7 +44,7 @@ import {
   resolveMeteredTier,
   type MeteredGateOptions,
 } from "../src/services/meteredPaymentGate";
-import { premiumMeteredGateOptions } from "../src/agents/routes/premium";
+import { premiumMeteredGateOptions } from "../src/server/routes/handlers/premium";
 import type { X402ClaimVerifier } from "../src/services/x402Verifier";
 import type { UsageEventPort, InsertUsageEventRow } from "../src/data/canonicalReportStorePorts";
 import type { StoreTier } from "../src/data/commercialPorts";

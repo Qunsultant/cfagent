@@ -2,7 +2,7 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { handleAccountBindingRoutes } from "../src/agents/routes/accountBindings";
+import { handleAccountBindingRoutes } from "../src/server/routes/handlers/accountBindings";
 import { AccountBindingSelector } from "../src/client/AccountBindingSelector";
 import { brokerOptionsFromRegistry } from "../src/client/brokerOptions";
 import { BrokerAccountBindingCommand } from "../src/mcps/openaimp/accountBindingCommands";

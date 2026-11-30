@@ -386,7 +386,7 @@ const MATRIX: MatrixRow[] = [
         "No state: zero ctx.storage use anywhere in the class (pinned below).",
       ),
       connections: NA(
-        "No production connection terminates on the class: production use is in-process construction borrowing the caller's ctx (src/agents/routes/tradingIntegrations.ts); its onRequest (:133) is exercised only that way.",
+        "No production connection terminates on the class: production use is in-process construction borrowing the caller's ctx (src/server/routes/handlers/tradingIntegrations.ts); its onRequest (:133) is exercised only that way.",
       ),
       scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
       recovery: NA("Stateless by construction (zero ctx.storage use in the class), so an eviction has nothing to recover."),
@@ -413,7 +413,7 @@ const MATRIX: MatrixRow[] = [
         "SQLite via getOrm() over this.ctx.storage.sql — schema ensured by the store's designated initializer classes, not this class (the #2345 R-7 composition pin: this file deliberately carries no initializeSchema); the S13 suite (#2412) exercises the boot/ORM paths over a fresh store through the converged ingress. The class is instantiated in production via its A2A door and the G1 chat door (see routing).",
       ),
       connections: NA(
-        "No connection surface of its own: its signature-gated onRequest ingress delegates Slack payloads to the shared channel handler (src/agents/routes/tradingIntegrations.ts) — since S13 (#2412) it is the same implementation the production server.ts forwarders terminate in on OrchestratorAgent instances named slack_<teamId>, not a parallel one (registry channel posture FORWARDER).",
+        "No connection surface of its own: its signature-gated onRequest ingress delegates Slack payloads to the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) — since S13 (#2412) it is the same implementation the production server.ts forwarders terminate in on OrchestratorAgent instances named slack_<teamId>, not a parallel one (registry channel posture FORWARDER).",
       ),
       scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
       recovery: IMPL(

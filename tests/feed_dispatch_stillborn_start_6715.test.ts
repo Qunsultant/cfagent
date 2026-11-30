@@ -61,7 +61,7 @@ import {
   handleDataProviderRoutes,
   type DataProviderRoutesContext,
   type FeedPipelineDoorLike,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
 import { MockSqlStorage } from "./mock-sql";

@@ -33,7 +33,7 @@ import {
   setVocabulary,
   type Vocabulary,
 } from "../src/config/vocabulary";
-import { handleJobDefinitionsRoutes } from "../src/agents/routes/jobDefinitions";
+import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
 import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
 import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
 import { buildFeedJobRegistry, type FeedJobDefinition } from "../src/services/feedJobs";

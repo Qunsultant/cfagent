@@ -9,7 +9,7 @@ import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,
 } from "./workerApiDispatch";
-import { handleSearchHubRoutes } from "../../agents/routes/searchHub";
+import { handleSearchHubRoutes } from "./handlers/searchHub";
 
 const SEARCH_WORKER_PATHS = [
   "/api/search/agent",

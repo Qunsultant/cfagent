@@ -322,7 +322,7 @@ describe("Source pins (#514)", () => {
   });
 
   it("the create route stores the caller's description or an empty string — no template fallback", () => {
-    const route = readFileSync("src/agents/routes/payments.ts", "utf8");
+    const route = readFileSync("src/server/routes/handlers/payments.ts", "utf8");
     expect(route).toContain('const description = (body.description || "").trim();');
     expect(route).toContain('const customer = (body.customer || "").trim();');
   });
