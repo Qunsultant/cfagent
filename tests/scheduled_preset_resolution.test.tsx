@@ -241,7 +241,24 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
   function makeService(sql: unknown) {
     const orm = new DatabaseORM(new MockSqlStorage());
     orm.initializeSchema(sessionId);
-    const service = new ScheduledTasksService(env, orm, sessionId, undefined, undefined, undefined, undefined, undefined, { sql } as any);
+    const service = new ScheduledTasksService(
+      env,
+      orm,
+      sessionId,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { sql } as any,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { screenerAgentFor: () => ({ runScreen: mockRunScreen }) },
+    );
     (service as any).runStockScreenViaEngine = delegateSeamFake(mockRunScreen);
     return service;
   }
