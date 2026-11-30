@@ -2,7 +2,7 @@
 
 An operations reference for the SupraFlo pipeline's job inventory: one job
 definition per stage, parameterized by feed, and the scheduled instances
-that parameterization produces. Program: [SupraFlo R2 parity](supraflo-r2-parity.md)
+that parameterization produces. Program: [SupraFlo R2 parity](../supra/supraflo-r2-parity.md)
 ([#6783](https://github.com/Qunsultant/cfagent/issues/6783)).
 
 **Verified against main `1f596673e` (2026-11-29).** The inventory was
@@ -17,7 +17,7 @@ dispatch-mode reference is
 ids, tracking and auditing live in
 [`jobs-workflows-stages-01.md`](jobs-workflows-stages-01.md); the feed-job
 design is in [`data/feed-jobs.md`](data/feed-jobs.md); the R2 parity
-program is in [`supraflo-r2-parity.md`](supraflo-r2-parity.md). This doc
+program is in [`supraflo-r2-parity.md`](../supra/supraflo-r2-parity.md). This doc
 links to them rather than duplicating them. What this doc adds is the
 inventory itself: the one pipeline, its parameter sets, and the full
 scheduled-instances list.
@@ -269,7 +269,7 @@ The rest lives in the program doc — summarized here, detailed there:
 - **Not candidates:** DO-bound metering / session work, descriptor-only
   phantom operations, per-draft / per-reminder one-shot alarms,
   `agentic-loop` model-turn loops. See
-  [`supraflo-r2-parity.md`](supraflo-r2-parity.md) for the full list.
+  [`supraflo-r2-parity.md`](../supra/supraflo-r2-parity.md) for the full list.
 
 ## Keeping this list true
 

@@ -1,10 +1,18 @@
 # SupraLab / SupraHub Architecture
 
-**Status:** Architecture record, 2026-11-27. Issue: #6704.
+**Status:** Architecture record, 2026-11-27. Issue: #6704. Updated 2026-11-30 (#6947):
+SupraExp named as the fifteenth capability.
+**Owner direction 2026-11-30 (#6947):** name the UX capability **SupraExp** — the UX
+platform, agentic, independently deployable, highly cohesive, loosely coupled,
+composable — and make it prominent in this record. Its account lives in
+[`superexp.md`](superexp.md).
+**Docs home:** `docs/supra/` is the home for Supra capability docs going forward
+(moved here from `docs/architecture/enterprise/` and `docs/operations/` by #6947);
+the agentic engine accounts stay in `docs/architecture/agentic/` as linked neighbours.
 **Governing neighbours (linked, never duplicated):** the IROS target system and its
-technology needs live in [`agentic-IROS.md`](agentic-IROS.md); the execution engine
-account lives in [`../agentic/j-stack-workflow-engine.md`](../agentic/j-stack-workflow-engine.md);
-the one-engine job doctrine lives in [`../agentic/job-system.md`](../agentic/job-system.md).
+technology needs live in [`agentic-IROS.md`](../architecture/enterprise/agentic-IROS.md); the execution engine
+account lives in [`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md);
+the one-engine job doctrine lives in [`../architecture/agentic/job-system.md`](../architecture/agentic/job-system.md).
 This document owns only the SupraLab/SupraHub capability naming, the capability map,
 and how the capabilities relate.
 
@@ -26,17 +34,18 @@ SupraLab (the company)
     ├── SupraCap   — capital and position allocation
     ├── SupraPre   — risk limits, circuit breakers, kill switches
     ├── SupraLin   — run ledger, audit, lineage, observability
-    └── SupraSec   — security and trust
+    ├── SupraSec   — security and trust
+    └── SupraExp   — experience (the UX platform)
 ```
 
 - **SupraLab** is the company. **SupraHub** is its platform — the boundary containing
-  the fourteen capabilities above. SupraHub is not a fifteenth capability and not an
+  the fifteen capabilities above. SupraHub is not a sixteenth capability and not an
   executor.
 - **SupraFlo** is the entire workflow capability: the j-stack core plus the
   residency/host/platform composition around it. **j-stack** names only the core
   inside SupraFlo (`JobPipelineControl` engine + stage runner + journal ports +
   aspects). The whole workflow capability is never called j-stack.
-- These fourteen names are canonical. Alias variants (SupraHypo, SupraMem, SupraEval,
+- These fifteen names are canonical. Alias variants (SupraHypo, SupraMem, SupraEval,
   SupraForge, SupraExec, SupraAlloc, SupraGuard, SupraTrace) are not used.
 
 ## 2. Capability definitions
@@ -57,15 +66,16 @@ SupraLab (the company)
 | SupraPre | Safety & Audit | Deterministic pre-execution and real-time risk: limits, circuit breakers, kill switches | Risk refusals, by name | Guards refuse only on safety invariants; it is not a policy engine for trading decisions |
 | SupraLin | Safety & Audit | Run ledger, audit, lineage, observability | The trace from decision to record | Observes; never executes |
 | SupraSec | Safety & Audit | Security and trust: identity, access, membership, policy enforcement, threat detection | Identity, membership, policy state, access control | Guards the platform; security findings cannot be overruled by an agent seeking release (platforms.md §2, CISO) |
+| SupraExp | Experience | The UX platform: the human-facing surface of SupraHub — GUI, Chat, Voice, Notifications — composed from one shell, one primitive set, one token system, under one control plane (see [`superexp.md`](superexp.md)) | Products (compositions), channels, the agentic UX surface, the approvals queue as human-in-the-loop | Renders and gathers; executes nothing (SupraFlo), decides nothing about when work fires (SupraTik) or allocation (SupraCap); risk refusals are SupraPre's, shown by name, never overridden |
 
 ## 3. Relationship matrix
 
 | Question | SupraFlo | SupraTik | SupraQue | Others |
 |---|---|---|---|---|
-| Who triggers work? | Accepts dispatch | Fires schedules into SupraFlo | Delivers event triggers into SupraFlo | SupraBox/SupraSim request runs through SupraFlo |
+| Who triggers work? | Accepts dispatch | Fires schedules into SupraFlo | Delivers event triggers into SupraFlo | SupraBox/SupraSim request runs through SupraFlo; SupraExp requests runs through SupraFlo |
 | Who executes? | Yes — the only executor | No | No | No other capability executes jobs |
 | Who records? | Run ledger, checkpoints, artifacts (D1) | Schedule state | In-flight messages, DLQs | SupraKno stores reports/knowledge; SupraLin owns lineage |
-| Who observes? | Emits stage events | — | Carries stage events/delivery | SupraLin observes all; SupraAud judges performance |
+| Who observes? | Emits stage events | — | Carries stage events/delivery | SupraLin observes all; SupraAud judges performance; SupraExp renders lineage and verdicts for the human |
 | Who decides when? | No | Yes (cadence) | On event arrival | SupraCap decides allocation timing within its mandate |
 | What does failure look like? | Named run failure in the ledger | Missed/late tick, visible in schedule state | DLQ entry, named | SupraPre refusal by name; never silent |
 
@@ -78,9 +88,16 @@ SupraLab (the company)
 - SupraPre gates SupraExe (pre-execution and real-time risk)
 - SupraLin observes every capability above
 - SupraSec guards every capability above (identity, access, policy enforcement)
+- SupraExp → renders → every capability's surfaces (the human sees each capability through SupraExp)
+- SupraExp → commands/queries (REST sync) and state subscriptions (WebSocket async) → SupraHub
+- SupraFlo → run/job state (W9 UX control parity) → SupraExp
+- SupraQue → events/delivery → SupraExp; SupraExp → subscriptions → SupraQue
+- SupraKno → reports/search → SupraExp; SupraAud → verdicts → SupraExp; SupraLin → lineage/observability → SupraExp
+- SupraPre → risk refusals, by name → SupraExp (shown, never overridden)
+- SupraSec → identity/access → SupraExp (sign-in gates every surface)
 
-Non-edges: SupraTik never executes; SupraQue never executes. Scheduling and queues
-are doors/carriers into SupraFlo, not alternative executors.
+Non-edges: SupraTik never executes; SupraQue never executes; SupraExp never executes. Scheduling and queues
+are doors/carriers into SupraFlo, not alternative executors; the UX renders and gathers, it is not an executor.
 
 ## 4. Supports today
 
@@ -100,10 +117,11 @@ are doors/carriers into SupraFlo, not alternative executors.
 | SupraPre | Partial | Guards exist; full deterministic risk engine incomplete |
 | SupraLin | Partial | Ledger/audit/OTel exist; end-to-end lineage incomplete |
 | SupraSec | Partial | SecurityHub/IAAA live; threat detection and containment incomplete |
+| SupraExp | Partial | The UX platform exists (GUI, Chat, Voice, Notifications); standalone deployment is #6946, in progress — UX still deploys as part of the single Worker |
 
 ## 5. SupraFlo execution model (summary)
 
-The full account is [`../agentic/j-stack-workflow-engine.md`](../agentic/j-stack-workflow-engine.md);
+The full account is [`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md);
 this is the naming-level summary.
 
 - **j-stack core:** `JobPipelineControl` (engine) + stage runner + journal ports +
@@ -156,8 +174,8 @@ The execution-model report carries seven diagrams:
 4. UML sequence diagram — door → host → workflow → engine → step.
 5. SupraFlo capability diagram — Orchestration Core trio inside the SupraHub frame.
 6. Orchestration Core relationship diagram — SupraTik/SupraQue/SupraFlo directed edges.
-7. SupraHub capability map — all fourteen capabilities by layer with supports-today status.
+7. SupraHub capability map — all fifteen capabilities by layer with supports-today status.
 
-Only diagram 7 includes all fourteen capabilities; diagrams 5–6 show the
+Only diagram 7 includes all fifteen capabilities; diagrams 5–6 show the
 Orchestration Core trio; diagram 3 names SupraHub/SupraLab/SupraFlo; diagrams 1, 2,
 and 4 carry no Supra capability names.

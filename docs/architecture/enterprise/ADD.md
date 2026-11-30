@@ -67,8 +67,8 @@ At the inspected baseline, a filesystem census found **334 Markdown files under 
 | Architecture implementation views | `docs/architecture/application/`, `data/`, `integration/`, `security/`, `network/`, `infrastructure/`, `observability/`, `privacy/`, `platform/`, `performance/`, `product/`, `business/`, `agentic/`, `scheduling/`, `transition/`, and `UX/`. |
 | Architecture lifecycle artifacts | `docs/architecture/adr/`, `blueprint/`, `strategy/`, `plan/`, `evolution/`, `design/`, and `survey/`. They are catalogued as existing artifacts; their conclusions are not adopted as this assessment's decision basis. |
 | Product and code guidance | `docs/agents/product-architecture.md`, `docs/agents/tech-standards.md`, and `docs/agents/gitops.md`. |
-| Organization and platform guidance | `docs/agentic-org/architecture.md`, `docs/agentic-org/platforms.md`, `docs/agentic-org/mission.md`, `docs/architecture/enterprise/supralab.md`, and the proposed UI mapping in `config/brand.json`. |
-| SupraHub/SupraStack map | `docs/architecture/enterprise/supralab.md` defines the fourteen canonical SupraHub capabilities and documented support status; `docs/agentic-org/platforms.md` defines the federated platform/owner taxonomy; `config/brand.json` carries the proposed capability-to-owner and UI-surface mapping. These are mapping inputs, not runtime proof or independent approval of ownership. |
+| Organization and platform guidance | `docs/agentic-org/architecture.md`, `docs/agentic-org/platforms.md`, `docs/agentic-org/mission.md`, `docs/supra/supralab.md`, and the proposed UI mapping in `config/brand.json`. |
+| SupraHub/SupraStack map | `docs/supra/supralab.md` defines the fifteen canonical SupraHub capabilities and documented support status; `docs/agentic-org/platforms.md` defines the federated platform/owner taxonomy; `config/brand.json` carries the proposed capability-to-owner and UI-surface mapping. These are mapping inputs, not runtime proof or independent approval of ownership. |
 | Technology inventory | `docs/technology/tech-stack.md`; compared against `wrangler.jsonc` and source because its listed DO count differs from the configuration. |
 
 The existing architecture index also points readers to these representative detailed artifacts; the new ADD maps their subject areas without copying their content or inheriting their decisions:
@@ -449,7 +449,7 @@ The three maps are orthogonal:
 - **SupraStack** is the federated executive/domain platform and accountability axis described in [`platforms.md`](../../agentic-org/platforms.md).
 - **Cloudflare** is the currently observed deployment/platform substrate. Workers, D1, R2, Queues, Workflows, and conditional DO primitives realize capabilities; they are not themselves the SupraStack organization.
 
-The fourteen names and non-edges below follow [`supralab.md`](./supralab.md); owner/platform labels follow `platforms.md` and the currently proposed capability map in `config/brand.json`. This ADD uses those files because the user explicitly requested the crosswalk. It does not treat their support labels as independent runtime verification or silently adopt unrelated architectural decisions.
+The fifteen names and non-edges below follow [`supralab.md`](../../supra/supralab.md); owner/platform labels follow `platforms.md` and the currently proposed capability map in `config/brand.json`. This ADD uses those files because the user explicitly requested the crosswalk. It does not treat their support labels as independent runtime verification or silently adopt unrelated architectural decisions.
 
 **Execution invariant:** SupraFlo is the one logical executor for durable jobs. SupraTik decides when to dispatch; SupraQue carries event signals; neither executes jobs. SupraExe is a domain capability that performs broker-order side effects as an authorized step within a SupraFlo run—it is not a second job/workflow engine. A target implementation uses the shared JobPipelineControl/stage model with Cloudflare Workflows as the durable R2 host and Worker services for deterministic stage logic; current configured Workflow classes must converge on shared execution semantics rather than becoming separate engines. R1/DO residency is not the target default.
 
@@ -473,6 +473,7 @@ The fourteen names and non-edges below follow [`supralab.md`](./supralab.md); ow
 | **SupraPre** — risk limits and safety invariants | Risk platform / CRO | Autopilot | Deterministic Worker guard at pre-execution and relevant real-time boundaries; D1 versioned limits/refusals and auditable outcomes. | **Partial**; full deterministic risk engine is documented as incomplete. Enforces hard safety invariants; not a discretionary trading-policy engine and cannot be bypassed by an agent. |
 | **SupraLin** — ledger, audit, lineage, observability | Data & knowledge platform / CDO for lineage; CRO/audit for independent evidence | Run Ledger; Audit & Vault; Observability | D1 business/run/audit/lineage records; OTel traces/metrics/logs and Analytics Engine where configured; correlated identifiers across all capabilities. | **Partial**; end-to-end lineage is documented as incomplete. Observes and records; never executes or substitutes telemetry for audit. |
 | **SupraSec** — identity, access, policy, trust | Security & trust platform / CISO | SecurityHub | Shared Worker identity/policy enforcement across every channel, service, workflow, queue replay and data access; D1 for non-secret policy state, secret bindings for key material. | **Partial**; threat detection/containment is documented as incomplete. Guards every capability; security controls cannot be overridden by business or agent output. |
+| **SupraExp** — the UX platform (Experience) | Experience platform / CPO | UX platform (GUI, Chat, Voice, Notifications) | Standalone UX Worker (#6946, in progress); today the client bundle is served from the single Worker via ASSETS with session injection for `/` and `/index.html`. | **Partial** in `supralab.md` (#6947); standalone deployment is documented as in progress. Renders and gathers; executes nothing. |
 
 ### 7.3 SupraStack ownership map from `platforms.md`
 
@@ -779,7 +780,7 @@ The following source paths are the primary evidence locations inspected for this
 | Agent and Workflow registry | `src/agents/registry.ts`, `src/agents/`, `src/workflows/`, `src/server/exports.ts`. |
 | Worker/API/channel routes | `src/server/routes/`, `src/agents/routes/`, `src/api/`, `src/a2a/`, `src/mcps/`. |
 | Consolidation evidence and canonical route/tool reuse | `src/api/openApiDrift.ts`, `src/config/restTwinsModes.ts`, `src/server/routes/platform.ts`, `src/agents/routes/restToolBridge.ts`, `src/mcps/openaimp/`, and `docs/compliance/multiple-implementations.md` (historical lead only). |
-| SupraHub/SupraStack naming and surface map | `docs/architecture/enterprise/supralab.md`, `docs/agentic-org/platforms.md`, `config/brand.json`, `src/config/brand.ts`, `src/client/CapabilityMapView.tsx`. |
+| SupraHub/SupraStack naming and surface map | `docs/supra/supralab.md`, `docs/agentic-org/platforms.md`, `config/brand.json`, `src/config/brand.ts`, `src/client/CapabilityMapView.tsx`. |
 | Current identity/session boundary | `src/security/sessionStore.ts`, `src/security/`, `src/data/createSessionPorts.ts`, `src/data/createTokenPorts.ts`. |
 | Persistence/platform adapters | `src/data/`, `src/data/schemaComponent/`, `src/agents/social/`, `src/security/`, `src/trading/`. |
 | Scheduling and jobs | `src/agents/scheduled-agent.ts`, `src/agents/scheduledTasksPipeline.ts`, `src/workflows/`, `src/services/scheduleWatchdog.ts`, `src/data/createUnifiedSchedulePorts.ts`. |
@@ -799,7 +800,7 @@ Existing docs include a DO persistence standard, previous agentic/platform targe
 - [x] Business, product, application, data and platform mappings are separate and traceable.
 - [x] Presentation/channels, integration, security, network, infrastructure, operations/observability/AOP, code, privacy and agentic dimensions each have a placement and gap.
 - [x] Presentation/channels, product/business, application, agentic, data, integration, security, privacy, network, infrastructure, platform, workflow/event, observability/AOP/OTel, operations, compliance, open-source/supply-chain, code, sustainability, and quality/guarantees each have a separate architecture view.
-- [x] All fourteen SupraHub capabilities map to proposed SupraStack owners, product surfaces, Cloudflare/application placement, documented support status, and non-goals.
+- [x] All fifteen SupraHub capabilities map to proposed SupraStack owners, product surfaces, Cloudflare/application placement, documented support status, and non-goals.
 - [x] All architecture dimensions crosswalk to SupraHub capabilities and the `platforms.md` owner taxonomy; cross-cutting control and executor boundaries are explicit.
 - [x] Every attribute in the user-linked quality-attribute inventory is mapped to architecture dimensions and evidence; no blanket conformance or unmeasured guarantee is claimed.
 - [x] FOSS candidates are explicitly non-adopted recommendations with reuse-first, license, security, runtime-fit, and no-duplication gates.
