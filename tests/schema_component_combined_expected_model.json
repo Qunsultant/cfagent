@@ -6480,6 +6480,164 @@
       ],
       "constraints": {}
     },
+    "iaaa_sessions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "provider_issuer",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "provider_subject",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "expires_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "last_activity_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "revoked_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "revoked_reason",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "session_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_identity_bindings": {
+      "columns": [
+        {
+          "name": "issuer",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "subject",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "issuer",
+            "subject"
+          ]
+        }
+      }
+    },
+    "iaaa_identity_aliases": {
+      "columns": [
+        {
+          "name": "alias_key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_user_login_counts": {
+      "columns": [
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "total_logins",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "total_sessions",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "active_sessions",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "last_login_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "iaaa_audit_events": {
       "columns": [
         {
@@ -10793,6 +10951,27 @@
       "columns": [
         "receipt_hash",
         "created_at_ms DESC"
+      ],
+      "unique": false
+    },
+    "iaaa_sessions_internal_user_id_idx": {
+      "table": "iaaa_sessions",
+      "columns": [
+        "internal_user_id"
+      ],
+      "unique": false
+    },
+    "iaaa_identity_bindings_internal_user_id_idx": {
+      "table": "iaaa_identity_bindings",
+      "columns": [
+        "internal_user_id"
+      ],
+      "unique": false
+    },
+    "iaaa_identity_aliases_internal_user_id_idx": {
+      "table": "iaaa_identity_aliases",
+      "columns": [
+        "internal_user_id"
       ],
       "unique": false
     },
