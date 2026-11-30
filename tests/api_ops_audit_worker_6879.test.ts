@@ -24,32 +24,40 @@ function createTestEnv(): { env: Env; forwarded: string[] } {
   const mockD1 = {
     prepare: (sql: string) => {
       const bind = (...args: unknown[]) => ({
+        raw: async () => {
+          if (sql.includes("from \"mas_memory\"")) {
+            return Array.from(memoryRows.values()).map((r) => [r.key, r.value, r.updated_at]);
+          }
+          return [];
+        },
         first: async <T,>() => {
           if (sql.includes("COUNT(*)")) return { n: 0 } as T;
           return null as T | null;
         },
         all: async <T,>() => {
-          if (sql.includes("FROM mas_memory")) {
+          if (sql.includes("mas_memory")) {
             return { results: Array.from(memoryRows.values()).map((r) => ({ key: r.key, value: r.value, updatedAt: r.updated_at })) as T[] };
           }
           return { results: [] as T[] };
         },
         run: async () => {
-          if (sql.includes("INSERT INTO mas_memory")) {
+          if (sql.includes("insert into \"mas_memory\"")) {
             const [key, value, updated_at] = args as [string, string, string];
             memoryRows.set(key, { key, value, updated_at });
-          } else if (sql.includes("DELETE FROM mas_memory WHERE key")) {
+          } else if (sql.includes("delete from \"mas_memory\" where")) {
             const [key] = args as [string];
-            const had = memoryRows.delete(key);
-            return { meta: { changes: had ? 1 : 0 } };
-          } else if (sql.includes("DELETE FROM mas_memory")) {
+            const r = memoryRows.get(key);
+            memoryRows.delete(key);
+            return { results: r ? [r] : [], meta: { changes: r ? 1 : 0 } };
+          } else if (sql.includes("delete from \"mas_memory\"")) {
             memoryRows.clear();
           }
-          return { meta: { changes: 1 } };
+          return { results: [], meta: { changes: 1 } };
         },
       });
       return {
         bind,
+        raw: async () => bind().raw(),
         first: async <T,>() => bind().first<T>(),
         all: async <T,>() => bind().all<T>(),
         run: async () => bind().run(),
@@ -75,6 +83,7 @@ function authedReq(path: string, method = "GET", body?: unknown): Request {
   return new Request(`https://app.example.com${path}`, {
     method,
     headers: {
+      Origin: "https://app.example.com",
       Cookie: `session_id=${SESSION_ID}; csrf_token=csrf-test-token`,
       "X-CSRF-Token": "csrf-test-token",
       "Content-Type": "application/json",
