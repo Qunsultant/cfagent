@@ -23,6 +23,7 @@
  */
 import type { SqlStorage } from "../../orm";
 import { createRunRegistryPorts } from "../../data/createRunRegistryPorts";
+import { resolveRunIdInD1 } from "../../data/d1WorkerApiQueryAdapter";
 import { toIdResolution } from "../../services/idResolution";
 
 /** The subset of OrchestratorAgent surface the id-resolve handler needs. */
@@ -54,36 +55,7 @@ export async function handleIdResolveRoutes(
       return Response.json(toIdResolution(id, resolve.resolveId(id)));
     }
     if (ctx.db) {
-      try {
-        const aliasRow = await ctx.db
-          .prepare("SELECT alias, run_id, created_at FROM mas_run_aliases WHERE alias = ? LIMIT 1")
-          .bind(id)
-          .first<{ alias: string; run_id: string; created_at: string }>();
-        const targetRunId = aliasRow?.run_id ?? id;
-        const runRow = await ctx.db
-          .prepare("SELECT run_id, family, job_kind, trigger, created_at FROM mas_runs WHERE run_id = ? LIMIT 1")
-          .bind(targetRunId)
-          .first<{ run_id: string; family: string; job_kind: string; trigger: string | null; created_at: string }>();
-        if (runRow) {
-          const row = {
-            run_id: runRow.run_id,
-            family: runRow.family as never,
-            job_kind: runRow.job_kind,
-            trigger: runRow.trigger,
-            created_at: runRow.created_at,
-          };
-          return Response.json(
-            toIdResolution(
-              id,
-              aliasRow
-                ? { found: true, kind: "alias", runId: runRow.run_id, alias: aliasRow.alias, row }
-                : { found: true, kind: "run", runId: runRow.run_id, row },
-            ),
-          );
-        }
-      } catch {
-        // Table may not exist yet in D1; unknown id returns found: false.
-      }
+      return Response.json(toIdResolution(id, await resolveRunIdInD1(ctx.db, id)));
     }
     return Response.json(toIdResolution(id, { found: false, id }));
   } catch (err) {
