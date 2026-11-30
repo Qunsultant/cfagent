@@ -1,0 +1,3 @@
+### Added
+
+- Promoted six locally-created docs to GitHub docs (#6888): the agent-exposure comparison (`docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md`), the industry research survey (`docs/architecture/survey/agent-exposure-api-a2a-mcp-industry-20261130.md`), SupraTik ADR 0042 (`docs/architecture/adr/0042-supratik-one-scheduler.md`), the D1 parameter-scheme decision paper (`docs/architecture/design/supratik-d1-parameter-scheme.md`), the SupraTik phase-2 re-triage report (`docs/architecture/survey/3121-phase2-retriage-2026-11-29.md`), and the Investment Program competitive-evaluation sweep (`docs/architecture/survey/6593-competitive-evaluation-sweep.md`). Neutrality-census baseline extended in the same PR for the provider names the docs carry.
