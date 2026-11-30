@@ -32,8 +32,8 @@ import { createJobPipelineControl } from "../../services/jobPipelineControlFacto
 import { createBuiltinStepRegistry } from "../../services/jobPipelineSteps";
 import { codedMessage } from "../../outcomes/outcomeAspects";
 import type { SqlStorage } from "../../orm";
-import { actorGateway } from "../../services/cloudflareActorGateway";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../../security/serviceIdentity";
+import { ResearchConfigService, type ResearchConfig } from "../../services/researchConfig";
+import type { ResearchSettingsPort } from "../../data/researchStorePorts";
 
 export interface RunResearchJobInput {
   trigger?: "manual" | "scheduled";
@@ -304,14 +304,6 @@ export class DefinePipelineChainCommand implements IMcpToolCommand<DefinePipelin
   }
 }
 
-/** Issue #5976 — the config door the orchestrator exposes (one owner, one store). */
-interface ResearchConfigDoor {
-  researchConfigForMcp(
-    userLogin: string | undefined,
-    patch?: Record<string, unknown>,
-  ): Promise<Record<string, unknown>>;
-}
-
 export interface ResearchConfigInput {
   action: "get" | "update";
   patch?: Record<string, unknown>;
@@ -355,14 +347,32 @@ export class ResearchConfigCommand implements IMcpToolCommand<ResearchConfigInpu
         "research_config_patch_missing: an update must name the settings to change; nothing was written.",
       );
     }
-    const door = actorGateway.stub<ResearchConfigDoor>(
-      context.env.ORCHESTRATOR_AGENT,
-      SHARED_ORCHESTRATOR_INSTANCE,
+    const kvKey = `research:config:${actingLogin}`;
+    const raw = await context.env?.SESSIONS?.get?.(kvKey);
+    const store = new Map<string, string>(
+      typeof raw === "string" && raw ? (JSON.parse(raw) as Array<[string, string]>) : [],
     );
-    const result =
-      input.action === "update"
-        ? await door.researchConfigForMcp(actingLogin, input.patch)
-        : await door.researchConfigForMcp(actingLogin);
+    const port: ResearchSettingsPort = {
+      ensureSchema() {},
+      get: (key: string) => store.get(key) ?? null,
+      set: (key: string, value: string) => {
+        store.set(key, value);
+      },
+    };
+    const svc = new ResearchConfigService(port);
+    let result: Record<string, unknown>;
+    if (input.action === "update") {
+      const saved = svc.save(input.patch as Partial<ResearchConfig>);
+      if (saved.errors.length === 0 && context.env?.SESSIONS?.put) {
+        await context.env.SESSIONS.put(kvKey, JSON.stringify(Array.from(store.entries())));
+      }
+      result = {
+        config: saved.config as unknown as Record<string, unknown>,
+        errors: saved.errors,
+      };
+    } else {
+      result = svc.load() as unknown as Record<string, unknown>;
+    }
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       action: input.action,
