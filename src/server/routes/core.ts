@@ -24,6 +24,7 @@ import { ensureCsrfCookie } from "../../security/csrf";
 import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
 import { handleTradingBrokerWorkerRoutes } from "./tradingBrokerApi";
+import { handleSearchCopilotWorkerRoutes } from "./searchCopilotWorkerApi";
 import { handleOpsDataWorkerRoutes } from "./opsDataApi";
 import { handleOpsAuditWorkerRoutes } from "./opsAuditWorkerApi";
 import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
@@ -189,6 +190,16 @@ export async function handleCoreLateRoutes(
       ctx ? (p) => ctx.waitUntil(p) : undefined,
     );
     if (tradingBrokerResponse) return tradingBrokerResponse;
+
+    // Issue #6872 (Epic #6853, Slice 4D) — SearchHub agent/knowledge/ai-agent
+    // routes execute statelessly in the Worker.
+    const searchCopilotResponse = await handleSearchCopilotWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (searchCopilotResponse) return searchCopilotResponse;
 
     // Issue #6879 (Epic #6853) — Audit, ID resolve, WorkflowRuns, Memory & Schema
     // `/api/*` routes execute statelessly in the Worker + D1.
