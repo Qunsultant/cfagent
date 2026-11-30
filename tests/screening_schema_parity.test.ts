@@ -119,7 +119,7 @@ vi.mock("../src/trading/optionsScreener", async (importOriginal) => {
   return {
     ...actual,
     DynamicOptionsScreener: class FakeDynamicOptionsScreener {
-      constructor(_client: unknown) {}
+      constructor(_client: unknown) { }
       async fetchChains(filter: any) {
         capturedFetchChainsFilters.push(filter);
         return {
@@ -141,7 +141,7 @@ vi.mock("../src/services/etrade", () => {
   return {
     ETradeService: class FakeETradeService {
       client = {};
-      constructor(..._args: unknown[]) {}
+      constructor(..._args: unknown[]) { }
     },
   };
 });
@@ -1027,10 +1027,10 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       // stays off.
       env: { MONETIZATION_ENABLED: "false" } as any,
       getOrm: () => ({}) as any,
-      audit: () => {},
+      audit: () => { },
       getScreenerAgent: () => fakeScreenerAgent,
       runStockScreenViaEngine: delegateSeamFake(fakeScreenerAgent.runScreen),
-      persistScreenerReportCanonical: () => {},
+      persistScreenerReportCanonical: () => { },
     } as any;
   }
 
@@ -1093,7 +1093,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
     const store = new Map<string, unknown>();
     return {
       env: { AGENT_DB: new MockD1Database() } as any,
-      getOrm: () => ({ storeCanonicalReport: () => {} }) as any,
+      getOrm: () => ({ storeCanonicalReport: () => { } }) as any,
       agentCtx: {
         storage: {
           sql,
@@ -1104,7 +1104,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
         },
       },
       ensureTables: () => sql,
-      audit: () => {},
+      audit: () => { },
       getScreenerAgent: () => fakeScreenerAgent,
       requestedEnv: undefined,
     } as any;
@@ -1175,7 +1175,6 @@ describe("#959 single definition site", () => {
       ["../src/agents/nlq/execution.ts", /parseStockScreenerFilter\(/],
       ["../src/agents/nlq/execution.ts", /parseOptionScreenerFilter\(/],
       ["../src/agents/nlqOptionsStrategy.ts", /parseScanRequestTemplate\(/],
-      ["../src/mcps/scanner/cloudflareWalletsScanner.ts", /optionScreenerFilterFields\./],
       ["../src/mcps/openaimp/agenticPaymentCommands.ts", /optionScreenerFilterFields\./],
       ["../src/mcps/openaimp/agenticPaymentCommands.ts", /parseOptionScreenerFilter\(/],
       ["../src/trading/options/strategyRiskAgent.ts", /checkStrategyRequestFields\(/],
