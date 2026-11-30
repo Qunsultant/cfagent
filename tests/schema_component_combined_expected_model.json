@@ -11272,6 +11272,16 @@
         "superseded_by"
       ],
       "unique": false
+    },
+    "user_request_quota_overrides_scope_idx": {
+      "table": "user_request_quota_overrides",
+      "columns": [
+        "tenant_id",
+        "user_login",
+        "window_kind",
+        "window_key"
+      ],
+      "unique": false
     }
   }
 }

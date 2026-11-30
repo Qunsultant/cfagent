@@ -156,12 +156,62 @@ export async function generateReportStage(
   // Issue #4782 S3 — the per-tenant settings map, when the
   // caller has one (settings beat env in the resolver). Absent
   // → env-only, as before.
-  settings?: Record<string, string | undefined>
+  settings?: Record<string, string | undefined>,
+  // Issue #6699 — workflow residency: when the caller supplies
+  // its residency blob storage, the PDF is generated and stored
+  // in-process through the same ONE generator dispatch and the
+  // same putReportPdf key scheme the ReportAssetAgent uses,
+  // instead of delegating to the DO. Absent → the legacy
+  // ReportAssetAgent delegation, unchanged for DO-resident
+  // callers.
+  residencyStorage?: {
+    put: (key: string, value: unknown) => Promise<void>;
+    get: (key: string) => Promise<unknown>;
+  }
 ): Promise<UnifiedReportOutput> {
   const generationId = `${input.type}:${input.trigger}:${input.timestamp}`;
   const { codedMessage, hasOutcomeCodePrefix } = await import("../outcomes/outcomeAspects");
 
   try {
+    if (residencyStorage) {
+      if (!env.REPORTS_BUCKET) {
+        throw new Error(
+          "REPORT_PDF_RESIDENCY_BUCKET_UNBOUND: workflow-residency PDF generation needs the REPORTS_BUCKET binding — refusing to claim a PDF with nowhere durable to store it",
+        );
+      }
+      const { resolvePipelinePolicy } = await import("./pipelinePolicy");
+      const { withRetry } = await import("./resilience");
+      const { putReportPdf } = await import("./reportBlobStore");
+      const policy = resolvePipelinePolicy(env as Record<string, unknown>, settings);
+      const asset = await withRetry(
+        async () => {
+          const bytes = await generateReportPdf(input.type, input.result, input.pdfOptions);
+          const fileName = await getReportFileName(input.type, input.result);
+          const key = `report:pdf:${input.type}:${crypto.randomUUID().slice(0, 8)}`;
+          await putReportPdf(env as never, residencyStorage as never, key, fileName, bytes);
+          return { key, fileName };
+        },
+        policy.retry.report,
+        {
+          label: `report-pdf:${input.type}/${input.trigger}`,
+          onRetry: (event) => {
+            structuredLog.warn("unified_report.pdf_retry", {
+              message: `[UnifiedReport] PDF generation attempt ${event.attempt} failed (${input.type}/${input.trigger}): ${event.error} — retrying in ${Math.round(event.delayMs)}ms`,
+              type: input.type,
+              trigger: input.trigger,
+              attempt: event.attempt,
+              error: event.error,
+              delayMs: Math.round(event.delayMs),
+            });
+          },
+        }
+      );
+      return {
+        pdfKey: asset.key,
+        generationId,
+        pdfStatus: "generated",
+      };
+    }
     // Issue #680: delegate to ReportAssetAgent (single owner for PDF gen).
     const reportAssetAgent = await import("../agents/report-asset-agent");
     const { generatePdfAsset, generatePdfAssetOutcome } = reportAssetAgent;
@@ -252,10 +302,16 @@ export async function runReportPipeline(
   },
   input: UnifiedReportInput,
   // Issue #4782 S3 — as generateReportStage above.
-  settings?: Record<string, string | undefined>
+  settings?: Record<string, string | undefined>,
+  // Issue #6699 — as generateReportStage above: residency
+  // storage generates + stores in-process.
+  residencyStorage?: {
+    put: (key: string, value: unknown) => Promise<void>;
+    get: (key: string) => Promise<unknown>;
+  }
 ): Promise<UnifiedReportOutput> {
   void storage;
-  return generateReportStage(env, input, settings);
+  return generateReportStage(env, input, settings, residencyStorage);
 }
 
 /** One canonical-report row, as the ORM's storeCanonicalReport takes it. */

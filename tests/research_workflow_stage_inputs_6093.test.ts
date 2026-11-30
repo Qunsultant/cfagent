@@ -3,7 +3,10 @@ import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
 import { registerResearchSteps } from "../src/services/researchPipelineJobs";
 import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../src/services/researchEnrichHandoff";
-import { createWorkflowResearchStepDeps } from "../src/workflows/researchWorkflowStageDeps";
+import {
+  createDoorResearchStepDeps,
+  createWorkflowResearchStepDeps,
+} from "../src/workflows/researchWorkflowStageDeps";
 import type { Env } from "../src/types";
 
 function ctx(over: Record<string, unknown>) {
@@ -77,7 +80,7 @@ describe("issues #6092/#6093 — durable workflow stage inputs", () => {
     expect(runOodaAnalysis.mock.calls[0][0]).toMatchObject({ feed, enrich });
   });
 
-  it("the workflow deps builder composes every stage through the orchestrator door", async () => {
+  it("the dispatch door deps compose stages; workflow deps refuse by name (#6699)", async () => {
     const door = {
       runResearchStage: vi.fn(async () => feed),
       runResearchEvaluate: vi.fn(async () => null),
@@ -89,7 +92,18 @@ describe("issues #6092/#6093 — durable workflow stage inputs", () => {
         get: () => door,
       },
     } as unknown as Env;
-    const deps = createWorkflowResearchStepDeps(env);
+    const workflowDeps = createWorkflowResearchStepDeps(env);
+    expect(workflowDeps.requireStageInputs).toBe(true);
+    await expect(
+      workflowDeps.runFeedStage!({
+        runId: "run-6093",
+        userLogin: "owner@example.com",
+        trigger: "manual",
+      }),
+    ).rejects.toThrow(/RESEARCH_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND/);
+    expect(door.runResearchStage).not.toHaveBeenCalled();
+
+    const deps = createDoorResearchStepDeps(env);
     expect(deps.requireStageInputs).toBe(true);
     const fed = await deps.runFeedStage!({
       runId: "run-6093",

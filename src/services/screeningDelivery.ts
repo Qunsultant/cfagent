@@ -407,7 +407,9 @@ export async function deliverScreeningContent(input: {
  */
 export function createScreeningDeliverySenders(
   env: unknown,
-  orm: DatabaseORM,
+  // Issue #6699 — workflow residency has no DO ORM; the email
+  // and webhook services treat the ORM as optional.
+  orm: DatabaseORM | undefined,
   userLogin: string
 ): ScreeningDeliverySenders {
   const e = (env ?? {}) as Record<string, unknown>;

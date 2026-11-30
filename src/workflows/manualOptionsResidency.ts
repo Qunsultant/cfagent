@@ -57,6 +57,7 @@ import {
   type DeliverySuppressor,
 } from "./screenDeliverySuppression";
 import { recordUnifiedOptionsRunThroughLeg } from "./optionsCanonicalLeg";
+import { createD1DeliverySuppressor } from "../services/workflowScreenDelivery";
 import {
   cfpaySendEmail,
   cfpaySendEmailWithAttachments,
@@ -152,7 +153,30 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
   // — the ONE module, injected store. Absent ⇒ a fresh in-memory
   // suppressor (the runDeliverJob fallback idiom); see the module
   // header for the residency limit this carries.
-  const suppressor = input.suppressor ?? createDeliverySuppressor();
+  // Issue #6699 — the durable residency suppressor: D1 claims
+  // when the env binds AGENT_DB; an injected sync suppressor
+  // (tests) and the in-memory fallback keep their idiom.
+  const syncSuppressor = input.suppressor;
+  const fallbackSuppressor = createDeliverySuppressor();
+  const d1Suppressor = input.env?.AGENT_DB ? createD1DeliverySuppressor(input.env) : undefined;
+  const suppressor = {
+    tryClaim: async (runId: string, destination: string): Promise<boolean> => {
+      if (syncSuppressor) return syncSuppressor.tryClaim(runId, destination);
+      if (d1Suppressor) return d1Suppressor.tryClaim(runId, destination);
+      return fallbackSuppressor.tryClaim(runId, destination);
+    },
+    release: async (runId: string, destination: string): Promise<void> => {
+      if (syncSuppressor) {
+        syncSuppressor.release(runId, destination);
+        return;
+      }
+      if (d1Suppressor) {
+        await d1Suppressor.release(runId, destination);
+        return;
+      }
+      fallbackSuppressor.release(runId, destination);
+    },
+  };
 
   const shapeReport: OptionsShapeReportFn = async ({ runId, userLogin, canonical, screen }) => {
     const env = requireResidencyEnv(input.env, runId, "shapeReport");
@@ -177,6 +201,10 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
           summary,
           timestamp: new Date().toISOString(),
         },
+        undefined,
+        // Issue #6699 — in-residency PDF generation through the
+        // stage storage, not the ReportAssetAgent DO.
+        input.storage as never,
       );
       if (pipelineResult.pdfStatus === "generated") {
         pdfKey = pipelineResult.pdfKey;
@@ -346,7 +374,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
       // can-attempt checks above, so a Slack-disabled run never
       // claims. No follow-up bridge exists in the residency, so
       // this is always the A2A path.
-      if (!suppressor.tryClaim(runId, "slack")) {
+      if (!(await suppressor.tryClaim(runId, "slack"))) {
         slackState = "already_delivered";
       } else {
         const slackChannel =
@@ -382,7 +410,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
           });
           slackState = sent.ok ? "sent" : "failed";
           if (!sent.ok) {
-            suppressor.release(runId, "slack");
+            await suppressor.release(runId, "slack");
             structuredLog.warn("manualOptionsResidency.slack_delivery_failed", {
               message: "Slack A2A options contract delivery failed",
               runId,
@@ -390,7 +418,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
             });
           }
         } catch (slackErr) {
-          suppressor.release(runId, "slack");
+          await suppressor.release(runId, "slack");
           structuredLog.warn("manualOptionsResidency.slack_delivery_error", {
             message: "Slack A2A options delivery error",
             runId,

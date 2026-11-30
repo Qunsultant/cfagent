@@ -36,6 +36,19 @@ import { resolveTenantChannelGate } from "../../services/tenantChannelGate";
 export interface GoalScreenDispatchContext {
   env: unknown;
   getOrm: () => DatabaseORM;
+  /**
+   * Issue #6699 — the screening-activity recorder. Defaults to
+   * the DO table write; workflow residency passes a named skip
+   * (mas_screening_activity is DO-resident until #6008 lands
+   * its D1 convergence).
+   */
+  recordActivity?: typeof recordScreeningActivity;
+  /**
+   * Issue #6699 — the activity SQL handle deliverScreeningContent
+   * records through. Defaults to the ORM; workflow residency
+   * passes null (the same named skip).
+   */
+  activitySql?: unknown;
 }
 
 /**
@@ -172,7 +185,7 @@ export async function persistWorkflowGoalScreenReport(
     // (ctx.env is unknown-typed here; the mount passes the full env).
     { env: ctx.env as unknown as Partial<Env>, userLogin },
   );
-  recordScreeningActivity(orm as any, {
+  (ctx.recordActivity ?? recordScreeningActivity)(orm as any, {
     userLogin,
     kind: "screen_run",
     summary: `Goal screen ${result.goalKind} (${result.outlook}) — ${result.status}, ${result.counts.hits} hit(s).`,
@@ -224,7 +237,7 @@ export async function deliverWorkflowGoalScreenOutcome(
     },
     ...(emailTo ? { emailTo } : {}),
     senders: createScreeningDeliverySenders(ctx.env, orm, userLogin),
-    sql: orm as any,
+    sql: (ctx.activitySql === undefined ? orm : ctx.activitySql) as any,
     userLogin,
     ...(channelGate ? { channelGate } : {}),
   });
