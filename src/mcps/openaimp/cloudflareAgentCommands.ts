@@ -29,11 +29,13 @@ import type {
 import { ETradeThinkHarness } from "../../services/thinkHarness";
 import { ETradeDurableFiberService } from "../../services/durableFibers";
 import { ETradeService } from "../../services/etrade";
-import { aiSearchAgentResultToQueryResponse } from "../../agents/aiSearchPaths";
+import {
+  aiSearchAgentResultToQueryResponse,
+  runAiSearchPaths,
+} from "../../agents/aiSearchPaths";
 import type {
   AiSearchAgentErrorToken,
   AiSearchAgentResultItem,
-  AiSearchAgentSearchOptions,
   AiSearchAgentSearchResult,
   AiSearchPath,
 } from "../../agents/aiSearchPaths";
@@ -157,18 +159,9 @@ export class DispatchTradingWebhookCommand implements IMcpToolCommand<{
  * unconfigured binding — the tool never throws for configuration
  * and never fabricates output.
  */
-const SANDBOX_AGENT_SERVICE_INSTANCE = "sandbox";
-
-/** Structural minimum of the SandboxAgent stub this command calls. */
-interface SandboxAgentStubLike {
-  runCommand(
-    request: SandboxExecutionRequest,
-  ): Promise<SandboxExecutionResult>;
-}
-
 export class SandboxRunCommand implements IMcpToolCommand<{ command: string; timeoutMs?: number }> {
   readonly name = "run_sandbox_command";
-  readonly description = "Run a shell command in a Cloudflare Linux container sandbox, through the SandboxAgent — the fleet's sandbox agent class: the command resolves the agent on the SANDBOX_AGENT binding and delegates to the one sandbox service the agent wraps. The command executes ONLY when a container backend is bound to the agent; none is bound, so calls currently return executed:false with exitCode:null and an error stating the command was NOT run. Execution is never emulated and output is never fabricated — do not present a result with executed:false as command output.";
+  readonly description = "Run a shell command in a Cloudflare Linux container sandbox via SandboxService. The command executes ONLY when a container backend is bound; when none is bound, calls return executed:false with exitCode:null and an error stating the command was NOT run. Execution is never emulated and output is never fabricated — do not present a result with executed:false as command output.";
   readonly jsonSchema = {
     type: "object" as const,
     properties: {
@@ -183,29 +176,8 @@ export class SandboxRunCommand implements IMcpToolCommand<{ command: string; tim
   });
 
   async execute(input: { command: string; timeoutMs?: number }, context: McpToolContext) {
-    const namespace = context.env?.SANDBOX_AGENT;
-    if (
-      !namespace ||
-      typeof namespace.get !== "function" ||
-      typeof namespace.idFromName !== "function"
-    ) {
-      const startTime = Date.now();
-      const result: SandboxExecutionResult = {
-        executed: false,
-        exitCode: null,
-        stdout: "",
-        stderr: "",
-        durationMs: Date.now() - startTime,
-        error:
-          "Command NOT executed: the SandboxAgent binding (SANDBOX_AGENT) is not configured in this environment, so the sandbox agent cannot be reached and there is nothing to run the command in. Shell execution is not emulated and no output was produced.",
-      };
-      context.audit("sandbox.execute", "sandbox", { command: input.command, executed: result.executed, exitCode: result.exitCode });
-      return result;
-    }
-    const stub = namespace.get(
-      namespace.idFromName(SANDBOX_AGENT_SERVICE_INSTANCE),
-    ) as unknown as SandboxAgentStubLike;
-    const result = await stub.runCommand({ command: input.command, timeoutMs: input.timeoutMs });
+    const sandbox = new SandboxService(undefined, context.env);
+    const result = await sandbox.runCommand({ command: input.command, timeoutMs: input.timeoutMs });
     context.audit("sandbox.execute", "sandbox", { command: input.command, executed: result.executed, exitCode: result.exitCode });
     return result;
   }
@@ -339,37 +311,15 @@ export class AISearchFinancialDocsCommand implements IMcpToolCommand<{ query: st
     // the degraded contract (endpoint_not_configured, zero
     // documents), exactly the answer the retired service gave when
     // its endpoint was unset — never a throw, never fabricated rows.
-    const namespace = (context.env as any)?.AI_SEARCH_AGENT as
-      | DurableObjectNamespace
-      | undefined;
-    let result;
-    if (
-      !namespace ||
-      typeof namespace.get !== "function" ||
-      typeof namespace.idFromName !== "function"
-    ) {
-      result = aiSearchAgentResultToQueryResponse(input.query, {
-        ok: false,
-        code: "not_configured",
-        errorToken: AgentErrorCode.UNKNOWN_AGENT_ERROR,
-        error:
-          "the AI_SEARCH_AGENT Durable Object binding is not configured in this environment, so the AiSearchAgent cannot be reached",
-        correlationId: crypto.randomUUID(),
-      });
-    } else {
-      const stub = namespace.get(
-        namespace.idFromName(AI_SEARCH_AGENT_SERVICE_INSTANCE),
-      ) as unknown as AiSearchAgentStubLike;
-      const callerLogin =
-        typeof context.sessionId === "string" && context.sessionId.trim()
-          ? context.sessionId
-          : undefined;
-      const agentResult = await stub.search(input.query, {
-        callerLogin,
-        limit: input.limit || 5,
-      });
-      result = aiSearchAgentResultToQueryResponse(input.query, agentResult);
-    }
+    const callerLogin =
+      typeof context.sessionId === "string" && context.sessionId.trim()
+        ? context.sessionId
+        : undefined;
+    const agentResult = await runAiSearchPaths(context.env as any, input.query, {
+      callerLogin,
+      limit: input.limit || 5,
+    });
+    const result = aiSearchAgentResultToQueryResponse(input.query, agentResult);
     context.audit("ai_search.query", "search", {
       query: input.query,
       matches: result.totalMatches,
@@ -555,16 +505,6 @@ export class DurableTWAPOrderCommand implements IMcpToolCommand<{
  * note verbatim — and rows pass through with their S2 fields and
  * provenance exactly as the agent returned them.
  */
-const AI_SEARCH_AGENT_SERVICE_INSTANCE = "aisearch";
-
-/** Structural minimum of the AiSearchAgent stub this command calls. */
-interface AiSearchAgentStubLike {
-  search(
-    query: string,
-    opts?: AiSearchAgentSearchOptions,
-  ): Promise<AiSearchAgentSearchResult>;
-}
-
 export interface AiSearchAgentToolData {
   ok: boolean;
   path?: AiSearchPath;
@@ -625,41 +565,11 @@ export class AISearchAgentSearchCommand implements IMcpToolCommand<{ query: stri
   });
 
   async execute(input: { query: string; limit?: number }, context: McpToolContext): Promise<AiSearchAgentToolAnswer> {
-    const namespace = (context.env as any)?.AI_SEARCH_AGENT as
-      | DurableObjectNamespace
-      | undefined;
-    if (
-      !namespace ||
-      typeof namespace.get !== "function" ||
-      typeof namespace.idFromName !== "function"
-    ) {
-      const detail =
-        "the AI_SEARCH_AGENT Durable Object binding is not configured in this environment, so the AiSearchAgent cannot be reached";
-      context.audit("ai_search_agent.query", "search", {
-        query: input.query,
-        ok: false,
-        code: "not_configured",
-      });
-      return {
-        text: `AiSearchAgent search did not serve live results (not_configured): ${detail}.`,
-        data: {
-          ok: false,
-          code: "not_configured",
-          errorToken: AgentErrorCode.UNKNOWN_AGENT_ERROR,
-          error: detail,
-          results: [],
-          correlationId: crypto.randomUUID(),
-        },
-      };
-    }
-    const stub = namespace.get(
-      namespace.idFromName(AI_SEARCH_AGENT_SERVICE_INSTANCE),
-    ) as unknown as AiSearchAgentStubLike;
     const callerLogin =
       typeof context.sessionId === "string" && context.sessionId.trim()
         ? context.sessionId
         : undefined;
-    const result = await stub.search(input.query, {
+    const result = await runAiSearchPaths(context.env as any, input.query, {
       callerLogin,
       limit: input.limit || 5,
     });

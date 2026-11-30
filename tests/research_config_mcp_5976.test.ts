@@ -16,12 +16,23 @@ import type { Env } from "../src/types";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { ResearchConfigCommand } from "../src/mcps/openaimp/researchJobCommands";
 
-function context(actingLogin: string | null, door: (login?: string, patch?: Record<string, unknown>) => Promise<unknown>) {
+function context(actingLogin: string | null) {
   const audit = vi.fn();
+  const kv = new Map<string, string>();
   const env = {
+    SESSIONS: {
+      get: async (key: string) => kv.get(key) ?? null,
+      put: async (key: string, value: string) => {
+        kv.set(key, value);
+      },
+    },
     ORCHESTRATOR_AGENT: {
-      idFromName: (name: string) => ({ name }),
-      get: () => ({ researchConfigForMcp: door }),
+      idFromName: () => {
+        throw new Error("ORCHESTRATOR_AGENT must not be called by research_config MCP");
+      },
+      get: () => {
+        throw new Error("ORCHESTRATOR_AGENT must not be called by research_config MCP");
+      },
     },
   } as unknown as Env;
   return {
@@ -33,48 +44,39 @@ function context(actingLogin: string | null, door: (login?: string, patch?: Reco
       actingLogin: () => actingLogin ?? undefined,
     } as unknown as McpToolContext,
     audit,
+    kv,
   };
 }
 
-describe("#5976 — research_config over the one config service", () => {
+describe("#5976 — research_config over ResearchConfigService (Worker KV, zero DOs)", () => {
   const command = new ResearchConfigCommand();
 
-  it("M1: refuses with no acting identity, before any door call", async () => {
-    const door = vi.fn();
-    const { ctx } = context(null, door);
+  it("M1: refuses with no acting identity", async () => {
+    const { ctx } = context(null);
     await expect(command.execute({ action: "get" }, ctx)).rejects.toThrow(
       /FAILURE_RESEARCH_OWNER_MISSING/,
     );
-    expect(door).not.toHaveBeenCalled();
   });
 
   it("M2: an update with no patch refuses by name", async () => {
-    const door = vi.fn();
-    const { ctx } = context("owner", door);
+    const { ctx } = context("owner");
     await expect(command.execute({ action: "update" }, ctx)).rejects.toThrow(
       /research_config_patch_missing/,
     );
-    expect(door).not.toHaveBeenCalled();
   });
 
-  it("M3: get and update reach the door with the acting login", async () => {
-    const calls: Array<{ login?: string; patch?: Record<string, unknown> }> = [];
-    const door = async (login?: string, patch?: Record<string, unknown>) => {
-      calls.push({ login, patch });
-      return { rulesVersion: "1.0.0", config: { universe: "sp500" } };
-    };
-    const { ctx, audit } = context("owner", door);
+  it("M3: get and update persist per acting login without calling ORCHESTRATOR_AGENT DO", async () => {
+    const { ctx, audit } = context("owner");
     const read = await command.execute({ action: "get" }, ctx);
-    expect(read).toMatchObject({ rulesVersion: "1.0.0" });
-    const written = await command.execute(
-      { action: "update", patch: { universe: "nasdaq" } },
+    expect(read).toHaveProperty("universe");
+    const written = (await command.execute(
+      { action: "update", patch: { universe: "NASDAQ100" } },
       ctx,
-    );
-    expect(written).toMatchObject({ config: { universe: "sp500" } });
-    expect(calls).toEqual([
-      { login: "owner", patch: undefined },
-      { login: "owner", patch: { universe: "nasdaq" } },
-    ]);
-    expect(audit).toHaveBeenCalledTimes(2);
+    )) as { config: Record<string, unknown>; errors: string[] };
+    expect(written.errors).toEqual([]);
+    expect(written.config.universe).toBe("NASDAQ100");
+    const readAfter = await command.execute({ action: "get" }, ctx);
+    expect((readAfter as Record<string, unknown>).universe).toBe("NASDAQ100");
+    expect(audit).toHaveBeenCalledTimes(3);
   });
 });

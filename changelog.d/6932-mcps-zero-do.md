@@ -1,0 +1,2 @@
+### Changed
+- **#6932 (Slice 4 — Unidirectional DO boundary in `src/mcps/`):** Removed all Durable Object (`SANDBOX_AGENT`, `AI_SEARCH_AGENT`, `ORCHESTRATOR_AGENT`) calls and the legacy `OptionsScannerMCP` (`McpAgent`) class from `src/mcps/`. `SandboxRunCommand` now delegates directly to `SandboxService`, `AISearchFinancialDocsCommand` and `AISearchAgentSearchCommand` call `runAiSearchPaths` directly, and `ResearchConfigCommand` uses `ResearchConfigService` over `SESSIONS` KV.
