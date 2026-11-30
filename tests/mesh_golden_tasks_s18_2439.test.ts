@@ -1315,39 +1315,38 @@ function remainingExecutions(): GoldenTaskExecution[] {
         const { AISearchAgentSearchCommand } = await import(
           "../src/mcps/openaimp/cloudflareAgentCommands"
         );
-        const stub = {
-          search: async (_query: string, _opts?: { callerLogin?: string; limit?: number }) => ({
-            ok: true,
-            path: "namespace" as const,
-            correlationId: "corr-s18",
-            results: [
-              { id: "doc-1", title: "NVDA data center revenue", score: 0.9 },
-              { id: "doc-2", title: "PDT margin rules", score: 0.8 },
-            ],
-          }),
-        };
-        const namespace = {
-          idFromName: (name: string) => `id:${name}`,
-          get: (_id: unknown) => stub,
-        };
+        const aiSearchPaths = await import("../src/agents/aiSearchPaths");
+        const spy = vi.spyOn(aiSearchPaths, "runAiSearchPaths").mockResolvedValueOnce({
+          ok: true,
+          path: "namespace" as const,
+          correlationId: "corr-s18",
+          results: [
+            { title: "NVDA data center revenue", snippet: "...", source: "k/doc-1", score: 0.9 },
+            { title: "PDT margin rules", snippet: "...", source: "k/doc-2", score: 0.8 },
+          ],
+        });
         const ctx = {
-          env: { AI_SEARCH_AGENT: namespace },
+          env: {},
           orm: undefined,
           sessionId: LOGIN,
           audit: vi.fn(),
         } as unknown as McpToolContext;
-        const answer = await new AISearchAgentSearchCommand().execute(
-          { query: "NVDA data center revenue" },
-          ctx,
-        );
-        return {
-          outcome: answer.data.ok ? "completed" : "error",
-          facts: {
-            ok: answer.data.ok,
-            path: answer.data.path ?? "none",
-            resultCount: answer.data.results.length,
-          },
-        } satisfies GoldenObservation;
+        try {
+          const answer = await new AISearchAgentSearchCommand().execute(
+            { query: "NVDA data center revenue" },
+            ctx,
+          );
+          return {
+            outcome: answer.data.ok ? "completed" : "error",
+            facts: {
+              ok: answer.data.ok,
+              path: answer.data.path ?? "none",
+              resultCount: answer.data.results.length,
+            },
+          } satisfies GoldenObservation;
+        } finally {
+          spy.mockRestore();
+        }
       },
     },
     {

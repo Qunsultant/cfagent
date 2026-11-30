@@ -24,6 +24,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 
+import * as aiSearchPaths from "../src/agents/aiSearchPaths";
 import {
   runAiSearchPaths,
   searchAiSearchNamespaceChunks,
@@ -320,30 +321,34 @@ describe("#3342 MCP ai_search_financial_docs dispatches through the agent door",
       audit: vi.fn(),
     }) as any;
 
-  it("answer shape preserved (AISearchQueryResponse), callerLogin threaded from the session carrier", async () => {
-    const { namespace, calls } = fakeAgentNamespace(async () => ({
+  it("answer shape preserved (AISearchQueryResponse), callerLogin threaded from the session carrier without calling DO", async () => {
+    const spy = vi.spyOn(aiSearchPaths, "runAiSearchPaths").mockResolvedValueOnce({
       ok: true,
       path: "namespace",
       correlationId: "corr-1",
       results: [AGENT_ITEM],
-    }));
-    const cmd = new AISearchFinancialDocsCommand();
-    const answer: any = await cmd.execute(
-      { query: "margin rules" },
-      mcpContext({ AI_SEARCH_AGENT: namespace }),
-    );
-    expect(answer.query).toBe("margin rules");
-    expect(answer.provider).toBe("cloudflare_ai_search");
-    expect(answer.totalMatches).toBe(1);
-    expect(answer.degraded).toBeUndefined();
-    expect(answer.results).toHaveLength(1);
-    expect(answer.results[0]).toMatchObject({
-      title: "FINRA Rule 4210",
-      url: "knowledge/broker_rules/aaaa",
-      score: 0.87,
     });
-    expect(calls.idFromName).toEqual(["aisearch"]);
-    expect(calls.search[0].opts?.callerLogin).toBe("alice");
+    try {
+      const cmd = new AISearchFinancialDocsCommand();
+      const answer: any = await cmd.execute(
+        { query: "margin rules" },
+        mcpContext({}),
+      );
+      expect(answer.query).toBe("margin rules");
+      expect(answer.provider).toBe("cloudflare_ai_search");
+      expect(answer.totalMatches).toBe(1);
+      expect(answer.degraded).toBeUndefined();
+      expect(answer.results).toHaveLength(1);
+      expect(answer.results[0]).toMatchObject({
+        title: "FINRA Rule 4210",
+        url: "knowledge/broker_rules/aaaa",
+        score: 0.87,
+      });
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy.mock.calls[0][2]?.callerLogin).toBe("alice");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("binding absent -> degraded endpoint_not_configured in the preserved shape", async () => {
@@ -359,20 +364,24 @@ describe("#3342 MCP ai_search_financial_docs dispatches through the agent door",
   });
 
   it("agent all_paths_failed -> degraded upstream_unreachable", async () => {
-    const { namespace } = fakeAgentNamespace(async () => ({
+    const spy = vi.spyOn(aiSearchPaths, "runAiSearchPaths").mockResolvedValueOnce({
       ok: false,
       path: "namespace",
       code: "all_paths_failed",
       correlationId: "corr-2",
       error: "Every configured AI Search path failed: namespace: boom.",
-    }));
-    const cmd = new AISearchFinancialDocsCommand();
-    const answer: any = await cmd.execute(
-      { query: "margin rules" },
-      mcpContext({ AI_SEARCH_AGENT: namespace }),
-    );
-    expect(answer.results).toEqual([]);
-    expect(answer.degraded).toBe("upstream_unreachable");
+    });
+    try {
+      const cmd = new AISearchFinancialDocsCommand();
+      const answer: any = await cmd.execute(
+        { query: "margin rules" },
+        mcpContext({}),
+      );
+      expect(answer.results).toEqual([]);
+      expect(answer.degraded).toBe("upstream_unreachable");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 
