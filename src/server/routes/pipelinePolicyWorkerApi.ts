@@ -28,8 +28,29 @@ import {
 
 export const PIPELINE_POLICY_PATH = "/api/trading/settings/pipeline-policy";
 
+/**
+ * Explicit routes only (#6924): no catch-all or wildcard dispatch.
+ * This module answers exactly these method+path pairs; anything
+ * else returns null and fails closed by name in the core router.
+ */
+export const PIPELINE_POLICY_ROUTES = [
+  { method: "GET", path: PIPELINE_POLICY_PATH },
+  { method: "POST", path: PIPELINE_POLICY_PATH },
+] as const;
+
 export function isPipelinePolicyWorkerApiPath(path: string): boolean {
   return path === PIPELINE_POLICY_PATH;
+}
+
+function matchPipelinePolicyRoute(
+  method: string,
+  path: string,
+): (typeof PIPELINE_POLICY_ROUTES)[number] | null {
+  return (
+    PIPELINE_POLICY_ROUTES.find(
+      (route) => route.method === method && route.path === path,
+    ) ?? null
+  );
 }
 
 export async function handlePipelinePolicyWorkerRoutes(
@@ -39,7 +60,8 @@ export async function handlePipelinePolicyWorkerRoutes(
   path: string,
   executionWaiter?: (promise: Promise<unknown>) => void,
 ): Promise<Response | null> {
-  if (!isPipelinePolicyWorkerApiPath(path)) return null;
+  const route = matchPipelinePolicyRoute(request.method, path);
+  if (!route) return null;
 
   const auth = await authenticateWorkerApiRequest(request, env, url, path);
   if (!auth.ok) return auth.response;
@@ -62,14 +84,14 @@ export async function handlePipelinePolicyWorkerRoutes(
     return out;
   };
 
-  if (request.method === "GET") {
+  if (route.method === "GET") {
     return Response.json({
       settings: await readSettings(),
       defaults: { ...PIPELINE_POLICY_DEFAULTS },
     });
   }
 
-  if (request.method === "POST") {
+  if (route.method === "POST") {
     const body = (await request.json().catch(() => null)) as {
       settings?: unknown;
     } | null;
@@ -102,5 +124,6 @@ export async function handlePipelinePolicyWorkerRoutes(
     });
   }
 
-  return Response.json({ error: "Method not allowed" }, { status: 405 });
+  // Unreachable: matchPipelinePolicyRoute admits only GET/POST.
+  return null;
 }

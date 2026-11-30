@@ -39,7 +39,10 @@ vi.mock("../src/server/routes/workerApiDispatch", () => ({
     },
 }));
 
-import { handlePipelinePolicyWorkerRoutes } from "../src/server/routes/pipelinePolicyWorkerApi";
+import {
+  handlePipelinePolicyWorkerRoutes,
+  PIPELINE_POLICY_ROUTES,
+} from "../src/server/routes/pipelinePolicyWorkerApi";
 import type { Env } from "../src/types";
 
 class MockD1Database {
@@ -163,6 +166,19 @@ describe("Issue #6914 — pipeline-policy Worker route", () => {
       "/api/other",
     );
     expect(res).toBeNull();
+  });
+
+  it("explicit routes only (#6924): exactly GET and POST on the path, no wildcard", async () => {
+    expect(PIPELINE_POLICY_ROUTES).toEqual([
+      { method: "GET", path: PATH },
+      { method: "POST", path: PATH },
+    ]);
+    // A non-enumerated method on the same path is not dispatched:
+    // it falls through to the core router's named fail-closed 404.
+    const put = await call(makeEnv(), "PUT", { settings: {} });
+    expect(put).toBeNull();
+    const del = await call(makeEnv(), "DELETE");
+    expect(del).toBeNull();
   });
 
   it("pin: the client PATH is wired to a Worker route in core.ts", () => {
