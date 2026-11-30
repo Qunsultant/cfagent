@@ -6,7 +6,7 @@ import type {
   UiChatMessage,
 } from "../actors/actorPorts";
 import { createCfActorSession } from "../actors/cfAgentsAdapter";
-import { PortThink, createThinkActorTurn, type SkillSource, type ThinkScheduledTasks } from "../actors/thinkAdapter";
+import { PortThink, createThinkActorTurn, type SkillSource, type ThinkScheduledTaskContext, type ThinkScheduledTasks } from "../actors/thinkAdapter";
 import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent, ActorWebhookEvent } from "../actors/actorPorts";
 import type { ToolSet } from "ai";
 import { getWorkersAIModel } from "./model";
@@ -48,6 +48,7 @@ import { createResourceUsagePort } from "../telemetry/createResourceUsagePorts";
 
 import { sharedCorrelationService } from "../services/correlationService";
 import type { ScreenerAgent } from "./screener-agent";
+import { createScreenerAgentDoor } from "./scheduledTasksPipeline";
 import type { ResearchAgent } from "./research-agent";
 import { evaluateResearchOutcome, type ResearchExecutionPath } from "../services/researchTaskLedger";
 import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../config/etapiConfig";
@@ -66,9 +67,9 @@ import {
   type JobListScopedModes,
 } from "../config/asyncJobModes";
 import type { PaymentsFlowScopedModes } from "../config/paymentsFlowModes";
-import { BROKER_CATALOG, brokerCopilotCapability, diffScanRuns, isBrokerId, isCopilotBroker, TradingPlatformRegistry, validateAccountAgainstBroker, type AccountBindingTuple } from "../trading";
-import { ACCOUNT_BINDING_CONFIG, maskAccountId } from "../config/accountBindings";
-import { accountBindingAuditFields, getBrokerAssetAccountRegistry, resolveScheduleBindingDefaults, resolveValidatedExecutionAccountContext, type ExecutionAccountContext } from "../services/accountBindings";
+import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../trading";
+import { maskAccountId } from "../config/accountBindings";
+import { accountBindingAuditFields, resolveValidatedExecutionAccountContext, type ExecutionAccountContext } from "../services/accountBindings";
 import { createOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
 
@@ -91,40 +92,36 @@ import {
 } from "../services/agentScheduleLoopSettings";
 import { resolveAgentConfig } from "../services/agentConfigResolver";
 import { createOrchestratorAgentScheduleExecutorDeps } from "./orchestrator/agentScheduleExecutor";
-import { resolveEffectiveScheduleFloor, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
+import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
 import {
   definePipelineJobFromSpecViaDoor,
   jobStatusRouteContext,
   getPipelineJobStatusViaDoor,
-  getScheduledAgentDoor,
 } from "./orchestrator/meshDoors";
 import { handleJobStatusRoutes } from "./routes/jobStatus";
 import { handleJobDefinitionsRoutes } from "./routes/jobDefinitions";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "./routes/schedules";
 import { buildChatErrorFallback, type ChatErrorFallbackContext } from "./chatErrorFallback";
-import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, type ScheduleMaintenanceContext } from "./orchestrator/scheduleMaintenance";
+import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceContext, type ScheduledAgentMaintenanceStub, type ScreenerExecutionContext } from "./orchestrator/scheduleMaintenance";
 import { handleSettingsWebhook } from "./orchestrator/settingsWebhook";
 import { createStockCopilotActivityPort } from "../data/createStockCopilotStorePorts";
-import { declareStrategyScanObserveTasks, type ScheduledTasksObserveContext } from "./orchestrator/scheduledTasksObserve";
-import { declareStockCopilotTasks, type ScheduledTasksCopilotContext } from "./orchestrator/scheduledTasksCopilot";
+import { STOCK_COPILOT_SCHEDULE, recordCopilotCycleFiringAttempt, runStockCopilotCycleCore, type CopilotCycleExecutionArgs, type CopilotProbeStorage, type ScheduledTasksCopilotContext } from "./orchestrator/scheduledTasksCopilot";
 import { buildOrchestratorSkillSources } from "./orchestrator/skillPacks";
-import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledCallbackBroker, type ScheduledCallbackOutcome, type ScheduledCallbacksContext } from "./orchestrator/scheduledCallbacks";
+import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledAgentScheduleCallbackStub, type ScheduledAgentWatchdogStub, type ScheduleCallbackExecutionResult, type ScheduledCallbackBroker, type ScheduledCallbackOutcome, type ScheduledCallbacksContext } from "./orchestrator/scheduledCallbacks";
 import {
-  payloadRunProvenance,
-  recordScheduleCallbackRun,
-} from "./orchestrator/scheduleCallbackRunRecords";
+  enforceScheduleBinding as enforceScheduleBindingGuard,
+  outcomeWithBinding as outcomeWithBindingGuard,
+} from "./orchestrator/scheduleBindingGuard";
 import {
-  STALE_LEDGER_SWEEP_RECORD_ID,
-  STALE_ASYNC_JOB_SWEEP_RECORD_ID,
   staleLedgerSweepOutcome,
   staleAsyncJobSweepOutcome,
 } from "../services/sweepWatchdogSchedule";
 import {
-  reconcileSystemScheduleRecords,
+  retireSystemScheduleAlarms,
   supersededDeclaredTaskAlarmIds,
 } from "../services/unifiedScheduleManagement";
 import { runScheduledScreeningSteps } from "../services/scheduledScreeningSteps";
-import { nlqSchedulingPort, nlqSocialBriefPort, nlqStockScreenPort, type NlqPortsContext } from "./orchestrator/nlqPorts";
+import { nlqSchedulingPort, nlqSocialBriefPort, nlqStockScreenPort, type NlqPortsContext, type ScheduledAgentScheduleStub } from "./orchestrator/nlqPorts";
 import { formatTraceparent, newTraceContext, parseTraceparent } from "../observability/observabilityPorts";
 import { observeDoRouteDispatch } from "../observability/scheduledJobOutcomes";
 import { createAlertingPort } from "../observability/otelAlerting";
@@ -133,27 +130,20 @@ import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import { createSocialBriefStoreFromNamespace } from "./social/briefStore";
 import { fetchSlackPost } from "./social/delivery";
 import { postSlackText } from "./resourceGoals";
-import { codedMessage, renderChannelText } from "../outcomes/outcomeAspects";
+import { renderChannelText } from "../outcomes/outcomeAspects";
 import type { DoNamespaceLike } from "../data/durableKv";
 import { createKvMembershipStore } from "../security/iaaaMembershipStore";
 import { readResearchConfig, writeResearchConfig } from "./orchestrator/researchConfigDoor";
-import {
-  getServiceUserLogin,
-  isLoginShaped,
-  SHARED_ORCHESTRATOR_INSTANCE,
-} from "../security/serviceIdentity";
-import { backgroundDispatchHeaders } from "../security/backgroundAttribution";
-import { retentionPassSummary } from "../services/consolidatedCronEntries";
-import type { DoStubLike } from "../data/durableKv";
+import { isLoginShaped } from "../security/serviceIdentity";
 import { sessionStore } from "../security/session";
+import { establishDoRoutePlatformContext } from "../security/doRoutePlatformContext";
 import {
   resolveAttributionEnvelope,
   resolvePlatformId,
   type AttributionEnvelopeOverride,
 } from "../security/attributionEnvelope";
 import { submitAsyncJob, recoverQueuedAsyncJobs, recoverStaleRunningAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsContext } from "./orchestrator/asyncJobs";
-import { formatMissedScheduleAlertDetail, watchdogMissedSchedules, type ScheduleWatchdogContext, type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
-import { RECORDED_SCHEDULE_CALLBACKS } from "./orchestrator/scheduleCallbacks";
+import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
 import { routeRequest, type RouteRequestDeps } from "./orchestrator/routeRequest";
@@ -163,7 +153,7 @@ import { marketDateKey, readAutopilotStateRaw, getAutopilotState, writeAutopilot
 import { readSettingRaw, writeSetting, getReportDispatchHitl, setReportDispatchHitl, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchContext } from "./orchestrator/reportDispatch";
 import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersContext } from "./orchestrator/chatTurnHelpers";
-import { createOpenaimpMcpFetch, ensureOpenaimpMcpConnection, chatNlqTurnGate, resolveStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult, type EnsureOpenaimpMcpResult } from "./orchestrator/meshMcpClient";
+import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
 import { logChatActivity, enqueueHttpRequest, type HttpEntryContext } from "./orchestrator/httpEntry";
 import { runResearchAndPublish, deliverResearchReport, sendResearchSummaryEmail, type ResearchPublishContext } from "./orchestrator/researchPublish";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
@@ -274,7 +264,6 @@ import type {
   AsyncJobSubmission,
   TransactionSnapData,
   RouteDecision,
-  BrokerAccount,
 } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -294,19 +283,14 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  */
 
 export { CREATABLE_SCHEDULE_CALLBACKS, type CreatableScheduleCallback } from "./orchestrator/scheduleCallbacks";
+// Issue #3121 (SupraTik phase 1, item 1) — the strategy-scan cron lives
+// in scheduleMaintenance.ts with the other maintenance keys now; the
+// re-export keeps existing importers (incl. tests) working.
+export { STRATEGY_SCAN_CRON } from "./orchestrator/scheduleMaintenance";
 
 type ETradeEnvironment = "TEST" | "PROD";
-type ScreenerExecutionContext = { userLogin: string; environment?: ETradeEnvironment };
-const SCREENER_EXECUTION_CONTEXT_KEY = "screener:execution-context";
-const LEGACY_SCHEDULE_MIGRATION_KEY = "screener:legacy-baseline-migration:v3";
 /**
- * Issue #275: the hourly full-catalog Strategy/Symbol Scanner run.
- * Minute :35 staggers it off the equity screens (commonly armed at
- * :05) and the :15/:22 system jobs, so the E*TRADE budget is not hit
- * by every job in the same minute.
- */
-export const STRATEGY_SCAN_CRON = "35 * * * *";
-/** Issue #624: research task heartbeat interval while a run is in flight (2 minutes). */
+ * Issue #624: research task heartbeat interval while a run is in flight (2 minutes). */
 const RESEARCH_TASK_HEARTBEAT_MS = 120_000;
 
 export class OrchestratorAgent extends PortThink {
@@ -389,18 +373,6 @@ export class OrchestratorAgent extends PortThink {
 
   /** Step bound for chat turns (sanitized clamp; see resolveShadowMaxSteps). */
   maxSteps: number;
-
-  /**
-   * #2496 (Mesh Improvement, programme #2494): Think waits for the
-   * SDK MCP client connections to settle before each turn's
-   * inference loop merges the discovered catalog (this.mcp holds
-   * the openaimp server registration — see
-   * ./orchestrator/meshMcpClient.ts). `includeMcpTools`
-   * deliberately keeps its SDK default (true): Think's auto-merge
-   * of the discovered set under `tool_openaimp_<name>` keys IS the
-   * provided consumption path this slice is built on.
-   */
-  waitForMcpConnections = { timeout: 10_000 };
 
   // ---------------------------------------------------------------------
   // Issue #1952 (think-fleet): the actor session + Think turn facet.
@@ -664,19 +636,13 @@ export class OrchestratorAgent extends PortThink {
     };
   }
 
-  private scheduledTasksObserveContext(): ScheduledTasksObserveContext {
-    return {
-      agentCtx: this.ctx,
-      env: this.env,
-      getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
-      audit: (type, agent, payload) => this.audit(type, agent, payload),
-    };
-  }
-
   // Issue #3391: ports for the Stock Copilot cycle declaration
   // (./orchestrator/scheduledTasksCopilot.ts). The declaration itself
   // gates on the STOCK_COPILOT_PAPER_ENABLED flag + this instance's
   // screener execution context, so flag-off instances declare nothing.
+  // Issue #3121 (SupraTik phase 1, item 4) — the declaration moved to
+  // ScheduledAgent; this builder stays: the `executeCopilotCycle`
+  // entry point below runs the cycle core through it.
   private scheduledTasksCopilotContext(): ScheduledTasksCopilotContext {
     return {
       env: this.env,
@@ -707,14 +673,351 @@ export class OrchestratorAgent extends PortThink {
     };
   }
 
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — the one non-recording
+   * execution entry point for moved schedule callbacks. ScheduledAgent's
+   * callback methods record the run (kill-switch, paused/deleted gate,
+   * ledger row) and then RPC here, on the shared orchestrator instance,
+   * for the domain execution — the delegates and inline cores below
+   * write to host-DO stores (options scan/discovery runs, canonical
+   * reports, mas_messages, usage events) whose readers still live on
+   * this host, so the execution stays here until the goals conversion /
+   * R2 dispatch relocates it (see the item-2 design note in the
+   * SupraTik phase-1 build log). Deliberately NOT a recording wrapper:
+   * the caller already recorded; recording here would double-record
+   * every firing. `runPipelineJobSchedule` has no case — its execution
+   * is a direct door call on ScheduledAgent. `retention` has no case —
+   * its execution is the trigger-retention route fetch.
+   */
+  async executeScheduleCallback(callback: string, payload?: unknown): Promise<ScheduleCallbackExecutionResult> {
+    const p = (payload ?? {}) as Record<string, unknown>;
+    switch (callback) {
+      case "runResearchSchedule": {
+        return {
+          outcome: await this.executeResearchScheduleRun(
+            p as { userLogin?: string; jobId?: string; trigger?: string },
+          ),
+        };
+      }
+      case "autonomousOptionsAnalysis": {
+        return {
+          outcome: await this.executeOptionsAnalysisRun(
+            p as unknown as AutonomousOptionsAnalysisOptions & { userLogin: string; environment?: ETradeEnvironment },
+          ),
+        };
+      }
+      case "autonomousMarketScreen": {
+        return {
+          outcome: await autonomousMarketScreen(
+            this.scheduledCallbacksContext(),
+            payload as Parameters<typeof autonomousMarketScreen>[1],
+          ),
+        };
+      }
+      case "autonomousGoalScreen": {
+        return {
+          outcome: await autonomousGoalScreen(
+            this.scheduledCallbacksContext(),
+            payload as Parameters<typeof autonomousGoalScreen>[1],
+          ),
+        };
+      }
+      case "autonomousStrategyDiscovery": {
+        return {
+          outcome: await autonomousStrategyDiscovery(
+            this.scheduledCallbacksContext(),
+            payload as Parameters<typeof autonomousStrategyDiscovery>[1],
+          ),
+        };
+      }
+      case "autoRenewETradeTokens": {
+        await autoRenewETradeTokens(
+          this.scheduledCallbacksContext(),
+          payload as Parameters<typeof autoRenewETradeTokens>[1],
+        );
+        return { outcome: undefined };
+      }
+      case "collectIvHistory": {
+        await collectIvHistory(
+          this.scheduledCallbacksContext(),
+          payload as Parameters<typeof collectIvHistory>[1],
+        );
+        return { outcome: undefined };
+      }
+      case "expireStaleOrderDraft": {
+        await expireStaleOrderDraft(
+          this.scheduledCallbacksContext(),
+          payload as Parameters<typeof expireStaleOrderDraft>[1],
+        );
+        return { outcome: undefined };
+      }
+      case "sendScheduledReminder": {
+        await sendScheduledReminder(
+          this.scheduledCallbacksContext(),
+          payload as Parameters<typeof sendScheduledReminder>[1],
+        );
+        return { outcome: undefined };
+      }
+      case "runWorkflowStage": {
+        // The SDK schedule id rides in the payload (the ScheduledAgent
+        // method merges it into payload.scheduleId, which the delegate
+        // prefers over the schedule argument) — no schedule object
+        // crosses the RPC.
+        return {
+          outcome: await runWorkflowStage(
+            this.scheduledCallbacksContext(),
+            payload as Parameters<typeof runWorkflowStage>[1],
+            undefined,
+          ),
+        };
+      }
+      case "executeAsyncJob": {
+        await executeAsyncJob(this.asyncJobsContext(), { jobId: (p as { jobId: string }).jobId });
+        return { outcome: undefined };
+      }
+      case "sweepStaleLedgerTasks": {
+        const result = await this.sweepStaleLedgerTasksUnrecorded(p as { userLogin?: string });
+        return { outcome: staleLedgerSweepOutcome(result), result };
+      }
+      case "sweepStaleAsyncJobs": {
+        const result = await sweepStaleAsyncJobs(this.asyncJobsContext());
+        return { outcome: staleAsyncJobSweepOutcome(result), result };
+      }
+      default:
+        throw new Error(`Schedule callback '${callback}' is not executable on the orchestrator.`);
+    }
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 4) — the one non-recording
+   * execution entry point for the moved copilot Think task.
+   * ScheduledAgent declares the task and its handler records the
+   * firing (kill-switch, paused/deleted gate, D1 ledger row), then
+   * RPCs here, on the shared orchestrator instance, for the cycle —
+   * the positions/activity/memory/index-list/settings the cycle reads
+   * live on this host. Deliberately NOT a recording wrapper: the
+   * caller already recorded; recording here would double-record
+   * every firing. The firing probe is written here FIRST (boundary
+   * 2 — the status route reads the probe from this host's storage);
+   * a no-sql host audits `stock_copilot.no_sql_storage` and returns
+   * a skip instead of throwing, so the caller's wrapper records the
+   * skip rather than a failure.
+   */
+  async executeCopilotCycle(args: CopilotCycleExecutionArgs): Promise<ScheduledCallbackOutcome> {
+    await recordCopilotCycleFiringAttempt(
+      this.ctx.storage as unknown as CopilotProbeStorage | undefined,
+      {
+        taskId: args.taskId,
+        scheduledFor: args.scheduledFor,
+        occurrenceKey: args.occurrenceKey,
+        receivedAt: new Date().toISOString(),
+      },
+    );
+    const sql = (this.ctx.storage as unknown as { sql?: unknown } | undefined)?.sql;
+    if (!sql) {
+      this.audit("stock_copilot.no_sql_storage", "orchestrator", {
+        code: "no_sql_storage",
+        taskId: args.taskId,
+        userLogin: args.userLogin,
+      });
+      return { outcome: "skipped", detail: "no_sql_storage" };
+    }
+    // The core only reads taskId/scheduledFor/occurrenceKey/
+    // idempotencyKey; the remaining Think context fields are carried
+    // for the type (the declared schedule is the copilot default —
+    // the effective cadence is resolved from settings at declaration).
+    const taskCtx: ThinkScheduledTaskContext = {
+      taskId: args.taskId,
+      scheduledFor: args.scheduledFor,
+      scheduledForDate: new Date(args.scheduledFor),
+      occurrenceKey: args.occurrenceKey,
+      idempotencyKey: args.idempotencyKey,
+      schedule: STOCK_COPILOT_SCHEDULE,
+      scheduleKind: "interval",
+    };
+    return runStockCopilotCycleCore(
+      this.scheduledTasksCopilotContext(),
+      { userLogin: args.userLogin },
+      taskCtx,
+    );
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — the `runResearchSchedule`
+   * execution core, extracted unchanged from the method's `run` closure
+   * so `executeScheduleCallback` can run it without the recording
+   * wrapper. The owner login arrives resolved in the payload
+   * (ScheduledAgent resolves it from its stored screener context);
+   * an unowned firing is skipped here, never run as "default".
+   */
+  private async executeResearchScheduleRun(payload: {
+    userLogin?: string;
+    jobId?: string;
+    trigger?: string;
+  }): Promise<ScheduledCallbackOutcome> {
+    let outcome: ScheduledCallbackOutcome = { outcome: "skipped", detail: "callback did not run" };
+    const userLogin = typeof payload?.userLogin === "string" ? payload.userLogin : "";
+    if (!userLogin) {
+      structuredLog.warn("orchestrator.unowned_scheduled_research_skipped", {
+        message: "[OrchestratorAgent] Skipping unowned scheduled research run.",
+      });
+      return (outcome = { outcome: "skipped", detail: "unowned scheduled research run" });
+    }
+    const res = await this.runResearchAndPublish("scheduled", userLogin);
+    // Issue #6503 — the #1096 Phase 6 autonomous steps rode the
+    // retired scheduled-tick route; they are the nightly research
+    // job's work, so they run here after a successful scheduled
+    // run — the same ordering the route had (a failed run never
+    // ran them). A Run-now click (payload trigger "triggered") is
+    // not a scheduled firing, so it never runs them either, exactly
+    // as a manual research run never did. Best-effort: the steps
+    // never fail the callback run.
+    if (res.success && payload?.trigger !== "triggered") {
+      try {
+        await runScheduledScreeningSteps({
+          userLogin,
+          agent: this.getResearchAgent(userLogin),
+          orm: this.getOrm(),
+          readSetting: (key) => this.readSettingRaw(key),
+          writeSetting: (key, value) => this.writeSetting(key, value),
+          env: this.env as unknown as Record<string, string | undefined>,
+        });
+      } catch {
+        // Phase 6 steps are best-effort; the research run already succeeded.
+      }
+    }
+    return (outcome = res.success
+      ? {
+          outcome: "success",
+          descriptor: res.reportId ?? "research run published",
+        }
+      : { outcome: "failure", error: res.error ?? "research run failed" });
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — the
+   * `autonomousOptionsAnalysis` execution core, extracted unchanged
+   * from the method's `runAnalysis` closure (the service construction
+   * through the outcome return) so `executeScheduleCallback` can run
+   * it without the recording wrapper. The owner login and environment
+   * arrive resolved in the payload (ScheduledAgent resolves them from
+   * its stored screener context); the guard, the unowned check, and
+   * the duplicate-slot suppression all run on ScheduledAgent before
+   * this is called. The service, the orchestrator-run record, and the
+   * client broadcast all stay on this host, where their stores and
+   * readers live.
+   */
+  private async executeOptionsAnalysisRun(
+    payload: AutonomousOptionsAnalysisOptions & { userLogin: string; environment?: ETradeEnvironment },
+  ): Promise<ScheduledCallbackOutcome> {
+    // The pending-turn wait lived in the callback method; it moves here
+    // with the execution — the pending chat turn is this host's stash
+    // (waitForPendingTurn polls this.pendingTurn), and the service runs
+    // here. Best-effort: a timeout never fails the run.
+    try {
+      await this.waitForPendingTurn({ timeout: 30_000 });
+    } catch {
+      // Continue if timeout or unhandled
+    }
+    const userLogin = payload.userLogin;
+    const environment = payload.environment;
+    const service = new ScheduledTasksService(this.env, this.getOrm(), userLogin, createOptionsDiscoveryPorts({ sql: this.ctx.storage.sql, storage: this.ctx.storage }).scanRuns, undefined, undefined, undefined, (outcome, schedulerUserLogin, chainReport) => scheduleScreenerFollowups(this.asyncJobsContext(), outcome, schedulerUserLogin, chainReport), {sql:this.ctx.storage.sql,blobStorage:this.ctx.storage,env:this.env}, undefined, this.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(this.env) });
+    const res = await service.autonomousOptionsAnalysis({ ...payload, userLogin, environment, sharded: payload?.sharded });
+    if ((res as any).skipped) {
+      return { outcome: "skipped", detail: "service skipped" };
+    }
+    if (res.data?.sharded) {
+      return { outcome: "success", descriptor: "sharded to the one engine; the chain job's stages carry the outcome" };
+    }
+    // Issue #223 + #910 + #2091: history row + canonical row, via
+    // the shared recorder (extracted so orchestrator.ts stays
+    // within the #992 size budget). Failures warn inside it and
+    // never turn a completed analysis into a failed one.
+    const { recordOptionsOrchestratorRun } = await import("../services/optionsServeRecord");
+    await recordOptionsOrchestratorRun(
+      { orm: this.getOrm() as never, storage: this.ctx.storage, env: this.env },
+      {
+        timestamp: res.timestamp,
+        success: res.success,
+        trigger: payload?.trigger,
+        thesis: payload?.thesis || "bullish",
+        symbols: res.data?.symbols || payload?.symbols || [],
+        withTrades: res.data?.withTrades ?? 0,
+        summary: res.data?.summary || "",
+        opportunities: res.data?.opportunities || [],
+        error: res.error,
+        pdfKey: res.data?.pdfKey ?? null,
+        xlsxKey: res.data?.xlsxKey ?? null,
+        csvKey: res.data?.csvKey ?? null,
+        reportUrl: res.data?.reportUrl ?? null,
+        canonicalReportId: res.data?.canonicalReportId ?? null,
+        scanRunId: (res.data as unknown as { scanRunId?: string } | undefined)?.scanRunId ?? null,
+        userLogin: userLogin || undefined,
+      },
+    );
+    if (res.success && res.data) {
+      if (typeof (this as any).broadcast === "function") {
+        try {
+          (this as any).broadcast(
+            JSON.stringify({
+              type: "options_alert",
+              title: "Autonomous Options Intelligence Alert",
+              summary: res.data.summary,
+              symbols: res.data.symbols,
+              withTrades: res.data.withTrades,
+              opportunities: res.data.opportunities,
+              notifications: res.data.notifications,
+              timestamp: res.timestamp,
+            })
+          );
+        } catch {
+          // Non-critical broadcast error
+        }
+      }
+    } else if (!res.success) {
+      // Failure surfacing (issue #112): mirror the success broadcast
+      // for failures — the service audits the failure and records a
+      // session message, and live clients get this broadcast.
+      // Deliberately no throw: platform callback retry is not used
+      // for scheduled jobs — see the failure contract on
+      // ScheduledTasksService.
+      if (typeof (this as any).broadcast === "function") {
+        try {
+          (this as any).broadcast(
+            JSON.stringify({
+              type: "options_alert",
+              title: "Autonomous Options Intelligence Failed",
+              success: false,
+              symbols: payload?.symbols,
+              error: res.error,
+              timestamp: res.timestamp,
+            })
+          );
+        } catch {
+          // Non-critical broadcast error
+        }
+      }
+    }
+    // Issue #2964: the run's outcome for the recording wrapper.
+    return res.success
+      ? { outcome: "success", descriptor: res.data?.summary || "options analysis complete" }
+      : { outcome: "failure", error: res.error ?? "options analysis failed" };
+  }
+
   private nlqPortsContext(): NlqPortsContext {
+    // Issue #3121 (SupraTik phase 1, item 7) — the arming binding
+    // moved to ScheduledAgent: NLQ-created schedules arm on the
+    // scheduler host, where the callbacks resolve (item 2). The
+    // screen execution below stays here (domain logic: workflow +
+    // this host's mas_reports read-back).
+    const schedule = this.scheduledAgentSchedule();
     return {
       schedule: (when, callback, payload, options) =>
-        this.schedule(when, callback as keyof this, payload, options),
+        schedule.schedule(when, callback, payload, options),
       scheduleEvery: (intervalSeconds, callback, payload) =>
-        this.scheduleEvery(intervalSeconds, callback as keyof this, payload),
-      cancelSchedule: (id) => this.cancelSchedule(id),
-      listSchedules: () => this.listSchedules(),
+        schedule.scheduleEvery(intervalSeconds, callback, payload),
+      cancelSchedule: (id) => schedule.cancelSchedule(id),
+      listSchedules: () => schedule.listSchedules(),
       getScreenerAgent: (userLogin?: string) => this.getScreenerAgent(userLogin),
       getSocialBriefStore: () =>
         createSocialBriefStoreFromNamespace(
@@ -853,36 +1156,6 @@ export class OrchestratorAgent extends PortThink {
           ...(result.delivered
             ? { slack: result.slack.ok ? "ok" : "failed", email: result.email.ok ? "ok" : "failed" }
             : { error: result.slack.error ?? result.email.error ?? result.code }),
-        });
-      },
-    };
-  }
-
-  private async scheduleWatchdogContext(): Promise<ScheduleWatchdogContext> {
-    const ownerLogin = (await this.getScreenerExecutionContext())?.userLogin;
-    return {
-      env: this.env,
-      sql: this.ctx.storage.sql,
-      storage: this.ctx.storage,
-      listSchedules: () => this.listSchedules(),
-      audit: (type, agent, payload) => this.audit(type, agent, payload),
-      ...(ownerLogin ? { userLogin: ownerLogin } : {}),
-      notifyMissedSchedule: async (info) => {
-        // Issue #3788: missed-schedule alert via postSlackText (the
-        // #2567 stuck-run seam: catalog text, webhook first, bot
-        // token second). Detection + the exactly-once claim live in
-        // scheduleWatchdog.watchdogMissedSchedules; this hook is
-        // delivery only, and audits its own outcome.
-        const text = renderChannelText("missed_schedule_alert", "slack", {
-          scheduleId: info.scheduleId, kind: "schedule", callback: info.callback,
-          expectedTick: info.expectedTick, lastRun: info.lastRun ?? "never",
-          detail: formatMissedScheduleAlertDetail(info),
-        }, "legacy_missed_schedule_alert");
-        const result = await postSlackText({ post: fetchSlackPost, env: this.env, text });
-        this.audit(result.ok ? "schedule.missed_fire_alert" : "schedule.missed_fire_alert_failed", "orchestrator", {
-          scheduleId: info.scheduleId,
-          callback: info.callback,
-          ...(result.ok ? { method: result.method } : { error: result.error }),
         });
       },
     };
@@ -1172,115 +1445,101 @@ export class OrchestratorAgent extends PortThink {
    * the ScheduledAgent door, with the schedule's owner as the acting
    * login. A payload without a job id throws: a dispatch never guesses.
    */
-  async runPipelineJobSchedule(payload: unknown, schedule?: { id?: unknown }): Promise<void> {
-    // Issue #6482 — this callback's SDK firings were unrecorded (no
-    // recordScheduleCallbackRun wrapper, unlike the other thirteen
-    // schedule callbacks), so the kill-switch choke point did not
-    // cover it. It now runs through the same wrapper as
-    // runResearchSchedule: the firing is recorded, and the
-    // kill-switch halts it like every other scheduled firing. A
-    // manual trigger (payload.trigger "manual") is never halted.
-    const record =
-      payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {};
-    const jobId = typeof record.jobId === "string" ? record.jobId.trim() : "";
-    if (!jobId) {
-      throw new Error(
-        "Schedule callback 'runPipelineJobSchedule' requires a jobId in its payload; none was supplied, and no job is guessed or invented.",
-      );
-    }
-    const userLogin =
-      typeof record.userLogin === "string" && record.userLogin.trim()
-        ? record.userLogin.trim()
-        : undefined;
-    // Issue #6557 — the firing payload's broker/provider/mode facts ride
-    // the dispatch onto the run's instance, so the terminal record can
-    // carry them. A payload that names none dispatches with none, and the
-    // run records explicit nulls — never an inferred value.
-    const provenance = payloadRunProvenance(payload);
-    await recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "runPipelineJobSchedule",
-      payload,
-      schedule,
-      async () => {
-        const door = getScheduledAgentDoor(this.env);
-        await door.runPipelineJob(jobId, {
-          userLogin,
-          ...(provenance ? { provenance } : {}),
-        });
-        return { outcome: "success", descriptor: `pipeline job ${jobId} dispatched` };
+  /**
+   * Issue #3121 (SupraTik phase 1, item 7) — the ScheduledAgent door,
+   * resolved lazily. actorGateway.stub throws when the binding is not
+   * configured, and the orchestrator builds its schedule capability
+   * eagerly (handleA2A, chat-turn helpers) for operations that never
+   * touch scheduling — an eager resolve would break every A2A call
+   * on an env without the binding. Resolving on first use keeps a
+   * missing binding from breaking unrelated dispatches; a schedule
+   * operation still fails closed at first use, with the same named
+   * ActorGateway error. The proxy is transparent (own-keys and
+   * descriptors forward too), so method calls, property reads, and
+   * the alarms-port / run-callback wrappers see the real stub.
+   */
+  private lazyScheduledAgentStub<T>(): T {
+    let resolved: T | undefined;
+    const resolve = (): T =>
+      (resolved ??= actorGateway.stub<T>(this.env.SCHEDULED_AGENT, "default"));
+    return new Proxy({} as Record<string | symbol, unknown>, {
+      get(_target, prop) {
+        const stub = resolve();
+        const value = (stub as Record<string | symbol, unknown>)[prop];
+        return typeof value === "function"
+          ? (value as (...args: unknown[]) => unknown).bind(stub)
+          : value;
       },
-      {
-        env: this.env,
-        audit: (type, agent, body) => this.audit(type, agent, body),
+      has(_target, prop) {
+        return prop in (resolve() as Record<string | symbol, unknown>);
       },
-    );
+      ownKeys() {
+        return Reflect.ownKeys(resolve() as object);
+      },
+      getOwnPropertyDescriptor(_target, prop) {
+        return Reflect.getOwnPropertyDescriptor(resolve() as object, prop);
+      },
+    }) as unknown as T;
   }
 
   /**
-   * Issue #6298 (#6029 (a)) — the OODA research run as a stored schedule.
-   *
-   * It fires through `runResearchAndPublish`, the SAME path a manual run uses,
-   * because that path is the one place the six stage dependencies are wired.
-   * Routing it through `runPipelineJobSchedule` instead would land on the
-   * ScheduledAgent door, whose research deps are the fail-closed defaults and
-   * would stop at `FAILURE_RESEARCH_DEPS_MISSING` — a hollow run, which is the
-   * outcome #6029 forbids.
-   *
-   * The payload carries the owner (`userLogin`, falling back to the configured
-   * service identity, exactly like the other scheduled callbacks) and the
-   * ledger job id — `nightly-research` — so a scheduled run keeps the run
-   * ledger join an operator already reads. An unowned firing is skipped, never
-   * run as "default": `dispatchResearchEngineRun` refuses that login anyway.
+   * Issue #3121 (SupraTik phase 1, item 2) — the moved schedule-callback
+   * methods, as a typed stub to ScheduledAgent "default". The shims
+   * below forward through it; the run is recorded once, on
+   * ScheduledAgent. Lazily resolved (see lazyScheduledAgentStub):
+   * the capability is built eagerly for operations that never call
+   * a schedule callback.
+   */
+  private scheduledAgentCallbacks(): ScheduledAgentScheduleCallbackStub {
+    return this.lazyScheduledAgentStub<ScheduledAgentScheduleCallbackStub>();
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 7) — the SDK scheduler
+   * surface on ScheduledAgent "default", as a typed stub. The NLQ
+   * scheduling port arms through it, and the capability's alarms
+   * port lists/gets/cancels through it. The alarms land on the
+   * scheduler host, where the callbacks resolve (item 2). Lazily
+   * resolved (see lazyScheduledAgentStub).
+   */
+  private scheduledAgentSchedule(): ScheduledAgentScheduleStub {
+    return this.lazyScheduledAgentStub<ScheduledAgentScheduleStub>();
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 6) — the moved maintenance
+   * methods, as a typed stub to ScheduledAgent "default". The shim
+   * below forwards through it; the arm is recorded once, on
+   * ScheduledAgent. Lazily resolved (see lazyScheduledAgentStub).
+   */
+  private scheduledAgentMaintenance(): ScheduledAgentMaintenanceStub {
+    return this.lazyScheduledAgentStub<ScheduledAgentMaintenanceStub>();
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+   * moved to ScheduledAgent (`runPipelineJobSchedule` there records the
+   * run and calls `runPipelineJob` directly), superseded by ScheduledAgent.runPipelineJobSchedule. This method is a thin
+   * forwarding shim so an alarm armed on this host keeps firing; the
+   * run is recorded once, on ScheduledAgent. See the #6482 note on the
+   * ScheduledAgent method for why the firing is recorded.
+   */
+  async runPipelineJobSchedule(payload: unknown, schedule?: { id?: unknown }): Promise<void> {
+    await this.scheduledAgentCallbacks().runPipelineJobSchedule(payload, schedule);
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+   * moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+   * an alarm armed on this host keeps firing; the run is recorded once,
+   * on ScheduledAgent. The #6298 OODA note lives on the ScheduledAgent
+   * method now.
    */
   async runResearchSchedule(
     payload?: { userLogin?: string; jobId?: string; trigger?: string },
     schedule?: { id?: unknown },
   ): Promise<void> {
-    let outcome: ScheduledCallbackOutcome = { outcome: "skipped", detail: "callback did not run" };
-    const run = async (): Promise<ScheduledCallbackOutcome> => {
-      const savedContext = await this.getScreenerExecutionContext();
-      const userLogin = resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin) || "";
-      if (!userLogin) {
-        structuredLog.warn("orchestrator.unowned_scheduled_research_skipped", {
-          message: "[OrchestratorAgent] Skipping unowned scheduled research run.",
-        });
-        return (outcome = { outcome: "skipped", detail: "unowned scheduled research run" });
-      }
-      const res = await this.runResearchAndPublish("scheduled", userLogin);
-      // Issue #6503 — the #1096 Phase 6 autonomous steps rode the
-      // retired scheduled-tick route; they are the nightly research
-      // job's work, so they run here after a successful scheduled
-      // run — the same ordering the route had (a failed run never
-      // ran them). A Run-now click (payload trigger "triggered") is
-      // not a scheduled firing, so it never runs them either, exactly
-      // as a manual research run never did. Best-effort: the steps
-      // never fail the callback run.
-      if (res.success && payload?.trigger !== "triggered") {
-        try {
-          await runScheduledScreeningSteps({
-            userLogin,
-            agent: this.getResearchAgent(userLogin),
-            orm: this.getOrm(),
-            readSetting: (key) => this.readSettingRaw(key),
-            writeSetting: (key, value) => this.writeSetting(key, value),
-            env: this.env as unknown as Record<string, string | undefined>,
-          });
-        } catch {
-          // Phase 6 steps are best-effort; the research run already succeeded.
-        }
-      }
-      return (outcome = res.success
-        ? {
-            outcome: "success",
-            descriptor: res.reportId ?? "research run published",
-          }
-        : { outcome: "failure", error: res.error ?? "research run failed" });
-    };
-    await recordScheduleCallbackRun(this.ctx.storage.sql, "runResearchSchedule", payload, schedule, run, {
-      env: this.env,
-      audit: (type, agent, body) => this.audit(type, agent, body),
-    });
+    await this.scheduledAgentCallbacks().runResearchSchedule(payload, schedule);
   }
 
   async handleA2A(body: unknown, origin: string): Promise<OrchestratorA2AOutcome> {
@@ -1311,7 +1570,15 @@ export class OrchestratorAgent extends PortThink {
   }
 
   private agentScheduleExecutorDeps(): AgentScheduleExecutorDeps {
-    const alarms = makeScheduleAlarmsPort(this, {
+    // Issue #3121 (SupraTik phase 1, item 7) — the capability's
+    // arming inputs are remote now: the sdk adapter arms through
+    // the NLQ scheduling port (remote, see nlqPortsContext), the
+    // alarms port lists/cancels on ScheduledAgent, and the
+    // runCallback resolves the callback methods on ScheduledAgent.
+    // Goals + stage registry already ride the door. The floor +
+    // pending approvals still read this host's sql (known
+    // limitation — see the build log); the ledger is D1 either way.
+    const alarms = makeScheduleAlarmsPort(this.scheduledAgentSchedule(), {
       resolveFloor: () =>
         resolveEffectiveScheduleFloor(this.ctx.storage.sql, this.env).seconds,
     });
@@ -1322,7 +1589,7 @@ export class OrchestratorAgent extends PortThink {
       audit: (type, payload) => this.audit(type, "orchestrator", payload),
       schedulingPort: this.nlqSchedulingPort(),
       alarms,
-      runCallback: makeRunScheduleCallback(this),
+      runCallback: makeRunScheduleCallback(this.scheduledAgentCallbacks()),
       resolveAgentScheduleLoopSettings: async () =>
         (await this.getAgentScheduleLoopSettings()).settings,
     });
@@ -1342,40 +1609,6 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #2496 (Mesh Improvement S1): the in-flight openaimp MCP
-  // discovery ensure, shared by concurrent onStart/turn callers.
-  private meshMcpEnsureInFlight?: Promise<EnsureOpenaimpMcpResult>;
-
-  /**
-   * #2496: (re)establish the SDK MCP client connection to this
-   * instance's own openaimp MCP server, via the loopback identity
-   * carrier (./orchestrator/meshMcpClient.ts). The transport is
-   * memory-only (the SDK cannot persist a fetch function), so
-   * every wake re-registers it after the restore settles; a live
-   * connection is reused. Never throws — the ensure step audits
-   * its own failure (mesh_mcp.discovery_failed) and the turn
-   * degrades to its native tools until a later ensure succeeds.
-   */
-  private ensureMeshMcpDiscovery(): Promise<EnsureOpenaimpMcpResult> {
-    const mcp = this.mcp as typeof this.mcp | undefined;
-    if (!mcp) {
-      // Object.create test instances run without the Agent
-      // constructor, so no manager exists to discover through.
-      return Promise.resolve({ ready: false, toolCount: 0, reused: false, error: "no MCP client manager on this instance" });
-    }
-    this.meshMcpEnsureInFlight ??= ensureOpenaimpMcpConnection({
-      mcp,
-      fetch: createOpenaimpMcpFetch({
-        dispatch: (request) => this.routeRequest(request),
-        resolveActingLogin: () => this.pendingTurn?.userLogin,
-        resolveTraceparent: () => this.turnTraceparent(),
-      }),
-      audit: (type, payload) => this.audit(type, "orchestrator", payload),
-    }).finally(() => {
-      this.meshMcpEnsureInFlight = undefined;
-    });
-    return this.meshMcpEnsureInFlight;
-  }
-
   /** Cloudflare Agents lifecycle: initialize SQLite and recover durable work. */
   async onStart(props?: Record<string, unknown>): Promise<void> {
     this.ensureTables();
@@ -1403,32 +1636,19 @@ export class OrchestratorAgent extends PortThink {
     }
 
     try {
-      // Issue #2496 (Mesh Improvement S1): establish the SDK MCP
-      // client connection to this instance's own openaimp MCP
-      // server so chat turns discover the catalog. Best-effort: a
-      // discovery failure never blocks startup (audited as
-      // mesh_mcp.discovery_failed; retried at the next turn).
-      await this.ensureMeshMcpDiscovery();
-    } catch (meshErr) {
-      structuredLog.warn("orchestrator.on_start_mesh_mcp_discovery_failed", {
-        message: "[OrchestratorAgent][onStart] Mesh MCP discovery setup failed:",
-        error: meshErr instanceof Error ? meshErr.message : String(meshErr),
-      });
-    }
-
-    try {
       // A newly initialized Agent has only an opaque DO id, not its account
       // owner. Never use that id as an E*TRADE login. Authenticated requests
       // perform the one-time migration away from app-created baseline jobs.
       const context = await this.getScreenerExecutionContext();
       if (context?.userLogin) {
         await this.migrateLegacyScreenSchedules(context);
-        // Issue #275: the hourly full-catalog strategy scan rides the
-        // same authenticated maintenance path (armed once per user).
-        await this.ensureStrategyScanSchedule(context);
         // Issue #3121 #4238: the armed IV history collection alarm
         // rides the same path as a record-only adoption (never armed
         // or cancelled here) so the home can list it.
+        // (SupraTik phase 1, item 6: ensureStrategyScanSchedule
+        // moved to ScheduledAgent's onStart with the dispatch; the
+        // legacy migration and the IV adoption stay here — both are
+        // host-bound to this host's alarms.)
         await this.ensureIvHistoryCollectionRecord(context);
       } else await this.removeUnownedBaselineSchedules();
     } catch (schedErr) {
@@ -1439,29 +1659,17 @@ export class OrchestratorAgent extends PortThink {
     }
 
     try {
-      // Issue #618: on the same maintenance path, close any task
-      // records already stale for this user. Best-effort: a sweep
-      // problem never blocks startup. The recurring sweep itself is
-      // a stored schedule now (issue #6503): the reconcile below
-      // seeds it, it does not arm here.
-      const context = await this.getScreenerExecutionContext();
-      if (context?.userLogin) {
-        await this.sweepStaleLedgerTasks({ userLogin: context.userLogin });
-      }
-    } catch (sweepErr) {
-      structuredLog.warn("orchestrator.on_start_stale_task_sweep_failed", {
-        message: "[OrchestratorAgent][onStart] Stale-task sweep setup failed:",
-        error: sweepErr instanceof Error ? sweepErr.message : String(sweepErr),
-      });
-    }
-
-    try {
       // Issue #3784: run the stale-async-job sweep once, on the same
       // maintenance path as the #618 ledger sweep. Session-scoped
       // (this instance's mas_async_jobs rows), so no screener context
       // is needed. Best-effort: a sweep problem never blocks startup.
       // The recurring sweep itself is a stored schedule now (issue
-      // #6503): the reconcile below seeds it, it does not arm here.
+      // #6503): the reconcile on ScheduledAgent's onStart seeds it,
+      // it does not arm here.
+      // (SupraTik phase 1, item 6: the #618 ledger-sweep one-shot
+      // that used to run here moved to ScheduledAgent's onStart with
+      // the job's home — the ledger sweep targets shared tables, so
+      // a second one-shot here would be pure duplication.)
       await this.sweepStaleAsyncJobs();
     } catch (sweepErr) {
       structuredLog.warn("orchestrator.on_start_stale_async_job_sweep_failed", {
@@ -1471,66 +1679,42 @@ export class OrchestratorAgent extends PortThink {
     }
 
     try {
-      // Issue #3788: run the missed-schedule watchdog once, on the
-      // same maintenance path as the #3784 sweep (one tick, two
-      // consumers). Best-effort: a watchdog problem never blocks
-      // startup. The recurring watchdog itself is a stored schedule
-      // now (issue #6503): the reconcile below seeds it, it does
-      // not arm here.
-      await this.watchdogMissedSchedules();
-    } catch (watchdogErr) {
-      structuredLog.warn("orchestrator.on_start_schedule_watchdog_failed", {
-        message: "[OrchestratorAgent][onStart] Schedule watchdog setup failed:",
-        error: watchdogErr instanceof Error ? watchdogErr.message : String(watchdogErr),
+      // Issue #3121 (SupraTik phase 1, item 3) — retire this
+      // instance's old system-schedule alarms (token-renewal,
+      // retention, nightly-research, the two sweeps, the watchdog).
+      // The reconcile that seeds + re-arms those six now runs on
+      // ScheduledAgent's onStart; it only sees its own host's
+      // alarms, so without this leg the old alarms here would keep
+      // firing through the item-2/3 shims alongside the new arms.
+      // Best-effort: a retirement failure cancels nothing, and the
+      // next start retries. (The missed-schedule watchdog one-shot
+      // that used to run here moved to ScheduledAgent's onStart
+      // with the watchdog itself.)
+      const retired = await retireSystemScheduleAlarms({
+        store: createD1UnifiedSchedulePorts({
+          d1: this.env.AGENT_DB,
+        }).unifiedSchedules,
+        alarms: makeScheduleAlarmsPort(
+          {
+            listSchedules: () => this.listSchedules(),
+            getScheduleById: (id) => this.getScheduleById(id),
+            cancelSchedule: (id) => this.cancelSchedule(id),
+            schedule: (when, callback, payload, options) =>
+              this.schedule(when, callback as keyof this, payload, options),
+            scheduleEvery: (intervalSeconds, callback, payload) =>
+              this.scheduleEvery(intervalSeconds, callback as keyof this, payload),
+          },
+          { resolveFloor: () => resolveEffectiveScheduleFloor(this.ctx.storage.sql, this.env).seconds },
+        ),
       });
-    }
-
-    try {
-      // Issue #6503 — seed + reconcile the six stored system
-      // schedules (token-renewal, retention, nightly-research, the
-      // two sweeps, the watchdog): missing records are created
-      // paused on the monthly interval, stale sub-floor arms are
-      // cancelled, and an active record whose alarm died is
-      // re-armed at its stored timing. This replaces the deleted
-      // onStart ensure* arms — the one-shot runs above stay (the
-      // restart-recovery net), the arming path does not. Best-effort:
-      // a reconcile failure never blocks startup; the next start
-      // retries.
-      const context = await this.getScreenerExecutionContext().catch(() => undefined);
-      const floorSeconds = resolveEffectiveScheduleFloor(this.ctx.storage.sql, this.env).seconds;
-      const reconciled = await reconcileSystemScheduleRecords(
-        {
-          store: createD1UnifiedSchedulePorts({
-            d1: this.env.AGENT_DB,
-          }).unifiedSchedules,
-          alarms: makeScheduleAlarmsPort(
-            {
-              listSchedules: () => this.listSchedules(),
-              getScheduleById: (id) => this.getScheduleById(id),
-              cancelSchedule: (id) => this.cancelSchedule(id),
-              schedule: (when, callback, payload, options) =>
-                this.schedule(when, callback as keyof this, payload, options),
-              scheduleEvery: (intervalSeconds, callback, payload) =>
-                this.scheduleEvery(intervalSeconds, callback as keyof this, payload),
-            },
-            { resolveFloor: () => floorSeconds },
-          ),
-        },
-        new Date().toISOString(),
-        { userLogin: context?.userLogin ?? null, intervalSeconds: floorSeconds },
-      );
-      structuredLog.info("orchestrator.on_start_system_schedules_reconciled", {
-        message: "[OrchestratorAgent][onStart] System schedules reconciled.",
-        seeded: reconciled.seeded,
-        armed: reconciled.armed,
-        adopted: reconciled.adopted,
-        cancelledStaleAlarms: reconciled.cancelledStaleAlarms,
-        skippedLedgerSweepNoUser: reconciled.skippedLedgerSweepNoUser,
+      structuredLog.info("orchestrator.on_start_system_schedule_alarms_retired", {
+        message: "[OrchestratorAgent][onStart] System schedule alarms retired.",
+        cancelled: retired.cancelled,
       });
-    } catch (reconcileErr) {
-      structuredLog.warn("orchestrator.on_start_system_schedules_reconcile_failed", {
-        message: "[OrchestratorAgent][onStart] System schedule reconciliation failed:",
-        error: reconcileErr instanceof Error ? reconcileErr.message : String(reconcileErr),
+    } catch (retireErr) {
+      structuredLog.warn("orchestrator.on_start_system_schedule_alarms_retire_failed", {
+        message: "[OrchestratorAgent][onStart] System schedule alarm retirement failed:",
+        error: retireErr instanceof Error ? retireErr.message : String(retireErr),
       });
     }
 
@@ -1636,20 +1820,15 @@ export class OrchestratorAgent extends PortThink {
   /**
    * Issue #3121 #4242: the sweep records its own run (recordScheduleCallbackRun, the #3394 wrapper, mirroring the internal-only callbacks) — before this slice, SDK firings of the sweep left no per-run ledger record, so the home could not show its last run. The sweep-result object maps to an outcome through staleLedgerSweepOutcome (counts in detail); the wrapper's schedule is the normalized record id, never the SDK alarm id (a substrate id that changes on re-arm). The execution stays in sweepStaleLedgerTasksUnrecorded below.
    */
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+   * moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+   * an alarm armed on this host keeps firing; the run is recorded once,
+   * on ScheduledAgent. The unrecorded sweep stays below — the execute
+   * entry point runs it on this host, where its stores live.
+   */
   async sweepStaleLedgerTasks(payload?: { userLogin?: string }): Promise<{ userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number }> {
-    let result: { userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number } = { userLogin: null, researchSwept: 0, screenerSwept: 0, researchPruned: 0, screenerPruned: 0 };
-    await recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "sweepStaleLedgerTasks",
-      payload,
-      { id: STALE_LEDGER_SWEEP_RECORD_ID },
-      async () => {
-        result = await this.sweepStaleLedgerTasksUnrecorded(payload);
-        return staleLedgerSweepOutcome(result);
-      },
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
-    return result;
+    return this.scheduledAgentCallbacks().sweepStaleLedgerTasks(payload);
   }
 
   /**
@@ -1729,9 +1908,13 @@ export class OrchestratorAgent extends PortThink {
     return { userLogin, researchSwept, screenerSwept, researchPruned, screenerPruned };
   }
 
-  // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (ensureStrategyScanSchedule);
+  // Issue #3121 (SupraTik phase 1, item 6) — DEPRECATED: the
+  // strategy-scan arm moved to ScheduledAgent with the dispatch (superseded by ScheduledAgent.ensureStrategyScanSchedule).
+  // This method is a thin forwarding shim so an existing caller keeps
+  // working; the arm is recorded once, on ScheduledAgent. The
+  // onStart leg that called it moved with it.
   async ensureStrategyScanSchedule(context: ScreenerExecutionContext): Promise<void> {
-    return ensureStrategyScanSchedule(this.scheduleMaintenanceContext(), context);
+    return this.scheduledAgentMaintenance().ensureStrategyScanSchedule(context);
   }
 
   // Issue #3121 #4238 — record-only adoption of the armed IV history
@@ -1816,23 +1999,19 @@ export class OrchestratorAgent extends PortThink {
     }
   }
 
-  // Issue #2693 (#2494 Think adoption, screener slice 1): extracted
-  // to ./orchestrator/scheduledTasksObserve.ts
-  // (declareStrategyScanObserveTasks). OBSERVE ONLY: Think
-  // reconciles this declaration on startup; the task's handler
-  // records occurrences and never dispatches — the STRATEGY_SCAN_CRON
-  // SDK row above keeps firing the real options scan.
+  // Issue #2693 (#2494 Think adoption, screener slice 1) + #3391:
+  // the observe + copilot Think declarations lived here.
+  // Issue #3121 (SupraTik phase 1, item 4) — DEPRECATED: the
+  // declarations moved to ScheduledAgent's getScheduledTasks (superseded by ScheduledAgent.getScheduledTasks). This
+  // host declares nothing now: Think cancels the schedule of a task
+  // it no longer sees, so the old per-user copilot/observe tasks
+  // retire when each orchestrator instance reconciles (the onStart
+  // `reconcileCopilotScheduledTasks` leg below drives that). The
+  // cycle/observe execution never moved — it runs through the
+  // orchestrator's `executeCopilotCycle` entry point (copilot) and
+  // the observe handler on ScheduledAgent.
   override async getScheduledTasks(): Promise<ThinkScheduledTasks> {
-    const observeTasks = await declareStrategyScanObserveTasks(
-      this.scheduledTasksObserveContext(),
-    );
-    // Issue #3391: the Stock Copilot cycle task joins the declaration
-    // (empty unless the flag is on and this instance holds a login
-    // context — see ./orchestrator/scheduledTasksCopilot.ts).
-    const copilotTasks = await declareStockCopilotTasks(
-      this.scheduledTasksCopilotContext(),
-    );
-    return { ...observeTasks, ...copilotTasks };
+    return {};
   }
 
   // Issue #2705 (Agents SDK Skills enablement, slice 1):
@@ -1847,25 +2026,13 @@ export class OrchestratorAgent extends PortThink {
     return buildOrchestratorSkillSources();
   }
 
-  // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autoRenewETradeTokens);
-  // Issue #3788: the method records its own run (recordScheduleCallbackRun,
-  // mirroring the four creatable callbacks) — before this slice, SDK
-  // firings of this internal-only callback left no per-run record
-  // (the #2964 carried gap), so the schedule watchdog could not
-  // observe it. The delegate reports no outcome, so a completed
-  // invocation records success; a throw records failure and rethrows.
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent. The #3788 recording note lives on the
+  // ScheduledAgent method now.
   async autoRenewETradeTokens(payload?: { userLogin?: string; env?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "autoRenewETradeTokens",
-      payload,
-      schedule,
-      async () => {
-        await autoRenewETradeTokens(this.scheduledCallbacksContext(), payload);
-        return { outcome: "success", descriptor: "token renewal complete" };
-      },
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
+    await this.scheduledAgentCallbacks().autoRenewETradeTokens(payload, schedule);
   }
 
   // Issue #6503 — the retention firing callback: a stored
@@ -1878,52 +2045,21 @@ export class OrchestratorAgent extends PortThink {
   // recordScheduleCallbackRun wrapper keyed by schedule id, so
   // the method never calls the entry point (which would record
   // a second dispatch row for the same firing).
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent. The #6503 note (the pass's single implementation
+  // is the trigger-retention route) lives on the ScheduledAgent method
+  // now.
   async retention(payload?: { userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "retention",
-      payload,
-      schedule,
-      async () => {
-        const serviceUserLogin = getServiceUserLogin(this.env);
-        if (!serviceUserLogin) {
-          return {
-            outcome: "skipped",
-            detail:
-              "SERVICE_USER_LOGIN is not configured — retention skipped rather than running unattended work without a verified identity (#2331 slice 2)",
-          };
-        }
-        const stub = actorGateway.stub<DoStubLike>(
-          this.env.ORCHESTRATOR_AGENT,
-          SHARED_ORCHESTRATOR_INSTANCE,
-        );
-        const response = (await stub.fetch(
-          new Request("https://agent.internal/schedules/trigger-retention", {
-            method: "POST",
-            headers: { ...backgroundDispatchHeaders(serviceUserLogin) },
-          }),
-        )) as unknown as { status?: unknown; json?: () => Promise<unknown> };
-        const status = typeof response.status === "number" ? response.status : 0;
-        if (status < 200 || status >= 300) {
-          throw new Error(`retention dispatch returned non-2xx status ${status}`);
-        }
-        const body = typeof response.json === "function" ? await response.json().catch(() => null) : null;
-        return {
-          outcome: "success",
-          descriptor: retentionPassSummary(body) ?? "retention pass complete",
-        };
-      },
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
+    await this.scheduledAgentCallbacks().retention(payload, schedule);
   }
 
-  // Issue #3121 #3310: extracted to ./orchestrator/scheduledCallbacks.ts (runWorkflowStage);
-  // the method records its own run (recordScheduleCallbackRun,
-  // mirroring the four creatable callbacks) — the per-stage
-  // workflow firing callback, internal-only. The delegate reports
-  // the run id as its descriptor; a throw records failure and
-  // rethrows (the delegate itself never throws for a failed or
-  // skipped run — see the #2964 contract in scheduledCallbacks).
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent. The #3310 recording note lives on the
+  // ScheduledAgent method now.
   async runWorkflowStage(payload?: {
     jobId?: string;
     nodePath?: string;
@@ -1932,14 +2068,7 @@ export class OrchestratorAgent extends PortThink {
     trigger?: "manual" | "scheduled";
     userLogin?: string;
   }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "runWorkflowStage",
-      payload,
-      schedule,
-      () => runWorkflowStage(this.scheduledCallbacksContext(), payload, schedule),
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
+    await this.scheduledAgentCallbacks().runWorkflowStage(payload, schedule);
   }
 
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autonomousMarketScreen);
@@ -1965,18 +2094,21 @@ export class OrchestratorAgent extends PortThink {
    */
   /** Issue #6301 — stamp the guard's resolved binding onto a callback
    *  outcome so the runs ledger records the run's broker/mode. */
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the guard now
+   * lives in ./orchestrator/scheduleBindingGuard.ts as the one
+   * implementation both schedule hosts use (superseded by outcomeWithBinding in ./orchestrator/scheduleBindingGuard.ts). This wrapper stays so the
+   * method keeps working; ScheduledAgent's callback methods call the
+   * module directly.
+   */
   private outcomeWithBinding(
     outcome: ScheduledCallbackOutcome,
     binding: ScheduledCallbackBroker,
   ): ScheduledCallbackOutcome {
-    return {
-      ...outcome,
-      brokerId: binding.brokerId,
-      mode: binding.mode,
-      ...(binding.modeSource ? { modeSource: binding.modeSource } : {}),
-    };
+    return outcomeWithBindingGuard(outcome, binding);
   }
 
+  /** Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: see outcomeWithBinding above. */
   private async enforceScheduleBinding(
     payload: {
       brokerId?: unknown;
@@ -1998,114 +2130,23 @@ export class OrchestratorAgent extends PortThink {
         resolved?: ScheduledCallbackBroker;
       }
   > {
-    const p = (payload ?? {}) as Record<string, unknown>;
-    const accountId = typeof p.accountId === "string" ? p.accountId : "";
-    // Issue #6301 — a pre-F3 unstamped payload is RESOLVED from the
-    // one defaults home instead of refused: the broker, mode, and
-    // account type each fall back to the existing default
-    // (resolveScheduleBindingDefaults), and a missing accountId
-    // resolves through the validated-account resolution. A stamped,
-    // registered broker is never overridden, and a present-but-unknown
-    // broker is still refused by name. The account validation below
-    // is unchanged: an unresolvable account is a named refusal, and
-    // an unverifiable enumeration still throws (a failure row, never
-    // a silent refusal).
-    const resolved = await resolveScheduleBindingDefaults({
-      env: this.env,
-      brokerId: p.brokerId,
-      mode: p.mode,
-      accountType: p.accountType,
-      environment: p.environment,
+    return enforceScheduleBindingGuard(
+      {
+        env: this.env,
+        getOrm: () => this.getOrm(),
+        getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
+      },
+      payload,
       callback,
-    });
-    const resolvedForLedger: ScheduledCallbackBroker = {
-      brokerId: resolved.brokerId,
-      mode: resolved.mode,
-      ...(resolved.modeSource ? { modeSource: resolved.modeSource } : {}),
-    };
-    if (!isBrokerId(resolved.brokerId)) {
-      const code = ACCOUNT_BINDING_CONFIG.failureCodes.bindingMissing;
-      return {
-        ok: false,
-        code,
-        error: codedMessage(
-          code,
-          `Schedule payload names unknown broker "${resolved.brokerId}"; re-create the schedule to bind it to an account.`,
-        ),
-        resolved: resolvedForLedger,
-      };
-    }
-    const savedContext = await this.getScreenerExecutionContext();
-    const userLogin = resolveScheduledLogin(typeof p.userLogin === "string" ? p.userLogin : undefined, savedContext?.userLogin) || "";
-    if (!userLogin) {
-      const code = ACCOUNT_BINDING_CONFIG.failureCodes.bindingMissing;
-      return {
-        ok: false,
-        code,
-        error: codedMessage(code, "Schedule payload carries no owner login, so its bound account cannot be resolved."),
-        resolved: resolvedForLedger,
-      };
-    }
-    const brokerId = resolved.brokerId;
-    const mode = resolved.mode;
-    const accountType = resolved.accountType;
-    let effectiveAccountId = accountId;
-    if (!effectiveAccountId) {
-      const accountRes = await resolveValidatedExecutionAccountContext(this.env, userLogin, {
-        broker: brokerId,
-        mode,
-        accountType,
-        scope: "schedule",
-      });
-      if (!accountRes.ok) {
-        return { ok: false, code: accountRes.code, error: accountRes.error, resolved: resolvedForLedger };
-      }
-      effectiveAccountId = accountRes.context.accountId ?? "";
-      if (!effectiveAccountId) {
-        const code = ACCOUNT_BINDING_CONFIG.failureCodes.bindingMissing;
-        return {
-          ok: false,
-          code,
-          error: codedMessage(
-            code,
-            `No bound account resolves for ${brokerId}:${mode}:${accountType}; bind the account before scheduling runs.`,
-          ),
-          resolved: resolvedForLedger,
-        };
-      }
-    }
-    let accounts: readonly BrokerAccount[];
-    try {
-      accounts = await TradingPlatformRegistry.getPlatform(
-        brokerId,
-        this.env,
-        this.getOrm(),
-        userLogin,
-        mode === "live" ? "PROD" : "TEST",
-      ).getAccounts();
-    } catch (err) {
-      throw new Error(
-        `Could not enumerate ${brokerId} accounts to validate the schedule's bound account: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
-    const registry = await getBrokerAssetAccountRegistry(this.env, userLogin);
-    const valRes = validateAccountAgainstBroker({
-      broker: brokerId,
-      mode,
-      accountType,
-      accountId: effectiveAccountId,
-      availableAccounts: accounts,
-      registry,
-      updatedBy: userLogin,
-    });
-    if (!valRes.ok) return { ok: false, code: valRes.code, error: valRes.error, resolved: resolvedForLedger };
-    return { ok: true, tuple: valRes.tuple, ...(resolved.modeSource ? { modeSource: resolved.modeSource } : {}) };
+    );
   }
 
-  // Issue #2964: the SDK fires this as method.call(this, payload, schedule),
-  // so the schedule object arrives as the second argument and the wrapper
-  // records the run against schedule.id (manual triggers resolve via the
-  // payload's stamped scheduleId instead). The method stays Promise<void>.
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent. The #2964 firing-shape note and the #5100/#6301
+  // guard notes live on the ScheduledAgent method and the guard module
+  // now.
   async autonomousMarketScreen(payload?: {
     sector?: string;
     universe?: string;
@@ -2132,29 +2173,14 @@ export class OrchestratorAgent extends PortThink {
     accountType?: string;
     accountId?: string;
   }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "autonomousMarketScreen",
-      payload,
-      schedule,
-      async () => {
-        const guard = await this.enforceScheduleBinding(payload, "autonomousMarketScreen");
-        if (!guard.ok) {
-          if (guard.resolved) return this.outcomeWithBinding({ outcome: "skipped", detail: guard.code }, guard.resolved);
-          return { outcome: "skipped", detail: guard.code };
-        }
-        return this.outcomeWithBinding(await autonomousMarketScreen(this.scheduledCallbacksContext(), payload), {
-          brokerId: guard.tuple.broker,
-          mode: guard.tuple.mode,
-          ...(guard.modeSource ? { modeSource: guard.modeSource } : {}),
-        });
-      },
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
+    await this.scheduledAgentCallbacks().autonomousMarketScreen(payload, schedule);
   }
 
-  // Consolidation C1 (issue #1201): extracted to ./orchestrator/scheduledCallbacks.ts (autonomousGoalScreen);
-  // Issue #2964: recording wrapper, same pattern as autonomousMarketScreen.
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent. The #2964 recording note lives on the
+  // ScheduledAgent method now.
   async autonomousGoalScreen(payload?: {
     goalKind?: string;
     direction?: string;
@@ -2178,230 +2204,37 @@ export class OrchestratorAgent extends PortThink {
     accountType?: string;
     accountId?: string;
   }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "autonomousGoalScreen",
-      payload,
-      schedule,
-      async () => {
-        const guard = await this.enforceScheduleBinding(payload, "autonomousGoalScreen");
-        if (!guard.ok) {
-          if (guard.resolved) return this.outcomeWithBinding({ outcome: "skipped", detail: guard.code }, guard.resolved);
-          return { outcome: "skipped", detail: guard.code };
-        }
-        return this.outcomeWithBinding(await autonomousGoalScreen(this.scheduledCallbacksContext(), payload), {
-          brokerId: guard.tuple.broker,
-          mode: guard.tuple.mode,
-          ...(guard.modeSource ? { modeSource: guard.modeSource } : {}),
-        });
-      },
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
+    await this.scheduledAgentCallbacks().autonomousGoalScreen(payload, schedule);
   }
 
   /**
    * Cloudflare Agents Scheduled Callback: Autonomous Options Intelligence
    * Runs cross-symbol options discovery and dispatches omnichannel push alerts
+   *
+   * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+   * moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+   * an alarm armed on this host keeps firing; the run is recorded once,
+   * on ScheduledAgent. The inline execution (service + orchestrator-run
+   * record + broadcast) now runs through `executeScheduleCallback`.
    */
   async autonomousOptionsAnalysis(payload?: AutonomousOptionsAnalysisOptions, schedule?: { id?: unknown }): Promise<void> {
-    try {
-      await this.waitForPendingTurn({ timeout: 30_000 });
-    } catch {
-      // Continue if timeout or unhandled
-    }
-    // Issue #2964: outcome stash, same pattern as the extracted callbacks.
-    let outcome: ScheduledCallbackOutcome = { outcome: "skipped", detail: "callback did not run" };
-    // Issue #6301: the guard's resolved binding, attached to the final
-    // outcome so the ledger records the run's broker/mode.
-    let runBroker: ScheduledCallbackBroker | undefined;
-    const runAnalysis = async (): Promise<ScheduledCallbackOutcome> => {
-      const savedContext = await this.getScreenerExecutionContext();
-      const userLogin = resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin) || "";
-      const environment = payload?.environment || savedContext?.environment;
-      if (payload?.trigger !== "manual" && !userLogin) {
-        await this.removeUnownedBaselineSchedules();
-        structuredLog.warn("orchestrator.unowned_scheduled_options_screen_skipped", {
-          message: "[OrchestratorAgent] Skipping unowned scheduled options screen.",
-        });
-        return (outcome = { outcome: "skipped", detail: "unowned scheduled options screen" });
-      }
-      // Issue #5100 (F3 of #5094): fire-time binding enforcement —\n      // the stamped tuple is re-validated before the service runs; a\n      // refusal records a skipped run with the code as the detail.\n      // Issue #6301: a pre-F3 unstamped payload resolves from the\n      // one defaults home instead of being refused; the resolved\n      // binding rides the outcome to the ledger. (After the unowned\n      // check above, so its baseline-schedule cleanup still runs for\n      // ownerless schedules.)
-      {
-        const guard = await this.enforceScheduleBinding(payload, "autonomousOptionsAnalysis");
-        if (!guard.ok) {
-          if (guard.resolved) runBroker = guard.resolved;
-          return (outcome = { outcome: "skipped", detail: guard.code });
-        }
-        runBroker = {
-          brokerId: guard.tuple.broker,
-          mode: guard.tuple.mode,
-          ...(guard.modeSource ? { modeSource: guard.modeSource } : {}),
-        };
-      }
-      if (payload?.trigger !== "manual") {
-        const slot = new Date().toISOString().slice(0, 16);
-        const thesis = payload?.thesis || "bullish";
-        const slotKey = `${thesis}:${slot}`;
-        this.scheduledOptionsSlots ??= new Set<string>();
-        if (this.scheduledOptionsSlots.has(slotKey)) {
-          return (outcome = { outcome: "skipped", detail: "duplicate minute slot (in-memory)" });
-        }
-        if (this.scheduledOptionsSlots.size > 32) this.scheduledOptionsSlots.clear();
-        this.scheduledOptionsSlots.add(slotKey);
-        const key = `options:scheduled:last-slot:${thesis}`;
-        const last = await this.ctx.storage.get<{ slot: string }>(key);
-        if (last?.slot === slot) {
-          structuredLog.warn("orchestrator.duplicate_scheduled_options_scan_suppressed", {
-            message: `[OrchestratorAgent] Suppressing duplicate scheduled options scan (${thesis}) in ${slot}Z`,
-            thesis,
-            slot,
-          });
-          return (outcome = { outcome: "skipped", detail: "duplicate minute slot (persistent)" });
-        }
-        await this.ctx.storage.put(key, { slot });
-      }
-      const service = new ScheduledTasksService(this.env, this.getOrm(), userLogin, createOptionsDiscoveryPorts({ sql: this.ctx.storage.sql, storage: this.ctx.storage }).scanRuns, undefined, undefined, undefined, (outcome, schedulerUserLogin, chainReport) => scheduleScreenerFollowups(this.asyncJobsContext(), outcome, schedulerUserLogin, chainReport), {sql:this.ctx.storage.sql,blobStorage:this.ctx.storage,env:this.env}, undefined, this.env.SCREENER_EVENTS ?? null);
-      const res = await service.autonomousOptionsAnalysis({ ...payload, userLogin, environment, sharded: payload?.sharded });
-      if ((res as any).skipped) {
-        return (outcome = { outcome: "skipped", detail: "service skipped" });
-      }
-      if (res.data?.sharded) {
-        return (outcome = { outcome: "success", descriptor: "sharded to the one engine; the chain job's stages carry the outcome" });
-      }
-      // Issue #223 + #910 + #2091: history row + canonical row, via
-      // the shared recorder (extracted so orchestrator.ts stays
-      // within the #992 size budget). Failures warn inside it and
-      // never turn a completed analysis into a failed one.
-      const { recordOptionsOrchestratorRun } = await import("../services/optionsServeRecord");
-      await recordOptionsOrchestratorRun(
-        { orm: this.getOrm() as never, storage: this.ctx.storage, env: this.env },
-        {
-          timestamp: res.timestamp,
-          success: res.success,
-          trigger: payload?.trigger,
-          thesis: payload?.thesis || "bullish",
-          symbols: res.data?.symbols || payload?.symbols || [],
-          withTrades: res.data?.withTrades ?? 0,
-          summary: res.data?.summary || "",
-          opportunities: res.data?.opportunities || [],
-          error: res.error,
-          pdfKey: res.data?.pdfKey ?? null,
-          xlsxKey: res.data?.xlsxKey ?? null,
-          csvKey: res.data?.csvKey ?? null,
-          reportUrl: res.data?.reportUrl ?? null,
-          canonicalReportId: res.data?.canonicalReportId ?? null,
-          scanRunId: (res.data as unknown as { scanRunId?: string } | undefined)?.scanRunId ?? null,
-          userLogin: userLogin || undefined,
-        },
-      );
-      if (res.success && res.data) {
-        if (typeof (this as any).broadcast === "function") {
-          try {
-            (this as any).broadcast(
-              JSON.stringify({
-                type: "options_alert",
-                title: "Autonomous Options Intelligence Alert",
-                summary: res.data.summary,
-                symbols: res.data.symbols,
-                withTrades: res.data.withTrades,
-                opportunities: res.data.opportunities,
-                notifications: res.data.notifications,
-                timestamp: res.timestamp,
-              })
-            );
-          } catch {
-            // Non-critical broadcast error
-          }
-        }
-      } else if (!res.success) {
-        // Failure surfacing (issue #112): mirror the success broadcast
-        // for failures — the service audits the failure and records a
-        // session message, and live clients get this broadcast.
-        // Deliberately no throw: platform callback retry is not used
-        // for scheduled jobs — see the failure contract on
-        // ScheduledTasksService.
-        if (typeof (this as any).broadcast === "function") {
-          try {
-            (this as any).broadcast(
-              JSON.stringify({
-                type: "options_alert",
-                title: "Autonomous Options Intelligence Failed",
-                success: false,
-                symbols: payload?.symbols,
-                error: res.error,
-                timestamp: res.timestamp,
-              })
-            );
-          } catch {
-            // Non-critical broadcast error
-          }
-        }
-      }
-      // Issue #2964: the run's outcome for the recording wrapper.
-      return (outcome = res.success
-        ? { outcome: "success", descriptor: res.data?.summary || "options analysis complete" }
-        : { outcome: "failure", error: res.error ?? "options analysis failed" });
-    };
-
-    // Issue #2964: record the run, then return void as before. A
-    // throwing run records a failure and the throw still propagates
-    // (SDK retry policy preserved).
-    await recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "autonomousOptionsAnalysis",
-      payload,
-      schedule,
-      async () => {
-        if (typeof (this as any).keepAliveWhile === "function") {
-          await (this as any).keepAliveWhile(runAnalysis);
-        } else {
-          await runAnalysis();
-        }
-        return runBroker ? this.outcomeWithBinding(outcome, runBroker) : outcome;
-      },
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
+    await this.scheduledAgentCallbacks().autonomousOptionsAnalysis(payload, schedule);
   }
 
-  // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autonomousStrategyDiscovery);
-  // Issue #2964: recording wrapper, same pattern as autonomousMarketScreen.
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent.
   async autonomousStrategyDiscovery(payload?: AutonomousStrategyDiscoveryOptions, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "autonomousStrategyDiscovery",
-      payload,
-      schedule,
-      async () => {
-        const guard = await this.enforceScheduleBinding(payload, "autonomousStrategyDiscovery");
-        if (!guard.ok) {
-          if (guard.resolved) return this.outcomeWithBinding({ outcome: "skipped", detail: guard.code }, guard.resolved);
-          return { outcome: "skipped", detail: guard.code };
-        }
-        return this.outcomeWithBinding(await autonomousStrategyDiscovery(this.scheduledCallbacksContext(), payload), {
-          brokerId: guard.tuple.broker,
-          mode: guard.tuple.mode,
-          ...(guard.modeSource ? { modeSource: guard.modeSource } : {}),
-        });
-      },
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
+    await this.scheduledAgentCallbacks().autonomousStrategyDiscovery(payload, schedule);
   }
 
-  // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (collectIvHistory);
-  // Issue #3788: records its own run — see the token-renewal wrapper above
-  // (the #2964 carried gap for internal-only callbacks).
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent.
   async collectIvHistory(payload?: { symbols?: string[]; environment?: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "collectIvHistory",
-      payload,
-      schedule,
-      async () => {
-        await collectIvHistory(this.scheduledCallbacksContext(), payload);
-        return { outcome: "success", descriptor: "IV collection complete" };
-      },
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
+    await this.scheduledAgentCallbacks().collectIvHistory(payload, schedule);
   }
 
   // Issue #686: the AIChatAgent-era submitMessages wrapper — an
@@ -2414,21 +2247,12 @@ export class OrchestratorAgent extends PortThink {
   // admissions reach the same driver through the route context, so
   // this is now the one submission path for programmatic turns.
 
-  // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (expireStaleOrderDraft);
-  // Issue #3788: records its own run — see the token-renewal wrapper above
-  // (the #2964 carried gap for internal-only callbacks).
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent.
   async expireStaleOrderDraft(payload: { orderId: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "expireStaleOrderDraft",
-      payload,
-      schedule,
-      async () => {
-        await expireStaleOrderDraft(this.scheduledCallbacksContext(), payload);
-        return { outcome: "success", descriptor: "stale order draft expired" };
-      },
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
+    await this.scheduledAgentCallbacks().expireStaleOrderDraft(payload, schedule);
   }
 
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (sendScheduledReminder);
@@ -2440,19 +2264,11 @@ export class OrchestratorAgent extends PortThink {
   // stamped scheduleId instead). The delegate reports no outcome, so a
   // completed invocation records success; a throw records failure and rethrows.
   async sendScheduledReminder(payload: { reminderId: string; message: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "sendScheduledReminder",
-      payload,
-      schedule,
-      async () => {
-        await sendScheduledReminder(this.scheduledCallbacksContext(), payload);
-        return { outcome: "success", descriptor: "reminder dispatched" };
-      },
-      // Issue #5085 (S6): the audit sink names a failed ledger write
-      // (shared namer) like the sibling #3788 wrappers on current main.
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
+    // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+    // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+    // an alarm armed on this host keeps firing; the run is recorded once,
+    // on ScheduledAgent.
+    await this.scheduledAgentCallbacks().sendScheduledReminder(payload, schedule);
   }
 
   // Issue #992: extracted to ./orchestrator/nlqPorts.ts (nlqSchedulingPort);
@@ -2540,17 +2356,11 @@ export class OrchestratorAgent extends PortThink {
   // trigger route), so recording here cannot double-record: the
   // trigger route treats recorded callbacks as self-recording.
   async executeAsyncJob(payload: AsyncJobPayload, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "executeAsyncJob",
-      payload,
-      schedule,
-      async () => {
-        await executeAsyncJob(this.asyncJobsContext(), { jobId: payload.jobId });
-        return { outcome: "success", descriptor: "async job executed" };
-      },
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
+    // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+    // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+    // an alarm armed on this host keeps firing; the run is recorded once,
+    // on ScheduledAgent.
+    await this.scheduledAgentCallbacks().executeAsyncJob(payload, schedule);
   }
 
   // Issue #3784: extracted to ./orchestrator/asyncJobs.ts
@@ -2565,19 +2375,11 @@ export class OrchestratorAgent extends PortThink {
   // staleAsyncJobSweepOutcome (counts in detail); the wrapper's
   // schedule is the normalized record id, never the SDK alarm id.
   async sweepStaleAsyncJobs(payload?: unknown): Promise<{ examined: number; alerted: number; reaped: number }> {
-    let result: { examined: number; alerted: number; reaped: number } = { examined: 0, alerted: 0, reaped: 0 };
-    await recordScheduleCallbackRun(
-      this.ctx.storage.sql,
-      "sweepStaleAsyncJobs",
-      payload,
-      { id: STALE_ASYNC_JOB_SWEEP_RECORD_ID },
-      async () => {
-        result = await sweepStaleAsyncJobs(this.asyncJobsContext());
-        return staleAsyncJobSweepOutcome(result);
-      },
-      { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
-    );
-    return result;
+    // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+    // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+    // an alarm armed on this host keeps firing; the run is recorded once,
+    // on ScheduledAgent. The arming moves in item 5.
+    return this.scheduledAgentCallbacks().sweepStaleAsyncJobs(payload);
   }
 
   // Issue #3788: extracted to ./orchestrator/scheduleWatchdog.ts
@@ -2585,10 +2387,19 @@ export class OrchestratorAgent extends PortThink {
   // durable schedules whose last callback run is older than their
   // expected tick + grace. Armed from onStart on the same 15-minute
   // tick as the #3784 sweep: one tick implementation, two consumers.
+  /**
+   * Issue #3121 (SupraTik phase 1, item 3) — DEPRECATED: the
+   * missed-schedule watchdog moved to ScheduledAgent (same method
+   * there, with its own watchdog context; superseded by ScheduledAgent.watchdogMissedSchedules). This method is a thin
+   * shim forwarding to ScheduledAgent "default", so an old watchdog
+   * alarm armed on a per-user orchestrator instance keeps sweeping
+   * until item 3's retirement cancels it — a missed sweep is worse
+   * than a duplicate (the #992 thin-wrapper pattern). NOT a
+   * recorded callback: it returns its sweep result directly.
+   */
   async watchdogMissedSchedules(): Promise<ScheduleWatchdogSweepResult> {
-    return watchdogMissedSchedules(await this.scheduleWatchdogContext(), {
-      recordedCallbacks: RECORDED_SCHEDULE_CALLBACKS,
-    });
+    const stub = actorGateway.stub<ScheduledAgentWatchdogStub>(this.env.SCHEDULED_AGENT, "default");
+    return stub.watchdogMissedSchedules();
   }
 
   // Consolidation C3 (#1277): extracted to ./orchestrator/asyncJobs.ts (retryAsyncJob);
@@ -2827,7 +2638,7 @@ export class OrchestratorAgent extends PortThink {
    * same two functions the synchronous routes use, so the
    * async path stores and delivers through identical code —
    * no new delivery path, no duplicated logic. Called by
-   * ScreenerScreenWorkflow via the shared orchestrator stub.
+   * JobPipelineWorkflow via the shared orchestrator stub.
    */
   async recordWorkflowScreenReport(result: {
     timestamp: string;
@@ -2947,7 +2758,7 @@ export class OrchestratorAgent extends PortThink {
    * module — the same canonical seams the synchronous goal
    * path uses, so a workflow run and a direct run are
    * indistinguishable downstream. Called by
-   * ScreenerScreenWorkflow via the shared orchestrator stub.
+   * JobPipelineWorkflow via the shared orchestrator stub.
    */
   async recordWorkflowGoalScreenReport(
     envelope: WorkflowGoalScreenEnvelope,
@@ -2977,8 +2788,8 @@ export class OrchestratorAgent extends PortThink {
 
   /**
    * Issue #2530: the non-deterministic mode's interpretation
-   * audit door. Called by ScreenerScreenWorkflow (via the
-   * shared orchestrator stub) from the parent's journaled
+   * audit door. Called by the screen dispatch seam (#6836,
+   * via the shared orchestrator stub) from the ND head's
    * audit step: the prompt (the run's screenIntent), the raw
    * artifact the interpreter produced, and the deterministic
    * validator's verdict land in mas_events. Deliberately
@@ -3238,14 +3049,6 @@ export class OrchestratorAgent extends PortThink {
       requestId: crypto.randomUUID(),
     };
     this.pendingTurn = turn;
-    // Issue #2496: repair a failed/dropped openaimp MCP discovery
-    // (a no-op when the connection is live). Think assembles the
-    // turn's merged tool set before this hook runs, so a repair
-    // here lands in the NEXT turn's discovered set — the wake-time
-    // ensure in onStart is the primary establishment, and this
-    // retry keeps a long-lived instance from staying degraded
-    // after one failed wake.
-    await this.ensureMeshMcpDiscovery();
     let submittedTurn = false;
     if (derivedHere) {
       try {
@@ -3411,7 +3214,7 @@ export class OrchestratorAgent extends PortThink {
     // commands. A stock turn whose activation is withdrawn (the
     // manifest's externalized override) is audited, never
     // silently unsteered.
-    const stockMcpActivation = resolveStockCopilotMcpActivation({
+    const stockMcpActivation = computeStockCopilotMcpActivation({
       sourceTab,
       env: this.env as unknown as Record<string, unknown>,
     });
@@ -3733,6 +3536,11 @@ export class OrchestratorAgent extends PortThink {
               // the control is off (resume arms it through the NLQ
               // port's alarms).
               startPaused: resolveEffectiveScheduleStartPaused(this.ctx.storage.sql, this.env).paused,
+              // Issue #6722 — the paused-trigger switch, resolved here
+              // so a paused record can be triggered through chat/NLQ
+              // when the switch is on (default OFF keeps the 409).
+              allowPausedTrigger:
+                resolveEffectiveSchedulePausedTriggerEnabled(this.ctx.storage.sql, this.env).enabled,
               alarms: nlqPortToScheduleAlarms(this.nlqSchedulingPort(), () =>
                 resolveEffectiveScheduleFloor(this.ctx.storage.sql, this.env).seconds,
               ),
@@ -3803,6 +3611,28 @@ export class OrchestratorAgent extends PortThink {
       if (contextChanged) {
         await this.reconcileCopilotScheduledTasks();
       }
+    }
+
+    // Phase 4 (#6714) — the DO route shell resolves the composed pair
+    // (ExecutionContext + UniversalEnvContext) once per request, in
+    // observe mode: a resolved pair is carried on the request for the
+    // route handlers; an absent/denied pair leaves the request
+    // exactly as today (the routes keep working off the
+    // ScreenerExecutionContext). Best-effort — the establishment
+    // never fails the request. In enforce mode a denial refuses
+    // before routing, the same staging as the API/MCP boundaries.
+    try {
+      const { refusal } = await establishDoRoutePlatformContext(request, this.env, {
+        sessionKey: () => this.sessionKey(),
+      });
+      if (refusal) return refusal;
+    } catch (establishError) {
+      // The establishment is best-effort at this shell: a store or
+      // resolver outage must not make unrelated DO routes fail.
+      structuredLog.warn("orchestrator.do_route_platform_context_failed", {
+        message: "[OrchestratorAgent] Could not resolve the DO route platform context:",
+        error: establishError instanceof Error ? establishError.message : String(establishError),
+      });
     }
 
     if (/(?:^|\/api)\/jobs$/.test(path) && request.method === "GET") {
@@ -3967,7 +3797,7 @@ export class OrchestratorAgent extends PortThink {
     }
 
     // The Worker strips the /api prefix when forwarding and marks queue-eligible requests.
-    const isMcpEndpoint = /\/mcp(?:\/|$)/i.test(path);
+    const isMcpEndpoint = false;
     const isScheduleEndpoint = /(?:^|\/)(?:api\/)?schedules(?:\/|$)/i.test(path);
     // Issue #6293 — the Opportunity Hunt run seam is a seconds-long pure
     // computation over persisted bars (the route runs it synchronously
@@ -3975,7 +3805,12 @@ export class OrchestratorAgent extends PortThink {
     // fast seams. Without this prefix the DO entry queued every panel
     // Run as an `http.request` async job behind a 10-minute poll, and
     // an orphaned or slow job left the hunt with no result at all.
-    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i.test(path);
+    // Issue #6604 — the catalog seams are the same shape: seconds-fast
+    // D1 writes the routes run synchronously. Without this prefix the
+    // DO entry queued every panel Load / create / PUT as an
+    // `http.request` async job behind a 10-minute poll, and the load
+    // hung with no result at all (live 2026-11-29).
+    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|catalog|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i.test(path);
     const isJobsEndpoint = /(?:^|\/api)\/jobs(?:\/|$)/.test(path);
     const isApiRequest = path.startsWith("/api/") || request.headers.get("x-async-eligible") === "1";
     // #1724: HTTP_DELIVERY_MODE over the queue decision (run =
