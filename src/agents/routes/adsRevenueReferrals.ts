@@ -24,6 +24,7 @@
 
 import type { AdRecord, AgentName, CategoryRecord, ExternalAdRecord } from "../../types";
 import type { MarketplacePorts } from "../../data/marketplacePorts";
+import { buildMarketplacePorts } from "../../data/buildMarketplacePorts";
 import type { DatabaseORM, SqlStorage } from "../../orm";
 import { runRestTool } from "./restToolBridge";
 import { resolveAdsTier, resolveServerAdsConfig } from "../../services/adsTier";
@@ -64,8 +65,8 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 /** The subset of OrchestratorAgent surface the ads/revenue/referrals handlers need. */
 export interface AdsRevenueReferralsRouteContext {
-  getOrm(): DatabaseORM;
-  ensureTables(): SqlStorage;
+  getOrm?(): DatabaseORM | undefined;
+  ensureTables?(): SqlStorage | undefined;
   audit(
     type: string,
     agent: AgentName | "judge" | "nlq" | "orchestrator",
@@ -234,11 +235,7 @@ export async function handleAdsRevenueReferralsRoutes(
   // #1721: value contract switched by CATEGORIES_MODE (default route);
   // list ordering is identical in both modes (sort_order ASC).
   if (path.endsWith("/categories")) {
-    const orm = ctx.getOrm();
-    // #2345: categories serve through the marketplace ports
-    // (D1 fleet table when AGENT_DB is bound; the instance's
-    // own table when not).
-    const mp = await orm.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown });
+    const mp = await (ctx.getOrm?.()?.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }, ctx.ensureTables?.() as SqlStorage));
 
     if (request.method === "GET") {
       try {
@@ -337,7 +334,7 @@ export async function handleAdsRevenueReferralsRoutes(
   if (path.endsWith("/revenue") && request.method === "GET") {
     try {
       const summary = await runRestTool("get_revenue_summary", {}, {
-        orm: ctx.getOrm(),
+        orm: ctx.getOrm?.(),
         sessionId,
         env: ctx.env,
         audit: (type, agent, payload) => ctx.audit(type, agent, payload),
@@ -358,8 +355,7 @@ export async function handleAdsRevenueReferralsRoutes(
   // #1721: value contract switched by EXTERNAL_ADS_MODE (default
   // route: cpm 15.0 / cpc 1.25, initial impression, 3dp/2dp rounding).
   if (path.endsWith("/external-ads")) {
-    const orm = ctx.getOrm();
-    const mp = await orm.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown });
+    const mp = await (ctx.getOrm?.()?.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }, ctx.ensureTables?.() as SqlStorage));
 
     if (request.method === "GET") {
       // Issue #2022: a Subscribed caller is served nothing — the
@@ -447,7 +443,7 @@ export async function handleAdsRevenueReferralsRoutes(
       const mode = resolveRouteMode(ctx, "externalAds", runModeOf(body, url));
       const id = body.id;
       if (id) {
-        const mp = await ctx.getOrm().marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown });
+        const mp = await (ctx.getOrm?.()?.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }, ctx.ensureTables?.() as SqlStorage));
         const ad = await mp.externalAds.findById(id);
         if (ad) {
           const newImpressions = ad.impressions + 1;
@@ -481,7 +477,7 @@ export async function handleAdsRevenueReferralsRoutes(
       const mode = resolveRouteMode(ctx, "externalAds", runModeOf(body, url));
       const id = body.id;
       if (id) {
-        const mp = await ctx.getOrm().marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown });
+        const mp = await (ctx.getOrm?.()?.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }, ctx.ensureTables?.() as SqlStorage));
         const ad = await mp.externalAds.findById(id);
         if (ad) {
           const newClicks = ad.clicks + 1;
@@ -525,7 +521,7 @@ export async function handleReferralsAdsRoutes(
   // "AI & Dev Tools" / "Community referral reward", created_at DESC
   // LIMIT 100). No referral update path exists on either surface and
   // this slice adds none — a POST body id is ignored, as before.
-  ctx.ensureTables();
+  ctx.ensureTables?.();
   // #2345: referrals + sponsored ads serve through the
   // marketplace ports — the raw statements over the
   // ensureTables() handle that used to live in this handler
@@ -536,7 +532,8 @@ export async function handleReferralsAdsRoutes(
   // marketplace tables (banner-config) keep not touching the
   // ORM at all, exactly as before.
   const marketplace = () =>
-    ctx.getOrm().marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown });
+    ctx.getOrm?.()?.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }) ??
+    buildMarketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }, ctx.ensureTables?.() as SqlStorage);
 
   if (path.endsWith("/referrals")) {
     const mp = await marketplace();
@@ -772,7 +769,7 @@ export async function handleReferralsAdsRoutes(
           orderBy: "clicks DESC, impressions ASC",
           limit: COMMERCIAL_DEFAULTS.adsListLimit,
         });
-        const ads = records.map((a) => ({
+        const ads = records.map((a: AdRecord) => ({
           id: String(a.id),
           title: String(a.title),
           tagline: String(a.tagline),

@@ -26,6 +26,7 @@ import { handleHuntApiRoutes } from "../../api/huntHonoApp";
 import { handleTradingBrokerWorkerRoutes } from "./tradingBrokerApi";
 import { handleSearchCopilotWorkerRoutes } from "./searchCopilotWorkerApi";
 import { handlePlatformAdminWorkerRoutes } from "./platformAdminApi";
+import { handleCommercialWorkerRoutes } from "./commercialWorkerApi";
 import { handleOpsDataWorkerRoutes } from "./opsDataApi";
 import { handleOpsAuditWorkerRoutes } from "./opsAuditWorkerApi";
 import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
@@ -214,6 +215,16 @@ export async function handleCoreLateRoutes(
       ctx ? (p) => ctx.waitUntil(p) : undefined,
     );
     if (platformAdminResponse) return platformAdminResponse;
+
+    // Issue #6871 (Epic #6853, Slice 4C) — Categories, Revenue, External Ads,
+    // Referrals & Ads `/api/*` routes execute statelessly in the Worker + D1.
+    const commercialResponse = await handleCommercialWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (commercialResponse) return commercialResponse;
 
     // Issue #6879 (Epic #6853) — Audit, ID resolve, WorkflowRuns, Memory & Schema
     // `/api/*` routes execute statelessly in the Worker + D1.
