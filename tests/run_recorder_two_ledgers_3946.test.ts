@@ -426,9 +426,10 @@ describe("GET /workflow-runs merges D1 records (#3946)", () => {
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     expect(data.storeErrors.jobRunRecords).toContain("AGENT_DB");
-    // No D1 run appears, but the other ledgers still render — the
-    // page always carries its registered binding-schedule rows.
+    // No D1 run appears, but the other ledgers still render. The
+    // registered binding-schedule rows retired with ScreenerScreenWorkflow
+    // (#6836), so an empty run list is the correct render here.
     expect(data.runs.filter((r: any) => r.source === "job-outcome")).toEqual([]);
-    expect(data.runs.length).toBeGreaterThan(0);
+    expect(Array.isArray(data.runs)).toBe(true);
   });
 });

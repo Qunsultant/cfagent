@@ -89,6 +89,10 @@ vi.mock("../src/trading", async () => {
   const pipeline = await vi.importActual<any>("../src/trading/screenerPipeline");
   return {
     parseStockScreenRequest: schemas.parseStockScreenRequest,
+    // Issue #6836: the dispatch door's import chain reaches
+    // screenIntentInterpreter, which reads stockScreenerFilterSchema
+    // from the barrel — re-export the real schema (leaf pattern).
+    stockScreenerFilterSchema: schemas.stockScreenerFilterSchema,
     DATA_PROVIDER_IDS: contract.DATA_PROVIDER_IDS,
     isStockScreenProvider: pipeline.isStockScreenProvider,
   };
