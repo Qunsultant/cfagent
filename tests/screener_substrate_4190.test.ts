@@ -71,10 +71,10 @@ import {
   buildScreenerJobDefinition,
   createScreenerStepRegistry,
   ensureScreenerJob,
-  screenerStepDepsForScheduledAgent,
   screenerStepDepsForWorkflow,
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
+import { screenerStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
 import { ScreenerAgent } from "../src/agents/screener-agent";
 import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
 import type {

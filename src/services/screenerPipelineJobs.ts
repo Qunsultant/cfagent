@@ -28,10 +28,6 @@
  * through untouched from feed to deliver (never persisted,
  * never delivered — runScreenInner's dup rule).
  */
-import { actorGateway } from "../services/cloudflareActorGateway";
-import { resolveScreenerAgentName } from "../agents/screenerAgentName";
-import type { OrchestratorAgent } from "../agents/orchestrator";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
 import { screenerOutcomeFromRunResult } from "../services/screenerFollowups";
 import type { ScreenerRunOutcome } from "../services/screenerFollowups";
 import type { AsyncJobChannel, Env, ScreenedStockItem, StageChainConfig, StockScreenResult } from "../types";
@@ -2074,43 +2070,6 @@ export async function ensureScreenerJob(
   return command.jobId;
 }
 
-/** The orchestrator door for this residency (lazy: the binding is resolved per call, never at build). */
-function orchestratorDoor(env: Env): OrchestratorAgent {
-  if (!env.ORCHESTRATOR_AGENT) {
-    throw new Error(
-      "SCREENER_ORCHESTRATOR_UNBOUND: the screener store/deliver doors need the ORCHESTRATOR_AGENT binding — refusing an unwired door.",
-    );
-  }
-  return actorGateway.stub<OrchestratorAgent>(
-    env.ORCHESTRATOR_AGENT,
-    SHARED_ORCHESTRATOR_INSTANCE,
-  ) as unknown as OrchestratorAgent;
-}
-
-function screenerAgentStub(env: Env, userLogin: string): ScreenerAgentPort {
-  if (!env.SCREENER_AGENT) {
-    throw new Error(
-      "SCREENER_AGENT_UNBOUND: the screener steps need the SCREENER_AGENT binding — refusing an unwired agent.",
-    );
-  }
-  const id = env.SCREENER_AGENT.idFromName(resolveScreenerAgentName(env, userLogin));
-  return env.SCREENER_AGENT.get(id) as unknown as ScreenerAgentPort;
-}
-
-/** The store door (goal branch + market branch). */
-function buildStoreDoor(env: Env): ScreenerStepDeps["storeReport"] {
-  return async (payload, userLogin, opts) => {
-    const orchestrator = orchestratorDoor(env);
-    if (opts?.goalScreen) {
-      return orchestrator.recordWorkflowGoalScreenReport(
-        payload as WorkflowGoalScreenEnvelope,
-        userLogin,
-      );
-    }
-    await orchestrator.recordWorkflowScreenReport(payload as ScreenerRunResult);
-  };
-}
-
 /**
  * Issue #4280 ([One engine] #3550 S5) — overlay the per-request delivery
  * envelope + stage-chain config onto a run outcome. Pure: the envelope
@@ -2253,150 +2212,6 @@ export function buildWorkflowDeliverService(env: Env): ScreenerStepDeps["deliver
       opts?.deliveryId ?? `workflow:${(payload as { jobId?: string }).jobId ?? "unknown"}`,
       opts?.chainId,
     );
-  };
-}
-
-/** The deliver door (goal seam + market outcome sink). */
-export function buildDeliverDoor(env: Env): ScreenerStepDeps["deliverOutcome"] {
-  return async (payload, userLogin, opts) => {
-    const orchestrator = orchestratorDoor(env);
-    if (opts?.goalScreen) {
-      // Issue #4280 ([One engine] #3550 S5): a chain-mode goal run
-      // bridges generate + serve through the follow-up bridge (the
-      // direct bridge's semantics, carried into the workflow's
-      // deliver stage) instead of delivering directly: the outcome
-      // carries the stage chain, the per-task recipients, and the
-      // delivery-channel allowlist, so the bridge serves with
-      // serveDelaySeconds and delivers with deliverDelaySeconds,
-      // exactly once. Unchained goal runs deliver directly, as before.
-      if (opts.goalScreen.stageChain) {
-        const envelope = payload as WorkflowGoalScreenEnvelope;
-        const result = envelope.result;
-        const goalOutcome: ScreenerRunOutcome = {
-          kind: "goal",
-          trigger: envelope.trigger === "scheduled" ? "scheduled" : "manual",
-          success: true,
-          pdfKeys: [],
-          thesis: `Goal screen — ${result.goalKind}`,
-          matchedCount: result.counts.hits,
-          totalScanned:
-            (result.counts.stocksScanned ?? 0) + (result.counts.optionsUnderlyingsScanned ?? 0),
-          deliverViaChain: true,
-          ...(opts.canonicalReportId ? { canonicalReportId: opts.canonicalReportId } : {}),
-          ...(opts.goalScreen.emailTo ? { emailTo: opts.goalScreen.emailTo } : {}),
-          ...(opts.goalScreen.slackChannel ? { slackChannel: opts.goalScreen.slackChannel } : {}),
-          ...(opts.goalScreen.deliver && opts.goalScreen.deliver.length > 0
-            ? {
-                deliveryChannels: opts.goalScreen.deliver.filter(
-                  (c): c is AsyncJobChannel => c === "slack" || c === "email" || c === "webhook",
-                ),
-              }
-            : {}),
-          stageChain: opts.goalScreen.stageChain,
-          ...(opts.goalScreen.yahooDataMode
-            ? { yahooDataMode: opts.goalScreen.yahooDataMode }
-            : {}),
-        };
-        await orchestrator.deliverWorkflowScreenOutcome(
-          goalOutcome,
-          userLogin,
-          opts?.deliveryId ?? `workflow:${(payload as { jobId?: string }).jobId ?? "unknown"}`,
-          opts?.chainId,
-        );
-        return;
-      }
-      await orchestrator.deliverWorkflowGoalScreenOutcome(
-        payload as WorkflowGoalScreenEnvelope,
-        userLogin,
-        opts.goalScreen.deliver ?? [],
-        opts.goalScreen.emailTo,
-      );
-      return;
-    }
-    const outcome = overlayEngineDelivery(
-      buildScreenerMarketOutcome(payload as Record<string, unknown>, env.APP_BASE_URL),
-      opts?.delivery,
-      opts?.stageChain,
-    );
-    await orchestrator.deliverWorkflowScreenOutcome(
-      outcome,
-      userLogin,
-      opts?.deliveryId ?? `workflow:${(payload as { jobId?: string }).jobId ?? "unknown"}`,
-      opts?.chainId,
-    );
-  };
-}
-
-/**
- * The screener-step wiring for the ScheduledAgent host — the
- * mirror of the host's feedStepDepsForScheduledAgent. Issue
- * #5823: the quote / history deps are bound here, over the
- * #3941 capture-wired provider from the feed deps
- * (createScreenerFeedDepsFactories, with the Yahoo breaker
- * #1745) — the agent no longer binds them at stage time. The
- * store / deliver doors are real (the orchestrator stub, lazy).
- */
-export function screenerStepDepsForScheduledAgent(
-  ctx: { env: Env },
-  feedDeps: FeedStepDeps,
-): ScreenerStepDeps {
-  const env = ctx.env;
-  // Issue #6074 / #6609 — the goal options leg's pipeline stores
-  // over D1 (the same stores optionsStepDepsForScheduledAgent
-  // reads). Unbound AGENT_DB refuses by name at leg time, never
-  // a DO SQLite fallback.
-  const optionsLegStores = (kind: "definition" | "artifact"): JobPipelineStores => {
-    if (!env.AGENT_DB) {
-      throw new Error(
-        kind === "definition"
-          ? "GOAL_OPTIONS_LEG_NO_DEFINITION_STORE: the goal options leg needs the AGENT_DB binding for the residency's definition store — refusing a goal options leg with nowhere to define its job (#6074)."
-          : "GOAL_OPTIONS_LEG_NO_ARTIFACT_STORE: the goal options leg needs the AGENT_DB binding for the residency's artifact store — refusing a goal options leg with nowhere to read the screen artifact (#6074).",
-      );
-    }
-    return createJobPipelineStoresFromD1(env.AGENT_DB);
-  };
-  return {
-    agentFor: (userLogin) => screenerAgentStub(env, userLogin),
-    ...createScreenerFeedDepsFactories(
-      feedDeps,
-      defaultBreakerRegistry().breakerFor("yahoo"),
-    ),
-    storeReport: buildStoreDoor(env),
-    deliverOutcome: buildDeliverDoor(env),
-    // Issue #6072 — the goal composition's ledger is D1-resident
-    // (env.AGENT_DB, the same binding the run ledger reads), so a
-    // goal run's ledger survives a workflow eviction. Unbound in
-    // this residency = a named refusal at claim time, never a
-    // silent fallback to the DO-storage ledger.
-    goalTaskLedgerFor: () => {
-      if (!env.AGENT_DB) {
-        throw new Error(
-          "GOAL_TASK_LEDGER_NO_D1: the goal composition steps need the AGENT_DB binding for the D1-resident task ledger — refusing a goal run with no D1 ledger (#6072).",
-        );
-      }
-      return new ScreenerTaskLedger(createD1ScreenerTaskStore(env.AGENT_DB));
-    },
-    // Issue #6073 — the goal stock leg's analyzed-artifact
-    // reader: the analyzed-dataset store for this residency (the
-    // same construction the analyze deps use). No AGENT_DB binding
-    // = the leg's named refusal (GOAL_STOCK_LEG_NO_ANALYZED_STORE)
-    // at leg time, never a silent fallback to the nested dispatch.
-    goalStockLegAnalyzedFor: async (analyzeJobId: string) => {
-      const store = createAnalyzedDatasetPorts(env);
-      if (!store) {
-        throw new Error(
-          "GOAL_STOCK_LEG_NO_ANALYZED_STORE: the goal stock leg needs the analyzed-dataset store (env.AGENT_DB) to map the generic chain's output — refusing a goal stock leg with nowhere to read the analyzed artifact (#6073).",
-        );
-      }
-      return store.latestUsable(analyzeJobId);
-    },
-    // Issue #6074 — the goal options leg's definition writer +
-    // screen reader, over this residency's pipeline stores (the
-    // same stores the resolving options steps read).
-    goalOptionsLegDefineFor: async (raw: Record<string, unknown>) =>
-      saveGoalOptionsLegDefinition(optionsLegStores("definition"), raw),
-    goalOptionsLegScreenFor: async (legRunId: string) =>
-      readGoalOptionsLegScreen(optionsLegStores("artifact"), legRunId),
   };
 }
 
