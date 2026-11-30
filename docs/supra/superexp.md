@@ -111,7 +111,7 @@ agent can ask the human a question mid-turn. The approvals queue is the human-in
 loop for anything the agent proposes to do.
 
 The agent, server-side, invokes tools **via MCP** through `meshMcpClient.ts` (#2496,
-the SDK MCP path) — for example the IBKR MCP seam (#3410) and the stateless scanner
+the SDK MCP path) — for example the broker MCP seam (#3410) and the stateless scanner
 MCP (#6765). MCP is where the agent reaches capabilities. It is not where the chat
 reaches the agent.
 
