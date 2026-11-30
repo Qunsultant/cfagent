@@ -35,6 +35,7 @@ import { handleBrokerScreenerWorkerRoutes } from "./brokerScreenerWorkerApi";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { handlePipelinePolicyWorkerRoutes } from "./pipelinePolicyWorkerApi";
 import { handleBrokerOrderWorkerRoutes } from "./brokerOrdersWorkerApi";
+import { handleEnrichmentWorkerRoutes } from "./enrichmentWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
 import { fetchStaticAsset } from "../../security/staticAssets";
@@ -314,6 +315,18 @@ export async function handleCoreLateRoutes(
       path,
     );
     if (brokerOrderResponse) return brokerOrderResponse;
+
+    // Issue #6921 — enrichment routes are explicit Worker routes
+    // (#6924): exactly the six method+path pairs in
+    // ENRICHMENT_ROUTES, dispatched to the existing handler (the
+    // enrichment store is DO-resident; see enrichmentWorkerApi.ts).
+    const enrichmentResponse = await handleEnrichmentWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (enrichmentResponse) return enrichmentResponse;
 
     // Issue #6858 (Epic #6853, Slice 5) — Zero-API-in-DO boundary:
     // Every REST `/api/*` endpoint is handled in the Worker + D1 above.
