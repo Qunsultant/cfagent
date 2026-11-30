@@ -12,13 +12,13 @@ Every load-bearing claim cites a file:line. Where the code has no answer,
 this doc says so instead of inventing one.
 
 **Related docs — read, not repeated here.** The job inventory is
-[`jobs-list.md`](jobs-list.md); the component and dispatch-mode reference
+[`jobs-list.md`](../operations/jobs-list.md); the component and dispatch-mode reference
 is
-[`jobs-workflow-pipelines-stages-dispatch-modes.md`](jobs-workflow-pipelines-stages-dispatch-modes.md);
+[`jobs-workflow-pipelines-stages-dispatch-modes.md`](../operations/jobs-workflow-pipelines-stages-dispatch-modes.md);
 ids, tracking and auditing live in
-[`jobs-workflows-stages-01.md`](jobs-workflows-stages-01.md); the
+[`jobs-workflows-stages-01.md`](../operations/jobs-workflows-stages-01.md); the
 architecture directive lives in
-[`../architecture/enterprise/supralab.md`](../architecture/enterprise/supralab.md)
+[`supralab.md`](supralab.md)
 §5.
 
 ## What this is
@@ -108,7 +108,7 @@ retry, replay, rerun, restart, stop, settle.
 
 ## Job inventory
 
-The full inventory is [`jobs-list.md`](jobs-list.md). In brief:
+The full inventory is [`jobs-list.md`](../operations/jobs-list.md). In brief:
 
 - **The pipeline** — one job, five stages (feed → enrich → analyze →
   generate → deliver + chains), parameterized by feed. The 19 quotes feeds
