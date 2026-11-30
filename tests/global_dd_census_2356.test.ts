@@ -620,8 +620,8 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
     layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/ormCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/dmlEntries.ts"],
   },
   mas_memory: {
-    // #4386 (P6c): same move as mas_messages (see above).
-    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/ormCatalogue.ts"],
+    // #4386 (P6c) + #6879 (D1 Worker API adapter).
+    layer: ["src/data/d1WorkerApiQueryAdapter.ts", "src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/ormCatalogue.ts"],
   },
   mas_watchlists: { layer: ["src/data/schemaComponent/ormCatalogue.ts"] },
   mas_transactions: {
