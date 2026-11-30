@@ -159,7 +159,7 @@ export interface KnowledgeCorpusRouteContext {
     // vs a manual invocation (the mount passes the full env).
     SERVICE_USER_LOGIN?: string;
   };
-  storage: BlobStorage;
+  storage?: BlobStorage;
   userLogin: string;
   /**
    * Report store (the orchestrator mount passes
@@ -366,7 +366,7 @@ export async function handleKnowledgeCorpusRoutes(
       }
       const doc = await getKnowledgeDoc(
         ctx.env,
-        ctx.storage,
+        (ctx.storage as any),
         ctx.userLogin,
         `knowledge:${parsed.category}:${parsed.sha256}`
       );
@@ -429,7 +429,7 @@ export async function handleKnowledgeCorpusRoutes(
     try {
       const report = await runCorpusIntegrityCheck({
         manifest: SEED_MANIFEST_ENTRIES,
-        recordStore: ctx.storage,
+        recordStore: (ctx.storage as any),
         bucket: createBlobStore(ctx.env),
       });
       structuredLog.info("knowledgeCorpus.integrity_get_completed", {
@@ -488,7 +488,7 @@ export async function handleKnowledgeCorpusRoutes(
       } catch {
         return badRequest("Field 'contentBase64' is not valid base64.");
       }
-      const result = await putKnowledgeDoc(ctx.env, ctx.storage, ctx.userLogin, {
+      const result = await putKnowledgeDoc(ctx.env, (ctx.storage as any), ctx.userLogin, {
         title,
         category: category as KnowledgeCategory,
         sourceUrl,
@@ -592,7 +592,7 @@ export async function handleKnowledgeCorpusRoutes(
     }
     const result = await runCorpusSync({
       manifest: SEED_MANIFEST_ENTRIES,
-      recordStore: ctx.storage,
+      recordStore: (ctx.storage as any),
       bucket: createBlobStore(ctx.env),
       // Issue #3345: sync also backfills the corpus items-API
       // bridge — per-item indexing state rides the sync result
@@ -604,7 +604,7 @@ export async function handleKnowledgeCorpusRoutes(
       corpusIndex: () =>
         runCorpusAiSearchIndexBackfill(ctx.env, {
           manifest: SEED_MANIFEST_ENTRIES,
-          recordStore: ctx.storage,
+          recordStore: (ctx.storage as any),
           bucket: createBlobStore(ctx.env),
         }),
     });

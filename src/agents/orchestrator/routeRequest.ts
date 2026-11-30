@@ -103,8 +103,8 @@ export interface RouteRequestDeps {
   env: Env;
   ctx: AgentContext;
   sessionKey(): string;
-  ensureTables: ReportsRouteContext["ensureTables"];
-  getOrm: McpChatNlqRouteContext["getOrm"];
+  ensureTables: NonNullable<ReportsRouteContext["ensureTables"]>;
+  getOrm: NonNullable<McpChatNlqRouteContext["getOrm"]>;
   getStorageSql: McpChatNlqRouteContext["getStorageSql"];
   getStorage: McpChatNlqRouteContext["getStorage"];
   audit(type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>): void;

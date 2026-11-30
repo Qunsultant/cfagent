@@ -59,7 +59,7 @@ export interface AutopilotState {
 
 /** The subset of OrchestratorAgent surface the autopilot handlers need. */
 export interface AutopilotRouteContext {
-  ensureTables(): SqlStorage;
+  ensureTables?: () => SqlStorage;
   /** #5061: the deployment env (verdict-trend thresholds). */
   env?: Env;
   audit(
@@ -108,7 +108,7 @@ export async function handleAutopilotRoutes(
         // Issue #2359 (#1976 step 4d): the read serves through
         // the policy-verdict port (same projection, same
         // newest-first order) instead of raw SQL.
-        recentVerdicts = createOrchestratorTablePorts(ctx.ensureTables() as never)
+        recentVerdicts = createOrchestratorTablePorts((ctx.ensureTables?.() as any) as never)
           .verdicts.listRecent(25) as unknown as Array<Record<string, unknown>>;
       } catch {
         recentVerdicts = [];
