@@ -14,9 +14,13 @@
  *
  * Table-driven: one row per moved var — the wrangler string, the file
  * section/key, the resolved value on the file path, and an env probe
- * (value + expected resolution) on the env-wins path. No `*Context`
- * type is defined here and no `resolve*` helper is defined here (the
- * census pins forbid test-only `*Context` / `resolve*` definitions).
+ * (value + expected resolution) on the env-wins path. APP_NAME is the
+ * one exception (#6709): its file-path value is the brand manifest
+ * platform name — environment.config.json carries no defaults.app.name
+ * — so the row pins "SupraHub", not the old wrangler string. No
+ * `*Context` type is defined here and no `resolve*` helper is defined
+ * here (the census pins forbid test-only `*Context` / `resolve*`
+ * definitions).
  */
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
@@ -56,7 +60,7 @@ const MOVED: MovedRow[] = [
   ["SCREENER_ND_MODE", "agent", "screenerNdMode", "on", "off", "off"],
   ["COPILOT_CHANNELS", "agent", "copilotChannels", "stock:voice=on", "stock:voice=off", "stock:voice=off"],
   ["COPILOT_VOICE_BACKEND", "agent", "copilotVoiceBackend", "", "stock=model", "stock=model"],
-  ["APP_NAME", "app", "name", "NextGenTP", "EnvApp", "EnvApp"],
+  ["APP_NAME", "app", "name", "SupraHub", "EnvApp", "EnvApp"],
   ["QUOTES_REST_FALLBACK_MS", "polling", "quotesRestFallbackMs", 300000, "60000", 60000],
   ["QUOTES_WS_RECONNECT_BASE_MS", "polling", "quotesWsReconnectBaseMs", 5000, "1000", 1000],
   ["QUOTES_WS_RECONNECT_CAP_MS", "polling", "quotesWsReconnectCapMs", 120000, "60000", 60000],
@@ -128,7 +132,7 @@ describe("Phase 3 value equality — the 50 moved vars (#6550)", () => {
   });
 
   it("WORKSPACE_ROOT is reserved for a future PortThink agent capability (file comment)", () => {
-    const text = readFileSync("environment.config.json", "utf-8");
+    const text = readFileSync("src/config/environment.config.json", "utf-8");
     expect(text).toContain("reserved for a future PortThink agent capability");
     expect(resolveEnvironmentConfig({}).workerSettings.workspace.root).toBe("/workspace");
   });

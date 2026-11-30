@@ -54,6 +54,10 @@ import type { ExecutionContext } from "../src/security/executionContext";
 import type { Membership, Role } from "../src/security/authorization";
 import type { McpPrincipal } from "../src/mcps/openaimp/mcpPermissionPorts";
 import type { Env } from "../src/types";
+import {
+  resolveUniversalContext,
+  type UniversalEnvContext,
+} from "../src/config/environment";
 
 const SESSION_PRINCIPAL: McpPrincipal = { login: "venus", kind: "session" };
 const API_KEY_PRINCIPAL: McpPrincipal = { login: "venus", kind: "api-key" };
@@ -78,6 +82,13 @@ function fakeMcpContext(overrides: Partial<ExecutionContext> = {}): ExecutionCon
   };
 }
 
+function fakeEnv(context: ExecutionContext): UniversalEnvContext {
+  return resolveUniversalContext({} as Env, {
+    principalId: context.principalId,
+    executionContext: context,
+  });
+}
+
 function fakeMembership(overrides: Partial<Membership> = {}): Membership {
   return {
     membershipId: "membership-1",
@@ -100,9 +111,10 @@ describe("establishMcpToolContext (#6173)", () => {
 
   it("resolves a session principal's context once at the MCP entry", async () => {
     const seenInputs: unknown[] = [];
+    const context = fakeMcpContext();
     const resolve = vi.fn(async (_sources: unknown, input: unknown) => {
       seenInputs.push(input);
-      return { ok: true as const, context: fakeMcpContext() };
+      return { ok: true as const, context, env: fakeEnv(context) };
     });
     const { outcome, refusal, resolveRoles } = await establishMcpToolContext(
       { principal: SESSION_PRINCIPAL, sessionId: "session-1", traceId: "trace-1", nowMs: 5000 },
@@ -122,6 +134,11 @@ describe("establishMcpToolContext (#6173)", () => {
     expect(outcome.context.dispatchMode).toBe("manual");
     expect(outcome.context.execMode).toBe("sync");
     expect(outcome.context.sessionId).toBe("session-1");
+    // #6714: the resolved outcome also carries the universal env
+    // context — one call yields identity + config together.
+    expect(outcome.env.name).toBe("PROD");
+    expect(outcome.env.user.principalId).toBe("user-mcp");
+    expect(outcome.env.executionContext).toBe(context);
     expect(resolve).toHaveBeenCalledTimes(1);
     const input = seenInputs[0] as Record<string, unknown>;
     expect(input.principalId).toBe("user-mcp");
@@ -386,7 +403,8 @@ describe("MCP surface label on http.request (#6173)", () => {
   it("labels /mcp requests as surface mcp and leaves other requests unlabeled", async () => {
     const events: Record<string, unknown>[] = [];
     const sink = { write: async (event: Record<string, unknown>) => { events.push(event); } };
-    const outcome: McpToolContextOutcome = { outcome: "resolved", context: fakeMcpContext({ serviceId: "api" }) };
+    const context = fakeMcpContext({ serviceId: "api" });
+    const outcome: McpToolContextOutcome = { outcome: "resolved", context, env: fakeEnv(context) };
     const wrapped = withRequestObservability(
       async () => new Response("ok"),
       {

@@ -28,6 +28,13 @@
  * - Fail-closed throughout: no tenant, unbound stores, a broker
  *   or run-broker refusal, and every contract denial are
  *   denials, never throws and never partial contexts.
+ * - #6714: the ok result also carries the universal env context
+ *   (`env: UniversalEnvContext`) resolved from the same inputs —
+ *   one call yields identity + config together. The env context
+ *   carries the SAME ExecutionContext object (by reference), and
+ *   its principal is the resolved principal. The config tenant
+ *   and the identity tenant stay separate authorities — the
+ *   identity tenant is NOT passed as a universal input override.
  * - No second shape: the returned context round-trips through
  *   parseExecutionContext (the contract's own shape check).
  * - Roles are enforced by the PDP at resolution (the caller's
@@ -220,6 +227,13 @@ describe("resolvePlatformContext", () => {
     expect(result.tier).toBe("Subscribed");
     expect(result.runBroker.brokerId).toBe("alpaca");
     expect(result.factsFromCache).toBe(false);
+    // #6714: the result also carries the universal env context —
+    // identity + config together from one call. It is the SAME
+    // ExecutionContext object, and its principal is the resolved
+    // principal.
+    expect(result.env.name).toBe("PROD");
+    expect(result.env.user.principalId).toBe("user-1");
+    expect(result.env.executionContext).toBe(result.context);
     // No second shape: the contract's own shape check accepts it.
     expect(
       parseExecutionContext(serializeExecutionContext(result.context)),

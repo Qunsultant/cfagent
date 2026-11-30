@@ -1043,6 +1043,25 @@ function measure(): Map<string, number> {
  * bindings, and neutralizing the binding names would falsify the
  * source record. No other row moves.
  * Baseline totals move 1433/11510 -> 1433/11515.
+ * Baseline update (#3121, 2026-11-28): SupraTik phase 1 moves the
+ * scheduling capability as-is from OrchestratorAgent into
+ * ScheduledAgent — dispatch moves, domain execution stays. The moved
+ * code names the provider it serves: the token-renewal callback's own
+ * name is the provider brand, so the rows grow where the moved code
+ * lands and cannot be neutralized without renaming the callback (out
+ * of scope, behavioral — the #3788 precedent): 3 raises, dispositioned
+ * INTEGRATION — orchestrator.ts/etrade 20 -> 22 (the deprecated
+ * forwarding shims name the callback they forward to, incl. the
+ * ETradeEnvironment type); scheduleMaintenance.ts/etrade 2 -> 3 (the
+ * moved stagger comment names the E*TRADE budget the :35 stagger
+ * protects — the comment moved here from orchestrator.ts with the
+ * strategy-scan arming); scheduled-agent.ts/etrade 2 -> 6 (the moved
+ * callback methods now live on this host: the autoRenewETradeTokens
+ * method, dispatch entry, and host doc comment). No other row moves.
+ * Baseline totals move 1448/11593 -> 1448/11600. (Counted totals
+ * before this update are 1448/11593 — the #6540 note's 1433/11515 is
+ * stale by 15 rows / 78 lines of drift since, incl. the #6610 rows,
+ * the same class the #6528 note records.)
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -1116,9 +1135,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/code/screener-01.md", "alpaca", 9],
   ["docs/architecture/code/screener-01.md", "etrade", 15],
   ["docs/architecture/code/screener-01.md", "yahoo", 1],
-  ["docs/architecture/design-analysis.md", "alpaca", 1],
-  ["docs/architecture/design-analysis.md", "etrade", 5],
-  ["docs/architecture/design-analysis.md", "yahoo", 1],
+  ["docs/architecture/design/design-analysis.md", "alpaca", 1],
+  ["docs/architecture/design/design-analysis.md", "etrade", 5],
+  ["docs/architecture/design/design-analysis.md", "yahoo", 1],
   ["docs/architecture/enterprise/iros-system-analysis.md", "alpaca", 2],
   ["docs/architecture/enterprise/iros-system-analysis.md", "etrade", 6],
   ["docs/architecture/enterprise/iros-system-analysis.md", "yahoo", 3],
@@ -1128,10 +1147,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/iros.md", "etrade", 1],
   ["docs/architecture/plan/plan-01.md", "etrade", 2],
   ["docs/architecture/privacy/privacy-dsar-1765.md", "etrade", 1],
-  ["docs/architecture/recommendation-engine-rationalization.md", "etrade", 5],
+  ["docs/architecture/business/recommendation-engine-rationalization.md", "etrade", 5],
   ["docs/architecture/reference/cfpay.md", "public.com", 3],
   ["docs/architecture/reference/tabbed-browsing.md", "etrade", 1],
-  ["docs/architecture/security-analysis.md", "etrade", 1],
+  ["docs/architecture/security/security-analysis.md", "etrade", 1],
   ["docs/architecture/security/api-security.md", "etrade", 3],
   ["docs/architecture/security/audit-store-bounded-backend-1760.md", "etrade", 1],
   ["docs/architecture/security/authn.md", "etrade", 2],
@@ -1343,7 +1362,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/nlq/types.ts", "etrade", 1],
   ["src/agents/nlqOptionsStrategy.ts", "alpaca", 2],
   ["src/agents/nlqOptionsStrategy.ts", "etrade", 21],
-  ["src/agents/orchestrator.ts", "etrade", 20],
+  ["src/agents/orchestrator.ts", "etrade", 22],
   ["src/agents/orchestrator/asyncJobs.ts", "etrade", 12],
   ["src/agents/orchestrator/autopilot.ts", "etrade", 4],
   ["src/agents/orchestrator/goalScreenDispatch.ts", "yahoo", 1],
@@ -1366,7 +1385,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator/routeRequest.ts", "alpaca", 4],
   ["src/agents/orchestrator/routeRequest.ts", "etrade", 39],
   ["src/agents/orchestrator/scheduleCallbacks.ts", "etrade", 1],
-  ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 2],
+  ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
   ["src/agents/orchestrator/scheduledTasksCopilot.ts", "alpaca", 3],
   ["src/agents/orchestrator/settingsWebhook.ts", "alpaca", 1],
@@ -1387,6 +1406,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/research-agent.ts", "etrade", 6],
   ["src/agents/routes/agenticPayments.ts", "etrade", 4],
   ["src/agents/routes/alpaca.ts", "alpaca", 41],
+  ["src/server/routes/tradingBrokerApi.ts", "alpaca", 6], // #6856 url-route-compat forwarding to legacy /trading/alpaca/* & /market-data/alpaca/*
   ["src/agents/routes/autopilot.ts", "etrade", 1],
   ["src/agents/routes/brokerCodedError.ts", "etrade", 20],
   ["src/agents/routes/brokerConnect.ts", "alpaca", 22],
@@ -1468,7 +1488,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/routes/watchlists.ts", "etrade", 29],
   ["src/agents/sandbox-agent.ts", "etrade", 7],
   ["src/agents/sandboxA2aDispatch.ts", "etrade", 1],
-  ["src/agents/scheduled-agent.ts", "etrade", 2],
+  ["src/agents/scheduled-agent.ts", "etrade", 6],
   ["src/agents/scheduledTasksPipeline.ts", "alpaca", 1],
   // #4452 INTEGRATION, fallen back in #3960: the host-side
   // options-step wiring no longer binds the chain source to the
@@ -1561,6 +1581,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/config/curatedStockUniverse.ts", "yahoo", 1],
   ["src/config/discoveryRankingModes.ts", "etrade", 1],
   ["src/config/environment.ts", "etrade", 56],
+  // #6714 Phase 4: the config file moves from the repo root (outside the
+  // walked src/ + docs/ scope, so it carried no rows) to
+  // src/config/environment.config.json — same content, new path.
+  ["src/config/environment.config.json", "etrade", 6],
+  ["src/config/environment.config.json", "schwab", 1],
+  ["src/config/environment.config.json", "robinhood", 1],
+  ["src/config/environment.config.json", "nasdaq", 2],
   ["src/config/etapiConfig.ts", "etrade", 1],
   ["src/config/etapiConfig.ts", "nasdaq", 2],
   ["src/config/etradeModes.ts", "etrade", 84],
@@ -1738,7 +1765,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/platform.ts", "etrade", 3],
   ["src/server/routes/queue.ts", "etrade", 2],
   ["src/server/routes/trading.ts", "alpaca", 2],
-  ["src/server/routes/trading.ts", "etrade", 4],
+  ["src/server/routes/trading.ts", "etrade", 6],
   ["src/server/routes/trading.ts", "yahoo", 4],
   ["src/services/agenticPayments.ts", "etrade", 6],
   ["src/services/analyzePipelineJobs.ts", "alpaca", 1],
@@ -2095,7 +2122,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/BrokerDynamicMenu.tsx", "etrade", 25],
   ["src/client/BrokerDynamicMenu.tsx", "yahoo", 7],
   ["src/trading/voice/stockCopilotVoiceActivation.ts", "etrade", 2],
-  ["docs/architecture/client-assets.md", "etrade", 1],
+  ["docs/architecture/application/client-assets.md", "etrade", 1],
   ["src/agents/orchestrator/asyncJobs.ts", "alpaca", 1],
   ["src/client/AdminQueueWipePanel.tsx", "alpaca", 1],
   ["src/client/ScheduleRunLedgerPanel.tsx", "alpaca", 1],
@@ -2208,7 +2235,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/phase2-survey.md", "etrade", 1],
   ["docs/architecture/survey/phase2-survey.md", "yahoo", 1],
   // #5344 HISTORICAL: dated CBO survey snapshots (parity inventory + audit record, 2026-11-18) naming the broker identifiers surveyed.
-  ["docs/architecture/survey/ux-actions.md", "etrade", 24],
+  ["docs/architecture/UX/ux-actions.md", "etrade", 24],
   ["docs/architecture/survey/routes.md", "etrade", 3],
   ["docs/architecture/survey/compliance.md", "etrade", 2],
   ["docs/compliance/facts-n-findings-01.md", "alpaca", 2],
@@ -2260,7 +2287,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/operations/data/neutrality-census.md", "yahoo", 1],
   ["docs/plans/IAAA-945-spec.md", "etrade", 2],
   ["docs/plans/UX/baseline/token-coverage.json", "etrade", 2],
-  ["docs/plans/UX/ux-token-architecture-plan.md", "etrade", 2],
+  ["docs/architecture/UX/ux-token-architecture-plan.md", "etrade", 2],
   ["docs/plans/architecture-audit-1.md", "alpaca", 3],
   ["docs/plans/architecture-audit-1.md", "etrade", 17],
   ["docs/plans/architecture-audit-1.md", "yahoo", 2],
@@ -2289,7 +2316,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/plans/dimension-registry.json", "public.com", 1],
   ["docs/plans/epic_stock_copilot_omnichannel_program.md", "alpaca", 5],
   ["docs/plans/epic_stock_copilot_omnichannel_program.md", "etrade", 1],
-  ["docs/plans/issue_goal_1_stock_copilot_uniform_ux.md", "alpaca", 10],
+  ["docs/architecture/UX/issue_goal_1_stock_copilot_uniform_ux.md", "alpaca", 10],
   ["docs/plans/multi-dimensional-system-plan-2026-10-22.md", "etrade", 4],
   ["docs/plans/multi-dimensional-system-plan-2026-10-22.md", "public.com", 2],
   ["docs/plans/pr_3668_body.md", "alpaca", 6],
@@ -2408,7 +2435,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/providerConfigPorts.ts", "nasdaq", 3],
   ["src/mcps/openaimp/etradeCommands.ts", "nasdaq", 4],
   ["src/mcps/openaimp/meshDoorCommands.ts", "nasdaq", 2],
-  ["src/mcps/scanner/cloudflareWalletsScanner.ts", "nasdaq", 1],
   ["src/orchestrate.ts", "nasdaq", 1],
   ["src/services/etrade.ts", "nasdaq", 1],
   ["src/services/marketDataResearch.ts", "nasdaq", 2],
@@ -2846,6 +2872,58 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/plans/strategy-catalog-2026-11-26.md", "thinkorswim", 3],
   ["docs/plans/strategy-catalog-2026-11-26.md", "yahoo", 3],
   ["docs/plans/strategy-catalog-2026-11-26.md", "nasdaq", 1],
+  // #6604 (2026-11-28): INTEGRATION — the create-entry form's definition
+  // template in the Patterns panel carries the verified daily-bars provider
+  // (Yahoo only, per the strategy-catalog survey's verified universe/feed
+  // mapping). The provider id is catalog data provenance, not brand copy;
+  // changing it would falsify the seeded entries' data requirements.
+  ["src/client/PatternsPanel.tsx", "yahoo", 1],
+  // #6777 INTEGRATION: the enterprise ADD names the existing broker and
+  // market-data providers in its current-state and target adapter mappings;
+  // removing these identifiers would obscure provider-specific evidence
+  // and authorization/freshness constraints. The three "fidelity" hits are
+  // the generic quality attribute, not the Fidelity provider (FALSE-POSITIVE).
+  ["docs/architecture/enterprise/ADD.md", "etrade", 3],
+  ["docs/architecture/enterprise/ADD.md", "alpaca", 1],
+  ["docs/architecture/enterprise/ADD.md", "fidelity", 3],
+  // #6783 INTEGRATION: the pipeline jobs list names the feed providers
+  // (Yahoo, Alpaca, E*TRADE) and the Nasdaq universe as parameter sets of
+  // the one parameterized pipeline — the identifiers are catalog data
+  // provenance (source / universe / symbols list), not platform framing or
+  // brand copy; removing them would falsify the inventory.
+  ["docs/operations/jobs-list.md", "etrade", 8],
+  ["docs/operations/jobs-list.md", "alpaca", 8],
+  ["docs/operations/jobs-list.md", "yahoo", 114],
+  ["docs/operations/jobs-list.md", "nasdaq", 1],
+  // #6699 INTEGRATION: the workflow-resident screener stage services
+  // mirror the ScreenerAgent stage bodies over D1/R2 ports; the
+  // provider ids are data provenance (provider selection for quote
+  // acquisition, the E*TRADE portfolio book) — naming the serving
+  // provider is the integration's job, as in screener-agent.ts.
+  ["src/services/screenerStageServices.ts", "etrade", 5],
+  ["src/services/screenerStageServices.ts", "alpaca", 3],
+  ["src/services/screenerStageServices.ts", "yahoo", 3],
+  // #6883 (Epic #6853): Worker API dispatch for legacy /api/etrade/* URL compatibility.
+  ["src/server/routes/brokerScreenerWorkerApi.ts", "etrade", 14],
+  // #6888 INTEGRATION: the promoted docs name the providers they integrate
+  // or document — the E*TRADE case study in the agent-exposure doc, the
+  // market-screen rows that run against E*TRADE (ADR 0042, D1 decision
+  // paper), and the Public.com hosted-MCP client. Provenance naming of the
+  // serving integration, not platform framing or brand copy; removing them
+  // would falsify the case study and the screen definitions.
+  ["docs/architecture/adr/0042-supratik-one-scheduler.md", "etrade", 1],
+  ["docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md", "etrade", 12],
+  ["docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md", "public.com", 1],
+  ["docs/architecture/design/supratik-d1-parameter-scheme.md", "etrade", 3],
+  // #6888 HISTORICAL: dated records — the phase-2 re-triage report and the
+  // competitive-evaluation sweep name the providers as they stood on the
+  // record date (the E*TRADE hardcode in the Schedules header; Alpaca,
+  // Thinkorswim, Yahoo as the parity benchmarks). The names preserve what
+  // was triaged and benchmarked; they are not new brand copy.
+  ["docs/architecture/survey/3121-phase2-retriage-2026-11-29.md", "etrade", 2],
+  ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "alpaca", 1],
+  ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "thinkorswim", 1],
+  ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "yahoo", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

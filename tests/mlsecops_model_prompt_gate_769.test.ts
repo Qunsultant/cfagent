@@ -46,7 +46,7 @@ import {
   RETRIEVED_CONTENT_RULE,
 } from "../src/agents/chatPrompt";
 import type { NewsFlowItem } from "../src/trading/options/flows/types";
-import envConfig from "../environment.config.json";
+import envConfig from "../src/config/environment.config.json";
 
 function newsItem(id: string, headline: string): NewsFlowItem {
   return {
