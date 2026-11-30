@@ -40,7 +40,7 @@ export async function etradeQuoteMcp(args: {
   symbol: string;
 }): Promise<unknown> {
   const { ctx, userLogin, symbol } = args;
-  const platform = TradingPlatformRegistry.getPlatform("etrade", ctx.env, ctx.getOrm(), userLogin, undefined);
+  const platform = TradingPlatformRegistry.getPlatform("etrade", ctx.env, (ctx.getOrm?.() as any), userLogin, undefined);
   const quote = await fetchQuoteLiveStrict(platform, symbol, {
     isLive: resolveEnvironmentConfig(ctx.env, undefined).isLive,
   });

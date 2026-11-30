@@ -137,15 +137,15 @@ export interface EtradeOptionsRouteContext {
     userLogin: string,
   ) => Promise<void>;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
-  getOrm(): DatabaseORM;
+  getOrm?: () => DatabaseORM;
   /** Durable Object agent context (owner: OrchestratorAgent - was `this.ctx`),
    * used for the SqlStorage-backed stores. */
-  agentCtx: AgentContext;
+  agentCtx?: AgentContext;
   /** Table initializer (owner: OrchestratorAgent - was `this.ensureTables()`). */
-  ensureTables(): SqlStorage;
+  ensureTables?: () => SqlStorage;
   /** Requested E*TRADE environment (owner: routeRequest local - stays inline,
    * shared with the watchlists module (#359-12); passed through here). */
-  requestedEnv: "TEST" | "PROD" | undefined;
+  requestedEnv?: "TEST" | "PROD" | undefined;
   /** Screener agent (owner: OrchestratorAgent - was `this.getScreenerAgent()`). */
   getScreenerAgent(userLogin?: string): ScreenerAgent;
 }
@@ -261,7 +261,7 @@ export async function handleEtradeOptionsRoutes(
   sessionId: string,
   ctx: EtradeOptionsRouteContext
 ): Promise<Response | null> {
-  const sql = ctx.ensureTables();
+  const sql = ctx.ensureTables?.() as SqlStorage;
 
     // Issue #223: latest autonomous options-analysis runs. Results were only
     // ever visible in the live broadcast; the scheduler now keeps the last 20
@@ -287,7 +287,7 @@ export async function handleEtradeOptionsRoutes(
         // read is a verbatim client passthrough on the platform contract);
         // one instance serves the call and its #155 error read.
         const broker = await resolveTenantBroker(ctx.env);
-        const etrade = TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm(), userLogin, ctx.requestedEnv);
+        const etrade = TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, ctx.requestedEnv);
         const chain = await etrade.getOptionChains?.({
           symbol,
           expiryYear,
@@ -319,7 +319,7 @@ export async function handleEtradeOptionsRoutes(
     // /trading/options/recommend — one logic owner, byte-identical contract.
     if (path.endsWith("/etrade/options/strategy") && request.method === "POST") {
       return handleOptionsStrategyRecommend(request, {
-        orm: ctx.getOrm(),
+        orm: ctx.getOrm?.() as DatabaseORM,
         env: ctx.env,
         sessionKey: sessionId,
         requestedEnv: ctx.requestedEnv,
@@ -338,7 +338,7 @@ export async function handleEtradeOptionsRoutes(
         // #291 T5c: registry-resolved platform (verbatim passthrough
         // reads); the #155 error read stays on this same instance.
         const broker = await resolveTenantBroker(ctx.env);
-        const etrade = TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm(), userLogin, ctx.requestedEnv);
+        const etrade = TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, ctx.requestedEnv);
         const dates = (await etrade.getOptionExpireDates?.(symbol, expiryType)) ?? [];
         if (dates.length === 0) {
           // Issue #155: distinguish an upstream failure (client error
@@ -436,7 +436,7 @@ export async function handleEtradeOptionsRoutes(
         retrievedExpirations: [],
         usedSyntheticChains: false,
       };
-      const orm = ctx.getOrm();
+      const orm = ctx.getOrm?.() as DatabaseORM;
       const cached = !forceRefresh ? orm.getOptionsChain(symbol) : null;
 
       try {
@@ -508,7 +508,7 @@ export async function handleEtradeOptionsRoutes(
         const strategyRequest = body as StrategyRequest;
         const userLogin = request.headers.get("x-user-login");
         if (!userLogin) return unauthenticatedResponse();
-        const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, ctx.requestedEnv);
         // Issue #3186 step 3e: the compare route runs through the one panel pipeline.
         const result = await runComparePanelViaPipeline({
           userLogin,
@@ -517,7 +517,7 @@ export async function handleEtradeOptionsRoutes(
           alternatives: body.alternatives,
           dataAgent: new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await etrade.getUniverseDeps?.(ctx.agentCtx?.storage))),
           storage: ctx.agentCtx?.storage as unknown as OptionsStageStorage | undefined,
-          getSql: ctx.agentCtx?.storage?.sql ? () => ctx.agentCtx.storage.sql : undefined,
+          getSql: ctx.agentCtx?.storage?.sql ? () => ctx.agentCtx!.storage.sql : undefined,
           // Issue #6101: thread ctx.env so the engine run record lands in D1 — without it
           // the settlement gets the fail-closed unbound recorder and the route answers 500.
           env: ctx.env,
@@ -554,7 +554,7 @@ export async function handleEtradeOptionsRoutes(
         return Response.json({ error: "runId query parameter is required." }, { status: 400 });
       }
       try {
-        const outcomes = listComparisonOutcomes(ctx.getOrm(), runId);
+        const outcomes = listComparisonOutcomes(ctx.getOrm?.() as DatabaseORM, runId);
         return Response.json({ runId, outcomes });
       } catch (err) {
         return Response.json({ error: err instanceof Error ? err.message : "Failed to read comparison outcomes." }, { status: 500 });
@@ -579,7 +579,7 @@ export async function handleEtradeOptionsRoutes(
       try {
         const userLogin = request.headers.get("x-user-login");
         if (!userLogin) return unauthenticatedResponse();
-        const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, ctx.requestedEnv);
         const dataAgent = new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await etrade.getUniverseDeps?.(ctx.agentCtx?.storage)));
         const banded = resolvePanelFetchBands(parsedDiscovery.value.request, parsedDiscovery.value.farDated);
         const s = await dataAgent.loadSnapshot(banded.request);
@@ -611,7 +611,7 @@ export async function handleEtradeOptionsRoutes(
           rankFn: (candidates, request, profile) => recommender.rank(candidates, request as unknown as StrategyRequest, profile),
           screenFn: (candidates, filter) => riskAgent.screenStrategies(candidates, filter),
           env: ctx.env,
-          ledgerSql: ctx.getOrm(),
+          ledgerSql: ctx.getOrm?.() as DatabaseORM,
         };
         // Issue #4896: the comparison dispatches through the
         // shared panel dispatch — the workflow host when the
@@ -651,7 +651,7 @@ export async function handleEtradeOptionsRoutes(
 
     if (path.endsWith("/trading/options/recommend") && request.method === "POST") {
       return handleOptionsStrategyRecommend(request, {
-        orm: ctx.getOrm(),
+        orm: ctx.getOrm?.() as DatabaseORM,
         env: ctx.env,
         sessionKey: sessionId,
         requestedEnv: ctx.requestedEnv,
@@ -716,7 +716,7 @@ export async function handleEtradeOptionsRoutes(
         if (!userLogin) return unauthenticatedResponse();
         const blocked = await panelAuthResponse(ctx.env, userLogin, ctx.requestedEnv);
         if (blocked) return blocked;
-        const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, ctx.requestedEnv);
         // Consolidation C4 (#1329): Recommendation Kernel facade
         const dataAgent = new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await etrade.getUniverseDeps?.(ctx.agentCtx?.storage)));
         const banded = resolvePanelFetchBands(parsedDiscovery.value.request, parsedDiscovery.value.farDated);
@@ -732,7 +732,7 @@ export async function handleEtradeOptionsRoutes(
           alternatives: parsedDiscovery.value.alternatives,
           dataAgent,
           storage: ctx.agentCtx?.storage as unknown as OptionsStageStorage | undefined,
-          getSql: ctx.agentCtx?.storage?.sql ? () => ctx.agentCtx.storage.sql : undefined,
+          getSql: ctx.agentCtx?.storage?.sql ? () => ctx.agentCtx!.storage.sql : undefined,
           env: ctx.env,
           queue: ctx.env.SCREENER_EVENTS ?? null,
         });
@@ -758,10 +758,10 @@ export async function handleEtradeOptionsRoutes(
           generatedAt: new Date().toISOString(),
         });
         const t1 = Date.now();
-        const strategyArtifacts = await ctx.getScreenerAgent(userLogin).generateAndStoreStrategyReport(strategyReportInput);
+        const strategyArtifacts = await ctx.getScreenerAgent?.(userLogin).generateAndStoreStrategyReport(strategyReportInput);
         const artifactLinks = strategyReportArtifactLinks(strategyArtifacts);
         // Slice 1: stamp tenant provider/broker into provenance (fail-open etrade/etrade).
-        await recordStrategyScreenRun(ctx.getOrm(), {
+        await recordStrategyScreenRun(ctx.getOrm?.() as DatabaseORM, {
           ...strategyArtifacts,
           ...optionsFeedProviderStamp(await resolveTenantProviders(ctx.env)),
           userLogin,
@@ -860,10 +860,10 @@ export async function handleEtradeOptionsRoutes(
 
         const broker = await resolveTenantBroker(ctx.env);
         const brokerPlatform = broker !== "etrade"
-          ? TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm(), userLogin, ctx.requestedEnv)
+          ? TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, ctx.requestedEnv)
           : null;
         const chainSource = brokerPlatform ? platformChainSource(brokerPlatform) : null;
-        const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, ctx.requestedEnv);
         const universeDeps = await etrade.getUniverseDeps?.(ctx.agentCtx?.storage);
         const screener = new DynamicOptionsScreener(chainSource ?? etrade.client, undefined, universeDeps);
         return await executeOptionsScreen({ ctx, userLogin, screener, screenFilter, screenPushToSlack, screenSlackChannel, screenUniverseLabel, screenEmailTo, deferDelivery: Boolean(ctx.asyncJobId), broker });

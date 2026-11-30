@@ -2897,6 +2897,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/screenerStageServices.ts", "etrade", 5],
   ["src/services/screenerStageServices.ts", "alpaca", 3],
   ["src/services/screenerStageServices.ts", "yahoo", 3],
+  // #6883 (Epic #6853): Worker API dispatch for legacy /api/etrade/* URL compatibility.
+  ["src/server/routes/brokerScreenerWorkerApi.ts", "etrade", 11],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

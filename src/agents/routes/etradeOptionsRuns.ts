@@ -238,7 +238,7 @@ export async function handleOptionsIvHistory(url: URL, ctx: EtradeOptionsRouteCo
     }
     let watchlistSymbols: string[] = [];
     try {
-      watchlistSymbols = flattenWatchlistSymbols(ctx.getOrm().watchlists.findMany({}));
+      watchlistSymbols = flattenWatchlistSymbols((ctx.getOrm?.() as any).watchlists.findMany({}));
     } catch {
       // Watchlist read failure → curated universe only.
     }

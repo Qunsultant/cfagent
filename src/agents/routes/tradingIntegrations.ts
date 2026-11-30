@@ -69,7 +69,7 @@ export interface TradingIntegrationsRouteContext {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
-  getOrm(): DatabaseORM;
+  getOrm?: () => DatabaseORM;
   /** Audit writer (owner: OrchestratorAgent - was `this.audit`). */
   audit(
     type: string,
@@ -78,11 +78,11 @@ export interface TradingIntegrationsRouteContext {
   ): void;
   /** Durable Object agent context (owner: OrchestratorAgent - was `this.ctx`),
    * forwarded to the BrowserAgent constructor. */
-  agentCtx: AgentContext;
+  agentCtx?: AgentContext;
   /** NLQ scheduling port (owner: OrchestratorAgent - was `this.nlqSchedulingPort()`). */
-  nlqSchedulingPort(): NLQSchedulingPort;
+  nlqSchedulingPort?: () => NLQSchedulingPort;
   /** DO storage SQL (owner: OrchestratorAgent - was `this.ctx.storage.sql`). */
-  getStorageSql(): any;
+  getStorageSql?: () => any;
   /**
    * The instance's settings reader (owner: OrchestratorAgent - was
    * `this.readSettingRaw`). Optional: read-only hosts omit it, in
@@ -183,16 +183,16 @@ async function buildChannelNlqDeps(
   orm: DatabaseORM,
   userLogin: string
 ): Promise<ChannelNlqDeps> {
-  const sql = ctx.getStorageSql();
+  const sql = ctx.getStorageSql?.();
   // #2303: the discovery runner's history resolution runs
   // through the platform ports when AGENT_DB is bound.
   const dpPorts = await buildDataProviderPorts(ctx.env);
   return {
-    scanRunStore: createOptionsDiscoveryPorts({ sql, storage: ctx.agentCtx.storage }).scanRuns,
-    profileStore: createOptionsDiscoveryPorts({ sql, storage: ctx.agentCtx.storage }).strategyProfiles,
-    schedulingPort: ctx.nlqSchedulingPort(),
-    discoveryRunner: createDiscoveryService({ env: ctx.env, userLogin, orm, sql, blobStorage: ctx.agentCtx.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(ctx.env), ctx.env, orm, userLogin), ...(dpPorts.config ? { configPort: dpPorts.config } : {}), ...(dpPorts.captures ? { capturePort: dpPorts.captures } : {}) }),
-    fitDiscoveryRunner: createFitDiscoveryRunner({ env: ctx.env, userLogin, sql, storage: ctx.agentCtx.storage }),
+    scanRunStore: createOptionsDiscoveryPorts({ sql, storage: ctx.agentCtx?.storage }).scanRuns,
+    profileStore: createOptionsDiscoveryPorts({ sql, storage: ctx.agentCtx?.storage }).strategyProfiles,
+    schedulingPort: ctx.nlqSchedulingPort?.(),
+    discoveryRunner: createDiscoveryService({ env: ctx.env, userLogin, orm, sql, blobStorage: ctx.agentCtx?.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(ctx.env), ctx.env, orm, userLogin), ...(dpPorts.config ? { configPort: dpPorts.config } : {}), ...(dpPorts.captures ? { capturePort: dpPorts.captures } : {}) }),
+    fitDiscoveryRunner: createFitDiscoveryRunner({ env: ctx.env, userLogin, sql, storage: ctx.agentCtx?.storage }),
   };
 }
 
@@ -307,7 +307,7 @@ export async function handleTradingIntegrationsRoutes(
           ),
         });
       }
-      const orm = ctx.getOrm();
+      const orm = ctx.getOrm?.() as DatabaseORM;
       const emailService = new ETradeEmailTradingService(
         ctx.env,
         orm,
@@ -333,7 +333,7 @@ export async function handleTradingIntegrationsRoutes(
     try {
       const body = (await request.json().catch(() => ({}))) as any;
       const token = typeof body.token === "string" ? body.token : "";
-      const emailService = new ETradeEmailTradingService(ctx.env, ctx.getOrm(), sessionId);
+      const emailService = new ETradeEmailTradingService(ctx.env, ctx.getOrm?.() as DatabaseORM, sessionId);
       const result = await emailService.executeSignedApprovalLink(token);
       ctx.audit("trading.email_approve_link", "trading", { orderId: result.orderId, status: result.status });
       return Response.json(result);
@@ -358,7 +358,7 @@ export async function handleTradingIntegrationsRoutes(
       // agent work. Deliveries without an event_id (url_verification,
       // synthetic simulator posts) are not claimed and flow as before.
       if (body.type === "event_callback" && typeof body.event_id === "string" && body.event_id) {
-        const isReplay = await new OrmReplayStore(ctx.getOrm()).claim(
+        const isReplay = await new OrmReplayStore(ctx.getOrm?.() as DatabaseORM).claim(
           `slack_event:${body.event_id}`,
           "slack",
           24 * 60 * 60 * 1000
@@ -404,7 +404,7 @@ export async function handleTradingIntegrationsRoutes(
           { slackLinks }
         );
       }
-      const orm = ctx.getOrm();
+      const orm = ctx.getOrm?.() as DatabaseORM;
       const slackService = new ETradeSlackTradingService(
         ctx.env,
         orm,
@@ -439,7 +439,7 @@ export async function handleTradingIntegrationsRoutes(
         },
         { slackLinks }
       );
-      const orm = ctx.getOrm();
+      const orm = ctx.getOrm?.() as DatabaseORM;
       const slackService = new ETradeSlackTradingService(
         ctx.env,
         orm,
@@ -475,7 +475,7 @@ export async function handleTradingIntegrationsRoutes(
         },
         { slackLinks }
       );
-      const orm = ctx.getOrm();
+      const orm = ctx.getOrm?.() as DatabaseORM;
       const slackService = new ETradeSlackTradingService(
         ctx.env,
         orm,
@@ -495,7 +495,7 @@ export async function handleTradingIntegrationsRoutes(
     try {
       const body = (await request.json().catch(() => ({}))) as any;
       const tx: TransactionSnapData = body.transaction || body;
-      const browserAgent = new BrowserAgent(ctx.agentCtx, ctx.env);
+      const browserAgent = new BrowserAgent(ctx.agentCtx as any, ctx.env);
       const result = await browserAgent.sendTransactionSnapToSlack(tx, {
         webhookUrl: body.webhookUrl || ctx.env.SLACK_WEBHOOK_URL,
         channel: body.channel,
@@ -518,12 +518,12 @@ export async function handleTradingIntegrationsRoutes(
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const principal =
         (await resolvePrincipal(ctx.env, { channel: "voice", channelUserId: userLogin, text: "" })) ?? undefined;
-      const orm = ctx.getOrm();
+      const orm = ctx.getOrm?.() as DatabaseORM;
       const voiceService = new ETradeVoiceTradingService(
         ctx.env,
         orm,
         userLogin,
-        ctx.nlqSchedulingPort(),
+        ctx.nlqSchedulingPort?.(),
         principal,
         await buildChannelNlqDeps(ctx, orm, principal?.userLogin ?? userLogin)
       );
@@ -566,7 +566,7 @@ export async function handleTradingIntegrationsRoutes(
     const userLogin = request.headers.get("x-user-login") || sessionId;
     const principal =
       (await resolvePrincipal(ctx.env, { channel: "voice", channelUserId: userLogin, text: "" })) ?? undefined;
-    const orm = ctx.getOrm();
+    const orm = ctx.getOrm?.() as DatabaseORM;
     const voiceService = new ETradeVoiceTradingService(
       ctx.env,
       orm,

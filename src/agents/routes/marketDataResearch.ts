@@ -78,8 +78,8 @@ export interface MarketDataResearchRouteContext {
    * this route too. Absent → env-only admission, as before.
    */
   readSettingRaw?: ((key: string) => string | null) | undefined;
-  /** Screener agent (owner: OrchestratorAgent.getScreenerAgent) — issue #1007: the market-data screen runs through the one pipeline via this agent, with the tenant-resolved provider (issue #4431). */
-  getScreenerAgent(userLogin?: string): ScreenerAgent;
+  /** Screener agent (owner: OrchestratorAgent.getScreenerAgent) — optional in Worker mode. */
+  getScreenerAgent?: (userLogin?: string) => ScreenerAgent;
   /**
    * Issue #4278: the one engine seam (runStockScreenViaEngine)
    * this route's sync screen runs through. Optional: absent in
@@ -88,8 +88,8 @@ export interface MarketDataResearchRouteContext {
    * substitute the seam — it never selects a different engine.
    */
   runStockScreenViaEngine?: import("../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
-  /** Canonical-copy screener persistence (owner: OrchestratorAgent.persistScreenerReportCanonical) — the REST idiom the E*TRADE screen route stores through. */
-  persistScreenerReportCanonical(result: {
+  /** Canonical-copy screener persistence (owner: OrchestratorAgent.persistScreenerReportCanonical) — optional in Worker mode. */
+  persistScreenerReportCanonical?: (result: {
     timestamp: string;
     universe?: unknown;
     sector?: unknown;
@@ -109,7 +109,7 @@ export interface MarketDataResearchRouteContext {
     presetRef?: unknown;
     /** Issue #2773: Pareto evaluation (additive). */
     pareto?: unknown;
-  }): Promise<void>;
+  }) => Promise<void>;
 }
 
 /** #1727: adapts this module's route context to the marketDataModes switch host (the ctx audit type is narrower than the host's, so it is wrapped rather than passed through). */
@@ -394,7 +394,7 @@ export async function handleMarketDataCompareScreenRoutes(
         audit: ctx.audit,
       });
       if (paid) return paid;
-      const agent = ctx.getScreenerAgent(userLogin);
+      const agent = ctx.getScreenerAgent?.(userLogin);
       // Issue #2827: async path via ScreenExecutionBroker
       // (store only, no deliver — the market-data route has
       // no deliver step). Broker null -> fall through to sync.
@@ -429,12 +429,12 @@ export async function handleMarketDataCompareScreenRoutes(
           spec,
           userLogin,
           readSettingRaw: ctx.readSettingRaw,
-          agent,
+          agent: agent as never,
         });
         await persistThenDeliverAll({
           results: shards.filter((r) => !r.success),
           // Issue #2863: record the run's criteria with each shard's canonical copy.
-          persist: (r) => ctx.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) }),
+          persist: (r) => ctx.persistScreenerReportCanonical ? ctx.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) }) : Promise.resolve(),
         });
         const failedShards = shards.filter((r) => !r.success);
         ctx.audit("market_data.screener.executed", "research", {
@@ -476,7 +476,7 @@ export async function handleMarketDataCompareScreenRoutes(
           spec,
           userLogin,
           readSettingRaw: ctx.readSettingRaw,
-          agent,
+          agent: agent as never,
         });
         result = outcome.results[0];
       } catch (screenErr) {
@@ -518,7 +518,7 @@ export async function handleMarketDataCompareScreenRoutes(
         await persistThenDeliverAll({
           results: [result],
           // Issue #2863: record the run's criteria with the canonical copy.
-          persist: (r) => ctx.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) }),
+          persist: (r) => ctx.persistScreenerReportCanonical ? ctx.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) }) : Promise.resolve(),
         });
       }
       ctx.audit("market_data.screener.executed", "research", {

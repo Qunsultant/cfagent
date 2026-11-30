@@ -93,7 +93,7 @@ export interface EtradeBrokerRouteContext {
     userLogin: string,
   ) => Promise<void>;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
-  getOrm(): DatabaseORM;
+  getOrm?: () => DatabaseORM;
   /** Screening-settings reader (owner: OrchestratorAgent - was `this.readSettingRaw()`). */
   readSettingRaw(key: string): string | null;
   /** Issue #2482: settings writer for the persisted environment selection (optional; the switch fails closed without it). */
@@ -138,7 +138,7 @@ export interface EtradeBrokerRouteContext {
   }): Promise<void>;
   /** Autopilot policy evaluation (owner: OrchestratorAgent - was `this.evaluateAndRecordAutopilotVerdict`).
    *  Reuses AutopilotRouteContext's member (incl. the #5100 `binding` param) — #2943 cap. */
-  evaluateAndRecordAutopilotVerdict: AutopilotRouteContext["evaluateAndRecordAutopilotVerdict"];
+  evaluateAndRecordAutopilotVerdict?: AutopilotRouteContext["evaluateAndRecordAutopilotVerdict"];
   /** Autopilot state (owner: OrchestratorAgent - was `this.getAutopilotState()`). */
   getAutopilotState(): { running: boolean };
   /** Autopilot order counter (owner: OrchestratorAgent - was `this.incrementAutopilotOrdersToday()`). */
@@ -172,19 +172,14 @@ export async function handleEtradeBrokerRoutes(
   sessionId: string,
   ctx: EtradeBrokerRouteContext
 ): Promise<Response | null> {
-  // ==========================================
+  const orm = () => ctx.getOrm?.() as any;
   // Environment & E*TRADE Trading APIs
-  // ==========================================
 
   // Issue #2482: broker data resolves from the persisted per-login
-  // selection, never the header or ?env= param (unset: deployment default).
   const requestedEnv: "TEST" | "PROD" | undefined =
     resolveBrokerEnvironmentFromSettings(ctx.readSettingRaw, ctx.env);
 
-  // Environment Switcher API (allows client to toggle between Sandbox TEST and Live PROD)
   // Issue #314: the advertised /api/broker/etrade/environment spelling
-  // (BrokerDynamicMenu.tsx fallback) delegates to the same single-owner
-  // handler, so both spellings share one contract.
   // Issue #2482: POST persists the selection; GET reads it back.
   if (path.endsWith("/environment/switch") && request.method === "POST") {
     return handleEnvironmentSwitch(request, ctx);
@@ -206,7 +201,7 @@ export async function handleEtradeBrokerRoutes(
       if (!userLogin) return unauthenticatedResponse();
       // #1726 E06: mcp ignores env override.
       const statusMode = resolveEtradeRestSwitch(ctx, "status", url.searchParams.get("mode"), "rest");
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, statusMode === "mcp" ? undefined : requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, statusMode === "mcp" ? undefined : requestedEnv);
       const status = await etrade.getStatusAsync();
       return Response.json(status);
     } catch (err) {
@@ -219,7 +214,6 @@ export async function handleEtradeBrokerRoutes(
     return handleEtradeDiagnostics(request, sessionId, ctx, requestedEnv);
   }
 
-  // Broker Accounts List (Real E*TRADE REST / OAuth 1.0a)
   if (path.endsWith("/etrade/accounts") && request.method === "GET") {
     try {
       const userLogin = request.headers.get("x-user-login");
@@ -227,18 +221,12 @@ export async function handleEtradeBrokerRoutes(
       // #1726 E06: mcp discovery envelope.
       const discoveryMode = resolveEtradeRestSwitch(ctx, "discovery", url.searchParams.get("mode"), "rest");
       // Issue #2441: resolve the route-trusted login to its session
-      // identity via the alias record, so portfolio reads see the same
-      // token the panel seam sees. No record yields an empty identity,
-      // which keeps exactly today's login-only behavior.
       const identity = await etradeIdentityFromLogin(ctx.env, userLogin);
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv, undefined, { identity });
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv, undefined, { identity });
       const accounts = await etrade.fetchAccountsRemote();
       if (accounts.length === 0) {
         // Issue #243: an empty list with a recorded client error is an
-        // upstream failure (expired OAuth, missing credentials, network),
-        // not "you have no accounts" — surface it as a 502 naming the
         // cause instead of an ambiguous empty 200 (the #155 pattern).
-        // A genuine empty leaves lastError unset and keeps the exact
         // previous 200 payload.
         // Issue #2573: coded form, not the raw lastError string.
         const codedFailure = brokerFailureResponse(etrade, "accounts");
@@ -254,7 +242,6 @@ export async function handleEtradeBrokerRoutes(
   }
 
   // Market Screener & Scanning — delegated to ScreenerAgent (#261).
-  // One agent; the screened path runs the tenant-resolved provider
   // (issue #4431, S5/N3), honest failure when unavailable. (The
   // Nasdaq-listings screenLive path is kept in the repo, unwired.)
   if (path.endsWith("/etrade/screen") && (request.method === "POST" || request.method === "GET")) {
@@ -316,7 +303,7 @@ export async function handleEtradeBrokerRoutes(
         );
       }
       if (screenMode === "listings") {
-        const listingsEtrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+        const listingsEtrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
         return await executeEtradeScreenListings({ ctx, etrade: listingsEtrade, filters });
       }
       // Issue #2809: the body (POST) or assembled params (GET)
@@ -359,7 +346,7 @@ export async function handleEtradeBrokerRoutes(
         audit: ctx.audit,
       });
       if (paid) return paid;
-      const agent = ctx.getScreenerAgent(userLogin);
+      const agent = ctx.getScreenerAgent?.(userLogin);
       return await executeEtradeScreen({ ctx, sessionId, requestedEnv, userLogin, agent, spec: specResult.spec });
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to screen equities" }, { status: 500 });
@@ -383,7 +370,7 @@ export async function handleEtradeBrokerRoutes(
         quote = await etradeQuoteMcp({ ctx, userLogin, symbol });
       } else {
         // #291 Q3: registry-resolved platform + the LIVE_STRICT policy.
-        const platform = TradingPlatformRegistry.getPlatform("etrade", ctx.env, ctx.getOrm(), userLogin, requestedEnv);
+        const platform = TradingPlatformRegistry.getPlatform("etrade", ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, requestedEnv);
         quote = await fetchQuoteLiveStrict(platform, symbol, {
           isLive: resolveEnvironmentConfig(ctx.env, requestedEnv).isLive,
         });
@@ -434,7 +421,7 @@ export async function handleEtradeBrokerRoutes(
       if (!userLogin) return unauthenticatedResponse();
       // #1726 E03: local in etradeBrokerModes.ts.
       const previewMode = resolveEtradeRestSwitch(ctx, "preview", body.mode, "broker");
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       if (previewMode === "local") {
         if (optionLegs && optionLegs.length > 0) {
           return Response.json({ error: "Local preview rejects option legs; use broker preview." }, { status: 400 });
@@ -482,7 +469,7 @@ export async function handleEtradeBrokerRoutes(
       // #1726 E04: shared gate.
       let existingRecord: any;
       try {
-        existingRecord = checkEtradeExecuteGate(ctx.getOrm(), { orderId, authorizerDid: userDid });
+        existingRecord = checkEtradeExecuteGate(ctx.getOrm?.() as DatabaseORM, { orderId, authorizerDid: userDid });
       } catch (gateErr) {
         const gateResponse = etradeGateErrorResponse(gateErr);
         if (gateResponse) return gateResponse;
@@ -544,7 +531,7 @@ export async function handleEtradeBrokerRoutes(
       if (autopilot.response) return autopilot.response;
       const executionVerdict = autopilot.verdict;
 
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       return await completeEtradeOrderExecution({ ctx, sessionId, body, orderId, decision, userLogin, userDid, existingRecord, symbol, action, quantity, orderType, limitPrice, stopPrice, timeInForce, strategyOrder, executionVerdict, executor: etrade });
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to execute trade order" }, { status: 500 });
@@ -558,7 +545,7 @@ export async function handleEtradeBrokerRoutes(
       if (!userLogin) return unauthenticatedResponse();
       // #1726 E05: mcp in etradeBrokerModes.ts.
       const positionsMode = resolveEtradeRestSwitch(ctx, "positions", url.searchParams.get("mode"), "rest");
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       if (positionsMode === "mcp") {
         return Response.json(await etradePositionsMcpEnvelope(etrade));
       }
@@ -574,7 +561,7 @@ export async function handleEtradeBrokerRoutes(
     try {
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       return Response.json(await getPortfolioRiskReport(etrade));
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to compute portfolio risk" }, { status: 500 });
@@ -591,7 +578,7 @@ export async function handleEtradeBrokerRoutes(
       }
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       return Response.json(await evaluatePostTradeTotalsForCandidate(etrade, body.candidate));
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to evaluate post-trade totals" }, { status: 500 });
@@ -608,7 +595,7 @@ export async function handleEtradeBrokerRoutes(
       const body = (await request.json().catch(() => ({}))) as { candidateSymbol?: string };
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       return Response.json(await assessPortfolioConcentrationForCandidate(etrade, body.candidateSymbol));
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to assess concentration" }, { status: 500 });
@@ -626,7 +613,7 @@ export async function handleEtradeBrokerRoutes(
       }
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       return Response.json(await sizeCandidateForPortfolio(etrade, body.candidate));
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to size candidate" }, { status: 500 });
@@ -660,7 +647,7 @@ export async function handleEtradeBrokerRoutes(
       }
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       const { generateRepairProposals } = await import("../../services/repairProposals");
       const repairAnalysis = await generateRepairProposals(etrade).catch(() => null);
 
@@ -687,7 +674,7 @@ export async function handleEtradeBrokerRoutes(
       }
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const harness = new ETradeThinkHarness(ctx.getOrm(), ctx.env);
+      const harness = new ETradeThinkHarness(ctx.getOrm?.() as DatabaseORM, ctx.env);
       const result = await harness.evaluateTradeWithThinking({
         symbol: body.symbol.toUpperCase(),
         action: body.action,
@@ -707,7 +694,7 @@ export async function handleEtradeBrokerRoutes(
     try {
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       const analysis = await generateHedgeProposals(etrade);
       return Response.json(analysis);
     } catch (err) {
@@ -722,7 +709,7 @@ export async function handleEtradeBrokerRoutes(
     try {
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       const { generateRepairProposals } = await import("../../services/repairProposals");
       const analysis = await generateRepairProposals(etrade);
       return Response.json(analysis);
@@ -734,7 +721,7 @@ export async function handleEtradeBrokerRoutes(
   // Order History & Trade Audit Ledger
   if (path.endsWith("/etrade/orders") && request.method === "GET") {
     try {
-      const orm = ctx.getOrm();
+      const orm = ctx.getOrm?.() as DatabaseORM;
       const trades = orm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
       // Issue #1703 (A3-a): each listed draft carries its payload
       // version, computed server-side from the stored fields — the same
@@ -754,7 +741,7 @@ export async function handleEtradeBrokerRoutes(
     try {
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       const status = url.searchParams.get("status") || undefined;
       const marker = url.searchParams.get("marker") || undefined;
       const count = url.searchParams.get("count") ? Number(url.searchParams.get("count")) : undefined;
@@ -784,7 +771,7 @@ export async function handleEtradeBrokerRoutes(
       }
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       const result = await etrade.cancelOrderRemote(orderId);
       if (result.success) markDraftCancelledIfPresent(ctx, orderId);
       ctx.audit("etrade.order_cancelled", "trading", { orderId, success: result.success });
@@ -810,6 +797,7 @@ export async function handleEtradeBrokerActivityRoutes(
   sessionId: string,
   ctx: EtradeBrokerRouteContext
 ): Promise<Response | null> {
+  const orm = () => ctx.getOrm?.() as any;
   // Issue #2482: same single source as the broker block.
   const requestedEnv: "TEST" | "PROD" | undefined =
     resolveBrokerEnvironmentFromSettings(ctx.readSettingRaw, ctx.env);
@@ -822,7 +810,7 @@ export async function handleEtradeBrokerActivityRoutes(
       // Issue #2441: alias-record identity for the portfolio read (see
       // the accounts route above).
       const identity = await etradeIdentityFromLogin(ctx.env, userLogin);
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv, undefined, { identity });
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv, undefined, { identity });
       const startDate = url.searchParams.get("startDate") || undefined;
       const endDate = url.searchParams.get("endDate") || undefined;
       const sortOrder = (url.searchParams.get("sortOrder") as "ASC" | "DESC") || undefined;
@@ -853,7 +841,7 @@ export async function handleEtradeBrokerActivityRoutes(
       // Issue #2441: alias-record identity for the portfolio read (see
       // the accounts route above).
       const identity = await etradeIdentityFromLogin(ctx.env, userLogin);
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv, undefined, { identity });
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv, undefined, { identity });
       const details = await etrade.fetchTransactionDetails(transactionId, undefined, storeId);
       if (!details) {
         // Issue #517: null + recorded client error = upstream failure,
@@ -879,7 +867,7 @@ export async function handleEtradeBrokerActivityRoutes(
       // Issue #2441: alias-record identity for the portfolio read (see
       // the accounts route above).
       const identity = await etradeIdentityFromLogin(ctx.env, userLogin);
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv, undefined, { identity });
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv, undefined, { identity });
       const category = url.searchParams.get("category") || undefined;
       const status = (url.searchParams.get("status") as "READ" | "UNREAD" | "DELETED") || undefined;
       const count = url.searchParams.get("count") ? Number(url.searchParams.get("count")) : undefined;
@@ -907,7 +895,7 @@ export async function handleEtradeBrokerActivityRoutes(
       // Issue #2441: alias-record identity for the portfolio read (see
       // the accounts route above).
       const identity = await etradeIdentityFromLogin(ctx.env, userLogin);
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv, undefined, { identity });
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv, undefined, { identity });
       const details = await etrade.fetchAlertDetails(alertId);
       if (!details) {
         // Issue #517: null + recorded client error = upstream failure,
@@ -930,7 +918,7 @@ export async function handleEtradeBrokerActivityRoutes(
       const alertId = path.split("/etrade/alerts/")[1].split("/")[0].split("?")[0];
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       const result = await etrade.deleteAlert(alertId);
       return Response.json(result, { status: result.success ? 200 : 400 });
     } catch (err) {
@@ -944,7 +932,7 @@ export async function handleEtradeBrokerActivityRoutes(
       const search = url.searchParams.get("search") || url.searchParams.get("q") || "";
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
       const items = await etrade.lookupProduct(search);
       if (items.length === 0) {
         // Issue #243: empty + recorded client error = upstream failure,

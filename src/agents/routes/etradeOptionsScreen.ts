@@ -204,7 +204,7 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
   // / deliver stages; the #3072 end-of-run emitter retires for this
   // entry (the pipeline publishes per-stage messages instead - and
   // this was its only caller, so the legacy phases retire with it).
-  const claims = createSqlStageClaimStore(() => ctx.agentCtx.storage.sql);
+  const claims = createSqlStageClaimStore(() => (ctx.agentCtx?.storage as any).sql);
   // Issue #4060: the manual entry's canonical write rides the
   // engine's tenant-aware leg (the orchestrator door) — the route no
   // longer writes mas_reports directly. One seam instance serves
@@ -213,7 +213,7 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
   const canonicalLeg = createManualOptionsCanonicalLeg(ctx.env);
   const ports = createOptionsScreenPorts({
     screener,
-    storage: ctx.agentCtx.storage,
+    storage: (ctx.agentCtx?.storage as any),
     canonicalLeg,
     ...createManualOptionsScreenDelivery({
       ctx: ctx as never,
@@ -231,7 +231,7 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
       // so a re-run/replay of the same run never re-sends).
       // Same store handle shape as the stage claims above.
       suppressor: createDeliverySuppressor(
-        createSqlDeliverySuppressionStore(() => ctx.agentCtx.storage.sql),
+        createSqlDeliverySuppressionStore(() => (ctx.agentCtx?.storage as any).sql),
       ),
     }),
     record: createManualOptionsRecordBuilder(ctx as never),
@@ -264,7 +264,7 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
       // Issue #4068: the engine run record is durable in this DO's
       // SQLite (the same handle the stage claims + delivery
       // suppressor already use).
-      engineStores: optionsEngineStoresFromSql(ctx.agentCtx.storage.sql, ctx.env),
+      engineStores: optionsEngineStoresFromSql((ctx.agentCtx?.storage as any).sql, ctx.env),
       // Issue #6179: the OTel observers for this dispatch — the
       // manual run emits job.run.settled like the scheduled runs.
       otel: getOtelJobPipelineObservers(ctx.env),
@@ -275,10 +275,10 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
       `options screen failed at ${outcome.failedStage}: ${outcome.reason ?? "unknown reason"}`,
     );
   }
-  const screened = await ctx.agentCtx.storage.get<{ result: Record<string, unknown> }>(
+  const screened = await (ctx.agentCtx?.storage as DurableObjectStorage | undefined)?.get<{ result: Record<string, unknown> }>(
     optionsArtifactKey(generationId, "screen"),
   );
-  const shaped = await ctx.agentCtx.storage.get<{ report: Record<string, unknown> }>(
+  const shaped = await (ctx.agentCtx?.storage as DurableObjectStorage | undefined)?.get<{ report: Record<string, unknown> }>(
     optionsArtifactKey(generationId, "shapeReport"),
   );
   if (!screened || screened.result === undefined || !shaped || shaped.report === undefined) {
@@ -509,10 +509,10 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
           risk: new StrategyRiskAgent(),
           recommender: new RecommendationAgent(),
         },
-        storage: ctx.agentCtx.storage,
+        storage: (ctx.agentCtx?.storage as any),
         scanRunStore: discoveryPorts.scanRuns,
       }),
-      claims: createSqlStageClaimStore(() => ctx.agentCtx.storage.sql),
+      claims: createSqlStageClaimStore(() => (ctx.agentCtx?.storage as any).sql),
       queue: (ctx.env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } }).SCREENER_EVENTS ?? null,
       // Issue #4068 (fix): the engine's SQL stores run DDL (sql.exec) at
       // defineJob time, and SqlStorage declares exec — a handle without it
@@ -522,8 +522,8 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
       // canonical write + downstream record). A real DO handle always
       // takes the SQL path, so production behavior is unchanged.
       engineStores:
-        typeof ctx.agentCtx.storage.sql?.exec === "function"
-          ? optionsEngineStoresFromSql(ctx.agentCtx.storage.sql, ctx.env)
+        typeof (ctx.agentCtx?.storage as any).sql?.exec === "function"
+          ? optionsEngineStoresFromSql((ctx.agentCtx?.storage as any).sql, ctx.env)
           : optionsEngineStoresInMemory(),
       // Issue #6179: the OTel observers for this dispatch — the
       // unified scan emits job.run.settled like the scheduled runs.
@@ -533,7 +533,7 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
   if (outcome.outcome !== "completed") {
     throw new Error(`Unified options scan failed at ${outcome.failedStage}: ${outcome.reason}`);
   }
-  const shaped = await ctx.agentCtx.storage.get<OpportunityScanResult & { scanRunId?: string; persisted?: boolean }>(
+  const shaped = await (ctx.agentCtx?.storage as DurableObjectStorage | undefined)?.get<OpportunityScanResult & { scanRunId?: string; persisted?: boolean }>(
     optionsArtifactKey(runId, "shapeReport"),
   );
   if (!shaped) {
@@ -565,8 +565,8 @@ export async function executeUnifiedOptions(args: {
   // #2303: the platform ports for the service's platform block
   // (built from env; nulls when AGENT_DB is unbound).
   const dpPorts = await buildDataProviderPorts(ctx.env);
-  const discoveryPorts = createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage });
-  const service = new UnifiedOptionsService(ctx.env, userLogin, ctx.requestedEnv, ctx.getOrm(), discoveryPorts.scanRuns, discoveryPorts.strategyProfiles, ctx.agentCtx.storage.sql, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, env: ctx.env }, undefined, dpPorts);
+  const discoveryPorts = createOptionsDiscoveryPorts({ sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) });
+  const service = new UnifiedOptionsService(ctx.env, userLogin, ctx.requestedEnv, (ctx.getOrm?.() as any), discoveryPorts.scanRuns, discoveryPorts.strategyProfiles, (ctx.agentCtx?.storage as any).sql, { sql: (ctx.agentCtx?.storage as any).sql, blobStorage: (ctx.agentCtx?.storage as any), env: ctx.env }, undefined, dpPorts);
   // Issue #16: event calendars are server-side facts — strip any
   // client-supplied calendar, then fetch coverage for the
   // actions that run the strategy engine. The calendar service
@@ -669,7 +669,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns;
+          const scanStore = createOptionsDiscoveryPorts({ sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }).scanRuns;
           await scanStore.updatePdfKey(scanRunId, pdfKey, { userLogin });
         }
       } catch (stampErr) {
@@ -729,7 +729,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns;
+          const scanStore = createOptionsDiscoveryPorts({ sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }).scanRuns;
           if (scannerXlsxKey) await scanStore.updateXlsxKey(scanRunId, scannerXlsxKey, { userLogin });
           if (scannerCsvKey) await scanStore.updateCsvKey(scanRunId, scannerCsvKey, { userLogin });
         }
@@ -787,7 +787,7 @@ export async function executeUnifiedOptions(args: {
     // below derives from the generation, as before.
     const runId = newRunId();
     const rowGenerationId = generationId(runId);
-    const orm = ctx.getOrm();
+    const orm = (ctx.getOrm?.() as any);
     await storeOptionsCanonicalReport(orm, {
       runId,
       generationId: rowGenerationId,
@@ -868,7 +868,7 @@ export async function executeUnifiedOptions(args: {
     scannerXlsxUrl = artifactLinks.xlsxUrl;
     scannerCsvKey = artifactLinks.csvKey;
     scannerCsvUrl = artifactLinks.csvUrl;
-    const orm = ctx.getOrm();
+    const orm = (ctx.getOrm?.() as any);
     await storeOptionsCanonicalReport(orm, {
       runId: strategyRunId,
       generationId: strategyGenerationId,
