@@ -42,6 +42,7 @@ import type { FeedDatasetStore } from "../data/feedDatasetPorts";
 import type { EnrichedDatasetStore } from "../data/enrichedDatasetPorts";
 import type { AnalyzedDatasetStore } from "../data/analyzedDatasetPorts";
 import type { GeneratedDatasetStore } from "../data/generatedDatasetPorts";
+import type { DeliveryDatasetStore } from "../data/deliveryDatasetPorts";
 import type { StageUnitRefs } from "../workflows/stageRunnerPorts";
 import {
   JobStepRegistry,
@@ -54,7 +55,7 @@ import {
 export const STORE_APPLY_STEP = "store.apply";
 
 /** The producing stages a store stage may record. */
-export const STORE_OF_KINDS = ["feed", "enrich", "analyze", "generate"] as const;
+export const STORE_OF_KINDS = ["feed", "enrich", "analyze", "generate", "deliver"] as const;
 export type StoreOfKind = (typeof STORE_OF_KINDS)[number];
 
 /** Host-supplied wiring for the store step (one per residency). */
@@ -67,6 +68,8 @@ export interface StoreStepDeps {
   analyzedStore: AnalyzedDatasetStore | null;
   /** The generated-dataset store (generate → store). Null ⇒ not configured. */
   generatedStore: GeneratedDatasetStore | null;
+  /** The delivery-dataset store (deliver → store, #6895). Null ⇒ not configured. */
+  deliveryStore: DeliveryDatasetStore | null;
 }
 
 /** The coded refusals an unwired or unverifiable store step fails with. */
@@ -81,6 +84,7 @@ const JOB_ID_PARAM: Record<StoreOfKind, string> = {
   enrich: "enrichJobId",
   analyze: "analyzeJobId",
   generate: "generateJobId",
+  deliver: "deliverJobId",
 };
 
 const STORE_LABEL: Record<StoreOfKind, string> = {
@@ -88,6 +92,7 @@ const STORE_LABEL: Record<StoreOfKind, string> = {
   enrich: "the enriched-dataset store",
   analyze: "the analyzed-dataset store",
   generate: "the generated-dataset store",
+  deliver: "the delivery-dataset store",
 };
 
 function isStoreOfKind(value: unknown): value is StoreOfKind {
@@ -159,6 +164,41 @@ function storeCounts(
     const formats = countField(prior, "formatsGenerated");
     if (formats !== undefined) counts.formatsGenerated = formats;
   }
+  if (storeOf === "deliver") {
+    // Issue #6895 — delivery evidence as recorded counts: the
+    // reports delivered, the per-channel outcomes (delivered /
+    // already-delivered count as delivered; not_configured is
+    // the named skip; failed stays failed), and the pairs a
+    // delivery claim suppressed. Only recorded values ride.
+    const reports = countField(prior, "reportsDelivered");
+    if (reports !== undefined) counts.reportsDelivered = reports;
+    const outcomes = prior.channelOutcomes;
+    if (Array.isArray(outcomes)) {
+      let delivered = 0;
+      let skipped = 0;
+      let channelsFailed = 0;
+      for (const outcome of outcomes) {
+        const status = asRecord(outcome)?.status;
+        if (status === "delivered" || status === "already_delivered") delivered += 1;
+        else if (status === "not_configured") skipped += 1;
+        else if (status === "failed") channelsFailed += 1;
+      }
+      counts.channelsDelivered = delivered;
+      counts.channelsSkipped = skipped;
+      counts.channelsFailed = channelsFailed;
+    }
+    const claims = countField(prior, "suppressedClaims");
+    if (claims !== undefined) counts.claimsSuppressed = claims;
+    // Screener sink shape (#6895): the outcome rides the
+    // output as delivered / deliverSkipped (+ coded
+    // deliverSkipReason on the output itself).
+    if (typeof prior.delivered === "boolean") {
+      counts.channelsDelivered = prior.delivered ? 1 : 0;
+      counts.channelsSkipped = prior.deliverSkipped === true ? 1 : 0;
+      counts.channelsFailed =
+        !prior.delivered && prior.deliverSkipped !== true ? 1 : 0;
+    }
+  }
   return counts;
 }
 
@@ -174,6 +214,12 @@ function storeRefs(
   const refs: StageUnitRefs = {};
   const artifactId = stringField(prior, "artifactId");
   if (artifactId) refs.artifactIds = [artifactId];
+  if (storeOf === "deliver") {
+    // Screener sink shape: the canonical row the delivery
+    // outcome was recorded on.
+    const reportId = stringField(prior, "reportId");
+    if (reportId) refs.reportId = reportId;
+  }
   if (storeOf === "generate") {
     const reportId = stringField(prior, "reportId");
     if (reportId) refs.reportId = reportId;
@@ -218,6 +264,19 @@ async function readPersisted(
       return deps.analyzedStore?.latestUsable(jobId);
     case "generate":
       return deps.generatedStore?.latestUsable(jobId);
+    case "deliver": {
+      // Issue #6895 — deliver writes two persisted shapes. The
+      // channel path persists a delivery-dataset artifact keyed
+      // by deliver job id. The screener sink path persists its
+      // outcome on the canonical row the generate stage minted
+      // (reportId on the output); its readable persisted copy
+      // is the generated artifact that row links. Verify the
+      // copy the shape actually wrote — never invent one.
+      const deliverJobId = stringField(prior, "deliverJobId") ?? jobId;
+      if (deliverJobId) return deps.deliveryStore?.latestUsable(deliverJobId);
+      const generateJobId = stringField(prior, "generateJobId") ?? "";
+      return deps.generatedStore?.latestUsable(generateJobId);
+    }
   }
 }
 
@@ -232,6 +291,11 @@ function portWired(deps: StoreStepDeps, storeOf: StoreOfKind): boolean {
       return deps.analyzedStore !== null;
     case "generate":
       return deps.generatedStore !== null;
+    case "deliver":
+      // Either persisted shape's port satisfies the wiring
+      // check; readPersisted refuses by name when the shape's
+      // own copy is unreadable.
+      return deps.deliveryStore != null || deps.generatedStore != null;
   }
 }
 
@@ -260,13 +324,20 @@ export function registerStoreStep(
         );
       }
       const jobIdParam = JOB_ID_PARAM[storeOf];
-      const jobId = stringField(ctx.params, jobIdParam) ?? "";
+      const prior = priorFor(ctx.input, ctx.shardKey);
+      // The producing stage's own output carries its family job
+      // id (deliver.apply returns deliverJobId); params win when
+      // the builder injected one, the output is the fallback —
+      // never an invented id.
+      const jobId =
+        stringField(ctx.params, jobIdParam) ??
+        (prior ? stringField(prior, jobIdParam) : undefined) ??
+        "";
       if (!portWired(deps, storeOf)) {
         throw new Error(
           `${STORE_NOT_CONFIGURED}: step "${STORE_APPLY_STEP}" (store of ${storeOf}) cannot run on this host — ${STORE_LABEL[storeOf]} is not wired. The run was refused rather than recording through an unwired path.`,
         );
       }
-      const prior = priorFor(ctx.input, ctx.shardKey);
       if (!prior) {
         throw new Error(
           `${STORE_INPUT_MISSING}: step "${STORE_APPLY_STEP}" (store of ${storeOf}) received no ${storeOf} stage output to record — refusing to record an absent stage.`,

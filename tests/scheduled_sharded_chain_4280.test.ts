@@ -370,7 +370,7 @@ describe("command carries delivery + stageChain (#4280)", () => {
     // work stages (five since the 6b3 flip #5884);
     // delivery/stageChain/deliver still ride every node's
     // step params, unchanged by the flips.
-    expect(paramsList).toHaveLength(9);
+    expect(paramsList).toHaveLength(10);
     for (const params of paramsList) {
       expect(params.delivery).toEqual(delivery);
       expect(params.stageChain).toEqual(stageChain);

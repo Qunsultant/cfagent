@@ -610,6 +610,7 @@ export function createPipelineStepRegistry(
       enrichedStore: enrichDeps.enrichedStore,
       analyzedStore: analyzeDeps?.analyzedStore ?? null,
       generatedStore: generateDeps?.generatedStore ?? null,
+      deliveryStore: deliverDeps?.deliveryStore ?? null,
     },
   );
   if (deliverDeps) registerDeliverStep(registry, deliverDeps);

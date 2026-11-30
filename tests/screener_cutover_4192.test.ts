@@ -1445,7 +1445,7 @@ describe("announce projection (#4192)", () => {
 // describe: vitest fails a suite with no tests.)
 
 describe("definition builder (#4192)", () => {
-  it("builds the nine-node nested chain with per-node shard partitioning", () => {
+  it("builds the ten-node nested chain with per-node shard partitioning", () => {
     const definition = buildScreenerJobDefinition(marketCommand());
     expect(definition.jobId).toBe("screen-cutover-4192");
     const kinds: string[] = [];
@@ -1454,7 +1454,7 @@ describe("definition builder (#4192)", () => {
       kinds.push(node.kind);
       node = node.children?.[0];
     }
-    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver"]);
+    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver", "store"]);
     // The params ride the steps, not the nodes (the bespoke
     // "stages carry no params" shape is gone with the flip:
     // the generic nodes carry the family job ids and their
