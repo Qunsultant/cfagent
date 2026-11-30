@@ -1061,18 +1061,7 @@ function measure(): Map<string, number> {
  * Baseline totals move 1448/11593 -> 1448/11600. (Counted totals
  * before this update are 1448/11593 — the #6540 note's 1433/11515 is
  * stale by 15 rows / 78 lines of drift since, incl. the #6610 rows,
- * Baseline update (#6947, 2026-11-30): the SupraExp capability doc
- * (docs/supra/superexp.md) names the IBKR MCP integration as its
- * serving-integration example — "for example the IBKR MCP seam
- * (#3410)". Dispositioned INTEGRATION: naming the provider is the
- * integration's job, per the #3761/#3787 precedents (a docs row
- * naming the serving integration); neutralizing it would falsify
- * the example — the seam is specifically IBKR's hosted MCP. 1 new
- * row (docs/supra/superexp.md interactive brokers / ibkr 1).
- * (Totals are not pinned as literals since #3917; counted totals
- * at this update are 1461/11772 before, 1462/11773 after — the
- * #3121 note's 1448/11600 was stale by 13 rows / 172 lines of
- * drift since.)
+ * the same class the #6528 note records.)
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -2910,9 +2899,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/screenerStageServices.ts", "yahoo", 3],
   // #6883 (Epic #6853): Worker API dispatch for legacy /api/etrade/* URL compatibility.
   ["src/server/routes/brokerScreenerWorkerApi.ts", "etrade", 14],
-  // #6947 INTEGRATION: the SupraExp capability doc names the IBKR MCP
-  // integration as its serving-integration example (#3410).
-  ["docs/supra/superexp.md", "interactive brokers / ibkr", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
