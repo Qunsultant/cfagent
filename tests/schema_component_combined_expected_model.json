@@ -6638,6 +6638,92 @@
       ],
       "constraints": {}
     },
+    "account_bindings": {
+      "columns": [
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "broker",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "mode",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "account_type",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "scope",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "account_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "account_name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_by",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "user_login",
+            "broker",
+            "mode",
+            "account_type",
+            "scope"
+          ]
+        }
+      }
+    },
+    "account_binding_registries": {
+      "columns": [
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "registry_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_by",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "iaaa_audit_events": {
       "columns": [
         {

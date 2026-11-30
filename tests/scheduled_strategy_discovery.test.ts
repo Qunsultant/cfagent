@@ -49,6 +49,7 @@ import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { handleSchedulesRoutes, type SchedulesRouteContext } from "../src/agents/routes/schedules";
 import { handleEtradeOptionsRoutes } from "../src/agents/routes/etradeOptions";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
+import { upsertAccountBinding } from "../src/services/accountBindings";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import {
   InMemoryDiscoveryRunStore,
@@ -772,15 +773,6 @@ describe("POST /api/schedules/create with autonomousStrategyDiscovery (#126)", (
     // Issue #5100 (F3 of #5094): creation of an account-scoped
     // schedule refuses when the tenant has no binding, so the
     // success-path tests seed the bound E*TRADE paper account.
-    // Seeded raw (the read path JSON-parses the stored array).
-    seedSession(
-      "account_bindings",
-      `acctbind:v1:${authenticatedLogin}`,
-      JSON.stringify([
-        { broker: "etrade", mode: "paper", accountType: "stock", scope: "tenant", accountId: "ET-123" },
-        { broker: "etrade", mode: "paper", accountType: "options", scope: "tenant", accountId: "ET-123" },
-      ])
-    );
     agent.env = {
       APP_ENV: "TEST",
       SESSION_STORE: sessionStoreNs,
@@ -801,6 +793,15 @@ describe("POST /api/schedules/create with autonomousStrategyDiscovery (#126)", (
         "INSERT OR REPLACE INTO agent_tenant_settings (tenant_id, ads_enabled, updated_at_ms, broker_id) VALUES ('primary', 0, ?, 'etrade')",
       )
       .run(Date.now());
+    // #6874: bindings moved from the SessionStore DO to D1 — the
+    // create route reads D1 now, so seed the bound E*TRADE paper
+    // account there (same stock + options pair as the old DO seed).
+    for (const binding of [
+      { broker: "etrade", mode: "paper", accountType: "stock", scope: "tenant", accountId: "ET-123" },
+      { broker: "etrade", mode: "paper", accountType: "options", scope: "tenant", accountId: "ET-123" },
+    ] as const) {
+      await upsertAccountBinding(agent.env, authenticatedLogin, binding);
+    }
     agent.schedule = async (when: any, callback: string, payload: any, options: any) => {
       return { id: "real-schedule-1", callback, payload };
     };
