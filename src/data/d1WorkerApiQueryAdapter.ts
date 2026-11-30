@@ -4,7 +4,7 @@
  */
 import type { ResolveIdResult } from "./runRegistryPorts";
 
-export async function resolveRunIdInD1(
+export async function lookupRunIdInD1(
   db: D1Database,
   id: string,
 ): Promise<ResolveIdResult> {
