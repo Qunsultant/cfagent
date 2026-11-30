@@ -53,6 +53,25 @@ vi.mock("agents/x402", () => {
   return { withX402: (cls: any) => cls };
 });
 
+const ledgerHalfState = vi.hoisted(() => ({ ok: true, runs: [] as unknown[] }));
+vi.mock("../src/data/createJobRunRecordPorts", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../src/data/createJobRunRecordPorts")>();
+  return {
+    ...actual,
+    createJobRunRecordAdapter: () =>
+      ledgerHalfState.ok
+        ? {
+            listRecent: async (limit = 50) => ledgerHalfState.runs.slice(0, limit),
+            listByJob: async (jobId: string, limit = 50) =>
+              ledgerHalfState.runs
+                .filter((r: any) => r.jobId === jobId)
+                .slice(0, limit),
+          }
+        : null,
+  };
+});
+
 import worker from "../src/server";
 import type { Env } from "../src/types";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
@@ -81,6 +100,8 @@ const KV_RUN = {
 const KV_DUP_OF_DO = { ...DO_RUN, system: "scheduled-agent", outcome: "dup-kv" };
 
 function makeEnv(opts: { doRuns?: unknown[] | null; doOk?: boolean } = {}) {
+  ledgerHalfState.ok = opts.doOk !== false;
+  ledgerHalfState.runs = opts.doRuns ?? [DO_RUN];
   const kv = new Map<string, string>();
   kv.set(
     `sessions:${SESSION_ID}`,

@@ -478,7 +478,7 @@ describe("3124-P05 one ledger read path (census)", () => {
   it("the merged read still fans out to exactly its two halves", () => {
     const trading = source("src/server/routes/trading.ts");
     expect(trading).toContain("/api/ledger/runs");
-    expect(trading).toContain("/schedules/runs?limit=");
+    expect(trading).toContain("createJobRunRecordAdapter(env)");
     expect(trading).toContain("listJobRuns");
   });
 });
