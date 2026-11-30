@@ -30,8 +30,11 @@ import type { Env } from "../../types";
 import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "../../security/serviceIdentity";
 import { backgroundDispatchHeaders } from "../../security/backgroundAttribution";
 import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../../messaging/deadLetter";
-import { resolveScreenerAgentName } from "../../agents/screenerAgentName";
 import { isAnalysisDoneStageMessage, isStageBoundaryMessage } from "../../workflows/stageQueueTransport";
+import { consumeAnalysisDoneMessage } from "../../workflows/stageReportProduction";
+import { refreshCanonicalReportPdfFields } from "../../services/scheduledReports";
+import { ScheduledTasksService } from "../../services/scheduledTasks";
+import { buildSchedulePayload } from "../../trading";
 import { sessionStore } from "../../security/session";
 import type { DoStubLike } from "../../data/durableKv";
 import { isPlatformServiceProvisioned } from "../../security/serviceDispatch";
@@ -79,6 +82,117 @@ const screenerDeliverySeen = new Set<string>();
 const screenerEventsSeen = new Set<string>();
 /** Issue #4425 — the job-pipeline-events consumer's dedup set (per isolate). */
 const jobPipelineEventsSeen = new Set<string>();
+const stageBoundarySeen = new Set<string>();
+
+async function runOptionsAnalysisFromQueue(
+  env: Env,
+  userLogin: string,
+  rawPayload: Record<string, unknown>,
+): Promise<void> {
+  const { userLogin: _bodyLogin, environment: _bodyEnv, ...triggerCriteria } = rawPayload;
+  const built = buildSchedulePayload(
+    "autonomousOptionsAnalysis",
+    triggerCriteria,
+    { userLogin: userLogin || undefined, trigger: "triggered" },
+    { applyCreationDefaults: false },
+  );
+  if (!built.ok) {
+    throw new Error(`Invalid queued options_analysis payload: ${built.error}`);
+  }
+  const service = new ScheduledTasksService(
+    env,
+    undefined,
+    userLogin,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    env.SCREENER_EVENTS ?? null,
+  );
+  await service.autonomousOptionsAnalysis(built.value as any);
+}
+
+async function consumeQueuedAnalysisDoneInWorker(
+  env: Env,
+  message: unknown,
+  attempt = 1,
+): Promise<{ status: "generated" | "duplicate-suppressed" | "dead-lettered"; reason?: string; pdfKey?: string; pdfStatus?: string; pdfError?: string }> {
+  if (!isAnalysisDoneStageMessage(message)) {
+    return { status: "dead-lettered", reason: "poison message: not a well-shaped analysis-done stage message." };
+  }
+  const bucket = (env as { REPORTS_BUCKET?: R2Bucket }).REPORTS_BUCKET;
+  const storage = {
+    get: async <T = unknown>(key: string): Promise<T | undefined> => {
+      if (!bucket) return undefined;
+      const obj = await bucket.get(key);
+      if (!obj) return undefined;
+      return (await obj.json()) as T;
+    },
+    put: async (key: string, value: unknown): Promise<void> => {
+      if (!bucket) return;
+      await bucket.put(key, JSON.stringify(value));
+    },
+  };
+  let generatedPersisted: Record<string, unknown> | undefined;
+  const outcome = await consumeAnalysisDoneMessage({
+    env,
+    storage: storage as never,
+    message: message as never,
+    userLogin: message.userLogin,
+    attempt,
+    generate: async (input) => {
+      generatedPersisted = input.result as unknown as Record<string, unknown>;
+      const { generateStockReportArtifacts } = await import("../../services/stockReportArtifacts");
+      return generateStockReportArtifacts({
+        env: env as never,
+        storage: storage as never,
+        result: input.result as never,
+        userLogin: input.userLogin,
+        formats: ["pdf"],
+      });
+    },
+  });
+  if (outcome.status === "generated" && generatedPersisted) {
+    await storage.put(message.artifactKeys[0], generatedPersisted);
+    return {
+      status: outcome.status,
+      ...(typeof generatedPersisted.pdfKey === "string" ? { pdfKey: generatedPersisted.pdfKey } : {}),
+      ...(typeof generatedPersisted.pdfStatus === "string" ? { pdfStatus: generatedPersisted.pdfStatus } : {}),
+      ...(typeof generatedPersisted.pdfError === "string" ? { pdfError: generatedPersisted.pdfError } : {}),
+    };
+  }
+  return {
+    status: outcome.status,
+    ...(outcome.reason ? { reason: outcome.reason } : {}),
+  };
+}
+
+async function recordQueuedStageBoundary(
+  env: Env,
+  message: unknown,
+  _attempt = 1,
+): Promise<{ status: "recorded" | "duplicate-suppressed" | "dead-lettered"; reason?: string }> {
+  if (!isStageBoundaryMessage(message)) {
+    return { status: "dead-lettered", reason: "poison message: not a well-shaped non-analysis-done stage message." };
+  }
+  if (stageBoundarySeen.has(message.idempotencyKey)) {
+    return { status: "duplicate-suppressed" };
+  }
+  const bucket = (env as { REPORTS_BUCKET?: R2Bucket }).REPORTS_BUCKET;
+  if (bucket && !message.artifactKeys[0].startsWith("workflow:")) {
+    const obj = await bucket.get(message.artifactKeys[0]);
+    if (!obj) {
+      throw new Error(
+        `stage boundary artifact missing for ${message.stageId} (${message.artifactKeys[0]}); refusing to record a boundary that was never persisted.`,
+      );
+    }
+  }
+  stageBoundarySeen.add(message.idempotencyKey);
+  return { status: "recorded" };
+}
 
 /**
  * Issue #4425 — the stage actions that END a stage. A `started` (or any
@@ -127,7 +241,6 @@ function stageActionState(action: string): string {
 async function dispatchOptionsAnalysisQueueWork(opts: {
   env: Env;
   ctx?: any;
-  agent: { fetch: (request: Request) => Promise<unknown> };
   payload: Record<string, unknown> | null | undefined;
   serviceUserLogin: string | null;
   getServiceProvisioned: () => Promise<boolean>;
@@ -174,20 +287,7 @@ async function dispatchOptionsAnalysisQueueWork(opts: {
     });
     return "denied";
   }
-  const queuePromise = opts.agent.fetch(
-    new Request("https://agent.internal/schedules/trigger-options-analysis", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        // Issue #1764 — background attribution: the unattended
-        // dispatch carries x-actor-kind: background alongside
-        // x-user-login, so downstream audit no longer has to know
-        // the service login value to tell background from user work.
-        ...backgroundDispatchHeaders(userLogin),
-      },
-      body: JSON.stringify(payload),
-    })
-  );
+  const queuePromise = runOptionsAnalysisFromQueue(opts.env, userLogin, payload);
   if (!opts.awaitDispatch && opts.ctx?.waitUntil) opts.ctx.waitUntil(queuePromise);
   else await queuePromise;
   return "dispatched";
@@ -579,7 +679,6 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
     // + logged, never retried (a poison-loop guard).
     if (batch?.queue === "screener-events") {
       const serviceUserLogin = getServiceUserLogin(env);
-      const agent = actorGateway.stub<DoStubLike>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE);
       let serviceProvisioned: boolean | null = null;
       const getServiceProvisioned = async (): Promise<boolean> => {
         if (serviceProvisioned === null) {
@@ -600,7 +699,6 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
         dispatchOptionsAnalysisQueueWork({
           env,
           ctx,
-          agent,
           payload,
           serviceUserLogin,
           getServiceProvisioned,
@@ -637,42 +735,13 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
             // well-shaped analysis-done messages.
             try {
               const stageMsg = msg.body;
-              const agentId = env.SCREENER_AGENT.idFromName(
-                resolveScreenerAgentName(env, stageMsg.userLogin),
-              );
-              const agent = env.SCREENER_AGENT.get(agentId) as unknown as {
-                consumeQueuedAnalysisDone: (
-                  message: unknown,
-                  attempt?: number,
-                ) => Promise<{ status: string; reason?: string; pdfKey?: string; pdfStatus?: string; pdfError?: string }>;
-              };
-              const outcome = await agent.consumeQueuedAnalysisDone(
+              const outcome = await consumeQueuedAnalysisDoneInWorker(
+                env,
                 stageMsg,
                 typeof (msg as { attempts?: unknown }).attempts === "number"
                   ? ((msg as { attempts: number }).attempts as number)
                   : 1,
               );
-              // Issue #2869 slice 1 follow-up: on a queued
-              // generation (in-process leg failed, claim
-              // released, queued consume generated), refresh
-              // the canonical row's PDF fields through the
-              // one recorder — otherwise the Reports tab
-              // keeps showing no PDF for a run that now has
-              // one. Refresh is update-only, monotonic, and
-              // owner-scoped, so a duplicate-suppressed
-              // consume (no pdfKey carried) refreshes
-              // nothing, and a refresh failure never fails
-              // the queue ack: the generated PDF is already
-              // durable on the persisted analysis key.
-              // Addressing, stated plainly: the recorder
-              // instance that wrote the row is the REST
-              // path's per-user orchestrator instance for
-              // manual runs, and the shared orchestrator
-              // instance for workflow runs — so the
-              // handler tries the per-user instance first
-              // and the shared instance when that reports
-              // no row. Both attempts are update-only and
-              // owner-scoped, so a miss refreshes nothing.
               if (outcome.status === "generated" && outcome.pdfKey) {
                 try {
                   const refreshInput = {
@@ -682,27 +751,9 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
                     ...(outcome.pdfStatus ? { pdfStatus: outcome.pdfStatus } : {}),
                     ...(outcome.pdfError ? { pdfError: outcome.pdfError } : {}),
                   };
-                  type RefreshOrchestrator = {
-                    refreshCanonicalPdfFields: (
-                      input: typeof refreshInput,
-                    ) => Promise<{ status: string; reportId?: string }>;
-                  };
-                  const perUser = actorGateway.stub<RefreshOrchestrator>(
-                    env.ORCHESTRATOR_AGENT,
-                    stageMsg.userLogin,
-                  );
-                  const first = await perUser.refreshCanonicalPdfFields(refreshInput);
-                  if (first.status === "missing-row") {
-                    const shared = actorGateway.stub<RefreshOrchestrator>(
-                      env.ORCHESTRATOR_AGENT,
-                      SHARED_ORCHESTRATOR_INSTANCE,
-                    );
-                    const second = await shared.refreshCanonicalPdfFields(refreshInput);
-                    if (second.status !== "refreshed" && second.status !== "noop") {
-                      structuredLog.warn("queue.canonical_pdf_refresh_unresolved", { message: `[Queue Handler] canonical PDF refresh unresolved: per-user ${first.status}, shared ${second.status} (run ${stageMsg.runId}).`, runId: stageMsg.runId });
-                    }
-                  } else if (first.status !== "refreshed" && first.status !== "noop") {
-                    structuredLog.warn("queue.canonical_pdf_refresh_status", { message: `[Queue Handler] canonical PDF refresh ${first.status} (run ${stageMsg.runId}).`, runId: stageMsg.runId, status: first.status });
+                  const refreshed = await refreshCanonicalReportPdfFields(env, refreshInput);
+                  if (refreshed.status !== "refreshed" && refreshed.status !== "noop") {
+                    structuredLog.warn("queue.canonical_pdf_refresh_status", { message: `[Queue Handler] canonical PDF refresh ${refreshed.status} (run ${stageMsg.runId}).`, runId: stageMsg.runId, status: refreshed.status });
                   }
                 } catch (refreshErr) {
                   structuredLog.warn("queue.canonical_pdf_refresh_failed", { message: `[Queue Handler] canonical PDF refresh failed (run ${stageMsg.runId}); generated PDF remains on the persisted analysis key:`, runId: stageMsg.runId, error: refreshErr instanceof Error ? refreshErr.message : String(refreshErr) });
@@ -717,30 +768,10 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
               if (typeof msg.retry === "function") msg.retry();
             }
           } else if (isStageBoundaryMessage(msg.body)) {
-            // Issue #2869 slice 2 — the stage-boundary queue
-            // executor. The message routes to the OWNING
-            // ScreenerAgent DO (per-owner instance, so the
-            // durable stage claims are the in-process leg's
-            // claims): the recorder claims the idempotencyKey
-            // and verifies the boundary artifact exists, then
-            // acks on recorded / duplicate-suppressed /
-            // dead-lettered; it throws (retry to max_retries,
-            // then the screener-events-dlq) only on a missing
-            // persisted artifact, which the recorder refuses
-            // to fabricate. Without this branch these messages
-            // would fall through to the undecodable drop below.
             try {
               const stageMsg = msg.body;
-              const agentId = env.SCREENER_AGENT.idFromName(
-                resolveScreenerAgentName(env, stageMsg.userLogin),
-              );
-              const agent = env.SCREENER_AGENT.get(agentId) as unknown as {
-                recordQueuedStageBoundary: (
-                  message: unknown,
-                  attempt?: number,
-                ) => Promise<{ status: string; reason?: string }>;
-              };
-              const outcome = await agent.recordQueuedStageBoundary(
+              const outcome = await recordQueuedStageBoundary(
+                env,
                 stageMsg,
                 typeof (msg as { attempts?: unknown }).attempts === "number"
                   ? ((msg as { attempts: number }).attempts as number)
@@ -830,7 +861,6 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
     // (dropped, not retried: a re-dispatch would deny again, and
     // options analysis is time-sensitive).
     const serviceUserLogin = getServiceUserLogin(env);
-    const agent = actorGateway.stub<DoStubLike>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE);
     let serviceProvisioned: boolean | null = null;
 
     if (batch?.messages && Array.isArray(batch.messages)) {
@@ -842,7 +872,6 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
             const fallthroughOutcome = await dispatchOptionsAnalysisQueueWork({
               env,
               ctx,
-              agent,
               payload: body?.payload,
               serviceUserLogin,
               getServiceProvisioned: async () => {

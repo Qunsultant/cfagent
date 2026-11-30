@@ -28,6 +28,7 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
+import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import type { Env } from "../src/types";
 import {
   consumeCfBatch,
@@ -242,24 +243,32 @@ describe("step 1 (a): screener-events consumer routes via the QueuePort", () => 
 });
 
 describe("step 1 (c)+(d): worker.queue() screener-events branch", () => {
-  it("revived envelope work dispatches to the trigger under the payload owner and acks", async () => {
+  it("revived envelope work dispatches to ScheduledTasksService under the payload owner and acks without calling DO", async () => {
     const fetchCalls: FetchCall[] = [];
+    const dispatchCalls: Array<{ login: string; payload: unknown }> = [];
+    vi.spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis").mockImplementation(async function (this: any, arg: unknown) {
+      dispatchCalls.push({ login: this.userLogin, payload: arg });
+      return { success: true, taskType: "options_analysis", timestamp: new Date().toISOString() } as any;
+    });
     const env = makeEnv(fetchCalls);
     const msg = mkMsg(
       envelope({ id: "branch-env-1", data: { payload: { userLogin: "owner-2544" } } })
     );
     await runQueue(env, [msg]);
-    expect(fetchCalls).toHaveLength(1);
-    expect(fetchCalls[0].url).toBe(
-      "https://agent.internal/schedules/trigger-options-analysis"
-    );
-    expect(fetchCalls[0].login).toBe("owner-2544");
+    expect(fetchCalls).toHaveLength(0);
+    expect(dispatchCalls).toHaveLength(1);
+    expect(dispatchCalls[0].login).toBe("owner-2544");
     expect(msg.acked).toBe(true);
     expect(msg.retried).toBe(false);
   });
 
   it("duplicate envelope work dispatches once; both messages acked", async () => {
     const fetchCalls: FetchCall[] = [];
+    const dispatchCalls: Array<{ login: string; payload: unknown }> = [];
+    vi.spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis").mockImplementation(async function (this: any, arg: unknown) {
+      dispatchCalls.push({ login: this.userLogin, payload: arg });
+      return { success: true, taskType: "options_analysis", timestamp: new Date().toISOString() } as any;
+    });
     const env = makeEnv(fetchCalls);
     const first = mkMsg(
       envelope({ id: "branch-dup-1", data: { payload: { userLogin: "owner-2544" } } })
@@ -268,16 +277,18 @@ describe("step 1 (c)+(d): worker.queue() screener-events branch", () => {
       envelope({ id: "branch-dup-1", data: { payload: { userLogin: "owner-2544" } } })
     );
     await runQueue(env, [first, second]);
-    expect(fetchCalls).toHaveLength(1);
+    expect(fetchCalls).toHaveLength(0);
+    expect(dispatchCalls).toHaveLength(1);
     expect(first.acked).toBe(true);
     expect(second.acked).toBe(true);
   });
 
   it("trigger failure retries (→ DLQ after max_retries by platform config), never acks", async () => {
     const fetchCalls: FetchCall[] = [];
-    const env = makeEnv(fetchCalls, async () => {
-      throw new Error("trigger down");
-    });
+    vi.spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis").mockRejectedValue(
+      new Error("trigger down"),
+    );
+    const env = makeEnv(fetchCalls);
     const msg = mkMsg(
       envelope({ id: "branch-fail-1", data: { payload: { userLogin: "owner-2544" } } })
     );
@@ -329,16 +340,22 @@ describe("step 1 (c)+(d): worker.queue() screener-events branch", () => {
     expect(msg.acked).toBe(false);
   });
 
-  it("deprecated legacy taskType wrapper still dispatches and acks", async () => {
+  it("deprecated legacy taskType wrapper still dispatches and acks without calling DO", async () => {
     const fetchCalls: FetchCall[] = [];
+    const dispatchCalls: Array<{ login: string; payload: unknown }> = [];
+    vi.spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis").mockImplementation(async function (this: any, arg: unknown) {
+      dispatchCalls.push({ login: this.userLogin, payload: arg });
+      return { success: true, taskType: "options_analysis", timestamp: new Date().toISOString() } as any;
+    });
     const env = makeEnv(fetchCalls);
     const msg = mkMsg({
       taskType: "options_analysis",
       payload: { userLogin: "owner-2544" },
     });
     await runQueue(env, [msg]);
-    expect(fetchCalls).toHaveLength(1);
-    expect(fetchCalls[0].login).toBe("owner-2544");
+    expect(fetchCalls).toHaveLength(0);
+    expect(dispatchCalls).toHaveLength(1);
+    expect(dispatchCalls[0].login).toBe("owner-2544");
     expect(msg.acked).toBe(true);
   });
 
