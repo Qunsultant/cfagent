@@ -119,7 +119,7 @@ export async function handleOptionsStrategyReviewsList(url: URL, ctx: EtradeOpti
   try {
     const { listStrategyReviews } = await import("../../services/strategyReviews");
     const decision = url.searchParams.get("decision") || undefined;
-    return Response.json({ reviews: listStrategyReviews(ctx.getOrm(), decision) });
+    return Response.json({ reviews: listStrategyReviews((ctx.getOrm?.() as any), decision) });
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : "Failed to list reviews" }, { status: 500 });
   }
@@ -133,7 +133,7 @@ export async function handleOptionsStrategyReviewsDecide(request: Request, ctx: 
     if (!id || (decision !== "approved" && decision !== "rejected")) {
       return Response.json({ error: "id and decision (approved|rejected) required" }, { status: 400 });
     }
-    const ok = decideStrategyReview(ctx.getOrm(), id, decision);
+    const ok = decideStrategyReview((ctx.getOrm?.() as any), id, decision);
     return Response.json({ success: ok });
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : "Failed to record decision" }, { status: 500 });

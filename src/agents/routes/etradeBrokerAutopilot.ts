@@ -58,22 +58,22 @@ export async function evaluateAutopilotExecutionVerdict(
   const { ctx, userLogin, requestedEnv, sessionId, orderId, intent } = input;
   let verdict: PolicyVerdict | null = null;
   try {
-    const evaluated = await ctx.evaluateAndRecordAutopilotVerdict({
+    const evaluated = await ctx.evaluateAndRecordAutopilotVerdict?.({
       userLogin,
       requestedEnv,
       sessionId,
       draftId: orderId,
       intent,
     });
-    verdict = evaluated.verdict;
-    if (!evaluated.verdict.executionAllowed) {
+    verdict = evaluated?.verdict ?? null;
+    if (!evaluated?.verdict.executionAllowed) {
       return {
         verdict,
         response: Response.json(
           {
-            error: `Autopilot policy blocked execution: ${evaluated.verdict.detail}`,
-            bindingRule: evaluated.verdict.bindingRule,
-            policyVerdict: evaluated.verdict,
+            error: `Autopilot policy blocked execution: ${evaluated?.verdict.detail}`,
+            bindingRule: evaluated?.verdict.bindingRule,
+            policyVerdict: evaluated?.verdict,
           },
           { status: 409 },
         ),

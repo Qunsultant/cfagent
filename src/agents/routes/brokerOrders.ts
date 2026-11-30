@@ -64,6 +64,7 @@ import {
 import { createSqlCancelPreviewStore } from "../../services/cancelPreviewStore";
 import { resolveTradingLimits } from "../../trading";
 import { resolveTenantBroker } from "../../services/tenantProviders";
+import type { DatabaseORM } from "../../orm";
 import type { EtradeBrokerRouteContext } from "./etradeBroker";
 import { unauthenticatedResponse } from "./routeIdentity";
 import { resolveTradeEnvironmentFromSettings } from "./brokerEnvironment";
@@ -152,7 +153,7 @@ function ensureDraftStored(
   timeInForce?: NormalizedTimeInForce,
   binding?: ExecutionAccountContext | null,
 ): void {
-  const orm = ctx.getOrm();
+  const orm = ctx.getOrm?.() as DatabaseORM;
   if (!orm?.trades) return;
   // Issue #5100: the binding tuple rides the row in both branches.
   const bindingStamp = binding
@@ -316,7 +317,7 @@ export async function handleBrokerOrderRoutes(
       // broker's enumerated accounts, never accepted verbatim. The
       // platform is constructed first so the enumeration can run before
       // any preview is produced.
-      const platform = TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm(), userLogin, requestedEnv);
+      const platform = TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, requestedEnv);
       const explicitAccountId = body.accountId ?? body.accountKey;
       let availableAccounts: readonly BrokerAccount[] | undefined;
       if (explicitAccountId !== undefined && explicitAccountId !== null && `${explicitAccountId}`.trim() !== "") {
@@ -411,7 +412,7 @@ export async function handleBrokerOrderRoutes(
 
       let existingRecord: any;
       try {
-        existingRecord = checkEtradeExecuteGate(ctx.getOrm(), { orderId, authorizerDid: userDid });
+        existingRecord = checkEtradeExecuteGate(ctx.getOrm?.() as DatabaseORM, { orderId, authorizerDid: userDid });
       } catch (gateErr) {
         const gateResponse = etradeGateErrorResponse(gateErr);
         if (gateResponse) return gateResponse;
@@ -506,7 +507,7 @@ export async function handleBrokerOrderRoutes(
       // time (same block as the E*TRADE route).
       let executionVerdict: any = null;
       try {
-        const evaluated = await ctx.evaluateAndRecordAutopilotVerdict({
+        const evaluated = await ctx.evaluateAndRecordAutopilotVerdict?.({
           userLogin,
           requestedEnv,
           sessionId,
@@ -521,13 +522,13 @@ export async function handleBrokerOrderRoutes(
             estimatedTotal: typeof existingRecord.totalValue === "number" ? existingRecord.totalValue : null,
           },
         });
-        executionVerdict = evaluated.verdict;
-        if (!evaluated.verdict.executionAllowed) {
+        executionVerdict = evaluated?.verdict;
+        if (!evaluated?.verdict.executionAllowed) {
           return Response.json(
             {
-              error: `Autopilot policy blocked execution: ${evaluated.verdict.detail}`,
-              bindingRule: evaluated.verdict.bindingRule,
-              policyVerdict: evaluated.verdict,
+              error: `Autopilot policy blocked execution: ${evaluated?.verdict.detail}`,
+              bindingRule: evaluated?.verdict.bindingRule,
+              policyVerdict: evaluated?.verdict,
             },
             { status: 409 },
           );
@@ -556,7 +557,7 @@ export async function handleBrokerOrderRoutes(
         }
       }
 
-      const platform = TradingPlatformRegistry.getPlatform(draftBroker, ctx.env, ctx.getOrm(), userLogin, requestedEnv);
+      const platform = TradingPlatformRegistry.getPlatform(draftBroker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, requestedEnv);
       return await completeEtradeOrderExecution({
         ctx,
         sessionId,
@@ -637,7 +638,7 @@ export async function handleBrokerOrderRoutes(
 
       const broker = await resolveTenantBroker(ctx.env);
       const platform = brokerSupports(broker, "orderPlace")
-        ? TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm(), userLogin, requestedEnv)
+        ? TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, requestedEnv)
         : null;
       if (!platform || typeof platform.replaceOrderRemote !== "function") {
         return Response.json(
@@ -685,7 +686,7 @@ export async function handleBrokerOrderRoutes(
 
       const broker = await resolveTenantBroker(ctx.env);
       const platform = brokerSupports(broker, "orderPlace")
-        ? TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm(), userLogin, requestedEnv)
+        ? TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, requestedEnv)
         : null;
       if (!platform || typeof platform.exerciseOption !== "function") {
         return Response.json(
@@ -728,7 +729,7 @@ export async function handleBrokerOrderRoutes(
 
       const broker = await resolveTenantBroker(ctx.env);
       const platform = brokerSupports(broker, "orderCancel")
-        ? TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm(), userLogin, requestedEnv)
+        ? TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, requestedEnv)
         : null;
       if (!platform || typeof platform.cancelOrderRemote !== "function") {
         return Response.json(
@@ -752,7 +753,7 @@ export async function handleBrokerOrderRoutes(
           orderId: cancelOrderId,
           reason: typeof body.reason === "string" ? body.reason : undefined,
         });
-        await recordCancelOutcome(ctx.getOrm()?.getSql?.(), receipt, "broker_order_cancel", ctx.env);
+        await recordCancelOutcome((ctx.getOrm?.() as DatabaseORM | undefined)?.getSql?.(), receipt, "broker_order_cancel", ctx.env);
         if (receipt.success) {
           markDraftCancelledIfPresent(ctx, receipt.target?.orderId ?? cancelOrderId);
         }
@@ -804,7 +805,7 @@ export async function handleBrokerOrderRoutes(
         );
       }
 
-      const port = cancelPortForBroker(broker, ctx.env, ctx.getOrm(), userLogin, requestedEnv);
+      const port = cancelPortForBroker(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, requestedEnv);
       if (!port) {
         return Response.json(
           {
@@ -834,10 +835,10 @@ export async function handleBrokerOrderRoutes(
       });
       if (!receipt.dryRun) {
         if (broker === "alpaca") {
-          await recordScopedCancelOutcome(ctx.getOrm()?.getSql?.(), receipt, "broker_orders_cancel_ticker", ctx.env);
+          await recordScopedCancelOutcome((ctx.getOrm?.() as DatabaseORM | undefined)?.getSql?.(), receipt, "broker_orders_cancel_ticker", ctx.env);
         } else {
           await recordScopedCancelOutcome(
-            ctx.getOrm()?.getSql?.(),
+            (ctx.getOrm?.() as DatabaseORM | undefined)?.getSql?.(),
             receipt,
             "broker_orders_cancel_ticker",
             ctx.env,
@@ -876,7 +877,7 @@ export async function handleBrokerOrderRoutes(
         );
       }
 
-      const port = cancelPortForBroker(broker, ctx.env, ctx.getOrm(), userLogin, requestedEnv);
+      const port = cancelPortForBroker(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, requestedEnv);
       if (!port) {
         return Response.json(
           {
@@ -889,7 +890,7 @@ export async function handleBrokerOrderRoutes(
         );
       }
 
-      const sql = ctx.getOrm()?.getSql?.();
+      const sql = (ctx.getOrm?.() as DatabaseORM | undefined)?.getSql?.();
       if (!sql) {
         return Response.json(
           { code: "cancel_preview_store_unavailable", message: "The preview store is unavailable, so cancel-all refused rather than cancel unbounded." },
@@ -941,7 +942,7 @@ export async function handleBrokerOrderRoutes(
   // Broker-routed stored-draft listing (the approvals queue source)
   if (path.endsWith("/broker/orders") && request.method === "GET") {
     try {
-      const orm = ctx.getOrm();
+      const orm = ctx.getOrm?.() as DatabaseORM;
       const trades = orm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
       const tradesWithVersions = await Promise.all(
         trades.map(async (trade: any) => ({ ...trade, payloadHash: await orderPayloadHash(trade) })),

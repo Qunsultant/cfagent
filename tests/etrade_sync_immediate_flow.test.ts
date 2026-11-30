@@ -83,24 +83,18 @@ const req = (path: string, method = "GET") =>
   });
 
 describe("E*TRADE & Broker Immediate Sync Routing (#1149)", () => {
-  it("GET /api/etrade/status is forwarded with immediate sync (no x-async-eligible)", async () => {
+  it("GET /api/etrade/status is handled in Worker with zero DO forwards (#6883)", async () => {
     const { env, forwarded } = makeEnv();
     const res = await worker.fetch(req("/api/etrade/status"), env);
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe(LOGIN);
-    expect(forwarded[0].pathname).toBe("/etrade/status");
-    expect(forwarded[0].userLogin).toBe(LOGIN);
-    expect(forwarded[0].asyncEligible).toBeNull();
+    expect(forwarded).toHaveLength(0);
   });
 
-  it("GET /api/etrade/positions is forwarded with immediate sync (no x-async-eligible)", async () => {
+  it("GET /api/etrade/positions is handled in Worker with zero DO forwards (#6883)", async () => {
     const { env, forwarded } = makeEnv();
     const res = await worker.fetch(req("/api/etrade/positions"), env);
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].pathname).toBe("/etrade/positions");
-    expect(forwarded[0].asyncEligible).toBeNull();
+    expect(forwarded).toHaveLength(0);
   });
 
   it("POST /api/broker/etrade/environment is forwarded with immediate sync (no x-async-eligible)", async () => {

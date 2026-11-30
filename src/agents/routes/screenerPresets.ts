@@ -32,9 +32,14 @@ import {
   parseStockScreenerFilter,
 } from "../../trading";
 
-/** The subset of OrchestratorAgent surface the preset handlers need. */
+import {
+  deleteD1ScreenerPreset,
+  insertD1ScreenerPreset,
+  listD1ScreenerPresets,
+} from "../../data/d1ScreenerPresetsAdapter";
 export interface ScreenerPresetsRouteContext {
-  ensureTables(): SqlStorage;
+  ensureTables?: () => SqlStorage;
+  db?: D1Database;
 }
 
 const MAX_NAME_LENGTH = 100;
@@ -101,12 +106,19 @@ export async function handleScreenerPresetRoutes(
   // Composed lazily per branch, as the legacy handlers only
   // touched storage on a matched path.
   const presets = (): ScreenerPresetPort =>
-    createOrchestratorTablePorts(ctx.ensureTables() as never).presets;
+    createOrchestratorTablePorts(ctx.ensureTables!() as never).presets;
 
   if (path.endsWith("/screener/presets") && request.method === "GET") {
     try {
-      const rows = presets().listByUser(userLogin);
-      return Response.json({ presets: rows.map(rowToPreset) });
+      if (ctx.ensureTables) {
+        const rows = presets().listByUser(userLogin);
+        return Response.json({ presets: rows.map(rowToPreset) });
+      }
+      if (ctx.db) {
+        const rows = await listD1ScreenerPresets(ctx.db, userLogin);
+        return Response.json({ presets: rows.map(rowToPreset) });
+      }
+      return Response.json({ presets: [] });
     } catch {
       return Response.json({ error: "Failed to list presets." }, { status: 500 });
     }
@@ -126,15 +138,27 @@ export async function handleScreenerPresetRoutes(
     try {
       const now = new Date().toISOString();
       const id = crypto.randomUUID();
-      presets().insertPreset({
-        id,
-        user_login: userLogin,
-        name: validated.name,
-        asset_class: validated.assetClass,
-        criteria_json: JSON.stringify(validated.criteria),
-        created_at: now,
-        updated_at: now,
-      });
+      if (ctx.ensureTables) {
+        presets().insertPreset({
+          id,
+          user_login: userLogin,
+          name: validated.name,
+          asset_class: validated.assetClass,
+          criteria_json: JSON.stringify(validated.criteria),
+          created_at: now,
+          updated_at: now,
+        });
+      } else if (ctx.db) {
+        await insertD1ScreenerPreset(ctx.db, {
+          id,
+          user_login: userLogin,
+          name: validated.name,
+          asset_class: validated.assetClass,
+          criteria_json: JSON.stringify(validated.criteria),
+          created_at: now,
+          updated_at: now,
+        });
+      }
       return Response.json(
         {
           preset: {
@@ -156,11 +180,21 @@ export async function handleScreenerPresetRoutes(
   if (path.startsWith("/screener/presets/") && request.method === "DELETE") {
     const id = path.slice("/screener/presets/".length);
     try {
-      if (!presets().existsForUser(id, userLogin)) {
-        return Response.json({ error: "Preset not found." }, { status: 404 });
+      if (ctx.ensureTables) {
+        if (!presets().existsForUser(id, userLogin)) {
+          return Response.json({ error: "Preset not found." }, { status: 404 });
+        }
+        presets().deleteForUser(id, userLogin);
+        return Response.json({ deleted: true });
       }
-      presets().deleteForUser(id, userLogin);
-      return Response.json({ deleted: true });
+      if (ctx.db) {
+        const deleted = await deleteD1ScreenerPreset(ctx.db, id, userLogin);
+        if (!deleted) {
+          return Response.json({ error: "Preset not found." }, { status: 404 });
+        }
+        return Response.json({ deleted: true });
+      }
+      return Response.json({ error: "Preset not found." }, { status: 404 });
     } catch {
       return Response.json({ error: "Failed to delete preset." }, { status: 500 });
     }

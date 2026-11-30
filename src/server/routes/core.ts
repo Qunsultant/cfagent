@@ -29,6 +29,7 @@ import { handleOpsDataWorkerRoutes } from "./opsDataApi";
 import { handleOpsAuditWorkerRoutes } from "./opsAuditWorkerApi";
 import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
 import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
+import { handleBrokerScreenerWorkerRoutes } from "./brokerScreenerWorkerApi";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
@@ -241,6 +242,17 @@ export async function handleCoreLateRoutes(
       path,
     );
     if (copilotSchedulesResponse) return copilotSchedulesResponse;
+
+    // Issue #6883 (Epic #6853) — Watchlists, ScreenerPresets, ScreenerResearch,
+    // MarketDataResearch, TradingIntegrations, BrokerOrders, BrokerScreen, and
+    // Broker-options `/api/*` routes execute statelessly in the Worker + D1.
+    const brokerScreenerResponse = await handleBrokerScreenerWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (brokerScreenerResponse) return brokerScreenerResponse;
 
     // Issue #6882 (Epic #6853) — Payments, AgenticPayments, Commercial,
     // Billing, Subscriptions, CfPay, Store, Products, Bundles, PriceCatalogue,

@@ -78,7 +78,7 @@ export async function runNoViewStrategies(
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, ctx.requestedEnv);
+    const etrade = new ETradeService((ctx.getOrm?.() as any), ctx.env, userLogin, ctx.requestedEnv);
     const dataAgent = new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await etrade.getUniverseDeps?.(ctx.agentCtx?.storage)));
     const noViewReq = parsedNoView.value;
     const bandedNoView = resolvePanelFetchBands(
@@ -96,7 +96,7 @@ export async function runNoViewStrategies(
     const screenedOut = built.evaluations
       .filter((e) => e.status !== "accepted")
       .map((e) => ({ id: e.id, reason: e.summary || e.reasons[0]?.reason || "not accepted" }));
-    await recordStrategyScreenRun(ctx.getOrm(), {
+    await recordStrategyScreenRun((ctx.getOrm?.() as any), {
       ...optionsFeedProviderStamp(await resolveTenantProviders(ctx.env)),
       userLogin,
       symbol: noViewReq.symbol,
