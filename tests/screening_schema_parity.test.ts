@@ -1175,6 +1175,7 @@ describe("#959 single definition site", () => {
       ["../src/agents/nlq/execution.ts", /parseStockScreenerFilter\(/],
       ["../src/agents/nlq/execution.ts", /parseOptionScreenerFilter\(/],
       ["../src/agents/nlqOptionsStrategy.ts", /parseScanRequestTemplate\(/],
+      ["../src/mcps/scanner/cloudflareWalletsScanner.ts", /optionScreenerFilterFields\./],
       ["../src/mcps/openaimp/agenticPaymentCommands.ts", /optionScreenerFilterFields\./],
       ["../src/mcps/openaimp/agenticPaymentCommands.ts", /parseOptionScreenerFilter\(/],
       ["../src/trading/options/strategyRiskAgent.ts", /checkStrategyRequestFields\(/],
