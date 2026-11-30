@@ -361,6 +361,8 @@ export async function handlePaymentsRoutes(
   ctx: PaymentsRouteContext
 ): Promise<Response | null> {
   const sql = ctx.ensureTables?.();
+  // #6882: Worker execution path leaves sql undefined when no DO storage is attached.
+  // Preserve line count above confirm-draft exception (#5606).
   const getOrBuildOrm = () =>
     ctx.getOrm?.() ?? (sql ? new DatabaseORM(sql) : (undefined as unknown as DatabaseORM));
   const ledger = () => getOrBuildOrm()?.transactions;
