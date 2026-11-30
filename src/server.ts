@@ -337,7 +337,7 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     // The late handler is the dispatcher terminus: it always returns (its
     // last statement is the original static-asset fallback), so its result
     // is returned directly, exactly as the inline tail did.
-    return handleCoreLateRoutes(request, env, url, path);
+    return handleCoreLateRoutes(request, env, url, path, ctx);
 }
 
 export { PREMIUM_GATEWAY_INSTANCE } from "./server/exports";

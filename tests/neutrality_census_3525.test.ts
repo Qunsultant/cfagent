@@ -1406,6 +1406,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/research-agent.ts", "etrade", 6],
   ["src/agents/routes/agenticPayments.ts", "etrade", 4],
   ["src/agents/routes/alpaca.ts", "alpaca", 41],
+  ["src/server/routes/tradingBrokerApi.ts", "alpaca", 6], // #6856 url-route-compat forwarding to legacy /trading/alpaca/* & /market-data/alpaca/*
   ["src/agents/routes/autopilot.ts", "etrade", 1],
   ["src/agents/routes/brokerCodedError.ts", "etrade", 20],
   ["src/agents/routes/brokerConnect.ts", "alpaca", 22],
