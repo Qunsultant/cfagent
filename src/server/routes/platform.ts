@@ -23,6 +23,7 @@ import { actorGateway } from "../../services/cloudflareActorGateway";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { handleAgenticPaymentsRoutes } from "../../agents/routes/agenticPayments";
 import { handlePremiumRoutes } from "../../agents/routes/premium";
+import { handleTradingIntegrationsRoutes } from "../../agents/routes/tradingIntegrations";
 import { createEnsuredAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
 import { createWorkerAuditFn } from "./workerApiDispatch";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -646,7 +647,15 @@ export async function handlePlatformBrowserRoutes(request: Request, env: Env, ur
           headers: { "Content-Type": "application/json", "x-user-login": userLogin },
           body: JSON.stringify(body),
         });
-        return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+        return (
+          (await handleTradingIntegrationsRoutes(
+            forwardReq,
+            targetUrl,
+            "/trading/browser/transaction-snap",
+            userLogin,
+            { env, audit: createWorkerAuditFn(env, userLogin) } as never,
+          )) ?? Response.json({ success: false, error: "Transaction snap handler unavailable" }, { status: 500 })
+        );
       } catch (err: any) {
         return Response.json({ success: false, error: err.message }, { status: 500 });
       }

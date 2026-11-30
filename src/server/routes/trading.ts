@@ -362,7 +362,15 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const targetUrl = new URL("/trading/email/inbound", "https://agent.internal");
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      return (
+        (await handleTradingIntegrationsRoutes(
+          forwardReq,
+          targetUrl,
+          "/trading/email/inbound",
+          userLogin,
+          { env, audit: createWorkerAuditFn(env, userLogin) } as never,
+        )) ?? Response.json({ error: "Inbound email handler unavailable" }, { status: 500 })
+      );
     }
 
     // --- Omnichannel Trading Agent: Signed Email Approval Link Click ---
