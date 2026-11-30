@@ -60,15 +60,15 @@ payment, marketing, platform, minimal, none). S1 of #6946 defines the catalog; t
 seven products below are the working catalog. `none` is not a product — it is the
 persisted empty state (no tabs).
 
-| Product | What it is | Surfaces |
+| Product | Features | Surfaces |
 |---|---|---|
-| **Trading** | The trading product: placing and managing orders, broker bindings, positions, and market flow. | Trading tab, order ticket (badge display-only; binding lives in Settings), positions/holdings, options flows, approvals for orders. |
-| **Research** | The research product: finding ideas, screening, reading, and reporting. | Screeners (stock + options), Research Hub, reports, AI Search. |
-| **Autopilot** | The autopilot product: the autonomous-evaluation surface. Autopilot never places orders — it evaluates trade intents against the 8-rule policy envelope and gates execution. | Autopilot page (the landing tab), policy verdicts, run/pause, kill switch, orders-today counting, balance snapshot, per-symbol exposure. |
-| **Payments** | The payments product: paying, wallets, and commercial transactions under the approvals queue. | x402 payments, wallet, payment approvals, commercial surfaces. |
-| **Platform / Admin** | The platform product: configuring the tenant, the environment, and the people who use it. | Settings (Broker, Environment, Data Hub, navigation), Security Hub / IAAA admin, platform admin, schedules and goals admin, operators. |
-| **Marketing** | The growth product: referrals and market-facing surfaces. | Referrals, marketing surfaces. |
-| **Minimal** | The stripped composition: a focused, single-purpose surface for embedded or single-task use. | The `minimal` preset composition — the same core, the smallest configuration. |
+| **Trading** | Order placement through the approvals queue; broker bindings (Settings-only); positions and holdings; options flows; market flow. | Trading tab, order ticket (badge display-only; binding lives in Settings), positions/holdings, options flows, approvals for orders. |
+| **Research** | Stock + options screening; idea discovery; reading; reporting; AI Search. | Screeners (stock + options), Research Hub, reports, AI Search. |
+| **Autopilot** | Intent evaluation against the 8-rule policy envelope; verdicts; run/pause; kill switch; orders-today counting; balance snapshot; per-symbol exposure. Never places orders. | Autopilot page (the landing tab), policy verdicts, run/pause, kill switch, orders-today counting, balance snapshot, per-symbol exposure. |
+| **Payments** | x402 payments; wallet; payment approvals; commercial transactions under the approvals queue. | x402 payments, wallet, payment approvals, commercial surfaces. |
+| **Platform / Admin** | Tenant + environment configuration; Security Hub / IAAA admin; navigation config; schedules and goals admin; operators. | Settings (Broker, Environment, Data Hub, navigation), Security Hub / IAAA admin, platform admin, schedules and goals admin, operators. |
+| **Marketing** | Referrals; market-facing surfaces. | Referrals, marketing surfaces. |
+| **Minimal** | The smallest composition, for a single task or embedded use. | The `minimal` preset composition — the same core, the smallest configuration. |
 
 Each product is served through the UX worker's
 routing — same platform core, different composition, resolved per session.
@@ -214,3 +214,56 @@ capabilities approach superintelligence (ASI), the human keeps a control plane a
   the human — streaming its reasoning, rendering its evidence, asking for the decision
   only a human can make. SupraExp is the capability that keeps that exchange honest:
   one shell, one control plane, and a human in the loop at every step that matters.
+
+## 10. PortThink — the agent platform under SupraExp
+
+SupraExp's Chat and Voice channels ride on **PortThink** — the shared agent base class (`src/actors/thinkAdapter.ts:285`, `PortThink extends Think<any>`). Every fleet agent extends it. It is the capability spine of the Uniform Copilot Standard (epic #3488, owner doctrine 2026-11-06): *a user must be able to invoke any copilot through any channel; each copilot acts as an MCP client, is schedulable, maintains its own state, logs and surfaces its lifecycle, supports websockets, and carries the per-agent tools — all enabled through externalized configuration.* The manifest (`src/actors/capabilityManifest.ts`, #3489) records eighteen capabilities in three families, with truthful states — `enabled`, `disabled-by-config`, `unavailable`, `not-implemented` — and the one externalized override (`AGENT_CAPABILITIES_DISABLED`) can only ever disable, never fabricate a capability. Per-copilot channel switches (`src/services/copilotChannels.ts`, #3738) resolve per (registration, channel) pair from stored setting > env (`COPILOT_CHANNELS`) > code default, for the four registrations general / options / stock / biz.
+
+### 10.1 Channels PortThink offers — current and future usage
+
+| Channel | Current usage | Future usage |
+|---|---|---|
+| **chat** | The base channel: ON for every copilot registration (general, options, stock, biz). Terminates at OrchestratorAgent — the fleet's chat terminus, the only class with chat enabled; every other class reports not-implemented. | Stays the base channel. The doctrine's direction is every copilot reachable through every channel; chat already meets it for all four registrations. |
+| **webhooks** | Exposed by PortThink by default (#3474): `fetch` intercepts `/webhooks/<source>`, verifies HMAC-SHA256, dispatches to `onWebhook`. No fleet class defines `onWebhook` yet, so deliveries are refused (405) until a class opts in; without `THINK_WEBHOOK_SECRET` the channel answers 503. Per-registration switch OFF for every copilot (webhooks terminate on the agent class, not the registration). | Classes opt in their `onWebhook` handlers as they need ingress. The signed-webhook → `onWebhook` → `setState` broadcast is already SupraExp's async-events leg (§6). |
+| **email** | Exposed by default (#3490): the Worker's email handler routes `<agent-kebab>+<instance>@<domain>` through `routeAgentEmail`; PortThink parses it (PostalMime) and dispatches to `onEmail`; outbound rides the EMAIL `send_email` binding. No class defines `onEmail` behavior yet (the orchestrator carries a no-behavior stub — accepted, logged). Mail only ARRIVES once the owner-side Cloudflare Email Service routing exists (subaddressing + one rule per agent base local part) — the owner step. Per-registration switch OFF for every copilot. | Per-copilot email behavior — each copilot's own follow-on. Registration-scoped email surfaces when a copilot opts in. |
+| **slack** | Not a per-agent channel fleet-wide. Ingress runs the shared handler on OrchestratorAgent (production, per-team instances — the #1262 trading/NLQ pipeline) and SlackAgent (SDK-routed). Per-registration switch OFF for every copilot. | S5 — the uniform any-copilot invocation surface: invoke any copilot through Slack. |
+| **voice** | ON for stock only (the #3720 activation): OrchestratorAgent voice WebSocket ingress forwards each turn to the instance's `POST /trading/voice/turn` desk, which runs the #1262 NLQ pipeline with HITL order confirmation. No voice channel for general, options, or biz; the pinned SDK's `withVoice` mixin is adopted by no class. | S3 — voice as a per-agent channel (mixin adoption), extended to other registrations by configuration. |
+
+### 10.2 Products PortThink offers
+
+PortThink's products are the shared platform products the fleet stands on (#3700) and the fleet agent classes built on the base.
+
+**Platform product — the Generic workflow capability (#3700).** The one workflow engine (the #2869/#2601 stage contract + stage runner, the #3533 job plane, chains, uniform stage control) as a Technology Platform product every domain platform consumes. Features, in `platforms.md` §3's own terms: **durable state** (checkpoints per run/stage/unit), **tasks** (jobs defined by configuration; define/configure/run/pause/resume/cancel/retry), **dependencies** (stage order, retry budgets, pacing asserted by plan), **approvals** (the job-plane wait seam; workflow approval waits on the Agents SDK `step.waitForEvent` substrate), **cancellation** (terminal, surfaced, downstream stages never run). Surfaces (doors): stage-ops (run/re-run/stop/resume/cancel/retire/schedule/re-schedule), job-plane (define/configure/run/pause/resume/cancel/retry), chains (plan/order/retry/pacing), run-records (record/list/latest).
+
+**Fleet agent classes (12), each a PortThink product with its capability posture:**
+
+| Class | What it is | Enabled beyond the fleet defaults |
+|---|---|---|
+| **OrchestratorAgent** | The fleet's chat terminus and production ingress point. | chat, slack (production ingress), voice (stock copilot), mcpClient (`meshMcpClient` #2496; S4 #3721), payments (CBO price-catalogue gate). |
+| **ResearchAgent** | Research. | Fleet defaults. |
+| **TradingAgent** | Trading execution. | Fleet defaults. |
+| **PaymentsAgent** | Payments. | payments (DID-attested drafts, x402/MPP premium legs, BudgetGuard, price-catalogue gate). |
+| **ScreenerAgent** | Screening runs. | Fleet defaults. |
+| **ScheduledAgent** | Scheduled and goal runs. | Fleet defaults. |
+| **ReportAssetAgent** | Report assets. | Fleet defaults. |
+| **BrowserAgent** | The fleet's browser surface. | browser (fetch/inspect/screenshot over the BROWSER binding). |
+| **SlackAgent** | Slack ingress (SDK-routed). | slack (shared handler on SDK-routed ingress; production ingress is the Worker forwarder onto OrchestratorAgent). |
+| **AiSearchAgent** | The AI Search front. | aiSearch (namespace "default", instance "screener-search"; recorded degraded — end-to-end seed+probe verification under #1169 still outstanding). |
+| **TickerAgent** | Live quotes ticker. | Fleet defaults. |
+| **SandboxAgent** | Code execution. | sandbox is `unavailable` (container backend not configured; commands return `executed:false` honestly, #121); full container execution runs in Workers Paid container runtime. |
+
+Fleet defaults (every class, by construction): webhooks, email, scheduler, state, lifecycle, webSockets, workspace, webFetch, webSearch — `enabled` as the code posture (webhooks/email downgrade to `unavailable` when their prerequisite is unmet). The remaining capabilities are `not-implemented` fleet-wide unless a class overrides them above; `observability` is `not-implemented` everywhere (S15 #3499), and `sandbox` / `browser` / `aiSearch` / `payments` live in their dedicated classes, not per-agent (S8 #3492, S9 #3493, S13 #3497, S14 #3498).
+
+## 11. The SupraExp platform itself
+
+SupraExp as a platform is the sum of its parts, all named above:
+
+- **The core** — one shell (PageTemplate/PageShell), one primitive set, one token system, one control plane (§1, §2). Every product, channel, and surface is built from it; a fix in the shared layer fixes every product at once.
+- **The contract** — how the platform touches SupraHub and nothing else: sync REST, async WebSocket, webhook/queue events, MCP behind the API, A2A server-side, AG-UI/A2UI (§6).
+- **The products** — seven compositions of the one core (§3), resolved per session by the platform-context resolver.
+- **The channels** — four human channels (§4) riding on PortThink's five agent channels (§10.1), each copilot reachable through each channel by configuration (the #3488 doctrine).
+- **The agent platform** — PortThink (§10): the base every fleet agent extends, the capability spine, and the platform products the fleet stands on.
+- **The deployment** — the UX docker (#6946): all of UX and nothing else, its own worker, its own deploy, its own rollback.
+- **The programme** — UX as a platform/product (#3695): SupraExp is its capability name, #6946 its deployment axis, #3082 its agentic axis, #6151/#6152 its context seam.
+
+That is the platform: one core, one contract, seven products, four human channels over five agent channels, one deployment, one programme.
