@@ -5,6 +5,8 @@ vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import worker from "../src/server";
 import type { Env } from "../src/types";
+import { makeFakeSessionStore } from "./fake-session-store";
+const SESSION_ID = "0d9a6853-1c2b-4e3f-8a5b-000000000001";
 
 function createTestEnv(): { env: Env; forwarded: string[] } {
   const forwarded: string[] = [];
@@ -56,7 +58,10 @@ function createTestEnv(): { env: Env; forwarded: string[] } {
     batch: async () => [],
   };
 
+  const { namespace: sessionStoreNs, seed } = makeFakeSessionStore();
+  seed("sessions", SESSION_ID, { githubLogin: "alice", userLogin: "alice" });
   const env = {
+    SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: doNamespace,
     AGENT_DB: mockD1,
     SERVICE_API_TOKEN: "test-token-6879",
@@ -70,7 +75,7 @@ function authedReq(path: string, method = "GET", body?: unknown): Request {
   return new Request(`https://app.example.com${path}`, {
     method,
     headers: {
-      Authorization: "Bearer test-token-6879",
+      Cookie: `session_id=${SESSION_ID}`,
       "Content-Type": "application/json",
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
