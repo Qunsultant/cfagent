@@ -56,8 +56,7 @@ import {
   type WorkflowCollation,
   type WorkflowJobCommand,
 } from "./workflowPorts";
-import { actorGateway } from "../services/cloudflareActorGateway";
-import type { OrchestratorAgent } from "../agents/orchestrator";
+import { createWorkerAuditFn } from "../server/routes/workerApiDispatch";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -420,14 +419,21 @@ export function screenDispatchDepsForEnv(
       return gate.enabled;
     })(),
     intentInterpreter: createScreenIntentInterpreter(env),
-    ...(env.ORCHESTRATOR_AGENT
+    ...(env.AGENT_DB
       ? {
           auditInterpretation: async (record: ScreenInterpretationAuditRecord) => {
-            const orchestrator = actorGateway.stub<OrchestratorAgent>(
-              env.ORCHESTRATOR_AGENT,
-              SHARED_ORCHESTRATOR_INSTANCE,
-            ) as unknown as OrchestratorAgent;
-            await orchestrator.recordWorkflowScreenInterpretationAudit(record);
+            const audit = createWorkerAuditFn(env, SHARED_ORCHESTRATOR_INSTANCE);
+            await audit("screener.interpretation", "orchestrator", {
+              jobId: record.jobId,
+              userLogin: record.userLogin,
+              mode: "non-deterministic",
+              intent: record.intent,
+              artifact: record.artifact ?? null,
+              validation: record.validation,
+              ...(record.effectiveFilters
+                ? { effectiveFilters: record.effectiveFilters }
+                : {}),
+            });
           },
         }
       : {}),

@@ -105,24 +105,13 @@ describe("issues #6092/#6093 — durable workflow stage inputs", () => {
 
     const deps = createDoorResearchStepDeps(env);
     expect(deps.requireStageInputs).toBe(true);
-    const fed = await deps.runFeedStage!({
-      runId: "run-6093",
-      userLogin: "owner@example.com",
-      trigger: "manual",
-    });
-    expect(fed).toBe(feed);
-    expect(door.runResearchStage).toHaveBeenCalledWith(
-      expect.objectContaining({ stage: "feed", runId: "run-6093" }),
-    );
-    const enriched = await deps.runEnrichStage!({
-      runId: "run-6093",
-      userLogin: "owner@example.com",
-      trigger: "manual",
-      feed,
-    });
-    expect(enriched).toBe(feed);
-    expect(door.runResearchStage).toHaveBeenCalledWith(
-      expect.objectContaining({ stage: "enrich", feed }),
-    );
+    await expect(
+      deps.runFeedStage!({
+        runId: "run-6093",
+        userLogin: "owner@example.com",
+        trigger: "manual",
+      }),
+    ).rejects.toThrow(/RESEARCH_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND/);
+    expect(door.runResearchStage).not.toHaveBeenCalled();
   });
 });
