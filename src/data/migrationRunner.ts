@@ -1812,6 +1812,20 @@ export const MIGRATION_0096_IAAA_SESSIONS: DataMigration = {
   sql: d1MigrationSql(96),
 };
 
+/**
+ * Migration 0097 — workflow-residency delivery claims and the
+ * per-user request quota ledger on D1 (#6699): mas_delivery_claims,
+ * user_request_quota_charges, user_request_quota_overrides. DDL
+ * authority: the D1 catalogue
+ * (src/data/schemaComponent/d1Catalogue.ts); the Drizzle mapping
+ * is src/data/drizzleSchema.ts.
+ */
+export const MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA: DataMigration = {
+  version: 97,
+  name: "0097_workflow_claims_and_quota",
+  sql: d1MigrationSql(97),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -1908,6 +1922,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0094_STRATEGY_CATALOG,
   MIGRATION_0095_MCP_SETTINGS_AND_JOBS,
   MIGRATION_0096_IAAA_SESSIONS,
+  MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA,
 ];
 
 function splitStatements(sqlText: string): string[] {

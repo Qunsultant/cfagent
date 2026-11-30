@@ -4225,6 +4225,60 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    code: "schema.d1.mas_delivery_claims.create_table",
+    plane: "d1",
+    table: "mas_delivery_claims",
+    statement: `CREATE TABLE IF NOT EXISTS mas_delivery_claims (key TEXT PRIMARY KEY, claimed_at TEXT NOT NULL)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.user_request_quota_charges.create_table",
+    plane: "d1",
+    table: "user_request_quota_charges",
+    statement: `CREATE TABLE IF NOT EXISTS user_request_quota_charges (
+      tenant_id TEXT NOT NULL,
+      user_login TEXT NOT NULL,
+      window_kind TEXT NOT NULL,
+      window_key TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      run_id TEXT NOT NULL,
+      charged_at INTEGER NOT NULL,
+      PRIMARY KEY (tenant_id, user_login, window_kind, window_key, run_id)
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.user_request_quota_overrides.create_table",
+    plane: "d1",
+    table: "user_request_quota_overrides",
+    statement: `CREATE TABLE IF NOT EXISTS user_request_quota_overrides (
+      id TEXT NOT NULL PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      user_login TEXT NOT NULL,
+      window_kind TEXT NOT NULL,
+      window_key TEXT NOT NULL,
+      extra_runs INTEGER NOT NULL,
+      granted_by TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      created_ms INTEGER NOT NULL,
+      expires_ms INTEGER
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.user_request_quota_overrides.create_index_user_request_quota_overrides_scope_idx",
+    plane: "d1",
+    table: "user_request_quota_overrides",
+    index: "user_request_quota_overrides_scope_idx",
+    statement: `CREATE INDEX IF NOT EXISTS user_request_quota_overrides_scope_idx
+  ON user_request_quota_overrides (tenant_id, user_login, window_kind, window_key)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -4712,6 +4766,15 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.iaaa_identity_aliases.create_table",
     "schema.d1.iaaa_identity_aliases.create_index_iaaa_identity_aliases_internal_user_id_idx",
     "schema.d1.iaaa_user_login_counts.create_table",
+  ],
+  // Issue #6699 — workflow-residency delivery claims and the
+  // per-user request quota ledger on D1: mas_delivery_claims,
+  // user_request_quota_charges, user_request_quota_overrides.
+  97: [
+    "schema.d1.mas_delivery_claims.create_table",
+    "schema.d1.user_request_quota_charges.create_table",
+    "schema.d1.user_request_quota_overrides.create_table",
+    "schema.d1.user_request_quota_overrides.create_index_user_request_quota_overrides_scope_idx",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

@@ -570,6 +570,76 @@ export async function persistOptionsServeReport(
 }
 
 /**
+ * Issue #6699 — the env-only report-dispatch context: the
+ * canonical persists above read only ctx.env (the store seam is
+ * D1/R2), so workflow residency runs them directly instead of
+ * through the Orchestrator door. DO-bound members refuse by
+ * name if a future persist reaches for one.
+ */
+export function envOnlyReportDispatchContext(env: Env): ReportDispatchContext {
+  const refuse = (): never => {
+    throw new Error(
+      "REPORT_DISPATCH_ENV_ONLY: this report-dispatch leg needs DO state and cannot run in workflow residency",
+    );
+  };
+  return {
+    env,
+    ensureTables: refuse,
+    getOrm: refuse,
+    storage: undefined,
+    reportDispatchHitlKey: "",
+    reportConfirmationTtlMs: 0,
+    sendReportEmail: refuse,
+    sendReportWebhook: refuse,
+  };
+}
+
+/** Issue #6699 — recordPipelineGenerateReport without the door. */
+export async function recordPipelineGenerateReportFromEnv(
+  env: Env,
+  input: ScheduledReportInput,
+): Promise<CanonicalStoreResult | null> {
+  return persistPipelineGenerateReportCanonical(envOnlyReportDispatchContext(env), input);
+}
+
+/** Issue #6699 — recordWorkflowScreenReport without the door. */
+export async function persistScreenerReportCanonicalFromEnv(
+  env: Env,
+  result: Parameters<typeof persistScreenerReportCanonical>[1],
+): Promise<void> {
+  return persistScreenerReportCanonical(envOnlyReportDispatchContext(env), result);
+}
+
+/**
+ * Issue #6699 — recordOptionsServeSummary without the door: the
+ * canonical leg threads env into the D1 store seam; the DO
+ * history leg records nothing (storage undefined — the workflow
+ * chain already passed no storage through the door).
+ */
+export async function persistOptionsServeReportFromEnv(
+  env: Env,
+  outcome: ScreenerRunOutcome & { userLogin?: string },
+): Promise<boolean> {
+  if (!outcome?.userLogin) {
+    structuredLog.warn("reportDispatch.options_serve_report_skipped_no_login", {
+      message: "[reportDispatch] Options serve summary skipped: no owning userLogin.",
+    });
+    return false;
+  }
+  return recordOptionsServeReport(
+    {
+      orm: {
+        storeCanonicalReport: async (input) =>
+          storeReportAtGenerationWithR2(env, input as unknown as ScheduledReportInput),
+      },
+      storage: undefined,
+      env,
+    },
+    outcome,
+  );
+}
+
+/**
  * Issue #2910 (G3): persist a workflow parent run's ONE
  * canonical row in mas_reports. The parent row is a
  * summary + linkage record, not a second screen result:

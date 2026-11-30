@@ -1203,6 +1203,40 @@ const FRAGMENT_ENTRIES: DmlCatalogueEntry[] = [
   },
 ];
 
+/* ------------------------------------------------------------------ */
+/* user_request_quota_charges — D1UserRequestQuota (#6699)             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * #6699 — the conditional quota charge: one statement that inserts
+ * the run's charge only while the window is below its limit (or
+ * the run is already counted), so the #2842 one-pool limit holds
+ * under concurrency without a DO thread. INSERT OR IGNORE on the
+ * (tenant, user, window, run) PK makes a redelivery a no-op.
+ */
+function userRequestQuotaChargeIfBelowLimit(params: DmlParams): SQL {
+  const tenantId = reqString(params, "tenantId");
+  const userLogin = reqString(params, "userLogin");
+  const windowKind = reqString(params, "windowKind");
+  const windowKey = reqString(params, "windowKey");
+  const kind = reqString(params, "kind");
+  const runId = reqString(params, "runId");
+  const nowMs = reqNumber(params, "nowMs");
+  const limit = reqNumber(params, "limit");
+  return sql`INSERT OR IGNORE INTO user_request_quota_charges (tenant_id, user_login, window_kind, window_key, kind, run_id, charged_at) SELECT ${tenantId}, ${userLogin}, ${windowKind}, ${windowKey}, ${kind}, ${runId}, ${nowMs} WHERE EXISTS (SELECT 1 FROM user_request_quota_charges WHERE tenant_id = ${tenantId} AND user_login = ${userLogin} AND window_kind = ${windowKind} AND window_key = ${windowKey} AND run_id = ${runId}) OR (SELECT COUNT(*) FROM user_request_quota_charges WHERE tenant_id = ${tenantId} AND user_login = ${userLogin} AND window_kind = ${windowKind} AND window_key = ${windowKey}) < ${limit}`;
+}
+
+const USER_REQUEST_QUOTA_ENTRIES: DmlCatalogueEntry[] = [
+  {
+    code: "dml.d1.user_request_quota_charges.charge_if_below_limit",
+    table: "user_request_quota_charges",
+    operation: "upsert",
+    form: "build",
+    mode: "run",
+    build: userRequestQuotaChargeIfBelowLimit,
+  },
+];
+
 /** Every D1 builder-DML entry, in registration order. */
 export const DML_CATALOGUE_ENTRIES: DmlCatalogueEntry[] = [
   ...FEED_DATASET_ENTRIES,
@@ -1213,5 +1247,6 @@ export const DML_CATALOGUE_ENTRIES: DmlCatalogueEntry[] = [
   ...BATCH_ENTRIES,
   ...MARKETPLACE_ENTRIES,
   ...MAS_EVENTS_ENTRIES,
+  ...USER_REQUEST_QUOTA_ENTRIES,
   ...FRAGMENT_ENTRIES,
 ];

@@ -1079,8 +1079,10 @@ async function storeReportRedelivery(
   // The body to backfill from: the R2 object for pointer rows (R2 seam
   // only — the inline seam cannot resolve it, so it plans against the
   // empty inline body and records the not-backfillable warn, exactly as
-  // the DO seam did), the inline body for inline rows (inline seam
-  // only — the R2 seam leaves inline rows untouched on redelivery).
+  // the DO seam did), the inline body for inline rows (both seams —
+  // issue #6699: workflow residency writes through the R2 seam
+  // directly, and a bucket-unbound inline row must still receive the
+  // artifact-key backfill a redelivery carries).
   let storedBody: string | null;
   if (existing.bodyR2Key) {
     if (withR2Body) {
@@ -1098,7 +1100,7 @@ async function storeReportRedelivery(
       storedBody = existing.body;
     }
   } else {
-    storedBody = withR2Body ? null : existing.body;
+    storedBody = existing.body;
   }
   if (storedBody !== null) {
     try {

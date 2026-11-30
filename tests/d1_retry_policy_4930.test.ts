@@ -523,38 +523,44 @@ describe("DML catalogue retry census pin (#4930)", () => {
     );
   }
 
-  it("the catalogue holds 67 entries: 57 executed, 10 fragments", () => {
-    expect(DML_CATALOGUE_ENTRIES).toHaveLength(67);
+  it("the catalogue holds 68 entries: 58 executed, 10 fragments", () => {
+    // #6699 adds the conditional quota charge (upsert, executed):
+    // 67 → 68 entries, 57 → 58 executed.
+    expect(DML_CATALOGUE_ENTRIES).toHaveLength(68);
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
     const fragments = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "fragment",
     );
-    expect(executed).toHaveLength(57);
+    expect(executed).toHaveLength(58);
     expect(fragments).toHaveLength(10);
   });
 
-  it("executed entries split read 26 / upsert 4 / insert 11 / update 10 / delete 6", () => {
+  it("executed entries split read 26 / upsert 5 / insert 11 / update 10 / delete 6", () => {
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
     const byOp = (op: string) =>
       executed.filter((e) => e.operation === op).length;
     expect(byOp("read")).toBe(26);
-    expect(byOp("upsert")).toBe(4);
+    // #6699: the quota charge is an upsert (INSERT OR IGNORE on the
+    // run PK): upsert 4 → 5.
+    expect(byOp("upsert")).toBe(5);
     expect(byOp("insert")).toBe(11);
     expect(byOp("update")).toBe(10);
     expect(byOp("delete")).toBe(6);
   });
 
-  it("40 executed entries are fully retryable; 17 are did-not-run-only", () => {
+  it("41 executed entries are fully retryable; 17 are did-not-run-only", () => {
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
     const fully = executed.filter(isFullyRetryable);
     const didNotRunOnly = executed.filter((e) => !isFullyRetryable(e));
-    expect(fully).toHaveLength(40);
+    // #6699: the quota-charge upsert is fully retryable by kind
+    // (INSERT OR IGNORE on the run PK): 40 → 41.
+    expect(fully).toHaveLength(41);
     expect(didNotRunOnly).toHaveLength(17);
     // The did-not-run-only set is exactly the plain inserts plus the
     // non-idempotent updates (batch transition + counter increments).

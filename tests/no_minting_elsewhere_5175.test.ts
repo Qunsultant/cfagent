@@ -528,13 +528,15 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     ).toBe(1);
   });
 
-  it("P19 bare-UUID run / job / chain ids are exactly 27", () => {
+  it("P19 bare-UUID run / job / chain ids are exactly 29", () => {
     // Line-based (no backtick — template lines belong to P01-P18).
-    // DECIDED EXEMPTION — the 2.5 job-chain correlation UUIDs (5):
+    // DECIDED EXEMPTION — the 2.5 job-chain correlation UUIDs (6):
     // - src/agents/orchestrator/asyncJobs.ts:472 (`httpChainId`),
     //   1642 (`chainId` fallback)
     // - src/agents/routes/schedules.ts:2334 (`chainId`)
     // - src/services/scheduledTasks.ts:1399, 3209 (`chainId`)
+    // - src/services/workflowScreenDelivery.ts:291 (`chainId` fallback,
+    //   #6699 — the workflow-resident mirror of the asyncJobs fallback)
     // Correlation ids, NOT run identities (12) — one screen run mints
     // several, one per dep-resolution call, so the value cannot be the
     // run's identity; they scope history / universe capture rows:
@@ -546,11 +548,13 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // Quota-charge correlation ids (2) — the `chargePremiumQuota` probe
     // key, same family as the excluded screen/goalScreen quota keys:
     // - src/agents/routes/premium.ts:429 (optionsScan), 577 (marketResearch)
-    // KNOWN UNMIGRATED — the platform run id (6): the data-provider
+    // KNOWN UNMIGRATED — the platform run id (7): the data-provider
     // leg's run id, minted when no provider block has minted one yet
     // ("so the listings capture shares the screen's run id"):
     // - src/agents/screener-agent.ts:1502, 1543, 1558, 2012, 3281
     // - src/trading/options/unifiedOptionsService.ts:732
+    // - src/services/screenerStageServices.ts:129 (#6699 — the
+    //   workflow-resident mirror of the screener-agent mint)
     // KNOWN UNMIGRATED — the discovery run id (2): minted per run()
     // call, "so every discovery fetch is attributable to exactly one
     // discovery run":
@@ -558,6 +562,6 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countBareUuidRunIds(),
       "bare-UUID run/job/chain ids: a new one is a new bare-UUID mint outside the leaf",
-    ).toBe(27);
+    ).toBe(29);
   });
 });

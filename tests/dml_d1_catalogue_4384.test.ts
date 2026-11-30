@@ -202,6 +202,8 @@ describe("DML catalogue coverage (#4384)", () => {
       agent_runs_pack_balances: 2,
       agent_async_jobs: 1,
       mas_events: 3,
+      // #6699: the conditional quota charge (migration 0097).
+      user_request_quota_charges: 1,
     };
     for (const [table, expected] of Object.entries(counts)) {
       expect(DML_CATALOGUE.findByTable(table).length, table).toBe(expected);
@@ -226,6 +228,7 @@ describe("DML catalogue coverage (#4384)", () => {
       "dml.d1.agent_free_run_counts.increment_used",
       "dml.d1.agent_async_jobs.stale_guard",
       "dml.d1.mas_events.insert_chained",
+      "dml.d1.user_request_quota_charges.charge_if_below_limit",
     ]) {
       expect(DML_CATALOGUE.has(code), code).toBe(true);
     }

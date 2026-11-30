@@ -2,15 +2,16 @@
  * Issues #6092 / #6093 — the production OODA stage dependencies for the
  * JobPipelineWorkflow residency.
  *
- * The workflow host does not own the ResearchAgent's per-tenant state (history
- * deps, universe deps, account binding). It therefore calls the owning
- * Orchestrator DO, which binds those seams once, for every stage:
- *
- *   feed / enrich        -> OrchestratorAgent.runResearchStage
- *   analyze              -> runResearchAndPublish(stage: "analyze")
- *   generate             -> runResearchAndPublish(stage: "generate")
- *   deliver              -> runResearchAndPublish(stage: "deliver")
- *   evaluate             -> OrchestratorAgent.runResearchEvaluate
+ * Issue #6699: the research stage bodies are bound to the
+ * ResearchAgent DO's per-tenant state (research stores, config,
+ * history/universe bundles, publish ledger, HITL confirmations —
+ * all DO-resident, no D1 adapters yet), so workflow residency
+ * cannot compute them without wandering to a Durable Object.
+ * The workflow deps therefore refuse every stage by name
+ * (RESEARCH_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND) until the
+ * research D1 rebind (#6892) lands; the door-backed deps remain for
+ * dispatch-direction callers (the Worker's MCP dispatch target
+ * and inline sync execution, which start outside R2).
  *
  * `requireStageInputs` is on: the analyze stage must consume the engine-persisted
  * feed + enrich outputs (they travel through `ctx.input`), and a missing one is a
@@ -55,7 +56,49 @@ interface OrchestratorResearchDoor {
   ): Promise<{ success: boolean; error?: string; report?: unknown }>;
 }
 
-export function createWorkflowResearchStepDeps(env: Env): ResearchStepDeps {
+function researchStageResidencyRefusal(stage: string): Error {
+  return new Error(
+    `RESEARCH_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND: research stage "${stage}" is bound to the ResearchAgent DO's per-tenant state and cannot compute in workflow residency until the research D1 rebind (#6892) lands (#6699)`,
+  );
+}
+
+/**
+ * Issue #6699 — the workflow-resident research deps: every
+ * stage refuses by name rather than calling the Orchestrator
+ * door into the ResearchAgent DO.
+ */
+export function createWorkflowResearchStepDeps(_env: Env): ResearchStepDeps {
+  return {
+    requireStageInputs: true,
+    runFeedStage: async () => {
+      throw researchStageResidencyRefusal("feed");
+    },
+    runEnrichStage: async () => {
+      throw researchStageResidencyRefusal("enrich");
+    },
+    runOodaAnalysis: async () => {
+      throw researchStageResidencyRefusal("analyze");
+    },
+    runGenerateStage: async () => {
+      throw researchStageResidencyRefusal("generate");
+    },
+    runDeliverStage: async () => {
+      throw researchStageResidencyRefusal("deliver");
+    },
+    runEvaluateStage: async () => {
+      throw researchStageResidencyRefusal("evaluate");
+    },
+  };
+}
+
+/**
+ * The door-backed research deps for dispatch-direction callers
+ * (the Worker MCP dispatch target's inline execution): stages
+ * run through the owning Orchestrator DO, which binds the
+ * ResearchAgent seams once. Not a workflow-resident builder —
+ * R2-started runs use createWorkflowResearchStepDeps above.
+ */
+export function createDoorResearchStepDeps(env: Env): ResearchStepDeps {
   // Resolve lazily: building the deps must not require the binding, only using a stage does.
   const door = () =>
     actorGateway.stub<OrchestratorResearchDoor>(
@@ -128,11 +171,13 @@ export function createWorkflowResearchStepDeps(env: Env): ResearchStepDeps {
 
 /**
  * Issue #6040 — the dispatch target for a host that reaches the agent over the
- * orchestrator door (the Worker's `/mcp` route). It reuses the stage deps above
- * and adds the one thing the stage list cannot express: the whole-run publish
- * entry the direct-rollback path executes. Both slots call the SAME
- * `runResearchAndPublish` the manual route and the workflow residency call —
- * no second dispatcher, and no literal receipt.
+ * orchestrator door (the Worker's `/mcp` route). It reuses the door stage deps
+ * above and adds the one thing the stage list cannot express: the whole-run
+ * publish entry the direct-rollback path executes. Both slots call the SAME
+ * `runResearchAndPublish` the manual route calls — no second dispatcher, and
+ * no literal receipt. Dispatch-direction only (#6699): a run this target
+ * starts on the workflow residency executes through the workflow deps, which
+ * refuse by name until the research D1 rebind (#6892) lands.
  */
 export function createWorkflowResearchDispatch(
   env: Env,
@@ -144,7 +189,7 @@ export function createWorkflowResearchDispatch(
   },
 ): ResearchDispatchTarget {
   return {
-    researchDeps: createWorkflowResearchStepDeps(env),
+    researchDeps: createDoorResearchStepDeps(env),
     execute: async (ctx) => {
       if (!ctx?.runId) {
         throw researchDispatchRefusal(

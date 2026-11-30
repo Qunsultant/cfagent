@@ -151,6 +151,13 @@ import {
   type ScreenerRunOutcome,
 } from "../../services/screenerFollowups";
 import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "../../services/pipelinePolicy";
+import {
+  recordKeylessOptionsServeWith,
+  runFollowupDeliver,
+  runFollowupNotify,
+  runFollowupReport,
+  type FollowupChainPorts,
+} from "../../services/followupChainServices";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
@@ -2286,33 +2293,15 @@ async function recordKeylessOptionsServe(
   outcome: import("../../services/screenerFollowups").ScreenerRunOutcome,
   reason: string,
 ): Promise<void> {
-  if (outcome.kind !== "options" || !outcome.timestamp) return;
   const { recordOptionsServeReport } = await import("../../services/optionsServeRecord");
-  type FormatStatus = NonNullable<import("../../services/screenerFollowups").ScreenerRunOutcome["pdfStatus"]>;
-  const normalize = (
-    status: FormatStatus | undefined,
-    key: string | undefined,
-    error: string | undefined,
-  ): { status: FormatStatus; error?: string } => {
-    const resolved = status ?? (key ? "generated" : "failed");
-    return resolved === "failed"
-      ? { status: resolved, error: error ?? reason }
-      : { status: resolved };
-  };
-  const pdf = normalize(outcome.pdfStatus, outcome.pdfKeys?.[0], outcome.pdfError);
-  const xlsx = normalize(outcome.xlsxStatus, outcome.xlsxKey, outcome.xlsxError);
-  const csv = normalize(outcome.csvStatus, outcome.csvKey, outcome.csvError);
-  await recordOptionsServeReport(
-    { orm: ctx.getOrm() as never, storage: ctx.agentCtx.storage, env: ctx.env },
-    {
-      ...outcome,
-      pdfStatus: pdf.status,
-      ...(pdf.error ? { pdfError: pdf.error } : {}),
-      xlsxStatus: xlsx.status,
-      ...(xlsx.error ? { xlsxError: xlsx.error } : {}),
-      csvStatus: csv.status,
-      ...(csv.error ? { csvError: csv.error } : {}),
-    },
+  await recordKeylessOptionsServeWith(
+    (record) =>
+      recordOptionsServeReport(
+        { orm: ctx.getOrm() as never, storage: ctx.agentCtx.storage, env: ctx.env },
+        record,
+      ),
+    outcome,
+    reason,
   );
 }
 
@@ -2502,497 +2491,95 @@ async function executeTaskDraftCapability(
   return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
 }
 
+/**
+ * Issue #6699 — the DO executor's adapter over the residency-
+ * neutral followup chain services (services/followupChainServices):
+ * the capability legs below delegate, so the DO chain and the
+ * workflow-resident chain run one implementation.
+ */
+function followupChainPortsFor(
+  ctx: AsyncJobsContext,
+  deadline: AsyncCapabilityExecution["deadline"],
+): FollowupChainPorts {
+  const suppressor =
+    ctx.deliverySuppressor ?? (ctx.deliverySuppressor = createDeliverySuppressor());
+  return {
+    env: ctx.env,
+    sessionKey: () => ctx.sessionKey(),
+    ...(ctx.readSettingRaw ? { readSettingRaw: ctx.readSettingRaw } : {}),
+    audit: (type, payload) => ctx.audit(type, "orchestrator", payload),
+    suppressor: {
+      tryClaim: async (runId, destination) => suppressor.tryClaim(runId, destination),
+      release: async (runId, destination) => {
+        suppressor.release(runId, destination);
+      },
+    },
+    // Resolve each port lazily: a report leg must not require the
+    // delivery port (and vice versa), matching the pre-extraction
+    // capability bodies.
+    get reportPort() {
+      return ctx.followupReportPort();
+    },
+    get deliveryPort() {
+      return ctx.followupDeliveryPort();
+    },
+    findCanonicalReport: async (id: string) => ctx.getOrm().reports.findById(id),
+    recordOptionsServeReport: async (outcome) => {
+      const { recordOptionsServeReport } = await import("../../services/optionsServeRecord");
+      return recordOptionsServeReport(
+        { orm: ctx.getOrm() as never, storage: ctx.agentCtx.storage },
+        outcome,
+      );
+    },
+    recordKeylessOptionsServe: (outcome, reason) => recordKeylessOptionsServe(ctx, outcome, reason),
+    deadline,
+  };
+}
+
 async function executeFollowupReportCapability(
   execution: AsyncCapabilityExecution,
 ): Promise<AsyncCapabilityStepResult> {
-  const { ctx, job, payload } = execution;
-  const executionDeadline = execution.deadline;
-  let result: unknown;
-  let responseStatus: number | undefined;
-  // Issue #1123 S2: secure the run's report artifact for the
-  // pipeline. The run generates the PDF once (inside the screening
-  // pipeline); this sub-job verifies and adopts the stored artifact
-  // so S3's deliveries all share the same bytes. A failed run
-  // generation completes as 'skipped' with the reason — never a
-  // stale-PDF fallback (the #822 honesty rule).
-  const outcome = payload.outcome as import("../../services/screenerFollowups").ScreenerRunOutcome;
-  const userLogin = typeof payload.userLogin === "string" ? payload.userLogin : ctx.sessionKey();
-  if (!outcome || typeof outcome !== "object") throw new Error("followup.report job requires an outcome payload.");
-  // Issue #2599 (F4): serve is per format, not per PDF. A
-  // failed PDF leg skips serve ONLY when no tabular format
-  // survived with it; when XLSX and/or CSV generated, serve
-  // adopts those (status ready, perFormat pdf: failed, coded
-  // pdfNote) and the options serve record is still written,
-  // so a PDF failure no longer suppresses successful XLSX/CSV
-  // delivery. The PDF failure itself stays coded and visible
-  // (pdfNote + the serve record's pdfError), never silent.
-  const tabularAdoptable =
-    (outcome.xlsxKey && outcome.xlsxStatus !== "failed") ||
-    (outcome.csvKey && outcome.csvStatus !== "failed");
-  if (outcome.pdfStatus === "failed" && !tabularAdoptable) {
-    // Issue #3264: the run is still recorded (canonical +
-    // history + outcome rows, per-format failures named) before
-    // the serve job skips — a failed run must not vanish.
-    const reason = codedMessage("FAILURE_REPORT_PDF_GENERATION", outcome.pdfError || undefined);
-    await recordKeylessOptionsServe(ctx, outcome, reason);
-    result = { status: "skipped", reason };
-  } else if (outcome.canonicalReportId) {
-    // Consolidation C4 (#1329): serve's schedulable content for
-    // runs whose artifact is a canonical row (discovery, goal) —
-    // verify the row exists via the serve stage. A missing row
-    // fails the serve job explicitly (the chain's stop point),
-    // exactly like a missing PDF key below.
-    const { serveReportStage } = await import("../../services/unifiedReportPipeline");
-    // Issue #6558: NO deadline signal here — serveReportStage
-    // reads local ORM rows only (no outbound I/O), so there is
-    // nothing to abort; the race is a backstop. This is the one
-    // signal-less race site, pinned in
-    // tests/engine_unit_deadline_abort_6558.test.ts.
-    const checked = await Promise.race([
-      serveReportStage({
-        canonicalReportId: outcome.canonicalReportId,
-        findCanonicalReport: (id: string) => ctx.getOrm().reports.findById(id),
-      }),
-      executionDeadline.promise,
-    ]);
-    if (!checked.verified) {
-      throw new Error(codedMessage("FAILURE_REPORT_ARTIFACT_MISSING", checked.reason));
-    }
-    result = { status: "ready", artifacts: [], canonicalReportId: outcome.canonicalReportId };
-  } else if ((!outcome.pdfKeys || outcome.pdfKeys.length === 0) && !tabularAdoptable) {
-    // Issue #3264: same record-before-skip as the PDF-failed
-    // branch above — a keyless run still lands its rows.
-    const reason = codedMessage("FAILURE_REPORT_ARTIFACT_MISSING", "The run produced no report artifact key.");
-    await recordKeylessOptionsServe(ctx, outcome, reason);
-    result = { status: "skipped", reason };
-  } else {
-    const port = ctx.followupReportPort();
-    const artifacts: Array<{ key: string; fileName: string; kind?: "pdf" | "xlsx" | "csv" }> = [];
-    const missing: string[] = [];
-    for (const key of outcome.pdfKeys ?? []) {
-      const pdf = outcome.kind === "stock"
-        ? await port.getStockPdf(userLogin, key)
-        : await port.getOptionsPdf(userLogin, key);
-      if (pdf) artifacts.push({ key, fileName: pdf.fileName, kind: "pdf" });
-      else missing.push(key);
-    }
-    // Issue #1191 (#1173 R3): adopt the run's XLSX alongside the
-    // PDF so deliveries carry text + PDF + XLSX. persistRun only
-    // stamps the key after a successful store, so the outcome's
-    // word is the adoption evidence (the delivery port's byte
-    // fetch is the verification — a missing XLSX is reported in
-    // the delivery detail, never fabricated). A failed XLSX
-    // generation is recorded on the result, not silent.
-    let xlsxNote: string | undefined;
-    if (outcome.xlsxKey && outcome.xlsxStatus !== "failed") {
-      artifacts.push({ key: outcome.xlsxKey, fileName: "screener-report.xlsx", kind: "xlsx" });
-    } else if (outcome.xlsxStatus === "failed") {
-      xlsxNote = codedMessage("FAILURE_REPORT_XLSX_GENERATION", outcome.xlsxError || undefined);
-    }
-    // Issue #1346: adopt the run's CSV on the same terms as the
-    // XLSX (outcome's word is the evidence; the delivery port's
-    // byte fetch verifies). perFormat records each format's
-    // adoption so a missing format is visible, not silent.
-    let csvNote: string | undefined;
-    if (outcome.csvKey && outcome.csvStatus !== "failed") {
-      artifacts.push({ key: outcome.csvKey, fileName: "screener-report.csv", kind: "csv" });
-    } else if (outcome.csvStatus === "failed") {
-      // Issue #2599 (F4): a CSV failure carries the CSV code
-      // (single outcome catalog), not the PDF code this line
-      // previously reused — per-format failures must name
-      // their own format.
-      csvNote = codedMessage("FAILURE_REPORT_CSV_GENERATION", outcome.csvError || undefined);
-    }
-    // Issue #2599 (F4): the no-artifact throw moves here,
-    // after tabular adoption — a run whose PDF failed but
-    // whose XLSX/CSV adopted has artifacts and must not
-    // throw for its missing PDF. A run with nothing adopted
-    // still fails explicitly, as before.
-    if (artifacts.length === 0) {
-      throw new Error(codedMessage("FAILURE_REPORT_ARTIFACT_MISSING", `Report artifact(s) referenced by the run are missing from storage: ${missing.join(", ")}`));
-    }
-    const pdfNote = outcome.pdfStatus === "failed"
-      ? codedMessage("FAILURE_REPORT_PDF_GENERATION", outcome.pdfError || undefined)
-      : undefined;
-    const perFormat: Record<string, string> = {
-      pdf: artifacts.some((a) => a.kind === "pdf")
-        ? "adopted"
-        : outcome.pdfStatus === "failed"
-          ? "failed"
-          : "missing",
-      xlsx: outcome.xlsxKey && outcome.xlsxStatus !== "failed"
-        ? "adopted"
-        : outcome.xlsxStatus === "failed"
-          ? "failed"
-          : "missing",
-      csv: outcome.csvKey && outcome.csvStatus !== "failed"
-        ? "adopted"
-        : outcome.csvStatus === "failed"
-          ? "failed"
-          : "missing",
-    };
-    result = { status: "ready", artifacts, missingKeys: missing, perFormat, ...(pdfNote ? { pdfNote } : {}), ...(xlsxNote ? { xlsxNote } : {}), ...(csvNote ? { csvNote } : {}) };
-    // Issue #2091: sharded options runs produced blobs but no
-    // record — the serve stage now writes the canonical row +
-    // history row so Docs and Reports can list the run. Record
-    // failures warn inside the helper and never fail the job.
-    if (outcome.kind === "options" && outcome.timestamp) {
-      const { recordOptionsServeReport } = await import("../../services/optionsServeRecord");
-      await recordOptionsServeReport(
-        { orm: ctx.getOrm() as never, storage: ctx.agentCtx.storage },
-        { ...outcome, userLogin },
-      );
-    }
-  }
-  return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
+  const { ctx, jobId, payload } = execution;
+  const result = await runFollowupReport(followupChainPortsFor(ctx, execution.deadline), {
+    outcome: payload.outcome as ScreenerRunOutcome,
+    userLogin: typeof payload.userLogin === "string" ? payload.userLogin : undefined,
+    jobId,
+  });
+  return { result };
 }
 
 async function executeFollowupDeliverCapability(
   execution: AsyncCapabilityExecution,
 ): Promise<AsyncCapabilityStepResult> {
   const { ctx, job, jobId, payload } = execution;
-  const executionDeadline = execution.deadline;
-  let result: unknown;
-  let responseStatus: number | undefined;
-  // Issue #1123 S3: deliver the shared report artifact on one
-  // channel. Policy lives here (skip passthrough, the Assessment's
-  // email allowlist); transport lives behind the delivery port.
-  const channel = payload.channel as AsyncJobChannel;
-  const outcome = payload.outcome as import("../../services/screenerFollowups").ScreenerRunOutcome;
-  const artifacts = (payload.artifacts ?? []) as Array<{ key: string; fileName: string; kind?: "pdf" | "xlsx" | "csv" }>;
-  const userLogin = typeof payload.userLogin === "string" ? payload.userLogin : ctx.sessionKey();
-  // Issue #1191 (#1173 R3): the pipeline policy gates deliveries
-  // per channel + event — an operator's explicit off switch
-  // completes the job as 'skipped' with the reason recorded,
-  // instead of the pre-R3 behavior where coverage depended on
-  // incidental config.
-  // Issue #4782 S3 — the per-login settings map rides the
-  // gate: an operator's `pipeline.*` tuning takes effect on
-  // deliveries. Absent reader → env-only, as before.
-  const pipelinePolicy = resolvePipelinePolicy(
-    ctx.env as unknown as Record<string, unknown>,
-    ctx.readSettingRaw ? readPipelineSettings(ctx.readSettingRaw) : undefined,
-  );
-  if (typeof payload.skipReason === "string" && payload.skipReason) {
-    // Issue #1228 (#1209 F2): the 'completed' notify job was
-    // suppressed on this channel because the delivery was to be
-    // the completion message — so a delivery that has nothing to
-    // attach must still SPEAK (completion text + the reason) or
-    // the channel hears nothing about a completed run. Policy
-    // gates it exactly like a completed notification; best-effort.
-    let noticeSent = false;
-    if (channel !== "webhook" && shouldNotify(pipelinePolicy, "completed", channel)) {
-      try {
-        const notice = await Promise.race([
-          ctx.followupDeliveryPort().notify({
-          channel,
-          userLogin,
-          text: formatUndeliverableNotification(outcome, payload.skipReason),
-          ...(channel === "email" && outcome.emailTo ? { emailTo: outcome.emailTo } : {}),
-          ...(channel === "slack" && outcome.slackChannel ? { slackChannel: outcome.slackChannel } : {}),
-          // Issue #6558: the deadline signal rides the port
-          // input; transport consumption is follow-up work.
-          signal: executionDeadline.signal,
-          }),
-          executionDeadline.promise,
-        ]);
-        noticeSent = notice.ok;
-      } catch (noticeError) {
-        structuredLog.warn("asyncJobs.undeliverable_notice_failed", {
-          message: "[asyncJobs] undeliverable-notice failed:",
-          error: noticeError instanceof Error ? noticeError.message : String(noticeError),
-        });
-      }
-    }
-    result = { status: "skipped", reason: payload.skipReason, channel, noticeSent };
-  } else if (!shouldNotify(pipelinePolicy, "completed", channel)) {
-    result = { status: "skipped", reason: `Pipeline policy disables completed-run deliveries on ${channel}.`, channel };
-  // Issue #1347 (owner ruling 2026-10-24, reversing #277 for
-  // RUN deliveries): screener follow-up deliveries send
-  // immediately — no confirmation hold, no held announcement.
-  // The research-report dispatch gate is untouched: it lives
-  // in reportDispatch / the reports routes, not this executor.
-  } else {
-    // Issue #2867: (runId, destination) delivery suppression,
-    // checked after the policy gates above and before any
-    // send — a deliver job that sent and then failed to
-    // complete must not send the same run to the same
-    // destination again on retry. The claim completes the
-    // job as skipped with the reason on the job, never a
-    // silent drop and never a second send.
-    const suppressor =
-      ctx.deliverySuppressor ?? (ctx.deliverySuppressor = createDeliverySuppressor());
-    const resolvedTenantId =
-      job.tenant_id ??
-      outcome.tenantId ??
-      inferTenantFromDeliveryId(outcome.deliveryId ?? jobId);
-    const deliveryRunId = scopedDeliveryClaimRunId(
-      outcome.deliveryId ?? jobId,
-      resolvedTenantId,
-    );
-    const deliveryDestination = deliveryDestinationFor(channel, outcome.emailTo);
-    if (!suppressor.tryClaim(deliveryRunId, deliveryDestination)) {
-      ctx.audit("followup.delivery_suppressed", "orchestrator", {
-        jobId,
-        runId: deliveryRunId,
-        destination: deliveryDestination,
-        channel,
-      });
-      result = {
-        status: "skipped",
-        reason: `Duplicate delivery suppressed for run ${deliveryRunId} to ${deliveryDestination}.`,
-        channel,
-      };
-    } else {
-      const config = resolveScreenerFollowupConfig(ctx.env as unknown as Record<string, unknown>);
-      const effectiveRecipient =
-        channel === "email"
-          ? outcome.emailTo ?? config.channels.email.to
-          : channel === "slack"
-            ? outcome.slackChannel ?? config.channels.slack.channel
-            : outcome.webhookUrl ?? config.channels.webhook.url;
-      const runScope = {
-        tenantId: resolvedTenantId,
-        runId: outcome.deliveryId ?? jobId,
-        scheduleId: outcome.scheduleId ?? null,
-        userLogin,
-      };
-      const binding =
-        outcome.recipientBinding ?? resolveEnvChannelRecipientBinding(ctx.env, runScope);
-      const recipientCheck =
-        channel === "email"
-          ? await verifyEmailRecipientAtDelivery({
-              recipient: effectiveRecipient,
-              env: ctx.env,
-              run: runScope,
-              ownerEmail: outcome.ownerEmail,
-              binding,
-              layer: "executor.deliver",
-              audit: (type, p) => ctx.audit(type, "orchestrator", { jobId, ...p }),
-            })
-          : channel === "slack"
-            ? await resolveAndVerifySlackRecipientAtDelivery({
-                requestedChannel: outcome.slackChannel,
-                envFallbackChannel: config.channels.slack.channel,
-                env: ctx.env,
-                run: runScope,
-                binding,
-                layer: "executor.deliver",
-                audit: (type, p) => ctx.audit(type, "orchestrator", { jobId, ...p }),
-              })
-            : await resolveAndVerifyWebhookRecipientAtDelivery({
-                requestedUrl: outcome.webhookUrl,
-                envFallbackUrl: config.channels.webhook.url,
-                env: ctx.env,
-                run: runScope,
-                binding,
-                layer: "executor.deliver",
-                audit: (type, p) => ctx.audit(type, "orchestrator", { jobId, ...p }),
-              });
-      if (!recipientCheck.allowed) {
-        suppressor.release(deliveryRunId, deliveryDestination);
-        throw new Error(recipientCheck.error);
-      }
-      if (channel === "webhook" && "url" in recipientCheck && typeof recipientCheck.url === "string" && recipientCheck.url) {
-        outcome.webhookUrl = recipientCheck.url;
-      }
-      if (channel === "email") {
-        // Per-task override wins over the env recipient (S5b); the
-        // allowlist applies to the effective recipient either way.
-        const to = outcome.emailTo ?? config.channels.email.to;
-        if (!to) {
-          suppressor.release(deliveryRunId, deliveryDestination);
-          throw new Error("Email delivery is not configured (SCREENER_EMAIL_TO is unset).");
-        }
-        if (!isEmailAllowed(config, to, outcome)) {
-          const error = codedMessage("FAILURE_DELIVERY_RECIPIENT_NOT_ALLOWED", `recipient ${to}`);
-          ctx.audit("delivery.recipient_refused", "orchestrator", {
-            jobId,
-            channel: "email",
-            recipient: to,
-            tenantId: resolvedTenantId,
-            runId: outcome.deliveryId ?? jobId,
-            scheduleId: outcome.scheduleId ?? null,
-            userLogin,
-            reason: "recipient_not_in_tenant_run",
-            detail: `recipient ${to}`,
-            error,
-            layer: "executor.deliver",
-          });
-          suppressor.release(deliveryRunId, deliveryDestination);
-          throw new Error(error);
-        }
-      }
-      // Issue #2867: a failed send releases the claim, so
-      // a retry may send (the recipient holds nothing). A
-      // post-send failure below does NOT release — the
-      // recipient already holds the artifact, so the retry
-      // is the duplicate this suppressor exists to stop.
-      let delivery: { ok: boolean; error?: string; detail?: string };
-      try {
-        delivery = await Promise.race([
-          ctx.followupDeliveryPort().deliver({
-            channel,
-            userLogin,
-            outcome,
-            artifacts,
-            // Issue #6558: the deadline signal rides the port
-            // input; transport consumption is follow-up work.
-            signal: executionDeadline.signal,
-          }),
-          executionDeadline.promise,
-        ]);
-        if (!delivery.ok) throw new Error(codedMessage("FAILURE_DELIVERY_CHANNEL_FAILED", delivery.error || `Delivery via ${channel} failed.`));
-      } catch (sendErr) {
-        suppressor.release(deliveryRunId, deliveryDestination);
-        throw sendErr;
-      }
-      // Issue #2178 (Q7 S2): the delivery claim is consequential —
-      // audit it through the blocking helper before the job can
-      // complete as sent. A throwing store propagates to the
-      // executor's catch, which marks the job failed: the recipient
-      // may already hold the artifact, but the system never reports
-      // an unrecorded delivery as success.
-      // #6102: the blocking claim writes to D1 now; a null port
-      // (AGENT_DB unbound) throws — the job fails, never reports
-      // an unrecorded delivery as success.
-      await recordBlockingAuditAsync(await auditEventPort(ctx.env as unknown as { AGENT_DB?: unknown }), {
-        id: crypto.randomUUID(),
-        sessionId: userLogin,
-        type: "followup.delivered",
-        agent: "orchestrator",
-        payload: { jobId, channel, userLogin, detail: delivery.detail },
-        createdAt: new Date().toISOString(),
-      });
-      result = { status: "sent", channel, detail: delivery.detail };
-    }
-  }
-  return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
+  const result = await runFollowupDeliver(followupChainPortsFor(ctx, execution.deadline), {
+    channel: payload.channel as AsyncJobChannel,
+    outcome: payload.outcome as ScreenerRunOutcome,
+    artifacts: (payload.artifacts ?? []) as Array<{ key: string; fileName: string; kind?: "pdf" | "xlsx" | "csv" }>,
+    userLogin: typeof payload.userLogin === "string" ? payload.userLogin : undefined,
+    jobId,
+    tenantId: job.tenant_id ?? null,
+    ...(typeof payload.skipReason === "string" && payload.skipReason
+      ? { skipReason: payload.skipReason }
+      : {}),
+  });
+  return { result };
 }
 
 async function executeFollowupNotifyCapability(
   execution: AsyncCapabilityExecution,
 ): Promise<AsyncCapabilityStepResult> {
   const { ctx, job, jobId, payload } = execution;
-  const executionDeadline = execution.deadline;
-  let result: unknown;
-  let responseStatus: number | undefined;
-  // Issue #1123 S4: one lifecycle notification on one channel.
-  // Text-only; the email allowlist applies exactly as for
-  // deliveries (Assessment cross-channel rule).
-  const channel = payload.channel as AsyncJobChannel;
-  const event = payload.event as FollowupLifecycleEvent;
-  const outcome = payload.outcome as ScreenerRunOutcome;
-  const userLogin = typeof payload.userLogin === "string" ? payload.userLogin : ctx.sessionKey();
-  // Issue #1191 (#1173 R3): pipeline policy gate, mirroring the
-  // deliver branch — a policy-off event/channel completes as
-  // 'skipped' with the reason on the job, never a silent drop.
-  // Issue #4782 S3 — as the deliver branch above: the
-  // per-login settings map rides the notify gate.
-  const notifyPolicy = resolvePipelinePolicy(
-    ctx.env as unknown as Record<string, unknown>,
-    ctx.readSettingRaw ? readPipelineSettings(ctx.readSettingRaw) : undefined,
-  );
-  if (!shouldNotify(notifyPolicy, event, channel)) {
-    result = { status: "skipped", reason: `Pipeline policy disables ${event} notifications on ${channel}.`, channel, event };
-  } else {
-  const config = resolveScreenerFollowupConfig(ctx.env as unknown as Record<string, unknown>);
-  const resolvedTenantId =
-    job.tenant_id ??
-    outcome.tenantId ??
-    inferTenantFromDeliveryId(outcome.deliveryId ?? jobId);
-  const effectiveRecipient =
-    channel === "email"
-      ? outcome.emailTo ?? config.channels.email.to
-      : channel === "slack"
-        ? outcome.slackChannel ?? config.channels.slack.channel
-        : outcome.webhookUrl ?? config.channels.webhook.url;
-  const runScope = {
-    tenantId: resolvedTenantId,
-    runId: outcome.deliveryId ?? jobId,
-    scheduleId: outcome.scheduleId ?? null,
-    userLogin,
-  };
-  const binding =
-    outcome.recipientBinding ?? resolveEnvChannelRecipientBinding(ctx.env, runScope);
-  const recipientCheck =
-    channel === "email"
-      ? await verifyEmailRecipientAtDelivery({
-          recipient: effectiveRecipient,
-          env: ctx.env,
-          run: runScope,
-          ownerEmail: outcome.ownerEmail,
-          binding,
-          layer: "executor.notify",
-          audit: (type, p) => ctx.audit(type, "orchestrator", { jobId, ...p }),
-        })
-      : channel === "slack"
-        ? await resolveAndVerifySlackRecipientAtDelivery({
-            requestedChannel: outcome.slackChannel,
-            envFallbackChannel: config.channels.slack.channel,
-            env: ctx.env,
-            run: runScope,
-            binding,
-            layer: "executor.notify",
-            audit: (type, p) => ctx.audit(type, "orchestrator", { jobId, ...p }),
-          })
-        : await resolveAndVerifyWebhookRecipientAtDelivery({
-            requestedUrl: outcome.webhookUrl,
-            envFallbackUrl: config.channels.webhook.url,
-            env: ctx.env,
-            run: runScope,
-            binding,
-            layer: "executor.notify",
-            audit: (type, p) => ctx.audit(type, "orchestrator", { jobId, ...p }),
-          });
-  if (!recipientCheck.allowed) {
-    throw new Error(recipientCheck.error);
-  }
-  if (channel === "email") {
-    // Issue #1191: per-task recipient wins (mirrors deliveries);
-    // the allowlist applies to the effective recipient.
-    const to = outcome.emailTo ?? config.channels.email.to;
-    if (!to) throw new Error("Email notification is not configured (SCREENER_EMAIL_TO is unset).");
-    if (!isEmailAllowed(config, to, outcome)) {
-      const error = codedMessage("FAILURE_DELIVERY_RECIPIENT_NOT_ALLOWED", `notification recipient ${to}`);
-      ctx.audit("delivery.recipient_refused", "orchestrator", {
-        jobId,
-        channel: "email",
-        recipient: to,
-        tenantId: resolvedTenantId,
-        runId: outcome.deliveryId ?? jobId,
-        scheduleId: outcome.scheduleId ?? null,
-        userLogin,
-        reason: "recipient_not_in_tenant_run",
-        detail: `notification recipient ${to}`,
-        error,
-        layer: "executor.notify",
-      });
-      throw new Error(error);
-    }
-  }
-  const text = formatLifecycleNotification(
-    event,
-    outcome,
-    typeof payload.detail === "string" ? payload.detail : undefined,
-  );
-  const sent = await Promise.race([
-    ctx.followupDeliveryPort().notify({
-      channel,
-      userLogin,
-      text,
-      ...(channel === "email" && outcome.emailTo ? { emailTo: outcome.emailTo } : {}),
-      ...(channel === "slack" && outcome.slackChannel ? { slackChannel: outcome.slackChannel } : {}),
-      // Issue #6558: the deadline signal rides the port input;
-      // transport consumption is follow-up work.
-      signal: executionDeadline.signal,
-    }),
-    executionDeadline.promise,
-  ]);
-  if (!sent.ok) throw new Error(sent.error || `Notification via ${channel} failed.`);
-  result = { status: "notified", channel, event };
-  }
-  return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
+  const result = await runFollowupNotify(followupChainPortsFor(ctx, execution.deadline), {
+    channel: payload.channel as AsyncJobChannel,
+    event: payload.event as FollowupLifecycleEvent,
+    outcome: payload.outcome as ScreenerRunOutcome,
+    userLogin: typeof payload.userLogin === "string" ? payload.userLogin : undefined,
+    jobId,
+    tenantId: job.tenant_id ?? null,
+    ...(typeof payload.detail === "string" ? { detail: payload.detail } : {}),
+  });
+  return { result };
 }
 
 async function executeShardExecuteCapability(

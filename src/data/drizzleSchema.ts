@@ -2651,3 +2651,54 @@ export const agentMcpJobs = sqliteTable("agent_mcp_jobs", {
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
 });
+
+/**
+ * Issue #6699 (migration 0097) — delivery claims on D1: the
+ * first-wins suppression ledger workflow-resident delivery uses
+ * instead of the Orchestrator DO claims door. Grain: one row per
+ * claim key (run + channel), claimed_at is the claim instant.
+ */
+export const masDeliveryClaims = sqliteTable("mas_delivery_claims", {
+  key: text("key").primaryKey(),
+  claimedAt: text("claimed_at").notNull(),
+});
+
+/**
+ * Issue #6699 (migration 0097) — the per-user request quota
+ * charge ledger on D1 (#2842 one-pool semantics: screen and
+ * goalScreen charges share this one pool). Grain: one row per
+ * (tenant, user, window, run) charge.
+ */
+export const userRequestQuotaCharges = sqliteTable(
+  "user_request_quota_charges",
+  {
+    tenantId: text("tenant_id").notNull(),
+    userLogin: text("user_login").notNull(),
+    windowKind: text("window_kind").notNull(),
+    windowKey: text("window_key").notNull(),
+    kind: text("kind").notNull(),
+    runId: text("run_id").notNull(),
+    chargedAt: integer("charged_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.userLogin, t.windowKind, t.windowKey, t.runId] }),
+  ],
+);
+
+/**
+ * Issue #6699 (migration 0097) — per-user request quota
+ * overrides on D1: extra runs granted for one (tenant, user,
+ * window) scope, optionally expiring.
+ */
+export const userRequestQuotaOverrides = sqliteTable("user_request_quota_overrides", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id").notNull(),
+  userLogin: text("user_login").notNull(),
+  windowKind: text("window_kind").notNull(),
+  windowKey: text("window_key").notNull(),
+  extraRuns: integer("extra_runs").notNull(),
+  grantedBy: text("granted_by").notNull(),
+  reason: text("reason").notNull(),
+  createdMs: integer("created_ms").notNull(),
+  expiresMs: integer("expires_ms"),
+});

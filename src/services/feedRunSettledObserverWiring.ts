@@ -3,21 +3,24 @@
  *
  * Both residencies (ScheduledAgent host and JobPipelineWorkflow)
  * build their settle observer here, so a settled feed run writes
- * its Job outcomes row through the same Orchestrator door and
- * reads its own feed record through the same dataset adapter,
- * whichever residency executed it.
+ * its Job outcomes row through the same D1 fold and reads its
+ * own feed record through the same dataset adapter, whichever
+ * residency executed it. Issue #6699: the fold runs directly
+ * over the D1 run-ledger adapter — the Orchestrator door was
+ * transport only.
  */
 import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
-import type { JobOutcomeInput } from "../data/jobOutcomePorts";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
+import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
+import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import type { Env } from "../types";
-import { actorGateway } from "./cloudflareActorGateway";
 import { createFeedRunSettledObserver } from "./feedJobOutcomes";
 import { buildFeedJobRegistry, buildFeedStatus } from "./feedJobs";
+import { createStructuredLogger } from "../observability/structuredLogger";
+import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
-interface OrchestratorOutcomeDoor {
-  recordFeedJobOutcome(input: JobOutcomeInput): Promise<void>;
-}
+const structuredLog = createStructuredLogger(createObservabilitySink({}), {
+  component: "services/feedRunSettledObserverWiring",
+});
 
 function envStrings(env: Env): Record<string, string> {
   const out: Record<string, string> = {};
@@ -38,11 +41,21 @@ export function feedRunSettledObserverForEnv(env: Env) {
       return status.lastRun?.runId === runId ? status.lastRun : null;
     },
     record: async (input) => {
-      const door = actorGateway.stub<OrchestratorOutcomeDoor>(
-        env.ORCHESTRATOR_AGENT,
-        SHARED_ORCHESTRATOR_INSTANCE,
-      );
-      await door.recordFeedJobOutcome(input);
+      try {
+        const ledgerStore = createJobRunRecordAdapter(env);
+        if (!ledgerStore) {
+          throw new Error("[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
+        }
+        await ledgerStore.foldJobOutcome(input, resolveIaaaTenant(env), Date.now());
+      } catch (err) {
+        structuredLog.warn("feedRunSettledObserverWiring.feed_job_outcome_record_failed", {
+          message:
+            "Feed job outcome record failed; the feed run stands on its own records.",
+          runId: input.id,
+          kind: input.kind,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
     },
   });
 }

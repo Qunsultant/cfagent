@@ -35,12 +35,8 @@ import { PortThinkWorkflow } from "./portThinkWorkflow";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../types";
-import { actorGateway } from "../services/cloudflareActorGateway";
 import { createFormatAssetStore } from "../services/reportBlobStore";
-import {
-  getServiceUserLogin,
-  SHARED_ORCHESTRATOR_INSTANCE,
-} from "../security/serviceIdentity";
+import { getServiceUserLogin } from "../security/serviceIdentity";
 import {
   createJobPipelineStoresFromD1,
   type JobPipelineStores,
@@ -60,7 +56,7 @@ import { stageQueueSendFromEnv } from "./stageQueueTransport";
 import { envStrings as envStringsFromEnv } from "./envStrings";
 import { createPipelineStepRegistry } from "../services/enrichPipelineJobs";
 import {
-  buildDeliverDoor,
+  buildWorkflowDeliverService,
   screenerStepDepsForWorkflow,
 } from "../services/screenerPipelineJobs";
 import { buildFeedJobRegistry } from "../services/feedJobs";
@@ -69,14 +65,11 @@ import { buildAnalyzeJobRegistry } from "../services/analyzeJobs";
 import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
-  type PipelineGenerateReportDoor,
 } from "../services/generateJobs";
 import type { GenerateStepDeps } from "../services/generatePipelineJobs";
 import { buildDeliverJobRegistry, createDeliverChannelSenders } from "../services/deliverJobs";
-import {
-  createDoorDeliverySuppressor,
-  type DeliveryClaimsDoor,
-} from "../services/deliveryClaimsDoor";
+import { createD1DeliverySuppressor } from "../services/workflowScreenDelivery";
+import { recordPipelineGenerateReportFromEnv } from "../agents/orchestrator/reportDispatch";
 import type { AsyncDeliverySuppressor } from "../workflows/screenDeliverySuppression";
 import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
 import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts";
@@ -144,13 +137,10 @@ export function generateStepDepsForWorkflow(
     generatedStore: createGeneratedDatasetPorts(env),
     canonicalReportStore: createTenantAwareCanonicalReportStore({
       ownerLogin: getServiceUserLogin(env) ?? undefined,
-      record: (input) => {
-        const door = actorGateway.stub<PipelineGenerateReportDoor>(
-          env.ORCHESTRATOR_AGENT,
-          SHARED_ORCHESTRATOR_INSTANCE,
-        );
-        return door.recordPipelineGenerateReport(input);
-      },
+      // Issue #6699 — the canonical row writes through the
+      // env-only D1 store seam in this residency, not the
+      // Orchestrator door.
+      record: (input) => recordPipelineGenerateReportFromEnv(env, input),
     }),
     // Issue #6087: format assets persist to R2 where bound.
     formatAssetStore: createFormatAssetStore(env),
@@ -249,12 +239,7 @@ export function feedStepDepsForWorkflow(
 export function createWorkflowDeliveryClaimsSuppressor(
   env: Env,
 ): AsyncDeliverySuppressor {
-  return createDoorDeliverySuppressor(() =>
-    actorGateway.stub<DeliveryClaimsDoor>(
-      env.ORCHESTRATOR_AGENT,
-      SHARED_ORCHESTRATOR_INSTANCE,
-    ),
-  );
+  return createD1DeliverySuppressor(env);
 }
 
 /** Build the flow deps from the worker environment (adapter-side only). */
@@ -376,9 +361,9 @@ export function createJobPipelineWorkflowDeps(
     // canonical report-store seam (mas_reports) is wired
     // through the tenant-aware leg (#3940) — the generate
     // stage resolves the report-owning tenant per job and
-    // writes the canonical copy through the orchestrator
-    // door, so the row lands in the tenant's Orchestrator DO
-    // in this residency too. A job with no resolvable tenant
+    // writes the canonical copy through the env-only D1
+    // store seam (#6699), so the row lands in D1 in this
+    // residency too. A job with no resolvable tenant
     // records its canonical leg not_wired with its coded
     // reason on the generated artifact (generateJobs.ts
     // carries the rule).
@@ -423,24 +408,22 @@ export function createJobPipelineWorkflowDeps(
         deliveryStore: createDeliveryDatasetPorts(env),
         ...createDeliverChannelSenders(env as unknown as Record<string, unknown>),
         // Duplicate-delivery suppression, re-homed (#3943)
-        // through the durable claims door (#4438): the
-        // workflow residency has no DO SQLite of its own,
-        // so the suppressor claims through the shared
-        // Orchestrator instance's door into the ONE
+        // through durable D1 claims (#6699): the workflow
+        // residency has no DO SQLite of its own, so the
+        // suppressor claims first-wins in the D1
         // mas_delivery_claims table — the delivery-store
         // resume check is no longer the only durable
-        // cross-run guard. The door resolves lazily on
-        // the first claim; an unbound namespace fails
-        // that claim closed, never a silent send.
+        // cross-run guard. An unbound AGENT_DB fails that
+        // claim closed, never a silent send.
         suppressor: createWorkflowDeliveryClaimsSuppressor(env),
         shardsFor: async (jobId) =>
           (await stores.definitions.getDefinition(jobId))?.config.processing
             .shards ?? [],
         // Issue #5885 (6c): the flipped deliver node runs
         // generic deliver.apply — the workflow residency wires
-        // the real sink (the deliver door) here, mirroring the
-        // host's deliverStepDepsForScheduledAgent.
-        screenerDeliverOutcome: buildDeliverDoor(env),
+        // the real sink (the workflow deliver service, #6699)
+        // here, mirroring the host's deliverStepDepsForScheduledAgent.
+        screenerDeliverOutcome: buildWorkflowDeliverService(env),
       },
       // Issue #4190 (#3550 S1, wired in #4192; #5823): the screener steps
       // compose here too — their quote/history deps are bound over the
