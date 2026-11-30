@@ -437,6 +437,31 @@ export async function executeQueryTableData(
       `Table '${input.tableName}' is not in ALLOWED_QUERY_TABLES; sensitive audit/financial/settings tables cannot be queried via query_table_data.`,
     );
   }
+  if (!context.orm && (context.env as { AGENT_DB?: unknown } | undefined)?.AGENT_DB) {
+    const d1 = (context.env as { AGENT_DB: D1Database }).AGENT_DB;
+    const knownTables = new Set(listD1CatalogueTableMetadata().map((t) => t.name));
+    if (!knownTables.has(input.tableName) && !ALLOWED_QUERY_TABLES.has(input.tableName)) {
+      throw new Error(`Table '${input.tableName}' is not available in D1 catalogue.`);
+    }
+    const limit = Math.max(1, Math.min(200, Number(input.limit ?? 50) || 50));
+    const offset = Math.max(0, Number(input.offset ?? 0) || 0);
+    try {
+      const countRow = await d1.prepare(`SELECT COUNT(*) AS n FROM ${input.tableName}`).first<{ n: number }>();
+      const rowsRes = await d1
+        .prepare(`SELECT * FROM ${input.tableName} LIMIT ? OFFSET ?`)
+        .bind(limit, offset)
+        .all<Record<string, unknown>>();
+      return {
+        table: input.tableName,
+        total: Number(countRow?.n ?? 0),
+        limit,
+        offset,
+        rows: rowsRes.results ?? [],
+      };
+    } catch {
+      return { table: input.tableName, total: 0, limit, offset, rows: [] };
+    }
+  }
   const orm = requireOrm(context.orm, "query_table_data");
   return orm.getTableData(input.tableName, {
     search: input.search,
@@ -459,6 +484,46 @@ export async function executeGetRevenueSummary(_input: any, context: McpToolCont
 }
 
 export async function executeManageSessionMemory(input: any, context: McpToolContext) {
+  if (!context.orm && (context.env as { AGENT_DB?: unknown } | undefined)?.AGENT_DB) {
+    const d1 = (context.env as { AGENT_DB: D1Database }).AGENT_DB;
+    await d1.prepare(
+      "CREATE TABLE IF NOT EXISTS mas_memory (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    ).run();
+    const action = input.action;
+    if (action === "list") {
+      const mode = computeMemoryReadCapMode(context, input.mode, "uncapped");
+      const res = await d1
+        .prepare("SELECT key, value, updated_at AS updatedAt FROM mas_memory ORDER BY updated_at DESC")
+        .all<{ key: string; value: string; updatedAt: string }>();
+      const memories = applyMemoryReadCap(res.results ?? [], mode);
+      return { count: memories.length, memories };
+    }
+    if (action === "remember") {
+      const key = String(input.key || "").trim();
+      const value = String(input.value || "").trim();
+      if (!key || !value) throw new Error("key and value are required to remember fact");
+      const now = new Date().toISOString();
+      await d1
+        .prepare(
+          "INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        )
+        .bind(key, value, now)
+        .run();
+      context.audit("memory.remembered", "memory", { key, value });
+      return { success: true, stored: true, key, value, memory: { key, value, updatedAt: now } };
+    }
+    if (action === "delete") {
+      if (!input.key) throw new Error("key is required to delete memory fact");
+      const key = String(input.key).trim();
+      const res = await d1.prepare("DELETE FROM mas_memory WHERE key = ?").bind(key).run();
+      return { success: true, deleted: (res.meta?.changes ?? 0) > 0, key };
+    }
+    if (action === "clear") {
+      await d1.prepare("DELETE FROM mas_memory").run();
+      return { success: true, cleared: true };
+    }
+    throw new Error(`Unsupported action: ${action}`);
+  }
   const orm = requireOrm(context.orm, "manage_session_memory");
   const action = input.action;
 

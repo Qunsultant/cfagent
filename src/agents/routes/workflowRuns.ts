@@ -77,7 +77,7 @@ export interface WorkflowRunsSql {
 }
 
 export interface WorkflowRunsRouteContext {
-  ensureTables: () => SqlStorage;
+  ensureTables?: () => SqlStorage;
   /** The verified login (src/server.ts sets x-user-login from the session). */
   userLogin: string;
   env?: unknown;
@@ -715,18 +715,18 @@ export async function readResearchRunStages(
  * honest empty rather than being dropped from the page.
  */
 export async function readInnerShardScanStages(
-  sql: SqlStorage,
+  sql: SqlStorage | undefined,
   refs: Array<{ shardJobId: string; engineJobId: string }>,
   d1Db?: D1Database | null,
 ): Promise<Map<string, JobStagesRead>> {
   const out = new Map<string, JobStagesRead>();
   if (refs.length === 0) return out;
-  const stores = createJobPipelineStoresFromSql(sql);
+  const stores = sql ? createJobPipelineStoresFromSql(sql) : null;
   const d1Stores = d1Db ? createJobPipelineStoresFromD1(d1Db) : null;
   for (const ref of refs) {
     try {
       const read =
-        (await readStagesFromPipelineStores(stores, ref.engineJobId)) ??
+        (stores ? await readStagesFromPipelineStores(stores, ref.engineJobId) : null) ??
         (d1Stores ? await readStagesFromPipelineStores(d1Stores, ref.engineJobId) : null);
       out.set(ref.shardJobId, read ?? { stages: [], checkpointRunId: null, checkpointKind: null });
     } catch (err) {
@@ -1080,7 +1080,7 @@ export async function handleWorkflowRunsRoutes(
               readResearchRunStages(
                 {
                   userLogin: ctx.userLogin,
-                  sql: ctx.ensureTables(),
+                  ...(ctx.ensureTables ? { sql: ctx.ensureTables() } : {}),
                   d1: (ctx.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB ?? null,
                 },
                 ids,
@@ -1132,7 +1132,7 @@ export async function handleWorkflowRunsRoutes(
         ctx.innerShardStageReader ??
         ((items: Array<{ shardJobId: string; engineJobId: string }>) =>
           readInnerShardScanStages(
-            ctx.ensureTables(),
+            ctx.ensureTables?.(),
             items,
             (ctx.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB ?? null,
           ));
@@ -1174,13 +1174,13 @@ export async function handleWorkflowRunsRoutes(
   // mergeRunSummaries uses) is dropped, so one run never shows
   // twice if a leg ever writes both.
   let scanRuns: WorkflowRun[] = [];
-  if (ctx.userLogin) {
+  if (ctx.userLogin && (ctx.scanRunReader || ctx.ensureTables)) {
     try {
       const reader =
         ctx.scanRunReader ??
         (async (readLimit: number) => {
           const { createOptionsDiscoveryPorts } = await import("../../data/createOptionsDiscoveryPorts");
-          return createOptionsDiscoveryPorts({ sql: ctx.ensureTables() }).scanRuns.list({
+          return createOptionsDiscoveryPorts({ sql: ctx.ensureTables!() }).scanRuns.list({
             limit: readLimit,
             userLogin: ctx.userLogin,
           });
