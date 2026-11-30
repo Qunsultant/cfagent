@@ -291,7 +291,8 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     // 92 → 93.
     // #6604 adds migration 0094 (stock strategy catalog): 93 → 94.
     // #6768 adds migration 0095 (agent_mcp_settings + agent_mcp_jobs): 94 → 95.
-    expect(rows[0].n).toBe(95);
+    // #6837 adds migration 0096 (Sessions family): 95 → 96.
+    expect(rows[0].n).toBe(96);
   });
 
   it("ensureUnifiedScheduleSchema applies all pending migrations", async () => {
@@ -303,7 +304,8 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     // 92 → 93.
     // #6604 adds migration 0094 (stock strategy catalog): 93 → 94.
     // #6768 adds migration 0095 (agent_mcp_settings + agent_mcp_jobs): 94 → 95.
-    expect(applied).toHaveLength(95);
+    // #6837 adds migration 0096 (Sessions family): 95 → 96.
+    expect(applied).toHaveLength(96);
     const again = await ensureUnifiedScheduleSchema(db);
     expect(again).toEqual([]);
   });

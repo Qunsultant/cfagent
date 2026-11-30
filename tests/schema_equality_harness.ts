@@ -102,8 +102,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  indexes). */
 /** #6768 (Epic #6765, migration 0095) re-seeds it: agent_mcp_settings +
  *  agent_mcp_jobs + 2 indexes. */
+/** #6837 (Sessions family, migration 0096) re-seeds it: iaaa_sessions +
+ *  iaaa_identity_bindings + iaaa_identity_aliases +
+ *  iaaa_user_login_counts + 3 indexes. */
 export const COMBINED_FIXTURE_SHA256 =
-  "f18f824c63f1e0433a06b1cce22c8d636d44e0dbefc474c2d0e735835591f743";
+  "4b62b974e5aa14ab891b2eb569d97c4fa47fd65ad28034e8feaeeadd0558d3e0";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
