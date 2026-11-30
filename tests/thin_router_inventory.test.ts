@@ -536,6 +536,9 @@
  * before /tenant/settings/auto-refresh) — bringing the pinned
  * inventory to 500 entries (498 on current main); the
  * delegation sequence is unchanged (same handler, same position).
+ * Issue #6914 removed those two — the route moved to the Worker
+ * (src/server/routes/pipelinePolicyWorkerApi.ts) because the DO
+ * handler was unreachable under zero-API-in-DO routing.
  *
  * Issue #6482 added four — GET /schedules/controls and POST
  * /schedules/controls (in handleSchedulesRoutes, after the flags
@@ -692,8 +695,6 @@ const EXPECTED_INVENTORY = [
   "handleReportsRoutes :: endsWith(\"/trading/reports/confirmations\")",
   "handleReportsRoutes :: endsWith(\"/trading/settings/report-dispatch-hitl\")",
   "handleReportsRoutes :: endsWith(\"/trading/settings/report-dispatch-hitl\")",
-  "handleReportsRoutes :: endsWith(\"/trading/settings/pipeline-policy\")",
-  "handleReportsRoutes :: endsWith(\"/trading/settings/pipeline-policy\")",
   "handleReportsRoutes :: endsWith(\"/tenant/settings/auto-refresh\")",
   "handleReportsRoutes :: endsWith(\"/tenant/settings/providers\")",
   "handleReportsRoutes :: endsWith(\"/trading/reports/confirm\")",

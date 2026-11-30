@@ -27,11 +27,6 @@ import type { PaymentsFlowScopedModes } from "../../config/paymentsFlowModes";
 import type { ScreenerRunOutcome } from "../../services/screenerFollowups";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
 import type { ReportsRouteContext } from "../routes/reports";
-import {
-  getPipelinePolicySettings,
-  pipelinePolicyDefaults,
-  setPipelinePolicySettings,
-} from "./pipelinePolicySettings";
 import type { ReportDispatchContext } from "./reportDispatch";
 import type { McpChatNlqRouteContext } from "../routes/mcpChatNlq";
 import type { AutopilotRouteContext } from "../routes/autopilot";
@@ -113,10 +108,9 @@ export interface RouteRequestDeps {
   getScreenerExecutionContext: ReportsRouteContext["getScreenerExecutionContext"];
   getReportDispatchHitl: ReportsRouteContext["getReportDispatchHitl"];
   setReportDispatchHitl: ReportsRouteContext["setReportDispatchHitl"];
-  // Issue #4782 S3 — the report-dispatch context the pipeline-policy routes
-  // read/write through (./pipelinePolicySettings.ts). The thin wrappers that
-  // used to expose these on the orchestrator moved here so orchestrator.ts
-  // stays within the #992 size budget.
+  // The report-dispatch context accessor (settings/confirmations
+  // read/write through it; the pipeline-policy settings route moved
+  // to the Worker in #6914).
   reportDispatchContext(): ReportDispatchContext;
   getReportConfirmation: ReportsRouteContext["getReportConfirmation"];
   decideReportConfirmation: ReportsRouteContext["decideReportConfirmation"];
@@ -221,9 +215,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
     getReportDispatchHitl: () => deps.getReportDispatchHitl(),
     setReportDispatchHitl: (enabled) => deps.setReportDispatchHitl(enabled),
-    getPipelinePolicySettings: () => getPipelinePolicySettings(deps.reportDispatchContext()),
-    setPipelinePolicySettings: (settings) => setPipelinePolicySettings(deps.reportDispatchContext(), settings),
-    getPipelinePolicyDefaults: () => pipelinePolicyDefaults(),
     getReportConfirmation: (id) => deps.getReportConfirmation(id),
     decideReportConfirmation: (id, status, decidedBy) =>
       deps.decideReportConfirmation(id, status, decidedBy),
