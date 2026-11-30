@@ -214,25 +214,29 @@ describe("executeAnalysisDoneQueueMessage", () => {
 });
 
 describe("worker.queue() screener-events branch (slice 1 glue)", () => {
-  function queueEnv(consume: (message: unknown, attempt?: number) => Promise<{ status: string; reason?: string }>) {
-    const calls: Array<{ message: unknown; attempt?: number }> = [];
+  function queueEnv(backing: Map<string, unknown>) {
+    const doCalls: string[] = [];
     const env = {
       SCREENER_EVENTS: { send: async () => {} },
+      REPORTS_BUCKET: {
+        get: async (key: string) => {
+          const val = backing.get(key);
+          return val !== undefined ? { json: async () => val } : null;
+        },
+        put: async (key: string, body: string) => {
+          backing.set(key, JSON.parse(body));
+        },
+      },
       ORCHESTRATOR_AGENT: {
-        idFromName: () => "stub-id",
+        idFromName: () => { doCalls.push("ORCHESTRATOR_AGENT"); return "stub-id"; },
         get: () => ({ fetch: async () => new Response("ok") }),
       },
       SCREENER_AGENT: {
-        idFromName: (name: string) => name,
-        get: () => ({
-          consumeQueuedAnalysisDone: async (message: unknown, attempt?: number) => {
-            calls.push({ message, attempt });
-            return consume(message, attempt);
-          },
-        }),
+        idFromName: () => { doCalls.push("SCREENER_AGENT"); return "stub-id"; },
+        get: () => ({}),
       },
     };
-    return { env: env as never, calls };
+    return { env: env as never, doCalls };
   }
 
   function fakeMsg(body: unknown) {
@@ -246,29 +250,29 @@ describe("worker.queue() screener-events branch (slice 1 glue)", () => {
     return msg;
   }
 
-  it("routes an analysis-done message to the owning ScreenerAgent DO and acks on generated", async () => {
-    const { env, calls } = queueEnv(async () => ({ status: "generated" }));
+  it("consumes an analysis-done message in Worker mode without calling ScreenerAgent DO and acks on generated", async () => {
     const message = buildAnalysisDoneMessage({ timestamp: "tq", userLogin: "alice" });
+    const backing = new Map<string, unknown>([[message.artifactKeys[0], persistedAnalysis()]]);
+    const { env, doCalls } = queueEnv(backing);
     const msg = fakeMsg(message);
     await (worker as never as { queue: (batch: unknown, env: unknown) => Promise<void> }).queue(
       { queue: "screener-events", messages: [msg] },
       env,
     );
-    expect(calls).toHaveLength(1);
-    expect(calls[0].message).toEqual(message);
+    expect(doCalls).toEqual([]);
     expect(msg.acked).toBe(true);
     expect(msg.retried).toBe(false);
   });
 
-  it("retries when the agent consume throws (missing persisted analysis path)", async () => {
-    const { env, calls } = queueEnv(async () => { throw new Error("persisted analysis missing"); });
+  it("retries when the persisted analysis is missing in Worker mode", async () => {
+    const { env, doCalls } = queueEnv(new Map());
     const message = buildAnalysisDoneMessage({ timestamp: "tq2", userLogin: "alice" });
     const msg = fakeMsg(message);
     await (worker as never as { queue: (batch: unknown, env: unknown) => Promise<void> }).queue(
       { queue: "screener-events", messages: [msg] },
       env,
     );
-    expect(calls).toHaveLength(1);
+    expect(doCalls).toEqual([]);
     expect(msg.retried).toBe(true);
     expect(msg.acked).toBe(false);
   });

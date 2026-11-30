@@ -97,7 +97,13 @@ async function runOptionsAnalysisFromQueue(
     { applyCreationDefaults: false },
   );
   if (!built.ok) {
-    throw new Error(`Invalid queued options_analysis payload: ${built.error}`);
+    createStructuredLogger(createObservabilitySink(env), {
+      component: "server/routes/queue",
+      actorId: userLogin,
+    }).warn("queue.options_analysis_invalid_payload", {
+      message: `[Queue Handler] Invalid queued options_analysis payload: ${built.error}`,
+    });
+    return;
   }
   const service = new ScheduledTasksService(
     env,

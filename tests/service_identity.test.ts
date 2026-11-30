@@ -47,6 +47,7 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
+import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import {
   getServiceUserLogin,
   SHARED_ORCHESTRATOR_INSTANCE,
@@ -236,21 +237,44 @@ describe("worker queue() (#1185)", () => {
     return { batch, state };
   }
 
-  it("dispatches under the payload's stored owner when present", async () => {
-    const { env, search } = fakeEnv(SERVICE_LOGIN);
-    const { batch, state } = batchWith({ userLogin: "owner-a", symbol: "AAPL" });
-    await (worker as any).queue(batch, env, undefined);
-    expect(state.acked).toBe(1);
-    expect(search.requests).toHaveLength(1);
-    expect(search.requests[0].headers.get("x-user-login")).toBe("owner-a");
+  it("dispatches under the payload's stored owner when present without calling DO", async () => {
+    const dispatchLogins: string[] = [];
+    const spy = vi
+      .spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis")
+      .mockImplementation(async function (this: any) {
+        dispatchLogins.push(this.userLogin);
+        return { success: true, taskType: "options_analysis", timestamp: new Date().toISOString() } as any;
+      });
+    try {
+      const { env, search } = fakeEnv(SERVICE_LOGIN);
+      const { batch, state } = batchWith({ userLogin: "owner-a", symbols: ["AAPL"] });
+      await (worker as any).queue(batch, env, undefined);
+      expect(state.acked).toBe(1);
+      expect(search.requests).toHaveLength(0);
+      expect(dispatchLogins).toEqual(["owner-a"]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
-  it("falls back to the service identity when the payload carries no owner", async () => {
-    const { env, search } = fakeEnv(SERVICE_LOGIN);
-    const { batch, state } = batchWith({ symbol: "AAPL" });
-    await (worker as any).queue(batch, env, undefined);
-    expect(state.acked).toBe(1);
-    expect(search.requests[0].headers.get("x-user-login")).toBe(SERVICE_LOGIN);
+  it("falls back to the service identity when the payload carries no owner without calling DO", async () => {
+    const dispatchLogins: string[] = [];
+    const spy = vi
+      .spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis")
+      .mockImplementation(async function (this: any) {
+        dispatchLogins.push(this.userLogin);
+        return { success: true, taskType: "options_analysis", timestamp: new Date().toISOString() } as any;
+      });
+    try {
+      const { env, search } = fakeEnv(SERVICE_LOGIN);
+      const { batch, state } = batchWith({ symbols: ["AAPL"] });
+      await (worker as any).queue(batch, env, undefined);
+      expect(state.acked).toBe(1);
+      expect(search.requests).toHaveLength(0);
+      expect(dispatchLogins).toEqual([SERVICE_LOGIN]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("drops (acks, never retries) an ownerless message when the service user is unprovisioned (#2331 slice 2)", async () => {
