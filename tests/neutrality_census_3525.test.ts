@@ -2898,6 +2898,25 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/screenerStageServices.ts", "yahoo", 3],
   // #6883 (Epic #6853): Worker API dispatch for legacy /api/etrade/* URL compatibility.
   ["src/server/routes/brokerScreenerWorkerApi.ts", "etrade", 14],
+  // #6888 INTEGRATION: the promoted docs name the providers they integrate
+  // or document — the E*TRADE case study in the agent-exposure doc, the
+  // market-screen rows that run against E*TRADE (ADR 0042, D1 decision
+  // paper), and the Public.com hosted-MCP client. Provenance naming of the
+  // serving integration, not platform framing or brand copy; removing them
+  // would falsify the case study and the screen definitions.
+  ["docs/architecture/adr/0042-supratik-one-scheduler.md", "etrade", 1],
+  ["docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md", "etrade", 12],
+  ["docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md", "public.com", 1],
+  ["docs/architecture/design/supratik-d1-parameter-scheme.md", "etrade", 3],
+  // #6888 HISTORICAL: dated records — the phase-2 re-triage report and the
+  // competitive-evaluation sweep name the providers as they stood on the
+  // record date (the E*TRADE hardcode in the Schedules header; Alpaca,
+  // Thinkorswim, Yahoo as the parity benchmarks). The names preserve what
+  // was triaged and benchmarked; they are not new brand copy.
+  ["docs/architecture/survey/3121-phase2-retriage-2026-11-29.md", "etrade", 2],
+  ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "alpaca", 1],
+  ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "thinkorswim", 1],
+  ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "yahoo", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
