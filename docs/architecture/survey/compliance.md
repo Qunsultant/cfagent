@@ -7,9 +7,9 @@
 
 ## 0. Headline finding: ADD.md does not define AOP
 
-`docs/architecture/ADD.md` is a container document only ("This file holds the section structure and links to the individual architecture docs. It duplicates nothing — it links.", `docs/architecture/ADD.md:3-5`). AOP appears exactly once, as one bullet in a standards list:
+`docs/architecture/enterprise/ADD-guidelines.md` is a container document only ("This file holds the section structure and links to the individual architecture docs. It duplicates nothing — it links.", `docs/architecture/enterprise/ADD-guidelines.md:3-5`). AOP appears exactly once, as one bullet in a standards list:
 
-> "AOP (Exception Handling, Coded Messages, Logging, Externalized Configuration, Security, Transaction Management, etc)" — `docs/architecture/ADD.md:111`
+> "AOP (Exception Handling, Coded Messages, Logging, Externalized Configuration, Security, Transaction Management, etc)" — `docs/architecture/enterprise/ADD-guidelines.md:111`
 
 There is no AOP definition, no per-aspect rule, and no conformance test named in ADD.md. The assessable rules therefore live in the ADRs and standards doc ADD.md links to, plus the aspect modules in `src/aspects/` and `src/outcomes/`. That indirection is itself gap G-12 below: a builder cannot assess AOP compliance from ADD.md alone. Every verdict below cites the concrete rule it was judged against.
 
@@ -221,4 +221,4 @@ Cross-cutting reads: **configuration is the strongest aspect** (catalogue/approv
 - Below-route layers except where sampled: `PaymentGatewayService`, the x402/MPP gate internals, MCP command implementations, D1 adapter internals beyond the journal/provider-config exemplars, and the payment-workflow gate internals. §13 marks these `not verified` where they gate a verdict.
 - Tests: pin tests were cited only where the code references them (catalog pin, mode pins); test coverage was not audited.
 - Client code: cited only for path/schema duplication evidence, not assessed for compliance.
-- The `docs/architecture/ADD.md` pending sections (integration, data, security, networking consolidated docs) are out of scope except as noted in §0.
+- The `docs/architecture/enterprise/ADD-guidelines.md` pending sections (integration, data, security, networking consolidated docs) are out of scope except as noted in §0.

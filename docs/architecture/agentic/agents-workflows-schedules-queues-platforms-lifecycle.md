@@ -1799,7 +1799,7 @@ platforms in the 2026-11-09 survey):
 ### 13.1 This document's place (ADD)
 
 This document is a member of the architecture document set
-indexed by `docs/architecture/ADD.md`: it is linked from the
+indexed by `docs/architecture/enterprise/ADD-guidelines.md`: it is linked from the
 ADD's Agentic Architecture material in the same pattern as the
 capabilities account, and the ADD remains the index — this
 document duplicates nothing the ADD states. Where this document

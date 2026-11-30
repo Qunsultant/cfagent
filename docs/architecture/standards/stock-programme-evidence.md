@@ -26,7 +26,7 @@ can open:
 
 | Practice | Evidence |
 |---|---|
-| SOLID / GRASP / GoF (`docs/architecture/ADD.md` #488) | Pattern registry, broker (`screenExecutionBroker`), planner, aspects — one join point per concern, no duplicated system |
+| SOLID / GRASP / GoF (`docs/architecture/enterprise/ADD-guidelines.md` #488) | Pattern registry, broker (`screenExecutionBroker`), planner, aspects — one join point per concern, no duplicated system |
 | GitOps (`docs/agents/gitops.md`) | Merge queue only, `scripts/verify-before-merge.sh` green locally, policy gate, agent hashtag `#clo-arsi`, CHANGELOG fragment per PR |
 | UX architecture §20 (`docs/architecture/UX/ux-architecture.md`) | Hub panels built only from `src/client/components/ui/` primitives, token-only styling (pinned by hub UX tests) |
 | Anti-drift (`docs/compliance/anti-drift.md`) | Thin-router pin, global D-D census (shrink-only allow-list), orchestrator inventory pin |

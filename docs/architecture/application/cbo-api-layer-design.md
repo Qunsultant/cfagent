@@ -516,7 +516,7 @@ the code structure.
 
 ## 9. AOP / ADD.md conformance rules (re-derived from real sources)
 
-`docs/architecture/ADD.md` (153 lines) is a CONTAINER doc only — "holds
+`docs/architecture/enterprise/ADD-guidelines.md` (229 lines) is a CONTAINER doc only — "holds
 the section structure and links… duplicates nothing." It names AOP once
 (ADD.md:111: Exception Handling, Coded Messages, Logging, Externalized
 Configuration, Security, Transaction Management) and defines none of it.

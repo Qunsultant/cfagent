@@ -63,7 +63,7 @@
 - **Anti-drift framework:**
   [`docs/compliance/anti-drift.md`](../../compliance/anti-drift.md)
   (the consolidation precedent #3802 lives here).
-- **Index:** [`docs/architecture/ADD.md`](../ADD.md).
+- **Index:** [`docs/architecture/enterprise/ADD-guidelines.md`](../enterprise/ADD-guidelines.md).
 - **Delivery policy:** [`docs/agents/gitops.md`](../../agents/gitops.md)
   (cites UX docs; does not absorb them — the §9 checklist cites
   `ux-architecture.md` §20, migrated with it in D1).

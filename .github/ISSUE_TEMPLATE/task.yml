@@ -640,7 +640,7 @@ body:
       options:
         - label: "`docs/agentic-org/platforms.md` — answered below"
           required: true
-        - label: "`docs/architecture/ADD.md` — answered below"
+        - label: "`docs/architecture/enterprise/ADD.md` — answered below"
           required: true
         - label: "`docs/architecture/standards/standards.md` — answered below"
           required: true
@@ -660,7 +660,7 @@ body:
       description: "For each doc, write applies (evidence: …) or N/A (reason: …)."
       placeholder: |
         docs/agentic-org/platforms.md — applies (evidence: ) / N/A (reason: )
-        docs/architecture/ADD.md — applies (evidence: ) / N/A (reason: )
+        docs/architecture/enterprise/ADD.md — applies (evidence: ) / N/A (reason: )
         docs/architecture/standards/standards.md — applies (evidence: ) / N/A (reason: )
         docs/agents/gitops.md — applies (evidence: ) / N/A (reason: )
         docs/agents/tech-standards.md — applies (evidence: ) / N/A (reason: )

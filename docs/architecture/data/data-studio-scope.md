@@ -254,7 +254,7 @@ and `D1BatchTransactionBackend` over D1 `batch()`; ambient unit via
 `AsyncLocalStorage` with a nested join rule; every unit emits a
 `TransactionOutcome` code/operation/domain/duration through structured
 logging, and emission failure never breaks the unit). It supports the
-ADD.md standards shape (`docs/architecture/ADD.md`, Standards
+ADD.md standards shape (`docs/architecture/enterprise/ADD-guidelines.md`, Standards
 conformance: AOP — Exception Handling, Coded Messages, Logging,
 Externalized Configuration, Security, Transaction Management — plus
 Contract-First, API-native, and the ACID ilities): one atomic unit per

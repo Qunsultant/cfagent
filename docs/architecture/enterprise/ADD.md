@@ -1,6 +1,6 @@
 # Independent Future-State Enterprise Architecture
 
-**Status:** Proposed assessment; not an approved architecture decision, ADR, implementation plan, or production authorization.
+**Status:** Approved as the platform architecture document by owner direction 2026-11-30 (issue #6954); gitops.md refers to this file as the approved document. It is not an implementation plan or production authorization.
 
 **Baseline:** Repository commit `4f05ae3f7` on the issue-scoped branch, source and configuration inspected for issue [#6777](https://github.com/Qunsultant/cfagent/issues/6777).
 
@@ -63,7 +63,7 @@ At the inspected baseline, a filesystem census found **334 Markdown files under 
 
 | Document family | Located examples and purpose in this assessment |
 |---|---|
-| Architecture index and standards | `docs/architecture/ADD.md` (container/index), `docs/architecture/standards/standards.md`, `docs/architecture/code/12-design-principles.md`, `docs/architecture/code/14-cross-cutting-aspects.md`. |
+| Architecture index and standards | `docs/architecture/enterprise/ADD-guidelines.md` (container/index), `docs/architecture/standards/standards.md`, `docs/architecture/code/12-design-principles.md`, `docs/architecture/code/14-cross-cutting-aspects.md`. |
 | Architecture implementation views | `docs/architecture/application/`, `data/`, `integration/`, `security/`, `network/`, `infrastructure/`, `observability/`, `privacy/`, `platform/`, `performance/`, `product/`, `business/`, `agentic/`, `scheduling/`, `transition/`, and `UX/`. |
 | Architecture lifecycle artifacts | `docs/architecture/adr/`, `blueprint/`, `strategy/`, `plan/`, `evolution/`, `design/`, and `survey/`. They are catalogued as existing artifacts; their conclusions are not adopted as this assessment's decision basis. |
 | Product and code guidance | `docs/agents/product-architecture.md`, `docs/agents/tech-standards.md`, and `docs/agents/gitops.md`. |
@@ -84,13 +84,13 @@ The existing architecture index also points readers to these representative deta
 | Product and standards | `docs/agents/product-architecture.md`, `docs/architecture/product/assessment/assessment-01.md`, [standards](../standards/standards.md), `docs/agents/tech-standards.md`, and `docs/technology/tech-stack.md`. |
 | Packaging and diagrams | [ADR 0034](../adr/0034-cbo-api-layer.md), `docs/architecture/blueprint/blueprint-01.md`, `abok-target-blueprint.md`, and `docs/architecture/design/assessment-02.md`. |
 
-The root `docs/architecture/ADD.md` describes itself as a link-only container and also contains technology-agnostic/container portability guidance. This enterprise ADD is a separate, substantive, Cloudflare-mapped deployment assessment requested by the user. It does not silently amend or supersede those broader principles. The conflicting target boundary must be resolved through owner review and the repository's ADR/change process before code changes.
+The `docs/architecture/enterprise/ADD-guidelines.md` describes itself as a link-only container and also contains technology-agnostic/container portability guidance. This enterprise ADD is a separate, substantive, Cloudflare-mapped deployment assessment requested by the user. It does not silently amend or supersede those broader principles. The conflicting target boundary must be resolved through owner review and the repository's ADR/change process before code changes.
 
 ### 2.4 Coverage of the existing architecture index
 
-The enterprise ADD covers every top-level section and cross-cutting claim in the current `docs/architecture/ADD.md` at summary/traceability level. It does **not** copy the contents of the linked domain documents: those remain the detailed source documents. Where the current index records a prior decision or a vendor-neutrality claim, this table records it as existing guidance to assess, not as evidence that determines this ADD's recommendation.
+The enterprise ADD covers every top-level section and cross-cutting claim in the current `docs/architecture/enterprise/ADD-guidelines.md` at summary/traceability level. It does **not** copy the contents of the linked domain documents: those remain the detailed source documents. Where the current index records a prior decision or a vendor-neutrality claim, this table records it as existing guidance to assess, not as evidence that determines this ADD's recommendation.
 
-| Existing `docs/architecture/ADD.md` section or claim | Coverage in this enterprise ADD | Treatment |
+| Existing `docs/architecture/enterprise/ADD-guidelines.md` section or claim | Coverage in this enterprise ADD | Treatment |
 |---|---|---|
 | Technology-, cloud-, and vendor-agnostic principle | Sections 2.3, 5, 7, 8, 9.2, 13 and 14.1 | Compare the existing portability principle with the observed Cloudflare bindings. Recommend ports/adapters, but do not claim Docker/multi-cloud equivalence without runtime conformance evidence. |
 | UX architecture | Sections 4.2, 5 and 8; [UX architecture](../UX/ux-architecture.md) remains the detailed UX reference. | Maps channel and product surfaces. Existing component/token/accessibility rules remain linked source guidance and must be checked for each future UI change; this ADD does not restate their component catalog. |
@@ -788,7 +788,7 @@ The following source paths are the primary evidence locations inspected for this
 | Ticker and WebSocket | `src/agents/ticker-agent.ts`, `src/api/wsRoutes.ts`, `src/server.ts`. |
 | Reports/search/browser/sandbox | `src/agents/report-asset-agent.ts`, `src/agents/aiSearchAgent.ts`, `src/agents/browserAgent.ts`, `src/agents/sandbox-agent.ts`, `src/services/sandboxAgent.ts`. |
 | Client/product surfaces | `src/client/`, including chat, options, trading, quotes, scheduled-job, search, billing, API-key, and agent panels. |
-| Architecture/technology documents | `docs/architecture/ADD.md`, `docs/architecture/standards/standards.md`, `docs/architecture/code/12-design-principles.md`, `docs/architecture/code/14-cross-cutting-aspects.md`, `docs/technology/tech-stack.md`, `docs/agents/product-architecture.md`, `docs/agents/tech-standards.md`, `docs/agentic-org/architecture.md`, `docs/agentic-org/platforms.md`. |
+| Architecture/technology documents | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/standards/standards.md`, `docs/architecture/code/12-design-principles.md`, `docs/architecture/code/14-cross-cutting-aspects.md`, `docs/technology/tech-stack.md`, `docs/agents/product-architecture.md`, `docs/agents/tech-standards.md`, `docs/agentic-org/architecture.md`, `docs/agentic-org/platforms.md`. |
 
 ### 14.1 Existing guidance and conflict handling
 
