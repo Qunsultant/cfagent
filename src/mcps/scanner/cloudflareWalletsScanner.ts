@@ -191,7 +191,7 @@ export class OptionsScannerMCP {
                 paymentProtocol: "x402 (Cloudflare Wallets)",
                 network: resolveEnvironmentConfig(this.env).workerSettings.wallet.network,
                 recipient: this.env?.CF_WALLET_RECIPIENT ?? "(not configured - set CF_WALLET_RECIPIENT)",
-                underlyingDiscovery: "Dynamic current Nasdaq, NYSE, and AMEX stock listings; specify an explicit maximum for broad scans.",
+                underlyingDiscovery: "Dynamic current U.S. exchange stock listings; specify an explicit maximum for broad scans.",
                 supportedContractTypes: ["CALL", "PUT", "BOTH"],
                 agentDid: AGENT_DIDS.PAYMENTS,
                 docs: "https://developers.cloudflare.com/agents/tools/payments/x402/charge-for-mcp-tools/",
