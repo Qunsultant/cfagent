@@ -8,16 +8,16 @@ One engine, eighteen hosts. The engine is `JobPipelineControl` (`src/services/jo
 
 ## 1. What a host is — engine vs host vs residency
 
-Three words, three different things. The platform's confusion between them is the most common source of wrong claims about the engine (see also the reference doc §1.1 and `execution-model.md` §1).
+Three words, three different things. The platform's confusion between them is the most common source of wrong claims about the engine (see also the reference doc §1.1 and `supraflo-exe.md` §1).
 
 | Construct | What it is | Where it lives |
 |---|---|---|
 | **Engine** | The execution core: `JobPipelineControl` + the stage runner + the journal + the aspects (retry, observability hooks). Defines and runs jobs; nothing else executes a job. | `src/services/jobPipelineEngine.ts:826` |
 | **Host** (sense 1 — this doc's default) | A composition root that wires a control's dependencies (stores, adapters, observers, publisher, policy) and calls define/run. A host is not the engine; it is how one residency reaches it. | `src/agents/scheduledTasksPipeline.ts:536` (ScheduledAgent host), `src/workflows/optionsWorkflowHost.ts` (options ThinkWorkflow host), `src/services/researchJobCommands.ts` (research/MCP command hosts) — and every other site in §2 |
-| **ThinkWorkflow host** (sense 2 — "host" in `execution-model.md`) | A durable Cloudflare Workflow instance: the ThinkWorkflow host a run executes on, when durable. Inline runs have no ThinkWorkflow host. The five ThinkWorkflow host classes extend `PortThinkWorkflow` (`src/workflows/portThinkWorkflow.ts:34`); the bindings are declared in `wrangler.jsonc:41-53` (`TRADE_WORKFLOW`, `SCREENER_WORKFLOW`, `PAYMENT_WORKFLOW`, `SAGA_WORKFLOW`, `JOB_PIPELINE_WORKFLOW`, each with concurrency limit 1). | `src/workflows/jobPipelineWorkflow.ts:423` (`JobPipelineWorkflow`), `src/workflows/screenerWorkflow.ts:400` (`ScreenerScreenWorkflow`), and the other three host classes |
+| **ThinkWorkflow host** (sense 2 — "host" in `supraflo-exe.md`) | A durable Cloudflare Workflow instance: the ThinkWorkflow host a run executes on, when durable. Inline runs have no ThinkWorkflow host. The five ThinkWorkflow host classes extend `PortThinkWorkflow` (`src/workflows/portThinkWorkflow.ts:34`); the bindings are declared in `wrangler.jsonc:41-53` (`TRADE_WORKFLOW`, `SCREENER_WORKFLOW`, `PAYMENT_WORKFLOW`, `SAGA_WORKFLOW`, `JOB_PIPELINE_WORKFLOW`, each with concurrency limit 1). | `src/workflows/jobPipelineWorkflow.ts:423` (`JobPipelineWorkflow`), `src/workflows/screenerWorkflow.ts:400` (`ScreenerScreenWorkflow`), and the other three host classes |
 | **Residency** | The journal substrate a host wires — one of `sync`, `workflow-shard`, `async-alarm` (`StageRunnerInvocation`, `src/workflows/stageRunnerPorts.ts:198`). The same job definition can run in any residency; the residency is the host's choice, not the job's. | Chosen per control; see §5 |
 
-**Vocabulary rule (from `execution-model.md:37`): never say "workflow" bare.** Always "ThinkWorkflow host", "job", or "family" — except in code identifiers (`JobPipelineWorkflow`, `jobPipelineWorkflowFlow.ts`, `optionsWorkflowHost.ts`) and the product name "Cloudflare Workflow(s)". This doc follows that rule: "host" below means sense 1 (composition root) unless it says "ThinkWorkflow host". A "workflow residency" below always means the workflow-shard residency — the ThinkWorkflow-host side — never a bare workflow.
+**Vocabulary rule (from `supraflo-exe.md` §1): never say "workflow" bare.** Always "ThinkWorkflow host", "job", or "family" — except in code identifiers (`JobPipelineWorkflow`, `jobPipelineWorkflowFlow.ts`, `optionsWorkflowHost.ts`) and the product name "Cloudflare Workflow(s)". This doc follows that rule: "host" below means sense 1 (composition root) unless it says "ThinkWorkflow host". A "workflow residency" below always means the workflow-shard residency — the ThinkWorkflow-host side — never a bare workflow.
 
 **Reconciling the two senses.** Sense 1 and sense 2 describe the same runs from opposite ends. A sense-1 host is the code that builds a control; a sense-2 ThinkWorkflow host is the durable instance a control's run executes inside, when the run is durable. The ScheduledAgent host (sense 1, site 1) runs jobs inline (`sync`) with no ThinkWorkflow host; the same host's mirror control (sense 1, site 2) defines the job into D1 and creates a `JobPipelineWorkflow` ThinkWorkflow host instance (sense 2) for the durable run. An inline run has a sense-1 host and no sense-2 host; a durable run has both.
 
@@ -227,7 +227,7 @@ A host is a `new JobPipelineControl(` construction site. To recount: `grep -rn "
 ## Links
 
 - Reference doc: [`../agentic/j-stack-workflow-engine.md`](../agentic/j-stack-workflow-engine.md) — the product reference this doc inventories; its §1.1 (engine vs host vs door vs agent vs ThinkWorkflow host vs chain vs stage), §2 (jobs-as-data, the spec form), §3.7 (journal modes), §4 (-ilities).
-- Vocabulary: [`execution-model.md`](execution-model.md) — one tree, one id convention; the "never say 'workflow' bare" rule.
+- Vocabulary: [`supraflo-exe.md`](../../supra/supraflo-exe.md) — one tree, one id convention; the "never say 'workflow' bare" rule.
 - Job system: [`../agentic/job-system.md`](../agentic/job-system.md) — the jobs and their producer/consumer contract.
 - Stage contract: [`../adr/0027-one-stage-runner-contract.md`](../adr/0027-one-stage-runner-contract.md) — persist → checkpoint → publish.
 - Engine: `src/services/jobPipelineEngine.ts` (`JobPipelineControl` `:826`, `JobPipelineDeps` `:274`, `defineJob` version bump `:866/:896`).

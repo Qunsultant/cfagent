@@ -1,0 +1,205 @@
+# SupraFlo — the workflow execution capability
+
+**Status:** Capability document, 2026-11-30. Issue: #6963.
+**Capability map:** [`supralab.md`](supralab.md) (SupraLab/SupraHub naming and how the
+fifteen capabilities relate). **Execution-tree slice:**
+[`supraflo-exe.md`](supraflo-exe.md) (one execution tree per run, the id convention).
+**Program tracking:** [`supraflo-r2-parity.md`](supraflo-r2-parity.md) (#6783).
+**Engine account (linked neighbour):**
+[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md).
+
+This document is the full account of SupraFlo promoted from the Execution Model
+Diagram report. Claims are verified against main as of 2026-11-30; anything not
+landed is marked with its issue.
+
+## 1. What SupraFlo is
+
+SupraFlo is the entire workflow capability of SupraHub: durable, controllable
+execution of every job family as data — define once, run in a chosen residency,
+pause/resume/cancel/retry/replay with one ledger (`supralab.md` §2).
+
+- **j-stack** names only the core inside SupraFlo: the `JobPipelineControl`
+  engine (`src/services/jobPipelineEngine.ts`), the stage runner
+  (`src/workflows/stageRunnerPlan.ts`, `stageRunnerCheckpoint.ts`), journal
+  ports, and aspects (retry, observability hooks). The whole capability is never
+  called j-stack.
+- SupraFlo is the **only executor**. SupraTik decides when work fires
+  ([`supratik.md`](supratik.md)); SupraQue carries signals; neither executes.
+  A workflow step must not call an agent unless the stage itself is
+  agent-backed (owner rule 2026-11-27; enforced registry-wide since #6699,
+  `tests/workflow_residency_no_agent_calls_6699.test.ts`).
+- Jobs are not ACID transactions: at-least-once steps with claims/idempotency
+  and compensation. Jobs are definable as data through the catalog/definition
+  store; workflow classes and step handlers remain code.
+
+```mermaid
+flowchart TB
+    subgraph HUB["SupraHub"]
+        subgraph CORE["Orchestration Core"]
+            TIK["SupraTik — when"]
+            QUE["SupraQue — signals"]
+            FLO["SupraFlo — execution"]
+        end
+        subgraph JSTACK["j-stack core (inside SupraFlo)"]
+            ENG["JobPipelineControl engine"]
+            RUN["Stage runner"]
+            JRN["Journal ports"]
+            ASP["Aspects"]
+        end
+        FLO --> JSTACK
+        TIK -- dispatch --> FLO
+        QUE -- event/trigger --> FLO
+        FLO -- stage events/delivery --> QUE
+    end
+```
+
+## 2. Residency — where a run executes
+
+Residency is where a run executes: host + driver + journal + stores. Three
+implemented mappings:
+
+| Residency | Host | Journal | Stores | Use |
+|---|---|---|---|---|
+| R1 sync-host | ScheduledAgent Durable Object | identity journal | D1 | scheduled pipeline today; low priority |
+| R2 workflow | `JobPipelineWorkflow` (Cloudflare Workflow, `step.do`) | workflow step journal | D1 | **the target residency** |
+| R3 in-memory | in-memory adapter host | identity journal | in-memory | tests only |
+
+There is no R4. "R2" names both this residency and the R2 blob-storage bucket;
+context disambiguates.
+
+**Directive (owner, 2026-11-27):** build residency for one host first — the
+workflow runtime (R2) — fully end-to-end to parity (definition, dispatch,
+execution, journal/checkpoints, lifecycle controls, records/ledger,
+observability, UX/API/MCP surfaces, live proof). R1/DO residency is low
+priority; no capability counts as done on R1 evidence. Any job must be runnable
+on any residency by configuration, with R2 the preferred default.
+
+**R2 stays R2 (owner, 2026-11-29):** anything started on R2 computes on R2 and
+never wanders to a Durable Object. A stage boundary inside `step.do()` is not
+compliance if computation runs in a DO behind an agent stub. External-service
+port calls (broker APIs, D1, R2 bucket, Slack/email) are data access, not
+another compute runtime. `ScreenerScreenWorkflow` was retired under this rule
+(#6836); manual screens dispatch through `JobPipelineWorkflow` on the one
+spec/run-input carrier.
+
+```mermaid
+sequenceDiagram
+    participant Door as Door (UX / API / MCP / schedule)
+    participant Host as JobPipelineWorkflow (R2)
+    participant Engine as JobPipelineControl
+    participant Step as Stage step (step.do)
+    participant D1 as D1 ledger/checkpoints
+    Door->>Host: dispatch run (spec + run input)
+    Host->>Engine: run job definition
+    Engine->>Step: invoke stage node
+    Step->>D1: stage record (inputs/outputs/counts/refs)
+    Step-->>Engine: stage output
+    Engine->>D1: checkpoint (StageUnitCheckpoint)
+```
+
+## 3. Definitions, stages, records
+
+- **One definition path.** Job specs live in
+  `src/config/jobDefinitionCatalog.ts` (validated on load, addressable by id +
+  version) and are defined/stored through the job-definition API into D1.
+  Catalogue→D1 seeding and UX stage editing are #6897 (open).
+- **Stage kinds:** feed, enrich, analyze, generate, store, deliver, serve,
+  evaluate. Every producing stage is followed by a real `store.apply` stage
+  (#6833): recording is a stage, never a display synthesis. The stock screener
+  spec v4 is ten nodes: feed→store→enrich→store→analyze→store→generate→store→
+  deliver→store (#6895 added deliver→store, which verifies delivery evidence
+  through its D1 dataset port).
+- **Every stage records its own work** — inputs, outputs, counts, artifact
+  refs, timing, status — in its stage record/checkpoint (D1 is the one place
+  for checkpoint/run/stage records; the R2 bucket holds report/format bodies
+  only, linked from D1). Analysis output must not live only in the report
+  payload.
+- **Execution tree and ids:** [`supraflo-exe.md`](supraflo-exe.md) — one tree
+  per run, colon-segment ids, stage identity from the platform execution-tree
+  convention.
+- **Exec modes** have four axes — concurrency, pacing, delivery, shape — set at
+  the definition root and overridable per node
+  (`src/services/jobPipelineConfig.ts`). Combinatorial conformance across
+  controls × dispatch × exec modes is #6910 (open).
+- **Lifecycle** is engine-owned on every residency: run, pause, resume, cancel,
+  retry, replay, rerun, restart, stop, settle. Resume continues the same run
+  from its checkpoint under the pinned definition version; retry starts a new
+  run; replay reproduces a past run/stage under its recorded version.
+- **Human-in-the-loop:** the stage runner has no human-wait invocation mode
+  today; an engine-level HITL stage type is #6844 (open, filed only).
+
+## 4. Delivery
+
+Delivery resolves per run by precedence — envelope (door/schedule payload) >
+settings > env > default, first set wins — for one email recipient and one
+Slack channel under independent toggles (`resolveManualDelivery`,
+`src/services/pipelinePolicy.ts`). Job definitions cannot carry their own
+channel enables. Absent configuration produces a named skip state
+(`deliverSkipReason`), never silence. Per-stage delivery notifications are
+#6896 (open).
+
+## 5. Configuration
+
+**Rule (owner, 2026-11-30): zero config in code.** No configuration constant,
+definition, default, or parameter may live in executable code; code contains
+logic only and reads every such value from the consolidated config
+directory/data layer, seeded to D1 and UX-manageable. Missing configuration
+refuses by name; it never falls back to a code default. One canonical
+definition per value, one resolution path, no duplicated defaults.
+
+**Today (verified):** configuration is spread across ~9 files plus D1 settings
+and env vars; externalization is incomplete (#6755, #6756, #6757 open).
+Consolidation into one directory with a zero-config-in-code census pin is
+programme #6899 (open).
+
+## 6. Reference implementation and coverage
+
+The **stock screener** (`screener`/`stockscr`) is the reference implementation
+(#6899): it must exercise every SupraFlo capability, and capabilities it cannot
+exercise are named with their covering job.
+
+| Capability | Stock screener | Covering job / issue |
+|---|---|---|
+| Stage kinds feed/enrich/analyze/generate/store/deliver | yes | — |
+| Sharding, exec modes, per-stage controls | yes | — |
+| Checkpoints/journal/run records | yes | — |
+| Delivery channels at run end | yes | — |
+| serve stage kind, composed/nested stages | no | goal screen (`goalScreen`) |
+| evaluate stage kind | no | research/OODA family |
+| HITL stage | no | #6844 (not built) |
+| Per-stage delivery notifications | no | #6896 (not built) |
+
+The bespoke screener step family (`enrich.screener`/`analyze.screener`) still
+runs in the spec; deleting it in favour of generic steps/ports is #5828 (open).
+Async-job execution converged onto the engine via #6554; retiring the
+`mas_async_jobs` row as a second ledger is #5769 (open).
+
+## 7. Standalone boundary
+
+SupraFlo code is currently scattered (`src/services/jobPipeline*.ts`,
+`src/workflows/`, `src/config/`, `src/data/`) and deploys only inside the
+single Worker. One codebase boundary with SupraHub-common dependencies only,
+proven by a standalone Worker deployment of the stock screener, is #6900
+(open; blocked on #6899 and #5828).
+
+## 8. Diagrams
+
+The seven report diagrams are indexed in `supralab.md` §6 (component, nesting,
+BPMN process, UML sequence, SupraFlo capability, Orchestration Core
+relationship, SupraHub capability map). The two diagrams in §1–§2 above are
+the capability and sequence views in durable form.
+
+## 9. Competitor-parity priorities (W1–W10, workflow-runtime first)
+
+1. W1 determinism enforcement (#5280)
+2. W2 version pinning (#5278)
+3. W3 exactly-once edge (#5586)
+4. W4 signals/queries (#5279)
+5. W5 platform sleep/retry/rollback adoption (#5782/#5958)
+6. W6 observability on every host (#5489)
+7. W7 journal-as-spec (#3220/#4808)
+8. W8 portability (#5277)
+9. W9 UX control parity
+10. W10 async-job convergence (#5769)
+
+Each item's done test is end-to-end on R2 under the §2 directive.
