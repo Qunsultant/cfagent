@@ -135,6 +135,8 @@ import {
   sessionFamilyPorts,
   sessionStore,
   wiredMembershipStore,
+  d1SessionFamilyPorts,
+  recordLoginCount,
 } from "./session";
 import { setCsrfCookie } from "./csrf";
 import { invalidatePlatformContextSession } from "./platformContext";
@@ -421,6 +423,9 @@ export function createKvBindingStore(kv: KvLike): IdentityBindingStore {
 
 /** Test seam: the binding store used by the wired callback. Defaults to Kv-backed. */
 export function createWiredBindingStore(env: Env): IdentityBindingStore {
+  // #6837: the D1 Sessions path, when in force, owns bindings.
+  const d1 = d1SessionFamilyPorts(env);
+  if (d1) return d1.bindings;
   // #2433 (step 5b): flag-on composes through the session
   // family's binding port; flag-off is today's Kv store.
   if (isSessionPortsEnabled(env)) return sessionFamilyPorts(env).bindings;
@@ -887,6 +892,20 @@ export async function completeWiredLogin(
   }
 
   const sessionId = await createSession(env, sessionData);
+  // #6837 / #6812: record one login in the D1 per-user
+  // login/session counts (total_logins +1, total_sessions
+  // +1). Best-effort and never changes the login outcome —
+  // a counts failure is logged, not surfaced. No-op when
+  // the D1 path is not in force. Recorded once per LOGIN,
+  // never per session creation (rotation is not a login).
+  try {
+    await recordLoginCount(env, bindingResult.binding.internalUserId, nowMs);
+  } catch (err) {
+    structuredLog.warn("iaaaLogin.login_count_record_failed", {
+      message: "[auth] login count record failed (best-effort, login unaffected)",
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
   // #6151 S1: invalidate the new session's cached platform-context
   // facts for the sign-in event. The cache is cold by construction
   // (fresh session id), so this drops nothing today — it is the

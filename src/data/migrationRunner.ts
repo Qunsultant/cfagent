@@ -1798,6 +1798,20 @@ export const MIGRATION_0095_MCP_SETTINGS_AND_JOBS: DataMigration = {
   sql: d1MigrationSql(95),
 };
 
+/**
+ * Migration 0096 — the Sessions state family on D1 (#6837, program
+ * #6803): iaaa_sessions, iaaa_identity_bindings,
+ * iaaa_identity_aliases, iaaa_user_login_counts, out of the
+ * SessionStore DO. DDL authority: the D1 catalogue
+ * (src/data/schemaComponent/d1Catalogue.ts); the Drizzle mapping
+ * is src/data/drizzleSchema.ts.
+ */
+export const MIGRATION_0096_IAAA_SESSIONS: DataMigration = {
+  version: 96,
+  name: "0096_iaaa_sessions",
+  sql: d1MigrationSql(96),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -1893,6 +1907,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
   MIGRATION_0094_STRATEGY_CATALOG,
   MIGRATION_0095_MCP_SETTINGS_AND_JOBS,
+  MIGRATION_0096_IAAA_SESSIONS,
 ];
 
 function splitStatements(sqlText: string): string[] {

@@ -14,7 +14,7 @@
  * handleAuthLoginRoutes with their branches.
  */
 
-import { sessionStore, SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore } from "../../security/session";
+import { sessionStore, SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, getUserLoginCounts } from "../../security/session";
 import { unauthorizedJson } from "./apiRefusals";
 import { createWiredAuditStore } from "../../security/iaaaAuditStore";
 import { createKvMembershipStore, listMembershipsFromEntries, grantMembership, readMembershipById, repairMembershipIndexes, resolveMembershipIndexRepairMode, MEMBERSHIP_INDEX_REPAIR_AUDIT_TYPE } from "../../security/iaaaMembershipStore";
@@ -2003,6 +2003,40 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               aliases,
               memberships,
               identityByUser,
+              // #6837 / #6812: D1 lifetime login/session counts
+              // per user (iaaa_user_login_counts), when the D1
+              // Sessions path is in force. The user ids come from
+              // the session entries (parsed for their internal
+              // user id); a user with no D1 counts row keeps null
+              // fields and the retained-events loginCount remains
+              // the fallback. Best-effort: a counts failure leaves
+              // the row without D1 counts, never fails the listing.
+              loginCountsByUser: await (async () => {
+                const countsByUser: Record<
+                  string,
+                  { totalLogins: number; totalSessions: number; activeSessions: number }
+                > = {};
+                const userIds = new Set<string>();
+                for (const entry of sessionEntries) {
+                  const parsed = parseLoggedInSessionEntry(
+                    entry.key,
+                    entry.value,
+                    nowMs,
+                    resolveIdleTimeoutMs(env.SESSION_IDLE_TIMEOUT_MS),
+                    () => null,
+                  );
+                  if (parsed?.internalUserId) userIds.add(parsed.internalUserId);
+                }
+                for (const userId of userIds) {
+                  try {
+                    const counts = await getUserLoginCounts(env, userId);
+                    if (counts) countsByUser[userId] = counts;
+                  } catch {
+                    // Best-effort: leave this user without D1 counts.
+                  }
+                }
+                return countsByUser;
+              })(),
               scope: callerIsPlatformAdmin ? "platform" : "tenant",
               tenantId,
               nowMs,
@@ -2029,7 +2063,14 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
                   "best-effort, so logins outside the retained window — or lost to a " +
                   "failed write — are absent. A lifetime login count needs an " +
                   "unbounded login-event record (carried follow-up tied to #2808's " +
-                  "login-trace kind); it is never estimated here.",
+                  "login-trace kind); it is never estimated here. " +
+                  "When the D1 Sessions path is in force (#6837/#6812), each row also " +
+                  "carries totalLogins / totalSessions / activeSessions from D1 " +
+                  "(iaaa_user_login_counts): totalLogins is the historical cumulative " +
+                  "login count including the current session, totalSessions the " +
+                  "historical cumulative session count, activeSessions the live " +
+                  "active-session count. Login is an event, session is a state — " +
+                  "they are different counts.",
                 lastSeenNote:
                   "lastSeenMs is the last RECORDED activity; touches land at most " +
                   "once per 300s, so it lags true activity by up to 300s.",

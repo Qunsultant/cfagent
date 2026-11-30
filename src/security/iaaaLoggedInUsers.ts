@@ -106,6 +106,21 @@ export interface LoggedInUserRow {
    * for the legacy group, which cannot be attributed to events.
    */
   loginCount: number | null;
+  /**
+   * #6837 / #6812 — D1 lifetime counts (iaaa_user_login_counts).
+   * totalLogins is the historical cumulative login count
+   * (including the current session); totalSessions is the
+   * historical cumulative session count; activeSessions is
+   * the LIVE active-session count. Login is an event, session
+   * is a state — they are different counts. Null when the D1
+   * Sessions path is not in force (or the user has no D1
+   * counts row yet); the retained-events loginCount above
+   * remains the fallback. Absent (undefined) when the row
+   * was built without a counts lookup.
+   */
+  totalLogins?: number | null;
+  totalSessions?: number | null;
+  activeSessions?: number | null;
   firstLoginMs: number | null;
   mostRecentLoginMs: number | null;
   /** Newest first, at most LOGGED_IN_USERS_RECENT_LIMIT entries. */
@@ -247,6 +262,17 @@ export interface BuildLoggedInUserRowsInput {
    * invented: every value here comes from a stored binding.
    */
   identityByUser?: Record<string, string>;
+  /**
+   * #6837 / #6812 — optional D1 lifetime login/session
+   * counts per user (iaaa_user_login_counts). When present
+   * for a user, the row carries totalLogins / totalSessions /
+   * activeSessions; when absent, those fields stay null (the
+   * retained-events loginCount remains the fallback).
+   */
+  loginCountsByUser?: Record<
+    string,
+    { totalLogins: number; totalSessions: number; activeSessions: number }
+  >;
   scope: "platform" | "tenant";
   /** Required for tenant scope; ignored for platform scope. */
   tenantId?: string;
@@ -352,6 +378,10 @@ export function buildLoggedInUserRows(
       input.identityByUser?.[internalUserId] ??
       null;
     const displayLogin = userSessions[0].displayLogin;
+    // #6837 / #6812: D1 lifetime counts when the caller
+    // supplied them for this user; null otherwise (the
+    // retained-events loginCount above remains the fallback).
+    const d1Counts = input.loginCountsByUser?.[internalUserId];
     rows.push({
       internalUserId,
       displayLogin,
@@ -360,6 +390,9 @@ export function buildLoggedInUserRows(
         input.scope === "tenant" ? [input.tenantId ?? ""] : tenants,
       membershipIds: (membershipIdsByUser.get(internalUserId) ?? []).sort(),
       loginCount: timestamps.length,
+      totalLogins: d1Counts?.totalLogins ?? null,
+      totalSessions: d1Counts?.totalSessions ?? null,
+      activeSessions: d1Counts?.activeSessions ?? null,
       firstLoginMs: timestamps.length > 0 ? timestamps[0] : null,
       mostRecentLoginMs:
         timestamps.length > 0 ? timestamps[timestamps.length - 1] : null,
