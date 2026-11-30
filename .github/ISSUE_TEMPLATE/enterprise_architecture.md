@@ -101,7 +101,7 @@ Rework justification (or none):
 ### Per-doc conformance checklist (REQUIRED — answer every line; an unanswered line makes the issue incomplete)
 For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
 - [ ] `docs/agentic-org/platforms.md` — applies (evidence: ) / N/A (reason: )
-- [ ] `docs/architecture/ADD.md` — applies (evidence: ) / N/A (reason: )
+- [ ] `docs/architecture/enterprise/ADD.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/standards/standards.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/agents/gitops.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/agents/tech-standards.md` — applies (evidence: ) / N/A (reason: )

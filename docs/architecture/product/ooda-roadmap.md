@@ -208,7 +208,7 @@ The engine improvements live in five initiatives; only the OODA-blocking ones si
 |---|---|---|
 | **Standards & practices** | Design by contract at every stage/step boundary; design thinking for journeys; systems thinking for cross-surface effects; documented trade-offs | `docs/architecture/standards/standards.md`, design docs, ADRs |
 | **Tech stack (libraries first)** | Prefer an existing library/port over custom code; justify any new dependency; no parallel implementations | `docs/technology/`, ADR for every new dependency |
-| **Architecture layers** | Platform-first (capability on the platform, not in a family); agentic-first (agents own decisions, engine owns durability); workflow-first; UX-first; ADD.md boundaries; multi-tenant by construction | `docs/architecture/ADD.md`, `docs/architecture/platform/platforms.md` |
+| **Architecture layers** | Platform-first (capability on the platform, not in a family); agentic-first (agents own decisions, engine owns durability); workflow-first; UX-first; ADD.md boundaries; multi-tenant by construction | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/platform/platforms.md` |
 | **Design surfaces** | One component, one service, one API, one MCP tool, one UX surface, one chat path per capability — no second control system | `docs/architecture/design/`, `docs/architecture/UX/` |
 | **Security (IAAA, RBAC, TBAC)** | Identify → authenticate → authorize → audit on every op; role- and attribute-based gates; no anonymous control | `docs/architecture/security/`, tests per route |
 | **Performance** | Sub-second interactive acknowledgements in **both** modes: sync start p95 < 800 ms, async enqueue p95 < 300 ms, status/read p95 < 300 ms | `docs/architecture/performance/` |

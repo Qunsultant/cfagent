@@ -1,7 +1,7 @@
 # Infrastructure architecture
 
 Container: this document is the infrastructure section of the ADD
-(`docs/architecture/ADD.md`, issue #1449, CPO lane). Until that container
+(`docs/architecture/enterprise/ADD-guidelines.md`, issue #1449, CPO lane). Until that container
 lands, this file stands alone; the ADD's infrastructure section will link
 here. The COO lane holds the adjacent networking-operations view (a #1449
 sibling) — the two docs are cross-linked, not duplicated: this file covers
@@ -150,7 +150,7 @@ in the repo. The PROD E*TRADE session is owner-connected in Settings.
 
 ## 11. Cross-links
 
-- ADD container: `docs/architecture/ADD.md` (issue #1449, CPO lane) —
+- ADD container: `docs/architecture/enterprise/ADD-guidelines.md` (issue #1449, CPO lane) —
   pending; this file is its infrastructure section when it lands.
 - Networking operations: the COO lane's #1449 sibling view.
 - Delivery rules: `docs/agents/gitops.md`.
