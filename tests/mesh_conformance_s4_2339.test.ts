@@ -754,7 +754,7 @@ describe("identity pins — round 1 (#2339)", () => {
     // moved from src/server.ts to src/server/routes/platform.ts (MCP,
     // agentic wallet, browser transaction-snap forwards); the entry
     // surface is server.ts + routes/*.ts, so the pin reads both files.
-    expect(read("src/server.ts") + read("src/server/routes/platform.ts")).toContain("actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin");
+    expect(read("src/server/routes/core.ts") + read("src/server/routes/trading.ts")).toContain("actorGateway.dispatch(env.ORCHESTRATOR_AGENT,");
     expect(read("src/security/serviceIdentity.ts")).toContain(
       "export function getServiceUserLogin",
     );
