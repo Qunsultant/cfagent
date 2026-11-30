@@ -52,6 +52,11 @@ A risk refusal is SupraPre's, shown by name in SupraExp, never overridden there.
   presets, feature gates, platform context — platform → tenant → user → subscription /
   tier → role, resolved once server-side per session). A new product is a new
   composition, not a new app.
+- **Product-neutral naming, common components, libraries (§12).** Components are named
+  for what they do, not the product or broker they were first built for — unless
+  broker-specific and unrefactorable into a common component (#6951). Every surface
+  builds from the one primitive set; custom code gives way to libraries where a
+  depended-on library already does the job.
 
 ## 3. Products
 
@@ -127,6 +132,27 @@ talks to capabilities over MCP, server-side; the agent talks to other agents ove
 server-side; the agent renders into the UX over AG-UI/A2UI. Each protocol in exactly
 one place — no protocol doing two jobs.
 
+```text
+Chat flow — user to capability and back
+
+User ──► Chat tab (GUI) ──► WebSocket (AG-UI event stream) ──► OrchestratorAgent
+                                                                  │
+                                        Think merges MCP tools (meshMcpClient.ts, #2496)
+                                                                  │
+                                      ┌───────────────┴───────────────┐
+                                      ▼                               ▼
+                                MCP server:                     MCP server:
+                                broker MCP seam (#3410)         stateless scanner MCP (#6765)
+                                      │                               │
+                                      └───────────────┬───────────────┘
+                                                      ▼
+                                            Capability (SupraFlo / SupraTap / …)
+                                                      │
+                                            result ──► setState broadcast ──► WebSocket ──► UI renders
+                                                      │
+                                            anything needing a human ──► approvals queue (HITL)
+```
+
 ## 6. The communication contract (UX platform ↔ SupraHub)
 
 | Leg | Protocol | What crosses it |
@@ -138,27 +164,89 @@ one place — no protocol doing two jobs.
 | Agent | A2A (server-side) | Agent → agent negotiation. Surfaced in the UX (approvals, verdicts, census), never spoken by it. |
 | Agent-to-UI | AG-UI / A2UI (#3082) | Agents stream events to the UI and emit UI from one catalog, under the one control plane. |
 
+```text
+User command flow — sync (deliberate action)
+
+User does something deliberate (clicks, types, submits)
+  │  GUI
+  ▼
+REST /api/* ──► Worker ──► Durable Object / agent ──► capability (SupraFlo / SupraExe / …)
+  │                                                              │
+  │                                                              ▼
+  └────────── response (typed, versioned) ◄── result ───────────┘
+  │
+  ▼
+UI renders the result; live state follows over WebSocket (setState), never by polling
+```
+
+```text
+Event flow — async (the platform speaks first)
+
+Capability emits a signal (run completes, stage event, delivery ready)
+  │
+  ▼
+queue (job-pipeline-events / screener-events) or signed webhook
+  │
+  ▼
+onWebhook (src/agents/orchestrator.ts:430) ──► setState broadcast
+  │
+  ▼
+WebSocket ──► UI updates (run/job progress, stage events, delivery)
+  │
+  └──► delivery (Slack / email) via SupraQue — only after a run completes, never partial
+```
+
+```text
+Layer map — where SupraExp sits and how it reaches the rest of the platform
+
+Human
+  │
+  ├──► GUI ──────────┐
+  ├──► Chat ─────────┤
+  ├──► Voice ────────┤
+  └──► Notifications │
+                      ▼
+            SupraExp — Experience layer
+            one shell · one primitive set · one token system · one control plane
+            products = compositions of the core, resolved per session
+            (platform → tenant → user → subscription/tier → role)
+                      │
+                      │  contract (§6): REST · WebSocket · webhooks+queues
+                      │  MCP-behind-API · A2A · AG-UI/A2UI
+                      ▼
+            SupraHub
+            ├── Orchestration Core ── SupraFlo · SupraTik · SupraQue
+            ├── Data & Features ───── SupraTap
+            ├── Research & R&D ────── SupraBox · SupraSim
+            ├── RSI & Evolution ───── SupraKno · SupraAud · SupraSyn
+            ├── Live Execution ────── SupraExe · SupraCap
+            └── Safety & Audit ────── SupraPre · SupraLin · SupraSec
+```
+
 ## 7. Interfaces to the other capabilities
 
-SupraExp renders every capability and executes none of them. The table states what
-SupraExp shows and does for each capability, and what it never does.
+SupraExp renders every capability and executes none of them. The matrix states, per
+capability: what the UX renders, what the user commands through it, what arrives live
+over WebSocket, what arrives as webhook/queue events, and what SupraExp never does.
+Most capabilities reach the UX through REST (commands) + WebSocket (live state); only
+SupraQue brings events in — the matrix makes that shape visible.
 
-| Capability | SupraExp shows / does | SupraExp never does |
-|---|---|---|
-| **SupraSec** — security and trust | Sign-in (GitHub/Google OAuth via `/auth/*`); Security Hub / IAAA admin; membership, roles, policy state. SupraSec guards every SupraExp surface; sign-in gates all of them. | Override a security finding or a policy gate. Guards cannot be overruled by an agent seeking release. |
-| **SupraFlo** — workflow execution | Job control with W9 UX control parity: run, pause, resume, cancel, retry, replay, rerun, restart, stop, settle — from the UX. Run/job state rendered live. | Execute a job itself. The UX requests runs through SupraFlo. |
-| **SupraTik** — scheduling | Schedules home (Background Tasks + Queues sub-tabs), schedule state, missed/late ticks visible in schedule state. | Decide when work fires. That is SupraTik's, shown, not set, by the UX. |
-| **SupraQue** — queues / events | Event subscription: stage events and delivery rendered as they arrive. | Execute from a queue. Queues carry signals; the UX never treats one as an executor. |
-| **SupraTap** — data providers, feeds | Provider picker, data-provider settings, universes; quotes via TickerAgent; Data Hub. | Evaluate strategies. Data is shown; evaluation belongs to SupraBox/SupraSim. |
-| **SupraBox** — research | Research Hub, hypotheses, reading, factor/strategy formulation surfaces. | Authorize capital or orders from a hypothesis. |
-| **SupraSim** — simulation | Strategy evaluation results, paper-trading views, simulation outcomes. | Present simulation as live performance. Independent evaluation is SupraAud's. |
-| **SupraKno** — reports, search, memory | Reports, AI Search, the searchable record, institutional memory surfaces. | Judge performance. Judgement is SupraAud's. |
-| **SupraAud** — evaluation / audit | Audit verdicts, performance, alpha-decay, drift — rendered for the human, by name. | Re-judge a verdict in the UI. A verdict is shown, not edited. |
-| **SupraSyn** — synthesis | Synthesized tools appear in the UX through the one catalog (A2UI); a synthesized tool is usable only after review, signing, and staged promotion. | Run unsanctioned synthesis or a prompt-driven production self-modification. |
-| **SupraExe** — order execution | The order ticket; orders go through the approvals queue; fills and reconciliation rendered. | Place or cancel an order without the approvals gate — and never in the Public account without explicit confirmation. |
-| **SupraCap** — allocation | Allocation and sleeve views, position sizing, portfolio and holdings. | Size a position or move capital. Allocation is SupraCap's decision, shown by the UX. |
-| **SupraPre** — risk | Risk refusals shown **by name**, with the invariant that failed. | Override a refusal, offer an override, or hide one. A refusal is never silent and never bypassable from the UX. |
-| **SupraLin** — ledger, lineage | Run ledger, audit trail, lineage views, observability — the trace from decision to record, rendered for the human. | Substitute telemetry for audit. The UX shows the ledger; it does not rewrite it. |
+| Capability | Renders | User commands | Live updates (WebSocket) | Events in (webhook/queue) | Never does |
+|---|---|---|---|---|---|
+| **SupraSec** — security and trust | Sign-in (OAuth via `/auth/*`); Security Hub / IAAA admin; membership, roles, policy state. SupraSec guards every SupraExp surface; sign-in gates all of them. | Sign in; administer membership, roles, policy (admin). | — | — | Override a security finding or a policy gate. Guards cannot be overruled by an agent seeking release. |
+| **SupraFlo** — workflow execution | Job control with W9 UX control parity; run/job state rendered live. | Run, pause, resume, cancel, retry, replay, rerun, restart, stop, settle. | Run/job state and progress. | — | Execute a job itself. The UX requests runs through SupraFlo. |
+| **SupraTik** — scheduling | Schedules home (Background Tasks + Queues sub-tabs), schedule state, missed/late ticks visible in schedule state. | — (view-only). | — | — | Decide when work fires. That is SupraTik's, shown, not set, by the UX. |
+| **SupraQue** — queues / events | Event subscription: stage events and delivery rendered as they arrive. | — (subscribe / render). | Stage events as they arrive. | Stage events, delivery, run-completion delivery (Slack/email). | Execute from a queue. Queues carry signals; the UX never treats one as an executor. |
+| **SupraTap** — data providers, feeds | Provider picker, data-provider settings, universes; quotes via TickerAgent; Data Hub. | Choose / configure provider; pick universe. | Live quotes (TickerAgent). | — | Evaluate strategies. Data is shown; evaluation belongs to SupraBox/SupraSim. |
+| **SupraBox** — research | Research Hub, hypotheses, reading, factor/strategy formulation surfaces. | Read, formulate, iterate. | — | — | Authorize capital or orders from a hypothesis. |
+| **SupraSim** — simulation | Strategy evaluation results, paper-trading views, simulation outcomes. | — (view results). | — | — | Present simulation as live performance. Independent evaluation is SupraAud's. |
+| **SupraKno** — reports, search, memory | Reports, AI Search, the searchable record, institutional memory surfaces. | Search, read. | — | — | Judge performance. Judgement is SupraAud's. |
+| **SupraAud** — evaluation / audit | Audit verdicts, performance, alpha-decay, drift — rendered for the human, by name. | — (view verdicts). | — | — | Re-judge a verdict in the UI. A verdict is shown, not edited. |
+| **SupraSyn** — synthesis | Synthesized tools appear in the UX through the one catalog (A2UI); a synthesized tool is usable only after review, signing, and staged promotion. | Use a reviewed / signed / promoted tool. | — | — | Run unsanctioned synthesis or a prompt-driven production self-modification. |
+| **SupraExe** — order execution | The order ticket; fills and reconciliation rendered. | Place / cancel orders — only through the approvals queue. | — | — | Place or cancel an order without the approvals gate — and never in the Public account without explicit confirmation. |
+| **SupraCap** — allocation | Allocation and sleeve views, position sizing, portfolio and holdings. | — (view). | — | — | Size a position or move capital. Allocation is SupraCap's decision, shown by the UX. |
+| **SupraPre** — risk | Risk refusals shown **by name**, with the invariant that failed. | — (view refusals). | — | — | Override a refusal, offer an override, or hide one. A refusal is never silent and never bypassable from the UX. |
+| **SupraLin** — ledger, lineage | Run ledger, audit trail, lineage views, observability — the trace from decision to record, rendered for the human. | — (view the trace). | — | — | Substitute telemetry for audit. The UX shows the ledger; it does not rewrite it. |
 
 ## 8. Relation to SupraHub
 
@@ -262,5 +350,153 @@ SupraExp as a platform is the sum of its parts, all named above:
 - **The agent platform** — PortThink (§10): the base every fleet agent extends, the capability spine, and the platform products the fleet stands on.
 - **The deployment** — the UX docker (#6946): all of UX and nothing else, its own worker, its own deploy, its own rollback.
 - **The programme** — UX as a platform/product (#3695): SupraExp is its capability name, #6946 its deployment axis, #3082 its agentic axis, #6151/#6152 its context seam.
+- **The architecture** — how a product is built (§12): the layers, the common/reusable components, the independence model, the build-out checklist.
+- **The configuration** — where UX configuration lives (§13): files, D1, the SessionStore DO, browser-local state — and what of it is recreatable from files.
 
-That is the platform: one core, one contract, seven products, four human channels over five agent channels, one deployment, one programme.
+That is the platform: one core, one contract, seven products, four human channels over five agent channels, one deployment, one programme, one architecture, one configuration.
+
+## 12. UX architecture — building a product
+
+SupraExp is built to be built on: a product is a composition of the one core, and this
+section states the layers, the reusable parts, and the rules a new product must meet so
+products stay as independent as possible without duplicating the core.
+
+### 12.1 Layers
+
+- **Core (shared, one of everything):** the shell (PageTemplate/PageShell), the
+  primitive set (§12.2), the token system, the control plane (approvals, conformance
+  gates, token-only styling, primitives-only). No product owns any of these; no product
+  duplicates them.
+- **Composition (per product):** nav config, preset, platform-context resolution
+  (platform → tenant → user → subscription/tier → role). A product IS its composition.
+- **Surfaces (per product):** the product's tabs, sub-tabs, panels, and flows, built
+  only from the core's primitives.
+- **Contract (shared):** §6 — the six legs. A product touches SupraHub only through
+  the contract.
+- **Channels (shared):** §4 — GUI, Chat, Voice, Notifications. A product does not add
+  a channel; it appears on the channels its composition enables.
+
+### 12.2 Common / reusable components
+
+Naming rule (#6951): every component is named in a product-neutral way — the name says
+what the component does, not which product or broker it was first built for — unless it
+is a broker-specific component that cannot be refactored into a common component. A
+broker-specific name survives only with the reason it cannot be common recorded in the
+same PR; two such components exist today (named in #6951).
+
+The primitive set (`src/client/components/ui/`, 43 files) — the one set every surface
+builds from: ActionBar, Badge, Button, Card, CardHeader, Checkbox, ContextStrip,
+DetailCard, Disclosure, Drawer, EmptyState, Field, FileInput, Flex, Grid, KpiRibbon,
+Menu, Modal, Notice, PageShell, PageTemplate, PillGroup, Popover, QueueFeed,
+SegmentedControl, Select, Skeleton, SkipLink, SmallHeader, Spinner, Stack, SummaryCard,
+Table, Tabs, TextInput, Toast, WorkCard, WorkspaceGrid (plus anchorPosition, index,
+layout, primitives.css, segmentedNavigation).
+
+The shared components (`src/client/components/`, 12): AskAgentWidget, AuditEventCard,
+AutopilotControlCenter, CapabilityNavBar, LeftNavBar, MarketStatusPill, MarketTickerTape,
+NavigationMenu, PartnerDealsModal, RunDetailsModal, StockSearchBar, UniversalChart.
+
+Libraries the UX relies on (`package.json`): React + React DOM (the render layer); the
+Agents SDK (`agents`, `useAgent`) + Think (`@cloudflare/think`) + `@cloudflare/ai-chat`
++ `@cloudflare/voice` (the agent runtime); the MCP SDK (`@modelcontextprotocol/sdk`);
+Fluent UI (`@fluentui/react-components`, in use per #5003); `lightweight-charts`
+(charting); `@x402/core`, `@x402/evm`, `mppx`, `viem` (payments); `drizzle-orm` (data
+layer, server-side); `hono` + `zod` (API); `jose` (auth); `pdf-lib`, `@e965/xlsx`
+(report export); `postal-mime` (email); `@opentelemetry/*` (observability); `vite` +
+`vitest` + `wrangler` (build/test/deploy).
+
+Open decision (#6951): Radix is the decided one-component approach (#3082) but has 0
+usage — not in `package.json`, not imported anywhere in `src/client`. Fluent UI is a
+dependency and in use. The custom primitive set is the third leg. #6951 resolves this
+with Ceos's call; the reorg must not silently pick one.
+
+### 12.3 Independence model — what a product owns, shares, and must not duplicate
+
+| Aspect | A product owns (independent) | Shared (one of everything) | Must not duplicate |
+|---|---|---|---|
+| Composition (nav, preset, routes, gates) | Its own composition | The resolver + the config files (§13) | — |
+| Surfaces (tabs, panels, flows) | Its own surfaces, built from primitives | The primitives, tokens, shell | Its own shell, its own primitives, its own styling |
+| Data | Its own reads/commands through the contract | The contract legs (§6) | Its own protocol, its own API client shape, direct server imports |
+| Channels | Which channels its composition enables | The channel implementations (§4) | Its own chat/voice/notification stack |
+| Deployment | Its own deploy via the UX docker (#6946) | The docker image shape, the edge shell | Its own worker, its own auth, its own session |
+| Control plane | — | Approvals queue, conformance gates, tokens | Its own approvals, its own gates, its own override |
+
+### 12.4 Build-out checklist — adding a new product
+
+1. Define the composition: nav config entry + preset (computed from the nav config) +
+   platform-context (which tier/role sees it).
+2. Build surfaces only from `components/ui/` primitives with token-only styling; every
+   tab/sub-tab gets its own unique URL.
+3. Wire the contract legs it needs (§6); no direct server imports, no shared mutable
+   state.
+4. Route every world-touching action through the approvals queue; refusals shown by
+   name (SupraPre).
+5. Pass the gates: #4825 composed-page gate (every route fills ≥1 slot or renders ≥1
+   card), template conformance, contrast pins (AA), trading-boundary if it adds/moves
+   imports.
+6. Deploy through the UX docker (#6946); a product change redeploys only the UX.
+7. Record it: product table (§3), capability matrix (§7), configuration (§13) — the
+   doc stays the build record.
+
+## 13. UX configuration — where it lives today
+
+UX configuration lives in three places: versioned config files (platform defaults), D1
+(`agentdb`, per-tenant / per-user / admin overrides and records), and the SessionStore
+Durable Object (`mas_settings`, per-login settings) — with the browser's `localStorage`
+holding per-browser UI state on top. Wrangler vars hold no UX config anymore (one
+active var: `CF_DEPLOY_VERSION`, the deploy stamp).
+
+| Config surface | Lives in | What it enables | D1? | Recreatable from files? |
+|---|---|---|---|---|
+| Deployment defaults | `environment.config.json` (root, #6550) — `defaults.agent` (capability disable-list, config pins, NLQ mode, screener mode, copilot channel defaults, voice backend), `defaults.features`, `defaults.app`, `defaults.polling` (quotes fallback, WS reconnect, ticker cadence, auto-refresh floor), `defaults.etapi.voice`, `defaults.aiSearch`, `defaults.stockCopilot`, `defaults.ai/wallet/iaaa/commercial/social/service/mcp/workspace`, `environments` TEST/PROD | Copilot channel defaults, capability disable-list, NLQ mode, feature defaults, polling/ticker cadence, voice vocabulary, AI search, wallet, IAAA, social, MCP | No — file | Yes — it IS the file |
+| Brand / capability map | `config/brand.json`, read via `src/config/brand.ts` | Company, platform, logo, pipeline, social handles, the capability map rendered by CapabilityMapView | No — file | Yes — the file (SupraExp itself is still missing here; follow-on #6948) |
+| Navigation | `src/client/nav-config.json` — routes (47), sections (5), sub-menus, deep links, deep-link surfaces (31), hosted ids (12), platform admin sections, persona defaults (4 personas), preset keys (8); structured by `src/client/navConfig.ts` | The entire left nav, routes, deep links, persona defaults, preset keys | No — file | Yes — the file |
+| Built-in nav presets | `src/client/navPresets.ts` — the 8 keys are COMPUTED from the nav config by section, not hand-listed; only `minimal` is a curated list | Preset meanings; client and server can never disagree | No — code+file | Yes — computed from `nav-config.json` on every load |
+| Design tokens / density | `src/client/designTokens.ts` — color roles, surface roles, density modes (compact/comfortable); values flow `designTokens.ts` → `tokens:gen` → `tokens.css` | The whole color/density system | No — code (+ browser localStorage for the density choice) | Yes — the file (the per-browser density choice is local only) |
+| Platform-context cache | `config/platform-context.json` — cache limits only | Cache limits for `resolvePlatformContext` | No — file | Yes — the file |
+| Broker/channel defaults | `config/channel-brokers.json`; `config/vocabulary.json` `defaults` (default provider, broker, mode, asset, universe) + axes | Fallback broker/provider/mode/asset/universe | No — file | Yes — the files |
+| Session / profile / public-data limits | `config/session-limits.json`, `config/sessionstore.json`, `config/profile-limits.json`, `config/public-data.json` | Session lifetime, sign-in, profile validation, market-data display | No — file | Yes — the files |
+| Commercial / list limits | `config/commercial-defaults.json`, `config/order-capabilities.json`, `config/options-reports.json` | List pagination, order-ticket offerings, options-report scope | No — file | Yes — the files |
+| Screener catalog | `config/catalog/` (indicators, patterns, signals, strategies JSON, 42 files) | Research/screening catalog surfaced in the UX | No — file | Yes — the files |
+| Built-in scheduled goals | `config/builtin-scheduled-goals.json` (9 goals) | The #6097 seed source for built-in goals | No — file | Yes — the file |
+| Job catalogue | `config/job-catalogue.json` | Job definitions surfaced in the UX job UI | No — file | Yes — the file |
+| IDP profile / social / digest | `config/idp-profile.json`, `config/social-rewards.json`, `config/lifecycle-defaults.json` | IDP attribute persistence, social rewards (unconfigured), digest caps | No — file | Yes — the files |
+| Feature flags (28) | `src/features/featureFlagPorts.ts` — resolution: Flagship (`env.FLAGS` binding, #4613) > env adapter > file value (`environment.config.json` `defaults.features`) > parent inheritance > per-flag defaults; fail-closed in production | Which products/surfaces are on (options product line, autopilot, voice trading, schedules, payments, NLQ, etc.) | No — Flagship/env/file/code | Yes — the resolution chain is file/code; Flagship is the system of record |
+| Copilot channel switches | `src/services/copilotChannels.ts` (#3738) + `src/actors/capabilityManifest.ts` (#3489) | Per-registration channel on/off: chat ON all 4, voice ON stock only, webhooks/email/slack OFF all | Stored layer: No (DO, see below); env+default: files/code | Stored overrides fall back to code defaults if the DO/env is wiped |
+| Platform context | `src/security/platformContext.ts` — inputs: CommercialStore + SubscriptionStore (D1 adapters), env, cache limits | The one resolved context (platform → tenant → user → subscription/tier → role) driving nav, presets, routes, feature gates, copilot | Reads D1 (see below) | The resolver is code; its facts come from D1 + files |
+| User-created nav presets | D1 `agent_nav_presets` (migration 0085, `d1NavPresetAdapter.ts`) | Named per-user presets | Yes | NO — D1-only (only the 8 built-ins are recreatable) |
+| Active preset + current map | D1 `agent_nav_preset_state` (0085) | The user's current nav selection | Yes | NO — D1-only (falls back to persona default / alltabs, but the selection is lost) |
+| Tenant nav allowances | D1 `agent_nav_tenant_allowances` (0087) | Which nav ids a tenant gets at all | Yes | NO — D1-only (absent row = tenant gets everything, so a wipe fails OPEN to full nav) |
+| User nav allowlists | D1 `agent_nav_user_allowlists` (0087) | Which nav ids a user may see; whether saved presets exist | Yes | NO — D1-only |
+| Persona-default overrides | D1 `agent_nav_persona_defaults` (0087) | Admin override of a persona's starting preset | Yes | PARTIAL — the default is in `nav-config.json`; the override is D1-only |
+| Tenant settings | D1 `agent_tenant_settings` | Per-tenant broker/provider, auto-refresh, SLO thresholds, turn timeout | Yes | PARTIAL — defaults are file/code; tenant OVERRIDES are D1-only |
+| Tenant channel flags | D1 `agent_tenant_channels` | Per-tenant delivery-channel enablement | Yes | PARTIAL — absent row = all enabled; overrides D1-only |
+| Notification preferences | D1 `agent_notification_preferences` | Per-user digest/welcome delivery | Yes | NO — D1-only (re-settable via the notification settings UI, not by any file) |
+| Data-provider registry | D1 `agent_data_providers` + `agent_data_provider_routes` | Which providers serve which capability (registry shown in Data Hub) | Yes | NO — D1-only (operator-registered records; a wipe needs re-registration) |
+| Quote source | D1 `quote_source_setting` (single row) | Quote source selection | Yes | NO — D1-only (writer not verified) |
+| Subscriptions / plans / products | D1 `agent_subscriptions`, `agent_subscription_plans`, `agent_products`, bundles, entitlements | Effective tier → nav gating + feature access (#6151/#6152) | Yes | NO — D1-only (purchase/grant records, inherently not file-recreatable) |
+| Free-access grants / quotas | D1 `agent_free_access_grants`, `agent_approved_free_quotas`, `agent_free_run_allowances`, `agent_free_run_counts` | Unlimited-free grants, approved quotas, run allowances (drive #6152) | Yes | NO — D1-only |
+| Onboarding / profiles | D1 `agent_onboarding_state`, `agent_user_profiles` | Onboarding step, display name/phone/contact email | Yes | No — user data, not config |
+| Bindings / registry | Still in the SessionStore DO on main (`account_bindings`); the D1 move is PR #6878, unmerged | Broker bindings + broker registry (Settings-only, #6248) | Not yet (DO today; D1 after #6874 merges) | After the move: per-user data, re-bind once in Settings — not file-recreatable by design |
+| Per-login settings (DO, NOT D1) | `mas_settings` — key→value table in the owning host DO instance's own SQLite (`createSettingsPorts.ts`); known UX keys: per-login channel switches, pipeline-policy keys, IDP profile keys | Per-login channel choices, pipeline policy, IDP profile | No — DO | Stored overrides are DO-only; the defaults they override are file/code |
+| Browser-local UI state | `localStorage` (visible-tabs map, nav preset, density, collapsed/layout, auto-refresh, autopilot state) | Per-browser nav/density/layout/auto-refresh/autopilot state | No — browser | No — per-browser only; lost on cache clear; defaults come from code |
+
+**D1-only config with no file source (flagged — Ceos's rule):** user-created nav presets
++ active preset state; tenant nav allowances + user allowlists; persona-default
+overrides; tenant setting overrides (broker/provider choices, auto-refresh, SLO
+thresholds, turn-step timeout); tenant channel-flag overrides; per-user notification
+preferences; data-provider registry + routes; subscription plans/products +
+subscriptions/grants/quotas; `quote_source_setting`. DO-only (same class):
+`mas_settings` stored overrides. Browser-local: all `localStorage` state.
+
+**Verdict — the rule holds for defaults, not for overrides.** Every D1-held UX surface
+has a file/code default it falls back to when its row is absent (built-in presets from
+`nav-config.json`; default broker/provider; auto-refresh OFF; all channels enabled;
+persona defaults from `nav-config.json`; feature-flag file defaults; copilot channel
+code defaults). A wiped D1 returns the platform to its shipped defaults automatically.
+What is NOT file-recreatable is the override layer — admin choices (tenant allowances,
+broker selections, persona overrides, provider registry, plan catalogue) and user choices
+(named presets, notification prefs, channel switches). Those are user/admin data, not
+config, and today they are recoverable only by re-doing the admin/user action — there is
+no export/snapshot of D1 overrides into files. If overrides must be file-recreatable
+too, that needs a new mechanism (e.g. an admin-config export), not a documentation fix.
