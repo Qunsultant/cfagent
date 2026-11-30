@@ -100,9 +100,9 @@ export interface PremiumRouteContext {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
-  getOrm(): DatabaseORM;
-  /** Screener agent (owner: OrchestratorAgent.getScreenerAgent) — issue #1007: premium stock-signals execute through the one stock pipeline via this agent, with the tenant-resolved data provider (issue #2373 S1b, F9) as provider. */
-  getScreenerAgent(userLogin?: string): ScreenerAgent;
+  getOrm?: () => DatabaseORM;
+  /** Screener agent (owner: OrchestratorAgent.getScreenerAgent) — optional in Worker mode. */
+  getScreenerAgent?: (userLogin?: string) => ScreenerAgent;
   /**
    * Issue #4278: the one engine seam (runStockScreenViaEngine)
    * this route's sync stock-signals screen runs through.
@@ -112,8 +112,8 @@ export interface PremiumRouteContext {
    * a different engine.
    */
   runStockScreenViaEngine?: import("../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
-  /** Canonical-copy screener persistence (owner: OrchestratorAgent.persistScreenerReportCanonical) — the REST idiom. */
-  persistScreenerReportCanonical(result: {
+  /** Canonical-copy screener persistence (owner: OrchestratorAgent.persistScreenerReportCanonical) — optional in Worker mode. */
+  persistScreenerReportCanonical?: (result: {
     timestamp: string;
     universe?: unknown;
     sector?: unknown;
@@ -127,7 +127,7 @@ export interface PremiumRouteContext {
     error?: string;
     trigger?: unknown;
     userLogin?: string;
-  }): Promise<void>;
+  }) => Promise<void>;
   /** Durable Object SQL storage (owner: OrchestratorAgent — was
    *  `this.ctx.storage.sql`). Issue #1206 (E5b): together with
    *  blobStorage, supplies the data-provider platform deps for the
@@ -227,9 +227,9 @@ export function makePremiumRouteContext(host: unknown): PremiumRouteContext {
     env: h.env,
     sql: h.ctx.storage.sql,
     blobStorage: h.ctx.storage,
-    getOrm: () => h.getOrm(),
-    getScreenerAgent: (userLogin?: string) => h.getScreenerAgent(userLogin),
-    persistScreenerReportCanonical: (result) => h.persistScreenerReportCanonical(result),
+    getOrm: () => h.getOrm!(),
+    getScreenerAgent: (userLogin?: string) => h.getScreenerAgent!(userLogin),
+    persistScreenerReportCanonical: (result) => h.persistScreenerReportCanonical!(result),
   };
 }
 
@@ -250,7 +250,7 @@ function premiumPaymentService(
   request: Request
 ): ETradeAgenticPaymentService {
   const payerBound = !request.headers.get("x-user-login");
-  return new ETradeAgenticPaymentService(ctx.getOrm(), ctx.env, sessionId, undefined, { payerBound });
+  return new ETradeAgenticPaymentService(ctx.getOrm?.(), ctx.env, sessionId, undefined, { payerBound });
 }
 
 /**
@@ -493,7 +493,7 @@ export async function handlePremiumRoutes(
         const dpPorts = platformDeps
           ? await buildDataProviderPorts(ctx.env)
           : undefined;
-        const service = new UnifiedOptionsService(ctx.env, userLogin, reqEnvLocal, ctx.getOrm(), undefined, undefined, undefined, platformDeps, "premium", dpPorts);
+        const service = new UnifiedOptionsService(ctx.env, userLogin, reqEnvLocal, ctx.getOrm?.() as never, undefined, undefined, undefined, platformDeps, "premium", dpPorts);
         const serviceResponse = await service.execute({
           action: "screen",
           channel: "webhook",
@@ -515,7 +515,7 @@ export async function handlePremiumRoutes(
           // call, so a fresh canonical id is behavior-identical, and
           // the run↔generation link rides the shared run body.
           const runId = newRunId();
-          await ctx.getOrm().storeCanonicalReport({
+          await ctx.getOrm?.().storeCanonicalReport({
             runId,
             generationId: generationId(runId),
             title: `Options scan — ${symbols || "universe"} (${filter?.contractType || "BOTH"})`,
@@ -631,7 +631,7 @@ export async function handlePremiumRoutes(
           const timestamp = new Date().toISOString();
           const reportJson = JSON.stringify(report ?? {});
           const generationId = await sha256Hex(reportJson);
-          await ctx.getOrm().storeCanonicalReport({
+          await ctx.getOrm?.().storeCanonicalReport({
             runId: generationId,
             generationId,
             title: `Market research — ${symbol}`,
@@ -756,7 +756,7 @@ export async function handlePremiumRoutes(
             sector: curated?.sector,
           };
         });
-        const agent = ctx.getScreenerAgent(userLogin);
+        const agent = ctx.getScreenerAgent?.(userLogin);
         // Issue #1737: async path. The fulfillment IS the handle:
         // the payer polls job/report paths (jobs/history +
         // canonical reports) for the result. Store only, no
@@ -821,7 +821,7 @@ export async function handlePremiumRoutes(
             env: ctx.env,
             spec,
             userLogin,
-            agent,
+            agent: agent as never,
             commandOverrides: {
               jobId: manualWorkflowJobId("symbols"),
               shards: [{ shardId: "symbols", symbols: listings }],
@@ -854,7 +854,7 @@ export async function handlePremiumRoutes(
         // the row. A FAILED result never reached that step, so it
         // keeps the canonical-copy persist, then answers the honest
         // failure below.
-        if (!result.success) {
+        if (!result.success && ctx.persistScreenerReportCanonical) {
           await ctx.persistScreenerReportCanonical({ ...result, userLogin });
         }
         if (!result.success) {

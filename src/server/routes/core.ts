@@ -26,6 +26,7 @@ import { handleHuntApiRoutes } from "../../api/huntHonoApp";
 import { handleOpsDataWorkerRoutes } from "./opsDataApi";
 import { handleOpsAuditWorkerRoutes } from "./opsAuditWorkerApi";
 import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
+import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
 import { fetchStaticAsset } from "../../security/staticAssets";
@@ -199,6 +200,17 @@ export async function handleCoreLateRoutes(request: Request, env: Env, url: URL,
       path,
     );
     if (paymentsCopilotResponse) return paymentsCopilotResponse;
+
+    // Issue #6882 (Epic #6853) — Payments, AgenticPayments, Commercial,
+    // Billing, Subscriptions, CfPay, Store, Products, Bundles, PriceCatalogue,
+    // RunsPacks, FreeAccess, and Premium `/api/*` routes execute in Worker + D1.
+    const paymentsWorkerResponse = await handlePaymentsWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (paymentsWorkerResponse) return paymentsWorkerResponse;
 
     // --- Forwarded Durable Object APIs (NLQ, Audit, Memory, Clear, Referrals, Ads, Payments) ---
     if (path.startsWith("/api/")) {

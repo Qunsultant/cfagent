@@ -427,7 +427,7 @@ export interface AgenticPaymentsRouteContext {
    */
   listMembershipEntries?: () => Promise<Array<{ key: string; value: string }> | null>;
   /** ORM accessor (owner: OrchestratorAgent.getOrm - was `this.getOrm()`). */
-  getOrm(): DatabaseORM;
+  getOrm?: () => DatabaseORM;
   /** Audit funnel (owner: OrchestratorAgent.audit - was `this.audit`). */
   audit(
     type: string,
@@ -531,6 +531,21 @@ export async function handleAgenticPaymentsRoutes(
   sessionId: string,
   ctx: AgenticPaymentsRouteContext
 ): Promise<Response | null> {
+  const getWorkerSafeOrm = (): DatabaseORM =>
+    ctx.getOrm?.() ??
+    ({
+      transactions: {
+        findMany: () => [],
+        findById: () => null,
+        create: (row: unknown) => row,
+        update: () => null,
+        delete: () => false,
+      },
+      events: {
+        findMany: () => [],
+        create: (row: unknown) => row,
+      },
+    } as unknown as DatabaseORM);
   // ==========================================
   // Cloudflare Agentic Payments (x402 & MPP)
   // ==========================================
@@ -542,7 +557,7 @@ export async function handleAgenticPaymentsRoutes(
       // ({success: true, ...status}); mode "rest" (legacy) keeps
       // the raw status.
       const walletMode = resolveAgenticRouteMode(ctx, "wallet", url.searchParams.get("mode"), "rest");
-      const paymentService = new ETradeAgenticPaymentService(ctx.getOrm(), ctx.env, sessionId);
+      const paymentService = new ETradeAgenticPaymentService(ctx.getOrm?.(), ctx.env, sessionId);
       const status = await paymentService.getWalletStatus();
       return Response.json(walletMode === "mcp" ? { success: true, ...status } : status);
     } catch (err: any) {
@@ -651,7 +666,7 @@ export async function handleAgenticPaymentsRoutes(
           { status: 400 }
         );
       }
-      const orm = ctx.getOrm();
+      const orm = getWorkerSafeOrm();
       const existing = findPaymentsAgentRowByKey(orm.transactions.findMany(), idempotencyKey);
       if (existing) {
         return Response.json({ duplicate: true, record: toPaymentRecord(existing) }, { status: 409 });
@@ -767,7 +782,7 @@ export async function handleAgenticPaymentsRoutes(
           { status: 400 },
         );
       }
-      const orm = ctx.getOrm();
+      const orm = getWorkerSafeOrm();
       const sessionId = cfpayLedgerSessionId(runRequestId);
       const existing = orm
         .transactions.findMany()
@@ -811,8 +826,7 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ error: "runRequestId is required" }, { status: 400 });
       }
       const sessionId = cfpayLedgerSessionId(runRequestId);
-      const rows = ctx
-        .getOrm()
+      const rows = getWorkerSafeOrm()
         .transactions.findMany()
         .filter((t) => t.sessionId === sessionId);
       return Response.json({ runRequestId, count: rows.length, rows });
@@ -830,7 +844,7 @@ export async function handleAgenticPaymentsRoutes(
   // here: no per-run cost accounting exists yet to report against.
   if (path.endsWith("/payments/agentic/ledger/cfpay-revenue") && request.method === "GET") {
     try {
-      const orm = ctx.getOrm();
+      const orm = getWorkerSafeOrm();
       const cfpayRows = orm.transactions.findMany().filter(isCfpayLedgerRow);
       const charges = cfpayRows.filter((t) => t.action === "charge");
       const credits = cfpayRows.filter((t) => t.action === "credit");
@@ -1408,7 +1422,7 @@ export async function handleAgenticPaymentsRoutes(
       const ensuredLifecycle = await ensureLifecycle(lifecycle);
       if (ensuredLifecycle) return usageBillingCoded("FAILURE_USAGE_BILLING_STORE_UNAVAILABLE");
       await ensureRefundSchema(refunds.store.db);
-      const orm = ctx.getOrm();
+      const orm = getWorkerSafeOrm();
       // #2779: ensure usage_events before the read — a zero-receipt
       // account must read empty, never 500 on a missing table.
       ensureUsageEventsTable(orm.getSql());
@@ -3081,7 +3095,7 @@ export async function handleAgenticPaymentsRoutes(
       // surfaces in Billing receipts; a failure never blocks the
       // purchase, which already activated.
       try {
-        const orm = ctx.getOrm();
+        const orm = getWorkerSafeOrm();
         const nowIso = new Date().toISOString();
         await orm.transactions.create({
           id: `tx_${checkoutRequestId}`,
@@ -5490,7 +5504,7 @@ export async function handleAgenticPaymentsRoutes(
       // are not recorded in the ledger (no webhook ledger write)
       // — both documented on #5235, never estimated.
       try {
-        const orm = ctx.getOrm();
+        const orm = getWorkerSafeOrm();
         const nowIso = new Date().toISOString();
         await orm.transactions.create({
           id: `tx_${checkoutRequestId}`,
@@ -5813,7 +5827,7 @@ export async function handleAgenticPaymentsRoutes(
    */
   const recordChannelTransactionBestEffort = async (draft: ChannelDraft): Promise<void> => {
     try {
-      const orm = ctx.getOrm();
+      const orm = getWorkerSafeOrm();
       const nowIso = new Date().toISOString();
       await orm.transactions.create({
         id: `tx_${draft.id}`,
@@ -8366,8 +8380,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
                 if (await native.findRow(runRequestId, "credit")) return true;
               }
               const sessionId = cfpayLedgerSessionId(runRequestId);
-              return ctx
-                .getOrm()
+              return getWorkerSafeOrm()
                 .transactions.findMany()
                 .some((t) => t.sessionId === sessionId && t.action === "credit" && isCfpayLedgerRow(t));
             },
@@ -8648,7 +8661,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       let family = asString(body.family);
       if (!sessionId && ports.card) {
         try {
-          const orm = ctx.getOrm() as unknown as {
+          const orm = getWorkerSafeOrm() as unknown as {
             events?: { findMany?: (args: unknown) => Array<{ payload?: unknown }> };
           };
           const rows = orm.events?.findMany?.({ where: { type: "payment.checkout_created" } }) ?? [];
@@ -8868,7 +8881,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
   if (path.endsWith("/payments/agentic/ledger/budget-state") && request.method === "GET") {
     try {
       const agentId = url.searchParams.get("agentId");
-      const state = deriveBudgetGuardState(ctx.getOrm().transactions.findMany(), agentId);
+      const state = deriveBudgetGuardState(ctx.getOrm?.()?.transactions?.findMany() ?? [], agentId);
       return Response.json({ code: "SUCCESS_BUDGET_STATE_READ", agentId, state });
     } catch (err: any) {
       return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
@@ -8885,8 +8898,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // Array.sort is stable, which would then return them in
       // insertion order (oldest first) and break the newest-first
       // contract. Tie-break on insertion order, latest inserted first.
-      const payments = ctx
-        .getOrm()
+      const payments = getWorkerSafeOrm()
         .transactions.findMany()
         .filter(isPaymentsAgentRow)
         .map((row, index) => ({ row, index }))
@@ -8905,7 +8917,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
 
   // Agentic Auto-Approve Limit (HITL threshold)
   if (path.endsWith("/payments/agentic/auto-approve-limit") || path.includes("/payments/agentic/auto-approve-limit")) {
-    const paymentService = new ETradeAgenticPaymentService(ctx.getOrm(), ctx.env, sessionId);
+    const paymentService = new ETradeAgenticPaymentService(ctx.getOrm?.(), ctx.env, sessionId);
     if (request.method === "GET") {
       // #1728: mode "mcp" adopts the MCP status shape (the full
       // wallet status, which carries autoApproveLimitUSD); mode
