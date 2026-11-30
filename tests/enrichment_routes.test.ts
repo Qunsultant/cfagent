@@ -154,6 +154,44 @@ describe("enrichment routes", () => {
     ).toBe(400);
   });
 
+  it("runs list and run-by-id serve recorded runs; unknown id 404s", async () => {
+    const c = ctx();
+    const post = req("/enrichment/run", {
+      method: "POST",
+      body: JSON.stringify({ jobId: "job-11", symbols: ["NVDA"] }),
+    });
+    const postRes = await handleEnrichmentRoutes(post.request, post.url, "/enrichment/run", "s", c);
+    const postBody = (await postRes?.json()) as { run: { id: string } };
+    const list = req("/enrichment/runs");
+    const listRes = await handleEnrichmentRoutes(list.request, list.url, "/enrichment/runs", "s", c);
+    const listBody = (await listRes?.json()) as { runs: Array<{ id: string }> };
+    expect(listBody.runs).toHaveLength(1);
+    expect(listBody.runs[0].id).toBe(postBody.run.id);
+    const byId = req(`/enrichment/runs/${postBody.run.id}`);
+    const byIdRes = await handleEnrichmentRoutes(byId.request, byId.url, `/enrichment/runs/${postBody.run.id}`, "s", c);
+    expect(byIdRes?.status).toBe(200);
+    const missing = req("/enrichment/runs/nope");
+    const missingRes = await handleEnrichmentRoutes(missing.request, missing.url, "/enrichment/runs/nope", "s", c);
+    expect(missingRes?.status).toBe(404);
+  });
+
+  it("killswitch accepts clear and refuses states other than halted/clear", async () => {
+    const c = ctx();
+    const clear = req("/enrichment/killswitch", {
+      method: "POST",
+      body: JSON.stringify({ state: "clear", reason: "test" }),
+    });
+    const clearRes = await handleEnrichmentRoutes(clear.request, clear.url, "/enrichment/killswitch", "s", c);
+    expect(clearRes?.status).toBe(200);
+    expect(((await clearRes?.json()) as { state: string }).state).toBe("clear");
+    const bad = req("/enrichment/killswitch", {
+      method: "POST",
+      body: JSON.stringify({ state: "paused" }),
+    });
+    const badRes = await handleEnrichmentRoutes(bad.request, bad.url, "/enrichment/killswitch", "s", c);
+    expect(badRes?.status).toBe(400);
+  });
+
   it("emit is called for runs (observability path)", async () => {
     const emit = vi.fn();
     const c = ctx({ emit });
