@@ -17,7 +17,7 @@
  * existing test literals keep typechecking.
  */
 import { PlatformCommandRegistry } from "../../../services/platformCommandRegistry";
-import "../../services/platformDomainCommands";
+import "../../../services/platformDomainCommands";
 import type { DatabaseORM } from "../../../orm";
 import type { McpToolContext } from "../../../patterns/interfaces";
 
