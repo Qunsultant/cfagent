@@ -121,8 +121,9 @@ are doors/carriers into SupraFlo, not alternative executors; the UX renders and 
 
 ## 5. SupraFlo execution model (summary)
 
-The full account is [`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md);
-this is the naming-level summary.
+The full capability account is [`supraflo.md`](supraflo.md); the engine account is
+[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md).
+This is the naming-level summary.
 
 - **j-stack core:** `JobPipelineControl` (engine) + stage runner + journal ports +
   aspects (retry; observability hooks). The engine reads a job definition, walks its
@@ -131,8 +132,8 @@ this is the naming-level summary.
 - **Residency** is where a run executes: host + driver + journal + stores. Three
   implemented mappings:
   - **R1 sync-host:** ScheduledAgent Durable Object, sync driver, identity journal, D1 stores.
-  - **R2 workflow:** JobPipelineWorkflow / ScreenerScreenWorkflow, workflow-shard
-    driver, workflow step journal over `step.do`, D1 stores.
+  - **R2 workflow:** JobPipelineWorkflow, workflow-shard driver, workflow step
+    journal over `step.do`, D1 stores. (`ScreenerScreenWorkflow` retired, #6836.)
   - **R3 in-memory:** in-memory adapter host, sync driver, identity journal,
     in-memory stores; tests only.
 - **Lifecycle** is engine-owned on every residency: run, pause, resume, cancel,
@@ -166,7 +167,8 @@ Each item's done test is end-to-end on R2 under the directive above.
 
 ## 6. Diagrams index
 
-The execution-model report carries seven diagrams:
+The execution-model report carries seven diagrams (indexed here; the durable
+capability and sequence views live in [`supraflo.md`](supraflo.md) §1–§2 and §8):
 
 1. Component diagram — execution-model layers and components.
 2. Nesting diagram — platform ⊃ workflow/agent ⊃ host ⊃ engine ⊃ runner, residency as bracket.

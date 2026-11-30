@@ -928,7 +928,7 @@ Three records, three lifecycles:
   and recorded in the run record (§3.10). A run's terminal state is
   written exactly once by `recordTerminal` (`:2050`). One run is one
   execution tree with one id convention — see
-  [Execution model: one tree, one id convention](../application/execution-model.md),
+  [SupraFlo execution model: one tree, one id convention](../../supra/supraflo-exe.md),
   which works the convention through a full stock-screen example (§6)
   and records the open rulings (§7).
 
@@ -1702,7 +1702,7 @@ engine, in the order to read them:
 - [Jobs, workflows, pipelines, stages — dispatch modes](../../operations/jobs-workflow-pipelines-stages-dispatch-modes.md)
   — dispatch modes and the nine named components (`runJob`,
   `scheduledTasksPipeline`, `runPipelineJob`, `runPipelineChain`).
-- [Execution model: one tree, one id convention](../application/execution-model.md)
+- [SupraFlo execution model: one tree, one id convention](../../supra/supraflo-exe.md)
   — one execution tree per run, one id convention, the worked
   stock-screen example (§6), open rulings (§7).
 - [ADR 0027: One stage-runner contract for every screen invocation mode](../adr/0027-one-stage-runner-contract.md)
