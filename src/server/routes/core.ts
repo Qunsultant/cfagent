@@ -25,6 +25,7 @@ import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
 import { handleTradingBrokerWorkerRoutes } from "./tradingBrokerApi";
 import { handleSearchCopilotWorkerRoutes } from "./searchCopilotWorkerApi";
+import { handlePlatformAdminWorkerRoutes } from "./platformAdminApi";
 import { handleOpsDataWorkerRoutes } from "./opsDataApi";
 import { handleOpsAuditWorkerRoutes } from "./opsAuditWorkerApi";
 import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
@@ -200,6 +201,18 @@ export async function handleCoreLateRoutes(
       path,
     );
     if (searchCopilotResponse) return searchCopilotResponse;
+
+    // Issue #6855 (Epic #6853, Slice 2) — Platform, Admin, Tenant, Account,
+    // Service-User, Delegation, Queue-Admin, KV-Wipe, Data-Lifecycle, DLQ,
+    // and Account-Binding `/api/*` routes execute statelessly in the Worker.
+    const platformAdminResponse = await handlePlatformAdminWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+      ctx ? (p) => ctx.waitUntil(p) : undefined,
+    );
+    if (platformAdminResponse) return platformAdminResponse;
 
     // Issue #6879 (Epic #6853) — Audit, ID resolve, WorkflowRuns, Memory & Schema
     // `/api/*` routes execute statelessly in the Worker + D1.
