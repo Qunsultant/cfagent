@@ -23,6 +23,7 @@ import { invalidateSessionCache } from "../../security/sessionCache";
 import { ensureCsrfCookie } from "../../security/csrf";
 import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
+import { handleTradingBrokerWorkerRoutes } from "./tradingBrokerApi";
 import { handleOpsDataWorkerRoutes } from "./opsDataApi";
 import { handleOpsAuditWorkerRoutes } from "./opsAuditWorkerApi";
 import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
@@ -129,7 +130,13 @@ export async function handleCoreHealthRoutes(request: Request, env: Env, url: UR
  * branch, and the static-asset fallback. The authenticateRequest call that
  * preceded the root branch stays inside this handler, at the same point.
  */
-export async function handleCoreLateRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response> {
+export async function handleCoreLateRoutes(
+  request: Request,
+  env: Env,
+  url: URL,
+  path: string,
+  ctx?: ExecutionContext,
+): Promise<Response> {
     // Issue #3515 S3 batch 6, #5587 — env-wired logger: the sink is built
     // from the request's env so events reach the Analytics Engine
     // `observability` dataset; a module-level logger built with an empty
@@ -170,6 +177,17 @@ export async function handleCoreLateRoutes(request: Request, env: Env, url: URL,
       const huntResponse = await handleHuntApiRoutes(request, env, path);
       if (huntResponse) return huntResponse;
     }
+
+    // Issue #6856 (Epic #6853, Slice 3) — Broker & Multi-Provider Trading/Market-Data
+    // `/api/*` routes execute statelessly in the Worker + D1.
+    const tradingBrokerResponse = await handleTradingBrokerWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+      ctx ? (p) => ctx.waitUntil(p) : undefined,
+    );
+    if (tradingBrokerResponse) return tradingBrokerResponse;
 
     // Issue #6879 (Epic #6853) — Audit, ID resolve, WorkflowRuns, Memory & Schema
     // `/api/*` routes execute statelessly in the Worker + D1.
