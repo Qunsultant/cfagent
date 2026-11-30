@@ -35,6 +35,7 @@ import { makeFakeSessionStore } from "./fake-session-store";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
+import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipeline";
 import { deliverGatedSlack } from "../src/services/gatedSlackDelivery";
 import type { Env } from "../src/types";
 import { ETradeRestClient } from "../src/trading/etrade/client";
@@ -188,7 +189,13 @@ describe("F3 auto-shard is trigger-independent (#2599)", () => {
     // real pipeline — monolithic success, res.data.sharded undefined.
     const { orm, env } = makeEnv("f3_manual_monolithic");
     stubChains({ AAPL: 150, MSFT: 250 });
-    const service = new ScheduledTasksService(env, orm, "f3_manual_monolithic");
+    const service = new ScheduledTasksService(
+      env,
+      orm,
+      "f3_manual_monolithic",
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+      { screenerAgentFor: createScreenerAgentDoor(env) },
+    );
     const res = await service.autonomousOptionsAnalysis({
       symbols: ["AAPL", "MSFT"],
       thesis: "bullish",
@@ -213,7 +220,13 @@ describe("F5 missing-coverage publish-nothing gate (#2599)", () => {
     // production as defence-in-depth.
     const { orm, env } = makeEnv("f5_missing_coverage");
     stubChains({});
-    const service = new ScheduledTasksService(env, orm, "f5_missing_coverage");
+    const service = new ScheduledTasksService(
+      env,
+      orm,
+      "f5_missing_coverage",
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+      { screenerAgentFor: createScreenerAgentDoor(env) },
+    );
     const res = await service.autonomousOptionsAnalysis({
       symbols: ["AAPL", "MSFT"],
       thesis: "bullish",
@@ -230,7 +243,13 @@ describe("F5 missing-coverage publish-nothing gate (#2599)", () => {
     // succeeds and carries them.
     const { orm, env } = makeEnv("f5_missing_coverage_proceeds");
     stubChains({ AAPL: 150, MSFT: 250 });
-    const service = new ScheduledTasksService(env, orm, "f5_missing_coverage_proceeds");
+    const service = new ScheduledTasksService(
+      env,
+      orm,
+      "f5_missing_coverage_proceeds",
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+      { screenerAgentFor: createScreenerAgentDoor(env) },
+    );
     const res = await service.autonomousOptionsAnalysis({
       symbols: ["AAPL", "MSFT"],
       thesis: "bullish",
