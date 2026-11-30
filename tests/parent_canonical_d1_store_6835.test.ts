@@ -107,7 +107,9 @@ describe("storeParentScreenReportCanonical (#6835)", () => {
   });
 
   it("workflow deps builder wires the D1 seam, not the Orchestrator door", () => {
-    const src = readFileSync("src/workflows/screenerWorkflow.ts", "utf8");
+    // #6836 retired ScreenerScreenWorkflow; the generic host's
+    // screen tail (jobPipelineWorkflow.ts) is the wiring site now.
+    const src = readFileSync("src/workflows/jobPipelineWorkflow.ts", "utf8");
     expect(src).toContain("storeParentScreenReportCanonical");
     expect(src).not.toContain("recordWorkflowParentScreenReport");
   });

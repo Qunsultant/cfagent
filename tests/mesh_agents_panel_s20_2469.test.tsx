@@ -121,7 +121,7 @@ describe("AgentsPanel", () => {
 
   it("renders the workflows, channels, tool families, and programme sections", async () => {
     await renderPanel();
-    expect(container.textContent).toContain("ScreenerScreenWorkflow");
+    expect(container.textContent).toContain("JobPipelineWorkflow");
     expect(container.textContent).toContain("NLQ webhook");
     expect(container.textContent).toContain("agent-skills");
     expect(container.textContent).toContain("proven");

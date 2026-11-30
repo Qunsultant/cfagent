@@ -81,7 +81,7 @@ function runRefusedGate(): Promise<{ outcomeStatus: string; bodies: CapturedBody
       get: () => auditStub,
     },
     PAYMENT_WORKFLOW: paymentBinding,
-    SCREENER_WORKFLOW: screenerBinding,
+    JOB_PIPELINE_WORKFLOW: screenerBinding,
   } as unknown as Env;
 
   const params: SagaParams = {

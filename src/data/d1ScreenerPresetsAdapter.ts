@@ -1,0 +1,78 @@
+/**
+ * Issue #6883 (Epic #6853) — Data-layer D1 adapter for screener presets.
+ * Uses Drizzle ORM (zero raw .prepare() or inline DDL).
+ */
+import { and, desc, eq } from "drizzle-orm";
+import { sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ScreenerPresetRow } from "./orchestratorTablePorts";
+
+const masScreenerPresetsTable = sqliteTable("mas_screener_presets", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  name: text("name").notNull(),
+  assetClass: text("asset_class").notNull(),
+  criteriaJson: text("criteria_json").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export async function listD1ScreenerPresets(
+  d1: D1Database,
+  userLogin: string,
+): Promise<ScreenerPresetRow[]> {
+  try {
+    const db = createDrizzleD1Db(d1 as never, {
+      schema: { masScreenerPresets: masScreenerPresetsTable },
+    });
+    const rows = await db
+      .select()
+      .from(masScreenerPresetsTable)
+      .where(eq(masScreenerPresetsTable.userLogin, userLogin))
+      .orderBy(desc(masScreenerPresetsTable.createdAt));
+    return rows.map((r) => ({
+      id: r.id,
+      user_login: r.userLogin,
+      name: r.name,
+      asset_class: r.assetClass as "stocks" | "options",
+      criteria_json: r.criteriaJson,
+      created_at: r.createdAt,
+      updated_at: r.updatedAt,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function insertD1ScreenerPreset(
+  d1: D1Database,
+  row: ScreenerPresetRow,
+): Promise<void> {
+  const db = createDrizzleD1Db(d1 as never, {
+    schema: { masScreenerPresets: masScreenerPresetsTable },
+  });
+  await db.insert(masScreenerPresetsTable).values({
+    id: row.id,
+    userLogin: row.user_login,
+    name: row.name,
+    assetClass: row.asset_class,
+    criteriaJson: row.criteria_json,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
+}
+
+export async function deleteD1ScreenerPreset(
+  d1: D1Database,
+  id: string,
+  userLogin: string,
+): Promise<boolean> {
+  const db = createDrizzleD1Db(d1 as never, {
+    schema: { masScreenerPresets: masScreenerPresetsTable },
+  });
+  const deleted = await db
+    .delete(masScreenerPresetsTable)
+    .where(and(eq(masScreenerPresetsTable.id, id), eq(masScreenerPresetsTable.userLogin, userLogin)))
+    .returning({ id: masScreenerPresetsTable.id });
+  return deleted.length > 0;
+}

@@ -28,6 +28,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 });
 
 import { makeFakeSessionStore } from "./fake-session-store";
+import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipeline";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
@@ -370,7 +371,13 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
     vi.spyOn(ETradeRestClient.prototype, "getOptionChains").mockImplementation(async (args: { symbol: string }) =>
       spots[args.symbol] !== undefined ? chainFor(args.symbol, spots[args.symbol]) : null,
     );
-    const service = new ScheduledTasksService(env, orm, sessionId);
+    const service = new ScheduledTasksService(
+      env,
+      orm,
+      sessionId,
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+      { screenerAgentFor: createScreenerAgentDoor(env) },
+    );
     return service.autonomousOptionsAnalysis({
       symbols: symbolsMonolithic,
       thesis: "bullish",

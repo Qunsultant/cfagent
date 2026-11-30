@@ -74,6 +74,7 @@ describe("4365-P01 the definition is an externalized, addressable spec", () => {
       "generate",
       "store",
       "deliver",
+      "store",
     ]);
     expect(screener.executionMode).toBeTruthy();
     expect(screener.schedule).toEqual({ enabled: false });

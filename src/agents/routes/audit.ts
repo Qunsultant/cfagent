@@ -51,7 +51,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 /** The subset of OrchestratorAgent surface the audit handlers need. */
 export interface AuditRouteContext {
-  ensureTables(): SqlStorage;
+  ensureTables?: () => SqlStorage;
   /**
    * #1644: ORM accessor for command execution. Optional — routes without
    * it build a DatabaseORM over ensureTables() (same tables, no seeding).
@@ -184,8 +184,9 @@ export async function handleAuditRoutes(
   // would otherwise swallow this segment.
   if (path.endsWith("/audit/chain-verification") && request.method === "GET") {
     try {
-      const sql = ctx.ensureTables();
-      const stored = settingReadFromSql(sql)(AUDIT_CHAIN_LAST_VERIFICATION_KEY);
+      const stored = ctx.ensureTables
+        ? settingReadFromSql(ctx.ensureTables())(AUDIT_CHAIN_LAST_VERIFICATION_KEY)
+        : null;
       const record = parseAuditChainVerificationRecord(stored);
       if (!record) {
         return Response.json({ verified: false, reason: "never verified" });
@@ -261,7 +262,7 @@ export async function handleAuditRoutes(
       const agent = url.searchParams.get("agent") ?? undefined;
       const before = url.searchParams.get("before") ?? url.searchParams.get("to") ?? undefined;
       const after = url.searchParams.get("after") ?? url.searchParams.get("from") ?? undefined;
-      const orm = ctx.getOrm?.() ?? new DatabaseORM(ctx.ensureTables());
+      const orm = ctx.getOrm?.() ?? (ctx.ensureTables ? new DatabaseORM(ctx.ensureTables()) : (undefined as unknown as DatabaseORM));
       const out = (await runRestTool("get_audit_events", {
         limit: before || after ? 1000 : limit,
         ...(type ? { type } : {}),

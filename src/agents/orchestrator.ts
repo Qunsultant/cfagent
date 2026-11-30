@@ -48,6 +48,7 @@ import { createResourceUsagePort } from "../telemetry/createResourceUsagePorts";
 
 import { sharedCorrelationService } from "../services/correlationService";
 import type { ScreenerAgent } from "./screener-agent";
+import { createScreenerAgentDoor } from "./scheduledTasksPipeline";
 import type { ResearchAgent } from "./research-agent";
 import { evaluateResearchOutcome, type ResearchExecutionPath } from "../services/researchTaskLedger";
 import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../config/etapiConfig";
@@ -920,7 +921,7 @@ export class OrchestratorAgent extends PortThink {
     }
     const userLogin = payload.userLogin;
     const environment = payload.environment;
-    const service = new ScheduledTasksService(this.env, this.getOrm(), userLogin, createOptionsDiscoveryPorts({ sql: this.ctx.storage.sql, storage: this.ctx.storage }).scanRuns, undefined, undefined, undefined, (outcome, schedulerUserLogin, chainReport) => scheduleScreenerFollowups(this.asyncJobsContext(), outcome, schedulerUserLogin, chainReport), {sql:this.ctx.storage.sql,blobStorage:this.ctx.storage,env:this.env}, undefined, this.env.SCREENER_EVENTS ?? null);
+    const service = new ScheduledTasksService(this.env, this.getOrm(), userLogin, createOptionsDiscoveryPorts({ sql: this.ctx.storage.sql, storage: this.ctx.storage }).scanRuns, undefined, undefined, undefined, (outcome, schedulerUserLogin, chainReport) => scheduleScreenerFollowups(this.asyncJobsContext(), outcome, schedulerUserLogin, chainReport), {sql:this.ctx.storage.sql,blobStorage:this.ctx.storage,env:this.env}, undefined, this.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(this.env) });
     const res = await service.autonomousOptionsAnalysis({ ...payload, userLogin, environment, sharded: payload?.sharded });
     if ((res as any).skipped) {
       return { outcome: "skipped", detail: "service skipped" };
@@ -2637,7 +2638,7 @@ export class OrchestratorAgent extends PortThink {
    * same two functions the synchronous routes use, so the
    * async path stores and delivers through identical code —
    * no new delivery path, no duplicated logic. Called by
-   * ScreenerScreenWorkflow via the shared orchestrator stub.
+   * JobPipelineWorkflow via the shared orchestrator stub.
    */
   async recordWorkflowScreenReport(result: {
     timestamp: string;
@@ -2757,7 +2758,7 @@ export class OrchestratorAgent extends PortThink {
    * module — the same canonical seams the synchronous goal
    * path uses, so a workflow run and a direct run are
    * indistinguishable downstream. Called by
-   * ScreenerScreenWorkflow via the shared orchestrator stub.
+   * JobPipelineWorkflow via the shared orchestrator stub.
    */
   async recordWorkflowGoalScreenReport(
     envelope: WorkflowGoalScreenEnvelope,
@@ -2787,8 +2788,8 @@ export class OrchestratorAgent extends PortThink {
 
   /**
    * Issue #2530: the non-deterministic mode's interpretation
-   * audit door. Called by ScreenerScreenWorkflow (via the
-   * shared orchestrator stub) from the parent's journaled
+   * audit door. Called by the screen dispatch seam (#6836,
+   * via the shared orchestrator stub) from the ND head's
    * audit step: the prompt (the run's screenIntent), the raw
    * artifact the interpreter produced, and the deterministic
    * validator's verdict land in mas_events. Deliberately

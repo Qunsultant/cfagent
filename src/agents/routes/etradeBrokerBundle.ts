@@ -119,14 +119,14 @@ export async function completeBundleRoute(
   let outcomeId: string | null = null;
   if (body.persist === true) {
     const { persistRecommendationBundle } = await import("../../services/recommendationBundle");
-    const record = persistRecommendationBundle(ctx.getOrm(), bundle, { userLogin });
+    const record = persistRecommendationBundle((ctx.getOrm?.() as any), bundle, { userLogin });
     outcomeId = record?.id ?? null;
   }
   // C5 (#1361): canonical persistence via the shared store seam
   // (never throws; null reported verbatim, never fails the build).
   const reportPersistenceRequested = body.persistReport === true;
   const reportPersistence = reportPersistenceRequested
-    ? await persistBundleReport(ctx.getOrm(), bundle, primarySymbol, userLogin)
+    ? await persistBundleReport((ctx.getOrm?.() as any), bundle, primarySymbol, userLogin)
     : null;
   let delivery: ScreeningChannelResult[] | null = null;
   if (Array.isArray(body.deliver?.channels) && body.deliver.channels.length > 0) {
@@ -142,8 +142,8 @@ export async function completeBundleRoute(
       event: "screening.bundle",
       data: { bundleId: bundle.id, decision: bundle.decision, qualification: bundle.qualification, confidence: bundle.confidence, text: formatted.text },
       emailTo: body.deliver.emailTo,
-      senders: createScreeningDeliverySenders(ctx.env, ctx.getOrm(), userLogin),
-      sql: ctx.getOrm(),
+      senders: createScreeningDeliverySenders(ctx.env, (ctx.getOrm?.() as any), userLogin),
+      sql: (ctx.getOrm?.() as any),
       userLogin,
       actor: "bundle-route",
       ...(channelGate ? { channelGate } : {}),

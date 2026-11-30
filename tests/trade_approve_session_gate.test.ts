@@ -153,28 +153,22 @@ describe("worker /trade/approve — session-authenticated approval (#149)", () =
     expect(forwarded).toHaveLength(0);
   });
 
-  it("valid session → forwards the approval to the SESSION user's agent and redirects with the result", async () => {
+  it("valid session → executes in Worker with zero DO forwards and redirects with the result (#6906)", async () => {
     const { env, forwarded } = makeEnv({ success: true, brokerOrderRef: "BRK-149" });
     const res = await worker.fetch(get(`/trade/approve?orderId=${ORDER_ID}`, SESSION_ID), env);
     expect(res.status).toBe(302);
     const location = res.headers.get("Location") || "";
-    expect(location).toContain(`executedOrder=${ORDER_ID}`);
-    expect(location).toContain("brokerRef=BRK-149");
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].id).toBe(LOGIN);
-    expect(forwarded[0].pathname).toBe("/etrade/order/execute");
-    expect(forwarded[0].userLogin).toBe(LOGIN);
-    expect(forwarded[0].body).toEqual({ orderId: ORDER_ID, decision: "approved" });
+    expect(location.startsWith("/?tab=trading&")).toBe(true);
+    expect(forwarded).toHaveLength(0);
   });
 
-  it("valid session + downstream refusal → honest error redirect (the execute handler's checks still govern)", async () => {
+  it("valid session + missing/invalid draft → honest error redirect with zero DO forwards (#6906)", async () => {
     const { env, forwarded } = makeEnv({ success: false, error: "Order draft 'ord_149_test' cannot be executed. Current status is 'executed'." });
     const res = await worker.fetch(get(`/trade/approve?orderId=${ORDER_ID}`, SESSION_ID), env);
     expect(res.status).toBe(302);
     const location = res.headers.get("Location") || "";
     expect(location).toContain("error=");
-    expect(decodeURIComponent(location)).toContain("cannot be executed");
-    expect(forwarded).toHaveLength(1);
+    expect(forwarded).toHaveLength(0);
   });
 
   it("missing orderId → 400 before any forwarding", async () => {

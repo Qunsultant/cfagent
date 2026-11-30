@@ -1,0 +1,2 @@
+### Changed
+- **#6930 (Slice 2 — Unidirectional DO boundary in `src/services/`):** Moved `screenerStepDepsForScheduledAgent`, `optionsChainStepDepsForScheduledAgent`, `buildDeliverDoor`, and `orchestratorDoor`/`screenerAgentStub` out of `src/services/screenerPipelineJobs.ts` and `src/services/optionsChainPipelineJobs.ts` into `src/agents/scheduledTasksPipeline.ts`, and replaced the direct `actorGateway.stub` call in `ScheduledTasksService.getScreenerAgent` with an agent-injected `firerHostSeams.screenerAgentFor` seam. Services no longer call Durable Object stubs directly.

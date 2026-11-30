@@ -125,7 +125,7 @@ async function publishOrBridge(
     await ctx.scheduleScreenerFollowups(outcome, userLogin);
     return;
   }
-  await publishManualScreenerRun(ctx.env, ctx.getOrm(), userLogin, enriched as any);
+  await publishManualScreenerRun(ctx.env, (ctx.getOrm?.() as any), userLogin, enriched as any);
 }
 
 type StockScreenValue = Extract<ReturnType<typeof parseStockScreenRequest>, { ok: true }>["value"];

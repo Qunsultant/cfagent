@@ -8,7 +8,7 @@
  *     (src/agents/payments-agent.ts, #1957, PortThink). This workflow
  *     does not create, extend, or replace it.
  *   - Agent-type parameter: `any`, following the
- *     ScreenerScreenWorkflow precedent, where tracking goes through
+ *     JobPipelineWorkflow precedent, where tracking goes through
  *     D1 projection rows + instance status instead of the SDK's agent
  *     tracking. The workflow does not use this.agent; it delegates
  *     to the flow core, so `any` is the honest choice. (Settled
@@ -482,7 +482,7 @@ export class PaymentWorkflow extends PortThinkWorkflow<
         // Operational: the caller-supplied screener command goes,
         // unchanged, through the existing screener workflow port
         // (CfWorkflowAdapter, idempotent start by jobId). If the port
-        // is unavailable (SCREENER_WORKFLOW or AGENT_DB unbound),
+        // is unavailable (JOB_PIPELINE_WORKFLOW or AGENT_DB unbound),
         // fail LOUD — never fall back to a direct screen after
         // payment, which would lose the workflow audit trail.
         // The OrchestratorAgent remains the caller that built this
@@ -490,7 +490,7 @@ export class PaymentWorkflow extends PortThinkWorkflow<
         const ports = createWorkflowPorts(this.env as unknown as WorkflowEnv);
         if (!ports) {
           throw new Error(
-            `Screener workflow port unavailable for run ${params.runRequestId}: SCREENER_WORKFLOW or AGENT_DB is unbound.`,
+            `Screener workflow port unavailable for run ${params.runRequestId}: JOB_PIPELINE_WORKFLOW or AGENT_DB is unbound.`,
           );
         }
         const handle = await ports.start(p.screenerCommand);

@@ -23,8 +23,18 @@ import { invalidateSessionCache } from "../../security/sessionCache";
 import { ensureCsrfCookie } from "../../security/csrf";
 import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
+import { handleTradingBrokerWorkerRoutes } from "./tradingBrokerApi";
+import { handleSearchCopilotWorkerRoutes } from "./searchCopilotWorkerApi";
+import { handlePlatformAdminWorkerRoutes } from "./platformAdminApi";
+import { handleCommercialWorkerRoutes } from "./commercialWorkerApi";
 import { handleOpsDataWorkerRoutes } from "./opsDataApi";
+import { handleOpsAuditWorkerRoutes } from "./opsAuditWorkerApi";
 import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
+import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
+import { handleBrokerScreenerWorkerRoutes } from "./brokerScreenerWorkerApi";
+import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
+import { handlePipelinePolicyWorkerRoutes } from "./pipelinePolicyWorkerApi";
+import { handleBrokerOrderWorkerRoutes } from "./brokerOrdersWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
 import { fetchStaticAsset } from "../../security/staticAssets";
@@ -127,7 +137,13 @@ export async function handleCoreHealthRoutes(request: Request, env: Env, url: UR
  * branch, and the static-asset fallback. The authenticateRequest call that
  * preceded the root branch stays inside this handler, at the same point.
  */
-export async function handleCoreLateRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response> {
+export async function handleCoreLateRoutes(
+  request: Request,
+  env: Env,
+  url: URL,
+  path: string,
+  ctx?: ExecutionContext,
+): Promise<Response> {
     // Issue #3515 S3 batch 6, #5587 — env-wired logger: the sink is built
     // from the request's env so events reach the Analytics Engine
     // `observability` dataset; a module-level logger built with an empty
@@ -169,6 +185,59 @@ export async function handleCoreLateRoutes(request: Request, env: Env, url: URL,
       if (huntResponse) return huntResponse;
     }
 
+    // Issue #6856 (Epic #6853, Slice 3) — Broker & Multi-Provider Trading/Market-Data
+    // `/api/*` routes execute statelessly in the Worker + D1.
+    const tradingBrokerResponse = await handleTradingBrokerWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+      ctx ? (p) => ctx.waitUntil(p) : undefined,
+    );
+    if (tradingBrokerResponse) return tradingBrokerResponse;
+
+    // Issue #6872 (Epic #6853, Slice 4D) — SearchHub agent/knowledge/ai-agent
+    // routes execute statelessly in the Worker.
+    const searchCopilotResponse = await handleSearchCopilotWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (searchCopilotResponse) return searchCopilotResponse;
+
+    // Issue #6855 (Epic #6853, Slice 2) — Platform, Admin, Tenant, Account,
+    // Service-User, Delegation, Queue-Admin, KV-Wipe, Data-Lifecycle, DLQ,
+    // and Account-Binding `/api/*` routes execute statelessly in the Worker.
+    const platformAdminResponse = await handlePlatformAdminWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+      ctx ? (p) => ctx.waitUntil(p) : undefined,
+    );
+    if (platformAdminResponse) return platformAdminResponse;
+
+    // Issue #6871 (Epic #6853, Slice 4C) — Categories, Revenue, External Ads,
+    // Referrals & Ads `/api/*` routes execute statelessly in the Worker + D1.
+    const commercialResponse = await handleCommercialWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (commercialResponse) return commercialResponse;
+
+    // Issue #6879 (Epic #6853) — Audit, ID resolve, WorkflowRuns, Memory & Schema
+    // `/api/*` routes execute statelessly in the Worker + D1.
+    const opsAuditResponse = await handleOpsAuditWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (opsAuditResponse) return opsAuditResponse;
+
     // Issue #6870 (Epic #6853, Slice 4B) — Catalog, Broker Limits & Data Providers
     // `/api/*` routes execute statelessly in the Worker + D1.
     const opsDataResponse = await handleOpsDataWorkerRoutes(
@@ -189,47 +258,89 @@ export async function handleCoreLateRoutes(request: Request, env: Env, url: URL,
     );
     if (paymentsCopilotResponse) return paymentsCopilotResponse;
 
-    // --- Forwarded Durable Object APIs (NLQ, Audit, Memory, Clear, Referrals, Ads, Payments) ---
-    if (path.startsWith("/api/")) {
-      // Issue #6731 — the caller resolution is the shared
-      // resolveApiCaller (session first, then a tenant-bound service
-      // token, with the same deny attribution); the fallthrough's
-      // behavior is unchanged.
+    // Issue #6885 (Epic #6853) — Reports, Schedules, KnowledgeCorpus,
+    // StockCopilot, CopilotChannels, Autopilot, Chat/NLQ, and SearchHub
+    // `/api/*` routes execute statelessly in the Worker + D1.
+    const copilotSchedulesResponse = await handleCopilotSchedulesWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (copilotSchedulesResponse) return copilotSchedulesResponse;
+
+    // Issue #6883 (Epic #6853) — Watchlists, ScreenerPresets, ScreenerResearch,
+    // MarketDataResearch, TradingIntegrations, BrokerOrders, BrokerScreen, and
+    // Broker-options `/api/*` routes execute statelessly in the Worker + D1.
+    const brokerScreenerResponse = await handleBrokerScreenerWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (brokerScreenerResponse) return brokerScreenerResponse;
+
+    // Issue #6882 (Epic #6853) — Payments, AgenticPayments, Commercial,
+    // Billing, Subscriptions, CfPay, Store, Products, Bundles, PriceCatalogue,
+    // RunsPacks, FreeAccess, and Premium `/api/*` routes execute in Worker + D1.
+    const paymentsWorkerResponse = await handlePaymentsWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (paymentsWorkerResponse) return paymentsWorkerResponse;
+
+    // Issue #6914 — Pipeline Policy settings execute statelessly in
+    // the Worker + D1 (the DO handler was unreachable under
+    // zero-API-in-DO routing and the panel 404'd).
+    const pipelinePolicyResponse = await handlePipelinePolicyWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+      ctx ? (p) => ctx.waitUntil(p) : undefined,
+    );
+    if (pipelinePolicyResponse) return pipelinePolicyResponse;
+
+    // Issue #6920 — broker order routes are explicit Worker routes
+    // (#6924): exactly POST /api/broker/order/preview|execute|cancel,
+    // dispatched to the existing handler (drafts are DO-resident
+    // execution state; see brokerOrdersWorkerApi.ts).
+    const brokerOrderResponse = await handleBrokerOrderWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (brokerOrderResponse) return brokerOrderResponse;
+
+    // Issue #6858 (Epic #6853, Slice 5) — Zero-API-in-DO boundary:
+    // Every REST `/api/*` endpoint is handled in the Worker + D1 above.
+    // `POST /api/chat` is the live OrchestratorAgent conversational turn (#312),
+    // explicitly routed to `/chat` without any `/api/*` catch-all.
+    if (path === "/api/chat" && request.method === "POST") {
       const caller = await resolveApiCaller(request, env);
-      if (!caller) {
-        // Issue #5625: an API caller must be able to READ the refusal.
-        // A bare-text 401 (`new Response("Unauthorized")`) reaches clients
-        // that parse JSON and surfaces as "Unexpected token 'U'" instead of
-        // an auth message — observed on POST /api/research/run. Answer JSON
-        // with a stable code, like the other gates in this server.
-        return unauthorizedJson();
-      }
-      const userLogin = caller.userLogin;
-      const principalKind = caller.principalKind;
-
-      const subPath = path.replace(/^\/api/, "");
-      const targetUrl = new URL(subPath + url.search, "https://agent.internal");
-
+      if (!caller) return unauthorizedJson();
+      const targetUrl = new URL("/chat" + url.search, "https://agent.internal");
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.delete("x-user-login");
       forwardReq.headers.delete("x-principal-kind");
-      forwardReq.headers.set("x-user-login", userLogin);
-      forwardReq.headers.set("x-principal-kind", principalKind);
-      const isImmediateSync = /^\/(?:clear|reset|memory|audit|chat|etrade|broker|trading|screener|options|research|workflow-runs|tenant|external-ads|categories|referrals|revenue|ads|platform|environment|workspace|stock-copilot)(?:\/|\?|$)/i.test(subPath);
-      // #1724: the caller's `x-delivery-mode` header (copied through
-      // by the Request construction above) adjusts eligibility ONLY:
-      // "queued" grants x-async-eligible even to an immediate-prefix
-      // request, "sync" suppresses it even for a non-immediate one.
-      // The DO entry remains the decider (it resolves the same header
-      // in run > session > user > env > per-prefix-legacy order); the
-      // Worker never reroutes the special branches above, and an
-      // unrecognized value keeps legacy marking (the DO/MCP decision
-      // then fails closed with a jobs.config_error audit).
-      const deliveryOverride = (request.headers.get("x-delivery-mode") || "").trim().toLowerCase();
-      if (deliveryOverride !== "sync" && (deliveryOverride === "queued" || !isImmediateSync)) {
-        forwardReq.headers.set("x-async-eligible", "1");
+      forwardReq.headers.set("x-user-login", caller.userLogin);
+      forwardReq.headers.set("x-principal-kind", caller.principalKind);
+      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, caller.userLogin, forwardReq);
+    }
+
+    // Unmatched `/api/*` paths fail closed with 401 or 404 JSON in the Worker (never DO).
+    if (path.startsWith("/api/")) {
+      const caller = await resolveApiCaller(request, env);
+      if (!caller) {
+        return unauthorizedJson();
       }
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      return Response.json(
+        { error: "Not found", code: "FAILURE_NOT_FOUND", path },
+        { status: 404 },
+      );
     }
 
     // --- Simulated Sandbox Terminal for Payment Gateways ---

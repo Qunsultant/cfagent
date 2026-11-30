@@ -244,7 +244,7 @@ export function nlqSchedulingPort(ctx: NlqPortsContext): NLQSchedulingPort {
  * the same pipeline as REST screens.
  *
  * Issue #2369 (Agent Mesh S8, #2225 G2): a chat stock screen
- * now executes as a ScreenerScreenWorkflow run. The port
+ * now executes as a JobPipelineWorkflow run. The port
  * starts a parent command through the WorkflowPort (the
  * #1737 port the synchronous routes adopt opt-in and goal
  * screens submit through, #1996), awaits the outcome on the
@@ -352,7 +352,7 @@ interface ChatScreenCommandParts {
 }
 
 /**
- * Build the parent ScreenerScreenWorkflow command for one
+ * Build the parent JobPipelineWorkflow command for one
  * chat screen. Extracted unchanged from the S8 path (#2369)
  * so the S10 paid path submits the IDENTICAL command shape
  * through the PaymentWorkflow — the payment run starts the
@@ -441,7 +441,7 @@ async function recordChatScreenStartHop(
     timestampMs: (ctx.nowMs ?? Date.now)(),
     tenantId: parts.tenantId,
     caller: parts.command.userLogin,
-    agent: "ScreenerScreenWorkflow",
+    agent: "JobPipelineWorkflow",
     jobId: parts.jobId,
   };
   try {
@@ -456,7 +456,7 @@ async function recordChatScreenStartHop(
 }
 
 /**
- * Start one chat screen as a ScreenerScreenWorkflow run and
+ * Start one chat screen as a JobPipelineWorkflow run and
  * await its outcome. Returns null ONLY when no run was
  * started (port unavailable / start failed) — the caller
  * then falls back to the direct call. Once a run exists,
@@ -476,7 +476,7 @@ async function runChatScreenViaWorkflow(
   if (!ports) {
     throw new WorkflowError(
       "unavailable",
-      "NLQ stock screen unavailable: the workflow port could not be built (SCREENER_WORKFLOW binding or AGENT_DB projection store unbound). No direct fallback run was started — a screen is a workflow run or it does not run.",
+      "NLQ stock screen unavailable: the workflow port could not be built (JOB_PIPELINE_WORKFLOW binding or AGENT_DB projection store unbound). No direct fallback run was started — a screen is a workflow run or it does not run.",
     );
   }
 

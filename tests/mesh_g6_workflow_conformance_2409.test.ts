@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * Issue #2409 — Agent Mesh S12 (G6): workflow durability
- * conformance pins for ScreenerScreenWorkflow,
+ * conformance pins for JobPipelineWorkflow,
  * TradingTradeWorkflow, and PaymentWorkflow, plus the
  * OrchestratorAgent queued-job recovery pin the S4 matrix
  * disposition depends on.

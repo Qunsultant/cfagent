@@ -76,7 +76,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 /** The subset of OrchestratorAgent surface the MCP/chat/NLQ handlers need. */
 export interface McpChatNlqRouteContext {
-  getOrm(): DatabaseORM;
+  getOrm?: () => DatabaseORM;
   getStorageSql(): any;
   /**
    * Issue #1661: DO blob handle for full capture (mirrors the
@@ -271,7 +271,7 @@ export async function handleMcpChatNlqRoutes(
       if (!userLogin) return unauthenticatedResponse();
       const contextHeader = request.headers.get("x-nlq-context") || body.context;
       const userDid = getUserDid(sessionId);
-      const orm = ctx.getOrm();
+      const orm = (ctx.getOrm?.() as any);
       // #1077 Phase 5b slice 2: the social brief port is bound ONLY
       // for trusted chat requests. Webhook-originated NLQ (the
       // server's NLQ webhook forwards here with x-nlq-source:

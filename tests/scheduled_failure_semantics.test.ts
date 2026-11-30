@@ -287,7 +287,13 @@ describe("Scheduled job failure semantics (#112)", () => {
       const orm = makeOrm(new MockSqlStorage());
       mockRunScreen.mockRejectedValue(new Error("universe fetch exploded"));
 
-      const service = new ScheduledTasksService(env, orm, sessionId);
+      const service = new ScheduledTasksService(
+        env,
+        orm,
+        sessionId,
+        undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+        { screenerAgentFor: () => ({ runScreen: mockRunScreen }) },
+      );
       const res = await service.autonomousMarketScreen({ sector: "Technology", maxItems: 3 });
 
       expect(res.success).toBe(false);
@@ -323,7 +329,13 @@ describe("Scheduled job failure semantics (#112)", () => {
       // stand unchanged.
       stubChainsThrow("broker chain unavailable");
 
-      const service = new ScheduledTasksService(env, orm, sessionId);
+      const service = new ScheduledTasksService(
+        env,
+        orm,
+        sessionId,
+        undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+        { screenerAgentFor: () => ({ runScreen: mockRunScreen }) },
+      );
       const res = await service.autonomousOptionsAnalysis({
         symbols: ["AAPL", "NVDA"],
         thesis: "bullish",

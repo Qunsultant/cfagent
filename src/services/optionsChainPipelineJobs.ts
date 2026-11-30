@@ -53,12 +53,9 @@
  * `recordOptionsServeSummary` door (`DatabaseORM` + DO storage).
  */
 import { recordOptionsRun } from "../agents/optionsRuns";
-import { actorGateway } from "./cloudflareActorGateway";
 import type { Env, ShardChainContext } from "../types";
 import type { JobNodeConfig } from "../data/jobPipelinePorts";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
-import type { ScheduledTasksPipelineContext } from "../agents/scheduledTasksPipeline";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
 import {
   DynamicOptionsScreener,
   OptionsDataAgent,
@@ -79,6 +76,11 @@ import { resolvePipelinePolicy } from "./pipelinePolicy";
 import { SHARD_RETRY_BUCKET } from "./shardJobs";
 import { withRetry } from "./resilience";
 import { getReportPdf, putReportPdf } from "./reportBlobStore";
+import {
+  persistOptionsServeReportFromEnv,
+  recordPipelineGenerateReportFromEnv,
+} from "../agents/orchestrator/reportDispatch";
+import { createWorkflowScreenDeliverService } from "./workflowScreenDelivery";
 import type { PipelineGenerateReportDoor } from "./canonicalReportLeg";
 import type { ScreenerRunOutcome } from "./screenerFollowups";
 import type { ScheduledReportInput } from "./scheduledReports";
@@ -174,11 +176,20 @@ export interface OptionsChainStepDeps {
   blobPut: (key: string, fileName: string, bytes: Uint8Array, contentType: string) => Promise<void>;
   /** Read one report blob back (the store step's read-back verification). */
   blobGet: (key: string) => Promise<{ bytes: Uint8Array; fileName: string } | undefined>;
-  /** Write one per-format canonical mas_reports row through the orchestrator door. */
+  /**
+   * Issue #6699 — workflow residency blob storage for the PDF
+   * leg: when set, the PDF generates + stores in-process
+   * instead of delegating to the ReportAssetAgent DO.
+   */
+  pdfResidencyStorage?: {
+    put: (key: string, value: unknown) => Promise<void>;
+    get: (key: string) => Promise<unknown>;
+  };
+  /** Write one per-format canonical mas_reports row through the residency's canonical seam. */
   storeReport: (input: ScheduledReportInput) => Promise<unknown>;
-  /** Write the serve-record summary row (`recordOptionsServeReport`) through the orchestrator door (#5170). */
+  /** Write the serve-record summary row (`recordOptionsServeReport`) through the residency's serve seam (#5170). */
   recordServeReport?: (outcome: ScreenerRunOutcome & { userLogin?: string }) => Promise<boolean>;
-  /** Deliver the assembled outcome through the orchestrator door. */
+  /** Deliver the assembled outcome through the residency's deliver seam. */
   deliverOutcome: (
     payload: unknown,
     userLogin: string,
@@ -192,34 +203,6 @@ export interface OptionsChainStepDeps {
    * path did. The residencies bind none: no DO storage lives there.
    */
   optionsRunStorage?: unknown;
-}
-
-/** The orchestrator door the chain's store/deliver steps write through (the shared instance). */
-function orchestratorDoor(env: Env): {
-  recordPipelineGenerateReport: PipelineGenerateReportDoor["recordPipelineGenerateReport"];
-  recordOptionsServeSummary: (outcome: ScreenerRunOutcome & { userLogin?: string }) => Promise<boolean>;
-  deliverWorkflowScreenOutcome: (
-    payload: unknown,
-    userLogin: string,
-    deliveryId: string,
-    chainId?: string,
-  ) => Promise<void>;
-} {
-  if (!env.ORCHESTRATOR_AGENT) {
-    throw new Error(
-      "OPTIONS_CHAIN_ORCHESTRATOR_UNBOUND: the options-chain store/deliver doors need the ORCHESTRATOR_AGENT binding — refusing an unwired door.",
-    );
-  }
-  return actorGateway.stub<{
-    recordPipelineGenerateReport: PipelineGenerateReportDoor["recordPipelineGenerateReport"];
-    recordOptionsServeSummary: (outcome: ScreenerRunOutcome & { userLogin?: string }) => Promise<boolean>;
-    deliverWorkflowScreenOutcome: (
-      payload: unknown,
-      userLogin: string,
-      deliveryId: string,
-      chainId?: string,
-    ) => Promise<void>;
-  }>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE);
 }
 
 /**
@@ -301,38 +284,16 @@ export function optionsChainStepDepsForWorkflow(env: Env): OptionsChainStepDeps 
     chainSourceFor: (args) => resolveChainSourceForRequest(env, args),
     blobPut: defaultBlobPut(env),
     blobGet: defaultBlobGet(env),
-    storeReport: (input) => orchestratorDoor(env).recordPipelineGenerateReport(input),
-    recordServeReport: (outcome) => orchestratorDoor(env).recordOptionsServeSummary(outcome),
+    pdfResidencyStorage: nullBlobMetaStorage,
+    storeReport: (input) => recordPipelineGenerateReportFromEnv(env, input),
+    recordServeReport: (outcome) => persistOptionsServeReportFromEnv(env, outcome),
     deliverOutcome: (payload, userLogin, deliveryId, chainId) =>
-      orchestratorDoor(env).deliverWorkflowScreenOutcome(payload, userLogin, deliveryId, chainId),
-    optionsRunStorage: undefined,
-  };
-}
-
-/** The production step deps for the ScheduledAgent residency (D1 engine stores, env-bound seams). */
-export function optionsChainStepDepsForScheduledAgent(
-  ctx: ScheduledTasksPipelineContext,
-): OptionsChainStepDeps {
-  const env = ctx.env;
-  if (!env.AGENT_DB) {
-    throw new Error(
-      "job_stores_unavailable: the ScheduledAgent options-chain steps need the AGENT_DB binding for their D1 engine stores — refusing an unwired chain residency.",
-    );
-  }
-  return {
-    env,
-    engineStores: {
-      stores: createJobPipelineStoresFromD1(env.AGENT_DB),
-      runRecorder: chainJobRunRecorderFromD1(env.AGENT_DB),
-    },
-    queue: stageQueueSendFromEnv(env),
-    chainSourceFor: (args) => resolveChainSourceForRequest(env, args),
-    blobPut: defaultBlobPut(env),
-    blobGet: defaultBlobGet(env),
-    storeReport: (input) => orchestratorDoor(env).recordPipelineGenerateReport(input),
-    recordServeReport: (outcome) => orchestratorDoor(env).recordOptionsServeSummary(outcome),
-    deliverOutcome: (payload, userLogin, deliveryId, chainId) =>
-      orchestratorDoor(env).deliverWorkflowScreenOutcome(payload, userLogin, deliveryId, chainId),
+      createWorkflowScreenDeliverService(env).deliverOutcome(
+        payload as ScreenerRunOutcome,
+        userLogin,
+        deliveryId,
+        chainId,
+      ),
     optionsRunStorage: undefined,
   };
 }
@@ -569,8 +530,8 @@ async function runOptionsChainAssemble(
 
 /**
  * The generate unit: one format's report from the assembled dataset.
- * The PDF leg delegates to runReportPipeline (ReportAssetAgent's
- * pipeline, the executor's generatePdf); the tabular legs run through
+ * The PDF leg delegates to runReportPipeline (in workflow residency
+ * it generates in-process through pdfResidencyStorage, #6699); the tabular legs run through
  * consumeTabularGenerate with the options generators (the executor's
  * generateTabular, minus the shard-row claim path — a journaled step
  * is its own exactly-once guard, and no claims store is passed,
@@ -599,9 +560,9 @@ async function runOptionsChainGenerate(
   });
   try {
     if (format === "pdf") {
-      // runReportPipeline ignores its storage argument (void storage)
-      // and stores through the env bindings (R2 / the report-asset
-      // agent) — the no-op adapter below is the honest stand-in.
+      // runReportPipeline ignores its legacy storage argument;
+      // pdfResidencyStorage is the workflow-residency blob seam
+      // (#6699), absent on the DO-host builder.
       const out = await runReportPipeline(
         deps.env as { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
         { put: async () => undefined, get: async () => undefined },
@@ -614,6 +575,8 @@ async function runOptionsChainGenerate(
           summary: `Evaluated ${(dataset.coverage as { evaluated?: number } | undefined)?.evaluated ?? (dataset as { scanned?: number }).scanned ?? 0} of ${(dataset.coverage as { considered?: number } | undefined)?.considered ?? (dataset as { scanned?: number }).scanned ?? 0} underlyings; ${(dataset as { withTrades?: number }).withTrades ?? 0} actionable setups.`,
           timestamp: chain.timestamp,
         },
+        undefined,
+        deps.pdfResidencyStorage,
       );
       if (out.pdfStatus !== "generated" || !out.pdfKey) {
         return failed(out.pdfError || "PDF generation failed in the report pipeline.");

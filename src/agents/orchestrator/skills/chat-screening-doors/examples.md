@@ -20,7 +20,7 @@ User: "Run a stock screen over the NASDAQ100."
 Door: run_stock_screen.
 Parameters: universe NASDAQ100 (also the default when the user
 names no universe).
-Outcome: a ScreenerScreenWorkflow run starts under a
+Outcome: a JobPipelineWorkflow run starts under a
 'screener:chat:...' job id; the door awaits it and returns the
 run's outcome from the canonical read-back — not a result invented
 at start time.

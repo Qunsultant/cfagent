@@ -1,7 +1,7 @@
 /**
  * Issue #4433 ([One engine] #3550 S5b): the neutral route runs on the engine.
  *
- * POST /api/broker/screen executes as a ScreenerScreenWorkflow run through
+ * POST /api/broker/screen executes as a JobPipelineWorkflow run through
  * runStockScreenViaEngine and writes a run record — ending the
  * neutrality/observability mutual exclusion on that surface. The route's
  * contract is unchanged:

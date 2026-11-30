@@ -245,13 +245,12 @@ function optionsCtx() {
   // tests/manual_options_screen_workflow_3186.test.ts pattern);
   // sql-only storage dies at plan.persist.
   const store = new Map<string, unknown>();
-  // Issue #4060: the manual entry writes its canonical row through
-  // the engine's leg (the orchestrator door), so the fake ctx
-  // supplies the door — a namespace whose record writes through the
-  // same fake store the direct ORM used, so the pin keeps capturing
-  // both writes (persist + shapeReport re-record, one generationId).
-  // The fake dedupes by generationId like the real seam (first
-  // write created:true, re-record created:false, one reportId).
+  const agentDb = new MockD1Database();
+  // Issue #6699: the manual screen's canonical leg writes through
+  // the env-only D1 seam, so the screen pin reads the versioned
+  // agent_reports rows from this D1 stand-in. The direct ORM fake
+  // remains for the unified opportunities route's own canonical
+  // write.
   const seenGenerations = new Set<string>();
   const storeCanonicalReport = (report: any) => {
     hoisted.canonicalReports.push(report);
@@ -261,15 +260,10 @@ function optionsCtx() {
     return { reportId: "report-1", created };
   };
   return {
+    agentDb,
     env: {
       // #6101: the options screen records the run on D1 now.
-      AGENT_DB: new MockD1Database(),
-      ORCHESTRATOR_AGENT: {
-        idFromName: (name: string) => name,
-        get: () => ({
-          recordPipelineGenerateReport: async (input: any) => storeCanonicalReport(input),
-        }),
-      },
+      AGENT_DB: agentDb,
     } as any,
     getOrm: () => ({ storeCanonicalReport }) as any,
     agentCtx: {
@@ -315,7 +309,8 @@ beforeEach(() => {
 describe("#1023 manual options routes generate through the unified pipeline", () => {
   it("POST /trading/options/screen: pipeline invoked (options/manual), response + canonical carry its key", async () => {
     const req = post("/api/trading/options/screen", { underlyingSymbols: ["NVDA"], pushToSlack: false });
-    const res = await handleEtradeOptionsRoutes(req, new URL(req.url), "/api/trading/options/screen", "sess-1", optionsCtx());
+    const ctx = optionsCtx();
+    const res = await handleEtradeOptionsRoutes(req, new URL(req.url), "/api/trading/options/screen", "sess-1", ctx);
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -331,14 +326,29 @@ describe("#1023 manual options routes generate through the unified pipeline", ()
     // #3186: the canonical row is written TWICE under one generationId —
     // the persist stage records the run (no artifact keys yet), then the
     // shapeReport stage re-records the same generationId with the
-    // pipeline's pdfKey/reportUrl (#2602 backfill). The old pin asserted
-    // a single write carrying the key; the new pin proves one row, two
-    // writes, and that the LAST write carries the key.
-    expect(hoisted.canonicalReports).toHaveLength(2);
-    expect(hoisted.canonicalReports[0].generationId).toBe(hoisted.canonicalReports[1].generationId);
-    expect(hoisted.canonicalReports[0].body.pdfKey).toBeUndefined();
-    expect(hoisted.canonicalReports[1].body.pdfKey).toBe(PIPELINE_KEY);
-    expect(hoisted.canonicalReports[1].body.reportUrl).toBe(body.reportUrl);
+    // pipeline's pdfKey/reportUrl (#2602 backfill). Issue #6699 moves
+    // the leg onto the env-only D1 seam, so the two writes land as
+    // two versions of one agent_reports row; the pin proves one
+    // report, two versions, and that the LAST version carries the key.
+    const versions = ctx.agentDb.sqlite
+      .prepare(
+        "SELECT report_id, generation_id, version, body FROM agent_reports ORDER BY version",
+      )
+      .all() as Array<{
+      report_id: string;
+      generation_id: string;
+      version: number;
+      body: string;
+    }>;
+    expect(versions).toHaveLength(2);
+    expect(versions[0].report_id).toBe(versions[1].report_id);
+    expect(versions[0].generation_id).toBe(versions[1].generation_id);
+    expect(versions.map((row) => row.version)).toEqual([1, 2]);
+    const firstBody = JSON.parse(versions[0].body);
+    const lastBody = JSON.parse(versions[1].body);
+    expect(firstBody.pdfKey).toBeUndefined();
+    expect(lastBody.pdfKey).toBe(PIPELINE_KEY);
+    expect(lastBody.reportUrl).toBe(body.reportUrl);
   });
 
   it("POST /trading/options/unified (opportunities): pipeline invoked, reportUrl + canonical carry its key", async () => {

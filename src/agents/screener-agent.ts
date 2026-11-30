@@ -41,10 +41,16 @@ import type { FeedSentimentRow } from "../data/feedDatasetPorts";
 import { createScreenRunLockPort } from "../data/createScreenRunLockPorts";
 import type { ScreenRunLockPort } from "../data/screenRunLockPorts";
 import { createUserRequestQuotaPort } from "../data/createUserRequestQuotaPorts";
-import type { UserRequestQuotaPort } from "../data/userRequestQuotaPorts";
+import { createD1UserRequestQuotaPort } from "../data/d1UserRequestQuotaAdapter";
+import type {
+  UserRequestQuotaAsyncPort,
+  UserRequestQuotaPort,
+} from "../data/userRequestQuotaPorts";
 import {
   checkAndChargeUserRequestQuota,
+  checkAndChargeUserRequestQuotaAsync,
   getUserRequestQuotaUsage,
+  getUserRequestQuotaUsageAsync,
   quotaWindowEndForKey,
   resolveUserRequestQuota,
   validateQuotaOverrideInput,
@@ -1147,6 +1153,40 @@ export class ScreenerAgent extends PortThink {
     return this.userRequestQuotaCache;
   }
 
+  private userRequestQuotaAsyncCache: UserRequestQuotaAsyncPort | null = null;
+
+  /**
+   * Issue #6699 — the quota ledger's one home is D1: every
+   * residency charges the same #2842 pool through the async
+   * port. An unbound AGENT_DB fails closed through the gate's
+   * unavailable mapping (the port's first call throws).
+   */
+  private userRequestQuotaAsync(): UserRequestQuotaAsyncPort {
+    if (!this.userRequestQuotaAsyncCache) {
+      const d1 = (this.env as { AGENT_DB?: D1Database }).AGENT_DB;
+      this.userRequestQuotaAsyncCache = d1
+        ? createD1UserRequestQuotaPort(d1)
+        : {
+            ensureSchema: async () => {
+              throw new Error("AGENT_DB unbound: user request quota ledger unavailable");
+            },
+            probe: async () => {
+              throw new Error("AGENT_DB unbound: user request quota ledger unavailable");
+            },
+            chargeWindowIfBelowLimit: async () => {
+              throw new Error("AGENT_DB unbound: user request quota ledger unavailable");
+            },
+            grantOverride: async () => {
+              throw new Error("AGENT_DB unbound: user request quota ledger unavailable");
+            },
+            listOverrides: async () => {
+              throw new Error("AGENT_DB unbound: user request quota ledger unavailable");
+            },
+          };
+    }
+    return this.userRequestQuotaAsyncCache;
+  }
+
   /**
    * Issue #2842: resolve the quota policy from env, logging
    * invalid keys (they fall back to defaults, never silently).
@@ -1173,8 +1213,8 @@ export class ScreenerAgent extends PortThink {
     tenantId?: string,
   ): Promise<QuotaUsageView> {
     const login = userLogin ?? (await this.userLogin());
-    return getUserRequestQuotaUsage({
-      port: this.userRequestQuota(),
+    return getUserRequestQuotaUsageAsync({
+      port: this.userRequestQuotaAsync(),
       policy: this.userRequestQuotaPolicy(),
       tenantId: tenantId ?? login,
       userLogin: login,
@@ -1199,8 +1239,8 @@ export class ScreenerAgent extends PortThink {
     runId: string;
   }): Promise<void> {
     const login = input.userLogin ?? (await this.userLogin());
-    checkAndChargeUserRequestQuota({
-      port: this.userRequestQuota(),
+    await checkAndChargeUserRequestQuotaAsync({
+      port: this.userRequestQuotaAsync(),
       policy: this.userRequestQuotaPolicy(),
       tenantId: input.tenantId ?? login,
       userLogin: login,
@@ -1219,7 +1259,7 @@ export class ScreenerAgent extends PortThink {
     tenantId?: string,
   ) {
     const login = userLogin ?? (await this.userLogin());
-    return this.userRequestQuota().listOverrides({
+    return this.userRequestQuotaAsync().listOverrides({
       tenantId: tenantId ?? login,
       userLogin: login,
     });
@@ -1256,7 +1296,7 @@ export class ScreenerAgent extends PortThink {
     });
     const expiresMs =
       input.expiresMs ?? quotaWindowEndForKey(validated.windowKind, validated.windowKey);
-    return this.userRequestQuota().grantOverride({ ...validated, expiresMs });
+    return this.userRequestQuotaAsync().grantOverride({ ...validated, expiresMs });
   }
 
   async isScreenRunning(
@@ -1368,8 +1408,8 @@ export class ScreenerAgent extends PortThink {
     // started yet). The run id is the #2840 derived id, so the
     // charge is idempotent on the accepted run.
     try {
-      checkAndChargeUserRequestQuota({
-        port: this.userRequestQuota(),
+      await checkAndChargeUserRequestQuotaAsync({
+        port: this.userRequestQuotaAsync(),
         policy: this.userRequestQuotaPolicy(),
         tenantId: req.tenantId ?? lockLogin,
         userLogin: lockLogin,
@@ -3290,8 +3330,8 @@ export class ScreenerAgent extends PortThink {
     req: Parameters<ScreenerGoalRunner>[0],
   ): Promise<{ task: ScreenerTask; executed: boolean; result?: GoalDrivenScreenResult }> {
     const userLogin = req.userLogin || (await this.userLogin());
-    checkAndChargeUserRequestQuota({
-      port: this.userRequestQuota(),
+    await checkAndChargeUserRequestQuotaAsync({
+      port: this.userRequestQuotaAsync(),
       policy: this.userRequestQuotaPolicy(),
       tenantId: userLogin,
       userLogin,
@@ -3370,8 +3410,8 @@ export class ScreenerAgent extends PortThink {
    * (#6073) and 6d-c (#6074) re-point the legs onto engine nodes.
    */
   async chargeGoalScreenQuota(input: { userLogin: string; runId: string }): Promise<void> {
-    checkAndChargeUserRequestQuota({
-      port: this.userRequestQuota(),
+    await checkAndChargeUserRequestQuotaAsync({
+      port: this.userRequestQuotaAsync(),
       policy: this.userRequestQuotaPolicy(),
       tenantId: input.userLogin,
       userLogin: input.userLogin,
@@ -3511,8 +3551,8 @@ export class ScreenerAgent extends PortThink {
     // already-counted and is deduped downstream without a new
     // charge. A quota refusal throws (fail-visible to the
     // scheduled/A2A caller) and charges nothing.
-    checkAndChargeUserRequestQuota({
-      port: this.userRequestQuota(),
+    await checkAndChargeUserRequestQuotaAsync({
+      port: this.userRequestQuotaAsync(),
       policy: this.userRequestQuotaPolicy(),
       tenantId: req.tenantId ?? userLogin,
       userLogin,

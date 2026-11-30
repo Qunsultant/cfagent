@@ -39,7 +39,7 @@ export interface WatchlistsRouteContext {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
-  getOrm(): DatabaseORM;
+  getOrm?: () => DatabaseORM;
   /** Requested E*TRADE environment (owner: routeRequest local - stays inline;
    * passed through here). */
   requestedEnv: "TEST" | "PROD" | undefined;
@@ -64,7 +64,7 @@ export async function handleWatchlistsRoutes(
       try {
         const userLogin = request.headers.get("x-user-login");
         if (!userLogin) return unauthenticatedResponse();
-        const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(ctx.getOrm?.(), ctx.env, userLogin, ctx.requestedEnv);
         let watchlists;
         try {
           watchlists = await etrade.getWatchlists();
@@ -100,7 +100,7 @@ export async function handleWatchlistsRoutes(
         const id = url.searchParams.get("id") || url.searchParams.get("name") || "";
         const userLogin = request.headers.get("x-user-login");
         if (!userLogin) return unauthenticatedResponse();
-        const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(ctx.getOrm?.(), ctx.env, userLogin, ctx.requestedEnv);
         const details = await etrade.getWatchlistDetails(id);
         if (!details) {
           // Issue #243: a null with a recorded client error is an
@@ -126,7 +126,7 @@ export async function handleWatchlistsRoutes(
         const symbols = Array.isArray(body.symbols) ? body.symbols : [];
         const userLogin = request.headers.get("x-user-login");
         if (!userLogin) return unauthenticatedResponse();
-        const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(ctx.getOrm?.(), ctx.env, userLogin, ctx.requestedEnv);
         const res = await etrade.createWatchlist({ name, symbols });
         return Response.json(res);
       } catch (err) {
@@ -143,7 +143,7 @@ export async function handleWatchlistsRoutes(
         const items = body.items || [];
         const userLogin = request.headers.get("x-user-login");
         if (!userLogin) return unauthenticatedResponse();
-        const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(ctx.getOrm?.(), ctx.env, userLogin, ctx.requestedEnv);
         const res = await etrade.saveScanAsWatchlist(name, symbols, items);
         return Response.json(res);
       } catch (err) {
@@ -158,7 +158,7 @@ export async function handleWatchlistsRoutes(
         if (!id) return Response.json({ error: "Missing watchlist id" }, { status: 400 });
         const userLogin = request.headers.get("x-user-login");
         if (!userLogin) return unauthenticatedResponse();
-        const etrade = new ETradeService(ctx.getOrm(), ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(ctx.getOrm?.(), ctx.env, userLogin, ctx.requestedEnv);
         const deleted = await etrade.deleteWatchlist(id);
         return Response.json({ success: deleted, deletedId: id });
       } catch (err) {

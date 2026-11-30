@@ -105,8 +105,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** #6837 (Sessions family, migration 0096) re-seeds it: iaaa_sessions +
  *  iaaa_identity_bindings + iaaa_identity_aliases +
  *  iaaa_user_login_counts + 3 indexes. */
+/** #6699 (migration 0097) re-seeds it: D1 delivery-claims and quota
+ *  tables (already in the combined union) + the quota scope index. */
 export const COMBINED_FIXTURE_SHA256 =
-  "4b62b974e5aa14ab891b2eb569d97c4fa47fd65ad28034e8feaeeadd0558d3e0";
+  "ef99855c79e6447479a88f16d87f935e59380f12fa513c16ce5e7c15432acbd8";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

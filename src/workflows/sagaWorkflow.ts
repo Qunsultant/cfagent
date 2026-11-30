@@ -4,7 +4,7 @@
  *
  * Follows the repo pattern exactly (ADR 0004 W13):
  *   - extends ThinkWorkflow, NOT WorkflowEntrypoint
- *   - agent-type parameter: `any`, following the ScreenerScreenWorkflow
+ *   - agent-type parameter: `any`, following the JobPipelineWorkflow
  *     and PaymentWorkflow precedent. No Think agent exists for the
  *     saga in S1 (Q8 — a saga DO agent + A2A card is an open
  *     question); this class never uses agent tracking, so `any`
@@ -258,8 +258,8 @@ export class CrossDomainSagaWorkflow extends PortThinkWorkflow<any, SagaParams, 
     const bindings: Partial<Record<SagaLegBinding, WorkflowBindingLike | undefined>> = {};
     const paymentBinding = asWorkflowBinding((this.env as Env).PAYMENT_WORKFLOW);
     if (paymentBinding) bindings["PAYMENT_WORKFLOW"] = paymentBinding;
-    const screenerBinding = asWorkflowBinding((this.env as Env).SCREENER_WORKFLOW);
-    if (screenerBinding) bindings["SCREENER_WORKFLOW"] = screenerBinding;
+    const screenerBinding = asWorkflowBinding((this.env as Env).JOB_PIPELINE_WORKFLOW);
+    if (screenerBinding) bindings["JOB_PIPELINE_WORKFLOW"] = screenerBinding;
     const tradeBinding = asWorkflowBinding((this.env as Env).TRADE_WORKFLOW);
     if (tradeBinding) bindings["TRADE_WORKFLOW"] = tradeBinding;
 

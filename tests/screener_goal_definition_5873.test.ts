@@ -364,7 +364,7 @@ describe("goal definition builder (#5873)", () => {
     );
   });
 
-  it("a market command builds the flipped market spec: nine generic nodes, analyze node is analyze.screener", () => {
+  it("a market command builds the flipped market spec: ten generic nodes, analyze node is analyze.screener", () => {
     const raw = buildScreenerJobDefinition(marketCommand()) as any;
     expect(raw.name).toBe("Screener — screen-manual-5873");
     const kinds: string[] = [];
@@ -378,7 +378,7 @@ describe("goal definition builder (#5873)", () => {
     // The 6b3 flip #5884: the market spec is v2, five generic
     // nodes — the goal branch (3b) pinned the market spec
     // unchanged, and the flip is the change that un-pins it.
-    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver"]);
+    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver", "store"]);
     expect(stepsByKind.get("analyze")).toBe(ANALYZE_SCREENER_STEP);
   });
 });

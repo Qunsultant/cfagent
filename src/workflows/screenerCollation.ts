@@ -56,9 +56,10 @@ import {
   type JobStageView,
 } from "../services/jobPipelineEngine";
 import { SCREENER_NODE_KINDS } from "../services/screenerPipelineJobs";
-import { SCREENER_DEFAULT_EXECUTION_MODE } from "../config/screenerExecutionMode";
+import { screenerDefaultExecutionMode } from "../config/screenerExecutionMode";
 import type { ResolvedRunContext } from "../services/scheduledReports";
 import {
+  assertWorkflowJobCommand,
   workflowIdForJob,
   type ParentScreenReportInput,
   type ParentScreenReportOutcome,
@@ -77,7 +78,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 /** Capability id for the screener workflow's shard-job rows. */
-export const SCREENER_WORKFLOW_CAPABILITY = "screener-workflow";
+export const SCREENER_SCREEN_CAPABILITY = "screener-workflow";
 
 /** Workspace id convention for workflow rows (matches the scheduled-agent caller). */
 export const WORKFLOW_WORKSPACE_ID = "primary";
@@ -87,6 +88,28 @@ export const WORKFLOW_PROVENANCE_WRITER = "screener-workflow:project";
 
 /** The collation artifact key on a run. */
 export const SCREENER_COLLATION_ARTIFACT_KEY = "screener/collation";
+
+/**
+ * Issue #6836 — the claim-check artifact key for the screen
+ * command, scoped by jobId in the D1 artifact store. Dispatch
+ * persists the WorkflowJobCommand here; the generic host's
+ * collation tail reads it back at run start (the workflow
+ * payload carries ids only). Reconstruction from the job
+ * definition is lossy (tenantId, source, scheduleId, goalId,
+ * pattern/preset refs, the requested execution-mode and
+ * deliver distinctions, and pre-augmentation shard symbols
+ * never reach the definition params), so the artifact is the
+ * command's durable home.
+ */
+export const SCREENER_COMMAND_ARTIFACT_KEY = "screener/command";
+
+/**
+ * Issue #6836 — the ND-refusal marker artifact key (scoped by
+ * jobId): a dispatch whose ND head refused records its reasons
+ * here, so a retried start re-finalizes the same Failed
+ * collation without re-interpreting or re-auditing.
+ */
+export const SCREENER_ND_REFUSAL_ARTIFACT_KEY = "screener/nd-refusal";
 
 /** The six catalog stages, in order, as screener node kinds. */
 /** A screener node kind: one of the six catalog stages. */
@@ -102,9 +125,14 @@ export type ScreenerNodeKind = (typeof SCREENER_NODE_KINDS)[number];
  * output, the generate hand-off); per-store recording lives
  * in the checkpoint entries, keyed by node path.
  */
-export const SCREENER_STAGE_KINDS: readonly ScreenerNodeKind[] = [
-  ...new Set(SCREENER_NODE_KINDS),
-];
+// Computed lazily (#6836): the generic flow imports this
+// module and this module imports SCREENER_NODE_KINDS from
+// screenerPipelineJobs, whose import graph reaches back
+// here — a module-level Set would capture the partially
+// initialized binding as empty.
+export function screenerStageKinds(): readonly ScreenerNodeKind[] {
+  return [...new Set(SCREENER_NODE_KINDS)];
+}
 
 /** One-line human summary for a parent row's detail (visible in jobs/history). */
 export function collationDetail(collation: WorkflowCollation): string {
@@ -764,7 +792,7 @@ function stageTransitionsForLedger(
     return stageTransitionsForShard(outcome, atMs);
   }
   const transitions: StageTransition[] = [];
-  for (const kind of SCREENER_STAGE_KINDS) {
+  for (const kind of screenerStageKinds()) {
     const stage = vocabularyStageForNodeKind(kind);
     if (stage === null) continue;
     const entry = entries.find((e) => e.stage === stage);
@@ -819,6 +847,44 @@ export interface ScreenerFinalizeDeps {
     command: WorkflowJobCommand,
     event: { kind: "workflow-step" | "projection"; operation: string },
   ) => Promise<void>;
+}
+
+/**
+ * Issue #6836 — the collation tail deps the generic host
+ * (JobPipelineWorkflow flow) receives: the projection store,
+ * the D1 parent-record seam, the trace hop recorder, and the
+ * clock. The flow composes the full ScreenerCollationDeps
+ * from these plus its own control + stores.
+ */
+export interface ScreenerCollationTailDeps {
+  shardStore: ShardJobStore | null;
+  storeParentReport?: (
+    input: ParentScreenReportInput,
+    userLogin: string,
+  ) => Promise<ParentScreenReportOutcome>;
+  nowMs: () => number;
+  traceHop?: (
+    command: WorkflowJobCommand,
+    event: { kind: "workflow-step" | "projection"; operation: string },
+  ) => Promise<void>;
+}
+
+/**
+ * Issue #6836 — read the persisted screen command for a job
+ * from the D1 artifact store (claim-check: the generic host
+ * reads its command facts from D1 at run start, never from
+ * the workflow payload). Absent → the job is not a screen
+ * dispatch (a generic pipeline job); present-but-invalid
+ * fails loudly through assertWorkflowJobCommand — a corrupt
+ * command artifact must never collate as a generic job.
+ */
+export async function screenCommandFromArtifact(
+  stores: JobPipelineStores,
+  jobId: string,
+): Promise<WorkflowJobCommand | null> {
+  const value = await stores.artifacts.getArtifact(jobId, SCREENER_COMMAND_ARTIFACT_KEY);
+  if (value === null || value === undefined) return null;
+  return assertWorkflowJobCommand(value as WorkflowJobCommand);
 }
 
 /**
@@ -1147,7 +1213,7 @@ export async function composeScreenerCollation(
   const maps = new Map<ScreenerNodeKind, StageOutputMap>();
   const flat = new Map<ScreenerNodeKind, Record<string, unknown>>();
   const readErrors = new Map<ScreenerNodeKind, string>();
-  for (const kind of SCREENER_STAGE_KINDS) {
+  for (const kind of screenerStageKinds()) {
     const path = paths.get(kind);
     if (path === undefined) continue;
     try {
@@ -1187,7 +1253,7 @@ export async function composeScreenerCollation(
     const lookupKey = monolithUnitId ?? shard.shardId;
     const entries = ledgerForShard(view.stages, lookupKey);
     let deepest: Record<string, unknown> | null = null;
-    for (const kind of SCREENER_STAGE_KINDS) {
+    for (const kind of screenerStageKinds()) {
       const entry = outputFor(kind, lookupKey);
       if (entry) deepest = entry;
     }
@@ -1297,7 +1363,7 @@ export function resolvedRunContextForParent(
   if (!requestedMode) {
     defaultsApplied.push({
       field: "executionMode",
-      value: { ...SCREENER_DEFAULT_EXECUTION_MODE, shape },
+      value: { ...screenerDefaultExecutionMode(), shape },
     });
   }
   if (command.deliver === undefined) {
@@ -1414,7 +1480,7 @@ export async function finalizeScreenerCollation(
   const legs: LegOutcome[] = [
     {
       stepId: "parent",
-      capabilityId: SCREENER_WORKFLOW_CAPABILITY,
+      capabilityId: SCREENER_SCREEN_CAPABILITY,
       stage: "deliver",
       status: collation.lifecycle === "Failed" ? "failed" : "completed",
       detail: collationDetail(collation),
@@ -1429,7 +1495,7 @@ export async function finalizeScreenerCollation(
     if (o.status === "completed") {
       legs.push({
         stepId: o.shardId,
-        capabilityId: SCREENER_WORKFLOW_CAPABILITY,
+        capabilityId: SCREENER_SCREEN_CAPABILITY,
         stage: "analysis",
         status: "completed",
         detail: `Shard ${o.shardId} completed.`,
@@ -1465,7 +1531,7 @@ export async function finalizeScreenerCollation(
     }
     legs.push({
       stepId: o.shardId,
-      capabilityId: SCREENER_WORKFLOW_CAPABILITY,
+      capabilityId: SCREENER_SCREEN_CAPABILITY,
       stage: "analysis",
       status: "failed",
       detail:
@@ -1605,7 +1671,7 @@ export async function projectScreenerAnnounce(
     [
       {
         stepId: "parent",
-        capabilityId: SCREENER_WORKFLOW_CAPABILITY,
+        capabilityId: SCREENER_SCREEN_CAPABILITY,
         stage: "feed",
         status: "submitted",
         detail: `Workflow started: ${command.shards.length} shard(s), trigger ${command.trigger}, mode ${screenMode}.`,

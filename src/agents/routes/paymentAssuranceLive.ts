@@ -10,7 +10,7 @@
  * the PAYMENT_WORKFLOW binding, the real gate evaluates, real
  * approval/verified events are delivered through the binding, the
  * real native Stripe session is re-read, and a completed run
- * really starts ScreenerScreenWorkflow through the workflow port.
+ * really starts JobPipelineWorkflow through the workflow port.
  *
  * What is "test" here is only the INPUT: run ids are
  * live-test-prefixed, the screener command carries environment

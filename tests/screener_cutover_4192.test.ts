@@ -6,7 +6,7 @@
  * preserved. TDD red first: the dispatch function and the
  * collation composer do not exist yet.
  *
- * - Dispatch: `runScreenerScreenOnEngine` defines the per-run job,
+ * - Dispatch: `runScreenOnGenericHost` defines the per-run job,
  *   runs it on the engine with the workflow step as journal, and
  *   returns the composed collation (mesh door, NLQ port, scheduled
  *   tasks all read the same collation).
@@ -62,9 +62,9 @@ import type {
 } from "../src/services/scheduledReports";
 import { ScreenerAgent } from "../src/agents/screener-agent";
 import {
-  runScreenerScreenOnEngine,
+  runScreenOnGenericHost,
   type ScreenerEngineDispatchDeps,
-} from "../src/workflows/screenerWorkflow";
+} from "../src/workflows/screenDispatch";
 import type { ParentScreenReportInput } from "../src/workflows/workflowPorts";
 import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
 import { DEFAULT_PIPELINE_POLICY } from "../src/services/pipelinePolicy";
@@ -488,7 +488,7 @@ async function makeCutoverHarness(opts: {
   // registry alone cannot resolve feed.pull etc. The goal
   // definition still rides the bespoke screener steps in the
   // same registry.
-  const control = new JobPipelineControl({
+  const flowDeps = {
     stores,
     runRecorder: jobRunRecorderFromStore(runStore),
     publisher: ports.publisher,
@@ -551,7 +551,8 @@ async function makeCutoverHarness(opts: {
     ),
     now: () => new Date(T0),
     policy: SINGLE_ATTEMPT_POLICY,
-  });
+  };
+  const control = new JobPipelineControl(flowDeps);
   await ensureFeedPipelineJobs(control, stores, {});
   await ensureEnrichPipelineJobs(control, stores, {});
   await ensureAnalyzePipelineJobs(control, stores, {});
@@ -560,6 +561,7 @@ async function makeCutoverHarness(opts: {
   const shardStore = new InMemoryShardJobAdapter();
   return {
     control,
+    flowDeps,
     stores,
     runStore,
     shardStore,
@@ -611,7 +613,7 @@ describe("dispatch switch (#4192)", () => {
   it("dispatches a 2-shard market screen through the engine and returns its collation", async () => {
     const h = await makeCutoverHarness();
     const command = marketCommand();
-    const c = await runScreenerScreenOnEngine(fakeStep, dispatchDeps(h), command);
+    const c = await runScreenOnGenericHost(fakeStep, dispatchDeps(h), h.flowDeps, command);
 
     expect(c.jobId).toBe("screen-cutover-4192");
     expect(c.lifecycle).toBe("ReportGenerated");
@@ -699,7 +701,7 @@ describe("dispatch switch (#4192)", () => {
         },
       ],
     });
-    const c = await runScreenerScreenOnEngine(fakeStep, dispatchDeps(h), command);
+    const c = await runScreenOnGenericHost(fakeStep, dispatchDeps(h), h.flowDeps, command);
 
     expect(c.lifecycle).toBe("ReportGenerated");
     expect(c.qualified).toBe(false);
@@ -752,7 +754,7 @@ describe("dispatch switch (#4192)", () => {
         store: async () => null,
       },
     });
-    const c = await runScreenerScreenOnEngine(fakeStep, dispatchDeps(h), marketCommand());
+    const c = await runScreenOnGenericHost(fakeStep, dispatchDeps(h), h.flowDeps, marketCommand());
     expect(c.lifecycle).toBe("Completed");
     expect(c.storeErrors).toEqual({
       s0: 'Canonical report leg failed for "screener-report" (no canonical copy stored).',
@@ -764,9 +766,10 @@ describe("dispatch switch (#4192)", () => {
 
   it("deliver=false skips delivery on the collation", async () => {
     const h = await makeCutoverHarness();
-    const c = await runScreenerScreenOnEngine(
+    const c = await runScreenOnGenericHost(
       fakeStep,
       dispatchDeps(h),
+      h.flowDeps,
       marketCommand({ deliver: false }),
     );
     expect(c.lifecycle).toBe("ReportGenerated");
@@ -785,7 +788,7 @@ describe("dispatch switch (#4192)", () => {
       jobId: "screen-cutover-4192:shard:s0",
     };
     await expect(
-      runScreenerScreenOnEngine(fakeStep, dispatchDeps(h), shard),
+      runScreenOnGenericHost(fakeStep, dispatchDeps(h), h.flowDeps, shard),
     ).rejects.toThrow(/SCREENER_SHARD_ROLE_RETIRED/);
     expect(await h.stores.definitions.getDefinition("screen-cutover-4192:shard:s0")).toBeNull();
   });
@@ -808,7 +811,7 @@ describe("goal-leg dispatch (#4192)", () => {
         symbols: ["AAPL"],
       },
     });
-    const c = await runScreenerScreenOnEngine(fakeStep, dispatchDeps(h), command);
+    const c = await runScreenOnGenericHost(fakeStep, dispatchDeps(h), h.flowDeps, command);
     expect(c.lifecycle).toBe("ReportGenerated");
     // The composition ran: quota once, both legs once with the
     // feed-derived symbols in the plan.
@@ -915,7 +918,7 @@ describe("goal-leg dispatch (#4192)", () => {
         symbols: ["AAPL"],
       },
     });
-    const c = await runScreenerScreenOnEngine(fakeStep, dispatchDeps(h), command);
+    const c = await runScreenOnGenericHost(fakeStep, dispatchDeps(h), h.flowDeps, command);
     expect(c.lifecycle).toBe("ReportGenerated");
     expect(quotaSpy).toHaveBeenCalledTimes(1);
     // Issue #6073 — the nested stock dispatch never runs on the
@@ -1006,7 +1009,7 @@ describe("ND head — adapter gate before dispatch, Q4 (#4192)", () => {
       screenMode: "non-deterministic",
       screenIntent: "cheap growth stocks",
     });
-    const c = await runScreenerScreenOnEngine(
+    const c = await runScreenOnGenericHost(
       fakeStep,
       dispatchDeps(h, {
         ndModeEnabled: true,
@@ -1020,6 +1023,7 @@ describe("ND head — adapter gate before dispatch, Q4 (#4192)", () => {
           audits.push(record);
         },
       }),
+      h.flowDeps,
       command,
     );
     expect(interpreted).toHaveLength(1);
@@ -1054,7 +1058,7 @@ describe("ND head — adapter gate before dispatch, Q4 (#4192)", () => {
     const h = await makeCutoverHarness();
     const interpreted: unknown[] = [];
     await expect(
-      runScreenerScreenOnEngine(
+      runScreenOnGenericHost(
         fakeStep,
         dispatchDeps(h, {
           ndModeEnabled: false,
@@ -1066,6 +1070,7 @@ describe("ND head — adapter gate before dispatch, Q4 (#4192)", () => {
           },
           auditInterpretation: async () => {},
         }),
+        h.flowDeps,
         marketCommand({ screenMode: "non-deterministic", screenIntent: "cheap growth stocks" }),
       ),
     ).rejects.toThrow(/SCREENER_ND_MODE gate is closed/);
@@ -1440,7 +1445,7 @@ describe("announce projection (#4192)", () => {
 // describe: vitest fails a suite with no tests.)
 
 describe("definition builder (#4192)", () => {
-  it("builds the nine-node nested chain with per-node shard partitioning", () => {
+  it("builds the ten-node nested chain with per-node shard partitioning", () => {
     const definition = buildScreenerJobDefinition(marketCommand());
     expect(definition.jobId).toBe("screen-cutover-4192");
     const kinds: string[] = [];
@@ -1449,7 +1454,7 @@ describe("definition builder (#4192)", () => {
       kinds.push(node.kind);
       node = node.children?.[0];
     }
-    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver"]);
+    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver", "store"]);
     // The params ride the steps, not the nodes (the bespoke
     // "stages carry no params" shape is gone with the flip:
     // the generic nodes carry the family job ids and their

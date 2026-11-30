@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  SCREENER_DEFAULT_EXECUTION_MODE,
+  screenerDefaultExecutionMode,
   resolveScreenerDefaultExecutionMode,
 } from "../src/config/screenerExecutionMode";
 import { buildScreenerJobDefinition } from "../src/services/screenerPipelineJobs";
@@ -51,8 +51,8 @@ function command(over: Record<string, unknown> = {}) {
 
 describe("4363-P01 the family default is configuration", () => {
   it("returns the built-in values when nothing is configured", () => {
-    expect(resolveScreenerDefaultExecutionMode()).toEqual(SCREENER_DEFAULT_EXECUTION_MODE);
-    expect(SCREENER_DEFAULT_EXECUTION_MODE).toEqual({
+    expect(resolveScreenerDefaultExecutionMode()).toEqual(screenerDefaultExecutionMode());
+    expect(screenerDefaultExecutionMode()).toEqual({
       concurrency: "sequential",
       pacing: "batch",
       delivery: "async",
@@ -99,7 +99,7 @@ describe("4363-P02 the run's mode is a parameter", () => {
 
   it("keeps today's values when no mode is given, deriving shape from the shards", () => {
     const single = buildScreenerJobDefinition(command()) as any;
-    expect(single.root.executionMode).toEqual(SCREENER_DEFAULT_EXECUTION_MODE);
+    expect(single.root.executionMode).toEqual(screenerDefaultExecutionMode());
     const multi = buildScreenerJobDefinition(
       command({
         shards: [

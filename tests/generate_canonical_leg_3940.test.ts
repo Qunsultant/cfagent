@@ -2,7 +2,8 @@
 /**
  * Issue #3940 (#3550 precondition (a)) — the tenant-aware canonical leg:
  * the generate stage resolves the report-owning tenant and writes the
- * canonical copy through the orchestrator door, in BOTH residencies
+ * canonical copy through the D1 canonical seam (#6699; formerly the
+ * orchestrator door), in BOTH residencies
  * (workflow + host). The leg records wired (never not_wired) when a
  * tenant resolves; an unconfigured tenant records not_wired with the
  * named reason — never a silent skip, never a default owner, never a
@@ -291,8 +292,10 @@ describe("the tenant-aware leg wiring (#3940)", () => {
 
   it("the host wiring returns the tenant-aware leg (never null)", async () => {
     const { calls, door } = fakeDoor();
+    const d1Env = { AGENT_DB: new MockD1Database() as unknown as never };
     const ctx = {
       env: {
+        ...d1Env,
         ORCHESTRATOR_AGENT: fakeNamespace(door),
         SERVICE_USER_LOGIN: "service-user",
       },
@@ -311,14 +314,18 @@ describe("the tenant-aware leg wiring (#3940)", () => {
       body: { kind: "analysis" },
       createdAt: iso(T0),
     });
-    expect(stored?.reportId).toBe("rep-1");
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.userLogin).toBe("octocat");
+    expect(stored?.reportId).toBeTruthy();
+    expect(calls).toHaveLength(0);
+    const rows = await listScheduledReports(d1Env, { userLogin: "octocat" });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.id).toBe(stored?.reportId);
   });
 
   it("the workflow wiring returns the tenant-aware leg (never null)", async () => {
     const { calls, door } = fakeDoor();
+    const d1Env = { AGENT_DB: new MockD1Database() as unknown as never };
     const env = {
+      ...d1Env,
       ORCHESTRATOR_AGENT: fakeNamespace(door),
       SERVICE_USER_LOGIN: "service-user",
     };
@@ -338,8 +345,10 @@ describe("the tenant-aware leg wiring (#3940)", () => {
       body: { kind: "analysis" },
       createdAt: iso(T0),
     });
-    expect(stored?.reportId).toBe("rep-1");
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.userLogin).toBe("octocat");
+    expect(stored?.reportId).toBeTruthy();
+    expect(calls).toHaveLength(0);
+    const rows = await listScheduledReports(d1Env, { userLogin: "octocat" });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.id).toBe(stored?.reportId);
   });
 });

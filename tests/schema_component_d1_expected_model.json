@@ -6637,6 +6637,127 @@
         }
       ],
       "constraints": {}
+    },
+    "mas_delivery_claims": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "claimed_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "user_request_quota_charges": {
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "window_kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "window_key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "charged_at",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "tenant_id",
+            "user_login",
+            "window_kind",
+            "window_key",
+            "run_id"
+          ]
+        }
+      }
+    },
+    "user_request_quota_overrides": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "window_kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "window_key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "extra_runs",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "granted_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "expires_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
     }
   },
   "indexes": {
@@ -7348,6 +7469,16 @@
       "table": "iaaa_identity_aliases",
       "columns": [
         "internal_user_id"
+      ],
+      "unique": false
+    },
+    "user_request_quota_overrides_scope_idx": {
+      "table": "user_request_quota_overrides",
+      "columns": [
+        "tenant_id",
+        "user_login",
+        "window_kind",
+        "window_key"
       ],
       "unique": false
     }

@@ -59,6 +59,7 @@ import {
 } from "../src/services/jobPipelineSteps";
 import { createWorkflowDeliveryClaimsSuppressor } from "../src/workflows/jobPipelineWorkflow";
 import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
 
 const GENERATE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze-generate";
 const JOB = `${GENERATE_JOB}-deliver`;
@@ -438,8 +439,8 @@ describe("deliver run over the door (#4438)", () => {
   });
 });
 
-describe("workflow residency wiring (#4438)", () => {
-  it("the workflow residency's suppressor claims through the orchestrator door, resolved lazily", async () => {
+describe("workflow residency wiring (#4438, #6699)", () => {
+  it("the workflow residency's suppressor claims through D1, never the orchestrator door", async () => {
     const door = new FakeClaimsDoor();
     let gets = 0;
     const namespace = {
@@ -449,20 +450,25 @@ describe("workflow residency wiring (#4438)", () => {
         return door;
       },
     };
-    const env = { ORCHESTRATOR_AGENT: namespace } as unknown as Env;
+    const env = {
+      AGENT_DB: new MockD1Database(),
+      ORCHESTRATOR_AGENT: namespace,
+    } as unknown as Env;
     const suppressor = createWorkflowDeliveryClaimsSuppressor(env);
-    expect(gets).toBe(0);
     expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
     expect(await suppressor.tryClaim("run-1", "slack")).toBe(false);
-    expect(gets).toBe(1);
-    expect(door.calls.map((c) => c.op)).toEqual(["tryClaim", "tryClaim"]);
+    expect(await suppressor.wasClaimed("run-1", "slack")).toBe(true);
+    await suppressor.release("run-1", "slack");
+    expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
+    expect(gets).toBe(0);
+    expect(door.calls).toHaveLength(0);
   });
 
-  it("an unbound orchestrator namespace fails the first claim closed with a named error, never a silent send", async () => {
+  it("an unbound AGENT_DB fails the first claim closed with a named error, never a silent send", async () => {
     const env = {} as unknown as Env;
     const suppressor = createWorkflowDeliveryClaimsSuppressor(env);
     await expect(suppressor.tryClaim("run-1", "slack")).rejects.toThrow(
-      /ActorGateway: DO namespace binding is not configured/,
+      /DELIVERY_CLAIMS_D1_UNBOUND/,
     );
   });
 });

@@ -79,15 +79,16 @@ async function fallbackWorkflowId(jobId: string): Promise<string> {
  * for the logs (inside the seam's start_failed message).
  */
 /**
- * Issue #4140: the binding this adapter drives. ScreenerScreenWorkflow
- * extends ThinkWorkflow, which extends AgentWorkflow - and AgentWorkflow's
+ * Issue #4140: the binding this adapter drives. The generic
+ * host (JobPipelineWorkflow, #6836) extends PortThinkWorkflow,
+ * which extends AgentWorkflow - and AgentWorkflow's
  * `_initAgent` runs BEFORE `run()` and throws when the workflow params lack
  * `__agentName`, `__agentBinding` and `__workflowName`. A run started
  * outside an agent (a route, the broker, the retired cron) therefore
  * errored with zero steps and never reached run() - which is what every
  * one of the 324 screener firings did.
  */
-const DEFAULT_WORKFLOW_BINDING_NAME = "SCREENER_WORKFLOW";
+const DEFAULT_WORKFLOW_BINDING_NAME = "JOB_PIPELINE_WORKFLOW";
 
 export async function startWorkflowInstance(
   binding: WorkflowBindingLike,
@@ -97,13 +98,26 @@ export async function startWorkflowInstance(
   return startManagedWorkflowInstance(binding, {
     id: workflowIdForJob(command.jobId),
     fallbackId: () => fallbackWorkflowId(command.jobId),
+    // Issue #6836: the generic payload — ids only (claim-check).
+    // The command itself rides the D1 artifact the dispatch
+    // persisted; the host reads its definition + command from
+    // D1 at run start.
     // Issue #4140: satisfy AgentWorkflow's init so run() is reached at all.
     // The workflow reads none of these itself; the run's identity is
-    // command.userLogin, validated in run() with no default identity
+    // the payload's userLogin, validated with no default identity
     // (#1185). "system" is only the DO instance name when no login exists,
     // and it never becomes the run owner.
     params: {
-      ...command,
+      jobId: command.jobId,
+      trigger: command.trigger,
+      userLogin: command.userLogin,
+      ...(command.scheduleId ? { scheduleId: command.scheduleId } : {}),
+      provenance: {
+        brokerId: command.broker ?? null,
+        dataProviderId: command.provider ?? null,
+        mode: command.mode ?? null,
+        modeSource: command.modeSource ?? null,
+      },
       __agentName: command.userLogin || "system",
       __agentBinding: "ORCHESTRATOR_AGENT",
       __workflowName: workflowName,
@@ -111,15 +125,49 @@ export async function startWorkflowInstance(
   });
 }
 
-/** Provider adapter: the workflow port over a workflow binding. */
+/**
+ * Issue #6836 — the dispatch preparation the adapter runs
+ * before starting an instance (ND admission/head, job
+ * definition, command artifact). Injected by the composition
+ * root; absent only in tests that drive the bare start seam.
+ */
+export type ScreenDispatchPreparationFn = (
+  command: WorkflowJobCommand,
+) => Promise<
+  | { kind: "ready"; command: WorkflowJobCommand; existing: boolean }
+  | { kind: "refused"; existing: boolean }
+>;
+
+/** Provider adapter: the workflow port over the generic host binding. */
 export class CfWorkflowAdapter implements WorkflowPort {
-  constructor(private readonly binding: WorkflowBindingLike) {}
+  constructor(
+    private readonly binding: WorkflowBindingLike,
+    private readonly prepareDispatch?: ScreenDispatchPreparationFn,
+  ) {}
 
   async start(command: WorkflowJobCommand): Promise<WorkflowHandle> {
     assertWorkflowJobCommand(command);
+    // Issue #6836 — dispatch preparation runs before the
+    // start: decisions (ND admission/head) belong before
+    // dispatch, and the generic host needs the per-run job
+    // defined + the command artifact persisted. An ND
+    // refusal finalizes its Failed collation in preparation
+    // and starts no instance.
+    const prepared = this.prepareDispatch
+      ? await this.prepareDispatch(command)
+      : { kind: "ready" as const, command, existing: false };
+    if (prepared.kind === "refused") {
+      return {
+        workflowId: workflowIdForJob(command.jobId),
+        jobId: command.jobId,
+        status: "complete",
+        existing: prepared.existing,
+        statusUrl: workflowStatusUrl(command.jobId),
+      };
+    }
     const { workflowId, existing } = await startWorkflowInstance(
       this.binding,
-      command,
+      prepared.command,
     );
     return {
       workflowId,

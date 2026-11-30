@@ -27,6 +27,12 @@ import {
 import { mergeLedgerRuns } from "../../services/unifiedLedger";
 import { workerDutiesFromInventory } from "../../services/unifiedScheduleManagement";
 import type { JobRunRecord } from "../../services/jobRunRecords";
+import { scheduleIdToLedgerJobId } from "../../services/jobRunRecords";
+import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
+import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
+import { handleTradingIntegrationsRoutes } from "../../agents/routes/tradingIntegrations";
+import { handleEtradeBrokerRoutes } from "../../agents/routes/etradeBroker";
+import { createWorkerAuditFn } from "./workerApiDispatch";
 import { requireAuth } from "../auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { evaluateRoutePep } from "../../security/pepGateway";
@@ -55,7 +61,7 @@ import { levelsForQuoteSwitch, resolveQuoteExpiryMode, resolveQuoteHttpProviderM
  * ledger read path. Extracted verbatim from the `/api/ledger/runs`
  * branch (behavior-preserving; the #3124 parity tests stay the guard).
  */
-async function readMergedLedgerRuns(request: Request, env: Env, userLogin: string): Promise<Response> {
+async function readMergedLedgerRuns(request: Request, env: Env, _userLogin: string): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const jobId = params.get("jobId") || undefined;
   const limit = Number(params.get("limit") || 50);
@@ -63,16 +69,11 @@ async function readMergedLedgerRuns(request: Request, env: Env, userLogin: strin
   let goalRuns: JobRunRecord[] = [];
   let partial = false;
   try {
-    const targetUrl = new URL(
-      `/schedules/runs?limit=${limit}${jobId ? `&scheduleId=${encodeURIComponent(jobId)}` : ""}`,
-      "https://agent.internal",
-    );
-    const forwardReq = new Request(targetUrl, request);
-    forwardReq.headers.set("x-user-login", userLogin);
-    const res = await actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
-    const data = (await res.json().catch(() => null)) as { ok?: unknown; runs?: unknown } | null;
-    if (res.ok && data && Array.isArray(data.runs)) {
-      orchRuns = data.runs as JobRunRecord[];
+    const ledgerStore = createJobRunRecordAdapter(env);
+    if (ledgerStore) {
+      orchRuns = (jobId
+        ? await ledgerStore.listByJob(scheduleIdToLedgerJobId(jobId), limit)
+        : await ledgerStore.listRecent(limit)) as JobRunRecord[];
     } else {
       partial = true;
     }
@@ -361,7 +362,15 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const targetUrl = new URL("/trading/email/inbound", "https://agent.internal");
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      return (
+        (await handleTradingIntegrationsRoutes(
+          forwardReq,
+          targetUrl,
+          "/trading/email/inbound",
+          userLogin,
+          { env, audit: createWorkerAuditFn(env, userLogin) } as never,
+        )) ?? Response.json({ error: "Inbound email handler unavailable" }, { status: 500 })
+      );
     }
 
     // --- Omnichannel Trading Agent: Signed Email Approval Link Click ---
@@ -391,13 +400,22 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
         return renderPage("Approval link invalid", fastCheck.error);
       }
       const targetUrl = new URL("/trading/email/approve-link", "https://agent.internal");
-      const forwardRes = await actorGateway.dispatch(env.ORCHESTRATOR_AGENT, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE,
-        new Request(targetUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        })
-      );
+      const approveReq = new Request(targetUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const forwardRes =
+        (await handleTradingIntegrationsRoutes(
+          approveReq,
+          targetUrl,
+          "/trading/email/approve-link",
+          INBOUND_EMAIL_ORCHESTRATOR_INSTANCE,
+          {
+            env,
+            audit: createWorkerAuditFn(env, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE),
+          } as never,
+        )) ?? Response.json({ success: false, message: "Approval handler unavailable" }, { status: 500 });
       const result = (await forwardRes.json().catch(() => ({}))) as any;
       if (result.success) {
         return renderPage(
@@ -496,18 +514,13 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     // orchestrator instance. Auth/session + x-user-login header
     // logic unchanged; paths and contracts unchanged.
     if (path.startsWith("/api/schedules") || path === "/api/schedules") {
-      // Issue #154: session required, identity is the SESSION login only
-      // (schedules are per-user state: create/cancel/trigger). Previously
-      // a null session fell back to the caller-supplied x-user-login
-      // header or a shared synthetic identity.
+      // Issue #6905 (Epic #6904, Slice A) — route /api/schedules* statelessly
+      // through Worker + D1 (handleCopilotSchedulesWorkerRoutes) with zero
+      // SCHEDULED_AGENT DO dispatch.
       const session = await requireAuth(request, env);
       if (!session) return unauthorizedJson();
-      const userLogin = session.githubLogin;
-      const subPath = path.replace(/^\/api/, "");
-      const targetUrl = new URL(subPath + url.search, "https://agent.internal");
-      const forwardReq = new Request(targetUrl, request);
-      forwardReq.headers.set("x-user-login", userLogin);
-      return actorGateway.dispatch(env.SCHEDULED_AGENT, "default", forwardReq);
+      const workerRes = await handleCopilotSchedulesWorkerRoutes(request, env, url, path);
+      if (workerRes) return workerRes;
     }
   return null;
 }
@@ -628,7 +641,17 @@ export async function handleTradingApproveRoutes(request: Request, env: Env, url
         headers: { "Content-Type": "application/json", "x-user-login": userLogin },
         body: JSON.stringify({ orderId, decision: "approved" }),
       });
-      const res = await actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      const res =
+        (await handleEtradeBrokerRoutes(
+          forwardReq,
+          targetUrl,
+          "/etrade/order/execute",
+          userLogin,
+          {
+            env,
+            audit: createWorkerAuditFn(env, userLogin),
+          } as never,
+        )) ?? Response.json({ success: false, error: "Execution handler unavailable" }, { status: 500 });
       const json = (await res.json().catch(() => ({}))) as any;
 
       if (json.success) {

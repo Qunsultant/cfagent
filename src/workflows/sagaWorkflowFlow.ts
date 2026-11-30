@@ -483,7 +483,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Screener collation lifecycle, when the output carries one. */
 function collationLifecycle(output: unknown): string | null {
   if (!isRecord(output)) return null;
-  const lifecycle = output["lifecycle"];
+  // Issue #6836 — the generic host's outcome carries the
+  // collation lifecycle as screenLifecycle; the retired
+  // host returned the collation itself (lifecycle).
+  const lifecycle = output["screenLifecycle"] ?? output["lifecycle"];
   return typeof lifecycle === "string" ? lifecycle : null;
 }
 

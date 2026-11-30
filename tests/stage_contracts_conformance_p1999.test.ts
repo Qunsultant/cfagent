@@ -312,7 +312,7 @@ function workflowGoalService(opts: { withBinding: boolean }) {
     // shape, so pin the AE path explicitly via the env override
     // (env wins over the file).
     OTEL_DESTINATION_ANALYTICS_ENGINE_ENABLED: "true",
-    ...(opts.withBinding ? { SCREENER_WORKFLOW: binding } : {}),
+    ...(opts.withBinding ? { JOB_PIPELINE_WORKFLOW: binding } : {}),
     AGENT_DB: d1Mock,
     OBSERVABILITY: {
       writeDataPoint: (point: CapturedPoint) => {

@@ -71,10 +71,10 @@ import {
   buildScreenerJobDefinition,
   createScreenerStepRegistry,
   ensureScreenerJob,
-  screenerStepDepsForScheduledAgent,
   screenerStepDepsForWorkflow,
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
+import { screenerStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
 import { ScreenerAgent } from "../src/agents/screener-agent";
 import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
 import type {
@@ -419,7 +419,7 @@ async function makeHarness(opts: {
 }
 
 describe("job-definition builder (#4190)", () => {
-  it("builds a nine-node nested chain, 1:1 with the v3 catalog stages", () => {
+  it("builds a ten-node nested chain, 1:1 with the v4 catalog stages", () => {
     const raw = buildScreenerJobDefinition(marketCommand()) as any;
     expect(raw.jobId).toBe("screen-manual-4190");
     const kinds: string[] = [];
@@ -429,7 +429,7 @@ describe("job-definition builder (#4190)", () => {
       expect(node.children?.length ?? 0).toBeLessThanOrEqual(1);
       node = node.children?.[0];
     }
-    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver"]);
+    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver", "store"]);
     expect(raw.root.steps).toEqual([
       { step: FEED_PULL_STEP, params: expect.objectContaining({ userLogin: "owner" }) },
     ]);
@@ -441,7 +441,7 @@ describe("job-definition builder (#4190)", () => {
     }
     expect(Object.fromEntries(stepsByKind)).toEqual({
       feed: FEED_PULL_STEP,
-      // Issue #6833: the four store nodes run store.apply.
+      // Issue #6833/#6895: the five store nodes run store.apply.
       store: STORE_APPLY_STEP,
       enrich: ENRICH_SCREENER_STEP,
       analyze: ANALYZE_SCREENER_STEP,
@@ -788,7 +788,7 @@ describe("engine proof — market screen (#4190)", () => {
           return acc;
         })(view.definition.root, [])
       : []);
-    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver"]);
+    expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver", "store"]);
   });
 });
 

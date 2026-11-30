@@ -692,10 +692,10 @@ describe("adapter conformance: start/status/idempotency", () => {
 
   it("composition root returns null without bindings, adapter with both", () => {
     expect(createWorkflowPorts({})).toBeNull();
-    expect(createWorkflowPorts({ SCREENER_WORKFLOW: {} })).toBeNull();
+    expect(createWorkflowPorts({ JOB_PIPELINE_WORKFLOW: {} })).toBeNull();
     const { binding } = fakeBinding();
-    expect(createWorkflowPorts({ SCREENER_WORKFLOW: binding })).toBeNull();
-    expect(createWorkflowPorts({ SCREENER_WORKFLOW: binding, AGENT_DB: {} })).not.toBeNull();
+    expect(createWorkflowPorts({ JOB_PIPELINE_WORKFLOW: binding })).toBeNull();
+    expect(createWorkflowPorts({ JOB_PIPELINE_WORKFLOW: binding, AGENT_DB: {} })).not.toBeNull();
   });
 });
 

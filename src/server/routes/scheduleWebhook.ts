@@ -40,7 +40,8 @@ import {
   deriveScheduleWebhookNonce,
   sharedMemoryReplayStore,
 } from "../../security/webhookReplay";
-import { actorGateway } from "../../services/cloudflareActorGateway";
+import { handleSchedulesRoutes } from "../../agents/routes/schedules";
+import { createWorkerAuditFn } from "./workerApiDispatch";
 
 /** The one canonical spelling for the schedule webhook (no legacy aliases). */
 export const SCHEDULE_WEBHOOK_ROUTE = "/api/schedules/webhook/followup";
@@ -137,7 +138,14 @@ export async function handleScheduleWebhookRequest(
   });
   const dispatch =
     deps.dispatch ??
-    ((login: string, req: Request) => actorGateway.dispatch(env.ORCHESTRATOR_AGENT, login, req));
+    (async (login: string, req: Request) =>
+      (await handleSchedulesRoutes(
+        req,
+        target,
+        "/schedules/webhook/followup",
+        login,
+        { env, audit: createWorkerAuditFn(env, login) } as never,
+      )) ?? Response.json({ error: "Schedule webhook handler unavailable" }, { status: 500 }));
   return dispatch(userLogin, forwarded);
 }
 

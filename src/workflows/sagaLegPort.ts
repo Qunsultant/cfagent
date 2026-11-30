@@ -2,7 +2,7 @@
  * Issue #2041 S1 — the cross-workflow leg port (gap G-OBS).
  *
  * What this is NOT: a reuse of the screener's child ops. The
- * screener's fan-out (`screenerWorkflow.ts` child ops) is scoped to
+ * screener's fan-out (the retired child ops) is scoped to
  * that workflow's own binding and its shard children. Starts route
  * through the ONE seam (workflowInstanceSeam) — this port keeps
  * only its leg-scoped status reads and its binding-missing-throws
@@ -45,11 +45,11 @@ import type { WorkflowInstanceStatus } from "./workflowPorts";
 export type SagaLeg = "payment" | "screener" | "trade";
 
 /** Workflow binding per leg (wrangler.jsonc). */
-export type SagaLegBinding = "PAYMENT_WORKFLOW" | "SCREENER_WORKFLOW" | "TRADE_WORKFLOW";
+export type SagaLegBinding = "PAYMENT_WORKFLOW" | "JOB_PIPELINE_WORKFLOW" | "TRADE_WORKFLOW";
 
 export const SAGA_LEG_BINDINGS: Record<SagaLeg, SagaLegBinding> = {
   payment: "PAYMENT_WORKFLOW",
-  screener: "SCREENER_WORKFLOW",
+  screener: "JOB_PIPELINE_WORKFLOW",
   trade: "TRADE_WORKFLOW",
 };
 

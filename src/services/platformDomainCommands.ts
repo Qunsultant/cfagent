@@ -11,6 +11,13 @@ import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
 import { auditEventPort } from "../data/createAuditEventPorts";
 import { computeMarketplaceRevenueSummary } from "../data/marketplacePorts";
 import { requireOrm } from "../data/ormFacade";
+import {
+  clearD1SessionMemory,
+  deleteD1SessionMemoryKey,
+  listD1SessionMemory,
+  queryD1TableData,
+  upsertD1SessionMemory,
+} from "../data/d1WorkerApiQueryAdapter";
 import { AGENT_DIDS, createDidAttestation, getUserDid } from "../agents/did";
 import { registerDraftOwner } from "../payments/draftOwners";
 import {
@@ -437,6 +444,17 @@ export async function executeQueryTableData(
       `Table '${input.tableName}' is not in ALLOWED_QUERY_TABLES; sensitive audit/financial/settings tables cannot be queried via query_table_data.`,
     );
   }
+  if (!context.orm && (context.env as { AGENT_DB?: unknown } | undefined)?.AGENT_DB) {
+    const d1 = (context.env as { AGENT_DB: D1Database }).AGENT_DB;
+    const knownTables = new Set<string>([
+      ...ALLOWED_QUERY_TABLES,
+      ...listD1CatalogueTableMetadata().map((t: { name: string }) => t.name),
+    ]);
+    return queryD1TableData(d1, input.tableName, knownTables, {
+      limit: input.limit,
+      offset: input.offset,
+    });
+  }
   const orm = requireOrm(context.orm, "query_table_data");
   return orm.getTableData(input.tableName, {
     search: input.search,
@@ -459,6 +477,35 @@ export async function executeGetRevenueSummary(_input: any, context: McpToolCont
 }
 
 export async function executeManageSessionMemory(input: any, context: McpToolContext) {
+  if (!context.orm && (context.env as { AGENT_DB?: unknown } | undefined)?.AGENT_DB) {
+    const d1 = (context.env as { AGENT_DB: D1Database }).AGENT_DB;
+    const action = input.action;
+    if (action === "list") {
+      const mode = computeMemoryReadCapMode(context, input.mode, "uncapped");
+      const memories = applyMemoryReadCap(await listD1SessionMemory(d1), mode);
+      return { count: memories.length, memories };
+    }
+    if (action === "remember") {
+      const key = String(input.key || "").trim();
+      const value = String(input.value || "").trim();
+      if (!key || !value) throw new Error("key and value are required to remember fact");
+      const now = new Date().toISOString();
+      await upsertD1SessionMemory(d1, key, value, now);
+      context.audit("memory.remembered", "memory", { key, value });
+      return { success: true, stored: true, key, value, memory: { key, value, updatedAt: now } };
+    }
+    if (action === "delete") {
+      if (!input.key) throw new Error("key is required to delete memory fact");
+      const key = String(input.key).trim();
+      const deleted = await deleteD1SessionMemoryKey(d1, key);
+      return { success: true, deleted, key };
+    }
+    if (action === "clear") {
+      await clearD1SessionMemory(d1);
+      return { success: true, cleared: true };
+    }
+    throw new Error(`Unsupported action: ${action}`);
+  }
   const orm = requireOrm(context.orm, "manage_session_memory");
   const action = input.action;
 

@@ -8,7 +8,7 @@
  *
  * Bite-proof pins (each reproduces a named failure mode, then
  * proves the fix):
- * (a) a stalled ScreenerScreenWorkflow run is bridged into
+ * (a) a stalled JobPipelineWorkflow run is bridged into
  *     mas_async_jobs, stays `running` past the door's await, and
  *     is then flagged stuck + alerted by the #3784 sweep (30 min)
  *     and reaped at the 2h backstop — no second sweep;
@@ -255,10 +255,10 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
 });
 
 /* ------------------------------------------------------------------ */
-/* (a) Stalled ScreenerScreenWorkflow run                              */
+/* (a) Stalled JobPipelineWorkflow run                              */
 /* ------------------------------------------------------------------ */
 
-describe("stalled ScreenerScreenWorkflow run (#3787a)", () => {
+describe("stalled JobPipelineWorkflow run (#3787a)", () => {
   function makeDoorCtx(
     sql: ReturnType<typeof makeSql>,
     port: WorkflowPort,
@@ -363,7 +363,7 @@ describe("stalled ScreenerScreenWorkflow run (#3787a)", () => {
 /* (a) continued: a completed screen run settles completed             */
 /* ------------------------------------------------------------------ */
 
-describe("completed ScreenerScreenWorkflow run (#3787a)", () => {
+describe("completed JobPipelineWorkflow run (#3787a)", () => {
   it("a run whose collation lands settles its bridge row completed", async () => {
     const { db, sql } = makeBridgeStore();
     // The #2488 real-adapter harness, over the node:sqlite

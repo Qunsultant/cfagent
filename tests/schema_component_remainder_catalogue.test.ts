@@ -682,6 +682,9 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)
       "schema.do.job_run_records.alter_table_add_column_data_provider_id",
       "schema.do.job_run_records.alter_table_add_column_mode",
       "schema.do.job_run_records.alter_table_add_column_mode_source",
+      // Issue #6699 — mas_delivery_claims exists in both catalogues
+      // (same CREATE text, D1 migration 0097 + DO remainder store).
+      "schema.do.mas_delivery_claims.create_table",
     ]);
     for (const entry of REMAINDER_CATALOGUE_ENTRIES) {
       if (crossPlane.has(entry.code)) continue;

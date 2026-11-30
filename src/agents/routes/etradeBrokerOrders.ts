@@ -48,8 +48,8 @@ export async function completeEtradeOrderRejection(args: {
       // Ignore cancel error if already triggered
     }
   }
-  if (ctx.getOrm().trades) {
-    ctx.getOrm().trades.update(orderId, {
+  if ((ctx.getOrm?.() as any).trades) {
+    (ctx.getOrm?.() as any).trades.update(orderId, {
       status: "rejected",
       authorizerDid: userDid,
       updatedAt: new Date().toISOString(),
@@ -98,7 +98,7 @@ export async function completeEtradeOrderPreview(args: {
   // and recorded with a signed verdict. Paused ⇒ advisory (the human
   // authorizer still decides); running ⇒ hard gate, re-checked at execute.
   try {
-    const evaluated = await ctx.evaluateAndRecordAutopilotVerdict({
+    const evaluated = await ctx.evaluateAndRecordAutopilotVerdict?.({
       userLogin,
       requestedEnv,
       sessionId,
@@ -112,13 +112,13 @@ export async function completeEtradeOrderPreview(args: {
         estimatedTotal: typeof preview.estimatedTotal === "number" ? preview.estimatedTotal : null,
       },
     });
-    (preview as any).policyVerdict = evaluated.verdict;
-    if (!evaluated.verdict.executionAllowed) {
+    (preview as any).policyVerdict = evaluated?.verdict;
+    if (!evaluated?.verdict.executionAllowed) {
       return Response.json(
         {
-          error: `Autopilot policy blocked this order: ${evaluated.verdict.detail}`,
-          bindingRule: evaluated.verdict.bindingRule,
-          policyVerdict: evaluated.verdict,
+          error: `Autopilot policy blocked this order: ${evaluated?.verdict.detail}`,
+          bindingRule: evaluated?.verdict.bindingRule,
+          policyVerdict: evaluated?.verdict,
         },
         { status: 409 }
       );
@@ -149,7 +149,7 @@ export async function completeEtradeOrderPreview(args: {
     if (expSchedule?.id) {
       preview.expirationScheduleId = expSchedule.id;
       preview.expiresAt = new Date(Date.now() + 900 * 1000).toISOString();
-      ctx.getOrm().trades?.update(preview.orderId, {
+      (ctx.getOrm?.() as any).trades?.update(preview.orderId, {
         expirationScheduleId: expSchedule.id,
         updatedAt: new Date().toISOString(),
       });
@@ -164,7 +164,7 @@ export async function completeEtradeOrderPreview(args: {
 
   // Dispatch Pre-Trade Approval Ticket Block Kit card to Slack (Strict HITL Gate)
   try {
-    const slackService = new ETradeSlackTradingService(ctx.env, ctx.getOrm(), sessionId);
+    const slackService = new ETradeSlackTradingService(ctx.env, (ctx.getOrm?.() as any), sessionId);
     await slackService.sendPreTradeApprovalTicket({
       orderId: preview.orderId,
       symbol: preview.symbol,
@@ -258,8 +258,8 @@ export async function completeEtradeOrderExecution(args: {
       strategyNetDebit: strategyOrder?.strategyNetDebit,
       userLogin,
     });
-    if (result.success && ctx.getOrm().trades) {
-      ctx.getOrm().trades.update(orderId, {
+    if (result.success && (ctx.getOrm?.() as any).trades) {
+      (ctx.getOrm?.() as any).trades.update(orderId, {
         status: "executed",
         orderRef: result.executionId,
         authorizerDid: userDid,

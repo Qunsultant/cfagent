@@ -822,7 +822,7 @@ export async function recordOptionsServeReport(
       },
       createdAt: timestamp,
       userLogin: outcome.userLogin,
-    });
+    }, deps.env);
     canonicalOk = stored !== null;
     if (!canonicalOk) structuredLog.warn("optionsServeRecord.canonical_write_null", {
       message: `[optionsServeRecord] canonical write returned null for run ${timestamp}`,

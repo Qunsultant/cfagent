@@ -99,7 +99,6 @@ export { ScreenerAgent } from "./server/exports";
 export { ResearchAgent } from "./server/exports";
 export { TradingAgent } from "./server/exports";
 export { TradingTradeWorkflow } from "./server/exports";
-export { ScreenerScreenWorkflow } from "./server/exports";
 export { PaymentWorkflow } from "./server/exports";
 export { CrossDomainSagaWorkflow } from "./server/exports";
 export { JobPipelineWorkflow } from "./server/exports";
@@ -338,7 +337,7 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     // The late handler is the dispatcher terminus: it always returns (its
     // last statement is the original static-asset fallback), so its result
     // is returned directly, exactly as the inline tail did.
-    return handleCoreLateRoutes(request, env, url, path);
+    return handleCoreLateRoutes(request, env, url, path, ctx);
 }
 
 export { PREMIUM_GATEWAY_INSTANCE } from "./server/exports";

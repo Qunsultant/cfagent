@@ -12,7 +12,7 @@
  * binding-seam fakes only (the #2488 pattern: InMemoryWorkflowAdapter,
  * MockSqlStorage, shard/trace stores), monetization OFF: it is the
  * product-level proof that the stock product's chat command starts the
- * real ScreenerScreenWorkflow run. The #2488 suite remains the
+ * real JobPipelineWorkflow run. The #2488 suite remains the
  * turn-level proof (discovered turn tool → queue → executor → door).
  */
 import { describe, expect, it } from "vitest";
@@ -110,8 +110,8 @@ describe("product access resolution (listed products)", () => {
       TRADING_PAID_SERVICES.STOCK_SIGNALS.name,
     );
     expect(access.chat?.command).toBe("run_stock_screen");
-    expect(access.chat?.workflow).toBe("ScreenerScreenWorkflow");
-    expect(access.chat?.workflowBinding).toBe("SCREENER_WORKFLOW");
+    expect(access.chat?.workflow).toBe("JobPipelineWorkflow");
+    expect(access.chat?.workflowBinding).toBe("JOB_PIPELINE_WORKFLOW");
     expect(access.chat?.durable).toBe(true);
     expect(access.api?.gateEndpoint).toBe("/api/premium/stock-signals");
     expect(access.api?.priceUSD).toBe(2);
@@ -388,7 +388,7 @@ function makeDoorHarness(): DoorHarness {
 }
 
 describe("chat-path workflow start (product level, #2468 §3 acceptance)", () => {
-  it("the stock product's chat command starts a real ScreenerScreenWorkflow run", async () => {
+  it("the stock product's chat command starts a real JobPipelineWorkflow run", async () => {
     const access = resolveProductAccess(stockEntry(seededCatalog()), [
       stockPriceRow(0.02, "proposed"),
     ]);

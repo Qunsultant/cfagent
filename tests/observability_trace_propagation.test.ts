@@ -65,7 +65,7 @@ describe("envelope traceparent extension", () => {
 });
 
 describe("workflow command traceparent", () => {
-  it("is accepted by command validation and flows through start params", async () => {
+  it("is accepted by command validation; the generic start params stay ids-only (#6836)", async () => {
     const command: WorkflowJobCommand = {
       jobId: "screener:manual:ALL:2026-10-26T00:00:00.000Z",
       type: "run-screen",
@@ -90,9 +90,12 @@ describe("workflow command traceparent", () => {
     const handle = await startWorkflowInstance(binding, command);
     expect(handle.existing).toBe(false);
     expect(created).toHaveLength(1);
+    // #6836 claim-check: the traceparent rides the D1 command
+    // artifact + definition params, never the workflow payload.
     expect(
       (created[0].params as WorkflowJobCommand).traceparent,
-    ).toBe(TRACE);
+    ).toBeUndefined();
+    expect((created[0].params as { jobId?: string }).jobId).toBe(command.jobId);
   });
 
   it("is optional: commands without it validate and start unchanged", async () => {

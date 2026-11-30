@@ -303,21 +303,12 @@ export async function runStrategyInSandbox(
   };
 
   try {
-    if (env?.SANDBOX_AGENT) {
-      const id = env.SANDBOX_AGENT.idFromName("sandbox");
-      const stub = env.SANDBOX_AGENT.get(id);
-      sandboxExecResult = await (stub as any).runCommand({
-        command: `echo "Testing quantitative code for ${sym}" && node -e 'console.log("Strategy syntax validated: OK")'`,
-        timeoutMs,
-      });
-    } else {
-      const SandboxService = getSandboxServiceClass();
-      const directSandbox = new SandboxService(undefined, env);
-      sandboxExecResult = await directSandbox.runCommand({
-        command: `echo "Sandbox run for ${sym}"`,
-        timeoutMs,
-      });
-    }
+    const SandboxService = getSandboxServiceClass();
+    const directSandbox = new SandboxService(undefined, env);
+    sandboxExecResult = await directSandbox.runCommand({
+      command: `echo "Sandbox run for ${sym}"`,
+      timeoutMs,
+    });
   } catch (err: any) {
     sandboxExecResult.error = err.message;
   }

@@ -83,22 +83,18 @@ function req(path: string, method = "POST", body: unknown = { id: "test-ad" }) {
 }
 
 describe("External Ads Immediate Sync & Workflow Runs Exclusion (#2815)", () => {
-  it("POST /api/external-ads/impression is forwarded with immediate sync (no x-async-eligible)", async () => {
+  it("POST /api/external-ads/impression is handled in Worker without DO forwarding (#6871)", async () => {
     const { env, forwarded } = makeEnv();
     const res = await worker.fetch(req("/api/external-ads/impression", "POST"), env);
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].pathname).toBe("/external-ads/impression");
-    expect(forwarded[0].asyncEligible).toBeNull();
+    expect(forwarded).toHaveLength(0);
   });
 
-  it("POST /api/external-ads/click is forwarded with immediate sync (no x-async-eligible)", async () => {
+  it("POST /api/external-ads/click is handled in Worker without DO forwarding (#6871)", async () => {
     const { env, forwarded } = makeEnv();
     const res = await worker.fetch(req("/api/external-ads/click", "POST"), env);
     expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].pathname).toBe("/external-ads/click");
-    expect(forwarded[0].asyncEligible).toBeNull();
+    expect(forwarded).toHaveLength(0);
   });
 
   it("orchestrator immediate regex matches external-ads, categories, referrals, revenue, ads routes", () => {

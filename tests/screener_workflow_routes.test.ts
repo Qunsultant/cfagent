@@ -12,6 +12,7 @@
  * route-testable here; it uses the same helper + 202 shape
  * these tests pin.
  */
+import { MockD1Database } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { executeEtradeScreen } from "../src/agents/routes/etradeBrokerScreen";
 import { handleMarketDataCompareScreenRoutes } from "../src/agents/routes/marketDataResearch";
@@ -69,7 +70,7 @@ describe("etrade screen async path", () => {
   it("async=1 starts a workflow and returns 202 without running the screen", async () => {
     const audits: Array<{ type: string }> = [];
     const ctx = {
-      env: { SCREENER_WORKFLOW: fakeBinding(), AGENT_DB: {} },
+      env: { JOB_PIPELINE_WORKFLOW: fakeBinding(), AGENT_DB: new MockD1Database() },
       readSettingRaw: () => null,
       audit: (type: string) => {
         audits.push({ type });
@@ -138,7 +139,7 @@ describe("etrade screen async path", () => {
   it("no flag keeps the synchronous path", async () => {
     const audits: Array<{ type: string }> = [];
     const ctx = {
-      env: { SCREENER_WORKFLOW: fakeBinding(), AGENT_DB: {} },
+      env: { JOB_PIPELINE_WORKFLOW: fakeBinding(), AGENT_DB: new MockD1Database() },
       readSettingRaw: () => null,
       audit: (type: string) => {
         audits.push({ type });
@@ -195,7 +196,7 @@ describe("market-data screen async path", () => {
 
   it("async=1 returns 202 without running the screen", async () => {
     const { audits, ctx } = marketDataCtx(
-      { SCREENER_WORKFLOW: fakeBinding(), AGENT_DB: {} },
+      { JOB_PIPELINE_WORKFLOW: fakeBinding(), AGENT_DB: new MockD1Database() },
       throwingAgent,
     );
     const url = new URL("https://x/market-data/screen?universe=TECH&async=1");
@@ -209,7 +210,7 @@ describe("market-data screen async path", () => {
 
   it("no flag keeps the synchronous path", async () => {
     const { audits, persisted, ctx } = marketDataCtx(
-      { SCREENER_WORKFLOW: fakeBinding(), AGENT_DB: {} },
+      { JOB_PIPELINE_WORKFLOW: fakeBinding(), AGENT_DB: new MockD1Database() },
       {},
     );
     const url = new URL("https://x/market-data/screen?universe=TECH");

@@ -51,14 +51,14 @@ import { quotaExceededDetails } from "../../security/userRequestQuota";
 
 export interface BrokerScreenRouteContext {
   env: Env;
-  getOrm: () => DatabaseORM | undefined;
-  readSettingRaw: (key: string) => string | null | undefined;
+  getOrm?: () => DatabaseORM | undefined;
+  readSettingRaw?: (key: string) => string | null | undefined;
   /**
    * Issue #4433: the agent the engine seam gates + reads back
    * through (the in-flight probe, the quota charge, the HISTORY
-   * read-back). No default — a caller without one cannot gate.
+   * read-back). Optional in Worker mode.
    */
-  getScreenerAgent: (userLogin?: string) => ScreenerAgent;
+  getScreenerAgent?: (userLogin?: string) => ScreenerAgent;
   /**
    * Issue #4433: the one engine seam (runStockScreenViaEngine)
    * this route's screen runs through. Optional: absent in
@@ -159,7 +159,7 @@ export async function handleBrokerScreenRoutes(
   }
 
   const broker = await resolveTenantBroker(ctx.env);
-  const readSetting = (key: string) => ctx.readSettingRaw(key) ?? null;
+  const readSetting = (key: string) => ctx.readSettingRaw?.(key) ?? null;
   const environment = resolveBrokerEnvironmentFromSettings(readSetting, ctx.env);
 
   if (!brokerSupports(broker, "quote")) {
@@ -238,7 +238,7 @@ export async function handleBrokerScreenRoutes(
     },
     userLogin,
   };
-  const agent = ctx.getScreenerAgent(userLogin);
+  const agent = ctx.getScreenerAgent?.(userLogin);
   let outcome;
   try {
     outcome = await (ctx.runStockScreenViaEngine ?? runStockScreenViaEngine)({
@@ -247,7 +247,7 @@ export async function handleBrokerScreenRoutes(
       userLogin,
       environment,
       readSettingRaw: readSetting,
-      agent,
+      agent: agent as never,
       commandOverrides: {
         shards: [
           {

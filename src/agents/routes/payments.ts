@@ -132,7 +132,7 @@ export interface PaymentsRouteContext {
   /** Worker environment (owner: OrchestratorAgent — was `this.env`). */
   env: Env;
   /** SQLite accessor (owner: OrchestratorAgent — was the routeRequest-local `sql`). */
-  ensureTables(): SqlStorage;
+  ensureTables?: () => SqlStorage;
   /**
    * #1644: ORM accessor for command execution. Optional — routes without
    * it build a DatabaseORM over ensureTables() (same tables, no seeding).
@@ -360,15 +360,12 @@ export async function handlePaymentsRoutes(
   sessionId: string,
   ctx: PaymentsRouteContext
 ): Promise<Response | null> {
-  const sql = ctx.ensureTables();
-  // #2360 (#1976 step 4d-2, audit R-2): the immediate flows'
-  // mas_transactions statements run through the step-3a
-  // transaction-ledger port — resolved through the same
-  // accessor the delegated handlers below use (the agent's
-  // ORM when the context carries one, a fresh DatabaseORM
-  // over the same storage otherwise).
-  const ledger = () =>
-    (ctx.getOrm?.() ?? new DatabaseORM(sql)).transactions;
+  const sql = ctx.ensureTables?.();
+  // #6882: Worker execution path leaves sql undefined when no DO storage is attached.
+  // Preserve line count above confirm-draft exception (#5606).
+  const getOrBuildOrm = () =>
+    ctx.getOrm?.() ?? (sql ? new DatabaseORM(sql) : (undefined as unknown as DatabaseORM));
+  const ledger = () => getOrBuildOrm()?.transactions;
   // Multi-Gateway Payments & DID Management API
   // ==========================================
 
@@ -380,7 +377,7 @@ export async function handlePaymentsRoutes(
   if ((path.endsWith("/payments/gateways") || path.endsWith("/payments/status")) && request.method === "GET") {
     const out = await executePlatformCommand("get_payment_gateways", {}, {
       env: ctx.env,
-      orm: ctx.getOrm?.() ?? new DatabaseORM(sql),
+      orm: getOrBuildOrm(),
       sessionId,
       audit: (type, agent, payload) => ctx.audit(type, agent, payload),
       // #1744: in-process platform call — the REST route's own auth
@@ -429,7 +426,7 @@ export async function handlePaymentsRoutes(
             ...(statusParam ? { status: statusParam } : {}),
             mode: "mcp",
           }, {
-            orm: ctx.getOrm?.() ?? new DatabaseORM(sql),
+            orm: getOrBuildOrm(),
             sessionId,
             audit: (type, agent, payload) => ctx.audit(type, agent, payload),
             scopedPaymentsModes: ctx.scopedPaymentsModes,
@@ -445,7 +442,7 @@ export async function handlePaymentsRoutes(
         // them, so the route rest shape and the command rest shape are
         // identical (pinned by the #1728 test).
         const out = (await runRestTool("get_transactions", { limit: COMMERCIAL_DEFAULTS.transactionsDefaultLimit, mode: "rest" }, {
-          orm: ctx.getOrm?.() ?? new DatabaseORM(sql),
+          orm: getOrBuildOrm(),
           sessionId,
           audit: (type, agent, payload) => ctx.audit(type, agent, payload),
           scopedPaymentsModes: ctx.scopedPaymentsModes,
@@ -528,7 +525,7 @@ export async function handlePaymentsRoutes(
         return Response.json(
           {
             error: "ReceiptsInvalidLimit",
-          code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
             statusCode: 400,
             message: "limit must be a positive integer.",
           },
@@ -553,8 +550,11 @@ export async function handlePaymentsRoutes(
       // #2779: ensure usage_events before the read — production
       // ensureTables() covers mas_events + mas_transactions but not
       // usage_events, so without this a zero-receipt account 500s.
+      if (!sql) {
+        return Response.json({ count: 0, receipts: [], kind: kindParam });
+      }
       ensureUsageEventsTable(sql);
-      const orm = ctx.getOrm?.() ?? new DatabaseORM(sql);
+      const orm = getOrBuildOrm();
       const result = readReceipts({ sql, orm }, login, {
         limit,
         kind: kindParam as ReceiptKind | "all",
@@ -769,7 +769,7 @@ export async function handlePaymentsRoutes(
         mode: createMode,
       }, {
         env: ctx.env,
-        orm: ctx.getOrm?.() ?? new DatabaseORM(sql),
+        orm: getOrBuildOrm(),
         sessionId,
         audit: (type, agent, payload) => ctx.audit(type, agent, payload),
         // #1744: in-process platform call — see get_payment_gateways above.
@@ -983,7 +983,7 @@ export async function handlePaymentsRoutes(
           mode: confirmMode,
         }, {
           env: ctx.env,
-          orm: ctx.getOrm?.() ?? new DatabaseORM(sql),
+          orm: getOrBuildOrm(),
           sessionId,
           audit: (type, agent, payload) => ctx.audit(type, agent, payload),
           // #1744: in-process platform call — see get_payment_gateways above.

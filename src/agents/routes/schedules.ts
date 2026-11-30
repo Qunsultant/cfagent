@@ -59,6 +59,7 @@ import {
   type ExecutionAccountContext,
 } from "../../services/accountBindings";
 import { TradingPlatformRegistry, tradingTypeFor } from "../../trading";
+import { createScreenerAgentDoor } from "../scheduledTasksPipeline";
 import { AGENTIC_LOOP_UNAVAILABLE_REASON } from "../../schedule";
 import type { BrokerAccount } from "../../types";
 // Issue #5104 (DEFAULT part of B1): the brokerCatalog helpers are
@@ -326,7 +327,7 @@ export interface SchedulesRouteContext {
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext - was `this.getScreenerExecutionContext`). */
   getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined>;
   /** ORM accessor (owner: OrchestratorAgent.getOrm - was `this.getOrm()`). */
-  getOrm(): DatabaseORM;
+  getOrm?: () => DatabaseORM;
   /** Issue #1123 S5b: follow-up bridge for screener runs triggered
    *  through the schedule routes (optional — hosts without it keep
    *  the service's event-bus behavior). */
@@ -1640,7 +1641,7 @@ export async function handleSchedulesRoutes(
         );
         let replayStore: ReplayStore;
         try {
-          replayStore = new OrmReplayStore(ctx.getOrm());
+          replayStore = new OrmReplayStore((ctx.getOrm?.() as any));
         } catch {
           replayStore = sharedMemoryReplayStore();
         }
@@ -3164,7 +3165,7 @@ export async function handleSchedulesRoutes(
                 availableAccounts = await TradingPlatformRegistry.getPlatform(
                   createBrokerId,
                   ctx.env,
-                  ctx.getOrm(),
+                  (ctx.getOrm?.() as any),
                   trustedUserLogin,
                   trustedEnvironment === "TEST" ? "TEST" : "PROD",
                 ).getAccounts();
@@ -3531,7 +3532,7 @@ export async function handleSchedulesRoutes(
         const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD"
           ? rawEnvironment
           : context?.environment;
-        const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), userLogin, createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, env: ctx.env }, undefined, ctx.env.SCREENER_EVENTS ?? null);
+        const service = new ScheduledTasksService(ctx.env, (ctx.getOrm?.() as any), userLogin, createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, env: ctx.env }, undefined, ctx.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) });
         // Issue #959: validate through the shared schedule builder.
         const { userLogin: _bodyLogin, environment: _bodyEnv, ...triggerCriteria } = body ?? {};
         // Issue #5052: a Run-now dispatch stamps "triggered", never "manual".
@@ -3656,7 +3657,7 @@ export async function handleSchedulesRoutes(
         // catch returns 500) instead of silently writing to DO.
         const result = auditChainPruneSkipped
           ? { skipped: true, pruned: 0 }
-          : await runStorageRetention(ctx.getOrm(), {
+          : await runStorageRetention((ctx.getOrm?.() as any), {
               env: ctx.env,
               retentionDays: ctx.env.MAS_MESSAGES_RETENTION_DAYS,
               eventsRetentionDays: ctx.env.MAS_EVENTS_RETENTION_DAYS,
@@ -3992,7 +3993,7 @@ export async function handleSchedulesRoutes(
         // scheduled collector and the read paths use.
         const service = new ScheduledTasksService(
           ctx.env,
-          ctx.getOrm(),
+          (ctx.getOrm?.() as any),
           userLogin,
           createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns,
           (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).ivHistory,
@@ -4034,7 +4035,7 @@ export async function handleSchedulesRoutes(
         // from the missing-seam throw — disclosed, Q3).
         const service = new ScheduledTasksService(
           ctx.env,
-          ctx.getOrm(),
+          (ctx.getOrm?.() as any),
           userLogin,
           createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns,
           undefined,
@@ -4045,7 +4046,8 @@ export async function handleSchedulesRoutes(
           createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).feedSnapshots, ctx.env.SCREENER_EVENTS ?? null,
           // Issue #4275: the firer's engine run record is durable
           // in the host DO (runStockScreenViaEngine seam: none).
-          undefined, ctx.agentCtx.storage.sql
+          undefined, ctx.agentCtx.storage.sql,
+          undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) },
         );
         // Issue #959: validate through the shared schedule builder
         // (the service's own derivation validation still runs inside).

@@ -63,6 +63,7 @@ import {
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
 import { DynamicMarketScreener } from "../src/trading/screener";
+import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipeline";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { planNLQ, executeNLQQuery } from "../src/agents/nlq";
@@ -320,7 +321,13 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
     });
 
     it("runs autonomous market screen and identifies standout opportunities", async () => {
-      const service = new ScheduledTasksService(env, orm, sessionId);
+      const service = new ScheduledTasksService(
+        env,
+        orm,
+        sessionId,
+        undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+        { screenerAgentFor: createScreenerAgentDoor(env) },
+      );
       const res = await service.autonomousMarketScreen({ sector: "Technology", maxItems: 3 });
 
       expect(res.success).toBe(true);
@@ -372,7 +379,13 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       // identity so this test exercises the identity/environment
       // passthrough it pins, not the auth gate.
       await storeAccessTokens(env, "live_account_owner", "mock_token_prod", "mock_secret_prod", "PROD");
-      const service = new ScheduledTasksService(env, orm, sessionId);
+      const service = new ScheduledTasksService(
+        env,
+        orm,
+        sessionId,
+        undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+        { screenerAgentFor: createScreenerAgentDoor(env) },
+      );
       const res = await service.autonomousMarketScreen({
         universe: "SP100",
         userLogin: "live_account_owner",

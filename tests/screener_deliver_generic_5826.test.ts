@@ -306,8 +306,10 @@ function normalizeSinkCall(call: SinkCall): unknown {
 }
 
 function deliverNodeStep(definition: unknown): string {
+  // Issue #6895: the chain ends deliver → store, so the
+  // deliver node is found by kind, not by tail position.
   let node = (definition as any).root;
-  while (node.children?.[0]) node = node.children[0];
+  while (node && node.kind !== "deliver") node = node.children?.[0];
   return node.steps[0].step as string;
 }
 

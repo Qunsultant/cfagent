@@ -23,11 +23,13 @@
  */
 import type { SqlStorage } from "../../orm";
 import { createRunRegistryPorts } from "../../data/createRunRegistryPorts";
+import { lookupRunIdInD1 } from "../../data/d1WorkerApiQueryAdapter";
 import { toIdResolution } from "../../services/idResolution";
 
 /** The subset of OrchestratorAgent surface the id-resolve handler needs. */
 export interface IdResolveRouteContext {
-  ensureTables(): SqlStorage;
+  ensureTables?: () => SqlStorage;
+  db?: D1Database;
 }
 
 /**
@@ -48,8 +50,14 @@ export async function handleIdResolveRoutes(
     if (id === null || id.trim() === "") {
       return Response.json({ error: "Missing required query parameter: id" }, { status: 400 });
     }
-    const resolve = createRunRegistryPorts(ctx.ensureTables()).resolve;
-    return Response.json(toIdResolution(id, resolve.resolveId(id)));
+    if (ctx.ensureTables) {
+      const resolve = createRunRegistryPorts(ctx.ensureTables()).resolve;
+      return Response.json(toIdResolution(id, resolve.resolveId(id)));
+    }
+    if (ctx.db) {
+      return Response.json(toIdResolution(id, await lookupRunIdInD1(ctx.db, id)));
+    }
+    return Response.json(toIdResolution(id, { found: false, id }));
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : "Failed to resolve id" }, { status: 500 });
   }

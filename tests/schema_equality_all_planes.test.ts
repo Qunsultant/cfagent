@@ -72,7 +72,7 @@ function fixtureSha256(name: string): string {
 }
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (199 tables / 127 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (199 tables / 128 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -98,8 +98,11 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 193 → 195 tables, 122 → 124 indexes.
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes):
     // 195 → 199 tables, 124 → 127 indexes.
+    // #6699 adds migration 0097 (D1 delivery-claims and quota tables,
+    // already present in the combined union, + the quota scope index):
+    // tables unchanged at 199, indexes 127 → 128.
     expect(Object.keys(model.tables).length).toBe(199);
-    expect(Object.keys(model.indexes).length).toBe(127);
+    expect(Object.keys(model.indexes).length).toBe(128);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
     );
@@ -138,8 +141,11 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #6768 adds migration 0095: d1 tables 116 → 118, d1 indexes 83 → 85.
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes):
     // d1 tables 118 → 122, d1 indexes 85 → 88.
+    // #6699 adds migration 0097 (mas_delivery_claims + 2 quota tables
+    // + the quota scope index): d1 tables 122 → 125, d1 indexes
+    // 88 → 89.
     const counts: Record<string, [number, number]> = {
-      d1: [122, 88],
+      d1: [125, 89],
       do: [70, 41],
       orm: [13, 14],
       remainder: [19, 15],
@@ -157,7 +163,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
     const { union, disagreements, overlapTables, overlapIndexes } =
       computeCombinedUnion();
     expect(disagreements).toEqual([]);
-    // 22 tables and 27 indexes appear in more than one plane; every
+    // 25 tables and 27 indexes appear in more than one plane; every
     // overlap agrees (the union absorbs column-set differences from
     // ALTER reconciliation — e.g. job_run_records gains broker_id /
     // data_provider_id / mode / mode_source from DO ALTERs).
@@ -170,7 +176,10 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // d1 ∩ DO (the table + those indexes already lived on the DO
     // plane; migration 0092 adds them to d1) — overlaps 21 → 22
     // tables, 25 → 27 indexes. The created-ordering index is D1-only.
-    expect(overlapTables).toBe(22);
+    // #6699: migration 0097 puts mas_delivery_claims and both quota
+    // tables on D1 as well — table overlaps 22 → 25; the quota scope
+    // index is D1-only, so index overlaps stay at 27.
+    expect(overlapTables).toBe(25);
     expect(overlapIndexes).toBe(27);
     expect(union).toEqual(combinedExpectedModel());
   });
@@ -185,7 +194,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     );
     // #6768 adds migration 0095 (2 tables + 2 indexes): 546 → 550 entries.
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes): 550 → 557 entries.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(557);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // #6699 adds migration 0097 (3 D1 tables + 1 index): 557 → 561 entries.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(561);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -265,7 +275,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #6768 adds migration 0095 (4 D1 schema entries): 557 → 561.
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes,
     // each one statement): 561 → 568.
-    expect(executedStatements).toBe(568);
+    // #6699 adds migration 0097 (3 D1 tables + 1 index, each one
+    // statement): 568 → 572.
+    expect(executedStatements).toBe(572);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(isEmptyDiff(diff)).toBe(true);

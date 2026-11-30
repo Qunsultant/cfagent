@@ -450,8 +450,21 @@ describe("deadline race-site pin (#6558)", () => {
     join(process.cwd(), "src/services/jobPipelineSteps.ts"),
     "utf8",
   );
-  const RACE_SITES = (EXECUTOR_SOURCE.match(/executionDeadline\.promise/g) ?? []).length;
-  const SIGNAL_SITES = (EXECUTOR_SOURCE.match(/executionDeadline\.signal/g) ?? []).length;
+  // Issue #6699: the followup legs moved out of the executor into
+  // the residency-neutral chain services, racing the same deadline
+  // through raceDeadline(ports, …). The pin counts both homes: the
+  // executor's executionDeadline.promise races plus the chain
+  // services' raceDeadline(ports, …) calls.
+  const FOLLOWUP_SOURCE = readFileSync(
+    join(process.cwd(), "src/services/followupChainServices.ts"),
+    "utf8",
+  );
+  const RACE_SITES =
+    (EXECUTOR_SOURCE.match(/executionDeadline\.promise/g) ?? []).length +
+    (FOLLOWUP_SOURCE.match(/raceDeadline\(ports,/g) ?? []).length;
+  const SIGNAL_SITES =
+    (EXECUTOR_SOURCE.match(/executionDeadline\.signal/g) ?? []).length +
+    (FOLLOWUP_SOURCE.match(/ports\.deadline\?\.signal/g) ?? []).length;
 
   it("nine legs race the executor deadline — a tenth trips the pin", () => {
     expect(RACE_SITES).toBe(9);
@@ -469,11 +482,13 @@ describe("deadline race-site pin (#6558)", () => {
   });
 
   it("the one signal-less site is the followup.report serveReportStage (local ORM reads, no outbound I/O)", () => {
-    const serveAt = EXECUTOR_SOURCE.indexOf("serveReportStage({");
+    const serveAt = FOLLOWUP_SOURCE.indexOf("serveReportStage({");
     expect(serveAt).toBeGreaterThan(-1);
-    const nextPromise = EXECUTOR_SOURCE.indexOf("executionDeadline.promise", serveAt);
-    expect(nextPromise).toBeGreaterThan(serveAt);
-    expect(EXECUTOR_SOURCE.slice(serveAt, nextPromise)).not.toContain("executionDeadline.signal");
+    const raceAt = FOLLOWUP_SOURCE.lastIndexOf("raceDeadline(ports,", serveAt);
+    expect(raceAt).toBeGreaterThan(-1);
+    const raceEnd = FOLLOWUP_SOURCE.indexOf("));", serveAt);
+    expect(raceEnd).toBeGreaterThan(serveAt);
+    expect(FOLLOWUP_SOURCE.slice(raceAt, raceEnd)).not.toContain("signal");
   });
 
   it("the engine's unit deadline aborts its signal when it fires", () => {

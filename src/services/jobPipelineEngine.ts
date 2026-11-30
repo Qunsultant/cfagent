@@ -663,6 +663,15 @@ export interface JobRunOutcome {
   descriptor?: string;
   error?: string;
   artifactKeys: string[];
+  /**
+   * Issue #6836 — for screen runs dispatched through the
+   * generic host, the collation lifecycle the flow tail
+   * composed (Completed / Failed / ReportGenerated). The
+   * engine state alone cannot carry it: a qualified partial
+   * collates Completed while its run state is failed (one
+   * failed unit fails the run). Absent on non-screen runs.
+   */
+  screenLifecycle?: "Completed" | "Failed" | "ReportGenerated";
 }
 
 /**

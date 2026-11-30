@@ -11,7 +11,7 @@
  *
  * Caller relationship (corrected 2026-10-27):
  *   OrchestratorAgent (caller) → PaymentWorkflow (ThinkWorkflow)
- *   → ScreenerScreenWorkflow (via the screener workflow port)
+ *   → JobPipelineWorkflow (via the screener workflow port)
  * PaymentsAgent is NOT created here — it already exists (PortThink,
  * #1957) and its budgetCheck/processPaidRequest surface is used by
  * the orchestrator/scheduler before creating work, not by this seam.

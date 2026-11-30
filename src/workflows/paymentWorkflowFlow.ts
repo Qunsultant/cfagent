@@ -3,7 +3,7 @@
  * PaymentWorkflow (#2014; live — header corrected 2026-11-01, #2551).
  *
  * This is the flow module behind PaymentWorkflow, mirroring the repo pattern:
- * ScreenerScreenWorkflow dispatches through the one engine
+ * JobPipelineWorkflow dispatches through the one engine
  * (runScreenerScreenOnEngine) and TradingTradeWorkflow delegates
  * to runTradeApprovalFlow. The workflow class itself is a thin
  * adapter; every decision lives here, behind fakeable interfaces,
@@ -50,7 +50,7 @@
  *      This is the capture step, and it runs only after approval.
  *   5. record-payment — audit event, same runRequestId, tenant-scoped.
  *   6. start-screener — injected starter (in production: the
- *      OrchestratorAgent creates ScreenerScreenWorkflow). If the
+ *      OrchestratorAgent creates JobPipelineWorkflow). If the
  *      screener starter throws after payment, issue one failure
  *      credit via the injected dep and return screener_failed_credit_issued.
  *      This flow never issues a cash refund: the credit is the
