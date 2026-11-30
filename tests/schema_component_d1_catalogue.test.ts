@@ -203,6 +203,12 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   // #6874 adds migration 0098 (account bindings + broker registry
   // on D1: 2 tables): 2 statements.
   98: "f15a748f1acfa80edb74154ee49665a71ff52e5b7a8db97c4a62a0d9b5e22980",
+  // #6926 adds migration 0099 (mas_opportunity_scans D1 mirror:
+  // table + 1 index): 2 statements.
+  99: "d56fe587f6c103a7b254481ed55168c44831d33cb8ce1da69ebc4b5b8495fe6a",
+  // #6926 adds migration 0100 (mas_discovery_runs D1 mirror:
+  // table + 1 index): 2 statements.
+  100: "4dfdfd36d70fcb6935bacf158869350500b129a2a5a8840c9a0b31f502040c18",
 };
 
 /** Per-version statement counts, measured from the base runner. */
@@ -335,9 +341,11 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   // user_request_quota_charges + user_request_quota_overrides +
   // 1 index): 4 statements.
   97: 4,
-  // #6874 adds migration 0098 (account bindings + broker registry
-  // on D1: 2 tables): 2 statements.
+  // #6874 adds migration 0098 and #6926 adds migrations 0099/0100:
+  // each migration has two statements.
   98: 2,
+  99: 2,
+  100: 2,
 };
 
 /** The 19 seed-DML statements, exact text, measured from the base runner. */
@@ -389,7 +397,7 @@ function expectedD1Model(): SchemaModel {
 }
 
 describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
-  it("catalogues all 333 runner statements: 314 schema + 19 seed", () => {
+  it("catalogues all 337 runner statements: 318 schema + 19 seed", () => {
     const catalogue = buildD1Catalogue();
     // #5086 adds migration 0070 (otel_config_overrides table): 224 → 225.
     // #4767 adds migrations 0071/0072 (4 D1 ALTERs): 225 → 229.
@@ -425,10 +433,12 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #6699 adds migration 0097 (mas_delivery_claims +
     // user_request_quota_charges + user_request_quota_overrides +
     // 1 index): 327 → 331.
-    // #6874 adds migration 0098 (account_bindings + account_binding_registries): 331 → 333.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(333);
-    expect(catalogue.size()).toBe(333);
-    expect(catalogue.byKind("schema").length).toBe(314);    expect(catalogue.byKind("seed").length).toBe(19);
+    // #6874 adds migration 0098 (2 account-binding tables): 331 → 333.
+    // #6926 adds migrations 0099/0100 (2 tables + 2 indexes): 333 → 337.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(337);
+    expect(catalogue.size()).toBe(337);
+    expect(catalogue.byKind("schema").length).toBe(318);
+    expect(catalogue.byKind("seed").length).toBe(19);
     const verbs = new Map<string, number>();
     const classify = (statement: string): string => {
       const upper = statement.trim().toUpperCase();
@@ -452,8 +462,8 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
       const verb = classify(entry.statement);
       verbs.set(verb, (verbs.get(verb) ?? 0) + 1);
     }
-    expect(verbs.get("CREATE TABLE")).toBe(129);
-    expect(verbs.get("CREATE INDEX")).toBe(78);
+    expect(verbs.get("CREATE TABLE")).toBe(131);
+    expect(verbs.get("CREATE INDEX")).toBe(80);
     expect(verbs.get("CREATE UNIQUE INDEX")).toBe(11);
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes): CREATE TABLE 115 → 118, CREATE INDEX 69 → 72.
@@ -461,8 +471,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // 3 indexes): CREATE TABLE 120 → 124, CREATE INDEX 74 → 77.
     // #6699 adds migration 0097 (3 tables + 1 index):
     // CREATE TABLE 124 → 127, CREATE INDEX 77 → 78.
-    // #6874 adds migration 0098 (account bindings + broker registry:
-    // 2 tables): CREATE TABLE 127 → 129, CREATE INDEX 78 → 78.
+    // #6874 adds migration 0098 (2 tables): CREATE TABLE 127 → 129.
+    // #6926 adds migrations 0099/0100 (2 tables + 2 indexes):
+    // CREATE TABLE 129 → 131, CREATE INDEX 78 → 80.
     // #6101 adds migration 0093 (run-record identity columns: 5
     // ALTERs + the carrier-table drop): ALTER 88 → 93, DROP 2 → 3.
     expect(verbs.get("ALTER TABLE")).toBe(93);    expect(verbs.get("DROP TABLE")).toBe(3);
@@ -493,9 +504,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // + 2 indexes).
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes).
     // #6699 adds migration 0097 (claims + quota D1 tables).
-    // #6874 adds migration 0098 (account bindings + broker registry).
+    // #6874 adds migration 0098 and #6926 migrations 0099/0100.
     expect(versions).toEqual(
-      Array.from({ length: 98 }, (_, i) => i + 1),
+      Array.from({ length: 100 }, (_, i) => i + 1),
     );    const allCodes = new Set<string>();
     for (const version of versions) {
       const codes = D1_MIGRATION_CODES[version];
