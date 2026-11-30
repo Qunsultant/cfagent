@@ -1,15 +1,17 @@
-// Issue #6257 — Settings-written account bindings are keyed by the Orchestrator
-// DO instance id, invisible to login-keyed readers (schedule creation fails
-// FAILURE_ACCOUNT_BINDING_MISSING). The fix re-points the HTTP binding route at
-// the verified login (x-user-login) and migrates DO-id-keyed entries to the
-// login key, so already-saved bindings keep working with no manual re-save.
+// Issue #6257 — Settings-written account bindings are keyed by login,
+// not by the session id (#6874: the keying survived the move from the
+// SessionStore DO to D1, the DO migration is gone). The D1 tables start
+// empty — a fresh read returns empty bindings and the default registry,
+// and a save through the service/route persists in D1 and reads back
+// through the D1 path. This file's env carries AGENT_DB only, no
+// SESSION_STORE, so any DO read would fail loudly instead of passing.
 import { describe, it, expect } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import { routeRequest, type RouteRequestDeps } from "../src/agents/orchestrator/routeRequest";
 import { handleAccountBindingRoutes } from "../src/agents/routes/accountBindings";
 import {
   getBrokerAssetAccountRegistry,
   listAccountBindings,
-  migrateAccountBindingsToLogin,
   resolveUserAccountBinding,
   updateBrokerAssetAccountRegistry,
   upsertAccountBinding,
@@ -17,36 +19,12 @@ import {
 import type { Env } from "../src/types";
 
 const LOGIN = "openaimp";
-const DO_ID = "0123456789abcdef".repeat(4); // 64-hex, stands in for the DO instance id
+const OTHER_LOGIN = "other-user";
+const SESSION_ID = "0123456789abcdef".repeat(4); // 64-hex, stands in for the session id
 const ACCOUNT_ID = "913e836a-1d2d-4956-8f28-2ac262a272bd";
 
-function makeMemoryDoNamespace() {
-  const store = new Map<string, string>();
-  const stub = {
-    async fetch(request: Request): Promise<Response> {
-      const payload = (await request.json()) as { op: string; key: string; value?: string };
-      if (payload.op === "get") {
-        return Response.json({ ok: true, value: store.get(payload.key) ?? null });
-      }
-      if (payload.op === "put" && payload.value !== undefined) {
-        store.set(payload.key, payload.value);
-        return Response.json({ ok: true });
-      }
-      if (payload.op === "delete") {
-        store.delete(payload.key);
-        return Response.json({ ok: true });
-      }
-      return new Response("Bad request", { status: 400 });
-    },
-  };
-  return {
-    idFromName: () => "singleton" as unknown as DurableObjectId,
-    get: () => stub as unknown as DurableObjectStub,
-  };
-}
-
 function makeEnv() {
-  return { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+  return { AGENT_DB: new MockD1Database() } as unknown as Env;
 }
 
 async function seedBinding(env: Env, identity: string, scope: "tenant" | "schedule", accountId = ACCOUNT_ID) {
@@ -65,53 +43,64 @@ function makeRouteDeps(env: Env) {
   return {
     env,
     ctx: { waitUntil: () => {}, storage: { sql: {} } },
-    sessionKey: () => DO_ID,
+    sessionKey: () => SESSION_ID,
     ensureTables: () => ({}),
     notifySettingsChanged: () => {},
     dataProviderPorts: async () => ({ config: null, captures: null }),
   } as unknown as RouteRequestDeps;
 }
 
-describe("Issue #6257 — account bindings keyed by login, not DO id", () => {
-  it("migrates DO-id-keyed bindings to the login key (service)", async () => {
+describe("Issue #6257 — account bindings keyed by login, not session id (D1, #6874)", () => {
+  it("clean cutover: a fresh D1 reads empty bindings and the default registry", async () => {
     const env = makeEnv();
-    await seedBinding(env, DO_ID, "tenant");
-    await seedBinding(env, DO_ID, "schedule");
 
-    const first = await migrateAccountBindingsToLogin(env, DO_ID, LOGIN);
-    expect(first.migratedBindings).toBe(2);
+    expect(await listAccountBindings(env, LOGIN)).toEqual([]);
+
+    const registry = await getBrokerAssetAccountRegistry(env, LOGIN);
+    expect(registry.assetTypes).not.toContain("commodities");
+    expect(registry.accountTypes).toContain("stock");
+
+    // The resolver finds nothing on a fresh D1 — no legacy data is read.
+    const resolved = await resolveUserAccountBinding(env, LOGIN, {
+      broker: "alpaca",
+      mode: "paper",
+      accountType: "stock",
+      scope: "schedule",
+    });
+    expect(resolved.found).toBe(false);
+  });
+
+  it("bindings are keyed by login: two logins never see each other's bindings", async () => {
+    const env = makeEnv();
+    await seedBinding(env, LOGIN, "tenant");
+    await seedBinding(env, LOGIN, "schedule");
+    await seedBinding(env, OTHER_LOGIN, "tenant", "other-account-id");
 
     const loginBindings = await listAccountBindings(env, LOGIN);
     expect(loginBindings.map((b) => b.scope).sort()).toEqual(["schedule", "tenant"]);
     expect(loginBindings.every((b) => b.accountId === ACCOUNT_ID)).toBe(true);
 
-    // The legacy entries are copied, not deleted.
-    expect((await listAccountBindings(env, DO_ID)).length).toBe(2);
-
-    // Idempotent: a second run migrates nothing.
-    const second = await migrateAccountBindingsToLogin(env, DO_ID, LOGIN);
-    expect(second.migratedBindings).toBe(0);
-    expect((await listAccountBindings(env, LOGIN)).length).toBe(2);
+    const otherBindings = await listAccountBindings(env, OTHER_LOGIN);
+    expect(otherBindings).toHaveLength(1);
+    expect(otherBindings[0].accountId).toBe("other-account-id");
   });
 
-  it("login-keyed entries win on slot conflict", async () => {
+  it("upsert replaces the same slot and keeps the other slots", async () => {
     const env = makeEnv();
-    await seedBinding(env, LOGIN, "tenant", "other-account-id");
-    await seedBinding(env, DO_ID, "tenant", ACCOUNT_ID);
-    await seedBinding(env, DO_ID, "schedule", ACCOUNT_ID);
+    await seedBinding(env, LOGIN, "tenant");
+    await seedBinding(env, LOGIN, "schedule");
 
-    const res = await migrateAccountBindingsToLogin(env, DO_ID, LOGIN);
-    expect(res.migratedBindings).toBe(1);
+    await seedBinding(env, LOGIN, "tenant", "replacement-account-id");
 
-    const loginBindings = await listAccountBindings(env, LOGIN);
-    const tenant = loginBindings.find((b) => b.scope === "tenant");
-    expect(tenant?.accountId).toBe("other-account-id");
-    expect(loginBindings.find((b) => b.scope === "schedule")?.accountId).toBe(ACCOUNT_ID);
+    const bindings = await listAccountBindings(env, LOGIN);
+    expect(bindings).toHaveLength(2);
+    expect(bindings.find((b) => b.scope === "tenant")?.accountId).toBe("replacement-account-id");
+    expect(bindings.find((b) => b.scope === "schedule")?.accountId).toBe(ACCOUNT_ID);
   });
 
-  it("migrates a stored registry patch to the login key", async () => {
+  it("a stored registry patch reads back under the login key", async () => {
     const env = makeEnv();
-    const patchRes = await updateBrokerAssetAccountRegistry(env, DO_ID, {
+    const patchRes = await updateBrokerAssetAccountRegistry(env, LOGIN, {
       addAssetType: "commodities",
       addAccountType: "sep_ira",
       upsertBroker: {
@@ -124,66 +113,32 @@ describe("Issue #6257 — account bindings keyed by login, not DO id", () => {
     });
     expect(patchRes.ok).toBe(true);
 
-    // Before migration the login key sees only defaults.
-    const beforeRegistry = await getBrokerAssetAccountRegistry(env, LOGIN);
-    expect(beforeRegistry.assetTypes).not.toContain("commodities");
-
-    const res = await migrateAccountBindingsToLogin(env, DO_ID, LOGIN);
-    expect(res.migratedRegistry).toBe(true);
-
     const registry = await getBrokerAssetAccountRegistry(env, LOGIN);
     expect(registry.assetTypes).toContain("commodities");
     expect(registry.accountTypes).toContain("sep_ira");
     expect(registry.brokers.some((b) => b.id === "global_fx")).toBe(true);
+
+    // The patch is login-keyed: another login still sees defaults.
+    const otherRegistry = await getBrokerAssetAccountRegistry(env, OTHER_LOGIN);
+    expect(otherRegistry.assetTypes).not.toContain("commodities");
   });
 
-  it("migration is a no-op for identical or blank identities", async () => {
+  it("route GET on a fresh D1 returns empty bindings (no migration, no legacy read)", async () => {
     const env = makeEnv();
-    await seedBinding(env, DO_ID, "tenant");
-    expect((await migrateAccountBindingsToLogin(env, DO_ID, DO_ID)).migratedBindings).toBe(0);
-    expect((await migrateAccountBindingsToLogin(env, "", LOGIN)).migratedBindings).toBe(0);
-    expect((await migrateAccountBindingsToLogin(env, DO_ID, "")).migratedBindings).toBe(0);
-    expect((await listAccountBindings(env, LOGIN)).length).toBe(0);
-  });
-
-  it("route GET migrates legacy bindings and the login-keyed resolver finds them", async () => {
-    const env = makeEnv();
-    await seedBinding(env, DO_ID, "tenant");
-    await seedBinding(env, DO_ID, "schedule");
-
-    // Before the fix this is the production failure: the schedule-creation
-    // check reads an empty login-keyed list.
-    const before = await resolveUserAccountBinding(env, LOGIN, {
-      broker: "alpaca",
-      mode: "paper",
-      accountType: "stock",
-      scope: "schedule",
-    });
-    expect(before.found).toBe(false);
 
     const res = await handleAccountBindingRoutes(
       new Request("https://example.com/broker/account-binding", { method: "GET" }),
       new URL("https://example.com/broker/account-binding"),
       "/broker/account-binding",
       LOGIN,
-      { env, legacySessionId: DO_ID },
+      { env },
     );
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as { bindings: Array<{ scope: string }> };
-    expect(body.bindings.map((b) => b.scope).sort()).toEqual(["schedule", "tenant"]);
-
-    // The migration persisted: the schedule-creation check now finds it.
-    const after = await resolveUserAccountBinding(env, LOGIN, {
-      broker: "alpaca",
-      mode: "paper",
-      accountType: "stock",
-      scope: "schedule",
-    });
-    expect(after.found).toBe(true);
-    expect(after.binding?.accountId).toBe(ACCOUNT_ID);
+    expect(body.bindings).toEqual([]);
   });
 
-  it("route PUT writes under the login key, not the legacy key", async () => {
+  it("route PUT writes under the login key, not another key", async () => {
     const env = makeEnv();
     const res = await handleAccountBindingRoutes(
       new Request("https://example.com/broker/account-binding", {
@@ -200,17 +155,27 @@ describe("Issue #6257 — account bindings keyed by login, not DO id", () => {
       new URL("https://example.com/broker/account-binding"),
       "/broker/account-binding",
       LOGIN,
-      { env, legacySessionId: DO_ID },
+      { env },
     );
     expect(res?.status).toBe(200);
     expect((await listAccountBindings(env, LOGIN)).length).toBe(1);
-    expect((await listAccountBindings(env, DO_ID)).length).toBe(0);
+    expect((await listAccountBindings(env, OTHER_LOGIN)).length).toBe(0);
+
+    // The save persisted in D1 and reads back through the D1 path.
+    const resolved = await resolveUserAccountBinding(env, LOGIN, {
+      broker: "alpaca",
+      mode: "paper",
+      accountType: "stock",
+      scope: "tenant",
+    });
+    expect(resolved.found).toBe(true);
+    expect(resolved.binding?.accountId).toBe(ACCOUNT_ID);
   });
 
   it("routeRequest passes the verified login to the binding route (wiring)", async () => {
     const env = makeEnv();
-    await seedBinding(env, DO_ID, "tenant");
-    await seedBinding(env, DO_ID, "schedule");
+    await seedBinding(env, LOGIN, "tenant");
+    await seedBinding(env, LOGIN, "schedule");
 
     const deps = makeRouteDeps(env);
 
@@ -224,14 +189,11 @@ describe("Issue #6257 — account bindings keyed by login, not DO id", () => {
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as { bindings: Array<{ scope: string }> };
     expect(body.bindings.map((b) => b.scope).sort()).toEqual(["schedule", "tenant"]);
-
-    // And the migration persisted under the login key.
-    expect((await listAccountBindings(env, LOGIN)).length).toBe(2);
   });
 
-  it("routeRequest falls back to the DO id when no verified login header is present", async () => {
+  it("routeRequest falls back to the session id when no verified login header is present", async () => {
     const env = makeEnv();
-    await seedBinding(env, DO_ID, "tenant");
+    await seedBinding(env, SESSION_ID, "tenant");
 
     const deps = makeRouteDeps(env);
 
@@ -243,7 +205,7 @@ describe("Issue #6257 — account bindings keyed by login, not DO id", () => {
     const body = (await res?.json()) as { bindings: Array<{ scope: string }> };
     expect(body.bindings.map((b) => b.scope)).toEqual(["tenant"]);
 
-    // Nothing migrated: the login key stays empty.
+    // The fallback key is the session id: the login key stays empty.
     expect((await listAccountBindings(env, LOGIN)).length).toBe(0);
   });
 });

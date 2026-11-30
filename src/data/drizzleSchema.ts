@@ -2702,3 +2702,50 @@ export const userRequestQuotaOverrides = sqliteTable("user_request_quota_overrid
   createdMs: integer("created_ms").notNull(),
   expiresMs: integer("expires_ms"),
 });
+
+/** Issue #6874 — account bindings + broker registry on D1 (`AGENT_DB`).
+ * Clean-slate cutover with zero historical data migration (Ceos,
+ * 2026-11-29): the D1 tables start from defaults — the default
+ * registry (`buildDefaultBrokerAssetAccountRegistry`) and empty
+ * bindings — and the SessionStore DO `account_bindings` namespace
+ * is never read again. One row per binding slot
+ * (user_login, broker, mode, account_type, scope); one row per user
+ * for the registry document (registry_json).
+ * DDL authority lives in migration 0098 (`src/data/migrationRunner.ts`).
+ */
+export const accountBindings = sqliteTable(
+  "account_bindings",
+  {
+    userLogin: text("user_login").notNull(),
+    broker: text("broker").notNull(),
+    mode: text("mode").notNull(),
+    accountType: text("account_type").notNull(),
+    scope: text("scope").notNull(),
+    accountId: text("account_id").notNull(),
+    accountName: text("account_name"),
+    updatedAt: text("updated_at").notNull(),
+    updatedBy: text("updated_by").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [
+        table.userLogin,
+        table.broker,
+        table.mode,
+        table.accountType,
+        table.scope,
+      ],
+    }),
+  ],
+);
+
+/** Issue #6874 — one row per user: the broker registry document as JSON. */
+export const accountBindingRegistries = sqliteTable(
+  "account_binding_registries",
+  {
+    userLogin: text("user_login").primaryKey(),
+    registryJson: text("registry_json").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+    updatedBy: text("updated_by"),
+  },
+);

@@ -1,34 +1,10 @@
 import { describe, it, expect } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { BrokerAccountBindingCommand } from "../src/mcps/openaimp/accountBindingCommands";
 import { maskAccountId } from "../src/config/accountBindings";
 import type { BrokerAccountRecordLike } from "../src/trading/accountBindings";
 import type { Env } from "../src/types";
-
-function makeMemoryDoNamespace() {
-  const store = new Map<string, string>();
-  const stub = {
-    async fetch(request: Request): Promise<Response> {
-      const payload = (await request.json()) as { op: string; key: string; value?: string };
-      if (payload.op === "get") {
-        return Response.json({ ok: true, value: store.get(payload.key) ?? null });
-      }
-      if (payload.op === "put" && payload.value !== undefined) {
-        store.set(payload.key, payload.value);
-        return Response.json({ ok: true });
-      }
-      if (payload.op === "delete") {
-        store.delete(payload.key);
-        return Response.json({ ok: true });
-      }
-      return new Response("Bad request", { status: 400 });
-    },
-  };
-  return {
-    idFromName: () => "singleton" as unknown as DurableObjectId,
-    get: () => stub as unknown as DurableObjectStub,
-  };
-}
 
 // Issue #5101 (F4 of #5094): the broker's enumerated accounts, injected
 // so no live broker credentials are needed. The tool must validate a
@@ -55,7 +31,7 @@ describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding 
   it("exposes every action in the model-visible schema (issue #5101: jsonSchema matches zodSchema)", () => {
     const cmd = McpToolFactory.getTool("broker_account_binding") as unknown as { jsonSchema: { properties: { action: { enum: string[] } } } };
     expect(cmd.jsonSchema.properties.action.enum).toEqual(
-      expect.arrayContaining(["list", "get", "set", "clear", "validate", "migrate", "registry_get", "registry_update"]),
+      expect.arrayContaining(["list", "get", "set", "clear", "validate", "registry_get", "registry_update"]),
     );
   });
 
@@ -63,7 +39,7 @@ describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding 
     const cmd = new BrokerAccountBindingCommand({
       listAccounts: async () => ENUMERATED_ACCOUNTS,
     });
-    const env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
     const ctx = { sessionId: "trader@example.com", env } as any;
 
     // Set a paper Alpaca stock binding for tenant by id. The stored
@@ -135,7 +111,7 @@ describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding 
     const cmd = new BrokerAccountBindingCommand({
       listAccounts: async () => ENUMERATED_ACCOUNTS,
     });
-    const env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
     const ctx = { sessionId: "trader@example.com", env } as any;
 
     const unknownId = (await cmd.execute(
@@ -167,7 +143,7 @@ describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding 
     // in this test env, so the enumeration — and the set — must refuse
     // with FAILURE_ACCOUNT_BINDING_MISSING, never upsert unvalidated.
     const cmd = new BrokerAccountBindingCommand();
-    const env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
     const ctx = { sessionId: "trader@example.com", env } as any;
 
     const res = (await cmd.execute(
@@ -182,7 +158,7 @@ describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding 
     const cmd = new BrokerAccountBindingCommand({
       listAccounts: async () => ENUMERATED_ACCOUNTS,
     });
-    const env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
     const ctx = { sessionId: "trader@example.com", env } as any;
 
     const res = (await cmd.execute(

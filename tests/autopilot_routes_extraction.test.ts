@@ -14,6 +14,7 @@
  * mas_policy_verdicts insert.
  */
 import { describe, it, expect, vi } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import {
   handleAutopilotRoutes,
@@ -33,33 +34,8 @@ vi.mock("../src/services/providerConnections", () => ({
 }));
 
 /** The #5112 in-memory DO-namespace stub, for seeding bindings. */
-function makeMemoryDoNamespace() {
-  const store = new Map<string, string>();
-  const stub = {
-    async fetch(request: Request): Promise<Response> {
-      const payload = (await request.json()) as { op: string; key: string; value?: string };
-      if (payload.op === "get") {
-        return Response.json({ ok: true, value: store.get(payload.key) ?? null });
-      }
-      if (payload.op === "put" && payload.value !== undefined) {
-        store.set(payload.key, payload.value);
-        return Response.json({ ok: true });
-      }
-      if (payload.op === "delete") {
-        store.delete(payload.key);
-        return Response.json({ ok: true });
-      }
-      return new Response("Bad request", { status: 400 });
-    },
-  };
-  return {
-    idFromName: () => "singleton" as unknown as DurableObjectId,
-    get: () => stub as unknown as DurableObjectStub,
-  };
-}
-
 async function boundEnv(): Promise<Record<string, unknown>> {
-  const env = { SESSION_STORE: makeMemoryDoNamespace() } as Record<string, unknown>;
+  const env = { AGENT_DB: new MockD1Database() } as Record<string, unknown>;
   await upsertAccountBinding(env as never, "alice", {
     broker: "alpaca",
     mode: "paper",

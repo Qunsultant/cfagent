@@ -602,10 +602,12 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // DO instance id: every login-keyed reader (schedules, orders, autopilot,
   // copilot, NLQ, research) looks bindings up by login. Fall back to the DO
   // id only when the Worker attached no verified login (no session).
+  // Issue #6874 — bindings live in D1 now, keyed by that same login; the
+  // #6257 DO instance-id migration is gone with the DO seam (clean
+  // cutover, no data migration).
   const bindingUserLogin = request.headers.get("x-user-login")?.trim() || sessionId;
   const accountBindingResponse = await handleAccountBindingRoutes(request, url, path, bindingUserLogin, {
     env: deps.env,
-    legacySessionId: sessionId,
   });
   if (accountBindingResponse) return accountBindingResponse;
 

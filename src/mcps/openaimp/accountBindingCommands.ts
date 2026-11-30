@@ -8,7 +8,6 @@ import {
   getBrokerAssetAccountRegistry,
   listAccountBindings,
   listBrokerAccountsForMode,
-  migrateTenantAccountBinding,
   removeAccountBinding,
   resolveUserAccountBinding,
   updateBrokerAssetAccountRegistry,
@@ -47,7 +46,7 @@ function scrubAccountId(error: string, accountId?: string): string {
 
 const BrokerAccountBindingInputSchema = z.object({
   action: z
-    .enum(["list", "get", "set", "clear", "validate", "migrate", "registry_get", "registry_update"])
+    .enum(["list", "get", "set", "clear", "validate", "registry_get", "registry_update"])
     .default("list"),
   broker: z.string().optional(),
   mode: z.enum(["paper", "live"]).optional(),
@@ -85,7 +84,7 @@ export class BrokerAccountBindingCommand implements IMcpToolCommand {
   readonly jsonSchema = {
     type: "object" as const,
     properties: {
-      action: { type: "string", enum: ["list", "get", "set", "clear", "validate", "migrate", "registry_get", "registry_update"], description: "Operation to perform (default: list)." },
+      action: { type: "string", enum: ["list", "get", "set", "clear", "validate", "registry_get", "registry_update"], description: "Operation to perform (default: list)." },
       broker: { type: "string", description: "Configured broker identifier." },
       mode: { type: "string", enum: ["paper", "live"], description: "Trading mode." },
       accountType: { type: "string", enum: [...ACCOUNT_TYPES], description: "Account asset class/type." },
@@ -194,35 +193,6 @@ export class BrokerAccountBindingCommand implements IMcpToolCommand {
         tuple: maskAccountBinding(valRes.tuple),
         binding: maskAccountBinding(valRes.binding),
         account: maskBrokerAccount(valRes.account),
-      };
-    }
-
-    if (parsed.action === "migrate") {
-      const migRes = await migrateTenantAccountBinding(context.env, userLogin, {
-        broker: parsed.broker,
-        mode: parsed.mode,
-        targetAccountType: parsed.accountType,
-        scope: parsed.scope,
-        availableAccounts: (parsed.availableAccounts ?? []) as unknown as BrokerAccountRecordLike[],
-      });
-      if (!migRes.ok) {
-        return {
-          ok: false,
-          action: "migrate",
-          code: migRes.code,
-          error: scrubAccountId(migRes.error, parsed.accountId),
-          // Issue #5101: candidate ids leave masked — never in full.
-          ...(migRes.candidateAccountIds ? { candidateAccountIds: migRes.candidateAccountIds.map((id) => maskAccountId(id)) } : {}),
-        };
-      }
-      return {
-        ok: true,
-        action: "migrate",
-        migrated: true,
-        // Issue #5101: tuple, binding, and account leave masked.
-        tuple: maskAccountBinding(migRes.tuple),
-        binding: maskAccountBinding(migRes.binding),
-        account: maskBrokerAccount(migRes.account),
       };
     }
 

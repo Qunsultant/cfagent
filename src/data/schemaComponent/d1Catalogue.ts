@@ -8,7 +8,7 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 327 statements. The
+ * Contents: 333 statements. The
  * pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
@@ -23,7 +23,8 @@
  * migration 0094's 6 schema entries, 310 → 316; #6768 adds
  * migration 0095's 4 schema entries, 316 → 320; #6837 adds
  * migration 0096's 7 schema entries (4 tables + 3 indexes),
- * 320 → 327.)
+ * 320 → 327; #6874 adds migration 0097's 2 schema entries,
+ * 327 → 329.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. The one re-create of an
@@ -4234,6 +4235,28 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     form: "literal",
   },
   {
+    // Issue #6874 — account bindings + broker registry move from the
+    // SessionStore DO to D1. Clean-slate cutover, zero historical data
+    // migration: the tables start from defaults.
+    code: "schema.d1.account_bindings.create_table",
+    plane: "d1",
+    table: "account_bindings",
+    statement: `CREATE TABLE IF NOT EXISTS account_bindings (
+  user_login TEXT NOT NULL,
+  broker TEXT NOT NULL,
+  mode TEXT NOT NULL,
+  account_type TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  account_id TEXT NOT NULL,
+  account_name TEXT,
+  updated_at TEXT NOT NULL,
+  updated_by TEXT NOT NULL,
+  PRIMARY KEY (user_login, broker, mode, account_type, scope)
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
     code: "schema.d1.user_request_quota_charges.create_table",
     plane: "d1",
     table: "user_request_quota_charges",
@@ -4276,6 +4299,19 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     index: "user_request_quota_overrides_scope_idx",
     statement: `CREATE INDEX IF NOT EXISTS user_request_quota_overrides_scope_idx
   ON user_request_quota_overrides (tenant_id, user_login, window_kind, window_key)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.account_binding_registries.create_table",
+    plane: "d1",
+    table: "account_binding_registries",
+    statement: `CREATE TABLE IF NOT EXISTS account_binding_registries (
+  user_login TEXT PRIMARY KEY,
+  registry_json TEXT NOT NULL,
+  updated_at_ms INTEGER NOT NULL,
+  updated_by TEXT
+)`,
     kind: "schema",
     form: "literal",
   },
@@ -4775,6 +4811,12 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.user_request_quota_charges.create_table",
     "schema.d1.user_request_quota_overrides.create_table",
     "schema.d1.user_request_quota_overrides.create_index_user_request_quota_overrides_scope_idx",
+  ],
+  // Issue #6874 — account bindings + broker registry on D1
+  // (2 tables): 2 statements.
+  98: [
+    "schema.d1.account_bindings.create_table",
+    "schema.d1.account_binding_registries.create_table",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

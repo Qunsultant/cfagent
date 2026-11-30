@@ -1,27 +1,33 @@
 /**
- * SessionStore-backed persistence seam for `{ broker, mode, accountType, accountId }`
- * bindings (issues #5094, #5110).
+ * D1-backed persistence seam for `{ broker, mode, accountType, accountId }`
+ * bindings (issues #5094, #5110; moved from the SessionStore DO to D1
+ * by #6874).
  *
- * All reads/writes go through the SessionStore Durable Object (`account_bindings`
- * namespace) so tenant UX, chat, copilots, autopilot, and schedules share one
- * source of truth.
+ * All reads/writes go through the data layer — the D1 account-binding
+ * store (`src/data/d1AccountBindingAdapter.ts`, reached only via the
+ * composition root `src/data/createAccountBindingPorts.ts`) — so tenant
+ * UX, chat, copilots, autopilot, and schedules share one source of
+ * truth. The service never touches the D1 binding or raw SQL.
+ *
+ * Clean-slate cutover (#6874, Ceos 2026-11-29): the D1 tables start
+ * from defaults — the default registry and empty bindings — and the
+ * SessionStore DO `account_bindings` namespace is never read again.
+ * No data migration exists; bound accounts are unbound until re-bound
+ * once in Settings.
  */
 import type { Env } from "../types";
 import type { DatabaseORM } from "../orm";
 import { ACCOUNT_BINDING_CONFIG, defaultAccountTypeForCallback } from "../config/accountBindings";
-import { createStoreKv, type DoNamespaceLike } from "../data/durableKv";
+import { getAccountBindingStore } from "../data/createAccountBindingPorts";
 import { codedMessage, getOutcome } from "../outcomes/outcomeAspects";
 import {
-  accountBindingSlotId,
   applyBrokerRegistryPatch,
   brokerSupports,
   buildDefaultBrokerAssetAccountRegistry,
   defaultTradingMode,
   isAccountBindingBroker,
-  isAccountBindingTuple,
   isBrokerId,
   isTradingType,
-  migrateLegacyBrokerSelectionToTuple,
   normalizeAccountBindingScope,
   normalizeAccountType,
   resolveEffectiveAccountBinding,
@@ -39,29 +45,18 @@ import {
   type BrokerAccountRecordLike,
   type BrokerAssetAccountRegistry,
   type BrokerAssetAccountRegistryPatch,
-  type MigrateLegacyBrokerSelectionInput,
-  type MigrateLegacyBrokerSelectionResult,
   type TradingType,
   type ValidateAccountAgainstBrokerInput,
   type ValidateAccountAgainstBrokerResult,
 } from "../trading";
 
-function getBindingKv(env: Env) {
-  const ns = (env as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE;
-  if (!ns) return null;
-  return createStoreKv({
-    namespace: ns,
-    namespaceName: "account_bindings",
-    legacyFallback: false,
-  });
-}
-
-function userBindingsKey(userLogin: string): string {
-  return `${ACCOUNT_BINDING_CONFIG.keyPrefix}${userLogin.trim().toLowerCase()}`;
-}
-
-function userRegistryKey(userLogin: string): string {
-  return `${ACCOUNT_BINDING_CONFIG.registryKeyPrefix}${userLogin.trim().toLowerCase()}`;
+/**
+ * The D1 account-binding store for this env, or null when AGENT_DB is
+ * unbound. The composition root builds it (and ensures the schema,
+ * memoized per binding); reads degrade, writes fail closed.
+ */
+async function getBindingStore(env: Env) {
+  return getAccountBindingStore(env);
 }
 
 export async function getBrokerAssetAccountRegistry(
@@ -69,9 +64,10 @@ export async function getBrokerAssetAccountRegistry(
   userLogin: string,
 ): Promise<BrokerAssetAccountRegistry> {
   const defaults = buildDefaultBrokerAssetAccountRegistry();
-  const kv = getBindingKv(env);
-  if (!kv || !userLogin.trim()) return defaults;
-  const raw = await kv.get(userRegistryKey(userLogin));
+  if (!userLogin.trim()) return defaults;
+  const store = await getBindingStore(env);
+  if (!store) return defaults;
+  const raw = await store.getRegistryJson(userLogin);
   if (!raw) return defaults;
   try {
     const parsed = JSON.parse(raw) as Partial<BrokerAssetAccountRegistry> | null;
@@ -95,31 +91,25 @@ export async function updateBrokerAssetAccountRegistry(
   userLogin: string,
   patch: BrokerAssetAccountRegistryPatch,
 ): Promise<{ readonly ok: true; readonly registry: BrokerAssetAccountRegistry } | { readonly ok: false; readonly error: string }> {
-  const kv = getBindingKv(env);
-  if (!kv) {
+  const store = await getBindingStore(env);
+  if (!store) {
     return {
       ok: false,
-      error: "SessionStore Durable Object is not bound; cannot persist broker registry.",
+      error: "D1 database is not bound (AGENT_DB); cannot persist broker registry.",
     };
   }
   const current = await getBrokerAssetAccountRegistry(env, userLogin);
   const patched = applyBrokerRegistryPatch(current, patch, userLogin);
   if (!patched.ok) return patched;
-  await kv.put(userRegistryKey(userLogin), JSON.stringify(patched.registry));
+  await store.putRegistryJson(userLogin, JSON.stringify(patched.registry), userLogin);
   return patched;
 }
 
 export async function listAccountBindings(env: Env, userLogin: string): Promise<AccountBinding[]> {
-  const kv = getBindingKv(env);
-  if (!kv || !userLogin.trim()) return [];
-  const raw = await kv.get(userBindingsKey(userLogin));
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as AccountBinding[]) : [];
-  } catch {
-    return [];
-  }
+  if (!userLogin.trim()) return [];
+  const store = await getBindingStore(env);
+  if (!store) return [];
+  return store.listBindings(userLogin);
 }
 
 export async function resolveUserAccountBinding(
@@ -151,26 +141,21 @@ export async function upsertAccountBinding(
   });
   if (!validated.ok) return validated;
 
-  const kv = getBindingKv(env);
-  if (!kv) {
+  const store = await getBindingStore(env);
+  if (!store) {
     return {
       ok: false,
-      error: "SessionStore Durable Object is not bound; cannot persist account binding.",
+      error: "D1 database is not bound (AGENT_DB); cannot persist account binding.",
     };
   }
 
-  const existing = await listAccountBindings(env, userLogin);
-  const slotId = accountBindingSlotId(validated.binding);
-  const next = existing.filter((b) => accountBindingSlotId(b) !== slotId);
-  next.push(validated.binding);
-
-  await kv.put(userBindingsKey(userLogin), JSON.stringify(next));
+  await store.upsertBinding(validated.binding, userLogin);
   return { ok: true, binding: validated.binding };
 }
 
 /**
  * Validates a proposed binding against actual accounts (if provided) and persists
- * the `{ broker, mode, accountType, accountId }` tuple in SessionStore.
+ * the `{ broker, mode, accountType, accountId }` tuple in D1.
  */
 export async function validateAndUpsertAccountBinding(
   env: Env,
@@ -203,19 +188,15 @@ export async function validateAndUpsertAccountBinding(
     });
     if (!valRes.ok) return valRes;
 
-    const kv = getBindingKv(env);
-    if (!kv) {
+    const store = await getBindingStore(env);
+    if (!store) {
       return {
         ok: false,
-        code: "FAILURE_SESSION_STORE_UNBOUND",
-        error: "SessionStore Durable Object is not bound; cannot persist account binding.",
+        code: "FAILURE_D1_UNBOUND",
+        error: "D1 database is not bound (AGENT_DB); cannot persist account binding.",
       };
     }
-    const existing = await listAccountBindings(env, userLogin);
-    const slotId = accountBindingSlotId(valRes.binding);
-    const next = existing.filter((b) => accountBindingSlotId(b) !== slotId);
-    next.push(valRes.binding);
-    await kv.put(userBindingsKey(userLogin), JSON.stringify(next));
+    await store.upsertBinding(valRes.binding, userLogin);
     return { ok: true, binding: valRes.binding, tuple: valRes.tuple };
   }
 
@@ -312,51 +293,6 @@ export async function listBrokerAccountsForMode(
 }
 
 /**
- * Migrates a legacy broker/mode-only selection to an explicit tuple in SessionStore
- * following the unambiguous default rule (issue #5094 F1 / #5098).
- */
-export async function migrateTenantAccountBinding(
-  env: Env,
-  userLogin: string,
-  input: {
-    broker: unknown;
-    mode: unknown;
-    targetAccountType?: unknown;
-    scope?: unknown;
-    availableAccounts: readonly BrokerAccountRecordLike[];
-  },
-): Promise<MigrateLegacyBrokerSelectionResult> {
-  const registry = await getBrokerAssetAccountRegistry(env, userLogin);
-  const migRes = migrateLegacyBrokerSelectionToTuple({
-    broker: input.broker,
-    mode: input.mode,
-    targetAccountType: input.targetAccountType,
-    scope: input.scope,
-    availableAccounts: input.availableAccounts,
-    registry,
-    updatedBy: userLogin,
-  });
-  if (!migRes.ok) return migRes;
-
-  const kv = getBindingKv(env);
-  if (!kv) {
-    return {
-      ok: false,
-      code: "FAILURE_SESSION_STORE_UNBOUND",
-      error: "SessionStore Durable Object is not bound; cannot persist account binding.",
-    };
-  }
-
-  const existing = await listAccountBindings(env, userLogin);
-  const slotId = accountBindingSlotId(migRes.binding);
-  const next = existing.filter((b) => accountBindingSlotId(b) !== slotId);
-  next.push(migRes.binding);
-  await kv.put(userBindingsKey(userLogin), JSON.stringify(next));
-
-  return migRes;
-}
-
-/**
  * Resolves the tenant-level default account tuple { broker, mode, accountType, accountId }.
  */
 export async function getTenantAccountBinding(
@@ -441,68 +377,10 @@ export async function removeAccountBinding(
   userLogin: string,
   key: AccountBindingKey,
 ): Promise<boolean> {
-  const kv = getBindingKv(env);
-  if (!kv || !userLogin.trim()) return false;
-
-  const existing = await listAccountBindings(env, userLogin);
-  const slotId = accountBindingSlotId(key);
-  const next = existing.filter((b) => accountBindingSlotId(b) !== slotId);
-  if (next.length === existing.length) return false;
-
-  if (next.length === 0) {
-    await kv.delete(userBindingsKey(userLogin));
-  } else {
-    await kv.put(userBindingsKey(userLogin), JSON.stringify(next));
-  }
-  return true;
-}
-
-/**
- * Issue #6257 — one-time migration of bindings saved under a DO instance id
- * to the verified login key.
- *
- * Settings used to write bindings under `acctbind:v1:<do-id>` (the
- * Orchestrator `sessionKey()`), while every login-keyed reader (schedules,
- * orders, autopilot, copilot, NLQ, research) reads `acctbind:v1:<login>`.
- * Copies each legacy slot missing under the login key; login-keyed entries
- * win on conflict. Also copies a stored registry patch when the login key
- * has none. Legacy entries are left in place (copy, not move) and the
- * function is idempotent: a second run migrates nothing.
- */
-export async function migrateAccountBindingsToLogin(
-  env: Env,
-  legacyUserLogin: string,
-  userLogin: string,
-): Promise<{ readonly migratedBindings: number; readonly migratedRegistry: boolean }> {
-  const legacy = legacyUserLogin.trim().toLowerCase();
-  const login = userLogin.trim().toLowerCase();
-  if (!legacy || !login || legacy === login) {
-    return { migratedBindings: 0, migratedRegistry: false };
-  }
-  const kv = getBindingKv(env);
-  if (!kv) return { migratedBindings: 0, migratedRegistry: false };
-
-  const legacyBindings = await listAccountBindings(env, legacyUserLogin);
-  const currentBindings = await listAccountBindings(env, userLogin);
-  const missing = legacyBindings.filter(
-    (b) => !currentBindings.some((c) => accountBindingSlotId(c) === accountBindingSlotId(b)),
-  );
-  let migratedBindings = 0;
-  if (missing.length > 0) {
-    await kv.put(userBindingsKey(userLogin), JSON.stringify([...currentBindings, ...missing]));
-    migratedBindings = missing.length;
-  }
-
-  let migratedRegistry = false;
-  const legacyRegistryRaw = await kv.get(userRegistryKey(legacyUserLogin));
-  if (legacyRegistryRaw) {
-    const loginRegistryRaw = await kv.get(userRegistryKey(userLogin));
-    if (!loginRegistryRaw) {
-      await kv.put(userRegistryKey(userLogin), legacyRegistryRaw);
-      migratedRegistry = true;
-    }
-  }
-  return { migratedBindings, migratedRegistry };
+  if (!userLogin.trim()) return false;
+  const store = await getBindingStore(env);
+  if (!store) return false;
+  return store.removeBinding(userLogin, key);
 }
 
 export interface ExecutionAccountContext {

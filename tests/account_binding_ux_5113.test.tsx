@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { handleAccountBindingRoutes } from "../src/agents/routes/accountBindings";
 import { AccountBindingSelector } from "../src/client/AccountBindingSelector";
 import { ActiveBindingBadge } from "../src/client/ActiveBindingBadge";
@@ -14,32 +14,67 @@ import {
 } from "../src/client/accountBindingStore";
 import type { Env } from "../src/types";
 
-function makeMemoryDoNamespace() {
-  const store = new Map<string, string>();
-  const stub = {
-    async fetch(request: Request): Promise<Response> {
-      const payload = (await request.json()) as { op: string; key: string; value?: string };
-      if (payload.op === "get") {
-        return Response.json({ ok: true, value: store.get(payload.key) ?? null });
-      }
-      if (payload.op === "put" && payload.value !== undefined) {
-        store.set(payload.key, payload.value);
-        return Response.json({ ok: true });
-      }
-      if (payload.op === "delete") {
-        store.delete(payload.key);
-        return Response.json({ ok: true });
-      }
-      return new Response("Bad request", { status: 400 });
-    },
-  };
-  return {
-    idFromName: () => "singleton" as unknown as DurableObjectId,
-    get: () => stub as unknown as DurableObjectStub,
-  };
-}
+// #6874 (jsdom, #6102 pattern): this file MUST NOT import
+// tests/mock-d1.ts — it imports node:sqlite, which cannot bundle in
+// jsdom and fails the whole file at collection. Instead the
+// account-binding port module is mocked with an in-memory stub store
+// implementing the same five methods the service calls
+// (listBindings / upsertBinding / removeBinding / getRegistryJson /
+// putRegistryJson); the real D1 store is covered by the
+// node-environment binding tests. Login keys are lowercased, bindings
+// sort by broker/mode/accountType/scope, and upsert replaces the slot
+// — exactly as D1AccountBindingStore does.
+const { stubBindings, stubRegistries } = vi.hoisted(() => ({
+  stubBindings: new Map<string, Array<Record<string, unknown>>>(),
+  stubRegistries: new Map<string, string>(),
+}));
+vi.mock("../src/data/createAccountBindingPorts", () => ({
+  getAccountBindingStore: async (env: { AGENT_DB?: unknown }) => {
+    if (!env.AGENT_DB) return null;
+    const key = (login: string) => login.trim().toLowerCase();
+    const slotOf = (b: Record<string, unknown>) =>
+      `${b.broker}\n${b.mode}\n${b.accountType}\n${b.scope}`;
+    return {
+      async listBindings(userLogin: string) {
+        if (!key(userLogin)) return [];
+        return [...(stubBindings.get(key(userLogin)) ?? [])].sort((a, b) =>
+          slotOf(a) < slotOf(b) ? -1 : slotOf(a) > slotOf(b) ? 1 : 0,
+        );
+      },
+      async upsertBinding(binding: Record<string, unknown>, userLogin: string) {
+        const login = key(userLogin);
+        const rows = stubBindings.get(login) ?? [];
+        const idx = rows.findIndex((r) => slotOf(r) === slotOf(binding));
+        if (idx >= 0) rows[idx] = { ...binding };
+        else rows.push({ ...binding });
+        stubBindings.set(login, rows);
+      },
+      async removeBinding(userLogin: string, k: Record<string, unknown>) {
+        const login = key(userLogin);
+        if (!login) return false;
+        const rows = stubBindings.get(login) ?? [];
+        const idx = rows.findIndex((r) => slotOf(r) === slotOf(k));
+        if (idx < 0) return false;
+        rows.splice(idx, 1);
+        return true;
+      },
+      async getRegistryJson(userLogin: string) {
+        if (!key(userLogin)) return null;
+        return stubRegistries.get(key(userLogin)) ?? null;
+      },
+      async putRegistryJson(userLogin: string, registryJson: string) {
+        stubRegistries.set(key(userLogin), registryJson);
+      },
+    };
+  },
+}));
 
 let mountedContainer: HTMLDivElement | null = null;
+
+beforeEach(() => {
+  stubBindings.clear();
+  stubRegistries.clear();
+});
 
 afterEach(() => {
   if (mountedContainer) {
@@ -51,7 +86,7 @@ afterEach(() => {
 
 describe("Issue #5113 (Sub-issue 4 of #5094) — Account binding API route & UX", () => {
   it("handles GET, PUT, DELETE /broker/account-binding with auth & validation", async () => {
-    const env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+    const env = { AGENT_DB: {} } as unknown as Env;
 
     const unauth = await handleAccountBindingRoutes(
       new Request("https://example.com/broker/account-binding"),

@@ -10,8 +10,6 @@ import { ACCOUNT_BINDING_SCOPES } from "../../config/accountBindings";
 import {
   getBrokerAssetAccountRegistry,
   listAccountBindings,
-  migrateAccountBindingsToLogin,
-  migrateTenantAccountBinding,
   removeAccountBinding,
   updateBrokerAssetAccountRegistry,
   upsertAccountBinding,
@@ -29,7 +27,7 @@ export async function handleAccountBindingRoutes(
   url: URL,
   path: string,
   userLogin: string,
-  ctx: { env: Env; legacySessionId?: string },
+  ctx: { env: Env },
 ): Promise<Response | null> {
   if (!path.endsWith("/broker/account-binding")) {
     return null;
@@ -40,17 +38,6 @@ export async function handleAccountBindingRoutes(
       { code: "FAILURE_AUTH_NO_SESSION", message: "Authentication required." },
       { status: 401 },
     );
-  }
-
-  // Issue #6257 — bindings saved before the login-keying fix live under the
-  // DO instance id; copy them to the login key on first access so already-saved
-  // bindings keep working with no manual re-save. Idempotent; a no-op when
-  // the caller passed no legacy identity or it already equals the login.
-  if (
-    ctx.legacySessionId &&
-    ctx.legacySessionId.trim().toLowerCase() !== userLogin.trim().toLowerCase()
-  ) {
-    await migrateAccountBindingsToLogin(ctx.env, ctx.legacySessionId, userLogin);
   }
 
   const method = request.method.toUpperCase();
@@ -124,40 +111,6 @@ export async function handleAccountBindingRoutes(
         tuple: valRes.tuple,
         binding: valRes.binding,
         account: valRes.account,
-      });
-    }
-
-    if (body.action === "migrate") {
-      const migRes = await migrateTenantAccountBinding(ctx.env, userLogin, {
-        broker: body.broker,
-        mode: body.mode,
-        targetAccountType: body.accountType ?? body.targetAccountType,
-        scope: body.scope,
-        availableAccounts: (Array.isArray(body.availableAccounts) ? body.availableAccounts : []) as BrokerAccountRecordLike[],
-      });
-      if (!migRes.ok) {
-        const status =
-          migRes.code === "FAILURE_ACCOUNT_UNKNOWN"
-            ? 404
-            : migRes.code === "FAILURE_ACCOUNT_MIGRATION_AMBIGUOUS"
-              ? 409
-              : 400;
-        return Response.json(
-          {
-            ok: false,
-            code: migRes.code,
-            error: migRes.error,
-            ...(migRes.candidateAccountIds ? { candidateAccountIds: migRes.candidateAccountIds } : {}),
-          },
-          { status },
-        );
-      }
-      return Response.json({
-        ok: true,
-        migrated: true,
-        tuple: migRes.tuple,
-        binding: migRes.binding,
-        account: migRes.account,
       });
     }
 

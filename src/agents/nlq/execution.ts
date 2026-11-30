@@ -20,7 +20,6 @@ import { resolveCopilotTradingSelection } from "../copilotTradingMode";
 import {
   listAccountBindings,
   listBrokerAccountsForMode,
-  migrateTenantAccountBinding,
   resolveUserAccountBinding,
   resolveValidatedExecutionAccountContext,
   validateAndUpsertAccountBinding,
@@ -1153,7 +1152,7 @@ function executeNLQQueryCore(
 
     if (action === "binding_show" || action === "binding_list" || action === "binding_switch") {
       // Issue #5101 (F4 of #5094): binding intents need the broker
-      // enumeration and SessionStore writes, both async — the sync
+      // enumeration and D1 writes, both async — the sync
       // executor cannot serve them (#923 pattern). Use the async NLQ
       // executor (executeNLQQueryAsync).
       return {
@@ -1740,9 +1739,10 @@ async function executeSchedulingAction(
  * intents. All three read the broker's enumerated accounts server-side
  * and return MASKED ids only — a full account id never appears in an
  * NLQ result. `binding_switch` binds the chat (copilot) scope: by label
- * through `resolveAccountByLabel`, or — with no label — through the F1
- * migration rule (exactly one candidate for the broker/mode/type, else
- * ask, never guess).
+ * through `resolveAccountByLabel`, or — with no label — by asking the
+ * user to name the account (#6874 removed the F1 single-candidate
+ * migration rule with the DO seam: never guess, even with exactly
+ * one candidate).
  */
 // Issue #5101: the ask-for-broker/mode wording, shared by the two
 // unresolved-selection guards below — one literal, so the neutrality
@@ -1776,14 +1776,6 @@ async function executeNlqBindingAction(input: {
     rows: [],
     executedAt,
   });
-  // The migration refusal quotes full candidate ids — scrub them masked.
-  const scrubIds = (message: string, ids: readonly string[]): string => {
-    let out = message;
-    for (const id of ids) {
-      if (id && id.length >= 4) out = out.split(id).join(maskAccountId(id));
-    }
-    return out;
-  };
   const describeMasked = (b: {
     broker: string;
     mode: string;
@@ -1973,43 +1965,25 @@ async function executeNlqBindingAction(input: {
       executedAt,
     };
   }
-  // No label: the F1 migration rule — exactly one candidate switches,
-  // several ask, never guess.
-  const migRes = await migrateTenantAccountBinding(env, login, {
-    broker,
-    mode: switchMode,
-    targetAccountType: accountType,
-    scope,
-    availableAccounts: enumRes.accounts,
-  });
-  if (!migRes.ok) {
-    const candidateIds = migRes.candidateAccountIds ?? [];
-    return {
-      ...errorResult(scrubIds(migRes.error, candidateIds)),
-      ...(candidateIds.length > 0
-        ? { rows: candidateIds.map((id) => ({ maskedAccountId: maskAccountId(id) })) }
-        : {}),
-    };
-  }
-  const masked = maskAccountBinding(migRes.binding);
+  // No label: #6874 removed the F1 single-candidate migration rule —
+  // a switch without a named account asks instead of guessing, even
+  // when exactly one candidate exists. List the candidates (masked)
+  // so the user can name one.
+  const candidates = enumRes.accounts;
   return {
-    plan,
-    domain: "trading",
-    targetTable: "account_bindings",
-    count: 1,
-    status: "matches_found",
-    summary: `Switched the chat binding to ${describeMasked(masked)}.`,
-    rows: [
-      {
-        broker: masked.broker,
-        mode: masked.mode,
-        accountType: masked.accountType,
-        scope: masked.scope,
-        maskedAccountId: masked.maskedAccountId,
-        ...(masked.accountName ? { accountName: masked.accountName } : {}),
-      },
-    ],
-    executedAt,
+    ...errorResult(
+      `Account switch: name the account to switch to for ${broker} (${switchMode}) — ${candidates.length === 1 ? "1 candidate" : `${candidates.length} candidates`} found.`,
+    ),
+    ...(candidates.length > 0
+      ? {
+          rows: candidates.map((a) => ({
+            ...(a.accountName?.trim()
+              ? { accountName: a.accountName.trim() }
+              : {}),
+            maskedAccountId: maskAccountId(a.accountId),
+          })),
+        }
+      : {}),
   };
 }
 

@@ -15,36 +15,12 @@
  * registry (Map.set overwrites the real registrations).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import { handleBrokerOrderRoutes, type BrokerOrderRouteContext } from "../src/agents/routes/brokerOrders";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 
 /** The #5112 in-memory DO-namespace stub, for seeding bindings. */
-function makeMemoryDoNamespace() {
-  const store = new Map<string, string>();
-  const stub = {
-    async fetch(request: Request): Promise<Response> {
-      const payload = (await request.json()) as { op: string; key: string; value?: string };
-      if (payload.op === "get") {
-        return Response.json({ ok: true, value: store.get(payload.key) ?? null });
-      }
-      if (payload.op === "put" && payload.value !== undefined) {
-        store.set(payload.key, payload.value);
-        return Response.json({ ok: true });
-      }
-      if (payload.op === "delete") {
-        store.delete(payload.key);
-        return Response.json({ ok: true });
-      }
-      return new Response("Bad request", { status: 400 });
-    },
-  };
-  return {
-    idFromName: () => "singleton" as unknown as DurableObjectId,
-    get: () => stub as unknown as DurableObjectStub,
-  };
-}
-
 type Row = Record<string, unknown>;
 
 function makeStore(initial: Row[] = []) {
@@ -88,12 +64,12 @@ const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteContext =
 /**
  * Issue #5100 (F3 of #5094): the route now refuses unbound previews
  * and executions, so tests that exercise a successful preview/execute
- * build their context on a SESSION_STORE stub with alice's Alpaca
+ * build their context on a MockD1 AGENT_DB with alice's Alpaca
  * accounts bound (paper + live, stock + options, tenant scope).
  * Tests that assert a refusal use the unbound baseCtx instead.
  */
 async function boundCtx(store: ReturnType<typeof makeStore>): Promise<BrokerOrderRouteContext> {
-  const env = { SESSION_STORE: makeMemoryDoNamespace() } as any;
+  const env = { AGENT_DB: new MockD1Database() } as any;
   for (const binding of [
     { broker: "alpaca", mode: "paper", accountType: "stock", scope: "tenant", accountId: "PA-900" },
     { broker: "alpaca", mode: "live", accountType: "stock", scope: "tenant", accountId: "PA-900" },
