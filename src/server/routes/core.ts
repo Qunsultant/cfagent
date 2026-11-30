@@ -33,6 +33,7 @@ import { handlePaymentsCopilotWorkerRoutes } from "./paymentsCopilotApi";
 import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
 import { handleBrokerScreenerWorkerRoutes } from "./brokerScreenerWorkerApi";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
+import { handlePipelinePolicyWorkerRoutes } from "./pipelinePolicyWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
 import { fetchStaticAsset } from "../../security/staticAssets";
@@ -288,6 +289,18 @@ export async function handleCoreLateRoutes(
       path,
     );
     if (paymentsWorkerResponse) return paymentsWorkerResponse;
+
+    // Issue #6914 — Pipeline Policy settings execute statelessly in
+    // the Worker + D1 (the DO handler was unreachable under
+    // zero-API-in-DO routing and the panel 404'd).
+    const pipelinePolicyResponse = await handlePipelinePolicyWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+      ctx ? (p) => ctx.waitUntil(p) : undefined,
+    );
+    if (pipelinePolicyResponse) return pipelinePolicyResponse;
 
     // Issue #6858 (Epic #6853, Slice 5) — Zero-API-in-DO boundary:
     // Every REST `/api/*` endpoint is handled in the Worker + D1 above.
