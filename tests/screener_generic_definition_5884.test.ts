@@ -110,11 +110,11 @@ function nodesOf(raw: unknown): NodeView[] {
 }
 
 describe("generic definition builder (#5884)", () => {
-  it("builds nine generic nodes, 1:1 with the v3 screener spec", () => {
+  it("builds ten generic nodes, 1:1 with the v4 screener spec", () => {
     const spec = jobDefinitionSpec("screener");
-    expect(spec.version).toBe(3);
+    expect(spec.version).toBe(4);
     const nodes = nodesOf(buildScreenerJobDefinition(marketCommand()));
-    expect(nodes.map((n) => n.kind)).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver"]);
+    expect(nodes.map((n) => n.kind)).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver", "store"]);
     expect(nodes.map((n) => n.step)).toEqual([
       FEED_PULL_STEP,
       STORE_APPLY_STEP,
@@ -128,6 +128,7 @@ describe("generic definition builder (#5884)", () => {
       // generic deliver.apply — the bespoke screener.deliver
       // step no longer rides the market definition.
       DELIVER_APPLY_STEP,
+      STORE_APPLY_STEP,
     ]);
     expect(nodes.map((n) => n.kind)).toEqual(spec.stages.map((s) => s.kind));
     expect(nodes.map((n) => n.step)).toEqual(spec.stages.map((s) => s.step));
@@ -197,7 +198,7 @@ describe("generic definition builder (#5884)", () => {
         }),
       ),
     );
-    expect(nodes).toHaveLength(9);
+    expect(nodes).toHaveLength(10);
     for (const node of nodes) {
       expect(node.shards).toEqual(["s0", "s1"]);
     }

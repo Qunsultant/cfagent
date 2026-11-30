@@ -51,7 +51,7 @@ describe("4366-P01 the spec builds the engine config", () => {
     expect(config.jobId).toBe("job-1");
     expect(kindsOf(config.root)).toEqual([
       // #6833: every producing stage is followed by its real
-      // store stage (the v3 spec's nine nodes).
+      // store stage (the v4 spec's ten nodes, #6895).
       "feed",
       "store",
       "enrich",
@@ -61,6 +61,7 @@ describe("4366-P01 the spec builds the engine config", () => {
       "generate",
       "store",
       "deliver",
+      "store",
     ]);
     // Issue #4773 — the job's mode lives on the root node now: the
     // engine resolves the job-level mode from root.executionMode only,
