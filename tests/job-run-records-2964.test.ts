@@ -154,9 +154,10 @@ function makeEnv(mockD1?: MockD1Database) {
     },
     SESSION_STORE: null,
     // Issue #6101 step 9 — the KV "jobRunRecords" key is retired:
-    // fired goals post their runs to the shared ledger through
-    // ORCHESTRATOR_AGENT, so bind a fresh in-memory ledger stub —
-    // listJobRuns/getLatestJobRun read the posted runs back.
+    // fired goals write their runs to the D1 run ledger, so bind
+    // the MockD1 — listJobRuns/getLatestJobRun read the D1 rows
+    // back. (The ORCHESTRATOR_AGENT binding below stays as the env
+    // fixture: the SA still dispatches callbacks through it.)
     ORCHESTRATOR_AGENT: makeLedgerStub().namespace,
     ...(mockD1 ? { AGENT_DB: mockD1 } : {}),
   };

@@ -32,6 +32,8 @@ import {
   SCAN_RUN_RETENTION_DAYS,
   normalizeScanRunBroker,
   normalizeScanRunLinkage,
+  scanRunRetentionCutoff,
+  summarizeScanRun,
   visibleToCaller,
   type LedgerLinkage,
   type ScanRunBroker,
@@ -55,50 +57,6 @@ const ADD_USER_LOGIN_COLUMN_SQL = remainderAlterSql("mas_opportunity_scans", "us
 const ADD_SCHEDULE_ID_COLUMN_SQL = remainderAlterSql("mas_opportunity_scans", "schedule_id");
 const ADD_ASYNC_JOB_ID_COLUMN_SQL = remainderAlterSql("mas_opportunity_scans", "async_job_id");
 const ADD_WORKFLOW_ID_COLUMN_SQL = remainderAlterSql("mas_opportunity_scans", "workflow_id");
-
-function summarize(
-  id: string,
-  result: OpportunityScanResult,
-  userLogin?: string,
-  trigger?: "manual" | "scheduled",
-  broker?: ScanRunBroker,
-  linkage?: { scheduleId: string | null; asyncJobId: string | null; workflowId: string | null },
-): ScanRunSummary {
-  return {
-    id,
-    generatedAt: result.generatedAt,
-    mode: result.mode,
-    modelVersion: result.modelVersion,
-    gate: result.gate,
-    coverage: result.coverage,
-    profileRef: result.profileRef ?? null,
-    pdfKey: result.pdfKey ?? null,
-    xlsxKey: result.xlsxKey ?? null,
-    csvKey: result.csvKey ?? null,
-    partial: result.partial ?? null,
-    // Issue #3264: the trigger rides inside summary_json (no column
-    // migration — the summary object is serialized wholesale), so
-    // older rows simply lack the field and read back as null.
-    ...(trigger ? { trigger } : {}),
-    // Issue #3327: provenance rides inside summary_json (no column migration).
-    broker: normalizeScanRunBroker(broker),
-    ...(userLogin !== undefined ? { userLogin } : {}),
-    // Issue #3314: the §4 linkage rides the summary too (the columns
-    // carry the same three values) — stamped only when the caller
-    // passed a linkage; absent, readers treat the fields as null.
-    ...(linkage
-      ? {
-          scheduleId: linkage.scheduleId,
-          asyncJobId: linkage.asyncJobId,
-          workflowId: linkage.workflowId,
-        }
-      : {}),
-  };
-}
-
-function retentionCutoff(now: Date, retentionDays: number): string {
-  return new Date(now.getTime() - retentionDays * 86_400_000).toISOString();
-}
 
 /**
  * ScanRunStore over Durable Object SQLite (the port's DO
@@ -175,7 +133,7 @@ export class SqlScanRunStore implements ScanRunStore {
     // absent (readers treat absent as null, the trigger pattern).
     const linkage =
       options.linkage !== undefined ? normalizeScanRunLinkage(options.linkage) : undefined;
-    const summary = summarize(id, result, options.userLogin, options.trigger, options.broker, linkage);
+    const summary = summarizeScanRun(id, result, options.userLogin, options.trigger, options.broker, linkage);
     const run: StoredScanRun = { ...summary, result };
     const insert = () => {
       executeDoDml(DO_DML_CATALOGUE, this.sql, "dml.do.mas_opportunity_scans.insert", {
@@ -417,7 +375,7 @@ export class SqlScanRunStore implements ScanRunStore {
     this.ensure();
     const before = this.count();
     executeDoDml(DO_DML_CATALOGUE, this.sql, "dml.do.mas_opportunity_scans.prune_age", {
-      where: { generated_at: { $lt: retentionCutoff(now, this.retentionDays) } },
+      where: { generated_at: { $lt: scanRunRetentionCutoff(now, this.retentionDays) } },
     });
     executeDoDml(DO_DML_CATALOGUE, this.sql, "dml.do.mas_opportunity_scans.prune_cap", {
       maxRows: this.maxRows,

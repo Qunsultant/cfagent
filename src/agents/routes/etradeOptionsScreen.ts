@@ -32,7 +32,7 @@ import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
 } from "../../workflows/strategyScreenPorts";
-import { createOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
 import { isDemoCalibratedChainsEnabled } from "../../config/demoMode";
 import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
 import { deliverGatedSlack } from "../../services/gatedSlackDelivery";
@@ -669,7 +669,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = createOptionsDiscoveryPorts({ sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }).scanRuns;
+          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).scanRuns;
           await scanStore.updatePdfKey(scanRunId, pdfKey, { userLogin });
         }
       } catch (stampErr) {
@@ -729,7 +729,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = createOptionsDiscoveryPorts({ sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }).scanRuns;
+          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).scanRuns;
           if (scannerXlsxKey) await scanStore.updateXlsxKey(scanRunId, scannerXlsxKey, { userLogin });
           if (scannerCsvKey) await scanStore.updateCsvKey(scanRunId, scannerCsvKey, { userLogin });
         }

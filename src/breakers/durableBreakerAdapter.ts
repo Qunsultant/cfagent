@@ -75,10 +75,17 @@ export class DurableCircuitBreaker implements CircuitBreaker {
    *  the sequence and collide with a previous trip's envelope
    *  id, suppressing its alert). */
   private resetPending = false;
-  /** Hydration promise (started in the constructor; never
-   *  rejects — hydrateOnce catches everything — so awaiting
-   *  it cannot poison later executes). */
-  private readonly hydration: Promise<void>;
+  /** Hydration promise, started lazily — never in the
+   *  constructor, never rejects (hydrateOnce catches
+   *  everything, so awaiting it cannot poison later
+   *  executes). Issue #6926: a D1 load started by a request
+   *  that builds the breaker without executing it can never
+   *  settle once that request ends (the cross-request
+   *  promise guard), and a later request awaiting it hangs
+   *  to the execution deadline. The load therefore starts
+   *  on first execute (ensureHydrated) or on reset(), inside
+   *  a request that consumes it. */
+  private hydration: Promise<void> | undefined;
   /** True once hydration has applied or been skipped. */
   private hydrationSettled = false;
   /** Serialized persist chain: saves execute in call order,
@@ -105,9 +112,12 @@ export class DurableCircuitBreaker implements CircuitBreaker {
         this.onStateChange?.(event);
       },
     });
-    // Start the load immediately so it overlaps construction;
-    // execute() awaits it before gating (see ensureHydrated).
-    this.hydration = this.hydrateOnce();
+    // Issue #6926 — construction starts NO store load: the
+    // load starts lazily in ensureHydrated() (first execute)
+    // or in reset(), inside a request that consumes it. A
+    // load started here by a request that never executes the
+    // breaker is cancelled when that request ends, and a
+    // later request awaiting it hangs to the deadline.
   }
 
   /** Load once and apply. Sequence is always seeded from the
@@ -145,8 +155,14 @@ export class DurableCircuitBreaker implements CircuitBreaker {
     }
   }
 
-  /** Await hydration (first execute only; later calls await an already-resolved promise). */
+  /** Await hydration, starting the load on first use (later
+   *  calls await the same already-resolved promise; concurrent
+   *  executes in one request share the one load). Issue #6926:
+   *  the load starts here — never in the constructor — so the
+   *  request that created the load is the request that awaits
+   *  it. */
   private async ensureHydrated(): Promise<void> {
+    this.hydration ??= this.hydrateOnce();
     await this.hydration;
   }
 
@@ -201,6 +217,13 @@ export class DurableCircuitBreaker implements CircuitBreaker {
       // lands (see hydrateOnce). Persisting now would write a
       // fresh seq 0 over the tripped row.
       this.resetPending = true;
+      // Issue #6926 — the reset persists even if no execute()
+      // follows: start the load fire-and-forget (reset stays
+      // sync void, as the port contract requires), so
+      // hydrateOnce applies the reset-wins state and persists
+      // it. Without this, a reset before first execute would
+      // wait on a load that nothing ever starts.
+      this.hydration ??= this.hydrateOnce();
     } else {
       this.persist();
     }

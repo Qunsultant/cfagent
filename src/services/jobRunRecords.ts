@@ -276,6 +276,16 @@ export function buildJobRunRecord(input: JobRunRecordInput): JobRunRecord {
  * "original" with no origin (a first dispatch — the fail-closed
  * default, never an invented re-run); an origin that is not a
  * real non-empty id reads as null, never as a link.
+ *
+ * Issue #6926 — the outcome reads from the record's terminal
+ * state, not the stored column alone: a row that carries a
+ * failure error reads as a failure even when its outcome column
+ * says "success". No legitimate writer sets an error on a success
+ * row (the engine sets error only on failure; the fold fills it
+ * only on a failed fold), so success + error is a contradiction
+ * the read resolves toward the failure — the ledger showed the
+ * failed feed jobs as "success". This normalizes the READ
+ * value only and never writes anything back.
  */
 export function normalizeJobRunRecord(record: JobRunRecord): JobRunRecord {
   const linkage = normalizeLedgerLinkage({
@@ -328,6 +338,15 @@ export function normalizeJobRunRecord(record: JobRunRecord): JobRunRecord {
   const sessionId = binding(record.sessionId);
   const correlationId = binding(record.correlationId);
   const traceId = binding(record.traceId);
+  // Issue #6926 — derive the outcome from the record's terminal
+  // state (see the function doc above): a success row carrying a
+  // failure error reads as a failure.
+  const outcome =
+    record.outcome === "success" &&
+    typeof record.error === "string" &&
+    record.error.trim() !== ""
+      ? "failure"
+      : record.outcome;
   return {
     ...record,
     jobId,
@@ -344,6 +363,7 @@ export function normalizeJobRunRecord(record: JobRunRecord): JobRunRecord {
     sessionId,
     correlationId,
     traceId,
+    outcome,
     ...linkage,
   };
 }

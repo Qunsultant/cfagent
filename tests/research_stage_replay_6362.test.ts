@@ -19,7 +19,10 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { executeResearchStageControl } from "../src/workflows/researchScreenEngine";
+import {
+  dispatchResearchEngineRun,
+  executeResearchStageControl,
+} from "../src/workflows/researchScreenEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
@@ -58,6 +61,21 @@ function harness() {
     stores,
     runStore,
     calls,
+    // Issue #6926 — the control never defines a run: the dispatch
+    // is the entry that defines it. The first execution goes
+    // through dispatchResearchEngineRun (feed + enrich deps, the
+    // analyze leg a stub); the control then replays a stage of
+    // the run that already exists.
+    dispatch: () =>
+      dispatchResearchEngineRun({
+        runId: RUN_ID,
+        userLogin: "owner",
+        trigger: "manual",
+        stores,
+        runRecorder,
+        researchDeps,
+        execute: async () => ({ ok: true }),
+      }),
     control: (op: "run" | "replay", stageId: "feed" | "enrich") =>
       executeResearchStageControl({
         runId: RUN_ID,
@@ -74,17 +92,15 @@ function harness() {
 describe("6362-P01 replay is a NEW run of that one stage, and it really executes", () => {
   it("re-executes the stage and reports the new run id", async () => {
     const h = harness();
-    const first = await h.control("run", "feed");
-    expect(first.jobState).toBe("completed");
-    const firstRunId = first.engineRunId;
-    expect(firstRunId).toBeTruthy();
+    const first = await h.dispatch();
+    expect(first.cutoverMode).toBe("engine");
     expect(h.calls.feed).toBe(1);
     expect(h.calls.enrich).toBe(1);
 
     const replayed = await h.control("replay", "feed");
 
     expect(h.calls.feed).toBe(2); // the stage ran again...
-    expect(replayed.engineRunId).not.toBe(firstRunId); // ...as its own run
+    expect(replayed.engineRunId).not.toBe(RUN_ID); // ...as its own run
     expect(replayed.jobState).toBe("completed");
     expect(replayed.stage?.kind).toBe("feed");
   });
@@ -93,7 +109,7 @@ describe("6362-P01 replay is a NEW run of that one stage, and it really executes
 describe("6362-P02 the stages after the replayed one do not re-execute", () => {
   it("leaves the downstream stage alone", async () => {
     const h = harness();
-    await h.control("run", "feed");
+    await h.dispatch();
     expect(h.calls.enrich).toBe(1);
 
     await h.control("replay", "feed");
@@ -105,11 +121,13 @@ describe("6362-P02 the stages after the replayed one do not re-execute", () => {
 describe("6362-P03 the original run's records survive", () => {
   it("keeps the original row and links the replay to it", async () => {
     const h = harness();
-    const first = await h.control("run", "feed");
+    const first = await h.dispatch();
     const replayed = await h.control("replay", "feed");
 
     const records = h.runStore.listByJob(first.engineJobId, 10);
-    const original = records.find((record) => record.workflowId === first.engineRunId);
+    // The dispatch mints the engine run under the run id itself
+    // (the control's newRunId factory returns runId).
+    const original = records.find((record) => record.workflowId === RUN_ID);
     const replay = records.find((record) => record.workflowId === replayed.engineRunId);
     expect(original?.kind).toBe("original");
     expect(original?.outcome).toBe("success");
@@ -123,9 +141,9 @@ describe("6362-P03 the original run's records survive", () => {
 describe("6362-P05 a run with no recorded definition refuses instead of replaying defaults", () => {
   it("never rebuilds a default definition under a replay", async () => {
     const h = harness();
-    // No run, no definition: the wrapper's other ops rebuild a default one
-    // (#6401). A replay must not — that would reproduce a configuration the
-    // run never executed.
+    // No run, no definition: no executing op rebuilds a default
+    // one (#6401, extended to every op by #6926). A replay must not
+    // — that would reproduce a configuration the run never executed.
     await expect(h.control("replay", "feed")).rejects.toThrow(
       /cannot be replayed: no definition is recorded/,
     );

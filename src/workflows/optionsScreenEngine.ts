@@ -49,6 +49,7 @@
  */
 import type { SqlStorage } from "../orm";
 import {
+  createJobPipelineStoresFromD1,
   createJobPipelineStoresFromSql,
   type JobPipelineStores,
 } from "../data/createJobPipelinePorts";
@@ -367,6 +368,29 @@ export function optionsEngineStoresFromSql(
 ): OptionsEngineStores {
   return {
     stores: createJobPipelineStoresFromSql(sql),
+    runRecorder: jobRunRecorderFromEnv(env ?? null),
+  };
+}
+
+/**
+ * Engine stores over D1: the pipeline stores (`job_pipeline_*`
+ * framework state) AND the run record both live in D1.
+ *
+ * Issue #6926 — the inner-shard write side: the options feed
+ * shard's sync branch ran over the DO stores, so its checkpoints
+ * lived in the OrchestratorAgent SQLite and the Workflow Runs
+ * inner-shard read had to join the DO first. With AGENT_DB bound
+ * the shard writes D1, and the read is D1-first (see
+ * readInnerShardScanStages); the DO leg survives only for hosts
+ * with no D1 binding (tests/dev), exactly the scan-run cutover
+ * shape. The run recorder is the same D1 recorder either way.
+ */
+export function optionsEngineStoresFromD1(
+  d1: D1Database,
+  env?: { AGENT_DB?: unknown; IAAA_TENANT_ID?: unknown; PLATFORM_ID?: unknown } | null,
+): OptionsEngineStores {
+  return {
+    stores: createJobPipelineStoresFromD1(d1),
     runRecorder: jobRunRecorderFromEnv(env ?? null),
   };
 }

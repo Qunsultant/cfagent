@@ -404,7 +404,7 @@ export function ScheduleRunLedgerPanel({
         // Additive: a failed Autopilot read must not empty the ledger.
         autopilot = [];
       }
-      setRuns(runs);
+      setRuns(mergeLedgerRuns(runs, []));
       setWorkflowEntries(attached);
       setReportEntries(reports);
       setAutopilotEntries(autopilot);
@@ -431,11 +431,17 @@ export function ScheduleRunLedgerPanel({
     return map;
   }, [reportEntries]);
   const mergedRuns = useMemo(() => {
-    // One row per run: the ledger is authoritative, then a folded workflow
+    // One row per job: the ledger is authoritative, then a folded workflow
     // run, then a report run, then an Autopilot outcome row — a jobId seen
-    // once is never listed twice.
+    // once is never listed twice. Issue #6926: `runs` arrives
+    // newest-first, so the FIRST ledger row per jobId is the job's
+    // latest run — that is the row the table shows. (The previous
+    // unguarded set() kept the LAST row per jobId — the OLDEST run —
+    // so a job whose latest runs failed still showed the stale
+    // "success" of its earliest row in the window, e.g. a fold row
+    // created by an early completed fold.)
     const byId = new Map<string, JobRunRecord>();
-    for (const row of runs) byId.set(row.jobId, row);
+    for (const row of runs) if (!byId.has(row.jobId)) byId.set(row.jobId, row);
     for (const entry of workflowEntries) if (!byId.has(entry.row.jobId)) byId.set(entry.row.jobId, entry.row);
     for (const entry of reportEntries) if (!byId.has(entry.row.jobId)) byId.set(entry.row.jobId, entry.row);
     for (const entry of autopilotEntries) if (!byId.has(entry.row.jobId)) byId.set(entry.row.jobId, entry.row);

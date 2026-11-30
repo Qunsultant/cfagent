@@ -35,7 +35,7 @@ import {
   parseJourneyDecision,
   postSlackJourneyPrompt,
   sagaWorkflowInstanceId,
-  type AuditOwnerStub,
+  readSagaAuditRowsFromD1,
 } from "../src/workflows/sagaJourneyGate";
 
 afterEach(() => {
@@ -254,15 +254,11 @@ describe("saga workflow instance ids (S2, #2041, S4 entry-route contract)", () =
 });
 
 describe("pending/decided gate reads (S2, #2041)", () => {
-  /** Fake audit-owner stub: answers per type from the given event lists. */
-  function auditStub(prompted: Array<Record<string, unknown>>, decided: Array<Record<string, unknown>>): AuditOwnerStub {
-    return {
-      fetch: async (req: Request) => {
-        const type = new URL(req.url).searchParams.get("type");
-        const events = type === "saga.journey_prompted" ? prompted : decided;
-        return Response.json({ events });
-      },
-    };
+  // Issue #6926 — the gate functions take pre-read D1 audit rows
+  // (readSagaAuditRowsFromD1); the stub transport is gone. One read
+  // serves both type filters.
+  function auditRows(prompted: Array<Record<string, unknown>>, decided: Array<Record<string, unknown>>) {
+    return [...prompted, ...decided];
   }
 
   function promptedEvent(sagaId: string, userLogin: string, extra: Record<string, unknown> = {}) {
@@ -284,11 +280,11 @@ describe("pending/decided gate reads (S2, #2041)", () => {
   }
 
   it("lists prompted-minus-decided, scoped to the requesting user", async () => {
-    const stub = auditStub(
+    const rows = auditRows(
       [promptedEvent("saga-1", "u1login"), promptedEvent("saga-2", "u1login"), promptedEvent("saga-3", "other")],
       [decidedEvent("saga-2", "panel")],
     );
-    const gates = await listPendingJourneyGates(stub, "u1login");
+    const gates = listPendingJourneyGates(rows, "u1login");
     expect(gates.map((g) => g.sagaId)).toEqual(["saga-1"]);
     expect(gates[0].runRequestId).toBe("run-saga-1");
     expect(gates[0].rail).toBe("stripe");
@@ -296,15 +292,15 @@ describe("pending/decided gate reads (S2, #2041)", () => {
   });
 
   it("lists all pending gates without a user filter", async () => {
-    const stub = auditStub(
+    const rows = auditRows(
       [promptedEvent("saga-1", "u1login"), promptedEvent("saga-3", "other")],
       [],
     );
-    expect((await listPendingJourneyGates(stub)).map((g) => g.sagaId)).toEqual(["saga-1", "saga-3"]);
+    expect(listPendingJourneyGates(rows).map((g) => g.sagaId)).toEqual(["saga-1", "saga-3"]);
   });
 
   it("skips malformed prompted rows instead of surfacing them", async () => {
-    const stub = auditStub(
+    const rows = auditRows(
       [
         promptedEvent("saga-1", "u1login"),
         { type: "saga.journey_prompted", agent: "saga", payload: { userLogin: "u1login" }, created_at: "x" },
@@ -312,20 +308,19 @@ describe("pending/decided gate reads (S2, #2041)", () => {
       ],
       [],
     );
-    expect((await listPendingJourneyGates(stub, "u1login")).map((g) => g.sagaId)).toEqual(["saga-1"]);
+    expect(listPendingJourneyGates(rows, "u1login").map((g) => g.sagaId)).toEqual(["saga-1"]);
   });
 
   it("finds the deciding surface, and returns null when undecided", async () => {
-    const stub = auditStub([], [decidedEvent("saga-9", "chat")]);
-    expect(await findDecidedJourneyGate(stub, "saga-9")).toEqual({ decidingSurface: "chat" });
-    expect(await findDecidedJourneyGate(stub, "saga-missing")).toBeNull();
+    const rows = auditRows([], [decidedEvent("saga-9", "chat")]);
+    expect(findDecidedJourneyGate(rows, "saga-9")).toEqual({ decidingSurface: "chat" });
+    expect(findDecidedJourneyGate(rows, "saga-missing")).toBeNull();
   });
 
-  it("throws fail-loud when the audit read fails", async () => {
-    const stub: AuditOwnerStub = {
-      fetch: async () => new Response("boom", { status: 500 }),
-    };
-    await expect(listPendingJourneyGates(stub)).rejects.toThrow(/audit read failed/);
+  it("the D1 audit read fails loud when AGENT_DB is unbound", async () => {
+    // The read is the caller's job now (readSagaAuditRowsFromD1);
+    // the gate functions take rows, so a failed read surfaces here.
+    await expect(readSagaAuditRowsFromD1({} as never)).rejects.toThrow(/AGENT_DB is not bound/);
   });
 });
 

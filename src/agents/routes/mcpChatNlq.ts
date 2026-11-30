@@ -57,7 +57,7 @@ import type {
 } from "../../config/asyncJobModes";
 import { resolveAiModelName } from "../model";
 import { getUserDid } from "../did";
-import { createOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import {
   createAgentScheduleExecutorDepsForDo,
@@ -338,7 +338,7 @@ export async function handleMcpChatNlqRoutes(
             ctx.env,
             userLogin,
             userDid,
-            { context: contextHeader, validateWithLLM: body.validateWithLLM, scanRunStore: createOptionsDiscoveryPorts({ sql: ctx.getStorageSql(), storage: ctx.getStorage?.() }).scanRuns, profileStore: createOptionsDiscoveryPorts({ sql: ctx.getStorageSql(), storage: ctx.getStorage?.() }).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(ctx.env, ctx.getStorageSql(), (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: ctx.env.AGENT_DB }).unifiedSchedules, {
+            { context: contextHeader, validateWithLLM: body.validateWithLLM, scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.getStorageSql(), storage: ctx.getStorage?.() })).scanRuns, profileStore: createOptionsDiscoveryPorts({ sql: ctx.getStorageSql(), storage: ctx.getStorage?.() }).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(ctx.env, ctx.getStorageSql(), (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: ctx.env.AGENT_DB }).unifiedSchedules, {
               // Issue #6503 — the start-paused control, resolved here so
               // a schedule created through chat/NLQ starts active when
               // the control is off (resume arms it through the NLQ

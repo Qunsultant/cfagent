@@ -367,12 +367,13 @@ describe("buildSagaChainRuns", () => {
   });
 });
 
-function fakeAuditStub(rows: AuditRow[] | Error) {
-  return {
-    fetch: async () => {
-      if (rows instanceof Error) throw rows;
-      return Response.json({ events: rows });
-    },
+// Issue #6926 — the ledger's saga seam is a pre-read-rows function
+// (sagaAuditReader), not the ORCHESTRATOR_AGENT stub. A failing
+// reader throws, exactly as the stub's failing fetch did.
+function sagaAuditReader(rows: AuditRow[] | Error) {
+  return async () => {
+    if (rows instanceof Error) throw rows;
+    return rows;
   };
 }
 
@@ -396,7 +397,7 @@ function getRequest(path = "/api/workflow-runs"): Request {
 describe("handleWorkflowRunsRoutes saga merge", () => {
   it("merges saga runs into the list, newest first, within the limit", async () => {
     const { ctx } = handlerCtx({
-      sagaAuditStub: fakeAuditStub(ALICE_ROWS),
+      sagaAuditReader: sagaAuditReader(ALICE_ROWS),
       sagaProjectionReader: { listJobsForChain: async () => [PROJECTION_A] },
       sagaTenantId: "primary",
     });
@@ -411,7 +412,7 @@ describe("handleWorkflowRunsRoutes saga merge", () => {
   it("names a saga audit failure in storeErrors without hiding other runs", async () => {
     const { mock, env } = await setupD1();
     const { ctx } = handlerCtx({
-      sagaAuditStub: fakeAuditStub(new Error("audit boom")),
+      sagaAuditReader: sagaAuditReader(new Error("audit boom")),
       env,
     });
     // Issue #6101 — the "other run" is a frozen D1 job now,
@@ -427,16 +428,18 @@ describe("handleWorkflowRunsRoutes saga merge", () => {
     expect(body.runs.map((r) => r.id)).not.toContain("saga-A");
   });
 
-  it("names an unbound ORCHESTRATOR_AGENT in storeErrors without hiding other runs", async () => {
+  it("names an unbound AGENT_DB in storeErrors without hiding other runs", async () => {
+    // Issue #6926 — the saga audit read is D1 now: with no AGENT_DB
+    // bound the reader fails loud with the D1 message, not the stub's.
     const { ctx } = handlerCtx({ env: {} });
     const res = await handleWorkflowRunsRoutes(getRequest(), new URL("https://agent.internal/api/workflow-runs"), "/api/workflow-runs", "session-1", ctx);
     const body = (await res!.json()) as { storeErrors?: Record<string, string> };
-    expect(body.storeErrors?.saga).toContain("ORCHESTRATOR_AGENT is not bound");
+    expect(body.storeErrors?.saga).toContain("AGENT_DB is not bound");
   });
 
   it("keeps a saga chain listed from audit when its projection read fails", async () => {
     const { ctx } = handlerCtx({
-      sagaAuditStub: fakeAuditStub(ALICE_ROWS),
+      sagaAuditReader: sagaAuditReader(ALICE_ROWS),
       sagaProjectionReader: {
         listJobsForChain: async () => {
           throw new Error("d1 down");

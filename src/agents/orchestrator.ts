@@ -70,7 +70,7 @@ import type { PaymentsFlowScopedModes } from "../config/paymentsFlowModes";
 import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../trading";
 import { maskAccountId } from "../config/accountBindings";
 import { accountBindingAuditFields, resolveValidatedExecutionAccountContext, type ExecutionAccountContext } from "../services/accountBindings";
-import { createOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
 
 import { createOrmPorts } from "../data/createOrmPorts";
@@ -155,15 +155,15 @@ import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersContext } from "./orchestrator/chatTurnHelpers";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
 import { logChatActivity, enqueueHttpRequest, type HttpEntryContext } from "./orchestrator/httpEntry";
-import { runResearchAndPublish, createScheduledResearchExecute, deliverResearchReport, sendResearchSummaryEmail, type ResearchPublishContext } from "./orchestrator/researchPublish";
+import { runResearchAndPublish, deliverResearchReport, sendResearchSummaryEmail, type ResearchPublishContext } from "./orchestrator/researchPublish";
 import { dispatchResearchEngineRun } from "../workflows/researchScreenEngine";
+import {
+  runWithResearchRunId,
+  storedResearchLimitsFor,
+  storedStageModesFor,
+  triggerScheduledResearch,
+} from "../services/researchTriggers";
 import { createAgentResearchStepDeps } from "../services/researchPipelineJobs";
-import { type ResearchRunSelection } from "../services/researchTriggers";
-import type {
-  ResearchStageModes,
-  ResearchStageRetryBuckets,
-  ResearchStageTimeouts,
-} from "../config/researchJobConfig";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
 import type { ResearchReportArtifactOutcome } from "../trading";
 import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
@@ -883,6 +883,23 @@ export class OrchestratorAgent extends PortThink {
    * wrapper. The owner login arrives resolved in the payload
    * (ScheduledAgent resolves it from its stored screener context);
    * an unowned firing is skipped here, never run as "default".
+   *
+   * Issue #6926 — OODA runs the ONE way: the scheduled research run
+   * dispatches through the engine (`dispatchResearchEngineRun`, the
+   * same entry the manual route uses), so its checkpoints + run
+   * record land in D1. The direct `runResearchAndPublish` call is
+   * gone: it is the engine's `execute` leg now (sync fallback) or
+   * the residency's analyze leg (durable branch). D1 only — no `sql`
+   * is passed, so the sync fallback builds D1 stores, never DO
+   * stores; the owner's stored stage modes + limits resolve the
+   * same way as the manual dispatch. A failed dispatch throws; it
+   * is caught here and returned as the failure outcome (the
+   * callback wrapper records it) instead of throwing out of the
+   * callback. The outcome derivation covers all three dispatch
+   * shapes: the publish envelope carries `success` (sync fallback
+   * and direct rollback), the durable branch carries only `state`
+   * (`completed` = success; its report id is not in the outcome, so
+   * the descriptor falls back to "research run published").
    */
   private async executeResearchScheduleRun(payload: {
     userLogin?: string;
@@ -897,110 +914,85 @@ export class OrchestratorAgent extends PortThink {
       });
       return (outcome = { outcome: "skipped", detail: "unowned scheduled research run" });
     }
-    // Issue #6798 — the owner's stored per-stage modes/limits,
-    // resolved once per dispatch with the same fail-open shape as
-    // the manual route's storedStageModesFor /
-    // storedResearchLimitsFor: a missing agent or a config read
-    // failure leaves the deployment carriers in force; the run
-    // never fails because a preference could not be read, and no
-    // mode is invented in its place.
-    let storedStageModes: ResearchStageModes | undefined;
-    let storedLimits:
-      | {
-          stageTimeouts?: ResearchStageTimeouts;
-          stageRetryBuckets?: ResearchStageRetryBuckets;
-          settlementWaitMs?: number | null;
-        }
-      | undefined;
-    try {
-      const config = await readResearchConfig(this.getResearchAgent(userLogin));
-      const modes = config.stageModes as ResearchStageModes | undefined;
-      if (modes && Object.keys(modes).length > 0) storedStageModes = modes;
-      const limits: {
-        stageTimeouts?: ResearchStageTimeouts;
-        stageRetryBuckets?: ResearchStageRetryBuckets;
-        settlementWaitMs?: number | null;
-      } = {};
-      const timeouts = config.stageTimeouts as ResearchStageTimeouts | undefined;
-      if (timeouts && Object.keys(timeouts).length > 0) limits.stageTimeouts = timeouts;
-      const buckets = config.stageRetryBuckets as ResearchStageRetryBuckets | undefined;
-      if (buckets && Object.keys(buckets).length > 0) limits.stageRetryBuckets = buckets;
-      if (
-        config.settlementWaitMs !== null &&
-        config.settlementWaitMs !== undefined
-      ) {
-        limits.settlementWaitMs = config.settlementWaitMs as number;
-      }
-      if (Object.keys(limits).length > 0) storedLimits = limits;
-    } catch {
-      // Fail-open: the deployment carriers govern.
-    }
+    // The publish entry, bound once: the engine's execute leg and the
+    // step deps both call it. The trigger contract carries
+    // `publication?: unknown`; the method narrows it — the runtime
+    // forwards selection verbatim, so the cast only bridges the types.
     const publish = (
       trigger: "manual" | "scheduled",
       login?: string,
-      selection?: ResearchRunSelection,
+      selection?: {
+        brokerId?: string;
+        mode?: string;
+        runId?: string;
+        feed?: ResearchFeedStageOutput;
+        enrich?: ResearchEnrichStageOutput;
+        stage?: "analyze" | "generate" | "deliver";
+        report?: ResearchReport;
+        publication?: unknown;
+      },
     ) =>
-      // The engine's selection is the wide `ResearchRunSelection`
-      // (its `publication` is `unknown`); the publish method takes
-      // the narrow shape the engine actually constructs. The cast
-      // is the boundary between the two — the values are the
-      // engine's own, never caller-supplied.
       this.runResearchAndPublish(
         trigger,
         login,
-        selection as Parameters<
-          OrchestratorAgent["runResearchAndPublish"]
-        >[2],
+        selection as Parameters<typeof this.runResearchAndPublish>[2],
       );
-    const dispatched = await dispatchResearchEngineRun({
-      userLogin,
-      trigger: "scheduled",
-      sql: this.ctx.storage.sql,
-      d1: this.env.AGENT_DB as D1Database | undefined,
-      env: this.env as unknown as Record<string, string | undefined>,
-      // Issue #6035 (b) — the full env: a deployment hosting the
-      // job-pipeline workflow executes the run durably, one step
-      // per stage; the settlement wait below is the await.
-      durableEnv: this.env,
-      ...(storedStageModes ? { stageModes: storedStageModes } : {}),
-      ...(storedLimits ?? {}),
-      researchDeps: createAgentResearchStepDeps({
-        getResearchAgent: (login) => this.getResearchAgent(login),
-        runResearchAndPublish: publish,
-      }),
-      // Issue #6798 (J1) — the execute seam lives in
-      // researchPublish.ts so this file keeps no research-trigger
-      // import (extraction #378).
-      execute: createScheduledResearchExecute(publish, userLogin),
-    });
-    // The outcome shape depends on the residency: the workflow
-    // path settles with `{engineRunId, state, workflowInstanceId}`
-    // (a failure throws inside the dispatch, so reaching here is
-    // a completed run); the sync path carries the publish
-    // envelope's own `success` / `reportId`. Neither shape is
-    // guessed at — a run with no success signal and no completed
-    // state is a failure, never a vacuous success.
-    const dispatchedOutcome = dispatched.outcome as {
-      success?: unknown;
-      state?: unknown;
-      reportId?: unknown;
-      error?: unknown;
-    };
-    const success =
-      typeof dispatchedOutcome.success === "boolean"
-        ? dispatchedOutcome.success
-        : dispatchedOutcome.state === "completed";
-    const reportId =
-      typeof dispatchedOutcome.reportId === "string"
-        ? dispatchedOutcome.reportId
-        : null;
-    const res = {
-      success,
-      reportId,
-      ...(typeof dispatchedOutcome.error === "string"
-        ? { error: dispatchedOutcome.error }
-        : {}),
-    };
+    let success = false;
+    let reportId: string | null = null;
+    let failureError: string | undefined;
+    try {
+      // Issue #5975 / #6466 — the owner's stored stage modes + limits
+      // win over the deployment carriers for this dispatch, same rule
+      // as the manual route. (getResearchAgent is private on this
+      // class, so the source is the one-method wrapper, not `this`.)
+      const researchConfigSource = {
+        getResearchAgent: (login: string) => this.getResearchAgent(login),
+      };
+      const storedStageModes = await storedStageModesFor(researchConfigSource, userLogin);
+      const storedLimits = await storedResearchLimitsFor(researchConfigSource, userLogin);
+      const dispatched = await dispatchResearchEngineRun({
+        userLogin,
+        trigger: "scheduled",
+        ...(storedStageModes ? { stageModes: storedStageModes } : {}),
+        ...(storedLimits ?? {}),
+        d1: this.env.AGENT_DB,
+        env: this.env as unknown as Record<string, string | undefined>,
+        // Issue #6035 (b) — the full env, so a deployment hosting the
+        // job-pipeline workflow executes the run durably, one step per stage.
+        durableEnv: this.env as unknown as Env,
+        researchDeps: createAgentResearchStepDeps({
+          getResearchAgent: (login) => this.getResearchAgent(login),
+          runResearchAndPublish: publish,
+          trigger: "scheduled",
+        }),
+        execute: (runCtx) =>
+          runCtx
+            ? runWithResearchRunId(runCtx.runId, () =>
+                triggerScheduledResearch(
+                  publish,
+                  userLogin,
+                  runCtx.feed,
+                  runCtx.enrich,
+                  runCtx.deferPublication,
+                  runCtx.runId,
+                ),
+              )
+            : triggerScheduledResearch(publish, userLogin),
+      });
+      const dispatchedOutcome = dispatched.outcome as {
+        success?: unknown;
+        reportId?: unknown;
+        state?: unknown;
+      };
+      success =
+        typeof dispatchedOutcome.success === "boolean"
+          ? dispatchedOutcome.success
+          : dispatchedOutcome.state === "completed";
+      reportId =
+        typeof dispatchedOutcome.reportId === "string" ? dispatchedOutcome.reportId : null;
+    } catch (err) {
+      failureError = err instanceof Error ? err.message : String(err);
+    }
     // Issue #6503 — the #1096 Phase 6 autonomous steps rode the
     // retired scheduled-tick route; they are the nightly research
     // job's work, so they run here after a successful scheduled
@@ -1009,7 +1001,7 @@ export class OrchestratorAgent extends PortThink {
     // not a scheduled firing, so it never runs them either, exactly
     // as a manual research run never did. Best-effort: the steps
     // never fail the callback run.
-    if (res.success && payload?.trigger !== "triggered") {
+    if (success && payload?.trigger !== "triggered") {
       try {
         await runScheduledScreeningSteps({
           userLogin,
@@ -1023,12 +1015,12 @@ export class OrchestratorAgent extends PortThink {
         // Phase 6 steps are best-effort; the research run already succeeded.
       }
     }
-    return (outcome = res.success
+    return (outcome = success
       ? {
           outcome: "success",
-          descriptor: res.reportId ?? "research run published",
+          descriptor: reportId ?? "research run published",
         }
-      : { outcome: "failure", error: res.error ?? "research run failed" });
+      : { outcome: "failure", error: failureError ?? "research run failed" });
   }
 
   /**
@@ -1058,7 +1050,7 @@ export class OrchestratorAgent extends PortThink {
     }
     const userLogin = payload.userLogin;
     const environment = payload.environment;
-    const service = new ScheduledTasksService(this.env, this.getOrm(), userLogin, createOptionsDiscoveryPorts({ sql: this.ctx.storage.sql, storage: this.ctx.storage }).scanRuns, undefined, undefined, undefined, (outcome, schedulerUserLogin, chainReport) => scheduleScreenerFollowups(this.asyncJobsContext(), outcome, schedulerUserLogin, chainReport), {sql:this.ctx.storage.sql,blobStorage:this.ctx.storage,env:this.env}, undefined, this.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(this.env) });
+    const service = new ScheduledTasksService(this.env, this.getOrm(), userLogin, (await buildOptionsDiscoveryPorts(this.env, { sql: this.ctx.storage.sql, storage: this.ctx.storage })).scanRuns, undefined, undefined, undefined, (outcome, schedulerUserLogin, chainReport) => scheduleScreenerFollowups(this.asyncJobsContext(), outcome, schedulerUserLogin, chainReport), {sql:this.ctx.storage.sql,blobStorage:this.ctx.storage,env:this.env}, undefined, this.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(this.env) });
     const res = await service.autonomousOptionsAnalysis({ ...payload, userLogin, environment, sharded: payload?.sharded });
     if ((res as any).skipped) {
       return { outcome: "skipped", detail: "service skipped" };
@@ -1443,6 +1435,9 @@ export class OrchestratorAgent extends PortThink {
       brokerId?: string;
       mode?: string;
       runId?: string;
+      /** Issue #6926 — the engine dispatch threads the persisted feed/enrich outputs through here; the method forwards selection verbatim to the standalone publish entry, which already accepts them. */
+      feed?: ResearchFeedStageOutput;
+      enrich?: ResearchEnrichStageOutput;
       stage?: "analyze" | "generate" | "deliver";
       report?: ResearchReport;
       publication?: { reportId: string | null; created: boolean; artifacts: ResearchReportArtifactOutcome };
@@ -3646,13 +3641,13 @@ export class OrchestratorAgent extends PortThink {
    * identical degraded answer from the same implementation.
    * Issue #686: the shadow is gone; the context now serves the
    * production class alone. */
-  private chatErrorFallbackContext(): ChatErrorFallbackContext {
+  private async chatErrorFallbackContext(): Promise<ChatErrorFallbackContext> {
     return {
       env: this.env,
       orm: this.getOrm(),
       sessionId: this.sessionKey(),
       audit: (type, payload) => this.audit(type, "orchestrator", payload),
-      scanRunStore: createOptionsDiscoveryPorts({ sql: this.ctx.storage.sql, storage: this.ctx.storage }).scanRuns,
+      scanRunStore: (await buildOptionsDiscoveryPorts(this.env, { sql: this.ctx.storage.sql, storage: this.ctx.storage })).scanRuns,
       profileStore: createOptionsDiscoveryPorts({ sql: this.ctx.storage.sql, storage: this.ctx.storage }).strategyProfiles,
       schedulingPort: this.nlqSchedulingPort(),
       // Issue #3122 — NLQ schedule actions in the chat fallback route
@@ -3701,7 +3696,7 @@ export class OrchestratorAgent extends PortThink {
     userText: string,
     userLogin: string
   ): Promise<string> {
-    return buildChatErrorFallback(this.chatErrorFallbackContext(), streamErr, userText, userLogin);
+    return buildChatErrorFallback(await this.chatErrorFallbackContext(), streamErr, userText, userLogin);
   }
 
   async onRequest(request: Request): Promise<Response> {

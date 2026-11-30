@@ -38,6 +38,8 @@ import { codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
 import {
   triggerManualResearch,
   runWithResearchRunId,
+  storedResearchLimitsFor,
+  storedStageModesFor,
 } from "../../services/researchTriggers";
 import { createAgentResearchStepDeps } from "../../services/researchPipelineJobs";
 import {
@@ -48,11 +50,6 @@ import { auditEventPort } from "../../data/createAuditEventPorts";
 import { describeResearchExecution } from "../../services/researchExecutionView";
 import { researchUniverseIds } from "../../trading";
 import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
-import type {
-  ResearchStageModes,
-  ResearchStageRetryBuckets,
-  ResearchStageTimeouts,
-} from "../../config/researchJobConfig";
 import { isResearchVenueRefusal, resolveResearchVenue } from "../../services/researchVenue";
 import {
   recordLedgerRunD1,
@@ -89,72 +86,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 /** The subset of OrchestratorAgent surface the screener/research handlers need. */
-/**
- * Issue #5975 - the owner's stored per-stage modes, resolved once per
- * dispatch. A missing agent or a config read failure answers undefined, which
- * leaves the deployment default (`RESEARCH_STAGE_MODES`) in force: the run
- * never fails because a preference could not be read, and no mode is
- * invented in its place.
- */
-async function storedStageModesFor(
-  ctx: ScreenerResearchRouteContext,
-  userLogin: string,
-): Promise<ResearchStageModes | undefined> {
-  try {
-    const agent = ctx.getResearchAgent(userLogin);
-    if (!agent) return undefined;
-    const config = await agent.getResearchConfig();
-    return config.stageModes && Object.keys(config.stageModes).length > 0
-      ? config.stageModes
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Issue #6466 parts 3–4 — the owner's stored execution limits for a
- * dispatch: per-stage timeouts, per-stage retry buckets, and the settlement
- * wait. Same fail-open shape as `storedStageModesFor`: a missing agent or a
- * config read failure answers undefined, which leaves the deployment
- * carriers in force — the run never fails because a preference could not
- * be read, and no limit is invented in its place.
- */
-async function storedResearchLimitsFor(
-  ctx: ScreenerResearchRouteContext,
-  userLogin: string,
-): Promise<
-  | {
-      stageTimeouts?: ResearchStageTimeouts;
-      stageRetryBuckets?: ResearchStageRetryBuckets;
-      settlementWaitMs?: number | null;
-    }
-  | undefined
-> {
-  try {
-    const agent = ctx.getResearchAgent(userLogin);
-    if (!agent) return undefined;
-    const config = await agent.getResearchConfig();
-    const limits: {
-      stageTimeouts?: ResearchStageTimeouts;
-      stageRetryBuckets?: ResearchStageRetryBuckets;
-      settlementWaitMs?: number | null;
-    } = {};
-    if (config.stageTimeouts && Object.keys(config.stageTimeouts).length > 0) {
-      limits.stageTimeouts = config.stageTimeouts;
-    }
-    if (config.stageRetryBuckets && Object.keys(config.stageRetryBuckets).length > 0) {
-      limits.stageRetryBuckets = config.stageRetryBuckets;
-    }
-    if (config.settlementWaitMs !== null && config.settlementWaitMs !== undefined) {
-      limits.settlementWaitMs = config.settlementWaitMs;
-    }
-    return Object.keys(limits).length > 0 ? limits : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export interface ScreenerResearchRouteContext {
   /** ScreenerAgent accessor (owner: OrchestratorAgent.getScreenerAgent - was `this.getScreenerAgent`). */
   getScreenerAgent(userLogin?: string): ScreenerAgent;

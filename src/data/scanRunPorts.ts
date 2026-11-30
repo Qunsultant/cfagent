@@ -267,6 +267,60 @@ export function visibleToCaller(summary: ScanRunSummary, userLogin?: string): bo
 }
 
 /**
+ * The one summary builder, shared by every ScanRunStore adapter
+ * (issue #6926: the DO-SQLite, in-memory, and D1 adapters all
+ * stamp the same summary — the trigger rides inside the summary
+ * object, the broker is normalized, the §4 linkage is stamped
+ * only when the caller passed one). Previously duplicated in
+ * each adapter; the D1 adapter is the third copy that forced
+ * the consolidation.
+ */
+export function summarizeScanRun(
+  id: string,
+  result: OpportunityScanResult,
+  userLogin?: string,
+  trigger?: "manual" | "scheduled",
+  broker?: ScanRunBroker,
+  linkage?: { scheduleId: string | null; asyncJobId: string | null; workflowId: string | null },
+): ScanRunSummary {
+  return {
+    id,
+    generatedAt: result.generatedAt,
+    mode: result.mode,
+    modelVersion: result.modelVersion,
+    gate: result.gate,
+    coverage: result.coverage,
+    profileRef: result.profileRef ?? null,
+    pdfKey: result.pdfKey ?? null,
+    xlsxKey: result.xlsxKey ?? null,
+    csvKey: result.csvKey ?? null,
+    partial: result.partial ?? null,
+    // Issue #3264: the trigger rides inside summary_json (no column
+    // migration — the summary object is serialized wholesale), so
+    // older rows simply lack the field and read back as null.
+    ...(trigger ? { trigger } : {}),
+    // Issue #3327: provenance rides inside summary_json (no column migration).
+    broker: normalizeScanRunBroker(broker),
+    ...(userLogin !== undefined ? { userLogin } : {}),
+    // Issue #3314: the §4 linkage rides the summary too (the columns
+    // carry the same three values) — stamped only when the caller
+    // passed a linkage; absent, readers treat the fields as null.
+    ...(linkage
+      ? {
+          scheduleId: linkage.scheduleId,
+          asyncJobId: linkage.asyncJobId,
+          workflowId: linkage.workflowId,
+        }
+      : {}),
+  };
+}
+
+/** Retention cutoff as an ISO string: runs older than this are pruned. */
+export function scanRunRetentionCutoff(now: Date, retentionDays: number): string {
+  return new Date(now.getTime() - retentionDays * 86_400_000).toISOString();
+}
+
+/**
  * Minimal SQL executor matching the Durable Object SqlStorage `exec`
  * signature (the same shape src/orm/index.ts declares): run a statement
  * with bound parameters, get back an iterable of row objects. The real

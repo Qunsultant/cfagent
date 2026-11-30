@@ -23,8 +23,8 @@
  *
  * Auth follows the extracted-route pattern: absent login → 401,
  * never a synthetic identity (#1185). Pending-gate reads go
- * through the ORCHESTRATOR_AGENT shared-instance stub (same path S1's
- * audit forwarder writes through), so they share S1's live-proof
+ * through D1 (readSagaAuditRowsFromD1, issue #6926) — the same
+ * table S1's audit forwarder writes, so they share S1's live-proof
  * caveat: unit-pinned here, live proof owner-side.
  */
 
@@ -34,7 +34,7 @@ import {
   deliverJourneyDecision,
   findDecidedJourneyGate,
   listPendingJourneyGates,
-  sagaAuditOwnerStub,
+  readSagaAuditRowsFromD1,
 } from "../../workflows/sagaJourneyGate";
 
 function json(body: unknown, status: number): Response {
@@ -55,17 +55,10 @@ export async function handleSagaJourneyRoutes(
 ): Promise<Response | null> {
   if (path === "/api/saga/journey-gates" && request.method === "GET") {
     if (!sessionLogin) return unauthenticatedResponse();
-    let stub;
     try {
-      stub = sagaAuditOwnerStub(env);
-    } catch (err) {
-      return json(
-        { error: `Journey-gate listing unavailable: ${err instanceof Error ? err.message : String(err)}` },
-        503,
-      );
-    }
-    try {
-      const gates = await listPendingJourneyGates(stub, sessionLogin);
+      // Issue #6926 — the gates read from D1, not the stub.
+      const rows = await readSagaAuditRowsFromD1(env);
+      const gates = listPendingJourneyGates(rows, sessionLogin);
       return json({ gates }, 200);
     } catch (err) {
       return json(
@@ -92,20 +85,13 @@ export async function handleSagaJourneyRoutes(
     if (surface !== "panel" && surface !== "chat") {
       return json({ error: "surface must be panel or chat." }, 400);
     }
-    let stub;
     try {
-      stub = sagaAuditOwnerStub(env);
-    } catch (err) {
-      return json(
-        { error: `Journey decision unavailable: ${err instanceof Error ? err.message : String(err)}` },
-        503,
-      );
-    }
-    try {
-      const gates = await listPendingJourneyGates(stub, sessionLogin);
+      // Issue #6926 — the gates read from D1, not the stub.
+      const rows = await readSagaAuditRowsFromD1(env);
+      const gates = listPendingJourneyGates(rows, sessionLogin);
       const gate = gates.find((g) => g.sagaId === body.sagaId);
       if (!gate) {
-        const decided = await findDecidedJourneyGate(stub, body.sagaId as string);
+        const decided = findDecidedJourneyGate(rows, body.sagaId as string);
         if (decided) {
           return json(
             { accepted: false, superseded: true, decidedBy: decided.decidingSurface },

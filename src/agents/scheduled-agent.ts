@@ -194,10 +194,7 @@ import {
 import type { NLQSchedulingPort, NLQStockScreenPort } from "./nlq";
 import { resolveScreenerAgentName } from "./screenerAgentName";
 import type { ScreenerAgent } from "./screener-agent";
-import {
-  fetchLedgerRuns,
-  postLedgerRun,
-} from "../services/unifiedLedger";
+import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import {
   createAgentSchedulePdpDeps,
   decidePendingScheduleApproval,
@@ -758,7 +755,24 @@ export class ScheduledAgent extends PortThink {
     }
   }
 
-
+  /**
+   * Issue #3652 — execute the `search.opportunity_hunt` operation over the
+   * live persisted technicals bars. The bar source is the same artifact the
+   * screener reads; a missing or stale artifact is a named failure
+   * (`opportunity_hunt_no_bars`), never an empty "success".
+   *
+   * Issue #6733 — the bar loader is the ONE loader (`loadHuntCloses`,
+   * src/services/opportunityHunt.ts); this handler no longer carries
+   * its own inline copy. The run is entries-only by design in this
+   * phase (parity — the plan, #6725 §10): no holdings are passed, so
+   * the result carries holdingsStatus "holdings_not_loaded".
+   */
+  private async huntOpportunities(now: Date): Promise<OpportunityHuntResult> {
+    return executeOpportunityHunt({
+      now: () => now,
+      loadCloses: () => loadHuntCloses(this.env, now),
+    });
+  }
 
   private async getGoals(): Promise<ScheduledGoal[]> {
     return (await this.loadGoalRecords()).goals;
@@ -1008,22 +1022,26 @@ export class ScheduledAgent extends PortThink {
   }
 
   /**
-   * Issue #2964 — per-run result records. The home is the one
-   * physical ledger (OrchestratorAgent DO SQLite, shared instance,
-   * reached through the ledger post); issue #3121 Phase 2 (#3123)
-   * moved new rows there. Issue #6101 (step 9, Q6) retires the
-   * legacy DO key-value `"jobRunRecords"` key: no read or write
-   * touches it, and no contents are migrated — pre-cutover KV rows
-   * stay in storage, unread. Recording never breaks a tick: a
-   * failed or absent post returns false (the caller hears about
-   * it through the boolean / onRecordFailure hook), so a run that
-   * happened but left no record is still visible via the tick.
+   * Issue #2964 — per-run result records. Issue #6926 — the home
+   * is the D1 run ledger (`job_run_records`, via
+   * createJobRunRecordAdapter): the ScheduledAgent's goal rows
+   * write and read there, alongside the engine's rows, so the one
+   * merged ledger read (/api/ledger/runs) needs no DO half. The
+   * old home (OrchestratorAgent DO SQLite, shared instance, reached
+   * through the ledger post) keeps its pre-cutover rows, unread —
+   * no backfill, no migration, no projection. Issue #6101 (step 9,
+   * Q6) retires the legacy DO key-value `"jobRunRecords"` key: no
+   * read or write touches it, and no contents are migrated —
+   * pre-cutover KV rows stay in storage, unread. Recording never
+   * breaks a tick: a failed or absent store returns false (the
+   * caller hears about it through the boolean / onRecordFailure
+   * hook), so a run that happened but left no record is still
+   * visible via the tick.
    */
   private async getJobRuns(): Promise<JobRunRecord[]> {
-    const post = this.ledgerPost();
-    if (!post) return [];
-    const shared = await fetchLedgerRuns(post, { limit: this.jobRunRecordCap() });
-    return shared ?? [];
+    const store = createJobRunRecordAdapter(this.env);
+    if (!store) return [];
+    return store.listRecent(this.jobRunRecordCap());
   }
 
   /**
@@ -1056,18 +1074,20 @@ export class ScheduledAgent extends PortThink {
         bindingSource: record.bindingSource ?? null,
         ...record,
       });
-      const post = this.ledgerPost();
-      // Issue #6101 (step 9, Q6) — the one physical ledger is the
-      // only home: no post, or a failed post, means the row did not
-      // land (false + the hook), never a KV row. The throw routes
-      // through the catch below so onRecordFailure hears about it.
-      if (!post) {
-        throw new Error("no ledger post: ORCHESTRATOR_AGENT unbound");
+      const store = createJobRunRecordAdapter(this.env);
+      // Issue #6926 — the D1 run ledger is the only home: no
+      // store, or a failed write, means the row did not land
+      // (false + the hook), never a ledger-post row. The throw
+      // routes through the catch below so onRecordFailure hears
+      // about it. The D1 insert is retry-safe by key (the unique
+      // index on (jobId, started, finished)): a retry of the same
+      // identity is a no-op, so the watchdog's exactly-once claim
+      // (the row IS the claim for (goal, expected tick)) holds
+      // exactly as it did on the ledger post.
+      if (!store) {
+        throw new Error("no ledger store: AGENT_DB is not bound — the run ledger lives in D1 (issue #6926).");
       }
-      const serviceLogin = getServiceUserLogin(this.env);
-      if (!(await postLedgerRun(post, built, serviceLogin))) {
-        throw new Error("ledger post failed");
-      }
+      await store.record(built);
       return true;
     } catch (err) {
       if (onRecordFailure) {

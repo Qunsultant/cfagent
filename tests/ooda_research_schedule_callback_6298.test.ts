@@ -6,8 +6,10 @@
  * whose research deps are the fail-closed defaults
  * (`createDefaultResearchStepDeps` → `FAILURE_RESEARCH_DEPS_MISSING` at
  * analyze), so a scheduled OODA run would be a hollow one. The bridge is its
- * own callback that calls `runResearchAndPublish` — the same path a manual run
- * uses, and the one place the six stage deps are wired.
+ * own callback that dispatches through the engine
+ * (`dispatchResearchEngineRun` — issue #6926, OODA runs the ONE
+ * way) — the same entry a manual run uses, and the one place the
+ * six stage deps are wired.
  *
  * Pinned here: the callback is creatable through the one schedule API, the
  * inventory mirror cannot drift from it, the ledger job id stays the one an

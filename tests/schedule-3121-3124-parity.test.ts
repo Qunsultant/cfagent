@@ -209,11 +209,11 @@ async function makeCountedAgent() {
   // #6503 — the unified store lives in D1 only (fail-closed without
   // AGENT_DB); the counting D1 is the store. Issue #6101 — the run
   // ledger lives in the same D1 binding (the goal runs record
-  // through it), never the ctx.storage KV key. Issue #6101 step 9 —
-  // the KV "jobRunRecords" key is retired: fired goals post their
-  // runs to the shared ledger through ORCHESTRATOR_AGENT, so bind a
-  // fresh in-memory ledger stub — listJobRuns/getLatestJobRun read
-  // the posted runs back.
+  // through it), never the ctx.storage KV key. Issue #6926 — the
+  // goal rows write to D1 directly (recordJobRun → the D1 store);
+  // the ORCHESTRATOR_AGENT ledger stub below is only the env
+  // fixture's other half now (the SA still dispatches callbacks
+  // through it) — listJobRuns/getLatestJobRun read the D1 rows back.
   const agent = new (ScheduledAgent as any)(ctx, {
     ...makeEnv(),
     AGENT_DB: counting as never,
@@ -466,20 +466,33 @@ describe("3124-P05 one ledger read path (census)", () => {
     expect(autopilot).toContain("listD1JobOutcomes");
     expect(autopilot).not.toContain("SqlJobRunRecordStore");
     const workflowRuns = source("src/agents/routes/workflowRuns.ts");
-    expect(workflowRuns).toContain("readWorkflowRunJobs");
+    // Issue #6926 — the orchestrator-stub SQL reads are deleted:
+    // readWorkflowRunJobs / readWorkflowRunTransitions no longer
+    // exist in the route. The ledger reads D1 only.
+    expect(workflowRuns).not.toContain("readWorkflowRunJobs");
     // Issue #6103 — Workflow Runs reads outcomes from D1 via the
     // run-ledger seam (listD1JobOutcomes), never the DO list.
     expect(workflowRuns).toContain("listD1JobOutcomes");
     expect(workflowRuns).not.toContain("listJobOutcomes");
-    expect(workflowRuns).toContain("readWorkflowRunTransitions");
+    expect(workflowRuns).not.toContain("readWorkflowRunTransitions");
     expect(workflowRuns).not.toContain("SqlJobRunRecordStore");
   });
 
-  it("the merged read still fans out to exactly its two halves", () => {
+  it("the merged read reads both halves from D1, with no ScheduledAgent stub call", () => {
     const trading = source("src/server/routes/trading.ts");
     expect(trading).toContain("/api/ledger/runs");
     expect(trading).toContain("createJobRunRecordAdapter(env)");
-    expect(trading).toContain("listJobRuns");
+    // Issue #6926 — both halves read the one D1 run ledger: the
+    // orchestrator half (with the scheduleId mapping) and the goal
+    // half (with the raw jobId). The SCHEDULED_AGENT stub fan-out
+    // is gone; the merge + raw-jobId filter sequence is unchanged.
+    const start = trading.indexOf("async function readMergedLedgerRuns");
+    const end = trading.indexOf("export async function handleTradingScheduleRoutes", start);
+    const merged = trading.slice(start, end);
+    expect(merged).toContain("listByJob");
+    expect(merged).toContain("listRecent");
+    expect(merged).not.toContain("SCHEDULED_AGENT");
+    expect(merged).not.toContain("listJobRuns");
   });
 });
 
