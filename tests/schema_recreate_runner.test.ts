@@ -114,7 +114,7 @@ function canonParams(params: Record<string, string>): string {
 }
 
 describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
-  it("resolves 571 executable steps and skips the seed-form entry with its reason", () => {
+  it("resolves 575 executable steps and skips the seed-form entry with its reason", () => {
     const p = plan();
     // #5229 adds migration 0069 (referral expiry_period_ms): 419 → 420.
     // #5175 slice 2 adds mas_runs + mas_run_aliases + its index: 421 → 424.
@@ -166,9 +166,8 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // each one step): 560 → 567.
     // #6699 adds migration 0097 (3 D1 tables + 1 index, each one step):
     // 567 → 571.
-    // #6874 adds migration 0098 (account_bindings +
-    // account_binding_registries tables, each one step): 571 → 573.
-    expect(p.steps).toHaveLength(573);
+    // #6874 adds 2 steps; #6926 adds 4: 571 → 577.
+    expect(p.steps).toHaveLength(577);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -228,9 +227,8 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // each one step): 560 → 567.
     // #6699 adds migration 0097 (3 D1 tables + 1 index, each one step):
     // 567 → 571.
-    // #6874 adds migration 0098 (account_bindings +
-    // account_binding_registries tables, each one step): 571 → 573.
-    expect(harness).toHaveLength(573);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    // #6874 adds 2 steps; #6926 adds 4: 571 → 577.
+    expect(harness).toHaveLength(577);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -429,10 +427,8 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // all selected on a fresh D1 leg): 319 → 326.
     // #6699 adds migration 0097 (3 D1 tables + 1 index, all selected on
     // a fresh D1 leg): 326 → 330.
-    // #6874 adds migration 0098 (account_bindings +
-    // account_binding_registries tables, both selected on a fresh D1
-    // leg): 330 → 332.
-    expect(selected.schema).toHaveLength(332);
+    // #6874 adds 2 schema steps; #6926 adds 4: 330 → 336.
+    expect(selected.schema).toHaveLength(336);
     expect(selected.seeds).toHaveLength(19);
     // #6101's 0093 adds 1 skipped D1 step: the carriers DROP is
     // unselected on a fresh D1 leg (nothing to drop — the CREATE leg

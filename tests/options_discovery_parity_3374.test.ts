@@ -29,6 +29,11 @@ vi.mock("../src/data/createOptionsDiscoveryPorts", async (importOriginal) => {
   return {
     ...actual,
     createOptionsDiscoveryPorts: () => ({ discoveryRuns: discoveryStore }),
+    // #6926 — the handlers call buildOptionsDiscoveryPorts (real), not
+    // createOptionsDiscoveryPorts, so the mock must cover it too; the
+    // store is the same mock. Test-only: production selects D1 when
+    // AGENT_DB is bound.
+    buildOptionsDiscoveryPorts: async () => ({ discoveryRuns: discoveryStore }),
   };
 });
 

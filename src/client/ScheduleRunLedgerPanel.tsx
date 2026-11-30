@@ -440,12 +440,26 @@ export function ScheduleRunLedgerPanel({
     // so a job whose latest runs failed still showed the stale
     // "success" of its earliest row in the window, e.g. a fold row
     // created by an early completed fold.)
-    const byId = new Map<string, JobRunRecord>();
-    for (const row of runs) if (!byId.has(row.jobId)) byId.set(row.jobId, row);
-    for (const entry of workflowEntries) if (!byId.has(entry.row.jobId)) byId.set(entry.row.jobId, entry.row);
-    for (const entry of reportEntries) if (!byId.has(entry.row.jobId)) byId.set(entry.row.jobId, entry.row);
-    for (const entry of autopilotEntries) if (!byId.has(entry.row.jobId)) byId.set(entry.row.jobId, entry.row);
-    return [...byId.values()];
+    // Issue #6945 fixup: dedup ONLY on a usable jobId. Rows with no
+    // usable jobId (missing, empty, or a "undefined"/"null" literal —
+    // the #3650 legacy rows, normalized to "" on read) share no
+    // identity, so each renders its own "—" row; keying them on the
+    // empty id collapsed all four into one.
+    const seen = new Set<string>();
+    const merged: JobRunRecord[] = [];
+    const add = (row: JobRunRecord) => {
+      const id = row.jobId;
+      if (typeof id === "string" && id.trim() && !isMissingIdLiteral(id)) {
+        if (seen.has(id)) return;
+        seen.add(id);
+      }
+      merged.push(row);
+    };
+    for (const row of runs) add(row);
+    for (const entry of workflowEntries) add(entry.row);
+    for (const entry of reportEntries) add(entry.row);
+    for (const entry of autopilotEntries) add(entry.row);
+    return merged;
   }, [runs, workflowEntries, reportEntries, autopilotEntries]);
   const visible = filterLedgerRuns(mergedRuns, scheduleId, runId);
   // Issue #4262 (S1) — the one ledger's kind filters. The filter set and the
