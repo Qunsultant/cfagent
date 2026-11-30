@@ -94,7 +94,7 @@ import { recordBlockingAuditAsync } from "../../../security/auditChain";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
 import { executePlatformCommand } from "../../../services/platformCommandRegistry";
-import "../../services/platformDomainCommands";
+import "../../../services/platformDomainCommands";
 import { runRestTool } from "./restToolBridge";
 import {
   paymentsConfigErrorEvent,
