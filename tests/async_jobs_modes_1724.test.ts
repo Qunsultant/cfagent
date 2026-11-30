@@ -880,10 +880,10 @@ describe("Worker /api forwarder delivery header", () => {
   });
   it("sync header suppresses the async-eligible marker for a non-immediate request", async () => {
     const { env, forwarded } = makeWorkerEnv();
-    const res = await worker.fetch(wReq("/api/payments/status", "GET", { "x-delivery-mode": "sync" }), env);
+    const res = await worker.fetch(wReq("/api/enrichment/status", "GET", { "x-delivery-mode": "sync" }), env);
     expect(res.status).toBe(200);
     expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].pathname).toBe("/payments/status");
+    expect(forwarded[0].pathname).toBe("/enrichment/status");
     expect(forwarded[0].asyncEligible).toBeNull();
     expect(forwarded[0].deliveryMode).toBe("sync");
   });
@@ -891,7 +891,7 @@ describe("Worker /api forwarder delivery header", () => {
     const { env, forwarded } = makeWorkerEnv();
     await worker.fetch(wReq("/api/etrade/status"), env);
     expect(forwarded[0].asyncEligible).toBeNull();
-    await worker.fetch(wReq("/api/payments/status"), env);
+    await worker.fetch(wReq("/api/enrichment/status"), env);
     expect(forwarded[1].asyncEligible).toBe("1");
   });
   it("a queued header does NOT reroute the AgentDB projection branch to the DO (history stays Worker-served, 503 unbound)", async () => {
