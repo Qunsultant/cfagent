@@ -381,6 +381,15 @@ export interface AgentResearchStepHandles {
   getResearchAgent?: (userLogin: string) => unknown;
   /** The publish leg (analyze, generate, deliver) the agent already owns. */
   runResearchAndPublish: PublishEntry<unknown>;
+  /**
+   * Issue #6926 — the trigger the generate/deliver legs stamp. The
+   * manual route leaves it unset ("manual"); the scheduled engine
+   * dispatch passes "scheduled" so a scheduled run is not published
+   * as manual (the analyze leg already carries the run's own trigger
+   * via ctx.trigger; generate/deliver hardcode it, so they need the
+   * parameter).
+   */
+  trigger?: "manual" | "scheduled";
 }
 
 export function createAgentResearchStepDeps(
@@ -431,13 +440,13 @@ export function createAgentResearchStepDeps(
         }),
       ) as never,
     runGenerateStage: (input) =>
-      handles.runResearchAndPublish("manual", input.userLogin, {
+      handles.runResearchAndPublish(handles.trigger ?? "manual", input.userLogin, {
         runId: input.runId,
         stage: "generate",
         report: input.report,
       }) as never,
     runDeliverStage: (input) =>
-      handles.runResearchAndPublish("manual", input.userLogin, {
+      handles.runResearchAndPublish(handles.trigger ?? "manual", input.userLogin, {
         runId: input.runId,
         stage: "deliver",
         report: input.report,

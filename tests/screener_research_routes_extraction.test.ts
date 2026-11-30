@@ -134,7 +134,12 @@ describe("screener + research route inventory (extraction #378)", () => {
     }
     // The research trigger imports moved with the blocks.
     expect(orchSrc).not.toContain("triggerManualResearch");
-    expect(orchSrc).not.toContain("triggerScheduledResearch");
+    // Issue #6926 — `triggerScheduledResearch` is back in
+    // orchestrator.ts by design: the scheduled research callback
+    // core (`executeResearchScheduleRun`) routes the nightly run
+    // through the engine, and the engine's execute leg is the
+    // scheduled trigger — not a route block. The route blocks above
+    // are still gone.
     expect(orchSrc).not.toContain("RESEARCH_SCHEDULED_LAST_RUN_KEY");
     expect(orchSrc).not.toContain("shouldFireResearchTick");
     // The delegation is invoked after the market-data compare/screen delegation

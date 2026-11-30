@@ -30,10 +30,9 @@ import type { ShardJobReader } from "../../data/shardJobPorts";
 import { createShardJobAdapter } from "../../data/createShardJobPorts";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import {
-  sagaAuditOwnerStub,
-  type AuditOwnerStub,
+  readSagaAuditRowsFromD1,
+  sagaWorkflowInstanceId,
 } from "../../workflows/sagaJourneyGate";
-import { sagaWorkflowInstanceId } from "../../workflows/sagaJourneyGate";
 
 /** Minimal structural surface of the SAGA_WORKFLOW binding.
  * The runtime snapshot also carries an optional error (the
@@ -235,7 +234,8 @@ export async function recordSagaProjectionRow(
 }
 
 export interface SagaStatusOverrides {
-  auditStub?: AuditOwnerStub;
+  /** Test seam: pre-read saga audit rows. Absent → readSagaAuditRowsFromD1(env). */
+  auditRows?: Array<Record<string, unknown>>;
   sagaBinding?: SagaStatusBinding;
   /** Test seam: session tenant for the projection fallback. Absent → resolveIaaaTenant(env). */
   tenantId?: string;
@@ -283,39 +283,17 @@ async function readSagaProjectionFallback(
   };
 }
 
-/** Read all saga audit rows through the ORCHESTRATOR_AGENT stub (agent-scoped, one read). */
-export async function readSagaAuditRows(
-  stub: AuditOwnerStub,
-): Promise<Array<Record<string, unknown>>> {
-  const url = new URL("/api/audit", "https://agent.internal");
-  url.searchParams.set("agent", "saga");
-  url.searchParams.set("limit", "1000");
-  const res = await stub.fetch(new Request(url, { method: "GET" }));
-  if (!res.ok) {
-    throw new Error(`Saga status audit read failed: HTTP ${res.status}.`);
-  }
-  const body = (await res.json().catch(() => null)) as {
-    events?: unknown;
-  } | null;
-  const events = Array.isArray(body?.events) ? body.events : [];
-  return events.filter(
-    (e): e is Record<string, unknown> =>
-      !!e &&
-      typeof e === "object" &&
-      typeof (e as { type?: unknown }).type === "string" &&
-      (e as { payload?: unknown }).payload !== null &&
-      typeof (e as { payload?: unknown }).payload === "object",
-  ) as Array<Record<string, unknown>>;
-}
-
 /**
  * GET /api/saga/:sagaId/status. Returns null for non-matching
- * paths. 401 without a session; 503 when the audit stub is
- * unbound or the read fails; 404 when no audit rows exist for
- * the session user AND no projection row exists for the session
- * tenant (issue #2777 fallback); otherwise 200 with {jobs} +
- * best-effort live instance state. An errored instance also
- * carries instanceError (#2810).
+ * paths. 401 without a session; 503 when the D1 audit read is
+ * unavailable (AGENT_DB unbound) or the read fails; 404 when no
+ * audit rows exist for the session user AND no projection row
+ * exists for the session tenant (issue #2777 fallback); otherwise
+ * 200 with {jobs} + best-effort live instance state. An errored
+ * instance also carries instanceError (#2810).
+ *
+ * Issue #6926 — the audit rows come from D1 (readSagaAuditRowsFromD1),
+ * not the ORCHESTRATOR_AGENT stub: the stub read is gone.
  */
 export async function handleSagaStatusRoutes(
   request: Request,
@@ -331,18 +309,9 @@ export async function handleSagaStatusRoutes(
   if (!sessionLogin) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
-  let stub: AuditOwnerStub;
-  try {
-    stub = overrides?.auditStub ?? sagaAuditOwnerStub(env);
-  } catch {
-    return Response.json(
-      { error: "Saga status audit read unavailable: ORCHESTRATOR_AGENT is not bound." },
-      { status: 503 },
-    );
-  }
   let rows: Array<Record<string, unknown>>;
   try {
-    rows = await readSagaAuditRows(stub);
+    rows = overrides?.auditRows ?? (await readSagaAuditRowsFromD1(env));
   } catch (err) {
     return Response.json(
       {

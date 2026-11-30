@@ -24,10 +24,10 @@
  *   channel the payment workflow's approval delivery uses).
  * - The pending-gate query: pending gates are derived from the
  *   saga audit rows (journey_prompted minus journey_decided),
- *   read through the ORCHESTRATOR_AGENT stub's audit read path — the
- *   same stub-mediated path S1's audit forwarder uses, so it
- *   shares S1's live-proof caveat (unit-pinned; live proof is
- *   owner-side). No new store is introduced for gate state.
+ *   read from D1 `mas_events` (issue #6926) — the same table
+ *   S1's audit forwarder writes through POST /api/audit/event,
+ *   so the read needs no ORCHESTRATOR_AGENT stub and no DO join.
+ *   No new store is introduced for gate state.
  *
  * What this module is NOT:
  * - Email is NOT a decision surface (ruling): it can only notify
@@ -56,7 +56,7 @@
  * or delivery cannot resolve them.
  */
 
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
+import { auditEventPort } from "../data/createAuditEventPorts";
 import { sagaCompensationDisclosure } from "./sagaCompensation";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 
@@ -305,77 +305,99 @@ export interface PendingJourneyGate {
   copy: JourneyGateCopy;
 }
 
-/** Minimal structural surface of the audit-owner stub (fetch only). */
-export interface AuditOwnerStub {
-  fetch: (req: Request) => Promise<Response>;
-}
-
-interface AuditProjectedEvent {
-  type: string;
-  agent: string;
-  payload: Record<string, unknown>;
-  created_at: string;
-}
-
-async function readAuditEvents(
-  stub: AuditOwnerStub,
-  type: string,
-): Promise<AuditProjectedEvent[]> {
-  const url = new URL("/api/audit", "https://agent.internal");
-  url.searchParams.set("type", type);
-  url.searchParams.set("agent", "saga");
-  url.searchParams.set("limit", "1000");
-  const res = await stub.fetch(new Request(url, { method: "GET" }));
-  if (!res.ok) {
-    throw new Error(`Journey-gate audit read failed: HTTP ${res.status} for ${type}.`);
+/**
+ * Issue #6926 — the saga audit rows from D1, the ONE saga audit
+ * read: `mas_events` where agent = "saga", newest first, cap 1000
+ * (the same window the stub read asked for). The payload reads back
+ * as stored JSON TEXT (the D1 audit read contract), so it is parsed
+ * here with the { raw } fallback the /api/audit projection uses;
+ * only rows whose payload parses to an object are returned, matching
+ * the stub read's filter. The rows are plain records ({id, type,
+ * agent, payload, created_at}) — the same shape the stub read
+ * returned, so every consumer keeps working unchanged.
+ *
+ * Scoping note: the stub read applied the shared instance's DO
+ * session filter; this read does not — saga rows are attributed by
+ * the payload's userLogin downstream (sagaIdOfAuditRow, the gate
+ * owner filter, the status owner filter), which is the scoping the
+ * consumers already enforced. A null port (AGENT_DB unbound) fails
+ * closed with a named error instead of reading the frozen DO table.
+ */
+export async function readSagaAuditRowsFromD1(
+  env: { AGENT_DB?: unknown } | undefined | null,
+): Promise<Array<Record<string, unknown>>> {
+  const port = await auditEventPort(env);
+  if (!port) {
+    throw new Error(
+      "Saga audit read unavailable: AGENT_DB is not bound — the audit log lives in D1 (issue #6926).",
+    );
   }
-  const body = (await res.json().catch(() => null)) as { events?: unknown } | null;
-  const events = Array.isArray(body?.events) ? body.events : [];
-  return events.filter(
-    (e): e is AuditProjectedEvent =>
-      !!e &&
-      typeof e === "object" &&
-      typeof (e as { type?: unknown }).type === "string" &&
-      (e as { payload?: unknown }).payload !== null &&
-      typeof (e as { payload?: unknown }).payload === "object",
-  ) as AuditProjectedEvent[];
+  const rows = await port.findMany({
+    where: { agent: "saga" },
+    orderBy: "created_at DESC",
+    limit: 1000,
+  });
+  const out: Array<Record<string, unknown>> = [];
+  for (const e of rows) {
+    let payload: Record<string, unknown> = {};
+    try {
+      const parsed = JSON.parse(e.payload as unknown as string);
+      if (!parsed || typeof parsed !== "object") continue;
+      payload = parsed as Record<string, unknown>;
+    } catch {
+      payload = { raw: e.payload };
+    }
+    out.push({
+      id: e.id,
+      type: e.type,
+      agent: e.agent,
+      payload,
+      created_at: e.createdAt,
+    });
+  }
+  return out;
 }
 
 /**
  * List pending journey gates from the saga audit rows: prompted
  * rows minus decided rows (by saga id). When userLogin is given,
  * only that user's gates are returned (the route/handler passes
- * the session login; never list another user's gates). The stub
- * is the ORCHESTRATOR_AGENT shared instance (same path S1's forwarder
- * writes through), so the session filter on the read path passes
- * for these rows.
+ * the session login; never list another user's gates). Pure: the
+ * caller reads the rows (readSagaAuditRowsFromD1) and passes them
+ * in — one read serves both the prompted and the decided filter,
+ * where the stub path fetched per type.
  */
-export async function listPendingJourneyGates(
-  stub: AuditOwnerStub,
+export function listPendingJourneyGates(
+  rows: Array<Record<string, unknown>>,
   userLogin?: string,
-): Promise<PendingJourneyGate[]> {
-  const prompted = await readAuditEvents(stub, "saga.journey_prompted");
-  const decided = await readAuditEvents(stub, "saga.journey_decided");
+): PendingJourneyGate[] {
+  const payloadOf = (row: Record<string, unknown>): Record<string, unknown> => {
+    const payload = row["payload"];
+    return payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {};
+  };
+  const prompted = rows.filter((row) => row["type"] === "saga.journey_prompted");
+  const decided = rows.filter((row) => row["type"] === "saga.journey_decided");
   const decidedIds = new Set(
     decided
-      .map((e) => e.payload["sagaId"])
+      .map((e) => payloadOf(e)["sagaId"])
       .filter((v): v is string => typeof v === "string"),
   );
   const gates: PendingJourneyGate[] = [];
   for (const e of prompted) {
-    const sagaId = e.payload["sagaId"];
-    const runRequestId = e.payload["runRequestId"];
+    const payload = payloadOf(e);
+    const sagaId = payload["sagaId"];
+    const runRequestId = payload["runRequestId"];
     if (typeof sagaId !== "string" || !sagaId) continue;
     if (typeof runRequestId !== "string" || !runRequestId) continue;
     if (decidedIds.has(sagaId)) continue;
-    if (userLogin !== undefined && e.payload["userLogin"] !== userLogin) continue;
-    const rail = e.payload["rail"];
+    if (userLogin !== undefined && payload["userLogin"] !== userLogin) continue;
+    const rail = payload["rail"];
     gates.push({
       sagaId,
       runRequestId,
-      family: typeof e.payload["family"] === "string" ? (e.payload["family"] as string) : "goal",
+      family: typeof payload["family"] === "string" ? (payload["family"] as string) : "goal",
       ...(rail === "stripe" || rail === "x402" ? { rail } : {}),
-      promptedAt: e.created_at,
+      promptedAt: typeof e["created_at"] === "string" ? (e["created_at"] as string) : "",
       copy: journeyGateCopy(rail === "stripe" || rail === "x402" ? rail : undefined),
     });
   }
@@ -386,33 +408,22 @@ export async function listPendingJourneyGates(
  * Find a decided gate for one saga (for the superseded
  * distinction: a decided gate answers 409 with its deciding
  * surface; a never-prompted or foreign gate answers 404).
+ * Pure: the caller reads the rows and passes them in.
  */
-export async function findDecidedJourneyGate(
-  stub: AuditOwnerStub,
+export function findDecidedJourneyGate(
+  rows: Array<Record<string, unknown>>,
   sagaId: string,
-): Promise<{ decidingSurface: string } | null> {
-  const decided = await readAuditEvents(stub, "saga.journey_decided");
-  for (const e of decided) {
-    if (e.payload["sagaId"] !== sagaId) continue;
-    const surface = e.payload["decidingSurface"];
+): { decidingSurface: string } | null {
+  for (const e of rows) {
+    if (e["type"] !== "saga.journey_decided") continue;
+    const payload = e["payload"];
+    if (!payload || typeof payload !== "object") continue;
+    const p = payload as Record<string, unknown>;
+    if (p["sagaId"] !== sagaId) continue;
+    const surface = p["decidingSurface"];
     return { decidingSurface: typeof surface === "string" ? surface : "unknown" };
   }
   return null;
-}
-
-/** Resolve the ORCHESTRATOR_AGENT shared-instance stub from env. */
-export function sagaAuditOwnerStub(env: unknown): AuditOwnerStub {
-  // Structural read, mirroring S1's audit forwarder in
-  // sagaWorkflow.ts: Env's ORCHESTRATOR_AGENT namespace types its get
-  // by DurableObjectId, so the helper reads it structurally
-  // instead of demanding Env's exact namespace type.
-  const ns = (env as Record<string, unknown> | null)?.ORCHESTRATOR_AGENT as
-    | { idFromName: (name: string) => unknown; get: (id: unknown) => AuditOwnerStub }
-    | undefined;
-  if (!ns || typeof ns.idFromName !== "function" || typeof ns.get !== "function") {
-    throw new Error("Journey-gate audit read unavailable: ORCHESTRATOR_AGENT is not bound.");
-  }
-  return ns.get(ns.idFromName(SHARED_ORCHESTRATOR_INSTANCE));
 }
 
 /** Per-surface prompt receipts, carried from deliver to withdraw. */

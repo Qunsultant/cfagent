@@ -571,8 +571,24 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_data_providers: { layer: ["src/data/doSqliteProviderConfigAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_data_provider_routes: { layer: ["src/data/doSqliteProviderConfigAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_data_captures: { layer: ["src/data/doSqliteProviderCaptureAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
-  mas_opportunity_scans: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
-  mas_discovery_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
+  mas_opportunity_scans: {
+    // Issue #6926 — migration 0098's `mas_opportunity_scans`
+    // CREATE TABLE + index live in the D1 catalogue, so
+    // d1Catalogue.ts is a writer of this table in the same
+    // layer-writer kind (DDL statements reproduced there,
+    // applied by the migration runner). Same precedent as
+    // unified_schedules (migration 0092).
+    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"],
+  },
+  mas_discovery_runs: {
+    // Issue #6926 — migration 0099's `mas_discovery_runs`
+    // CREATE TABLE + index live in the D1 catalogue, so
+    // d1Catalogue.ts is a writer of this table in the same
+    // layer-writer kind (DDL statements reproduced there,
+    // applied by the migration runner). Same precedent as
+    // mas_opportunity_scans (migration 0098).
+    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"],
+  },
   mas_discovery_setup_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_discovery_alerts: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_iv_history: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },

@@ -55,6 +55,7 @@ import type { SlackDeliveryEnv } from "../../agents/social/delivery";
 import { isMessageEnvelope, type MessageEnvelope, type SubscriberHandlers } from "../../messaging/messagingPorts";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { writeEnvelopeToSink } from "../../observability/observabilityPorts";
 import {
@@ -444,16 +445,46 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
         env as unknown as Record<string, unknown>,
       ),
       orchestrator: agent,
-      scheduledAgent: actorGateway.stub<{
-        onCron(): Promise<unknown>;
-        /** Issue #6503 step 12 — the outer observation's run-history read (ScheduledAgent.listJobRuns). */
-        listJobRuns(
-          jobId?: string,
-          limit?: number,
-        ): Promise<
-          Array<{ jobId: string; operation: string; started: string }>
-        >;
-      }>(env.SCHEDULED_AGENT, "default"),
+      scheduledAgent: (() => {
+        const stub = actorGateway.stub<{
+          onCron(): Promise<unknown>;
+          listSchedules(): Promise<Array<{ id: string; callback: string }>>;
+          getTickHistory(): Promise<Array<{ timestamp: string }>>;
+          ensureHeartbeatAlarm(
+            intervalSeconds: number,
+            opts?: { force?: boolean },
+          ): Promise<{ armed: boolean; alreadyArmed: boolean }>;
+        }>(env.SCHEDULED_AGENT, "default");
+        return {
+          onCron: () => stub.onCron(),
+          listSchedules: () => stub.listSchedules(),
+          getTickHistory: () => stub.getTickHistory(),
+          ensureHeartbeatAlarm: (
+            intervalSeconds: number,
+            opts?: { force?: boolean },
+          ) => stub.ensureHeartbeatAlarm(intervalSeconds, opts),
+          /**
+           * Issue #6926 — the outer observation's run-history read is
+           * the D1 run ledger, not ScheduledAgent.listJobRuns (the DO
+           * half is gone: the heartbeat rows the watchdog reads are
+           * written to D1 by recordJobRun). Unbound AGENT_DB reads
+           * as an empty history (the consumer treats "no heartbeat
+           * row" as stale, never as healthy).
+           */
+          listJobRuns: async (
+            jobId?: string,
+            limit?: number,
+          ): Promise<
+            Array<{ jobId: string; operation: string; started: string }>
+          > => {
+            const store = createJobRunRecordAdapter(env);
+            if (!store) return [];
+            return jobId
+              ? store.listByJob(jobId, limit ?? 50)
+              : store.listRecent(limit ?? 50);
+          },
+        };
+      })(),
       // The renewal call lives in the entry point; this only binds
       // the environment (the S5-P08 thinness pin keeps the call
       // itself out of this dispatcher).

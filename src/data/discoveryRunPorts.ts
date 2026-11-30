@@ -310,6 +310,57 @@ export function discoveryRunVisibleToCaller(
 }
 
 /**
+ * Issue #6926 — the run summary derivation, shared by the DO and
+ * D1 adapters (one home, not one copy per adapter): the outcome
+ * counts, the broker/mode provenance, and the #103 visibility
+ * stamp. Moved verbatim from doSqliteDiscoveryRunAdapter.ts.
+ */
+export function summarizeDiscoveryRun(input: DiscoveryRunInput, id: string): DiscoveryRunSummary {
+  // An outcome counts as an abstention either by status (the
+  // profile-derived model, where no request ever ran) or by the
+  // abstained flag on a completed outcome (the no-view model, where
+  // the chain loaded and the gates rejected everything). Abstentions
+  // never count as completions or failures. Neither marker exists on
+  // saved-request outcomes, so their counts are unchanged.
+  const isAbstention = (o: DiscoverySymbolOutcome) => o.status === "abstained" || o.abstained === true;
+  const completedCount = input.outcomes.filter((o) => o.status === "completed" && !isAbstention(o)).length;
+  const abstainedCount = input.outcomes.filter(isAbstention).length;
+  return {
+    id,
+    createdAt: input.createdAt,
+    // Issue #3388: provenance lives in the summary (no column migration).
+    broker: normalizeDiscoveryRunBroker(input.broker),
+    // Issue #3655: mode provenance rides the same summary.
+    ...(input.mode !== undefined ? { mode: input.mode } : {}),
+    // Issue #3655 (effective mode): the resolver source rides the summary with the mode.
+    ...(input.modeSource !== undefined ? { modeSource: input.modeSource } : {}),
+    ...(input.userLogin !== undefined ? { userLogin: input.userLogin } : {}),
+    trigger: input.trigger,
+    ...(input.scheduleId !== undefined ? { scheduleId: input.scheduleId } : {}),
+    inputModel: input.inputModel,
+    ...(input.profileRef !== undefined ? { profileRef: input.profileRef } : {}),
+    status: input.status,
+    requestCount:
+      input.inputModel === "no-view" ? (input.constraintSets?.length ?? 0) : input.requests.length,
+    completedCount,
+    failedCount: input.outcomes.length - completedCount - abstainedCount,
+    abstainedCount,
+    // Every attempted symbol, in order: the outcomes are the attempt
+    // record (for saved runs their symbols are the requests' own,
+    // normalized identically by the service).
+    symbols:
+      input.outcomes.length > 0
+        ? input.outcomes.map((o) => o.symbol)
+        : input.requests.map((r) => r.symbol.toUpperCase().trim()),
+  };
+}
+
+/** Issue #6926 — the retention cutoff, shared by the DO and D1 adapters. */
+export function discoveryRunRetentionCutoff(now: Date, retentionDays: number): string {
+  return new Date(now.getTime() - retentionDays * 86_400_000).toISOString();
+}
+
+/**
  * Minimal SQL executor matching the Durable Object SqlStorage `exec`
  * signature (the same structural shape scanRunStore.ts declares).
  */

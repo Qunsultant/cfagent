@@ -44,7 +44,7 @@ import {
   deliverJourneyDecision,
   findDecidedJourneyGate,
   listPendingJourneyGates,
-  sagaAuditOwnerStub,
+  readSagaAuditRowsFromD1,
   type SagaJourneyBinding,
 } from "../../workflows/sagaJourneyGate";
 import { ETradeEmailTradingService } from "../email/agent";
@@ -1063,11 +1063,12 @@ export class ETradeSlackTradingService {
       let pending = false;
       let decidedBy: string | null = null;
       try {
-        const stub = sagaAuditOwnerStub(this.env);
-        const gates = await listPendingJourneyGates(stub, deciderLogin);
+        // Issue #6926 — the gates read from D1, not the stub.
+        const rows = await readSagaAuditRowsFromD1(this.env);
+        const gates = listPendingJourneyGates(rows, deciderLogin);
         pending = gates.some((g) => g.sagaId === sagaId);
         if (!pending) {
-          const decided = await findDecidedJourneyGate(stub, sagaId);
+          const decided = findDecidedJourneyGate(rows, sagaId);
           decidedBy = decided?.decidingSurface ?? null;
         }
       } catch (err) {

@@ -26,7 +26,9 @@ import { newRunId } from "../services/executionTreeIds";
 import {
   DISCOVERY_RUN_MAX_ROWS,
   DISCOVERY_RUN_RETENTION_DAYS,
+  discoveryRunRetentionCutoff,
   discoveryRunVisibleToCaller,
+  summarizeDiscoveryRun,
   type DiscoveryRunInput,
   type DiscoveryRunBroker,
   normalizeDiscoveryRunBroker,
@@ -40,50 +42,6 @@ import {
 
 const CREATE_TABLE_SQL = doTableSql("mas_discovery_runs");
 const CREATE_INDEX_SQL = doIndexSql("idx_mas_discovery_runs_created_at");
-
-function summarize(input: DiscoveryRunInput, id: string): DiscoveryRunSummary {
-  // An outcome counts as an abstention either by status (the
-  // profile-derived model, where no request ever ran) or by the
-  // abstained flag on a completed outcome (the no-view model, where
-  // the chain loaded and the gates rejected everything). Abstentions
-  // never count as completions or failures. Neither marker exists on
-  // saved-request outcomes, so their counts are unchanged.
-  const isAbstention = (o: DiscoverySymbolOutcome) => o.status === "abstained" || o.abstained === true;
-  const completedCount = input.outcomes.filter((o) => o.status === "completed" && !isAbstention(o)).length;
-  const abstainedCount = input.outcomes.filter(isAbstention).length;
-  return {
-    id,
-    createdAt: input.createdAt,
-    // Issue #3388: provenance lives in the summary (no column migration).
-    broker: normalizeDiscoveryRunBroker(input.broker),
-    // Issue #3655: mode provenance rides the same summary.
-    ...(input.mode !== undefined ? { mode: input.mode } : {}),
-    // Issue #3655 (effective mode): the resolver source rides the summary with the mode.
-    ...(input.modeSource !== undefined ? { modeSource: input.modeSource } : {}),
-    ...(input.userLogin !== undefined ? { userLogin: input.userLogin } : {}),
-    trigger: input.trigger,
-    ...(input.scheduleId !== undefined ? { scheduleId: input.scheduleId } : {}),
-    inputModel: input.inputModel,
-    ...(input.profileRef !== undefined ? { profileRef: input.profileRef } : {}),
-    status: input.status,
-    requestCount:
-      input.inputModel === "no-view" ? (input.constraintSets?.length ?? 0) : input.requests.length,
-    completedCount,
-    failedCount: input.outcomes.length - completedCount - abstainedCount,
-    abstainedCount,
-    // Every attempted symbol, in order: the outcomes are the attempt
-    // record (for saved runs their symbols are the requests' own,
-    // normalized identically by the service).
-    symbols:
-      input.outcomes.length > 0
-        ? input.outcomes.map((o) => o.symbol)
-        : input.requests.map((r) => r.symbol.toUpperCase().trim()),
-  };
-}
-
-function retentionCutoff(now: Date, retentionDays: number): string {
-  return new Date(now.getTime() - retentionDays * 86_400_000).toISOString();
-}
 
 /** Newest-first ordering shared by both stores: createdAt descending,
  *  id descending on ties (matches the SQL ORDER BY exactly). */
@@ -136,7 +94,7 @@ export class SqlDiscoveryRunStore implements DiscoveryRunStore {
   async save(input: DiscoveryRunInput): Promise<StoredDiscoveryRun> {
     this.ensure();
     const id = this.idFactory();
-    const summary = summarize(input, id);
+    const summary = summarizeDiscoveryRun(input, id);
     const run: StoredDiscoveryRun = {
       ...summary,
       requests: input.requests,
@@ -237,7 +195,7 @@ export class SqlDiscoveryRunStore implements DiscoveryRunStore {
     this.ensure();
     const before = this.count();
     executeDoDml(DO_DML_CATALOGUE, this.sql, "dml.do.mas_discovery_runs.prune_age", {
-      where: { created_at: { $lt: retentionCutoff(now, this.retentionDays) } },
+      where: { created_at: { $lt: discoveryRunRetentionCutoff(now, this.retentionDays) } },
     });
     executeDoDml(DO_DML_CATALOGUE, this.sql, "dml.do.mas_discovery_runs.prune_cap", {
       maxRows: this.maxRows,

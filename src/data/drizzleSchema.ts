@@ -1866,6 +1866,48 @@ export const agentIvHistory = sqliteTable(
 );
 
 /**
+ * Issue #6926 (migration 0098) — the options-discovery scan runs
+ * on D1. Column-for-column mirror of the DO table
+ * (mas_opportunity_scans) so the D1 adapter carries the same row
+ * shape as the DO adapter; the DDL authority is migration 0098.
+ * The table starts EMPTY: no backfill from the DO store — new
+ * runs write here natively, old DO rows stay where they are.
+ */
+export const opportunityScans = sqliteTable("mas_opportunity_scans", {
+  id: text("id").primaryKey(),
+  generatedAt: text("generated_at").notNull(),
+  mode: text("mode").notNull(),
+  modelVersion: text("model_version").notNull(),
+  userLogin: text("user_login"),
+  scheduleId: text("schedule_id"),
+  asyncJobId: text("async_job_id"),
+  workflowId: text("workflow_id"),
+  summaryJson: text("summary_json").notNull(),
+  resultJson: text("result_json").notNull(),
+});
+
+/**
+ * Issue #6926 (migration 0099) — the options-discovery scheduled
+ * runs on D1. Column-for-column mirror of the DO table
+ * (mas_discovery_runs) so the D1 adapter carries the same row
+ * shape as the DO adapter; the DDL authority is migration 0099.
+ * The table starts EMPTY: no backfill from the DO store — new
+ * runs write here natively, old DO rows stay where they are.
+ * This is the table the Discovery panel's Refresh reads
+ * (GET /api/etrade/options/discovery-runs): the live
+ * "Cannot read properties of undefined (reading 'exec')" crash
+ * was the DO adapter running with an undefined sql handle.
+ */
+export const discoveryRuns = sqliteTable("mas_discovery_runs", {
+  id: text("id").primaryKey(),
+  createdAt: text("created_at").notNull(),
+  status: text("status").notNull(),
+  userLogin: text("user_login"),
+  summaryJson: text("summary_json").notNull(),
+  runJson: text("run_json").notNull(),
+});
+
+/**
  * Issue #2345 (#1976 step 3a) — the marketplace tables, moved
  * from per-DO mas_* storage to the shared D1 database
  * (migration 0021). Column-for-column mirrors of the DO tables

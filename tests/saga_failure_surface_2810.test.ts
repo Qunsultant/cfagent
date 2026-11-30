@@ -388,17 +388,9 @@ function auditRow(
   };
 }
 
-function fakeAuditStub(rows: Record<string, unknown>[]) {
-  return {
-    async fetch(): Promise<Response> {
-      return new Response(JSON.stringify({ events: rows }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    },
-  };
-}
-
+// Issue #6926 — the status route reads saga audit rows from D1
+// (readSagaAuditRowsFromD1); the test seam is the pre-read rows.
+// The D1 read itself is pinned in tests/saga_audit_d1_6926.test.ts.
 function projectionRow(over: Partial<ShardJobRow> = {}): ShardJobRow {
   return {
     tenantId: "tenant-1",
@@ -443,7 +435,7 @@ async function getStatus(
     `/api/saga/${sagaId}/status`,
     {},
     "u1login",
-    { auditStub: fakeAuditStub(auditRows), ...overrides } as never,
+    { auditRows, ...overrides } as never,
   );
 }
 

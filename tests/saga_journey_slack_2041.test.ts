@@ -4,8 +4,9 @@
  *
  * Direct-call tests (same shape as the approve_trade cases in
  * browser_and_slack_agents.test.ts): principal undefined, so no
- * tier gate; the decider login is the session id. The audit stub
- * is a fake ORCHESTRATOR_AGENT binding; the saga binding is a fake
+ * tier gate; the decider login is the session id. The audit rows
+ * are planted in a MockD1Database bound as AGENT_DB (issue #6926
+ * — the gate lookup reads from D1); the saga binding is a fake
  * SAGA_WORKFLOW binding; response_url edits go through a stubbed
  * fetch.
  *
@@ -22,7 +23,11 @@ import { ETradeSlackTradingService } from "../src/trading/slack/agent";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
-import type { AuditOwnerStub } from "../src/workflows/sagaJourneyGate";
+import { MockD1Database } from "./mock-d1";
+import {
+  createD1AuditEventDb,
+  D1AuditEventStore,
+} from "../src/data/d1AuditEventAdapter";
 
 const TEAM_ID = "T_JOURNEY";
 
@@ -57,22 +62,40 @@ function decidedEvent(sagaId: string, surface: string) {
   };
 }
 
-function auditStub(prompted: Array<Record<string, unknown>>, decided: Array<Record<string, unknown>>): AuditOwnerStub {
-  return {
-    fetch: async (req: Request) => {
-      const type = new URL(req.url).searchParams.get("type");
-      return Response.json({ events: type === "saga.journey_prompted" ? prompted : decided });
-    },
-  };
+// Issue #6926 — the journey gates read saga audit rows from D1
+// (readSagaAuditRowsFromD1), not the ORCHESTRATOR_AGENT stub. Plant
+// the rows in a MockD1Database via the D1 audit store and bind it as
+// AGENT_DB; the route/agent reads them back through the real D1 read.
+async function plantAuditRows(
+  prompted: Array<Record<string, unknown>>,
+  decided: Array<Record<string, unknown>>,
+): Promise<MockD1Database> {
+  const mockD1 = new MockD1Database();
+  const store = new D1AuditEventStore(createD1AuditEventDb(mockD1 as never));
+  let n = 0;
+  for (const row of [...prompted, ...decided]) {
+    n += 1;
+    await store.create({
+      id: `evt_${n}`,
+      sessionId: "sess-1",
+      type: row.type as string,
+      agent: "saga",
+      payload: row.payload as Record<string, unknown>,
+      createdAt: (row.created_at as string) ?? new Date().toISOString(),
+    } as never);
+  }
+  return mockD1;
 }
 
+
 function serviceFor(opts: {
-  stub: AuditOwnerStub;
+  mockD1: MockD1Database;
   sagaGet?: (id: string) => Promise<unknown>;
 }): { service: ETradeSlackTradingService; sentEvents: Array<{ type: string; payload: unknown }> } {
   const sentEvents: Array<{ type: string; payload: unknown }> = [];
   const env = {
-    ORCHESTRATOR_AGENT: { idFromName: () => "stub-id", get: () => opts.stub },
+    // Issue #6926 — the gate lookup reads saga audit rows from D1.
+    AGENT_DB: opts.mockD1,
     SAGA_WORKFLOW: opts.sagaGet
       ? {
           get: async (id: string) => opts.sagaGet!(id),
@@ -118,7 +141,7 @@ describe("Slack journey-gate buttons (S2, #2041)", () => {
     const fetchSpy = stubFetchOk();
     const sentEvents: Array<{ type: string; payload: unknown }> = [];
     const { service } = serviceFor({
-      stub: auditStub([promptedEvent("saga-1", TEAM_ID)], []),
+      mockD1: await plantAuditRows([promptedEvent("saga-1", TEAM_ID)], []),
       sagaGet: async () => runningSagaInstance(sentEvents),
     });
     const result = await service.processSlackInteraction(journeyPayload("saga_journey_approve", "saga-1"));
@@ -139,7 +162,7 @@ describe("Slack journey-gate buttons (S2, #2041)", () => {
     stubFetchOk();
     const sentEvents: Array<{ type: string; payload: unknown }> = [];
     const { service } = serviceFor({
-      stub: auditStub([promptedEvent("saga-1", TEAM_ID)], []),
+      mockD1: await plantAuditRows([promptedEvent("saga-1", TEAM_ID)], []),
       sagaGet: async () => runningSagaInstance(sentEvents),
     });
     const result = await service.processSlackInteraction(journeyPayload("saga_journey_deny", "saga-1"));
@@ -158,7 +181,7 @@ describe("Slack journey-gate buttons (S2, #2041)", () => {
     stubFetchOk();
     const sentEvents: Array<{ type: string; payload: unknown }> = [];
     const { service } = serviceFor({
-      stub: auditStub([], [decidedEvent("saga-1", "panel")]),
+      mockD1: await plantAuditRows([], [decidedEvent("saga-1", "panel")]),
       sagaGet: async () => runningSagaInstance(sentEvents),
     });
     const result = await service.processSlackInteraction(journeyPayload("saga_journey_approve", "saga-1"));
@@ -172,7 +195,7 @@ describe("Slack journey-gate buttons (S2, #2041)", () => {
     stubFetchOk();
     const sentEvents: Array<{ type: string; payload: unknown }> = [];
     const { service } = serviceFor({
-      stub: auditStub([promptedEvent("saga-1", "someone-else")], []),
+      mockD1: await plantAuditRows([promptedEvent("saga-1", "someone-else")], []),
       sagaGet: async () => runningSagaInstance(sentEvents),
     });
     const result = await service.processSlackInteraction(journeyPayload("saga_journey_approve", "saga-1"));
@@ -185,7 +208,7 @@ describe("Slack journey-gate buttons (S2, #2041)", () => {
   it("an unbound saga binding errors, never a silent drop", async () => {
     stubFetchOk();
     const { service } = serviceFor({
-      stub: auditStub([promptedEvent("saga-1", TEAM_ID)], []),
+      mockD1: await plantAuditRows([promptedEvent("saga-1", TEAM_ID)], []),
     });
     const result = await service.processSlackInteraction(journeyPayload("saga_journey_approve", "saga-1"));
     expect(result.success).toBe(false);

@@ -36,6 +36,25 @@
  * (observations 0, warmingUp true, latest null); nothing
  * falls back to the abandoned DO data.
  *
+ * SCAN RUNS (cutover executed, #6926, migration 0098): the
+ * same env-aware build selects the D1 adapter for scanRuns
+ * whenever AGENT_DB is bound. There is NO rollback flag: D1
+ * is the system of record for the run ledger (user ruling
+ * 2026-11-30), so the DO adapter is used only when the
+ * binding is absent (tests/dev without D1). The D1 table
+ * starts EMPTY — no backfill, no copy of the DO rows — and
+ * old DO rows stay where they are, unread by the ledger.
+ *
+ * DISCOVERY RUNS (cutover executed, #6926, migration 0099):
+ * the same env-aware build selects the D1 adapter for
+ * discoveryRuns whenever AGENT_DB is bound, same rule, no
+ * rollback flag. The D1 table starts EMPTY, same discipline.
+ * This is the cutover that clears the live Discovery-runs
+ * Refresh crash: the list route built the DO adapter from
+ * `ctx.ensureTables?.()`, and an undefined handle threw
+ * "Cannot read properties of undefined (reading 'exec')".
+ * The D1 store needs no DO sql handle at all.
+ *
  * This module imports the transaction aspect (node:async_hooks)
  * through the adapters — it is SERVER-ONLY. Client-reachable
  * modules must import the port TYPES from the individual
@@ -49,6 +68,18 @@ import {
   ensureIvHistorySchema,
   type IvHistoryDb,
 } from "./d1IvHistoryAdapter";
+import {
+  createD1DiscoveryRunDb,
+  D1DiscoveryRunStore,
+  ensureDiscoveryRunSchema,
+  type DiscoveryRunDb,
+} from "./d1DiscoveryRunAdapter";
+import {
+  createD1ScanRunDb,
+  D1ScanRunStore,
+  ensureScanRunSchema,
+  type ScanRunDb,
+} from "./d1ScanRunAdapter";
 import { SqlDiscoveryAlertStore } from "./doSqliteDiscoveryAlertAdapter";
 import { SqlDiscoveryRunStore } from "./doSqliteDiscoveryRunAdapter";
 import { SqlDiscoverySetupStore } from "./doSqliteDiscoverySetupAdapter";
@@ -150,14 +181,52 @@ function ensureIvHistorySchemaMemoized(
   return pending;
 }
 
+/** Same memoization as the IV-history ensure, for the scan-run schema (#6926). */
+const scanRunSchemaEnsures = new WeakMap<object, Promise<number[]>>();
+
+function ensureScanRunSchemaMemoized(binding: object, db: ScanRunDb): Promise<number[]> {
+  const existing = scanRunSchemaEnsures.get(binding);
+  if (existing) return existing;
+  const pending = ensureScanRunSchema(db);
+  scanRunSchemaEnsures.set(binding, pending);
+  pending.catch(() => {
+    if (scanRunSchemaEnsures.get(binding) === pending) {
+      scanRunSchemaEnsures.delete(binding);
+    }
+  });
+  return pending;
+}
+
+/** Same memoization as the IV-history ensure, for the discovery-run schema (#6926). */
+const discoveryRunSchemaEnsures = new WeakMap<object, Promise<number[]>>();
+
+function ensureDiscoveryRunSchemaMemoized(binding: object, db: DiscoveryRunDb): Promise<number[]> {
+  const existing = discoveryRunSchemaEnsures.get(binding);
+  if (existing) return existing;
+  const pending = ensureDiscoveryRunSchema(db);
+  discoveryRunSchemaEnsures.set(binding, pending);
+  pending.catch(() => {
+    if (discoveryRunSchemaEnsures.get(binding) === pending) {
+      discoveryRunSchemaEnsures.delete(binding);
+    }
+  });
+  return pending;
+}
+
 /**
  * The env-aware build: identical to createOptionsDiscoveryPorts
  * except IV history resolves through the D1 adapter when
  * AGENT_DB is bound and the flag is not explicitly "false"
  * (schema-ensured here, memoized per AGENT_DB binding — see
- * ensureIvHistorySchemaMemoized). With the flag "false" (the
- * rollback lever) or the binding absent, IV history is the
- * DO adapter.
+ * ensureIvHistorySchemaMemoized), and scan runs resolve through
+ * the D1 adapter whenever AGENT_DB is bound (#6926, migration
+ * 0098 — no rollback flag: D1 is the system of record for the
+ * run ledger). Discovery runs resolve through the D1 adapter
+ * whenever AGENT_DB is bound (#6926, migration 0099 — no
+ * rollback flag, same rule: the Discovery panel's list is a run
+ * ledger read). With the flag "false" (the rollback lever) or the
+ * binding absent, IV history is the DO adapter; with the binding
+ * absent, scan runs and discovery runs are the DO adapter.
  */
 export async function buildOptionsDiscoveryPorts(
   env: { AGENT_DB?: unknown; IV_HISTORY_D1_ENABLED?: string },
@@ -168,6 +237,14 @@ export async function buildOptionsDiscoveryPorts(
     const db = createD1IvHistoryDb(env.AGENT_DB as D1Database);
     await ensureIvHistorySchemaMemoized(env.AGENT_DB, db);
     ports.ivHistory = new D1IvHistoryStore(db);
+  }
+  if (env.AGENT_DB) {
+    const db = createD1ScanRunDb(env.AGENT_DB as D1Database);
+    await ensureScanRunSchemaMemoized(env.AGENT_DB, db);
+    ports.scanRuns = new D1ScanRunStore(db);
+    const discoveryDb = createD1DiscoveryRunDb(env.AGENT_DB as D1Database);
+    await ensureDiscoveryRunSchemaMemoized(env.AGENT_DB, discoveryDb);
+    ports.discoveryRuns = new D1DiscoveryRunStore(discoveryDb);
   }
   return ports;
 }

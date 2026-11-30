@@ -3529,7 +3529,7 @@ export async function handleSchedulesRoutes(
         const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD"
           ? rawEnvironment
           : context?.environment;
-        const service = new ScheduledTasksService(ctx.env, (ctx.getOrm?.() as any), userLogin, createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, env: ctx.env }, undefined, ctx.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) });
+        const service = new ScheduledTasksService(ctx.env, (ctx.getOrm?.() as any), userLogin, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, env: ctx.env }, undefined, ctx.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) });
         // Issue #959: validate through the shared schedule builder.
         const { userLogin: _bodyLogin, environment: _bodyEnv, ...triggerCriteria } = body ?? {};
         // Issue #5052: a Run-now dispatch stamps "triggered", never "manual".
@@ -3992,7 +3992,7 @@ export async function handleSchedulesRoutes(
           ctx.env,
           (ctx.getOrm?.() as any),
           userLogin,
-          createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns,
+          (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns,
           (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).ivHistory,
           undefined,
           undefined,
@@ -4030,13 +4030,21 @@ export async function handleSchedulesRoutes(
         // Issue #1661: platformDeps threads the DO storage handle so
         // trigger-discovery listings fetch live + capture (behavior change
         // from the missing-seam throw — disclosed, Q3).
+        // Issue #6926 (migration 0099) — the discovery-run store
+        // comes from the same env-aware build as scanRuns: D1
+        // whenever AGENT_DB is bound, so manual-trigger discovery
+        // writes land in the D1 run ledger.
+        const discoveryPorts = await buildOptionsDiscoveryPorts(ctx.env, {
+          sql: ctx.agentCtx.storage.sql,
+          storage: ctx.agentCtx.storage,
+        });
         const service = new ScheduledTasksService(
           ctx.env,
           (ctx.getOrm?.() as any),
           userLogin,
-          createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns,
+          discoveryPorts.scanRuns,
           undefined,
-          createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).discoveryRuns,
+          discoveryPorts.discoveryRuns,
           createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).strategyProfiles,
           ctx.scheduleScreenerFollowups,
           { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, env: ctx.env },

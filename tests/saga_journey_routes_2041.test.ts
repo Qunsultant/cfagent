@@ -4,7 +4,8 @@
  *
  * Handler-level tests (no server, no session middleware): the
  * caller passes sessionLogin, mirroring the extracted-route
- * pattern. The audit stub is a fake ORCHESTRATOR_AGENT binding; the
+ * pattern. The audit rows are planted in a MockD1Database bound
+ * as AGENT_DB (issue #6926 — the gates read from D1); the
  * saga binding is a fake SAGA_WORKFLOW binding.
  *
  * Invariants pinned here:
@@ -21,7 +22,11 @@
 import { describe, expect, it } from "vitest";
 import { handleSagaJourneyRoutes } from "../src/agents/routes/sagaJourney";
 import type { Env } from "../src/types";
-import type { AuditOwnerStub } from "../src/workflows/sagaJourneyGate";
+import { MockD1Database } from "./mock-d1";
+import {
+  createD1AuditEventDb,
+  D1AuditEventStore,
+} from "../src/data/d1AuditEventAdapter";
 
 function promptedEvent(sagaId: string, userLogin: string) {
   return {
@@ -41,29 +46,42 @@ function decidedEvent(sagaId: string, surface: string) {
   };
 }
 
-function auditStub(prompted: Array<Record<string, unknown>>, decided: Array<Record<string, unknown>>): AuditOwnerStub {
-  return {
-    fetch: async (req: Request) => {
-      const type = new URL(req.url).searchParams.get("type");
-      return Response.json({ events: type === "saga.journey_prompted" ? prompted : decided });
-    },
-  };
+// Issue #6926 — the journey gates read saga audit rows from D1
+// (readSagaAuditRowsFromD1), not the ORCHESTRATOR_AGENT stub. Plant
+// the rows in a MockD1Database via the D1 audit store and bind it as
+// AGENT_DB; the route/agent reads them back through the real D1 read.
+async function plantAuditRows(
+  prompted: Array<Record<string, unknown>>,
+  decided: Array<Record<string, unknown>>,
+): Promise<MockD1Database> {
+  const mockD1 = new MockD1Database();
+  const store = new D1AuditEventStore(createD1AuditEventDb(mockD1 as never));
+  let n = 0;
+  for (const row of [...prompted, ...decided]) {
+    n += 1;
+    await store.create({
+      id: `evt_${n}`,
+      sessionId: "sess-1",
+      type: row.type as string,
+      agent: "saga",
+      payload: row.payload as Record<string, unknown>,
+      createdAt: (row.created_at as string) ?? new Date().toISOString(),
+    } as never);
+  }
+  return mockD1;
 }
 
+
 function envFor(opts: {
-  stub?: AuditOwnerStub | null;
+  mockD1?: MockD1Database | null;
   sagaGet?: (id: string) => Promise<unknown>;
 }): { env: Env; sentEvents: Array<{ type: string; payload: unknown }>; gotIds: string[] } {
   const sentEvents: Array<{ type: string; payload: unknown }> = [];
   const gotIds: string[] = [];
   const env = {
-    ORCHESTRATOR_AGENT:
-      opts.stub === null
-        ? undefined
-        : {
-            idFromName: () => "stub-id",
-            get: () => opts.stub as AuditOwnerStub,
-          },
+    // Issue #6926 — the gates read from D1: AGENT_DB bound (or
+    // absent/null when the test pins the unbound 503).
+    ...(opts.mockD1 ? { AGENT_DB: opts.mockD1 } : {}),
     SAGA_WORKFLOW: opts.sagaGet
       ? {
           get: async (id: string) => {
@@ -96,7 +114,7 @@ async function postDecision(env: Env, login: string | null, body: Record<string,
 
 describe("GET /api/saga/journey-gates (S2, #2041)", () => {
   it("returns 401 without a session login", async () => {
-    const { env } = envFor({ stub: auditStub([], []) });
+    const { env } = envFor({ mockD1: await plantAuditRows([], []) });
     const req = new Request("https://agent.internal/api/saga/journey-gates");
     const res = await handleSagaJourneyRoutes(req, new URL(req.url), "/api/saga/journey-gates", env, null);
     expect(res?.status).toBe(401);
@@ -104,7 +122,7 @@ describe("GET /api/saga/journey-gates (S2, #2041)", () => {
 
   it("lists only the session user's pending gates, decided gates dropped out", async () => {
     const { env } = envFor({
-      stub: auditStub(
+      mockD1: await plantAuditRows(
         [promptedEvent("saga-1", "u1login"), promptedEvent("saga-2", "u1login"), promptedEvent("saga-3", "other")],
         [decidedEvent("saga-2", "panel")],
       ),
@@ -117,26 +135,21 @@ describe("GET /api/saga/journey-gates (S2, #2041)", () => {
     expect(body.gates[0].copy.title).toBe("Enter the trading leg?");
   });
 
-  it("returns 503 when ORCHESTRATOR_AGENT is unbound", async () => {
-    const { env } = envFor({ stub: null });
+  it("returns 503 when AGENT_DB is unbound (the D1 audit read has no store)", async () => {
+    const { env } = envFor({ mockD1: null });
     const req = new Request("https://agent.internal/api/saga/journey-gates");
     const res = await handleSagaJourneyRoutes(req, new URL(req.url), "/api/saga/journey-gates", env, "u1login");
     expect(res?.status).toBe(503);
   });
 
-  it("returns 503 when the audit read fails", async () => {
-    const { env } = envFor({
-      stub: { fetch: async () => new Response("boom", { status: 500 }) },
-    });
-    const req = new Request("https://agent.internal/api/saga/journey-gates");
-    const res = await handleSagaJourneyRoutes(req, new URL(req.url), "/api/saga/journey-gates", env, "u1login");
-    expect(res?.status).toBe(503);
-  });
+  // Issue #6926 — the stub-500 failure mode is gone with the stub:
+  // the D1 read fails loud only when AGENT_DB is unbound (pinned
+  // above); the read itself is pinned in tests/saga_audit_d1_6926.test.ts.
 });
 
 describe("POST /api/saga/journey-decision (S2, #2041)", () => {
   it("returns 401 without a session login", async () => {
-    const { env } = envFor({ stub: auditStub([], []) });
+    const { env } = envFor({ mockD1: await plantAuditRows([], []) });
     const res = await postDecision(env, null, { sagaId: "saga-1", decision: "approved" });
     expect(res?.status).toBe(401);
   });
@@ -147,7 +160,7 @@ describe("POST /api/saga/journey-decision (S2, #2041)", () => {
     [{ sagaId: "saga-1", decision: "approved", surface: "email" }, "surface"],
     [{ sagaId: "saga-1", decision: "approved", surface: "slack" }, "surface"],
   ])("returns 400 for an invalid body %s", async (body) => {
-    const { env } = envFor({ stub: auditStub([promptedEvent("saga-1", "u1login")], []) });
+    const { env } = envFor({ mockD1: await plantAuditRows([promptedEvent("saga-1", "u1login")], []) });
     const res = await postDecision(env, "u1login", body);
     expect(res?.status).toBe(400);
   });
@@ -156,7 +169,7 @@ describe("POST /api/saga/journey-decision (S2, #2041)", () => {
     const sentEvents: Array<{ type: string; payload: unknown }> = [];
     const gotIds: string[] = [];
     const env = {
-      ORCHESTRATOR_AGENT: { idFromName: () => "stub-id", get: () => auditStub([promptedEvent("saga-1", "u1login")], []) },
+      AGENT_DB: await plantAuditRows([promptedEvent("saga-1", "u1login")], []),
       SAGA_WORKFLOW: {
         get: async (id: string) => {
           gotIds.push(id);
@@ -178,7 +191,7 @@ describe("POST /api/saga/journey-decision (S2, #2041)", () => {
   it("honors an explicit chat surface", async () => {
     const sentEvents: Array<{ type: string; payload: unknown }> = [];
     const env = {
-      ORCHESTRATOR_AGENT: { idFromName: () => "stub-id", get: () => auditStub([promptedEvent("saga-1", "u1login")], []) },
+      AGENT_DB: await plantAuditRows([promptedEvent("saga-1", "u1login")], []),
       SAGA_WORKFLOW: {
         get: async () => runningSagaInstance(sentEvents),
       },
@@ -195,7 +208,7 @@ describe("POST /api/saga/journey-decision (S2, #2041)", () => {
 
   it("returns 409 superseded with the winner for an already-decided gate", async () => {
     const { env } = envFor({
-      stub: auditStub([], [decidedEvent("saga-9", "slack")]),
+      mockD1: await plantAuditRows([], [decidedEvent("saga-9", "slack")]),
       sagaGet: async () => runningSagaInstance([]),
     });
     const res = await postDecision(env, "u1login", { sagaId: "saga-9", decision: "approved" });
@@ -205,7 +218,7 @@ describe("POST /api/saga/journey-decision (S2, #2041)", () => {
 
   it("returns 404 for a foreign gate (no cross-user leak) and for a never-prompted gate", async () => {
     const { env } = envFor({
-      stub: auditStub([promptedEvent("saga-3", "other")], []),
+      mockD1: await plantAuditRows([promptedEvent("saga-3", "other")], []),
       sagaGet: async () => runningSagaInstance([]),
     });
     const foreign = await postDecision(env, "u1login", { sagaId: "saga-3", decision: "approved" });
@@ -216,7 +229,7 @@ describe("POST /api/saga/journey-decision (S2, #2041)", () => {
 
   it("returns 409 when the instance completed between the pending check and delivery", async () => {
     const { env } = envFor({
-      stub: auditStub([promptedEvent("saga-1", "u1login")], []),
+      mockD1: await plantAuditRows([promptedEvent("saga-1", "u1login")], []),
       sagaGet: async () => ({
         status: async () => ({ status: "complete", output: { decidingSurface: "chat" } }),
         sendEvent: async () => {
@@ -231,14 +244,14 @@ describe("POST /api/saga/journey-decision (S2, #2041)", () => {
 
   it("returns 503 when SAGA_WORKFLOW is unbound (delivery must never silently drop)", async () => {
     const { env } = envFor({
-      stub: auditStub([promptedEvent("saga-1", "u1login")], []),
+      mockD1: await plantAuditRows([promptedEvent("saga-1", "u1login")], []),
     });
     const res = await postDecision(env, "u1login", { sagaId: "saga-1", decision: "approved" });
     expect(res?.status).toBe(503);
   });
 
   it("returns null for a non-matching path", async () => {
-    const { env } = envFor({ stub: auditStub([], []) });
+    const { env } = envFor({ mockD1: await plantAuditRows([], []) });
     const req = new Request("https://agent.internal/api/saga/other");
     const res = await handleSagaJourneyRoutes(req, new URL(req.url), "/api/saga/other", env, "u1login");
     expect(res).toBeNull();

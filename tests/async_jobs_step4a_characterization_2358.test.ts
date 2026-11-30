@@ -41,7 +41,6 @@ import {
   hasActiveChain,
 } from "../src/services/asyncJobGate";
 import { chainRowsFromSql } from "../src/services/shardJobs";
-import { readWorkflowRunJobs } from "../src/agents/routes/workflowRuns";
 import { handleMaintenanceRoutes } from "../src/agents/routes/maintenance";
 import { createChainLegExecutor } from "../src/agentic/chainExecutor";
 import { MockD1Database } from "./mock-d1";
@@ -555,19 +554,6 @@ describe("characterization 4a: gate, chain rows, workflow read, overlay", () => 
     expect(rows[0].result).toEqual({ listings: 3 });
     expect(rows[1].shardKey).toBeUndefined();
     expect(rows[1].result).toBeUndefined();
-  });
-
-  it("readWorkflowRunJobs returns the full-row projection, session-scoped", () => {
-    const h = makeHarness();
-    h.sql.exec(BASE_DDL);
-    seedJob(h.db, { jobId: "w1", status: "completed", stage: "generate", chainId: "chain-1" });
-    seedJob(h.db, { jobId: "w2", session: "sess-2", status: "queued" });
-    const rows = readWorkflowRunJobs(h.sql as never, "sess-1", 10);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].job_id).toBe("w1");
-    expect(rows[0].status).toBe("completed");
-    expect(rows[0].stage).toBe("generate");
-    expect(rows[0].chain_id).toBe("chain-1");
   });
 
   it("the chain-executor overlay composes in-memory siblings over the base read", async () => {

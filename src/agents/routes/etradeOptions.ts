@@ -361,12 +361,12 @@ export async function handleEtradeOptionsRoutes(
     }
 
     if (path.endsWith("/etrade/options/scans/diff") && request.method === "GET") {
-      return handleOptionsScansDiff(request, url, sessionId, sql);
+      return handleOptionsScansDiff(request, url, sessionId, sql, ctx.env);
     }
 
     const scanRunIdMatch = path.match(/\/etrade\/options\/scans\/([^/]+)$/);
     if (scanRunIdMatch && request.method === "GET") {
-      return handleOptionsScanRunById(request, sessionId, sql, scanRunIdMatch);
+      return handleOptionsScanRunById(request, sessionId, sql, scanRunIdMatch, ctx.env);
     }
 
     // Issue #2180: discovery run report downloads (keys recorded on the

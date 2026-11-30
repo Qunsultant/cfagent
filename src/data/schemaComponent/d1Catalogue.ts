@@ -4315,6 +4315,70 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #6926 (migration 0099) — the options-discovery scan
+    // runs on D1: the same columns as the DO table
+    // (mas_opportunity_scans), so the D1 adapter mirrors the DO
+    // adapter's row shape exactly. The table starts EMPTY: no
+    // backfill, no copy of the DO rows — new runs write here
+    // natively, old DO rows stay where they are.
+    code: "schema.d1.mas_opportunity_scans.create_table",
+    plane: "d1",
+    table: "mas_opportunity_scans",
+    statement: `CREATE TABLE IF NOT EXISTS mas_opportunity_scans (
+  id TEXT PRIMARY KEY,
+  generated_at TEXT NOT NULL,
+  mode TEXT NOT NULL,
+  model_version TEXT NOT NULL,
+  user_login TEXT,
+  schedule_id TEXT,
+  async_job_id TEXT,
+  workflow_id TEXT,
+  summary_json TEXT NOT NULL,
+  result_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.mas_opportunity_scans.create_index_idx_mas_opportunity_scans_generated_at",
+    plane: "d1",
+    table: "mas_opportunity_scans",
+    index: "idx_mas_opportunity_scans_generated_at",
+    statement: `CREATE INDEX IF NOT EXISTS idx_mas_opportunity_scans_generated_at ON mas_opportunity_scans (generated_at DESC)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6926 (migration 0100) — the options-discovery
+    // scheduled runs on D1: the same columns as the DO table
+    // (mas_discovery_runs), so the D1 adapter mirrors the DO
+    // adapter's row shape exactly. The table starts EMPTY: no
+    // backfill, no copy of the DO rows — new runs write here
+    // natively, old DO rows stay where they are.
+    code: "schema.d1.mas_discovery_runs.create_table",
+    plane: "d1",
+    table: "mas_discovery_runs",
+    statement: `CREATE TABLE IF NOT EXISTS mas_discovery_runs (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL,
+  status TEXT NOT NULL,
+  user_login TEXT,
+  summary_json TEXT NOT NULL,
+  run_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.mas_discovery_runs.create_index_idx_mas_discovery_runs_created_at",
+    plane: "d1",
+    table: "mas_discovery_runs",
+    index: "idx_mas_discovery_runs_created_at",
+    statement: `CREATE INDEX IF NOT EXISTS idx_mas_discovery_runs_created_at ON mas_discovery_runs (created_at DESC)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -4817,6 +4881,17 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
   98: [
     "schema.d1.account_bindings.create_table",
     "schema.d1.account_binding_registries.create_table",
+  ],
+  // Issue #6926 — the options-discovery scan runs on D1:
+  // mas_opportunity_scans (same columns as the DO table). The
+  // table starts EMPTY: no backfill, no copy of the DO rows.
+  99: [
+    "schema.d1.mas_opportunity_scans.create_table",
+    "schema.d1.mas_opportunity_scans.create_index_idx_mas_opportunity_scans_generated_at",
+  ],
+  100: [
+    "schema.d1.mas_discovery_runs.create_table",
+    "schema.d1.mas_discovery_runs.create_index_idx_mas_discovery_runs_created_at",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

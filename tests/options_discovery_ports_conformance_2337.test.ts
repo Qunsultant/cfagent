@@ -7,7 +7,13 @@
  *    paused schedules: DO-SQLite adapter bare (sequential),
  *    DO-SQLite adapter composed through the composition root
  *    with the transaction runner registered (the production
- *    shape), and the in-memory adapter;
+ *    shape), and the in-memory adapter; scan runs ALSO run
+ *    against the D1 adapter (Drizzle over a node:sqlite-backed
+ *    mock D1), plus the #6926 CUTOVER pins: since the cutover
+ *    the env-aware build selects the D1 adapter whenever
+ *    AGENT_DB is bound (no rollback flag — D1 is the system
+ *    of record for the run ledger), and a cold D1 store reads
+ *    as the honest empty state, never the DO rows;
  *  - discovery alerts: DO-SQLite + in-memory (dedupe is a
  *    store-level invariant on both — the port contract);
  *  - IV history: DO-SQLite + in-memory + D1 (Drizzle over a
@@ -66,6 +72,14 @@ import {
   D1IvHistoryStore,
   ensureIvHistorySchema,
 } from "../src/data/d1IvHistoryAdapter";
+import {
+  createD1ScanRunDb,
+  D1ScanRunStore,
+} from "../src/data/d1ScanRunAdapter";
+import {
+  createD1DiscoveryRunDb,
+  D1DiscoveryRunStore,
+} from "../src/data/d1DiscoveryRunAdapter";
 import type { StrategyProfileStore } from "../src/data/strategyProfilePorts";
 import { SqlStrategyProfileStore } from "../src/data/doSqliteStrategyProfileAdapter";
 import { InMemoryStrategyProfileStore } from "../src/data/inMemoryStrategyProfileAdapter";
@@ -287,6 +301,40 @@ scanRunSuite("DO adapter (composed, tx-wrapped)", () => {
   return createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never }).scanRuns;
 });
 scanRunSuite("in-memory adapter", () => new InMemoryScanRunStore());
+scanRunSuite("D1 adapter", () => {
+  const mock = new MockD1Database();
+  return new D1ScanRunStore(createD1ScanRunDb(mock as never));
+});
+
+describe("conformance scanRuns — CUTOVER GATE (#6926)", () => {
+  it("the sync composition root composes the DO adapter unconditionally", () => {
+    const storage = new SqliteTestStorage();
+    const ports = createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never });
+    expect(ports.scanRuns).toBeInstanceOf(SqlScanRunStore);
+  });
+
+  it("the env builder selects D1 when AGENT_DB is bound, DO when it is absent (no rollback flag)", async () => {
+    const storage = new SqliteTestStorage();
+    const bound = await buildOptionsDiscoveryPorts(
+      { AGENT_DB: new MockD1Database() },
+      { sql: storage as never, storage: storage as never },
+    );
+    expect(bound.scanRuns).toBeInstanceOf(D1ScanRunStore);
+    const unbound = await buildOptionsDiscoveryPorts(
+      {},
+      { sql: storage as never, storage: storage as never },
+    );
+    expect(unbound.scanRuns).toBeInstanceOf(SqlScanRunStore);
+  });
+
+  it("cold D1 (the empty start): the read path reports the honest empty state, never the DO rows", async () => {
+    const ports = await buildOptionsDiscoveryPorts(
+      { AGENT_DB: new MockD1Database() },
+      { sql: new SqliteTestStorage() as never, storage: new SqliteTestStorage() as never },
+    );
+    expect(await ports.scanRuns.list({})).toEqual([]);
+  });
+});
 
 describe("conformance scanRuns — transaction unit semantics", () => {
   it("a prune failure inside save rolls the INSERT back (wrapped) but not bare", async () => {
@@ -353,6 +401,40 @@ discoveryRunSuite("DO adapter (composed, tx-wrapped)", () => {
   return createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never }).discoveryRuns;
 });
 discoveryRunSuite("in-memory adapter", () => new InMemoryDiscoveryRunStore());
+discoveryRunSuite("D1 adapter", () => {
+  const mock = new MockD1Database();
+  return new D1DiscoveryRunStore(createD1DiscoveryRunDb(mock as never));
+});
+
+describe("conformance discoveryRuns — CUTOVER GATE (#6926)", () => {
+  it("the sync composition root composes the DO adapter unconditionally", () => {
+    const storage = new SqliteTestStorage();
+    const ports = createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never });
+    expect(ports.discoveryRuns).toBeInstanceOf(SqlDiscoveryRunStore);
+  });
+
+  it("the env builder selects D1 when AGENT_DB is bound, DO when it is absent (no rollback flag)", async () => {
+    const storage = new SqliteTestStorage();
+    const bound = await buildOptionsDiscoveryPorts(
+      { AGENT_DB: new MockD1Database() },
+      { sql: storage as never, storage: storage as never },
+    );
+    expect(bound.discoveryRuns).toBeInstanceOf(D1DiscoveryRunStore);
+    const unbound = await buildOptionsDiscoveryPorts(
+      {},
+      { sql: storage as never, storage: storage as never },
+    );
+    expect(unbound.discoveryRuns).toBeInstanceOf(SqlDiscoveryRunStore);
+  });
+
+  it("cold D1 (the empty start): the read path reports the honest empty state, never the DO rows", async () => {
+    const ports = await buildOptionsDiscoveryPorts(
+      { AGENT_DB: new MockD1Database() },
+      { sql: new SqliteTestStorage() as never, storage: new SqliteTestStorage() as never },
+    );
+    expect(await ports.discoveryRuns.list({})).toEqual([]);
+  });
+});
 
 /* ------------------------------------------------------------------ */
 /* Discovery setup runs                                                */

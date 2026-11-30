@@ -126,20 +126,36 @@ export function createDurableBreakerRegistry(
       store,
       { nowMs: opts.nowMs, onStateChange: emitStateChange }
     );
-  for (const id of BREAKER_PROVIDER_IDS) breakers.set(id, create(id));
+  /** Issue #6926 — breakers are constructed on demand, never
+   *  eagerly at registry creation: the registry is module-level
+   *  shared per isolate, and eagerly constructing every provider
+   *  used to start a store load for each one (pre-lazy-hydration)
+   *  in whatever request first touched the registry. Construction
+   *  alone now starts no load; only execute()/reset() touch the
+   *  store. */
+  const breakerFor = (providerId: string): CircuitBreaker => {
+    let b = breakers.get(providerId);
+    if (!b) {
+      b = create(providerId);
+      breakers.set(providerId, b);
+    }
+    return b;
+  };
+  /** Materialize every known provider id, so snapshots() and
+   *  resetAll() keep their contracts — all providers listed,
+   *  all persisted trips cleared — without eager construction
+   *  above. */
+  const materializeAll = (): void => {
+    for (const id of BREAKER_PROVIDER_IDS) breakerFor(id);
+  };
   return {
-    breakerFor(providerId: string): CircuitBreaker {
-      let b = breakers.get(providerId);
-      if (!b) {
-        b = create(providerId);
-        breakers.set(providerId, b);
-      }
-      return b;
-    },
+    breakerFor,
     snapshots(): BreakerSnapshot[] {
+      materializeAll();
       return [...breakers.values()].map((b) => b.snapshot());
     },
     resetAll(): void {
+      materializeAll();
       for (const b of breakers.values()) b.reset();
     },
   };

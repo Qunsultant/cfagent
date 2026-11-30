@@ -376,7 +376,7 @@ export async function autoRenewETradeTokens(ctx: ScheduledCallbacksContext, payl
   }
   const userLogin = dispatch.login;
   const environment = context?.environment || payload?.env;
-  const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), userLogin, createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, undefined, undefined, ctx.env.SCREENER_EVENTS ?? null);
+  const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), userLogin, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, undefined, undefined, ctx.env.SCREENER_EVENTS ?? null);
   const res = await service.autoRenewETradeTokens(userLogin, environment);
   if (!res.success) {
     structuredLog.warn("scheduledCallbacks.token_renewal_failed", {
@@ -538,7 +538,7 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
     const orm = ctx.getOrm();
     // Scheduled callbacks have no authenticated HTTP headers. Use the
     // identity and environment saved from the user's schedules requests.
-    const service = new ScheduledTasksService(ctx.env, orm, resolvedLogin, createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage as any, env: ctx.env },
+    const service = new ScheduledTasksService(ctx.env, orm, resolvedLogin, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage as any, env: ctx.env },
       undefined, ctx.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) });
     const res = await service.autonomousMarketScreen({ ...payload, userLogin: resolvedLogin, environment, trigger });
     if ((res as any).skipped) {
@@ -778,7 +778,7 @@ export async function autonomousGoalScreen(ctx: ScheduledCallbacksContext, paylo
       return (outcome = { outcome: "skipped", detail: `dispatch denied (${dispatch.reason})` });
     }
     const resolvedLogin = dispatch.login;
-    const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), resolvedLogin, createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage as any, env: ctx.env }, undefined, ctx.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) });
+    const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), resolvedLogin, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage as any, env: ctx.env }, undefined, ctx.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) });
     const res = await service.autonomousGoalScreen({ ...payload, userLogin: resolvedLogin, environment, trigger });
     if ((res as any).skipped) {
       return (outcome = { outcome: "skipped", detail: "service skipped" });
@@ -920,13 +920,21 @@ export async function autonomousStrategyDiscovery(ctx: ScheduledCallbacksContext
     // Issue #1661: platformDeps threads the DO storage handle so scheduled
     // discovery listings fetch live + capture (behavior change from the
     // missing-seam throw — disclosed, Q3).
+    // Issue #6926 (migration 0099) — the discovery-run store comes
+    // from the same env-aware build as scanRuns: D1 whenever
+    // AGENT_DB is bound, so scheduled discovery writes land in the
+    // D1 run ledger (and the Discovery panel reads them back).
+    const discoveryPorts = await buildOptionsDiscoveryPorts(ctx.env, {
+      sql: ctx.agentCtx.storage.sql,
+      storage: ctx.agentCtx.storage,
+    });
     const service = new ScheduledTasksService(
       ctx.env,
       ctx.getOrm(),
       resolvedLogin,
-      createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns,
+      discoveryPorts.scanRuns,
       undefined,
-      createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).discoveryRuns,
+      discoveryPorts.discoveryRuns,
       createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).strategyProfiles,
       ctx.scheduleScreenerFollowups,
       { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage as any, env: ctx.env },
@@ -1032,7 +1040,7 @@ export async function collectIvHistory(ctx: ScheduledCallbacksContext, payload?:
       ctx.env,
       ctx.getOrm(),
       resolvedLogin,
-      createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns,
+      (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns,
       (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).ivHistory,
       undefined,
       undefined,
@@ -1084,7 +1092,7 @@ export async function expireStaleOrderDraft(ctx: ScheduledCallbacksContext, payl
     auditCallbackDenial(ctx, "expireStaleOrderDraft", dispatch);
     return;
   }
-  const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), dispatch.login, createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, undefined, undefined, ctx.env.SCREENER_EVENTS ?? null);
+  const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), dispatch.login, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, undefined, undefined, ctx.env.SCREENER_EVENTS ?? null);
   await service.expireStaleOrderDraft(payload.orderId);
 }
 
@@ -1101,7 +1109,7 @@ export async function sendScheduledReminder(ctx: ScheduledCallbacksContext, payl
     auditCallbackDenial(ctx, "sendScheduledReminder", dispatch);
     return;
   }
-  const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), dispatch.login, createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, undefined, undefined, ctx.env.SCREENER_EVENTS ?? null);
+  const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), dispatch.login, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, undefined, undefined, ctx.env.SCREENER_EVENTS ?? null);
   const res = await service.dispatchReminder(payload.reminderId, payload.message);
   if (typeof (ctx.self as any).broadcast === "function") {
     try {

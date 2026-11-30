@@ -27,7 +27,6 @@ import {
   submitAsyncJob,
   type AsyncJobsContext,
 } from "../src/agents/orchestrator/asyncJobs";
-import { readWorkflowRunJobs } from "../src/agents/routes/workflowRuns";
 import { ensureAsyncJobGateIndexes } from "../src/services/asyncJobGate";
 import type { AsyncJobSubmission } from "../src/types";
 
@@ -118,11 +117,9 @@ describe("async-job provenance stamping (#3810)", () => {
     expect(record!.trigger).toBe("agent");
     expect(record!.triggeredBy).toBe("spr9s");
     expect(record!.scheduleId).toBeNull();
-    const rows = readWorkflowRunJobs(ctx.agentCtx.storage.sql as never, "sess-3810", 10);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].trigger).toBe("agent");
-    expect(rows[0].triggered_by).toBe("spr9s");
-    expect(rows[0].schedule_id).toBeNull();
+    // Issue #6926 — the readWorkflowRunJobs read-back is gone with
+    // the orchestrator-stub SQL reads: the stamp is asserted via
+    // getAsyncJob above, which is the same row.
   });
 
   it("falls back to the payload ledgerLinkage for follow-up jobs", async () => {

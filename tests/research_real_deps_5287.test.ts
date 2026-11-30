@@ -13,6 +13,7 @@ import {
   executeResearchStageControl,
 } from "../src/workflows/researchScreenEngine";
 import { handleScreenerResearchRoutes } from "../src/agents/routes/screenerResearch";
+import { MockD1Database } from "./mock-d1";
 
 describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () => {
   it("refuses createDefaultResearchStepDeps stub execution unless allowTestStub or real runOodaAnalysis is provided", async () => {
@@ -59,13 +60,42 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
 
   it("wires real researchDeps through POST /research/runs/:runId/stages/:stageId and executeAgentComposedResearchViaDoor", async () => {
     const runResearchAndPublish = vi.fn(async () => ({ success: true, reportId: "rep-5287" }));
+    // Issue #6926 — the stage control never defines a run: the run
+    // must be dispatched first, into the SAME D1 the route reads
+    // (ctx.env.AGENT_DB; the route's sql resolver is undefined in
+    // this ctx, so D1 is the store). The dispatch's feed/enrich
+    // legs are stubs; the analyze leg is the mocked publish entry.
+    const mockD1 = new MockD1Database();
+    await dispatchResearchEngineRun({
+      runId: "r-5287",
+      userLogin: "alice",
+      trigger: "manual",
+      d1: mockD1 as never,
+      env: { AGENT_DB: mockD1 } as unknown as Record<string, string | undefined>,
+      researchDeps: {
+        runFeedStage: async (input: { runId: string }) => ({
+          runId: input.runId,
+          asOf: new Date().toISOString(),
+          regime: null,
+          universe: "NASDAQ100",
+          universeError: null,
+          symbols: ["AAPL"],
+          quotes: [],
+          universeSize: 1,
+          quotesRetrieved: 0,
+        }),
+        runEnrichStage: async () => ({ bySymbol: {}, quotes: [] }),
+      },
+      execute: async (runCtx) =>
+        runResearchAndPublish("manual", "alice", { runId: runCtx.runId }),
+    });
     const ctx = {
       getScreenerAgent: vi.fn(),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       getResearchAgent: vi.fn(() => null),
       runResearchAndPublish,
       getOrm: vi.fn(() => undefined),
-      env: {},
+      env: { AGENT_DB: mockD1 },
       readSettingRaw: vi.fn(() => null),
       writeSetting: vi.fn(),
     } as any;

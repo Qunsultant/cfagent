@@ -13,7 +13,10 @@
  * limits) against breaking it.
  */
 import { describe, it, expect } from "vitest";
-import { executeResearchStageControl } from "../src/workflows/researchScreenEngine";
+import {
+  dispatchResearchEngineRun,
+  executeResearchStageControl,
+} from "../src/workflows/researchScreenEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
@@ -49,15 +52,31 @@ describe("#6466 — a failed research stage restarts through the stage control",
       researchDeps: { runFeedStage: feedDep },
     } as const;
 
+    // Issue #6926 — the control never defines a run: the first
+    // execution goes through the dispatch (which defines the job,
+    // then fails the feed stage three times under the acquisition
+    // retry budget). The dispatch throws; the failed stage stays
+    // recorded, and the control's status read shows it.
+    await expect(
+      dispatchResearchEngineRun({
+        runId: "run-6466-rerun",
+        userLogin: "owner",
+        trigger: "manual",
+        stores,
+        runRecorder,
+        researchDeps: { runFeedStage: feedDep },
+        execute: async () => ({ ok: true }),
+      }),
+    ).rejects.toThrow(/Research engine job .* failed/);
+    expect(feedCalls).toBe(3);
     const failed = await executeResearchStageControl({
       ...base,
       stageId: "feed",
-      op: "run",
+      op: "status",
     });
     expect(failed.jobState).toBe("failed");
     expect(failed.stage?.kind).toBe("feed");
     expect(failed.stage?.units.some((u) => u.status === "failed")).toBe(true);
-    expect(feedCalls).toBe(3);
 
     const rerun = await executeResearchStageControl({
       ...base,

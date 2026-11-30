@@ -9,6 +9,8 @@ import type { OpportunityScanResult } from "../trading";
 import {
   SCAN_RUN_MAX_ROWS,
   SCAN_RUN_RETENTION_DAYS,
+  scanRunRetentionCutoff,
+  summarizeScanRun,
   visibleToCaller,
   type ScanRunStore,
   type ScanRunStoreOptions,
@@ -19,48 +21,6 @@ import {
   type LedgerLinkage,
   type ScanRunBroker,
 } from "./scanRunPorts";
-
-function summarize(
-  id: string,
-  result: OpportunityScanResult,
-  userLogin?: string,
-  trigger?: "manual" | "scheduled",
-  broker?: ScanRunBroker,
-  linkage?: { scheduleId: string | null; asyncJobId: string | null; workflowId: string | null },
-): ScanRunSummary {
-  return {
-    id,
-    generatedAt: result.generatedAt,
-    mode: result.mode,
-    modelVersion: result.modelVersion,
-    gate: result.gate,
-    coverage: result.coverage,
-    profileRef: result.profileRef ?? null,
-    pdfKey: result.pdfKey ?? null,
-    xlsxKey: result.xlsxKey ?? null,
-    csvKey: result.csvKey ?? null,
-    partial: result.partial ?? null,
-    // Issue #3264: same trigger-through-summary_json rule as the
-    // DO-SQLite adapter — no migration, older rows lack the field.
-    ...(trigger ? { trigger } : {}),
-    // Issue #3327: provenance rides inside the summary object.
-    broker: normalizeScanRunBroker(broker),
-    ...(userLogin !== undefined ? { userLogin } : {}),
-    // Issue #3314: same §4 linkage rule as the DO-SQLite adapter —
-    // stamped only when the caller passed a linkage.
-    ...(linkage
-      ? {
-          scheduleId: linkage.scheduleId,
-          asyncJobId: linkage.asyncJobId,
-          workflowId: linkage.workflowId,
-        }
-      : {}),
-  };
-}
-
-function retentionCutoff(now: Date, retentionDays: number): string {
-  return new Date(now.getTime() - retentionDays * 86_400_000).toISOString();
-}
 
 /** Newest-first ordering: generatedAt descending, id descending
  *  on ties (matches the SQL ORDER BY exactly). */
@@ -96,7 +56,7 @@ export class InMemoryScanRunStore implements ScanRunStore {
     const linkage =
       options.linkage !== undefined ? normalizeScanRunLinkage(options.linkage) : undefined;
     const run: StoredScanRun = {
-      ...summarize(options.id ?? this.idFactory(), result, options.userLogin, options.trigger, options.broker, linkage),
+      ...summarizeScanRun(options.id ?? this.idFactory(), result, options.userLogin, options.trigger, options.broker, linkage),
       result,
     };
     this.runs.push(run);
@@ -167,7 +127,7 @@ export class InMemoryScanRunStore implements ScanRunStore {
   }
 
   async prune(now: Date): Promise<number> {
-    const cutoff = retentionCutoff(now, this.retentionDays);
+    const cutoff = scanRunRetentionCutoff(now, this.retentionDays);
     const kept = [...this.runs]
       .sort(byNewestFirst)
       .filter((r) => r.generatedAt >= cutoff)

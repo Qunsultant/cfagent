@@ -971,11 +971,16 @@ export async function executeResearchStageControl(
         `Research run "${validated.runId}" cannot be replayed: no definition is recorded for "${validated.engineJobId}", so the configuration the run executed was not retained. A replay refuses rather than substituting today's defaults.`,
       );
     }
-    const definition = buildResearchJobDefinition(validated.runId, {
-      userLogin: validated.userLogin,
-      trigger: "manual",
-    });
-    await control.defineJob(definition as never);
+    // Issue #6926 — the same refusal, extended to EVERY other
+    // executing op (run/rerun/stop/resume/cancel): a stage control on
+    // a run with no recorded definition refuses by name rather than
+    // rebuilding a DEFAULT definition the run never executed. There
+    // is no dual-read and no fallback — the run's configuration was
+    // not retained, so the control cannot know what it would run.
+    // `status` alone answers idle without a definition (handled above).
+    throw new Error(
+      `Research run "${validated.runId}" cannot ${validated.op}: no definition is recorded for "${validated.engineJobId}", so the configuration the run executed was not retained. A stage control refuses rather than substituting today's defaults.`,
+    );
   }
 
   const before = await control.getJob(validated.engineJobId);

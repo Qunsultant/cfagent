@@ -38,26 +38,9 @@ function auditRow(
   };
 }
 
-/**
- * Fake ORCHESTRATOR_AGENT stub: serves audit rows for the agent=saga
- * read (the audit API accepts agent without type, so the status
- * route does ONE read and filters by sagaId + session user).
- */
-function fakeAuditStub(rows: Record<string, unknown>[]) {
-  const requestedUrls: string[] = [];
-  return {
-    requestedUrls,
-    stub: {
-      async fetch(req: Request): Promise<Response> {
-        requestedUrls.push(req.url);
-        return new Response(JSON.stringify({ events: rows }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
-      },
-    },
-  };
-}
+// Issue #6926 — the status route reads saga audit rows from D1
+// (readSagaAuditRowsFromD1); the test seam is the pre-read rows.
+// The D1 read itself is pinned in tests/saga_audit_d1_6926.test.ts.
 
 function fakeBinding(status: { status: string; output?: unknown } | null) {
   const gets: string[] = [];
@@ -172,54 +155,52 @@ describe("handleSagaStatusRoutes (S4, #2041)", () => {
   });
 
   it("401 without a session login", async () => {
-    const { stub } = fakeAuditStub({});
     const res = await handleSagaStatusRoutes(
       new Request(statusUrl("saga-1"), { method: "GET" }),
       statusUrl("saga-1"),
       "/api/saga/saga-1/status",
       {},
       null,
-      { auditStub: stub },
+      { auditRows: [] },
     );
     expect(res?.status).toBe(401);
   });
 
   it("404 when no saga audit rows exist for the session user", async () => {
-    const { stub } = fakeAuditStub([]);
     const res = await handleSagaStatusRoutes(
       new Request(statusUrl("saga-1"), { method: "GET" }),
       statusUrl("saga-1"),
       "/api/saga/saga-1/status",
       {},
       "u1login",
-      { auditStub: stub },
+      { auditRows: [] },
     );
     expect(res?.status).toBe(404);
   });
 
   it("404 for a foreign saga (rows exist, but for another user)", async () => {
-    const { stub } = fakeAuditStub([
+    const rows = [
       auditRow("saga.started", { userLogin: "someone-else" }),
-    ]);
+    ];
     const res = await handleSagaStatusRoutes(
       new Request(statusUrl("saga-1"), { method: "GET" }),
       statusUrl("saga-1"),
       "/api/saga/saga-1/status",
       {},
       "u1login",
-      { auditStub: stub },
+      { auditRows: rows },
     );
     expect(res?.status).toBe(404);
   });
 
   it("200 with {jobs} rows + live instance status, and it is NOT flag-gated", async () => {
-    const { stub, requestedUrls } = fakeAuditStub([
+    const rows = [
       auditRow("saga.started"),
       auditRow("saga.trade_proposed", {
         orderId: "order-1",
         tradeWorkflowId: "trade-wf-1",
       }),
-    ]);
+    ];
     const { binding } = fakeBinding({
       status: "running",
       output: undefined,
@@ -231,7 +212,7 @@ describe("handleSagaStatusRoutes (S4, #2041)", () => {
       // Flag OFF on purpose: the read path must survive a flip.
       { FEATURE_FLAGS: JSON.stringify({ monetization: false }) },
       "u1login",
-      { auditStub: stub, sagaBinding: binding },
+      { auditRows: rows, sagaBinding: binding },
     );
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as Record<string, unknown>;
@@ -239,16 +220,15 @@ describe("handleSagaStatusRoutes (S4, #2041)", () => {
     expect(jobs.map((j) => j.stage)).toContain("trade");
     expect(body.instanceStatus).toBe("running");
     expect(body.tradeWorkflowId).toBe("trade-wf-1");
-    // One agent-scoped read (never another agent's rows).
-    expect(requestedUrls).toHaveLength(1);
-    expect(new URL(requestedUrls[0]).searchParams.get("agent")).toBe("saga");
+    // The D1 read is agent-scoped (agent=saga, newest first) — pinned in
+    // tests/saga_audit_d1_6926.test.ts; this seam carries the rows.
   });
 
   it("an ended instance surfaces its terminal output code", async () => {
-    const { stub } = fakeAuditStub([
+    const rows = [
       auditRow("saga.started"),
       auditRow("saga.ended", { outcomeCode: "SUCCESS_SAGA_TRADE_SETTLED" }),
-    ]);
+    ];
     const { binding } = fakeBinding({
       status: "complete",
       output: { status: "trade_settled", code: "SUCCESS_SAGA_TRADE_SETTLED" },
@@ -259,7 +239,7 @@ describe("handleSagaStatusRoutes (S4, #2041)", () => {
       "/api/saga/saga-1/status",
       {},
       "u1login",
-      { auditStub: stub, sagaBinding: binding },
+      { auditRows: rows, sagaBinding: binding },
     );
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as Record<string, unknown>;

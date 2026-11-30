@@ -1843,6 +1843,37 @@ export const MIGRATION_0098_ACCOUNT_BINDINGS_D1: DataMigration = {
   sql: d1MigrationSql(98),
 };
 
+/**
+ * Migration 0099 — the options-discovery scan runs on D1 (#6926).
+ * Creates `mas_opportunity_scans` (same columns as the DO table)
+ * + the generated_at index. The table starts EMPTY: no rows are
+ * seeded, copied, or backfilled from the DO store — new scan runs
+ * write here natively via the D1 adapter, and old DO rows stay
+ * where they are, unread by the ledger.
+ */
+export const MIGRATION_0099_OPPORTUNITY_SCANS: DataMigration = {
+  version: 99,
+  name: "0099_opportunity_scans",
+  sql: d1MigrationSql(99),
+};
+
+/**
+ * Migration 0100 — the options-discovery scheduled runs on D1 (#6926).
+ * Creates `mas_discovery_runs` (same columns as the DO table)
+ * + the created_at index. The table starts EMPTY: no rows are
+ * seeded, copied, or backfilled from the DO store — new discovery
+ * runs write here natively via the D1 adapter, and old DO rows stay
+ * where they are, unread by the Discovery panel or the run ledger.
+ * This is the migration that clears the live Discovery-runs
+ * Refresh crash ("Cannot read properties of undefined (reading
+ * 'exec')"): the list route no longer needs a DO sql handle.
+ */
+export const MIGRATION_0100_DISCOVERY_RUNS: DataMigration = {
+  version: 100,
+  name: "0100_discovery_runs",
+  sql: d1MigrationSql(100),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -1941,6 +1972,8 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0096_IAAA_SESSIONS,
   MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA,
   MIGRATION_0098_ACCOUNT_BINDINGS_D1,
+  MIGRATION_0099_OPPORTUNITY_SCANS,
+  MIGRATION_0100_DISCOVERY_RUNS,
 ];
 
 function splitStatements(sqlText: string): string[] {

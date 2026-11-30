@@ -49,12 +49,22 @@ import { levelsForQuoteSwitch, resolveQuoteExpiryMode, resolveQuoteHttpProviderM
 /**
  * Issue #3121 Phase 2 (#3123) — the one merged ledger read, shared by
  * both routes that answer it. Session-gated by the caller (401 before
- * dispatch); fans out to the per-login orchestrator
- * (/api/schedules/runs, the DO-SQLite half) and the ScheduledAgent
- * (listJobRuns, the KV half) and merges newest-first with dedup on
- * jobId+started+operation; a failed half answers partial:true with the
- * half that succeeded, never a bare failure. A jobId filter applies to
- * the merged list (both halves carry it as jobId).
+ * dispatch).
+ *
+ * Issue #6926 — BOTH halves read the D1 run ledger
+ * (`job_run_records`, via createJobRunRecordAdapter): the engine /
+ * orchestrator-schedule rows AND the ScheduledAgent goal rows now
+ * live in the one D1 table, so the merged read needs no DO half and
+ * no SCHEDULED_AGENT stub call. The two reads are the same store
+ * read twice (the goal half keeps its own filter shape — the raw
+ * jobId, not the scheduleIdToLedgerJobId mapping the orchestrator
+ * half uses — so the merge + raw-jobId filter sequence is
+ * unchanged); mergeLedgerRuns dedups the identical rows. A failed
+ * half answers partial:true with the half that succeeded, never a
+ * bare failure. A jobId filter applies to the merged list. The
+ * pre-cutover DO rows (OrchestratorAgent DO SQLite, shared
+ * instance) stay where they are, unread — no backfill, no
+ * migration, no projection.
  *
  * Issue #4203 — `GET /api/schedule/runs` is an alias of this helper,
  * not a second parallel read: the merged read is literally the one
@@ -81,10 +91,14 @@ async function readMergedLedgerRuns(request: Request, env: Env, _userLogin: stri
     partial = true;
   }
   try {
-    const sched = actorGateway.stub<{
-      listJobRuns(jobId?: string, limit?: number): Promise<unknown[]>;
-    }>((env as any).SCHEDULED_AGENT, "default");
-    goalRuns = (await sched.listJobRuns(jobId, limit)) as JobRunRecord[];
+    const ledgerStore = createJobRunRecordAdapter(env);
+    if (ledgerStore) {
+      goalRuns = (jobId
+        ? await ledgerStore.listByJob(jobId, limit)
+        : await ledgerStore.listRecent(limit)) as JobRunRecord[];
+    } else {
+      partial = true;
+    }
   } catch {
     partial = true;
   }
