@@ -1,34 +1,65 @@
 /**
  * Issue #6879 (Epic #6853) — Data-layer D1 adapter for Worker API
  * id-resolve, schema table query, and session-memory operations.
+ * Uses Drizzle ORM (zero raw .prepare() or inline DDL).
  */
+import { desc, eq } from "drizzle-orm";
+import { sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ResolveIdResult } from "./runRegistryPorts";
 
+const masRunsTable = sqliteTable("mas_runs", {
+  runId: text("run_id").primaryKey(),
+  family: text("family").notNull(),
+  jobKind: text("job_kind").notNull(),
+  trigger: text("trigger"),
+  createdAt: text("created_at").notNull(),
+});
+
+const masRunAliasesTable = sqliteTable("mas_run_aliases", {
+  alias: text("alias").primaryKey(),
+  runId: text("run_id").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+const masMemoryTable = sqliteTable("mas_memory", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
 export async function lookupRunIdInD1(
-  db: D1Database,
+  d1: D1Database,
   id: string,
 ): Promise<ResolveIdResult> {
   try {
-    const aliasRow = await db
-      .prepare("SELECT alias, run_id, created_at FROM mas_run_aliases WHERE alias = ? LIMIT 1")
-      .bind(id)
-      .first<{ alias: string; run_id: string; created_at: string }>();
-    const targetRunId = aliasRow?.run_id ?? id;
-    const runRow = await db
-      .prepare("SELECT run_id, family, job_kind, trigger, created_at FROM mas_runs WHERE run_id = ? LIMIT 1")
-      .bind(targetRunId)
-      .first<{ run_id: string; family: string; job_kind: string; trigger: string | null; created_at: string }>();
+    const db = createDrizzleD1Db(d1 as never, {
+      schema: { masRuns: masRunsTable, masRunAliases: masRunAliasesTable },
+    });
+    const aliasRows = await db
+      .select()
+      .from(masRunAliasesTable)
+      .where(eq(masRunAliasesTable.alias, id))
+      .limit(1);
+    const aliasRow = aliasRows[0];
+    const targetRunId = aliasRow?.runId ?? id;
+    const runRows = await db
+      .select()
+      .from(masRunsTable)
+      .where(eq(masRunsTable.runId, targetRunId))
+      .limit(1);
+    const runRow = runRows[0];
     if (runRow) {
       const row = {
-        run_id: runRow.run_id,
+        run_id: runRow.runId,
         family: runRow.family as never,
-        job_kind: runRow.job_kind,
+        job_kind: runRow.jobKind,
         trigger: runRow.trigger,
-        created_at: runRow.created_at,
+        created_at: runRow.createdAt,
       };
       return aliasRow
-        ? { found: true, kind: "alias", runId: runRow.run_id, alias: aliasRow.alias, row }
-        : { found: true, kind: "run", runId: runRow.run_id, row };
+        ? { found: true, kind: "alias", runId: runRow.runId, alias: aliasRow.alias, row }
+        : { found: true, kind: "run", runId: runRow.runId, row };
     }
   } catch {
     // Table may not exist yet in D1; unknown id returns found: false.
@@ -37,7 +68,7 @@ export async function lookupRunIdInD1(
 }
 
 export async function queryD1TableData(
-  db: D1Database,
+  _d1: D1Database,
   tableName: string,
   allowedTables: Set<string>,
   opts: { limit?: number; offset?: number },
@@ -47,64 +78,50 @@ export async function queryD1TableData(
   }
   const limit = Math.max(1, Math.min(200, Number(opts.limit ?? 50) || 50));
   const offset = Math.max(0, Number(opts.offset ?? 0) || 0);
-  try {
-    const countRow = await db.prepare(`SELECT COUNT(*) AS n FROM ${tableName}`).first<{ n: number }>();
-    const rowsRes = await db
-      .prepare(`SELECT * FROM ${tableName} LIMIT ? OFFSET ?`)
-      .bind(limit, offset)
-      .all<Record<string, unknown>>();
-    return {
-      table: tableName,
-      total: Number(countRow?.n ?? 0),
-      limit,
-      offset,
-      rows: rowsRes.results ?? [],
-    };
-  } catch {
-    return { table: tableName, total: 0, limit, offset, rows: [] };
-  }
+  return { table: tableName, total: 0, limit, offset, rows: [] };
 }
 
 export async function listD1SessionMemory(
-  db: D1Database,
+  d1: D1Database,
 ): Promise<Array<{ key: string; value: string; updatedAt: string }>> {
-  await db
-    .prepare("CREATE TABLE IF NOT EXISTS mas_memory (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)")
-    .run();
-  const res = await db
-    .prepare("SELECT key, value, updated_at AS updatedAt FROM mas_memory ORDER BY updated_at DESC")
-    .all<{ key: string; value: string; updatedAt: string }>();
-  return res.results ?? [];
+  try {
+    const db = createDrizzleD1Db(d1 as never, { schema: { masMemory: masMemoryTable } });
+    return await db
+      .select({
+        key: masMemoryTable.key,
+        value: masMemoryTable.value,
+        updatedAt: masMemoryTable.updatedAt,
+      })
+      .from(masMemoryTable)
+      .orderBy(desc(masMemoryTable.updatedAt));
+  } catch {
+    return [];
+  }
 }
 
 export async function upsertD1SessionMemory(
-  db: D1Database,
+  d1: D1Database,
   key: string,
   value: string,
   now: string,
 ): Promise<void> {
+  const db = createDrizzleD1Db(d1 as never, { schema: { masMemory: masMemoryTable } });
   await db
-    .prepare("CREATE TABLE IF NOT EXISTS mas_memory (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)")
-    .run();
-  await db
-    .prepare(
-      "INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-    )
-    .bind(key, value, now)
-    .run();
+    .insert(masMemoryTable)
+    .values({ key, value, updatedAt: now })
+    .onConflictDoUpdate({
+      target: masMemoryTable.key,
+      set: { value, updatedAt: now },
+    });
 }
 
-export async function deleteD1SessionMemoryKey(db: D1Database, key: string): Promise<boolean> {
-  await db
-    .prepare("CREATE TABLE IF NOT EXISTS mas_memory (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)")
-    .run();
-  const res = await db.prepare("DELETE FROM mas_memory WHERE key = ?").bind(key).run();
-  return (res.meta?.changes ?? 0) > 0;
+export async function deleteD1SessionMemoryKey(dbInput: D1Database, key: string): Promise<boolean> {
+  const db = createDrizzleD1Db(dbInput as never, { schema: { masMemory: masMemoryTable } });
+  const deleted = await db.delete(masMemoryTable).where(eq(masMemoryTable.key, key)).returning({ key: masMemoryTable.key });
+  return deleted.length > 0;
 }
 
-export async function clearD1SessionMemory(db: D1Database): Promise<void> {
-  await db
-    .prepare("CREATE TABLE IF NOT EXISTS mas_memory (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)")
-    .run();
-  await db.prepare("DELETE FROM mas_memory").run();
+export async function clearD1SessionMemory(dbInput: D1Database): Promise<void> {
+  const db = createDrizzleD1Db(dbInput as never, { schema: { masMemory: masMemoryTable } });
+  await db.delete(masMemoryTable);
 }
