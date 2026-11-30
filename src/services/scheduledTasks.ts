@@ -16,8 +16,6 @@ import { BusinessError, codedMessage } from "../outcomes/outcomeAspects";
 import { resolveRunBrokerContext, type RunBrokerContext, type RunBrokerSelection } from "./runBrokerContext";
 import { optionsFailureAlertText, ensureCodedOutcome, claimNoticeDelivery } from "./optionsRunAlertFormat";
 import { renewETradeAccessToken, getStoredTokens, etradeIdentityFromLogin } from "../security/etradeOAuth";
-import { resolveScreenerAgentName } from "../agents/screenerAgentName";
-import { actorGateway } from "./cloudflareActorGateway";
 import { createMessagingPorts } from "../messaging/createMessagingPorts";
 import { toScreenerEnvelope } from "../messaging/screenerEventEnvelope";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -647,6 +645,8 @@ export interface ScheduledFirerHostSeams {
   stores?: JobPipelineStores;
   runRecorder?: JobRunRecorder;
   awaitOptions?: AwaitOptionsWorkflowRunOpts;
+  /** Agent-injected ScreenerAgent door (#6930: services never call actorGateway directly). */
+  screenerAgentFor?: (userLogin?: string) => unknown;
 }
 
 /**
@@ -890,21 +890,13 @@ export class ScheduledTasksService {
    * ScreenerAgent stub (issue #261) â€” one agent owns all screening.
    */
   private getScreenerAgent(userLogin = this.userLogin): import("../agents/screener-agent").ScreenerAgent {
-    // Issue #1779 dedup: this method's inline naming duplicate is
-    // collapsed onto the ONE shared rule in
-    // src/agents/screenerAgentName.ts (also used by
-    // OrchestratorAgent.getScreenerAgent), addressed through the
-    // ActorGateway. Names agree on every legitimate input (service
-    // login -> "default", any other login -> "screener:<login>").
-    // The only deltas are fail-closed: an undefined login with a
-    // configured service identity now resolves to that identity's
-    // "default" instance (per #1185) instead of a `screener:undefined`
-    // instance that could hold no real state, and no login with no
-    // service identity now throws instead of addressing one.
-    return actorGateway.stub<import("../agents/screener-agent").ScreenerAgent>(
-      (this.env as any).SCREENER_AGENT,
-      resolveScreenerAgentName(this.env, userLogin),
-    );
+    const factory = this.firerHostSeams?.screenerAgentFor;
+    if (!factory) {
+      throw new Error(
+        "SCREENER_AGENT_SEAM_UNBOUND: ScheduledTasksService requires firerHostSeams.screenerAgentFor injected by the agent host (#6930).",
+      );
+    }
+    return factory(userLogin) as import("../agents/screener-agent").ScreenerAgent;
   }
 
   /**
