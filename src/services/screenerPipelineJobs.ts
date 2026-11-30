@@ -166,7 +166,7 @@ export const GOAL_COMPOSITION_STEPS = [
   GOAL_ARTIFACTS_STEP,
 ] as const;
 
-/** The nine generic node kinds, in catalog order (#6833 — the market spec's v3 stages: every producing stage followed by its store stage). The "goalScreen" spec keeps its own six bespoke stages (feed/enrich/analyze/store/serve/deliver); these constants project the market spec only. "store" repeats by design — the four store nodes are distinguished by their `storeOf` param and their node path, never by kind alone. */
+/** The ten generic node kinds, in catalog order (#6833/#6895 — the market spec's v4 stages: every producing stage followed by its store stage, deliver included). The "goalScreen" spec keeps its own six bespoke stages (feed/enrich/analyze/store/serve/deliver); these constants project the market spec only. "store" repeats by design — the five store nodes are distinguished by their `storeOf` param and their node path, never by kind alone. */
 export const SCREENER_NODE_KINDS = [
   "feed",
   "store",
@@ -177,6 +177,7 @@ export const SCREENER_NODE_KINDS = [
   "generate",
   "store",
   "deliver",
+  "store",
 ] as const;
 
 /**

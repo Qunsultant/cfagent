@@ -505,6 +505,7 @@ describe("goal definition builder (#6073)", () => {
       "generate",
       "store",
       "deliver",
+      "store",
     ]);
     let node = raw.root;
     const paramsByKind = new Map<string, Record<string, unknown>>();
