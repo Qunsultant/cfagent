@@ -399,16 +399,18 @@ NavigationMenu, PartnerDealsModal, RunDetailsModal, StockSearchBar, UniversalCha
 Libraries the UX relies on (`package.json`): React + React DOM (the render layer); the
 Agents SDK (`agents`, `useAgent`) + Think (`@cloudflare/think`) + `@cloudflare/ai-chat`
 + `@cloudflare/voice` (the agent runtime); the MCP SDK (`@modelcontextprotocol/sdk`);
-Fluent UI (`@fluentui/react-components`, in use per #5003); `lightweight-charts`
+Fluent UI (`@fluentui/react-components`) — REMOVED (#5843, 2026-11-20; 0 imports; the
+dependency remains but is unused — see §14.8); `lightweight-charts`
 (charting); `@x402/core`, `@x402/evm`, `mppx`, `viem` (payments); `drizzle-orm` (data
 layer, server-side); `hono` + `zod` (API); `jose` (auth); `pdf-lib`, `@e965/xlsx`
 (report export); `postal-mime` (email); `@opentelemetry/*` (observability); `vite` +
 `vitest` + `wrangler` (build/test/deploy).
 
 Open decision (#6951): Radix is the decided one-component approach (#3082) but has 0
-usage — not in `package.json`, not imported anywhere in `src/client`. Fluent UI is a
-dependency and in use. The custom primitive set is the third leg. #6951 resolves this
-with Ceos's call; the reorg must not silently pick one.
+usage — not in `package.json`, not imported anywhere in `src/client`. Fluent UI was
+removed (#5843) and its dependency is dead. The custom primitive set is the only live
+leg. #6951 resolves the Radix-vs-custom question with Ceos's call; the reorg must not
+silently pick one.
 
 ### 12.3 Independence model — what a product owns, shares, and must not duplicate
 
@@ -554,3 +556,202 @@ be externalized and configurable through a config file. The mechanism:
 5. **Per-domain modes.** Each domain's modes live in its own `*Modes.ts` file under
    `src/config/` (one file per domain, no cross-domain literals), read through the
    same resolver — so a domain's defaults change by editing its file, never its code.
+
+## 14. Standards, frameworks, libraries, patterns, best practices, guidelines, inspiration, and version currency
+
+This section is the inventory Ceos asked for: what SupraExp follows, what it
+implements, what it uses, what it draws from, and whether its dependencies are
+current. Every item was verified in the repo on 2026-11-30; where a claim could not
+be verified in code, it is flagged as such (§14.8) rather than asserted.
+
+### 14.1 Standards
+
+| Standard | Requires | Enforced by |
+|---|---|---|
+| WCAG 2.2 Level AA | Accessibility target for complete user journeys: semantic structure/labels, keyboard operation, visible focus, contrast (4.5:1 text), reflow/resizing, accessible errors/status, dragging alternatives, accessible auth, target sizes (24×24 AA minimum; 44×44 is AAA, not AA) | `docs/architecture/UX/ux-architecture.md` §3, §13; `scripts/token-contrast.mjs` (4.5:1); `tests/ux_token_contrast_drift.test.ts` (25 text-on-surface + 8 indicator pairs) |
+| WAI-ARIA Authoring Practices | Reference for custom widget behavior, roles, keyboard interaction | `ux-architecture.md` §3; behavior layer is Radix per the survey (not yet adopted); axe in CI is a #3136 scope item, not verified live |
+| Microsoft Human–AI Interaction (HAX) | Capability disclosure, uncertainty, correction, control, feedback, change communication — explicitly not a certification | `ux-architecture.md` §3 |
+| OWASP agentic / LLM security guidance | Permission boundaries, untrusted content handling, tool-action transparency, misuse-resistant interaction | `ux-architecture.md` §3 |
+| ADR-0004 UX token architecture — no exemptions | Token compliance mandatory across the ENTIRE platform, NO exemptions, including tests and `ui_primitives_1337.json` | `docs/architecture/adr/0004-ux-token-architecture-no-exemptions.md` |
+| ADD.md — Standards conformance | 15-factor methodology; AOP (exception handling, coded messages, logging, externalized configuration, security, transaction management); Semantic Layer Standards; Contract-First & Composability; OpenTelemetry & cloud-native observability | `docs/architecture/ADD.md` |
+| Neutrality census #3525 | Shrink-only provider-brand census: a new file×term row must be neutralized or baselined with a census disposition + reason in the same PR; counts may only shrink | `tests/neutrality_census_3525.test.ts` |
+| Composed-page gate #4825 | Rendered tabs == registry tabs (count + labels, in registry order); exactly one h1; exactly one template shell; filled slots in canonical order; exactly one visible sub-tab panel; the #6501 tab-strip invariant (DOM presence is not visibility) | `tests/template_composed_gate_4825.test.tsx`; `ux-architecture.md` §20 |
+| Template conformance #3136 | Template gate / layout freeze; scaffold conformance | `tests/template_conformance_3136.test.ts` |
+| Trading boundary #290 | Trading code imports only from the sanctioned `src/trading` index | `tests/trading-boundary.test.ts` |
+| Inline-style ratchets | Per-file baseline + global ceiling (550) on bespoke inline styles; a slice adding inline styles bumps BOTH | `tests/ux_inline_baselines_3047.json` + `tests/ux_bespoke_ceiling_2177.test.ts` |
+| GitOps delivery standards | Issue-first; PR workflow always; rebase-and-merge; TDD + pin tests; §15 completion report; §17 post-merge verification; §22 enforcement (policy lives in GitHub, not agent instructions); §24 anti-work-loss | `docs/agents/gitops.md` |
+| Uniform Copilot Standard #3488 | Any copilot through any channel; each copilot acts as an MCP client, is schedulable, maintains its own state, logs/surfaces its lifecycle, supports websockets, carries per-agent tools — all through externalized configuration | `src/actors/capabilityManifest.ts` (#3489) |
+
+### 14.2 Best practices
+
+| Practice | Requires | Enforcement |
+|---|---|---|
+| Zero bespoke CSS; "don't delete, deprecate" | No new bespoke CSS; deprecated files frozen; deletion needs zero consumers + owner decision + gate amendment, never part of a program slice | `docs/architecture/transition/deprecations.md`; frozen `styles.deprecated.css`; the ceiling test |
+| Primitives-only components | Build only from `src/client/components/ui/` | `ux-architecture.md` §6/§20; `tests/ux_primitives_exceptions_1772.test.ts` |
+| Token-only styling | `designTokens.ts` → `tokens:gen` → `tokens.css`, drift-checked | `scripts/gen-design-tokens.mjs` (`--check` exits 1 if stale) |
+| Button variants primary/secondary/danger only | Exactly three variants | `src/client/components/ui/Button.tsx` |
+| Global Toast (transient) + inline Notice (persistent); no native alert()/confirm() | Transient feedback via Toast (bottom-right, app root); persistent state via inline Notice; use the ConfirmModal primitive | `Toast.tsx`; zero native `alert()`/`confirm()` calls in `src/client` (comments only) |
+| Unique URL per menu/sub-menu/tab/sub-tab; no query-param carry-over | Every navigation target addressable; navigating never carries another tab's params | `src/client/router.ts`; `tests/distinct_urls_4576.test.tsx`, `tests/canonical_urls_4626.test.ts` (#3238) |
+| Table sorting via `tableSort.ts` + SortHeader; scrolling via `.ui-scroll-frame` only | Table primitive has NO built-in sorting/scrolling | `src/client/tableSort.ts`; `tests/template_rule_of_three_4913.test.ts` |
+| §3.6 exceptions register VOID | No exceptions, ever | `docs/architecture/UX/consolidated-design-system.md` |
+| One context | Platform → tenant → user → subscription/tier → role, resolved once server-side per session | `src/security/platformContext.ts` (#6220) |
+| One of everything | One shell, one primitive set, one token system, one control plane | §1/§2; `ux-architecture.md` §6 |
+| No hard coding | Every default/constant/setting externalized and configurable through a config file | Repo AGENTS.md; `environment.config.json` (#6550) |
+| Publish-early + Tier 1 + rebase-and-merge | PRs open ready; Tier 1 = `scripts/verify-tier1.sh`; merge via queue, rebase method, the moment checks are green | `docs/agents/gitops.md`; repo AGENTS.md |
+| TDD + pin tests | Behaviour changes update pin tests in the same PR | `docs/agents/gitops.md` §7 |
+| Branch-as-lock | Branch first, then claim comment; specific issue number in the branch name | `docs/agents/gitops.md` §24; repo AGENTS.md |
+
+### 14.3 Frameworks and libraries
+
+| Framework / library | Version + status | Used for |
+|---|---|---|
+| React + React DOM | `^19.0.0` pinned; lockfile 19.3.0; latest 19.3.1 — current in range | The entire client UI |
+| Agents SDK (`agents`) | `0.32.0` exact; latest 0.34.1 — behind, minor | `useAgent` / `useAgentChat` |
+| Think (`@cloudflare/think`) | `0.23.0` exact; latest 0.24.0 — behind, minor | Agent base class (`PortThink extends Think`) |
+| `@cloudflare/ai-chat` | `0.12.0` exact; latest 0.12.3 — behind, patch | Chat |
+| `@cloudflare/voice` | `^0.5.0`; latest 0.5.0 — current | Voice trading |
+| MCP SDK (`@modelcontextprotocol/sdk`) | `1.32.2` exact; latest 1.32.2 — current | Agent→tool, server-side; never spoken by the UX |
+| Vercel AI SDK (`ai` 7.0.123, `@ai-sdk/react` 4.0.126) | Latest 7.0.186 / 4.0.191 — behind, patch | AI SDK React bindings |
+| Fluent UI (`@fluentui/react-components`) | `^9.75.1` in `package.json` — **REMOVED, 0 imports, dead dependency** (#5843, 2026-11-20; pinned by `tests/template_rule_of_three_4913.test.ts:471`) | Nothing — the dependency remains but is unused |
+| Radix Primitives | **DECIDED, NOT ADOPTED** — 0 usage, not in `package.json` | Intended behavior layer under the primitives (survey verdict; incremental, new/changed interactive primitives only; program #3132–#3133) |
+| Carbon Design System | **REFERENCE ONLY** — no components in use | Governance + documentation patterns only |
+| shadcn/ui | NO as a whole; patterns only | Semantic CSS-variable tokens, cva-style variants, `cn()` merging, data-slot hooks |
+| Base UI | FALLBACK only | Not adopted |
+| Vite | `^6.0.0`; lockfile 6.4.3; latest 8.4.0 — **behind, 2 majors** | Build tool |
+| Vitest | `^5.0.3`; lockfile 5.0.3; latest 5.1.2 — behind, minor | Test runner |
+| Wrangler | `4.156.0` exact; lockfile 4.156.0; latest 4.169.1 — behind, minor | Workers deploy |
+| TypeScript | `^5.7.0`; lockfile 5.9.3; latest 7.0.2 — **behind, 2 majors** (TS 7 is the native rewrite) | Types |
+| ESLint | `^9.39.5`; lockfile 9.39.5; latest 10.16.0 — **behind, 1 major** | Lint |
+| `lightweight-charts` | `5.3.0` exact; latest 5.3.0 — current | Charts (`UniversalChart`) |
+| Drizzle ORM | `^0.45.4`; latest 0.45.4 — current | D1 data layer |
+| Hono | `4.13.19` exact; latest 4.13.23 — behind, patch | Worker HTTP framework |
+| Zod | `^4.1.8`; latest 4.6.7 — behind, minor (range allows) | Schema validation |
+| x402 (`@x402/core`, `@x402/evm`) | `^2.28.0`; latest 2.32.0 — behind, minor | Payments |
+| viem | `^2.57.2`; latest 2.58.8 — behind, minor | EVM |
+| jose | `6.2.17` exact; latest 6.2.19 — behind, patch | JWT |
+| pdf-lib / `@e965/xlsx` / postal-mime | `^1.17.1` / `^0.20.3` / `^2.7.5` | Doc / spreadsheet / email utilities |
+| OpenTelemetry SDKs | `^1.10.0` / `^3.1.1` | Observability (ADD.md OTEL standard) |
+| Storybook | **PLANNED, NOT ADOPTED** — not in `package.json` | Workshop/docs/proof layer, visual regression + axe in CI (#3136 scope) |
+| Tailwind / any CSS framework | **NOT USED** | Styling is custom `tokens.css` + `primitives.css` (DTCG pipeline) |
+| AG-UI / A2UI / A2A / UCP / ACP-commerce | **SURVEYED, NOT IMPLEMENTED** — zero in `src/` and `package.json` | #3082 Phase 0 survey (open); A2A exists server-side only (`src/a2a/`) with no UI surface |
+
+### 14.4 Patterns
+
+| Pattern | Where it lives | Example |
+|---|---|---|
+| Composition (products as config over one core) | `nav-config.json` + `navPresets.ts` + platform-context resolver | `trading` / `research` / `payment` presets are compositions, not codebases |
+| Shell (PageTemplate renders PageShell) | `components/ui/PageTemplate.tsx`, `PageShell.tsx` | Every template-state route mounts under one `.ui-page-shell` (#4825 gate) |
+| Approvals-queue human-in-the-loop | `ApprovalsPanel.tsx`; #3082 guardrail | Orders and payments both pass the queue; no agent bypass |
+| Toast / Notice feedback | `components/ui/Toast.tsx`, `Notice.tsx` | Toast bottom-right transient; Notice persistent state |
+| Preset (computed from nav config) | `navPresets.ts` | Only `minimal` is a curated list (5 ids); the rest computed per section |
+| Platform-context resolver | `src/security/platformContext.ts` | One resolved context drives nav, presets, routes, gates, copilot |
+| Deep-link / URL addressability | `src/client/router.ts` | Every tab/sub-tab has its own URL |
+| Ticker tape | `components/MarketTickerTape.tsx` | Live-data stream inside the GUI, not a channel |
+| Chat (AG-UI event stream over WebSocket — target; bespoke WebSocket today) | `chat/AgentChatTabContent.tsx` (`useAgentChat`); #3082 Phase 1 bridges the bespoke WS to AG-UI | Text, tool calls, state deltas, human-input interrupts |
+| Voice | `chat/ChatComposerVoiceControl.tsx` | Voice trading with HITL order confirmation (stock only) |
+| Hub (one hub page per domain) | `DataHubHome.tsx`, `ScreenersHub.tsx`, `StockHub.tsx`, `OptionsHub.tsx`, `SecurityHubHome.tsx`, `MarketingHubHome.tsx` | Research Hub, Data Hub, Security Hub |
+| First-run gate | `FirstRunGate.tsx` | Onboarding gate before the app |
+| Modal / Drawer / Disclosure / QueueFeed / KPI ribbon / Skeleton / EmptyState / ErrorBoundary | `components/ui/` + `ErrorBoundary.tsx` | The primitive patterns |
+| Run/job control (W9 UX control parity) | `AsyncJobsPanel.tsx`; `supralab.md` | Run, pause, resume, cancel, retry, replay, rerun, restart, stop, settle from the UX |
+| Risk-refusal-by-name (SupraPre) | Contract in §7 / `supralab.md` | **UNVERIFIED in code — no UI component rendering a named risk refusal was found in `src/client`** (see §14.8) |
+| Retain (visited panels mounted-hidden) | #4825 gate (#1379) | Exactly-one-visible-tabpanel invariant (visibility, not DOM absence) |
+| Single-h1 | #4825 gate; #3051 | Exactly one h1 per composed page |
+| Density modes | `designTokens.ts` | Comfortable default, compact option |
+| Truncation (two mechanisms, by scope) | `tests/template_rule_of_three_4913.test.ts` | `ui-single-line` (block ellipsis) vs `ui-cell-nowrap` (table-cell no-wrap) |
+| Scroll frame | `.ui-scroll-frame` only | Tables taller than `min(68vh, 46rem)` scroll internally |
+
+### 14.5 Guidelines
+
+- **Rule of three (a guideline, not a rule).** Non-conforming items are identified as exceptions with justification; survivors are pinned (`tests/template_rule_of_three_4913.test.ts` — survivors: CardHeader + SmallHeader for headings; two truncation mechanisms; `ui-scroll-frame`; 3 margin survivors).
+- **Prefer extending an existing suitable system over introducing another component framework; do not install multiple overlapping UI libraries without a documented reason** (`ux-architecture.md` §6).
+- **DOM presence is not visibility.** Gates assert the rendered, visible state, not only DOM presence (#6501 tab-strip lesson; #4825 gate).
+- **One of everything + reuse first** (the platform improvement doctrine, Ceos 2026-11-23): rank by business value, technical effort, risk reduction, user impact; no one-off changes; one RCA per set of related changes.
+- **No partial fixes.** Name the root cause, fix it in the shared layer, extend the gate (Ceos 2026-11-25).
+
+### 14.6 Inspiration sources
+
+| Source | What SupraExp took from it | Recorded at |
+|---|---|---|
+| WCAG 2.2 AA / WAI-ARIA APG | Accessibility target + widget behavior/roles/keyboard reference | `ux-architecture.md` §3, §13 |
+| Microsoft Human–AI Interaction (HAX) | Capability disclosure, uncertainty, correction, control, feedback, change communication | `ux-architecture.md` §3 |
+| OWASP agentic / LLM guidance | Permission boundaries, untrusted content, tool-action transparency, misuse-resistant interaction | `ux-architecture.md` §3 |
+| Carbon / Polaris / Spectrum (reference systems) | **Governance + documentation patterns only — not components** ("steal their governance + documentation patterns, not their components") | `docs/architecture/survey/ux-framework-survey.md:62` |
+| Radix Primitives | Behavior layer UNDER the primitives (focus traps, keyboard nav, ARIA, portals) — adopted incrementally for new/changed interactive primitives; existing primitives NOT rewritten in a big bang | `ux-framework-survey.md`; program #3132–#3133 |
+| shadcn/ui | Patterns only: semantic CSS-variable tokens, cva-style variants, `cn()` merging, data-slot hooks — NOT the kit (requires Tailwind v4, i.e. a 14k-line CSS + 26-primitive rewrite) | `ux-framework-survey.md:58` |
+| Base UI | Fallback only (Radix is the pick; Base UI stays noted, not adopted) | `ux-framework-survey.md:60` |
+| Storybook | Workshop / docs / proof layer (visual regression + axe in CI) | `ux-framework-survey.md` §4; #3136 scope |
+| Figma variables / Tokens Studio | LATER — only if a design tool enters the loop; no designer tooling today | `ux-framework-survey.md` |
+| DTCG token pipeline | Tokens as data: `tokens.json` → `tokens.css` | `ux-framework-survey.md` §6 (#3135); implemented as `designTokens.ts` → `tokens:gen` → `tokens.css` |
+| AG-UI (CopilotKit) | Agent-to-UI runtime: typed event stream over SSE/WebSocket (text, tool calls, state deltas, human-input interrupts); the transport layer | #3082 issue, Phase 0 survey |
+| A2UI (Google, v0.9.1) | Declarative JSON payload; client renders with its own trusted catalog; no executable code, unknown components ignored; rides AG-UI, A2A, MCP, SSE, REST | #3082 issue, Phase 0 survey |
+| A2A (Google, now Linux Foundation Agentic AI Foundation, v1.0) | Agent-to-agent discovery (agent cards) + messaging; A2UI travels over it as `application/a2ui+json` DataPart | #3082 issue; server-side code in `src/a2a/` |
+| UCP (Google / Shopify) | Discovery via `/.well-known/ucp`, catalog, cart, checkout, orders; REST/JSON-RPC with AP2, A2A, MCP support; merchant stays merchant of record | #3082 issue, Phase 0 survey |
+| ACP commerce (Stripe / OpenAI / Meta) | Product feed, cart, delegated-payment checkout | #3082 issue, Phase 0 survey |
+| ACP BeeAI (IBM) | **Nothing — MERGED INTO A2A (Aug 2025), repository archived, NOT a separate implementation target** | #3082 issue, Phase 0 survey |
+| MCP / AP2 / x402 / ANP | Tool layer (MCP already present, not as a UI surface); agent payments (AP2, x402) | #3082 issue, Phase 0 survey |
+| SupraLab capability model | The 15-capability map, layers, directed edges, supports-today | `docs/supra/supralab.md` |
+| Think / Agents SDK | Agent base class + `useAgent` session patterns | `@cloudflare/think`, `agents` SDK; `src/actors/thinkAdapter.ts:285` |
+
+`ux-architecture.md` cites no design system as inspiration — the design-system inspiration is recorded in the survey doc and #3082, not in the architecture spec.
+
+### 14.7 Version currency — are the libraries and tools the latest?
+
+Pinned version in `package.json` vs latest (`npm view`, 2026-11-30). `^` ranges float to
+the latest in-range on a fresh install — the lockfile is what is actually installed;
+exact pins are truly behind.
+
+| Package | Pinned | Latest | Verdict |
+|---|---|---|---|
+| react / react-dom | `^19.0.0` | 19.3.1 | Current in range (lockfile 19.3.0 — 1 patch behind latest) |
+| Agents SDK (`agents`) | `0.32.0` exact | 0.34.1 | Behind — minor |
+| Think (`@cloudflare/think`) | `0.23.0` exact | 0.24.0 | Behind — minor |
+| `@cloudflare/ai-chat` | `0.12.0` exact | 0.12.3 | Behind — patch |
+| `@cloudflare/voice` | `^0.5.0` | 0.5.0 | Current |
+| MCP SDK | `1.32.2` exact | 1.32.2 | Current |
+| Vercel AI SDK (`ai` / `@ai-sdk/react`) | `7.0.123` / `4.0.126` exact | 7.0.186 / 4.0.191 | Behind — patch |
+| Fluent UI | `^9.75.1` | 9.75.3 | Current in range — but a dead dependency (0 imports, §14.8) |
+| `lightweight-charts` | `5.3.0` exact | 5.3.0 | Current |
+| Drizzle ORM | `^0.45.4` | 0.45.4 | Current |
+| Hono | `4.13.19` exact | 4.13.23 | Behind — patch |
+| Zod | `^4.1.8` | 4.6.7 | Behind — minor (range allows) |
+| x402 (`@x402/core`, `@x402/evm`) | `^2.28.0` | 2.32.0 | Behind — minor |
+| viem | `^2.57.2` | 2.58.8 | Behind — minor |
+| jose | `6.2.17` exact | 6.2.19 | Behind — patch |
+| pdf-lib | `^1.17.1` | 1.17.1 | Current |
+| Vite | `^6.0.0`; lockfile 6.4.3 | 8.4.0 | **Behind — 2 majors** |
+| Vitest | `^5.0.3`; lockfile 5.0.3 | 5.1.2 | Behind — minor |
+| Wrangler | `4.156.0` exact | 4.169.1 | Behind — minor |
+| TypeScript | `^5.7.0`; lockfile 5.9.3 | 7.0.2 | **Behind — 2 majors** (TS 7 is the native rewrite) |
+| ESLint | `^9.39.5`; lockfile 9.39.5 | 10.16.0 | **Behind — 1 major** |
+| `@cloudflare/workers-types` | `5.20261031.1` exact | 5.20261129.1 | Behind (date-versioned) |
+
+Runtime/toolchain pinned by the repo: Node `>=22.0.0` (`package.json` engines), `.nvmrc` =
+`22`, CI `node-version: 22`. **Stale list:** ai-chat, think, agents, ai, @ai-sdk/react,
+x402 core/evm, viem, hono, zod, jose, vite (2 majors), vitest, wrangler, typescript (2
+majors), eslint (1 major), workers-types. **Current:** react, react-dom, voice, MCP SDK,
+lightweight-charts, drizzle-orm, pdf-lib. **Nothing was upgraded here — upgrades ride
+their own issue/PR, not a docs PR.**
+
+### 14.8 Claimed vs verified — what this doc does not assert
+
+- **Fluent UI is NOT in use.** An earlier record of this doc said Fluent was "in use per
+  #5003" — that was stale. Fluent was removed by owner decision 2026-11-20 (#5843): 0
+  files import it, 0 `appearance=` uses anywhere in `src/`, pinned by
+  `tests/template_rule_of_three_4913.test.ts:471`. The `^9.75.1` dependency remains in
+  `package.json` but is unused — a dead dependency to remove. §12 now says so.
+- **Radix is decided but unadopted.** The survey verdict is explicit (adopt as behavior
+  layer, incrementally), but there are 0 Radix imports and it is not in `package.json`.
+  Adoption has not started; that is by design (new/changed interactive primitives only),
+  not drift.
+- **SupraPre refusal-by-name is documented but not verified in code.** §7 states risk
+  refusals are shown by name with the invariant that failed; no UI component rendering
+  a named risk refusal was found in `src/client` (closest: a coded 409 message in the
+  checkout panel). The contract stands; the rendering is an open verification item.
+- **AG-UI / A2UI / A2A / UCP / ACP-commerce are surveyed, not implemented.** #3082 Phase 0
+  survey is not yet published (issue open, `lane:cpo-dhmp`, part of #3046); zero in code.
+  A2A exists server-side only (`src/a2a/`) with no UI surface.
+- **Two ADRs carry the number 0004** (`0004-screener-workflows.md` and
+  `0004-ux-token-architecture-no-exemptions.md`) — a numbering collision, not a standard.
+- **Primitive count:** #3082 Phase 2 cites "the 26 components in `src/client/components/ui/`";
+  the directory now holds 43 files. Not an error — the set grew — but a doc citing "26"
+  would be stale. §12 cites 43.
