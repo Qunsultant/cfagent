@@ -20,6 +20,11 @@ import type { ActorNamespaceLike } from "../../services/actorGatewayPorts";
 import { createWiredAuditStore } from "../../security/iaaaAuditStore";
 import { buildAdminOverview } from "../../security/iaaaAdminOverview";
 import { actorGateway } from "../../services/cloudflareActorGateway";
+import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
+import { handleAgenticPaymentsRoutes } from "../../agents/routes/agenticPayments";
+import { handlePremiumRoutes } from "../../agents/routes/premium";
+import { createEnsuredAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
+import { createWorkerAuditFn } from "./workerApiDispatch";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { writeEnvelopeToSink } from "../../observability/observabilityPorts";
 import { handleTelemetryDecisionActionRoute, handleTelemetryDecisionsRoute, handleTelemetryReconcileRoute, handleTelemetrySummaryRoute } from "../../telemetry/telemetryRoute";
@@ -525,41 +530,25 @@ export async function handlePlatformPaymentsRoutes(request: Request, env: Env, u
     // by asserting their login). The fallback identities are removed;
     // the only in-app caller (AgenticWalletPanel) is signed in.
     if (path.startsWith(PAYMENTS_API_PREFIX) || path.startsWith(COMMERCIAL_BARE_PREFIX)) {
-      const session = await requireAuth(request, env);
-      if (!session) return unauthorizedJson();
-      const userLogin = session.githubLogin;
-      const subPath = path.replace(/^\/api/, "");
-      const targetUrl = new URL(subPath + url.search, "https://agent.internal");
-      const forwardReq = new Request(targetUrl, request);
-      forwardReq.headers.set("x-user-login", userLogin);
-
-      const resp = await actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
-      const headers = new Headers(resp.headers);
-      headers.set("Access-Control-Allow-Origin", "*");
-      headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, PAYMENT-SIGNATURE, PAYMENT-REQUIRED, x-environment");
-      headers.set("Access-Control-Expose-Headers", "PAYMENT-REQUIRED, WWW-Authenticate, PAYMENT-RESPONSE, Payment-Receipt");
-      return new Response(resp.body, { status: resp.status, headers });
+      const canonicalPath = path.startsWith("/api") ? path : `/api${path}`;
+      const resp = await handlePaymentsWorkerRoutes(request, env, url, canonicalPath);
+      if (resp) {
+        const headers = new Headers(resp.headers);
+        headers.set("Access-Control-Allow-Origin", "*");
+        headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, PAYMENT-SIGNATURE, PAYMENT-REQUIRED, x-environment");
+        headers.set("Access-Control-Expose-Headers", "PAYMENT-REQUIRED, WWW-Authenticate, PAYMENT-RESPONSE, Payment-Receipt");
+        return new Response(resp.body, { status: resp.status, headers });
+      }
+      return unauthorizedJson();
     }
 
-    // --- Premium Paid Endpoints (/api/premium/*) ---
-    // Issue #183: payment (x402) is the access control for premium
-    // endpoints, so anonymous paid access stays — but identity is never
-    // asserted. With a session, traffic runs under the session login,
-    // exactly as before. Without one, caller-supplied identity headers
-    // are stripped and the request is served by the dedicated
-    // PREMIUM_GATEWAY instance (nobody's user instance — the instance
-    // name itself is the downstream signal that this is anonymous
-    // traffic); the premium handlers bind every persisted payment row
-    // and the fulfillment identity to the VERIFIED payer instead.
-    // Previously an asserted x-user-id selected ANY user's instance
-    // and premium fulfillment ran under that asserted login.
     if (path.startsWith("/api/premium/")) {
       const session = await requireAuth(request, env);
       const subPath = path.replace(/^\/api/, "");
-      const targetUrl = new URL(subPath + url.search, "https://agent.internal");
+      const targetUrl = new URL(subPath + url.search, "https://worker.internal");
       const forwardReq = new Request(targetUrl, request);
-      let instanceName;
+      let instanceName: string;
       if (session) {
         forwardReq.headers.set("x-user-login", session.githubLogin);
         instanceName = session.githubLogin;
@@ -568,8 +557,9 @@ export async function handlePlatformPaymentsRoutes(request: Request, env: Env, u
         forwardReq.headers.delete("x-user-id");
         instanceName = PREMIUM_GATEWAY_INSTANCE;
       }
-
-      const resp = await actorGateway.dispatch(env.ORCHESTRATOR_AGENT, instanceName, forwardReq);
+      const resp =
+        (await handlePremiumRoutes(forwardReq, new URL(forwardReq.url), subPath, instanceName, { env })) ??
+        Response.json({ error: "Not found" }, { status: 404 });
       const headers = new Headers(resp.headers);
       headers.set("Access-Control-Allow-Origin", "*");
       headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -580,8 +570,21 @@ export async function handlePlatformPaymentsRoutes(request: Request, env: Env, u
 
     // --- External Payment Webhook Listeners (Stripe, PayPal, Lemon Squeezy) ---
     if (path.startsWith("/api/payments/webhook") || path === "/payments/webhook") {
-      const targetUrl = new URL("/payments/webhook" + url.search, "https://agent.internal");
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, "system_webhook_receiver", new Request(targetUrl, request));
+      const targetUrl = new URL("/payments/webhook" + url.search, "https://worker.internal");
+      const webhookReq = new Request(targetUrl, request);
+      const resp = await handleAgenticPaymentsRoutes(
+        webhookReq,
+        new URL(webhookReq.url),
+        "/payments/webhook",
+        "system_webhook_receiver",
+        {
+          env,
+          audit: createWorkerAuditFn(env, "system_webhook_receiver"),
+          getAuditPolicyPort: () => createEnsuredAuditPolicyAdapter(env as { AGENT_DB?: unknown }),
+        } as never,
+      );
+      if (resp) return resp;
+      return Response.json({ error: "Not found" }, { status: 404 });
     }
   return null;
 }

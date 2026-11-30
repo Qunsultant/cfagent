@@ -36,7 +36,8 @@ function authedReq(path: string, method = "GET"): Request {
   return new Request(`https://app.example.com${path}`, {
     method,
     headers: {
-      Cookie: `session_id=${SESSION_ID}`,
+      Cookie: `session_id=${SESSION_ID}; csrf_token=csrf-test-token`,
+      "X-CSRF-Token": "csrf-test-token",
       "Content-Type": "application/json",
     },
   });
