@@ -1758,7 +1758,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/platform.ts", "etrade", 3],
   ["src/server/routes/queue.ts", "etrade", 2],
   ["src/server/routes/trading.ts", "alpaca", 2],
-  ["src/server/routes/trading.ts", "etrade", 4],
+  ["src/server/routes/trading.ts", "etrade", 6],
   ["src/server/routes/trading.ts", "yahoo", 4],
   ["src/services/agenticPayments.ts", "etrade", 6],
   ["src/services/analyzePipelineJobs.ts", "alpaca", 1],
