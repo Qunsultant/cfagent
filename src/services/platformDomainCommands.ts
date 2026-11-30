@@ -446,7 +446,11 @@ export async function executeQueryTableData(
   }
   if (!context.orm && (context.env as { AGENT_DB?: unknown } | undefined)?.AGENT_DB) {
     const d1 = (context.env as { AGENT_DB: D1Database }).AGENT_DB;
-    return queryD1TableData(d1, input.tableName, ALLOWED_QUERY_TABLES, {
+    const knownTables = new Set<string>([
+      ...ALLOWED_QUERY_TABLES,
+      ...listD1CatalogueTableMetadata().map((t: { name: string }) => t.name),
+    ]);
+    return queryD1TableData(d1, input.tableName, knownTables, {
       limit: input.limit,
       offset: input.offset,
     });
