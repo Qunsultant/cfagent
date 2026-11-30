@@ -4155,12 +4155,36 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     form: "literal",
   },
   {
+    // Issue #6734 — the hunt run record's rule references + bars
+    // provenance: the rules JSON the run executed (null until the
+    // catalog lands, #6605 step 5) and the bars' asOf + staleness
+    // at read time. Nullable additive, NULL for pre-#6734 rows,
+    // never backfilled (the #5102 precedent). HAND-ADDED like the
+    // 0093 entries; the sha256 pin is updated deliberately.
+    // Numbered 0097 on rebase: main claimed 0096 for the Sessions
+    // family (#6837) while this slice was built.
+    code: "schema.d1.job_run_records.alter_table_add_column_rules_json",
+    plane: "d1",
+    table: "job_run_records",
+    statement: `ALTER TABLE job_run_records ADD COLUMN rules_json TEXT`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
     code: "schema.d1.iaaa_sessions.create_index_iaaa_sessions_internal_user_id_idx",
     plane: "d1",
     table: "iaaa_sessions",
     index: "iaaa_sessions_internal_user_id_idx",
     statement: `CREATE INDEX IF NOT EXISTS iaaa_sessions_internal_user_id_idx
   ON iaaa_sessions (internal_user_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.job_run_records.alter_table_add_column_bars_as_of",
+    plane: "d1",
+    table: "job_run_records",
+    statement: `ALTER TABLE job_run_records ADD COLUMN bars_as_of TEXT`,
     kind: "schema",
     form: "literal",
   },
@@ -4222,6 +4246,14 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   active_sessions INTEGER NOT NULL,
   last_login_at_ms INTEGER NOT NULL
 )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.job_run_records.alter_table_add_column_bars_stale",
+    plane: "d1",
+    table: "job_run_records",
+    statement: `ALTER TABLE job_run_records ADD COLUMN bars_stale INTEGER`,
     kind: "schema",
     form: "literal",
   },
@@ -4712,6 +4744,16 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.iaaa_identity_aliases.create_table",
     "schema.d1.iaaa_identity_aliases.create_index_iaaa_identity_aliases_internal_user_id_idx",
     "schema.d1.iaaa_user_login_counts.create_table",
+  ],
+  // Issue #6734 — the hunt run record's rule references + bars
+  // provenance: rules_json (the rules the run executed, null until
+  // the catalog lands) + bars_as_of / bars_stale (the bars the run
+  // read, at read time). Numbered 0097 on rebase: main claimed
+  // 0096 for the Sessions family (#6837) while this slice was built.
+  97: [
+    "schema.d1.job_run_records.alter_table_add_column_rules_json",
+    "schema.d1.job_run_records.alter_table_add_column_bars_as_of",
+    "schema.d1.job_run_records.alter_table_add_column_bars_stale",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

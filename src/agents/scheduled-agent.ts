@@ -35,9 +35,11 @@ import {
   materializeSynthesizedRecord,
 } from "../agentic/chainFiring";
 import {
+  buildHuntRunRecordInput,
   executeOpportunityHunt,
   loadHuntCloses,
   OPPORTUNITY_HUNT_OPERATION,
+  type HuntBarsMeta,
   type OpportunityHuntResult,
 } from "../services/opportunityHunt";
 
@@ -289,7 +291,7 @@ import type {
 } from "../data/jobPipelinePorts";
 import type { JobStagesRead, JobStatusView } from "../services/jobPipelineEngine";
 import { resolveRunNowTrigger } from "../services/jobPipelineEngine";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { HuntRuleReference, JobRunTrigger } from "../data/jobRunRecordPorts";
 import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
 import { buildJobStatusReport, resolveSubJob } from "../services/jobStageStatus";
 import { isJobStageId, jobStageNodePath } from "../workflows/stageRunnerPorts";
@@ -776,10 +778,23 @@ export class ScheduledAgent extends PortThink {
    * phase (parity — the plan, #6725 §10): no holdings are passed, so
    * the result carries holdingsStatus "holdings_not_loaded".
    */
-  private async huntOpportunities(now: Date): Promise<OpportunityHuntResult> {
+  private async huntOpportunities(
+    now: Date,
+    trigger: JobRunTrigger,
+  ): Promise<{ result: OpportunityHuntResult; bars: HuntBarsMeta }> {
+    // Issue #6734 — the scheduled run logs through the same
+    // structured-logger seam as the route (component
+    // "opportunity-hunt"); the actor is the service identity
+    // (svc-background), the unattended caller — never a user.
+    const serviceLogin = getServiceUserLogin(this.env);
     return executeOpportunityHunt({
       now: () => now,
+      trigger,
       loadCloses: () => loadHuntCloses(this.env, now),
+      logger: createStructuredLogger(createObservabilitySink(this.env), {
+        component: "opportunity-hunt",
+        ...(serviceLogin ? { actorId: serviceLogin } : {}),
+      }),
     });
   }
 
@@ -3360,6 +3375,15 @@ export class ScheduledAgent extends PortThink {
           artifactRefs?: string[];
           asyncJobId?: string | null;
           workflowId?: string | null;
+          /** Issue #6734 — the hunt run's counts + provenance (the
+           *  fields of buildHuntRunRecordInput the goal record
+           *  carries; the jobId/operation ride the goal itself). */
+          codedError?: string | null;
+          scanned?: number | null;
+          matched?: number | null;
+          rules?: HuntRuleReference[] | null;
+          barsAsOf?: string | null;
+          barsStale?: boolean | null;
         },
       ): Promise<void> => {
         // Issue #3121 S3 — the §4 consolidated-ledger linkage is
@@ -3404,6 +3428,20 @@ export class ScheduledAgent extends PortThink {
             : {}),
           ...(extra.artifactRefs !== undefined
             ? { artifactRefs: extra.artifactRefs }
+            : {}),
+          // Issue #6734 — the hunt run's counts + provenance ride
+          // the record verbatim (nulls explicit, never invented).
+          ...(extra.codedError !== undefined
+            ? { codedError: extra.codedError }
+            : {}),
+          ...(extra.scanned !== undefined ? { scanned: extra.scanned } : {}),
+          ...(extra.matched !== undefined ? { matched: extra.matched } : {}),
+          ...(extra.rules !== undefined ? { rules: extra.rules } : {}),
+          ...(extra.barsAsOf !== undefined
+            ? { barsAsOf: extra.barsAsOf }
+            : {}),
+          ...(extra.barsStale !== undefined
+            ? { barsStale: extra.barsStale }
             : {}),
         }).then((landed) => {
           // Issue #6293 — a run whose record did not land is silent
@@ -4123,11 +4161,67 @@ export class ScheduledAgent extends PortThink {
         // it runs and records what it found. Registering the operation
         // without this branch would have turned the old failure into a
         // green row that did nothing.
+        //
+        // Issue #6734 — the branch records the FULL run (counts, rule
+        // refs, bars asOf + staleness) through the one record shape,
+        // not the summary-only row it wrote before. The branch owns
+        // its failure handling and replicates the outer catch exactly
+        // (tick error, jobsSkipped++, failure row, goal.lastRun NOT
+        // set): a failed hunt that fell through to the outer catch
+        // would record a SECOND failure row for the same firing.
         if (goal.operation === OPPORTUNITY_HUNT_OPERATION) {
-          const hunt = await this.huntOpportunities(now);
-          goal.lastRun = now.toISOString();
-          tick.jobsCreated++;
-          await recordGoalRun("success", { descriptor: hunt.summary });
+          try {
+            const { result: hunt, bars } = await this.huntOpportunities(
+              now,
+              triggeredBy,
+            );
+            goal.lastRun = now.toISOString();
+            tick.jobsCreated++;
+            // The goal id IS the hunt job id ("opportunity-hunt")
+            // and the goal operation IS the hunt operation, so the
+            // helper's jobId/operation agree with the goal record —
+            // recordGoalRun builds them from the goal; only the
+            // run's fields ride the helper.
+            const record = buildHuntRunRecordInput({
+              result: hunt,
+              bars,
+              started: runStarted,
+              finished: new Date().toISOString(),
+              triggeredBy,
+              scheduleId: goal.id,
+            });
+            await recordGoalRun("success", {
+              descriptor: record.descriptor,
+              codedError: record.codedError ?? null,
+              scanned: record.scanned ?? null,
+              matched: record.matched ?? null,
+              rules: record.rules ?? null,
+              barsAsOf: record.barsAsOf ?? null,
+              barsStale: record.barsStale ?? null,
+            });
+          } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            tick.errors.push(`${goal.id}: ${message}`);
+            tick.jobsSkipped++;
+            const record = buildHuntRunRecordInput({
+              result: null,
+              bars: (err as { bars?: HuntBarsMeta }).bars ?? null,
+              started: runStarted,
+              finished: new Date().toISOString(),
+              triggeredBy,
+              scheduleId: goal.id,
+              error: message,
+            });
+            await recordGoalRun("failure", {
+              error: record.error,
+              codedError: record.codedError ?? null,
+              scanned: record.scanned ?? null,
+              matched: record.matched ?? null,
+              rules: record.rules ?? null,
+              barsAsOf: record.barsAsOf ?? null,
+              barsStale: record.barsStale ?? null,
+            });
+          }
           continue;
         }
 
