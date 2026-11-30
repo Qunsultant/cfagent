@@ -60,4 +60,20 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
     expect(authed.status).toBe(404);
     expect(forwarded).toHaveLength(0);
   });
+
+  it("pre-core.ts routes enforce conversational/telemetry-only DO dispatch (#6908, Epic #6904)", () => {
+    const scheduleWebhook = readFileSync(join(ROOT, "src", "server", "routes", "scheduleWebhook.ts"), "utf8");
+    expect(scheduleWebhook).not.toContain("actorGateway.dispatch");
+
+    const trading = readFileSync(join(ROOT, "src", "server", "routes", "trading.ts"), "utf8");
+    expect(trading).not.toContain("actorGateway.dispatch(env.SCHEDULED_AGENT");
+    const tradingDispatches = trading.match(/actorGateway\.dispatch\(/g) ?? [];
+    expect(tradingDispatches.length).toBeLessThanOrEqual(5);
+
+    const platform = readFileSync(join(ROOT, "src", "server", "routes", "platform.ts"), "utf8");
+    const platformDispatches = platform.match(/actorGateway\.dispatch\(/g) ?? [];
+    expect(platformDispatches.length).toBeLessThanOrEqual(1);
+    expect(platform).toContain("/enrichment/status");
+    expect(platform).not.toContain('actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq)');
+  });
 });
