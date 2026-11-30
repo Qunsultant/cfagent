@@ -869,30 +869,11 @@ const wReq = (path: string, method = "GET", extraHeaders: Record<string, string>
   });
 
 describe("Worker /api forwarder delivery header", () => {
-  it("queued header marks an immediate-prefix request async-eligible (DO decides; Worker grants eligibility)", async () => {
+  it("unmatched /api/* paths return 404 in Worker with zero DO forwarding (#6858)", async () => {
     const { env, forwarded } = makeWorkerEnv();
-    const res = await worker.fetch(wReq("/api/chat", "GET", { "x-delivery-mode": "queued" }), env);
-    expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].pathname).toBe("/chat");
-    expect(forwarded[0].asyncEligible).toBe("1");
-    expect(forwarded[0].deliveryMode).toBe("queued");
-  });
-  it("sync header suppresses the async-eligible marker for a non-immediate request", async () => {
-    const { env, forwarded } = makeWorkerEnv();
-    const res = await worker.fetch(wReq("/api/enrichment/status", "GET", { "x-delivery-mode": "sync" }), env);
-    expect(res.status).toBe(200);
-    expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].pathname).toBe("/enrichment/status");
-    expect(forwarded[0].asyncEligible).toBeNull();
-    expect(forwarded[0].deliveryMode).toBe("sync");
-  });
-  it("no header keeps legacy marking (immediate sync, others eligible)", async () => {
-    const { env, forwarded } = makeWorkerEnv();
-    await worker.fetch(wReq("/api/chat"), env);
-    expect(forwarded[0].asyncEligible).toBeNull();
-    await worker.fetch(wReq("/api/enrichment/status"), env);
-    expect(forwarded[1].asyncEligible).toBe("1");
+    const res = await worker.fetch(wReq("/api/nonexistent-endpoint", "GET", { "x-delivery-mode": "queued" }), env);
+    expect(res.status).toBe(404);
+    expect(forwarded).toHaveLength(0);
   });
   it("a queued header does NOT reroute the AgentDB projection branch to the DO (history stays Worker-served, 503 unbound)", async () => {
     const { env, forwarded } = makeWorkerEnv();

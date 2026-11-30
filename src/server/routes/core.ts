@@ -289,47 +289,32 @@ export async function handleCoreLateRoutes(
     );
     if (paymentsWorkerResponse) return paymentsWorkerResponse;
 
-    // --- Forwarded Durable Object APIs (NLQ, Audit, Memory, Clear, Referrals, Ads, Payments) ---
-    if (path.startsWith("/api/")) {
-      // Issue #6731 — the caller resolution is the shared
-      // resolveApiCaller (session first, then a tenant-bound service
-      // token, with the same deny attribution); the fallthrough's
-      // behavior is unchanged.
+    // Issue #6858 (Epic #6853, Slice 5) — Zero-API-in-DO boundary:
+    // Every REST `/api/*` endpoint is handled in the Worker + D1 above.
+    // `POST /api/chat` is the live OrchestratorAgent conversational turn (#312),
+    // explicitly routed to `/chat` without any `/api/*` catch-all.
+    if (path === "/api/chat" && request.method === "POST") {
       const caller = await resolveApiCaller(request, env);
-      if (!caller) {
-        // Issue #5625: an API caller must be able to READ the refusal.
-        // A bare-text 401 (`new Response("Unauthorized")`) reaches clients
-        // that parse JSON and surfaces as "Unexpected token 'U'" instead of
-        // an auth message — observed on POST /api/research/run. Answer JSON
-        // with a stable code, like the other gates in this server.
-        return unauthorizedJson();
-      }
-      const userLogin = caller.userLogin;
-      const principalKind = caller.principalKind;
-
-      const subPath = path.replace(/^\/api/, "");
-      const targetUrl = new URL(subPath + url.search, "https://agent.internal");
-
+      if (!caller) return unauthorizedJson();
+      const targetUrl = new URL("/chat" + url.search, "https://agent.internal");
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.delete("x-user-login");
       forwardReq.headers.delete("x-principal-kind");
-      forwardReq.headers.set("x-user-login", userLogin);
-      forwardReq.headers.set("x-principal-kind", principalKind);
-      const isImmediateSync = /^\/(?:clear|reset|memory|audit|chat|etrade|broker|trading|screener|options|research|workflow-runs|tenant|external-ads|categories|referrals|revenue|ads|platform|environment|workspace|stock-copilot)(?:\/|\?|$)/i.test(subPath);
-      // #1724: the caller's `x-delivery-mode` header (copied through
-      // by the Request construction above) adjusts eligibility ONLY:
-      // "queued" grants x-async-eligible even to an immediate-prefix
-      // request, "sync" suppresses it even for a non-immediate one.
-      // The DO entry remains the decider (it resolves the same header
-      // in run > session > user > env > per-prefix-legacy order); the
-      // Worker never reroutes the special branches above, and an
-      // unrecognized value keeps legacy marking (the DO/MCP decision
-      // then fails closed with a jobs.config_error audit).
-      const deliveryOverride = (request.headers.get("x-delivery-mode") || "").trim().toLowerCase();
-      if (deliveryOverride !== "sync" && (deliveryOverride === "queued" || !isImmediateSync)) {
-        forwardReq.headers.set("x-async-eligible", "1");
+      forwardReq.headers.set("x-user-login", caller.userLogin);
+      forwardReq.headers.set("x-principal-kind", caller.principalKind);
+      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, caller.userLogin, forwardReq);
+    }
+
+    // Unmatched `/api/*` paths fail closed with 401 or 404 JSON in the Worker (never DO).
+    if (path.startsWith("/api/")) {
+      const caller = await resolveApiCaller(request, env);
+      if (!caller) {
+        return unauthorizedJson();
       }
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
+      return Response.json(
+        { error: "Not found", code: "FAILURE_NOT_FOUND", path },
+        { status: 404 },
+      );
     }
 
     // --- Simulated Sandbox Terminal for Payment Gateways ---
