@@ -871,10 +871,10 @@ const wReq = (path: string, method = "GET", extraHeaders: Record<string, string>
 describe("Worker /api forwarder delivery header", () => {
   it("queued header marks an immediate-prefix request async-eligible (DO decides; Worker grants eligibility)", async () => {
     const { env, forwarded } = makeWorkerEnv();
-    const res = await worker.fetch(wReq("/api/categories", "GET", { "x-delivery-mode": "queued" }), env);
+    const res = await worker.fetch(wReq("/api/chat", "GET", { "x-delivery-mode": "queued" }), env);
     expect(res.status).toBe(200);
     expect(forwarded).toHaveLength(1);
-    expect(forwarded[0].pathname).toBe("/categories");
+    expect(forwarded[0].pathname).toBe("/chat");
     expect(forwarded[0].asyncEligible).toBe("1");
     expect(forwarded[0].deliveryMode).toBe("queued");
   });
@@ -889,7 +889,7 @@ describe("Worker /api forwarder delivery header", () => {
   });
   it("no header keeps legacy marking (immediate sync, others eligible)", async () => {
     const { env, forwarded } = makeWorkerEnv();
-    await worker.fetch(wReq("/api/categories"), env);
+    await worker.fetch(wReq("/api/chat"), env);
     expect(forwarded[0].asyncEligible).toBeNull();
     await worker.fetch(wReq("/api/enrichment/status"), env);
     expect(forwarded[1].asyncEligible).toBe("1");
