@@ -96,12 +96,13 @@ const EXPECTED_KINDS = [
   "generate",
   "store",
   "deliver",
+  "store",
 ];
 
 describe("screener spec store stages (#6833)", () => {
-  it("spec is v3 with a store stage after every producing stage", () => {
+  it("spec is v4 with a store stage after every producing stage", () => {
     const spec = jobDefinitionSpec("screener");
-    expect(spec.version).toBe(3);
+    expect(spec.version).toBe(4);
     expect(spec.stages.map((s) => s.kind)).toEqual(EXPECTED_KINDS);
     expect(spec.stages.map((s) => s.step)).toEqual([
       FEED_PULL_STEP,
@@ -113,14 +114,15 @@ describe("screener spec store stages (#6833)", () => {
       GENERATE_APPLY_STEP,
       STORE_APPLY_STEP,
       DELIVER_APPLY_STEP,
+      STORE_APPLY_STEP,
     ]);
     const storeOfs = spec.stages
       .filter((s) => s.kind === "store")
       .map((s) => s.params?.storeOf);
-    expect(storeOfs).toEqual(["feed", "enrich", "analyze", "generate"]);
+    expect(storeOfs).toEqual(["feed", "enrich", "analyze", "generate", "deliver"]);
   });
 
-  it("builder builds nine nodes 1:1 with the spec, store nodes carry their source job id", () => {
+  it("builder builds ten nodes 1:1 with the spec, store nodes carry their source job id", () => {
     const nodes = nodesOf(buildScreenerJobDefinition(marketCommand()));
     expect(nodes.map((n) => n.kind)).toEqual(EXPECTED_KINDS);
     const stores = nodes.filter((n) => n.kind === "store");
@@ -129,6 +131,7 @@ describe("screener spec store stages (#6833)", () => {
       "enrich",
       "analyze",
       "generate",
+      "deliver",
     ]);
     expect(stores[0].params.feedJobId).toBe("yahoo-nasdaq100-quotes");
     expect(stores[1].params.enrichJobId).toBe("yahoo-nasdaq100-quotes-enrich");
@@ -268,7 +271,7 @@ describe("store.apply step (#6833)", () => {
     const registry = storeRegistry({ feedStore: readableStore });
     await expect(
       registry.resolve(STORE_APPLY_STEP)(
-        stepCtx({ params: { storeOf: "deliver" }, input: { artifactId: "a" } }),
+        stepCtx({ params: { storeOf: "serve" }, input: { artifactId: "a" } }),
       ),
     ).rejects.toThrow(/STORE_OF_UNKNOWN/);
     await expect(
@@ -340,7 +343,7 @@ describe("projection conformance (#6833)", () => {
     }
     // Store stages display under their spec-stage name.
     const storeStages = stages.filter((s) => s.stage === "store");
-    expect(storeStages).toHaveLength(4);
+    expect(storeStages).toHaveLength(5);
     for (const s of storeStages) expect(s.label).toMatch(/^Store —/);
   });
 });
