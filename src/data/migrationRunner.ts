@@ -1826,6 +1826,23 @@ export const MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA: DataMigration = {
   sql: d1MigrationSql(97),
 };
 
+/**
+ * Migration 0098 — account bindings + broker registry on D1 (#6874).
+ * Clean-slate cutover with zero historical data migration (Ceos,
+ * 2026-11-29): the tables start from defaults — the default
+ * registry and empty bindings — and the SessionStore DO
+ * `account_bindings` namespace is never read again. Two tables:
+ * `account_bindings` (one row per binding slot, PK
+ * user_login/broker/mode/account_type/scope) and
+ * `account_binding_registries` (one row per user: the registry
+ * document as JSON).
+ */
+export const MIGRATION_0098_ACCOUNT_BINDINGS_D1: DataMigration = {
+  version: 98,
+  name: "0098_account_bindings_d1",
+  sql: d1MigrationSql(98),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -1923,6 +1940,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0095_MCP_SETTINGS_AND_JOBS,
   MIGRATION_0096_IAAA_SESSIONS,
   MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA,
+  MIGRATION_0098_ACCOUNT_BINDINGS_D1,
 ];
 
 function splitStatements(sqlText: string): string[] {

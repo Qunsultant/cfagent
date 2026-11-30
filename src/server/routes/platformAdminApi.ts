@@ -98,7 +98,7 @@ export async function handlePlatformAdminWorkerRoutes(
         subUrl,
         subPath,
         userLogin,
-        { env, legacySessionId: userLogin },
+        { env },
       ),
     () =>
       handleServiceUserRoutes(normalizedRequest, subUrl, subPath, userLogin, {

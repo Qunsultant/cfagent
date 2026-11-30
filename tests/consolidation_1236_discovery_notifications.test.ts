@@ -11,6 +11,7 @@
  * outcome is what flips.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";
 import { upsertAccountBinding } from "../src/services/accountBindings";
@@ -37,31 +38,6 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 });
 
 /** The #5112 in-memory DO-namespace stub, for seeding NLQ bindings. */
-function makeMemoryDoNamespace() {
-  const store = new Map<string, string>();
-  const stub = {
-    async fetch(request: Request): Promise<Response> {
-      const payload = (await request.json()) as { op: string; key: string; value?: string };
-      if (payload.op === "get") {
-        return Response.json({ ok: true, value: store.get(payload.key) ?? null });
-      }
-      if (payload.op === "put" && payload.value !== undefined) {
-        store.set(payload.key, payload.value);
-        return Response.json({ ok: true });
-      }
-      if (payload.op === "delete") {
-        store.delete(payload.key);
-        return Response.json({ ok: true });
-      }
-      return new Response("Bad request", { status: 400 });
-    },
-  };
-  return {
-    idFromName: () => "singleton" as unknown as DurableObjectId,
-    get: () => stub as unknown as DurableObjectStub,
-  };
-}
-
 async function seedNlqBindings(env: any, login: string): Promise<void> {
   for (const binding of [
     { broker: "alpaca", mode: "paper", accountType: "stock", scope: "tenant", accountId: "PA-900" },
@@ -543,7 +519,6 @@ describe("NLQ discovery schedule delivery fields (#1236)", () => {
   }
 
   const sessionId = "discnotif_nlq_user";
-  const nlqSessionNs = makeMemoryDoNamespace();
   const env = {
     APP_ENV: "TEST",
     // Issue #4249: these tests drive the NLQ scheduling entry
@@ -551,7 +526,7 @@ describe("NLQ discovery schedule delivery fields (#1236)", () => {
     // is OFF — unconfigured NLQ scheduling refuses FEATURE_DISABLED).
     FEATURE_SCHEDULE_NLQ: "1",
     // Issue #5100 (F3 of #5094): the binding store for the NLQ arm.
-    SESSION_STORE: nlqSessionNs,
+    AGENT_DB: new MockD1Database(),
   } as any;
   let orm: DatabaseORM;
   beforeEach(async () => {

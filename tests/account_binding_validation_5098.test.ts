@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import {
   isAccountBindingScope,
   isAccountBindingTuple,
-  migrateLegacyBrokerSelectionToTuple,
   normalizeAccountBindingScope,
   toAccountBindingTuple,
   validateAccountAgainstBroker,
@@ -15,7 +15,6 @@ import {
 import {
   getTenantAccountBinding,
   listAccountBindings,
-  migrateTenantAccountBinding,
   resolveExecutionAccountContext,
   resolveExecutionAccountTuple,
   resolveUserAccountBinding,
@@ -25,31 +24,6 @@ import { handleAccountBindingRoutes } from "../src/agents/routes/accountBindings
 import { BrokerAccountBindingCommand } from "../src/mcps/openaimp/accountBindingCommands";
 import { maskAccountId } from "../src/config/accountBindings";
 import type { Env } from "../src/types";
-
-function makeMemoryDoNamespace() {
-  const store = new Map<string, string>();
-  const stub = {
-    async fetch(request: Request): Promise<Response> {
-      const payload = (await request.json()) as { op: string; key: string; value?: string };
-      if (payload.op === "get") {
-        return Response.json({ ok: true, value: store.get(payload.key) ?? null });
-      }
-      if (payload.op === "put" && payload.value !== undefined) {
-        store.set(payload.key, payload.value);
-        return Response.json({ ok: true });
-      }
-      if (payload.op === "delete") {
-        store.delete(payload.key);
-        return Response.json({ ok: true });
-      }
-      return new Response("Bad request", { status: 400 });
-    },
-  };
-  return {
-    idFromName: () => "singleton" as unknown as DurableObjectId,
-    get: () => stub as unknown as DurableObjectStub,
-  };
-}
 
 describe("Issue #5098 (Slice F1 of #5094) — Tuple model, persistence & validation", () => {
   const dummyAccounts: BrokerAccountRecordLike[] = [
@@ -235,86 +209,8 @@ describe("Issue #5098 (Slice F1 of #5094) — Tuple model, persistence & validat
     expect(validRes.binding.scope).toBe("autopilot");
   });
 
-  it("5098-P07: migration seam migrates unambiguous single account or single default cleanly", () => {
-    const singleAccount: BrokerAccountRecordLike[] = [
-      {
-        accountId: "SINGLE-ACCT-999",
-        accountDesc: "Sole Account",
-        accountType: "stock",
-        broker: "alpaca",
-        status: "ACTIVE",
-        owned: true,
-      },
-    ];
-
-    const mig = migrateLegacyBrokerSelectionToTuple({
-      broker: "alpaca",
-      mode: "paper",
-      availableAccounts: singleAccount,
-    });
-    expect(mig.ok).toBe(true);
-    if (!mig.ok) return;
-    expect(mig.tuple.accountId).toBe("SINGLE-ACCT-999");
-    expect(mig.tuple.accountType).toBe("stock");
-    expect(mig.migrated).toBe(true);
-
-    // Multi-account with explicit isDefault
-    const withDefault = migrateLegacyBrokerSelectionToTuple({
-      broker: "alpaca",
-      mode: "live",
-      availableAccounts: dummyAccounts,
-    });
-    expect(withDefault.ok).toBe(true);
-    if (!withDefault.ok) return;
-    expect(withDefault.tuple.accountId).toBe("ALP-LIVE-001");
-  });
-
-  it("5098-P08: migration seam fails loud on ambiguous accounts without guessing (FAILURE_ACCOUNT_MIGRATION_AMBIGUOUS)", () => {
-    const ambiguousAccounts: BrokerAccountRecordLike[] = [
-      {
-        accountId: "ACCT-A",
-        accountDesc: "Account Alpha",
-        accountType: "stock",
-        broker: "alpaca",
-        status: "ACTIVE",
-        owned: true,
-      },
-      {
-        accountId: "ACCT-B",
-        accountDesc: "Account Beta",
-        accountType: "stock",
-        broker: "alpaca",
-        status: "ACTIVE",
-        owned: true,
-      },
-    ];
-
-    const res = migrateLegacyBrokerSelectionToTuple({
-      broker: "alpaca",
-      mode: "live",
-      availableAccounts: ambiguousAccounts,
-    });
-    expect(res.ok).toBe(false);
-    if (res.ok) return;
-    expect(res.code).toBe("FAILURE_ACCOUNT_MIGRATION_AMBIGUOUS");
-    expect(res.candidateAccountIds).toEqual(["ACCT-A", "ACCT-B"]);
-    expect(res.error).toContain("[FAILURE_ACCOUNT_MIGRATION_AMBIGUOUS]");
-  });
-
-  it("5098-P09: migration seam fails loud when zero accounts exist (FAILURE_ACCOUNT_UNKNOWN)", () => {
-    const res = migrateLegacyBrokerSelectionToTuple({
-      broker: "alpaca",
-      mode: "live",
-      availableAccounts: [],
-    });
-    expect(res.ok).toBe(false);
-    if (res.ok) return;
-    expect(res.code).toBe("FAILURE_ACCOUNT_UNKNOWN");
-    expect(res.error).toContain("[FAILURE_ACCOUNT_UNKNOWN]");
-  });
-
-  it("5098-P10: persistence seam verifies validateAndUpsertAccountBinding, migration, and resolveExecutionAccountTuple", async () => {
-    const env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+  it("5098-P10: persistence seam verifies validateAndUpsertAccountBinding and resolveExecutionAccountTuple", async () => {
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
     const user = "trader-f1@example.com";
 
     // 1. validateAndUpsert with actual accounts verifies and stores tuple
@@ -397,8 +293,8 @@ describe("Issue #5098 (Slice F1 of #5094) — Tuple model, persistence & validat
     }
   });
 
-  it("5098-P11: HTTP route /broker/account-binding serves validate and migrate actions", async () => {
-    const env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+  it("5098-P11: HTTP route /broker/account-binding serves validate actions", async () => {
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
     const url = new URL("https://app.example.com/api/broker/account-binding");
 
     // Action: validate
@@ -439,30 +335,27 @@ describe("Issue #5098 (Slice F1 of #5094) — Tuple model, persistence & validat
     expect(unkData.ok).toBe(false);
     expect(unkData.code).toBe("FAILURE_ACCOUNT_UNKNOWN");
 
-    // Action: migrate ambiguous -> 409
-    const ambigReq = new Request(url, {
+    // #6874: the migrate action is gone with the DO seam — a POST naming
+    // it is no longer a distinct operation. Without availableAccounts it
+    // falls through to the plain upsert path, which rejects the request
+    // (no account id to bind).
+    const migReq = new Request(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "migrate",
         broker: "alpaca",
         mode: "live",
-        availableAccounts: [
-          { accountId: "A1", broker: "alpaca", status: "ACTIVE", owned: true, accountType: "stock" },
-          { accountId: "A2", broker: "alpaca", status: "ACTIVE", owned: true, accountType: "stock" },
-        ],
       }),
     });
-    const ambigResp = await handleAccountBindingRoutes(ambigReq, url, "/broker/account-binding", "user-web", { env });
-    expect(ambigResp?.status).toBe(409);
-    const ambigData = await ambigResp?.json() as { ok: boolean; code: string; candidateAccountIds: string[] };
-    expect(ambigData.ok).toBe(false);
-    expect(ambigData.code).toBe("FAILURE_ACCOUNT_MIGRATION_AMBIGUOUS");
-    expect(ambigData.candidateAccountIds).toEqual(["A1", "A2"]);
+    const migResp = await handleAccountBindingRoutes(migReq, url, "/broker/account-binding", "user-web", { env });
+    expect(migResp?.status).toBe(400);
+    const migData = await migResp?.json() as { ok: boolean; code: string };
+    expect(migData.code).toBe("invalid_request");
   });
 
-  it("5098-P12: MCP tool broker_account_binding executes validate and migrate actions", async () => {
-    const env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+  it("5098-P12: MCP tool broker_account_binding executes validate action", async () => {
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
     const cmd = new BrokerAccountBindingCommand();
 
     // Validate valid account
@@ -483,22 +376,20 @@ describe("Issue #5098 (Slice F1 of #5094) — Tuple model, persistence & validat
     expect(valRes.tuple.accountId).toBe(maskAccountId("ALP-LIVE-001"));
     expect(JSON.stringify(valRes)).not.toContain("ALP-LIVE-001");
 
-    // Migrate unambiguous
-    const migRes = await cmd.execute(
-      {
-        action: "migrate",
-        broker: "alpaca",
-        mode: "live",
-        availableAccounts: [
-          { accountId: "SOLO-1", broker: "alpaca", status: "ACTIVE", owned: true, accountType: "stock" },
-        ],
-      },
-      { env, sessionId: "trader-mcp" },
-    ) as { ok: boolean; migrated: boolean; tuple: AccountBindingTuple };
-    expect(migRes.ok).toBe(true);
-    expect(migRes.migrated).toBe(true);
-    // Issue #5101 (F4 of #5094): the MCP tool masks every id it returns.
-    expect(migRes.tuple.accountId).toBe(maskAccountId("SOLO-1"));
-    expect(JSON.stringify(migRes)).not.toContain("SOLO-1");
+    // #6874: the migrate action is gone with the DO seam — the MCP input
+    // schema no longer accepts it.
+    await expect(
+      cmd.execute(
+        {
+          action: "migrate",
+          broker: "alpaca",
+          mode: "live",
+          availableAccounts: [
+            { accountId: "SOLO-1", broker: "alpaca", status: "ACTIVE", owned: true, accountType: "stock" },
+          ],
+        },
+        { env, sessionId: "trader-mcp" },
+      ),
+    ).rejects.toThrow();
   });
 });

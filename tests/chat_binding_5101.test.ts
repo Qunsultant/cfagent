@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { bindingPromptLine } from "../src/agents/chatPrompt";
@@ -23,30 +23,60 @@ import { ToolResultView } from "../src/client/chat/ToolResultView";
 import { messageHasBindingSwitch } from "../src/client/chat/bindingBridge";
 import type { Env } from "../src/types";
 
-function makeMemoryDoNamespace() {
-  const store = new Map<string, string>();
-  const stub = {
-    async fetch(request: Request): Promise<Response> {
-      const payload = (await request.json()) as { op: string; key: string; value?: string };
-      if (payload.op === "get") {
-        return Response.json({ ok: true, value: store.get(payload.key) ?? null });
-      }
-      if (payload.op === "put" && payload.value !== undefined) {
-        store.set(payload.key, payload.value);
-        return Response.json({ ok: true });
-      }
-      if (payload.op === "delete") {
-        store.delete(payload.key);
-        return Response.json({ ok: true });
-      }
-      return new Response("Bad request", { status: 400 });
-    },
-  };
-  return {
-    idFromName: () => "singleton" as unknown as DurableObjectId,
-    get: () => stub as unknown as DurableObjectStub,
-  };
-}
+// #6874 (jsdom, #6102 pattern): this file MUST NOT import
+// tests/mock-d1.ts — it imports node:sqlite, which cannot bundle in
+// jsdom and fails the whole file at collection. Instead the
+// account-binding port module is mocked with an in-memory stub store
+// implementing the same five methods the service calls
+// (listBindings / upsertBinding / removeBinding / getRegistryJson /
+// putRegistryJson); the real D1 store is covered by the
+// node-environment binding tests. Login keys are lowercased, bindings
+// sort by broker/mode/accountType/scope, and upsert replaces the slot
+// — exactly as D1AccountBindingStore does.
+const { stubBindings, stubRegistries } = vi.hoisted(() => ({
+  stubBindings: new Map<string, Array<Record<string, unknown>>>(),
+  stubRegistries: new Map<string, string>(),
+}));
+vi.mock("../src/data/createAccountBindingPorts", () => ({
+  getAccountBindingStore: async (env: { AGENT_DB?: unknown }) => {
+    if (!env.AGENT_DB) return null;
+    const key = (login: string) => login.trim().toLowerCase();
+    const slotOf = (b: Record<string, unknown>) =>
+      `${b.broker}\n${b.mode}\n${b.accountType}\n${b.scope}`;
+    return {
+      async listBindings(userLogin: string) {
+        if (!key(userLogin)) return [];
+        return [...(stubBindings.get(key(userLogin)) ?? [])].sort((a, b) =>
+          slotOf(a) < slotOf(b) ? -1 : slotOf(a) > slotOf(b) ? 1 : 0,
+        );
+      },
+      async upsertBinding(binding: Record<string, unknown>, userLogin: string) {
+        const login = key(userLogin);
+        const rows = stubBindings.get(login) ?? [];
+        const idx = rows.findIndex((r) => slotOf(r) === slotOf(binding));
+        if (idx >= 0) rows[idx] = { ...binding };
+        else rows.push({ ...binding });
+        stubBindings.set(login, rows);
+      },
+      async removeBinding(userLogin: string, k: Record<string, unknown>) {
+        const login = key(userLogin);
+        if (!login) return false;
+        const rows = stubBindings.get(login) ?? [];
+        const idx = rows.findIndex((r) => slotOf(r) === slotOf(k));
+        if (idx < 0) return false;
+        rows.splice(idx, 1);
+        return true;
+      },
+      async getRegistryJson(userLogin: string) {
+        if (!key(userLogin)) return null;
+        return stubRegistries.get(key(userLogin)) ?? null;
+      },
+      async putRegistryJson(userLogin: string, registryJson: string) {
+        stubRegistries.set(key(userLogin), registryJson);
+      },
+    };
+  },
+}));
 
 // Issue #5101: the broker's enumerated accounts for the F4 tests.
 const ENUMERATED: BrokerAccountRecordLike[] = [
@@ -232,10 +262,12 @@ describe("Issue #5101 (F4 of #5094) — Chat-side account binding", () => {
     const sessionId = "f4_test_trader";
 
     beforeEach(async () => {
+  stubBindings.clear();
+  stubRegistries.clear();
       const sql = new MockSqlStorage();
       orm = new DatabaseORM(sql);
       orm.initializeSchema(sessionId);
-      env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+      env = { AGENT_DB: {} } as unknown as Env;
     });
 
     const plan = (tradingData: Record<string, unknown>): NLQPlan =>
@@ -354,9 +386,12 @@ describe("Issue #5101 (F4 of #5094) — Chat-side account binding", () => {
       expect(stored[0]).toMatchObject({ broker: "alpaca", mode: "paper", scope: "copilot", accountId: "PA-456" });
     });
 
-    it("switches by single candidate with no label, and asks when several match", async () => {
-      // No label + E*TRADE paper: exactly one compatible account, so the
-      // F1 single-candidate rule switches to it.
+    it("asks for the account name on a no-label switch instead of guessing", async () => {
+      // #6874: the F1 single-candidate migration rule is gone with the DO
+      // seam — a switch without a named account asks instead of guessing,
+      // even when exactly one candidate exists for the broker/mode. The
+      // ask lists every enumerated candidate (masked), so the user can
+      // name one.
       const single = await executeNLQQueryAsync(
         orm,
         sessionId,
@@ -366,12 +401,16 @@ describe("Issue #5101 (F4 of #5094) — Chat-side account binding", () => {
         undefined,
         deps,
       );
-      expect(single.status).toBe("matches_found");
-      expect(single.summary).toContain(maskAccountId("ET-777"));
+      expect(single.status).toBe("error");
+      expect(single.summary).toContain("name the account to switch to for etrade (paper)");
+      expect(single.summary).toContain("4 candidates found");
+      expect(single.rows).toHaveLength(4);
+      expect(single.rows).toEqual(
+        expect.arrayContaining([{ accountName: "E*TRADE Brokerage", maskedAccountId: maskAccountId("ET-777") }]),
+      );
       assertNoFullIds(single);
 
-      // No label + Alpaca paper (stock default): two compatible stock
-      // accounts, so the switch asks instead of guessing.
+      // No label + Alpaca paper: the switch asks instead of guessing.
       const ambiguous = await executeNLQQueryAsync(
         orm,
         sessionId,
@@ -382,8 +421,13 @@ describe("Issue #5101 (F4 of #5094) — Chat-side account binding", () => {
         deps,
       );
       expect(ambiguous.status).toBe("error");
-      expect(ambiguous.summary).toContain("FAILURE_ACCOUNT_MIGRATION_AMBIGUOUS");
+      expect(ambiguous.summary).toContain("name the account to switch to for alpaca (paper)");
+      expect(ambiguous.summary).toContain("4 candidates found");
+      expect(ambiguous.rows).toHaveLength(4);
       assertNoFullIds(ambiguous);
+
+      // Neither ask bound anything: no silent switch happened.
+      expect(await listAccountBindings(env, sessionId)).toHaveLength(0);
     });
 
     it("refuses an ambiguous label switch with candidate names", async () => {
