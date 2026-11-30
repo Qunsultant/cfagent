@@ -1406,6 +1406,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/research-agent.ts", "etrade", 6],
   ["src/agents/routes/agenticPayments.ts", "etrade", 4],
   ["src/agents/routes/alpaca.ts", "alpaca", 41],
+  ["src/server/routes/tradingBrokerApi.ts", "alpaca", 6], // #6856 url-route-compat forwarding to legacy /trading/alpaca/* & /market-data/alpaca/*
   ["src/agents/routes/autopilot.ts", "etrade", 1],
   ["src/agents/routes/brokerCodedError.ts", "etrade", 20],
   ["src/agents/routes/brokerConnect.ts", "alpaca", 22],
@@ -1757,7 +1758,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/platform.ts", "etrade", 3],
   ["src/server/routes/queue.ts", "etrade", 2],
   ["src/server/routes/trading.ts", "alpaca", 2],
-  ["src/server/routes/trading.ts", "etrade", 4],
+  ["src/server/routes/trading.ts", "etrade", 6],
   ["src/server/routes/trading.ts", "yahoo", 4],
   ["src/services/agenticPayments.ts", "etrade", 6],
   ["src/services/analyzePipelineJobs.ts", "alpaca", 1],
@@ -2888,6 +2889,16 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/operations/jobs-list.md", "alpaca", 8],
   ["docs/operations/jobs-list.md", "yahoo", 114],
   ["docs/operations/jobs-list.md", "nasdaq", 1],
+  // #6699 INTEGRATION: the workflow-resident screener stage services
+  // mirror the ScreenerAgent stage bodies over D1/R2 ports; the
+  // provider ids are data provenance (provider selection for quote
+  // acquisition, the E*TRADE portfolio book) — naming the serving
+  // provider is the integration's job, as in screener-agent.ts.
+  ["src/services/screenerStageServices.ts", "etrade", 5],
+  ["src/services/screenerStageServices.ts", "alpaca", 3],
+  ["src/services/screenerStageServices.ts", "yahoo", 3],
+  // #6883 (Epic #6853): Worker API dispatch for legacy /api/etrade/* URL compatibility.
+  ["src/server/routes/brokerScreenerWorkerApi.ts", "etrade", 14],
   // #6888 INTEGRATION: the promoted docs name the providers they integrate
   // or document — the E*TRADE case study in the agent-exposure doc, the
   // market-screen rows that run against E*TRADE (ADR 0042, D1 decision
