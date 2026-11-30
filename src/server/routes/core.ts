@@ -34,6 +34,7 @@ import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi"
 import { handleBrokerScreenerWorkerRoutes } from "./brokerScreenerWorkerApi";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { handlePipelinePolicyWorkerRoutes } from "./pipelinePolicyWorkerApi";
+import { handleBrokerOrderWorkerRoutes } from "./brokerOrdersWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
 import { fetchStaticAsset } from "../../security/staticAssets";
@@ -301,6 +302,18 @@ export async function handleCoreLateRoutes(
       ctx ? (p) => ctx.waitUntil(p) : undefined,
     );
     if (pipelinePolicyResponse) return pipelinePolicyResponse;
+
+    // Issue #6920 — broker order routes are explicit Worker routes
+    // (#6924): exactly POST /api/broker/order/preview|execute|cancel,
+    // dispatched to the existing handler (drafts are DO-resident
+    // execution state; see brokerOrdersWorkerApi.ts).
+    const brokerOrderResponse = await handleBrokerOrderWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+    );
+    if (brokerOrderResponse) return brokerOrderResponse;
 
     // Issue #6858 (Epic #6853, Slice 5) — Zero-API-in-DO boundary:
     // Every REST `/api/*` endpoint is handled in the Worker + D1 above.
