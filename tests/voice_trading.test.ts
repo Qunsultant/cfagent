@@ -13,6 +13,7 @@ import type { AgentScheduleItem, Env, VoiceTradingTurnRequest } from "../src/typ
 import type { NLQSchedulingPort } from "../src/agents/nlq";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { upsertAccountBinding } from "../src/services/accountBindings";
+import { MockD1Database } from "./mock-d1";
 
 // Issue #5100 (F3 of #5094): the NLQ arm resolves the tenant's broker
 // selection server-side before stamping the binding tuple. This suite
@@ -35,32 +36,6 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
     }),
   };
 });
-
-/** The #5112 in-memory DO-namespace stub, for seeding voice bindings. */
-function makeMemoryDoNamespace() {
-  const store = new Map<string, string>();
-  const stub = {
-    async fetch(request: Request): Promise<Response> {
-      const payload = (await request.json()) as { op: string; key: string; value?: string };
-      if (payload.op === "get") {
-        return Response.json({ ok: true, value: store.get(payload.key) ?? null });
-      }
-      if (payload.op === "put" && payload.value !== undefined) {
-        store.set(payload.key, payload.value);
-        return Response.json({ ok: true });
-      }
-      if (payload.op === "delete") {
-        store.delete(payload.key);
-        return Response.json({ ok: true });
-      }
-      return new Response("Bad request", { status: 400 });
-    },
-  };
-  return {
-    idFromName: () => "singleton" as unknown as DurableObjectId,
-    get: () => stub as unknown as DurableObjectStub,
-  };
-}
 
 async function seedVoiceBindings(env: any, login: string): Promise<void> {
   for (const binding of [
@@ -193,7 +168,6 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
   let orm: DatabaseORM;
   const sessionId = "voice_test_trader";
 
-  const voiceSessionNs = makeMemoryDoNamespace();
   const mockEnv: Env = {
     APP_BASE_URL: "https://agent.openaimp.com",
     AI_SEARCH_ENDPOINT: "https://ai-search.internal",
@@ -208,7 +182,8 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
     // by design (schedule_nlq defaults OFF).
     FEATURE_SCHEDULE_NLQ: "1",
     // Issue #5100 (F3 of #5094): the binding store for the NLQ arm.
-    SESSION_STORE: voiceSessionNs,
+    // #6874: bindings moved from the SessionStore DO to D1.
+    AGENT_DB: new MockD1Database() as unknown as Env["AGENT_DB"],
   };
 
   beforeEach(async () => {
