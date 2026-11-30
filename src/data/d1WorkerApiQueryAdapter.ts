@@ -3,7 +3,6 @@
  * id-resolve, schema table query, and session-memory operations.
  */
 import type { ResolveIdResult } from "./runRegistryPorts";
-import { listD1CatalogueTableMetadata } from "./schemaComponent/d1Catalogue";
 
 export async function resolveRunIdInD1(
   db: D1Database,
@@ -43,8 +42,7 @@ export async function queryD1TableData(
   allowedTables: Set<string>,
   opts: { limit?: number; offset?: number },
 ): Promise<{ table: string; total: number; limit: number; offset: number; rows: Record<string, unknown>[] }> {
-  const knownTables = new Set(listD1CatalogueTableMetadata().map((t) => t.name));
-  if (!knownTables.has(tableName) && !allowedTables.has(tableName)) {
+  if (!allowedTables.has(tableName)) {
     throw new Error(`Table '${tableName}' is not available in D1 catalogue.`);
   }
   const limit = Math.max(1, Math.min(200, Number(opts.limit ?? 50) || 50));
