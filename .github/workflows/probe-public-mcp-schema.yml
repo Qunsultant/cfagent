@@ -74,7 +74,7 @@ jobs:
           PY
 
       - name: Upload /tmp/public-mcp-schema.json artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: public-mcp-schema
           path: /tmp/public-mcp-schema.json

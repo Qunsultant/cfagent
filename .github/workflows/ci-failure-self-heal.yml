@@ -23,7 +23,7 @@ jobs:
       issues: write
     steps:
       - name: File issues for failed workflow runs
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           # Issue #5083 (S4) — the CI failure alert token (the
           # GitHub secret of the same name as the Worker secret;
