@@ -74,6 +74,10 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
+import {
+  createD1DiscoveryRunDb,
+  D1DiscoveryRunStore,
+} from "../src/data/d1DiscoveryRunAdapter";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import type { Env, ETradeOptionChain } from "../src/types";
 import type { StrategyRequest } from "../src/trading/options/strategyEngine";
@@ -1432,7 +1436,10 @@ describe("POST /schedules/trigger-discovery with a profile-derived payload (#533
     expect(body.data.status).toBe("failed");
     expect(body.data.abstained).toEqual([]);
 
-    const store = new SqlDiscoveryRunStore(sql);
+    // Issue #6926 (migration 0099) — the trigger writes discovery
+    // runs to D1 (AGENT_DB bound), so the read-back goes through
+    // the D1 store over the same mock, not the DO store.
+    const store = new D1DiscoveryRunStore(createD1DiscoveryRunDb(ctx.env.AGENT_DB as never));
     const runs = await store.list({ userLogin: USER });
     expect(runs).toHaveLength(1);
     expect(runs[0].trigger).toBe("manual-trigger");

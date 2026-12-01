@@ -65,20 +65,14 @@ import type { DoTransactionStorage } from "../aspects/transactionAspect";
 import {
   createD1IvHistoryDb,
   D1IvHistoryStore,
-  ensureIvHistorySchema,
-  type IvHistoryDb,
 } from "./d1IvHistoryAdapter";
 import {
   createD1DiscoveryRunDb,
   D1DiscoveryRunStore,
-  ensureDiscoveryRunSchema,
-  type DiscoveryRunDb,
 } from "./d1DiscoveryRunAdapter";
 import {
   createD1ScanRunDb,
   D1ScanRunStore,
-  ensureScanRunSchema,
-  type ScanRunDb,
 } from "./d1ScanRunAdapter";
 import { SqlDiscoveryAlertStore } from "./doSqliteDiscoveryAlertAdapter";
 import { SqlDiscoveryRunStore } from "./doSqliteDiscoveryRunAdapter";
@@ -153,80 +147,28 @@ export function ivHistoryD1Enabled(env: { IV_HISTORY_D1_ENABLED?: string }): boo
 }
 
 /**
- * Schema-ensure memoization for the D1 IV adapter, keyed by
- * the AGENT_DB binding object: the first env-aware build for
- * a binding runs the idempotent migration pass; later builds
- * over the same binding reuse the settled promise, so hosts
- * may compose per request (the production IV sites do)
- * without re-running DDL per request. A FAILED ensure is not
- * memoized — the entry is evicted when the promise rejects,
- * so the next build retries instead of inheriting a
- * transient failure for the isolate's lifetime.
- */
-const ivHistorySchemaEnsures = new WeakMap<object, Promise<number[]>>();
-
-function ensureIvHistorySchemaMemoized(
-  binding: object,
-  db: IvHistoryDb,
-): Promise<number[]> {
-  const existing = ivHistorySchemaEnsures.get(binding);
-  if (existing) return existing;
-  const pending = ensureIvHistorySchema(db);
-  ivHistorySchemaEnsures.set(binding, pending);
-  pending.catch(() => {
-    if (ivHistorySchemaEnsures.get(binding) === pending) {
-      ivHistorySchemaEnsures.delete(binding);
-    }
-  });
-  return pending;
-}
-
-/** Same memoization as the IV-history ensure, for the scan-run schema (#6926). */
-const scanRunSchemaEnsures = new WeakMap<object, Promise<number[]>>();
-
-function ensureScanRunSchemaMemoized(binding: object, db: ScanRunDb): Promise<number[]> {
-  const existing = scanRunSchemaEnsures.get(binding);
-  if (existing) return existing;
-  const pending = ensureScanRunSchema(db);
-  scanRunSchemaEnsures.set(binding, pending);
-  pending.catch(() => {
-    if (scanRunSchemaEnsures.get(binding) === pending) {
-      scanRunSchemaEnsures.delete(binding);
-    }
-  });
-  return pending;
-}
-
-/** Same memoization as the IV-history ensure, for the discovery-run schema (#6926). */
-const discoveryRunSchemaEnsures = new WeakMap<object, Promise<number[]>>();
-
-function ensureDiscoveryRunSchemaMemoized(binding: object, db: DiscoveryRunDb): Promise<number[]> {
-  const existing = discoveryRunSchemaEnsures.get(binding);
-  if (existing) return existing;
-  const pending = ensureDiscoveryRunSchema(db);
-  discoveryRunSchemaEnsures.set(binding, pending);
-  pending.catch(() => {
-    if (discoveryRunSchemaEnsures.get(binding) === pending) {
-      discoveryRunSchemaEnsures.delete(binding);
-    }
-  });
-  return pending;
-}
-
-/**
  * The env-aware build: identical to createOptionsDiscoveryPorts
  * except IV history resolves through the D1 adapter when
- * AGENT_DB is bound and the flag is not explicitly "false"
- * (schema-ensured here, memoized per AGENT_DB binding — see
- * ensureIvHistorySchemaMemoized), and scan runs resolve through
- * the D1 adapter whenever AGENT_DB is bound (#6926, migration
- * 0098 — no rollback flag: D1 is the system of record for the
- * run ledger). Discovery runs resolve through the D1 adapter
- * whenever AGENT_DB is bound (#6926, migration 0099 — no
- * rollback flag, same rule: the Discovery panel's list is a run
- * ledger read). With the flag "false" (the rollback lever) or the
- * binding absent, IV history is the DO adapter; with the binding
- * absent, scan runs and discovery runs are the DO adapter.
+ * AGENT_DB is bound and the flag is not explicitly "false", and
+ * scan runs resolve through the D1 adapter whenever AGENT_DB is
+ * bound (#6926, migration 0098 — no rollback flag: D1 is the
+ * system of record for the run ledger). Discovery runs resolve
+ * through the D1 adapter whenever AGENT_DB is bound (#6926,
+ * migration 0099 — no rollback flag, same rule: the Discovery
+ * panel's list is a run ledger read). With the flag "false" (the
+ * rollback lever) or the binding absent, IV history is the DO
+ * adapter; with the binding absent, scan runs and discovery runs
+ * are the DO adapter.
+ *
+ * Issue #6926 (round-2 fix for #2178): the build does NOT run
+ * the D1 migration pass — each D1 store ensures its own schema
+ * lazily, on first use (D1IvHistoryStore, D1ScanRunStore,
+ * D1DiscoveryRunStore all self-ensure, memoized per instance).
+ * An eager ensure here threw against an unavailable D1 at
+ * setup, outside the scheduled callbacks' no-throw guard
+ * (autonomousMarketScreen builds its ports before the guard).
+ * First use still ensures, inside the caller's own awaited
+ * operation, where its error handling applies.
  */
 export async function buildOptionsDiscoveryPorts(
   env: { AGENT_DB?: unknown; IV_HISTORY_D1_ENABLED?: string },
@@ -235,15 +177,12 @@ export async function buildOptionsDiscoveryPorts(
   const ports = createOptionsDiscoveryPorts(inputs);
   if (ivHistoryD1Enabled(env) && env.AGENT_DB) {
     const db = createD1IvHistoryDb(env.AGENT_DB as D1Database);
-    await ensureIvHistorySchemaMemoized(env.AGENT_DB, db);
     ports.ivHistory = new D1IvHistoryStore(db);
   }
   if (env.AGENT_DB) {
     const db = createD1ScanRunDb(env.AGENT_DB as D1Database);
-    await ensureScanRunSchemaMemoized(env.AGENT_DB, db);
     ports.scanRuns = new D1ScanRunStore(db);
     const discoveryDb = createD1DiscoveryRunDb(env.AGENT_DB as D1Database);
-    await ensureDiscoveryRunSchemaMemoized(env.AGENT_DB, discoveryDb);
     ports.discoveryRuns = new D1DiscoveryRunStore(discoveryDb);
   }
   return ports;

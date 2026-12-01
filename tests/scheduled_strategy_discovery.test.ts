@@ -64,6 +64,10 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
+import {
+  createD1DiscoveryRunDb,
+  D1DiscoveryRunStore,
+} from "../src/data/d1DiscoveryRunAdapter";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import type { Env, ETradeOptionChain } from "../src/types";
 import type { StrategyRequest } from "../src/trading/options/strategyEngine";
@@ -616,9 +620,9 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery (#126)", () => {
 // 3. Read routes serve what the service persisted (shared SQL backend)
 // ---------------------------------------------------------------------
 describe("discovery run read routes (#126)", () => {
-  function optionsCtx(sql: FakeDiscoverySql, orm: any) {
+  function optionsCtx(sql: FakeDiscoverySql, orm: any, env: Env = makeEnv()) {
     return {
-      env: makeEnv(),
+      env,
       getOrm: () => orm,
       agentCtx: { storage: { sql } } as any,
       ensureTables: () => sql as any,
@@ -634,8 +638,13 @@ describe("discovery run read routes (#126)", () => {
 
   it("lists and fetches the persisted run for its owner; hides it from others", async () => {
     const sql = new FakeDiscoverySql();
-    const store = new SqlDiscoveryRunStore(sql, { idFactory: () => "run-routes" });
-    const service = new ScheduledTasksService(makeEnv(), makeOrm(), USER, undefined, undefined, store);
+    // Issue #6926 (migration 0099) — the service and the read
+    // routes share ONE env: the service writes discovery runs to
+    // D1 and the routes read D1, so two fresh makeEnv() mocks
+    // would never see each other's rows.
+    const env = makeEnv();
+    const store = new D1DiscoveryRunStore(createD1DiscoveryRunDb(env.AGENT_DB as never), { idFactory: () => "run-routes" });
+    const service = new ScheduledTasksService(env, makeOrm(), USER, undefined, undefined, store);
     const result = await service.autonomousStrategyDiscovery({
       requests: [VALID_REQUEST],
       trigger: "scheduled",
@@ -649,7 +658,7 @@ describe("discovery run read routes (#126)", () => {
     expect(result.success).toBe(false);
     expect(result.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
 
-    const ctx = optionsCtx(sql, makeOrm());
+    const ctx = optionsCtx(sql, makeOrm(), env);
 
     const listRes = await callRoute(ctx, "/api/etrade/options/discovery-runs", USER);
     expect(listRes!.status).toBe(200);
@@ -720,7 +729,10 @@ describe("POST /schedules/trigger-discovery (#126)", () => {
     expect(body.taskType).toBe("strategy_discovery");
     expect(body.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
 
-    const store = new SqlDiscoveryRunStore(sql);
+    // Issue #6926 (migration 0099) — the trigger writes discovery
+    // runs to D1 (AGENT_DB bound), so the read-back goes through
+    // the D1 store over the same mock, not the DO store.
+    const store = new D1DiscoveryRunStore(createD1DiscoveryRunDb(ctx.env.AGENT_DB as never));
     const runs = await store.list({ userLogin: USER });
     expect(runs).toHaveLength(1);
     expect(runs[0].trigger).toBe("manual-trigger");

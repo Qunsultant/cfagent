@@ -132,7 +132,13 @@ describe("6362-P03 the original run's records survive", () => {
     expect(original?.kind).toBe("original");
     expect(original?.outcome).toBe("success");
     expect(replay?.kind).toBe("replay");
-    expect(replay?.originRunId).toBe(first.engineRunId);
+    // The dispatch pins the engine run id to the run id itself
+    // (the control's newRunId factory returns runId — the original
+    // record's workflowId above is RUN_ID), so the replay's origin
+    // link is the run id. The dispatch result carries no top-level
+    // engineRunId (only the control result does), so the link is
+    // asserted against RUN_ID directly, not first.engineRunId.
+    expect(replay?.originRunId).toBe(RUN_ID);
     expect(replay?.definitionVersion).toBe(1);
     expect(replay?.descriptor).toContain("replay of job:0");
   });

@@ -84,11 +84,32 @@ function normalizeSymbol(symbol: string): string {
   return symbol.trim().toUpperCase();
 }
 
-/** The D1 implementation of the IV-history port. */
+/**
+ * The D1 implementation of the IV-history port.
+ *
+ * Issue #6926 (round-2 fix for #2178): the store ensures its own
+ * schema lazily, on first use — the same pattern as D1ScanRunStore
+ * and D1DiscoveryRunStore. The env-aware ports build
+ * (buildOptionsDiscoveryPorts) must NOT await the migration pass
+ * at setup: a scheduled callback builds its ports before its
+ * no-throw guard, so an eager ensure against an unavailable D1
+ * throws out of the callback (issue #2178's contract). First use
+ * still ensures, inside the caller's own awaited operation.
+ */
 export class D1IvHistoryStore implements IvHistoryStore {
+  private ensured: Promise<void> | null = null;
+
   constructor(readonly db: IvHistoryDb) {}
 
+  private ensure(): Promise<void> {
+    if (!this.ensured) {
+      this.ensured = ensureIvHistorySchema(this.db).then(() => undefined);
+    }
+    return this.ensured;
+  }
+
   async record(record: IvHistoryRecord): Promise<boolean> {
+    await this.ensure();
     const symbol = normalizeSymbol(record.symbol);
     // First write wins per (symbol, date), whichever broker produced it: the
     // day has one observation, and a second broker must not rewrite provenance.
@@ -110,6 +131,7 @@ export class D1IvHistoryStore implements IvHistoryStore {
   }
 
   async get(symbol: string, date: string, broker?: IvBroker): Promise<IvHistoryRecord | null> {
+    await this.ensure();
     const symbolMatch = eq(agentIvHistory.symbol, normalizeSymbol(symbol));
     const rows = await this.db
       .select()
@@ -127,6 +149,7 @@ export class D1IvHistoryStore implements IvHistoryStore {
     symbol: string,
     options: { limit?: number; broker?: IvBroker } = {},
   ): Promise<IvHistoryRecord[]> {
+    await this.ensure();
     const symbolMatch = eq(agentIvHistory.symbol, normalizeSymbol(symbol));
     const query = this.db
       .select()
@@ -142,6 +165,7 @@ export class D1IvHistoryStore implements IvHistoryStore {
   }
 
   async coverage(symbol: string, broker?: IvBroker): Promise<IvHistoryCoverage> {
+    await this.ensure();
     const symbolMatch = eq(agentIvHistory.symbol, normalizeSymbol(symbol));
     const [row] = await this.db
       .select({
@@ -161,6 +185,7 @@ export class D1IvHistoryStore implements IvHistoryStore {
   }
 
   async listSymbols(options: { broker?: IvBroker } = {}): Promise<string[]> {
+    await this.ensure();
     const query = this.db.selectDistinct({ symbol: agentIvHistory.symbol }).from(agentIvHistory);
     const rows = await (options.broker
       ? query.where(eq(agentIvHistory.broker, normalizeIvBroker(options.broker)))
