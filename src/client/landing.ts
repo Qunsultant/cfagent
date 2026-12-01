@@ -3,11 +3,13 @@ import { BRAND } from "./branding";
 import { TAPE_SYMBOLS } from "./quotes/symbolSets";
 import { resolvePollingConfig, type PollingConfig } from "./pollingConfig";
 import { validateReturnTarget } from "../security/returnTarget";
+import { injectAdsenseScript } from "./adsense";
 
 export function renderLandingPage(
   appName?: string,
   polling?: Partial<PollingConfig>,
-  loginTarget?: string | null
+  loginTarget?: string | null,
+  adsensePublisherId?: string | null
 ): string {
   const name = appName || BRAND.name;
   const darkTokens = Object.entries(generatedThemeTokens.dark)
@@ -1872,8 +1874,13 @@ ${hcTokens}
   // only when a client-side caller percent-encodes it into the
   // target (the SPA boot does exactly that).
   const validatedTarget = loginTarget ? validateReturnTarget(loginTarget) : null;
-  if (!validatedTarget) return html;
-  return html.replaceAll(
+  // Issue #6975 (S1): the AdSense loader script, when a publisher ID is
+  // configured — the AdSense crawler verifies the site by fetching /
+  // unauthenticated, so the landing page must carry the snippet in its
+  // <head>. Unconfigured, the page is byte-identical to before.
+  const htmlWithAdsense = injectAdsenseScript(html, adsensePublisherId);
+  if (!validatedTarget) return htmlWithAdsense;
+  return htmlWithAdsense.replaceAll(
     'href="/login"',
     `href="/login?target=${encodeURIComponent(validatedTarget)}"`
   );

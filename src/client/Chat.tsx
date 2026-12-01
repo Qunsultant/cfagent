@@ -678,9 +678,12 @@ export function Chat({ user }: { user: User }) {
 
   // Google Ads & AdSense state
   const [googleAdsEnabled, setGoogleAdsEnabled] = useState(true);
-  const [googlePublisherId, setGooglePublisherId] = useState("ca-pub-9842109842109842");
-  const [googleSlotId, setGoogleSlotId] = useState("7812903456");
   const [googleAdFormat, setGoogleAdFormat] = useState<"responsive" | "leaderboard" | "rectangle">("responsive");
+  // Issue #6975 (S1): the publisher ID + per-format slot IDs come from
+  // the server banner config (environment.config.json `ads` section),
+  // never from local state — platform config, not user input.
+  const googlePublisherId = serverAdsConfig?.googlePublisherId ?? "";
+  const googleSlotId = serverAdsConfig?.googleAdSlots?.[googleAdFormat] ?? "";
 
   // Social sharing state
   const [discordCopied, setDiscordCopied] = useState(false);
@@ -1536,8 +1539,6 @@ export function Chat({ user }: { user: User }) {
             savingExtAd={savingExtAd}
             setGoogleAdFormat={setGoogleAdFormat}
             setGoogleAdsEnabled={setGoogleAdsEnabled}
-            setGooglePublisherId={setGooglePublisherId}
-            setGoogleSlotId={setGoogleSlotId}
             setNewCatDesc={setNewCatDesc}
             setNewCatIcon={setNewCatIcon}
             setNewCatName={setNewCatName}

@@ -27,6 +27,14 @@ export interface ServerAdsConfig {
   googleUnitsAllowed: boolean;
   sponsorSpotlightAllowed: boolean;
   adNetworkStripAllowed: boolean;
+  /**
+   * Issue #6975 (S1): the platform AdSense publisher ID + per-format
+   * slot IDs, from the server ads config (environment.config.json
+   * `ads` section). Optional: absent on older cached responses and
+   * in tests constructing the shape by hand.
+   */
+  googlePublisherId?: string;
+  googleAdSlots?: Record<string, string>;
 }
 
 /**

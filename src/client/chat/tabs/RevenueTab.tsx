@@ -60,8 +60,6 @@ export interface RevenueTabProps {
   savingExtAd: boolean;
   setGoogleAdFormat: React.Dispatch<React.SetStateAction<"responsive" | "leaderboard" | "rectangle">>;
   setGoogleAdsEnabled: React.Dispatch<React.SetStateAction<boolean>>;
-  setGooglePublisherId: React.Dispatch<React.SetStateAction<string>>;
-  setGoogleSlotId: React.Dispatch<React.SetStateAction<string>>;
   setNewCatDesc: React.Dispatch<React.SetStateAction<string>>;
   setNewCatIcon: React.Dispatch<React.SetStateAction<string>>;
   setNewCatName: React.Dispatch<React.SetStateAction<string>>;
@@ -96,7 +94,7 @@ const isRevenueTab = (v: unknown): v is RevenueTabId =>
  * panels retained mounted-hidden. All metrics, tables, and forms move
  * to primitives and utilities; copy and handlers are unchanged.
  */
-export function RevenueTab({adBannerConfig, ads, browseTable, catErrorMsg, catSuccessMsg, categories, extAdErrorMsg, extAdSuccessMsg, externalAds, fetchCategories, fetchExternalAds, fetchRevenueSummary, fetchTables, googleAdFormat, googleAdsEnabled, googlePublisherId, googleSlotId, handleCreateCategory, handleCreateExternalAd, handleDeleteCategory, handleExternalAdClick, newCatDesc, newCatIcon, newCatName, newCatOrder, newExtCpc, newExtCpm, newExtCta, newExtNetwork, newExtPlacement, newExtTagline, newExtTitle, newExtUrl, revenueLoading, revenueSummary, savingCat, savingExtAd, setGoogleAdFormat, setGoogleAdsEnabled, setGooglePublisherId, setGoogleSlotId, setNewCatDesc, setNewCatIcon, setNewCatName, setNewCatOrder, setNewExtCpc, setNewExtCpm, setNewExtCta, setNewExtNetwork, setNewExtPlacement, setNewExtTagline, setNewExtTitle, setNewExtUrl, setSelectedBrowseTable, setTab, tables}: RevenueTabProps) {
+export function RevenueTab({adBannerConfig, ads, browseTable, catErrorMsg, catSuccessMsg, categories, extAdErrorMsg, extAdSuccessMsg, externalAds, fetchCategories, fetchExternalAds, fetchRevenueSummary, fetchTables, googleAdFormat, googleAdsEnabled, googlePublisherId, googleSlotId, handleCreateCategory, handleCreateExternalAd, handleDeleteCategory, handleExternalAdClick, newCatDesc, newCatIcon, newCatName, newCatOrder, newExtCpc, newExtCpm, newExtCta, newExtNetwork, newExtPlacement, newExtTagline, newExtTitle, newExtUrl, revenueLoading, revenueSummary, savingCat, savingExtAd, setGoogleAdFormat, setGoogleAdsEnabled, setNewCatDesc, setNewCatIcon, setNewCatName, setNewCatOrder, setNewExtCpc, setNewExtCpm, setNewExtCta, setNewExtNetwork, setNewExtPlacement, setNewExtTagline, setNewExtTitle, setNewExtUrl, setSelectedBrowseTable, setTab, tables}: RevenueTabProps) {
   const { activeTab, visitedTabs, handleTabChange } = useUrlSyncedTabs<RevenueTabId>({
     param: "view",
     isValid: isRevenueTab,
@@ -564,7 +562,7 @@ export function RevenueTab({adBannerConfig, ads, browseTable, catErrorMsg, catSu
               <div>
                 <CardHeader title="🌐 Google Ads & Multi-Network Display Engine" />
                 <p className="ui-meta">
-                  Configure official Google AdSense and network display banners, test live formats, and track impressions/clicks across the platform.
+                  Real Google AdSense units served from the configured publisher account, with live formats and impression/click tracking across the platform.
                 </p>
               </div>
 
@@ -585,9 +583,10 @@ export function RevenueTab({adBannerConfig, ads, browseTable, catErrorMsg, catSu
                     <FieldShell id="google-publisher" label="Google AdSense Publisher Client ID">
                       <TextInput
                         type="text"
-                        placeholder="ca-pub-9842109842109842"
+                        placeholder="Not configured"
                         value={googlePublisherId}
-                        onChange={(e) => setGooglePublisherId(e.target.value)}
+                        readOnly
+                        hint="Configured in environment config — edit there to change."
                       />
                     </FieldShell>
 
@@ -595,9 +594,10 @@ export function RevenueTab({adBannerConfig, ads, browseTable, catErrorMsg, catSu
                       <FieldShell id="google-slot" label="Default Ad Slot ID">
                         <TextInput
                           type="text"
-                          placeholder="7812903456"
+                          placeholder="No slot configured for this format"
                           value={googleSlotId}
-                          onChange={(e) => setGoogleSlotId(e.target.value)}
+                          readOnly
+                          hint="Configured per format in environment config."
                         />
                       </FieldShell>
                       <FieldShell id="google-format" label="Display Format">

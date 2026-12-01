@@ -211,6 +211,10 @@ describe("tier-gated ads, store path (#2658)", () => {
     const cfg = (await (await callB(adsCtx, "GET", "/ads/banner-config", "u1"))?.json()) as Record<string, unknown>;
     expect(cfg.tier).toBe("Free");
     expect(cfg.adsAllowed).toBe(true);
+    // Issue #6975 (S1): the banner config carries the AdSense publisher
+    // ID + slot map from the server ads config.
+    expect(cfg.googlePublisherId).toBe("ca-pub-5564352606596961");
+    expect(cfg.googleAdSlots).toEqual({});
   });
 
   it("a PayPerUse tier plus a lapsed subscription is served", async () => {

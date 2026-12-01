@@ -23,11 +23,13 @@
  */
 
 import type { AdRecord, AgentName, CategoryRecord, ExternalAdRecord } from "../../types";
+import type { Env } from "../../types";
 import type { MarketplacePorts } from "../../data/marketplacePorts";
 import { buildMarketplacePorts } from "../../data/buildMarketplacePorts";
 import type { DatabaseORM, SqlStorage } from "../../orm";
 import { runRestTool } from "./restToolBridge";
 import { resolveAdsTier, resolveServerAdsConfig } from "../../services/adsTier";
+import { resolveEnvironmentConfig } from "../../config/environment";
 import { createCommercialAdapter } from "../../data/createCommercialPorts";
 import { COMMERCIAL_DEFAULTS } from "../../config/commercialDefaults";
 import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
@@ -743,12 +745,19 @@ export async function handleReferralsAdsRoutes(
   if (path.endsWith("/ads/banner-config") && request.method === "GET") {
     const viewer = await resolveAdsViewer(request, ctx);
     const config = resolveServerAdsConfig(viewer.tier);
+    // Issue #6975 (S1): the platform AdSense publisher ID + per-format
+    // slot IDs ride on the banner config, so the client renders real
+    // units from config instead of hardcoded placeholder IDs. The
+    // file values are the source; a dashboard-set env var wins.
+    const ads = resolveEnvironmentConfig(ctx.env as unknown as Partial<Env>).workerSettings.ads;
     return Response.json({
       ...config,
       adsAllowed: config.adsAllowed && viewer.tenantAdsEnabled,
       googleUnitsAllowed: config.googleUnitsAllowed && viewer.tenantAdsEnabled,
       sponsorSpotlightAllowed: config.sponsorSpotlightAllowed && viewer.tenantAdsEnabled,
       adNetworkStripAllowed: config.adNetworkStripAllowed && viewer.tenantAdsEnabled,
+      googlePublisherId: ads.googlePublisherId,
+      googleAdSlots: ads.googleAdSlots,
     });
   }
 

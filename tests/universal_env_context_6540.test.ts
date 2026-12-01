@@ -314,6 +314,7 @@ describe("resolveUniversalContext — per-setting sources (#6540)", () => {
         FEATURE_SANDBOX: "file",
         FEATURE_WORKSPACE: "file",
         WORKSPACE_ROOT: "file",
+        ADS_GOOGLE_PUBLISHER_ID: "file",
       },
     });
   });

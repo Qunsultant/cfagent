@@ -184,6 +184,19 @@ export interface McpSettings {
   remoteCallTimeoutMs: number;
 }
 
+/**
+ * Issue #6975 (S1) — real Google AdSense embed settings, externalized
+ * in environment.config.json defaults.ads. The publisher ID is a
+ * public identifier (not a secret); the slot map and ads.txt lines
+ * start empty / with the one AdSense seller line and grow as the
+ * owner supplies real slot IDs.
+ */
+export interface AdsSettings {
+  googlePublisherId: string;
+  googleAdSlots: Record<string, string>;
+  adsTxtLines: string[];
+}
+
 export interface MovedWorkerSettings {
   aiSearch: AiSearchSettings;
   stockCopilot: StockCopilotSettings;
@@ -199,6 +212,7 @@ export interface MovedWorkerSettings {
   features: FeatureSettings;
   workspace: WorkspaceSettings;
   mcp: McpSettings;
+  ads: AdsSettings;
 }
 
 /** The file-backed `defaults` sections the moved vars live in (Phase 3, #6550). */
@@ -217,6 +231,7 @@ interface MovedFileSections {
   features?: Partial<FeatureSettings>;
   workspace?: Partial<WorkspaceSettings>;
   mcp?: Partial<McpSettings>;
+  ads?: Partial<AdsSettings>;
 }
 
 /**
@@ -294,6 +309,7 @@ const MOVED_VAR_LOCATIONS: ReadonlyArray<readonly [string, string, string]> = [
   ["FEATURE_SANDBOX", "features", "sandbox"],
   ["FEATURE_WORKSPACE", "features", "workspace"],
   ["WORKSPACE_ROOT", "workspace", "root"],
+  ["ADS_GOOGLE_PUBLISHER_ID", "ads", "googlePublisherId"],
 ];
 
 /**
@@ -620,6 +636,31 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
     const v = (fileSections[section] as Record<string, unknown> | undefined)?.[key];
     return typeof v === "string" ? v : fallback;
   };
+  // Issue #6975 (S1): a string→string record from the file (unknown or
+  // non-string values dropped; a fresh object every call, never an
+  // alias of the imported config) and a string list from the file.
+  const fileRecord = (
+    section: keyof MovedFileSections,
+    key: string,
+    fallback: Record<string, string>,
+  ): Record<string, string> => {
+    const v = (fileSections[section] as Record<string, unknown> | undefined)?.[key];
+    if (!v || typeof v !== "object" || Array.isArray(v)) return fallback;
+    const out: Record<string, string> = {};
+    for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+      if (typeof val === "string") out[k] = val;
+    }
+    return out;
+  };
+  const fileStringList = (
+    section: keyof MovedFileSections,
+    key: string,
+    fallback: string[],
+  ): string[] => {
+    const v = (fileSections[section] as Record<string, unknown> | undefined)?.[key];
+    if (!Array.isArray(v)) return fallback;
+    return v.filter((item): item is string => typeof item === "string");
+  };
   const workerSettings: MovedWorkerSettings = {
     aiSearch: {
       instance: pickText(envRecord?.AI_SEARCH_INSTANCE, fileText("aiSearch", "instance", "screener-search")),
@@ -722,6 +763,13 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
       jobsListDefaultLimit: fileNumber("mcp", "jobsListDefaultLimit", 20),
       jobsListMaxLimit: fileNumber("mcp", "jobsListMaxLimit", 100),
       remoteCallTimeoutMs: fileNumber("mcp", "remoteCallTimeoutMs", 20000),
+    },
+    // Issue #6975 (S1): the AdSense publisher ID resolves env > file
+    // like every moved var; slots + ads.txt lines are file-only.
+    ads: {
+      googlePublisherId: pickText(envRecord?.ADS_GOOGLE_PUBLISHER_ID, fileText("ads", "googlePublisherId", "")),
+      googleAdSlots: fileRecord("ads", "googleAdSlots", {}),
+      adsTxtLines: fileStringList("ads", "adsTxtLines", []),
     },
   };
 

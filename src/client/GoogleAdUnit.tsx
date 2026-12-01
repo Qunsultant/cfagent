@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { apiFetch as fetch } from "./apiFetch";
 import { Button, CardHeader } from "./components/ui";
 import { isAdBeaconsPaused } from "./adBeacons";
+import { ADSENSE_AD_FORMATS, isValidAdsensePublisherId } from "./adsense";
 
 export interface GoogleAdUnitProps {
   format?: "leaderboard" | "rectangle" | "responsive" | "mobile";
@@ -53,13 +54,20 @@ const DEFAULT_GOOGLE_CAMPAIGNS = [
 
 export function GoogleAdUnit({
   format = "responsive",
-  slot = "7812903456",
-  publisherId = "ca-pub-9842109842109842",
+  slot = "",
+  publisherId = "",
   ad,
   onTrackClick,
   className = "",
 }: GoogleAdUnitProps) {
   const trackedRef = useRef(false);
+  const pushedRef = useRef(false);
+
+  // Issue #6975 (S1): the real embed renders only when a valid
+  // publisher ID and a slot are configured; anything else renders
+  // the house campaigns — an unconfigured state renders nothing
+  // billable and never a fake "Google" ad.
+  const isReal = isValidAdsensePublisherId(publisherId) && slot.trim() !== "";
 
   // Pick campaign: either passed ad or select from default Google campaigns
   const campaign = ad || DEFAULT_GOOGLE_CAMPAIGNS[0];
@@ -67,10 +75,26 @@ export function GoogleAdUnit({
     ? new URL(campaign.targetUrl).hostname.replace(/^www\./, "")
     : "google.com/ads";
 
-  // Automatically track impression once per mount — unless the user
-  // paused ad beacons from the Workflow Runs toolbar (#2786 Part 2).
-  // Pausing stops the tracking fetch only; the ad still renders.
+  // Real path: queue the AdSense fill once per mount. The loader
+  // script (in the shell <head>) processes the queue when it loads,
+  // so pushing before it arrives is safe. Google owns measurement —
+  // no impression/click posts for a Google-served unit.
   useEffect(() => {
+    if (!isReal || pushedRef.current) return;
+    pushedRef.current = true;
+    try {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch {
+      // Ignore — the unit stays an empty slot if AdSense never loads.
+    }
+  }, [isReal]);
+
+  // House path only: automatically track impression once per mount —
+  // unless the user paused ad beacons from the Workflow Runs toolbar
+  // (#2786 Part 2). Pausing stops the tracking fetch only; the ad
+  // still renders.
+  useEffect(() => {
+    if (isReal) return;
     if (!trackedRef.current && ad?.id && !isAdBeaconsPaused()) {
       trackedRef.current = true;
       try {
@@ -83,7 +107,7 @@ export function GoogleAdUnit({
         // Ignore
       }
     }
-  }, [ad?.id]);
+  }, [ad?.id, isReal]);
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -103,23 +127,29 @@ export function GoogleAdUnit({
     window.open(campaign.targetUrl, "_blank", "noopener,noreferrer");
   };
 
+  if (isReal) {
+    return (
+      <div className={`google-ad-container format-${format} ${className}`}>
+        <ins
+          className="adsbygoogle"
+          style={{ display: "block" }}
+          data-ad-client={publisherId}
+          data-ad-slot={slot}
+          data-ad-format={ADSENSE_AD_FORMATS[format]}
+          data-full-width-responsive="true"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={`google-ad-container format-${format} ${className}`}>
-      {/* Official Google Ads Top Header Badge */}
+      {/* House campaign — NOT a Google-served ad: no "Google Ads" badge,
+          no AdChoices link, no "Verified" claim, no publisher footer. */}
       <div className="google-ad-header">
         <div className="google-ad-badge-group">
           <span className="google-ad-pill">Ad</span>
-          <span className="google-ad-label">Google Ads</span>
-        </div>
-        <div className="google-ad-choices" title="Why this ad? Powered by Google Ads Network">
-          <a
-            href="https://adssettings.google.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="google-adchoices-link"
-          >
-            AdChoices <span className="adchoices-icon">ⓘ</span>
-          </a>
+          <span className="google-ad-label">Sponsored</span>
         </div>
       </div>
 
@@ -128,7 +158,6 @@ export function GoogleAdUnit({
         <div className="google-ad-content">
           <div className="google-ad-url-row">
             <span className="google-ad-display-url">https://{displayUrl}</span>
-            <span className="google-ad-verified-badge" title="Verified Google Advertiser">✓ Verified</span>
           </div>
           <CardHeader title={campaign.title} />
           <p className="google-ad-description">{campaign.tagline}</p>
@@ -139,14 +168,6 @@ export function GoogleAdUnit({
             {campaign.ctaText || "Learn More →"}
           </Button>
         </div>
-      </div>
-
-      {/* Footer Network Metadata */}
-      <div className="google-ad-footer">
-        <span className="google-ad-client-info">
-          Google Publisher: <code>{publisherId.slice(0, 10)}...</code> | Slot: <code>{slot}</code>
-        </span>
-        <span className="google-ad-network-tag">🌐 Google Ad Network</span>
       </div>
     </div>
   );
