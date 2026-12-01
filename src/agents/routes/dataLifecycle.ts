@@ -118,7 +118,6 @@ import {
 import type { StoreOperators } from "../../data/storeOperatorsPorts";
 import {
   IAAA_MEMBERSHIP_KEY_PREFIX,
-  createKvMembershipStore,
   listMembershipsFromEntries,
 } from "../../security/iaaaMembershipStore";
 import {
@@ -153,7 +152,8 @@ import {
 } from "../../security/iaaaMigration";
 import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
 import { isLoginShaped } from "../../security/serviceIdentity";
-import { sessionStore } from "../../security/session";
+import { sessionStore, wiredMembershipStore } from "../../security/session";
+import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
 import {
   isTenantIdShaped,
   listTenantIds,
@@ -211,7 +211,24 @@ export interface DataLifecycleKvStores {
  */
 export function createDataLifecycleKvStores(env: Env): DataLifecycleKvStores {
   const base = createKvWipeStores(env);
-  const sessionsKv = sessionStore(env);
+  // #7036: puts route through the D1 family kv (membership
+  // record keys -> D1, genesis -> D1, alias -> D1, index
+  // keys -> no-op, everything else -> the DO fallback), so a
+  // membership restore / index repair never writes a live
+  // membership or marker into the DO. Built lazily: an env
+  // without AGENT_DB falls back to the DO kv (the pre-move
+  // behavior) instead of throwing at construction.
+  let familyKv: KvLike | null | undefined;
+  const getFamilyKv = (): KvLike => {
+    if (familyKv === undefined) {
+      try {
+        familyKv = createD1FamilyKvForEnv(env, sessionStore(env));
+      } catch {
+        familyKv = null;
+      }
+    }
+    return familyKv ?? sessionStore(env);
+  };
   return {
     listSessions: async (prefix) => {
       const keys = await base.listSessions(prefix);
@@ -226,7 +243,7 @@ export function createDataLifecycleKvStores(env: Env): DataLifecycleKvStores {
       return entries;
     },
     getSessionKey: (key) => base.getSessionKey(key),
-    putSessionKey: (key, value) => sessionsKv.put(key, value),
+    putSessionKey: (key, value) => getFamilyKv().put(key, value),
     deleteSessionKey: (key) => base.deleteSessionKey(key),
     listEtrade: (prefix) => base.listEtrade(prefix),
     deleteEtradeKey: (key) => base.deleteEtradeKey(key),
@@ -250,9 +267,9 @@ export interface DataLifecycleRouteContext {
   channels?: TenantChannelStore | null;
   /** Test seam: store operators list (default: AGENT_DB adapter). */
   operators?: Pick<StoreOperators, "listOperators"> | null;
-  /** Test seam: sessions-namespace KV for aliases + the membership store. */
+  /** Test seam: sessions-namespace KV for aliases + genesis + memberships (default: D1 family kv with DO fallback). */
   kv?: KvLike;
-  /** Test seam: membership store (default: KV store over kv). */
+  /** Test seam: membership store (default: D1 store, wiredMembershipStore). */
   membershipStore?: MembershipStore;
   /** Test seam: user profile store (default: D1 profile adapter). */
   profile?: UserProfileStore | null;
@@ -284,7 +301,24 @@ interface ResolvedStores {
 }
 
 function resolveStores(ctx: DataLifecycleRouteContext): ResolvedStores {
-  const kv = ctx.kv ?? sessionStore(ctx.env);
+  // #7036: the kv routes alias + genesis + membership keys to
+  // D1 and everything else to the DO fallback (bindings,
+  // access requests, audit still live there until their
+  // slices). Built lazily: an env without AGENT_DB falls back
+  // to the DO kv instead of throwing at construction (the
+  // test seam ctx.kv covers most callers anyway).
+  let familyKv: KvLike | null | undefined;
+  const getFamilyKv = (): KvLike => {
+    if (familyKv === undefined) {
+      try {
+        familyKv = createD1FamilyKvForEnv(ctx.env, sessionStore(ctx.env));
+      } catch {
+        familyKv = null;
+      }
+    }
+    return familyKv ?? sessionStore(ctx.env);
+  };
+  const kv = ctx.kv ?? getFamilyKv();
   return {
     commercial:
       ctx.commercial !== undefined
@@ -299,7 +333,7 @@ function resolveStores(ctx: DataLifecycleRouteContext): ResolvedStores {
         ? ctx.channels
         : createTenantChannelAdapter(ctx.env),
     kv,
-    membershipStore: ctx.membershipStore ?? createKvMembershipStore(kv),
+    membershipStore: ctx.membershipStore ?? wiredMembershipStore(ctx.env),
     profile: ctx.profile !== undefined ? ctx.profile : createProfileAdapter(ctx.env),
     stores: ctx.stores ?? createDataLifecycleKvStores(ctx.env),
     auditStore: ctx.auditStore ?? createWiredAuditStore(ctx.env),

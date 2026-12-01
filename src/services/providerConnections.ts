@@ -50,8 +50,7 @@
 import { createCommercialAdapter } from "../data/createCommercialPorts";
 import type { CommercialStore } from "../data/commercialPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { createKvMembershipStore } from "../security/iaaaMembershipStore";
-import { sessionStore } from "../security/session";
+import { sessionStore, wiredMembershipStore } from "../security/session";
 import {
   resolveExecutionContext,
   type ExecutionContextAuthority,
@@ -436,7 +435,7 @@ export function createScreenConnectionAuthority(
 ): ExecutionContextAuthority {
   const memberships =
     input.memberships ??
-    createKvMembershipStore(sessionStore(input.env as Env));
+    wiredMembershipStore(input.env as Env);
   return {
     memberships,
     async isConnectionBound(binding) {

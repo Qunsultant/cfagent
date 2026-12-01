@@ -88,20 +88,29 @@ describe("sharded submission gate behavior (#1993)", () => {
     return { service, submit };
   }
 
+  // #7036: the gated tests below import the full scheduledTasks +
+  // ORM graph on first use (dynamic import inside gatedService),
+  // which costs ~10s on pristine main alone and ~13s on this
+  // branch alone — over half the 25s default timeout. Under shard
+  // load (1.5 CPUs, import-bound) the first test twice exceeded
+  // 25s (29.5s / 26.8s file time) with no assertion failure: the
+  // assertion passes whenever the test gets time. Both gated tests
+  // therefore carry a 60s timeout, which is headroom for the
+  // measured import cost, not a behavior change.
   it("refuses submission while a monolithic run holds the lock", async () => {
     const { service, submit } = await gatedService(true);
     const result = await service.autonomousMarketScreen({ sharded: true });
     expect(submit).not.toHaveBeenCalled();
     expect((result as any).skipped).toBe(true);
     expect((result as any).skippedReason).toBe("already-running");
-  });
+  }, 60_000);
 
   it("submits when no run holds the lock", async () => {
     const { service, submit } = await gatedService(false);
     const result = await service.autonomousMarketScreen({ sharded: true });
     expect(submit).toHaveBeenCalledTimes(1);
     expect(result.success).toBe(true);
-  });
+  }, 60_000);
 });
 
 describe("wiring (#1993)", () => {

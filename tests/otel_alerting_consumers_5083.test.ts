@@ -30,6 +30,7 @@ import { createD1ResourceDb } from "../src/data/d1ResourceUsageAdapter";
 // the test bodies themselves run in milliseconds.
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 import type {
   AlertReport,
   AlertResult,
@@ -229,6 +230,11 @@ describe("S4 consumers route through the one alerting port", () => {
     const env = {
       SLACK_WEBHOOK_URL: "https://hooks.slack.test/services/XXX",
       OTEL_ALERTING_ENABLED: "true",
+      // #7036: the orchestrator hook builds asyncJobsContext(),
+      // which constructs the D1 membership store eagerly via
+      // wiredMembershipStore — that throws on an unbound AGENT_DB
+      // (#6989). Bind a mock D1 (no DO is touched).
+      AGENT_DB: new MockD1Database(),
     } as never;
     const sql = new MockSqlStorage();
     const ctx = {

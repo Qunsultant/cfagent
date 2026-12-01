@@ -99,8 +99,7 @@ import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { authenticateRequest } from "../auth";
 import { resolvePlatformContext } from "../../security/platformContext";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
-import { sessionStore } from "../../security/session";
+import { sessionStore, wiredMembershipStore } from "../../security/session";
 import { holdsPlatformAdmin } from "../../security/iaaaGithubEndToEnd";
 import type { MembershipStore } from "../../security/authorization";
 import {
@@ -331,7 +330,7 @@ async function resolveNavCaller(
     );
   }
 
-  const membershipStore = createKvMembershipStore(sessionStore(env));
+  const membershipStore = wiredMembershipStore(env);
   const nowMs = Date.now();
   const result = await resolvePlatformContext(
     {

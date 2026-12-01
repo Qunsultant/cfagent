@@ -6934,6 +6934,104 @@
         }
       ],
       "constraints": {}
+    },
+    "iaaa_memberships": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "role",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "granted_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "granted_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "expires_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "revoked_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "revoked_reason",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "membership_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_genesis_markers": {
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "granted_to",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "roles",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "claimed_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "tenant_id",
+            "internal_user_id"
+          ]
+        }
+      }
     }
   },
   "indexes": {
@@ -7669,6 +7767,20 @@
       "table": "mas_discovery_runs",
       "columns": [
         "created_at DESC"
+      ],
+      "unique": false
+    },
+    "iaaa_memberships_internal_user_id_idx": {
+      "table": "iaaa_memberships",
+      "columns": [
+        "internal_user_id"
+      ],
+      "unique": false
+    },
+    "iaaa_memberships_tenant_id_idx": {
+      "table": "iaaa_memberships",
+      "columns": [
+        "tenant_id"
       ],
       "unique": false
     }

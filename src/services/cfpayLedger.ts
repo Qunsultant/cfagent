@@ -46,9 +46,8 @@ import type { Env, TransactionRecord } from "../types";
 import { AGENT_DIDS } from "../agents/did";
 import type { MembershipStore } from "../security/authorization";
 import { resolveLedgerWriteContextHeader } from "../security/commercialExecutionContext";
-import { createKvMembershipStore } from "../security/iaaaMembershipStore";
 import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
-import { sessionStore } from "../security/session";
+import { sessionStore, wiredMembershipStore } from "../security/session";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -289,7 +288,7 @@ async function ledgerWriteContextHeadersBestEffort(
   try {
     const memberships =
       contextDeps?.membershipStore ??
-      createKvMembershipStore(sessionStore(env));
+      wiredMembershipStore(env);
     const charge = input as CfpayLedgerChargeInput;
     const result = await resolveLedgerWriteContextHeader({
       memberships,

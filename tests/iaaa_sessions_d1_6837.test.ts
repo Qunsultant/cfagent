@@ -346,9 +346,13 @@ describe("sessions family on D1 (#6837)", () => {
 
     // active_sessions is the LIVE count from iaaa_sessions, not a
     // stored counter that can drift: two live sessions -> 2.
+    // #7036: the count is evaluated at the sessions' time (T0 +
+    // 1s, inside the idle window) — the live count is time-aware
+    // now, so reading it at the wall clock would see the T0
+    // sessions as idle-expired.
     await sessions.create(sessionData());
     await sessions.create(sessionData({ githubLogin: "owner-login-2" }));
-    row = await counts.get(USER);
+    row = await counts.get(USER, T0 + 1000);
     expect(row?.activeSessions).toBe(2);
   });
 
@@ -383,8 +387,8 @@ describe("sessions family on D1 (#6837)", () => {
     // The D1 env: AGENT_DB bound, SESSION_STORE absent
     // (undefined) — the D1 path must not need the DO for
     // sessions; the DO ports are only composed for the
-    // not-yet-moved families (memberships/access-requests/kv),
-    // which this test never calls.
+    // not-yet-moved families (access-requests/kv), which
+    // this test never calls.
     const env = {
       AGENT_DB: d1 as unknown as D1Database,
     } as unknown as Env;
@@ -405,8 +409,12 @@ describe("sessions family on D1 (#6837)", () => {
     expect(listed).not.toBeNull();
     expect((listed ?? []).map((e) => e.key)).toContain(id);
     // Login counts through the factories.
+    // #7036: the count is read at T0 + 1h (inside the idle
+    // window of the session's last activity) — the live count
+    // is time-aware now, so reading it at the wall clock
+    // would see the T0 session as idle-expired.
     await recordLoginCount(env, USER, T0);
-    const counts = await getUserLoginCounts(env, USER);
+    const counts = await getUserLoginCounts(env, USER, T0 + 3600_000);
     expect(counts?.totalLogins).toBe(1);
     expect(counts?.totalSessions).toBe(1);
     expect(counts?.activeSessions).toBe(1);
@@ -415,20 +423,18 @@ describe("sessions family on D1 (#6837)", () => {
     expect(await getSession(env, id)).toBeNull();
   });
 
-  it("listSessionFamilyEntries is prefix-aware: iaaa-* prefixes never read D1", async () => {
+  it("listSessionFamilyEntries is prefix-aware: memberships read D1, other iaaa-* prefixes stay on the DO", async () => {
     const { d1 } = await freshDb();
     const env = {
       AGENT_DB: d1 as unknown as D1Database,
     } as unknown as Env;
     // A session exists in D1.
     const id = await createSession(env, sessionData());
-    // The membership prefix must NOT surface the D1 session
-    // (memberships have not moved; they stay on the DO listing).
-    // With no DO bound here the listing is unavailable (null) —
-    // fail-visible, never an empty list standing in for "no
-    // memberships", and never the D1 session rows.
+    // #7036: the membership prefix reads D1 now — an empty
+    // list (no memberships yet), never null, and never the
+    // D1 session rows.
     const memberships = await listSessionFamilyEntries(env, "iaaa-membership:");
-    expect(memberships).toBeNull();
+    expect(memberships).toEqual([]);
     const bindings = await listSessionFamilyEntries(env, "iaaa-binding:user:");
     expect(bindings).toBeNull();
     const aliases = await listSessionFamilyEntries(env, "iaaa-alias:user:");
@@ -568,7 +574,11 @@ describe("sessions family on D1 (#6837)", () => {
     await counts.recordLogin(USER, T0);
     await counts.recordLogin(USER, T0 + 3600_000);
     await store.create(sessionData());
-    const rowCounts = await counts.get(USER);
+    // #7036: the count is read at the session's time (T0 + 1s,
+    // inside the idle window) — the live count is time-aware
+    // now, so reading it at the wall clock would see the T0
+    // session as idle-expired.
+    const rowCounts = await counts.get(USER, T0 + 1000);
     expect(rowCounts?.totalLogins).toBe(2);
     expect(rowCounts?.totalSessions).toBe(2);
     expect(rowCounts?.activeSessions).toBe(1);

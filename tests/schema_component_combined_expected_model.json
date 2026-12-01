@@ -6638,6 +6638,127 @@
       ],
       "constraints": {}
     },
+    "mas_delivery_claims": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "claimed_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "user_request_quota_charges": {
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "window_kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "window_key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "charged_at",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "tenant_id",
+            "user_login",
+            "window_kind",
+            "window_key",
+            "run_id"
+          ]
+        }
+      }
+    },
+    "user_request_quota_overrides": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "window_kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "window_key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "extra_runs",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "granted_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "expires_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "account_bindings": {
       "columns": [
         {
@@ -6723,6 +6844,104 @@
         }
       ],
       "constraints": {}
+    },
+    "iaaa_memberships": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "role",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "granted_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "granted_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "expires_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "revoked_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "revoked_reason",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "membership_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_genesis_markers": {
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "granted_to",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "roles",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "claimed_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "tenant_id",
+            "internal_user_id"
+          ]
+        }
+      }
     },
     "iaaa_audit_events": {
       "columns": [
@@ -9347,112 +9566,6 @@
       ],
       "constraints": {}
     },
-    "user_request_quota_charges": {
-      "columns": [
-        {
-          "name": "tenant_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "user_login",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "window_kind",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "window_key",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "kind",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "run_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "charged_at",
-          "type": "INTEGER",
-          "pk": 0
-        }
-      ],
-      "constraints": {
-        "primary_key": {
-          "kind": "primaryKey",
-          "columns": [
-            "tenant_id",
-            "user_login",
-            "window_kind",
-            "window_key",
-            "run_id"
-          ]
-        }
-      }
-    },
-    "user_request_quota_overrides": {
-      "columns": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "pk": 1
-        },
-        {
-          "name": "tenant_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "user_login",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "window_kind",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "window_key",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "extra_runs",
-          "type": "INTEGER",
-          "pk": 0
-        },
-        {
-          "name": "granted_by",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "reason",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "created_ms",
-          "type": "INTEGER",
-          "pk": 0
-        },
-        {
-          "name": "expires_ms",
-          "type": "INTEGER",
-          "pk": 0
-        }
-      ],
-      "constraints": {}
-    },
     "mas_messages": {
       "columns": [
         {
@@ -10263,21 +10376,6 @@
       ],
       "constraints": {}
     },
-    "mas_delivery_claims": {
-      "columns": [
-        {
-          "name": "key",
-          "type": "TEXT",
-          "pk": 1
-        },
-        {
-          "name": "claimed_at",
-          "type": "TEXT",
-          "pk": 0
-        }
-      ],
-      "constraints": {}
-    },
     "mas_stage_claims": {
       "columns": [
         {
@@ -11061,6 +11159,30 @@
       ],
       "unique": false
     },
+    "user_request_quota_overrides_scope_idx": {
+      "table": "user_request_quota_overrides",
+      "columns": [
+        "tenant_id",
+        "user_login",
+        "window_kind",
+        "window_key"
+      ],
+      "unique": false
+    },
+    "iaaa_memberships_internal_user_id_idx": {
+      "table": "iaaa_memberships",
+      "columns": [
+        "internal_user_id"
+      ],
+      "unique": false
+    },
+    "iaaa_memberships_tenant_id_idx": {
+      "table": "iaaa_memberships",
+      "columns": [
+        "tenant_id"
+      ],
+      "unique": false
+    },
     "idx_job_stage_events_run": {
       "table": "job_stage_events",
       "columns": [
@@ -11356,16 +11478,6 @@
       "table": "mas_learnings",
       "columns": [
         "superseded_by"
-      ],
-      "unique": false
-    },
-    "user_request_quota_overrides_scope_idx": {
-      "table": "user_request_quota_overrides",
-      "columns": [
-        "tenant_id",
-        "user_login",
-        "window_kind",
-        "window_key"
       ],
       "unique": false
     }

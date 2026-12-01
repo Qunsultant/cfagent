@@ -27,8 +27,11 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { createMembership } from "../src/security/authorization";
+import { wiredMembershipStore } from "../src/security/session";
 
-function fakeEnv(withServiceIdentity = true) {
+async function fakeEnv(withServiceIdentity = true) {
   const agentFetchCalls: string[] = [];
   const fakeAgent = {
     fetch: async (req: Request) => {
@@ -36,20 +39,7 @@ function fakeEnv(withServiceIdentity = true) {
       return new Response("ok");
     },
   };
-  const { namespace, seed } = makeFakeSessionStore();
-  // #2331 slice 2: the */30 tick and its dispatches run only while the
-  // service user holds a live platform-tier member binding.
-  if (withServiceIdentity) {
-    seed("sessions", "iaaa-membership:m-svc-1", {
-      membershipId: "m-svc-1",
-      internalUserId: "service:svc-background",
-      tenantId: "primary",
-      roleBindings: [{ role: "member", scope: "platform", grantedBy: "test" }],
-      createdBy: "test",
-      createdAtMs: Date.now() - 1000,
-    });
-    seed("sessions", "iaaa-membership:user:service:svc-background", ["m-svc-1"]);
-  }
+  const { namespace } = makeFakeSessionStore();
   const env = {
     ORCHESTRATOR_AGENT: { idFromName: () => "shared-instance", get: () => fakeAgent },
     SCHEDULED_AGENT: {
@@ -57,16 +47,37 @@ function fakeEnv(withServiceIdentity = true) {
       get: () => ({ onCron: async () => undefined }),
     },
     SESSION_STORE: namespace,
+    // #7036: the scheduled gate reads the service membership from
+    // D1 via wiredMembershipStore — an unbound AGENT_DB throws
+    // (#6989). Bind a mock D1 (no DO is touched).
+    AGENT_DB: new MockD1Database(),
     // #1185: the identity-bearing dispatches require the configured
     // service identity; without it they are skipped (fail closed).
     ...(withServiceIdentity ? { SERVICE_USER_LOGIN: "svc-background" } : {}),
   };
+  // #2331 slice 2: the */30 tick and its dispatches run only while the
+  // service user holds a live platform-tier member binding.
+  // #7036: memberships live on D1 now — seed the binding there
+  // (the DO fake's membership rows are never read).
+  if (withServiceIdentity) {
+    const seeded = await createMembership(
+      wiredMembershipStore(env as never),
+      {
+        internalUserId: "service:svc-background",
+        tenantId: "primary",
+        roleBindings: [{ role: "member", scope: "platform", grantedBy: "test" }],
+        createdBy: "test",
+        nowMs: Date.now(),
+      },
+    );
+    if (!seeded.ok) throw new Error(seeded.error);
+  }
   return { env, agentFetchCalls };
 }
 
 describe("worker scheduled() social dispatch (Phase 5b slice 1)", () => {
   it("runs the */30 tick with default env without throwing and without extra agent fetches", async () => {
-    const { env, agentFetchCalls } = fakeEnv();
+    const { env, agentFetchCalls } = await fakeEnv();
     const waited: Array<Promise<unknown>> = [];
     const ctx = { waitUntil: (p: Promise<unknown>) => void waited.push(p) };
     await worker.scheduled({ cron: "*/30 * * * *" }, env as never, ctx as never);
@@ -105,7 +116,7 @@ describe("worker scheduled() social dispatch (Phase 5b slice 1)", () => {
   });
 
   it("skips the identity-bearing dispatches when no service identity is configured (#1185)", async () => {
-    const { env, agentFetchCalls } = fakeEnv(false);
+    const { env, agentFetchCalls } = await fakeEnv(false);
     const waited: Array<Promise<unknown>> = [];
     const ctx = { waitUntil: (p: Promise<unknown>) => void waited.push(p) };
     await worker.scheduled({ cron: "*/30 * * * *" }, env as never, ctx as never);
@@ -119,7 +130,7 @@ describe("worker scheduled() social dispatch (Phase 5b slice 1)", () => {
   });
 
   it("runs no social work on crons other than */30", async () => {
-    const { env, agentFetchCalls } = fakeEnv();
+    const { env, agentFetchCalls } = await fakeEnv();
     const waited: Array<Promise<unknown>> = [];
     const ctx = { waitUntil: (p: Promise<unknown>) => void waited.push(p) };
     // An unrelated cron hits neither the */30 branch (where onCron

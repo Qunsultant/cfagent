@@ -46,7 +46,6 @@
 
 import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
 import {
-  createKvMembershipStore,
   listMembershipsFromEntries,
 } from "../../security/iaaaMembershipStore";
 import { listStoreEntries } from "../../data/durableKv";
@@ -55,7 +54,7 @@ import {
   lookupInternalUserIdByLogin,
   lookupLoginByUserId,
 } from "../../security/iaaaMigration";
-import { sessionStore } from "../../security/session";
+import { sessionStore, wiredMembershipStore } from "../../security/session";
 import { isLoginShaped } from "../../security/serviceIdentity";
 import type { Membership, MembershipStore } from "../../security/authorization";
 import type { KvLike } from "../../security/kvResilience";
@@ -118,7 +117,7 @@ async function resolveCaller(
     );
   }
   const store =
-    ctx.membershipStore ?? createKvMembershipStore(sessionStore(ctx.env));
+    ctx.membershipStore ?? wiredMembershipStore(ctx.env);
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,

@@ -131,8 +131,7 @@ import {
 import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
 import { isTenantAdminForTenant } from "../../data/referralCodePorts";
 import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
-import { sessionStore } from "../../security/session";
+import { sessionStore, wiredMembershipStore } from "../../security/session";
 
 import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../orchestrator/scheduleCallbackRunRecords";
 import {
@@ -811,7 +810,7 @@ async function resolveScheduleFlagsCaller(
       };
     }
     const store =
-      ctx.flagMembershipStore ?? createKvMembershipStore(sessionStore(ctx.env));
+      ctx.flagMembershipStore ?? wiredMembershipStore(ctx.env);
     const decision = await checkPlatformPermission(store, {
       internalUserId,
       permission: "role:assign",
@@ -921,7 +920,7 @@ export async function resolveScheduleControlCaller(
       return { kind: "user", login, internalUserId: null };
     }
     const store =
-      ctx.flagMembershipStore ?? createKvMembershipStore(sessionStore(ctx.env));
+      ctx.flagMembershipStore ?? wiredMembershipStore(ctx.env);
     const decision = await checkPlatformPermission(store, {
       internalUserId,
       permission: "role:assign",
@@ -3775,7 +3774,7 @@ export async function handleSchedulesRoutes(
             if (config.retentionDays <= 0) {
               idpProfilePrune.skipped = "retentionDays is 0 (retain while the identity exists)";
             } else {
-              const membershipStore = createKvMembershipStore(sessionStore(ctx.env));
+              const membershipStore = wiredMembershipStore(ctx.env);
               const nowMs = Date.now();
               const pruned = await profileStore.purgeExpiredProfiles({
                 cutoffMs: nowMs - config.retentionDays * 86_400_000,

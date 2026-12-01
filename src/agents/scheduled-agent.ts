@@ -163,8 +163,7 @@ import {
   type ScreenerExecutionContext,
 } from "./orchestrator/scheduleMaintenance";
 import { isPlatformServiceProvisioned } from "../security/serviceDispatch";
-import { sessionStore } from "../security/session";
-import { createKvMembershipStore } from "../security/iaaaMembershipStore";
+import { sessionStore, wiredMembershipStore } from "../security/session";
 import { armHeartbeatAlarm, isHeartbeatAlarmTick } from "../services/heartbeatClock";
 import { dispatchTickRiders } from "../services/tickRiders";
 import {
@@ -3229,7 +3228,7 @@ export class ScheduledAgent extends PortThink {
       const serviceProvisioned =
         alarmUserLogin !== null &&
         (await isPlatformServiceProvisioned(
-          createKvMembershipStore(sessionStore(env)),
+          wiredMembershipStore(env),
           alarmUserLogin,
           now.getTime(),
         ));

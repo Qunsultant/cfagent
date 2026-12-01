@@ -72,9 +72,8 @@ import type { TenantDirectory } from "../../data/tenantDirectoryPorts";
 import type { StoreOperators } from "../../data/storeOperatorsPorts";
 import type { Env } from "../../types";
 import { resolveStoreOperatorAccess } from "../../security/storeOperatorGate";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { sessionStore } from "../../security/session";
+import { sessionStore, wiredMembershipStore } from "../../security/session";
 import type { MembershipStore } from "../../security/authorization";
 import type { KvLike } from "../../security/kvResilience";
 import { createEnsuredAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
@@ -192,7 +191,7 @@ async function resolveOperator(
   let membershipStore: MembershipStore | undefined;
   try {
     kv = sessionStore(ctx.env as unknown as Env);
-    membershipStore = createKvMembershipStore(kv);
+    membershipStore = wiredMembershipStore(ctx.env as unknown as Env);
   } catch {
     kv = undefined;
     membershipStore = undefined;

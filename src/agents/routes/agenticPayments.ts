@@ -319,8 +319,8 @@ import {
 import { digestDayKey, expiredBalanceFor } from "../../data/lifecyclePorts";
 import { getServiceUserLogin } from "../../security/serviceIdentity";
 import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
-import { createKvMembershipStore, grantMembership } from "../../security/iaaaMembershipStore";
-import { listSessionFamilyEntries, sessionStore } from "../../security/session";
+import { grantMembership } from "../../security/iaaaMembershipStore";
+import { listSessionFamilyEntries, sessionStore, wiredMembershipStore } from "../../security/session";
 import {
   invalidatePlatformContextForLogin,
   invalidatePlatformContextForPrincipal,
@@ -398,15 +398,16 @@ export interface AgenticPaymentsRouteContext {
    * reading them fails the tenant-admin check closed (403).
    */
   referralCodeAliasKv?: KvLike;
-  /** Test seam: use this store instead of the SessionStore KV membership store. */
+  /** Test seam: use this store instead of the D1 membership store. */
   referralCodeMembershipStore?: MembershipStore;
   /**
    * Issue #5477 (GAP-5): test seam for the ExecutionContext observe
    * path on the ledger write-through routes (the referral-code
-   * precedent above). Production reads the SessionStore KV; tests
-   * inject a memory store. Absent → sessionStore(ctx.env). The
-   * observe helper never throws, so a store failure degrades to an
-   * observation error, never a request failure.
+   * precedent above). Production reads the D1 membership store;
+   * tests inject a memory store. Absent →
+   * wiredMembershipStore(ctx.env). The observe helper never throws,
+   * so a store failure degrades to an observation error, never a
+   * request failure.
    */
   executionContextMembershipStore?: MembershipStore;
   /**
@@ -417,7 +418,7 @@ export interface AgenticPaymentsRouteContext {
    * degrades to the legacy operator lists, never a request failure.
    */
   storeOperatorAliasKv?: KvLike;
-  /** Test seam: use this store instead of the SessionStore KV membership store (#6180). */
+  /** Test seam: use this store instead of the D1 membership store (#6180). */
   storeOperatorMembershipStore?: MembershipStore;
   /**
    * Issue #6180: test seam for membership enumeration (GET /operators
@@ -582,7 +583,7 @@ export async function handleAgenticPaymentsRoutes(
   ): Promise<Response | null> => {
     const gate = await authorizeLedgerWrite(
       ctx.executionContextMembershipStore ??
-        createKvMembershipStore(sessionStore(ctx.env)),
+        wiredMembershipStore(ctx.env),
       {
         presentedLogin: request.headers.get("x-user-login"),
         serviceLogin: getServiceUserLogin(ctx.env),
@@ -637,7 +638,7 @@ export async function handleAgenticPaymentsRoutes(
       await observeLedgerWriteContext({
         getStore: () =>
           ctx.executionContextMembershipStore ??
-          createKvMembershipStore(sessionStore(ctx.env)),
+          wiredMembershipStore(ctx.env),
         request,
         nowMs: Date.now(),
         audit: (type, payload) => ctx.audit(type, "payments", payload),
@@ -754,7 +755,7 @@ export async function handleAgenticPaymentsRoutes(
       await observeLedgerWriteContext({
         getStore: () =>
           ctx.executionContextMembershipStore ??
-          createKvMembershipStore(sessionStore(ctx.env)),
+          wiredMembershipStore(ctx.env),
         request,
         nowMs: Date.now(),
         audit: (type, payload) => ctx.audit(type, "payments", payload),
@@ -961,7 +962,7 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const aliasKv = ctx.storeOperatorAliasKv ?? sessionStore(ctx.env);
       const membershipStore =
-        ctx.storeOperatorMembershipStore ?? createKvMembershipStore(aliasKv);
+        ctx.storeOperatorMembershipStore ?? wiredMembershipStore(ctx.env);
       const callerAccess = await resolveStoreOperatorAccess({
         login: callerLogin,
         tenantId: resolveIaaaTenant(ctx.env),
@@ -4536,7 +4537,7 @@ export async function handleAgenticPaymentsRoutes(
       const internalUserId = await lookupInternalUserIdByLogin(kv, login);
       if (!internalUserId) return false;
       const store =
-        ctx.referralCodeMembershipStore ?? createKvMembershipStore(sessionStore(ctx.env));
+        ctx.referralCodeMembershipStore ?? wiredMembershipStore(ctx.env);
       const memberships = await store.getMembershipsByUser(internalUserId);
       return isTenantAdminForTenant(memberships, tenantId, Date.now());
     } catch {
@@ -7841,7 +7842,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       }
       const aliasKv = ctx.storeOperatorAliasKv ?? sessionStore(ctx.env);
       const membershipStore =
-        ctx.storeOperatorMembershipStore ?? createKvMembershipStore(aliasKv);
+        ctx.storeOperatorMembershipStore ?? wiredMembershipStore(ctx.env);
       const callerId = login === null ? null : await lookupInternalUserIdByLogin(aliasKv, login);
       if (login === null || callerId === null) {
         return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: granting store-operator requires a wired session identity." }, { status: 403 });
@@ -7957,7 +7958,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       }
       const aliasKv = ctx.storeOperatorAliasKv ?? sessionStore(ctx.env);
       const membershipStore =
-        ctx.storeOperatorMembershipStore ?? createKvMembershipStore(aliasKv);
+        ctx.storeOperatorMembershipStore ?? wiredMembershipStore(ctx.env);
       const callerId = login === null ? null : await lookupInternalUserIdByLogin(aliasKv, login);
       if (login === null || callerId === null) {
         return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: revoking store-operator requires a wired session identity." }, { status: 403 });

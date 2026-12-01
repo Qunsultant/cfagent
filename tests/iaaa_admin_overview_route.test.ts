@@ -28,6 +28,9 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
+import { wiredMembershipStore, sessionStore } from "../src/security/session";
+import { createD1FamilyKvForEnv } from "../src/security/d1GenesisMarkerKv";
+import { platformGenesisMarkerKey } from "../src/security/iaaaGithubEndToEnd";
 
 /**
  * #945 IAAA-UI v1 (read-only) — GET /api/iaaa/overview route gating.
@@ -60,8 +63,10 @@ async function makeEnv() {
   });
   // #6989: sessions live on D1 now — seed the three session rows
   // there and bind AGENT_DB (the DO fake's session rows are never
-  // read). Memberships, audit, and the genesis marker stay in the
-  // DO fake: those families have not moved yet.
+  // read). #7036: memberships and the genesis marker live on D1
+  // now too — seed them there (the DO fake's membership and marker
+  // rows are never read). Audit stays in the DO fake: that family
+  // has not moved yet.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, ADMIN_SESSION, wired(ADMIN_ID));
   await seedD1Session(d1 as unknown as D1Database, USER_SESSION, wired(USER_ID));
@@ -71,8 +76,22 @@ async function makeEnv() {
     githubAvatar: "",
     createdAt: NOW,
   });
-  // Membership records + per-user index (Kv membership store layout).
-  seed("sessions", "iaaa-membership:m-admin-1", {
+  const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
+    SESSION_STORE: namespace,
+    ORCHESTRATOR_AGENT: {
+      idFromName: (name: string) => name,
+      get: () => ({ fetch: async () => Response.json({ ok: true }) }),
+    },
+    APP_NAME: "Test Agent",
+    APP_BASE_URL: "https://agent.test",
+    IAAA_WIRING_ENABLED: "1",
+    IAAA_ENABLED_PROVIDERS: "github",
+  };
+  // Membership records (D1 membership store layout) — the
+  // platform-admin grant is what gates the 200s below.
+  const memberships = wiredMembershipStore(env as Env);
+  await memberships.put({
     membershipId: "m-admin-1",
     internalUserId: ADMIN_ID,
     tenantId: "primary",
@@ -82,8 +101,7 @@ async function makeEnv() {
     createdBy: "system:bootstrap-genesis",
     createdAtMs: NOW - 1000,
   });
-  seed("sessions", `iaaa-membership:user:${ADMIN_ID}`, ["m-admin-1"]);
-  seed("sessions", "iaaa-membership:m-user-1", {
+  await memberships.put({
     membershipId: "m-user-1",
     internalUserId: USER_ID,
     tenantId: "primary",
@@ -91,8 +109,8 @@ async function makeEnv() {
     createdBy: "system:bootstrap",
     createdAtMs: NOW - 1000,
   });
-  seed("sessions", `iaaa-membership:user:${USER_ID}`, ["m-user-1"]);
-  // Audit log (single iaaa-audit:events key) + genesis marker.
+  // Audit log (single iaaa-audit:events key) — audit has not moved
+  // yet, so it stays in the DO fake.
   seed("sessions", "iaaa-audit:events", [
     {
       id: "evt-1",
@@ -127,19 +145,14 @@ async function makeEnv() {
       eventHash: "hash-2",
     },
   ]);
-  seed("sessions", "iaaa-bootstrap:platform-genesis:primary", JSON.stringify({ grantedTo: ADMIN_ID }));
-  const env: any = {
-    AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
-    ORCHESTRATOR_AGENT: {
-      idFromName: (name: string) => name,
-      get: () => ({ fetch: async () => Response.json({ ok: true }) }),
-    },
-    APP_NAME: "Test Agent",
-    APP_BASE_URL: "https://agent.test",
-    IAAA_WIRING_ENABLED: "1",
-    IAAA_ENABLED_PROVIDERS: "github",
-  };
+  // #7036: the genesis marker lives on D1 now — seed it there via
+  // the family kv (genesis keys route to the D1 genesis marker kv);
+  // the overview route reads it through that kv, so the DO fake's
+  // marker row is never read.
+  await createD1FamilyKvForEnv(env as Env, sessionStore(env as Env)).put(
+    platformGenesisMarkerKey("primary"),
+    JSON.stringify({ grantedTo: ADMIN_ID, atMs: NOW - 1000 }),
+  );
   return env as Env;
 }
 

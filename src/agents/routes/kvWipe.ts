@@ -55,13 +55,25 @@
 import { createStoreKv, listStoreEntries } from "../../data/durableKv";
 import {
   platformGenesisMarkerKey,
+  platformGenesisMarkerKeyForUser,
+  IAAA_PLATFORM_GENESIS_KEY_PREFIX,
   resolveIaaaTenant,
 } from "../../security/iaaaGithubEndToEnd";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
+import { IAAA_MEMBERSHIP_KEY_PREFIX } from "../../security/iaaaMembershipStore";
 import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
 import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
 import { isLoginShaped } from "../../security/serviceIdentity";
-import { sessionStore } from "../../security/session";
+import {
+  d1SessionFamilyPorts,
+  sessionStore,
+  wiredMembershipStore,
+} from "../../security/session";
+import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
+import {
+  GENESIS_MARKER_GLOBAL_USER,
+  type D1GenesisMarkerStore,
+  type D1MembershipStore,
+} from "../../data/d1MembershipAdapter";
 import type { MembershipStore } from "../../security/authorization";
 import type { KvLike } from "../../security/kvResilience";
 import type { DoNamespaceLike } from "../../data/durableKv";
@@ -102,11 +114,91 @@ export function createKvWipeStores(env: Env): KvWipeStores {
     namespaceName: "etrade",
     legacyFallback: false,
   });
+  // #7036 (#6803): memberships and genesis markers live on
+  // D1 now, so the wipe's memberships + marker rows read and
+  // delete D1 rows — a wipe that listed only the DO would
+  // report (and delete) nothing while the live memberships
+  // sat untouched in D1. The D1 ports are built lazily: an
+  // env without AGENT_DB (a test fake, or a misconfigured
+  // Worker) degrades to the DO for get/delete and to a null
+  // listing for D1 prefixes — the wipe's per-row "listing
+  // unavailable" error — instead of throwing at construction.
+  // Bindings / sessions / tokens still list the DO: their D1
+  // move (#6837/#6989) never updated the wipe, a pre-existing
+  // residual recorded as a follow-up, not fixed here.
+  let d1:
+    | {
+        familyKv: KvLike;
+        memberships: D1MembershipStore;
+        genesisMarkers: D1GenesisMarkerStore;
+      }
+    | null
+    | undefined;
+  const getD1 = (): {
+    familyKv: KvLike;
+    memberships: D1MembershipStore;
+    genesisMarkers: D1GenesisMarkerStore;
+  } | null => {
+    if (d1 === undefined) {
+      try {
+        const familyPorts = d1SessionFamilyPorts(env);
+        d1 = {
+          familyKv: createD1FamilyKvForEnv(env, sessionsKv),
+          memberships: familyPorts.memberships,
+          genesisMarkers: familyPorts.genesisMarkers,
+        };
+      } catch {
+        d1 = null;
+      }
+    }
+    return d1 ?? null;
+  };
+  const genesisKeyForMarker = (marker: {
+    tenantId: string;
+    internalUserId: string;
+  }): string =>
+    marker.internalUserId === GENESIS_MARKER_GLOBAL_USER
+      ? platformGenesisMarkerKey(marker.tenantId)
+      : platformGenesisMarkerKeyForUser(
+          marker.tenantId,
+          marker.internalUserId,
+        );
   return {
-    listSessions: (prefix) =>
-      listStoreEntries({ namespace, namespaceName: "sessions", prefix }),
-    getSessionKey: (key) => sessionsKv.get(key),
-    deleteSessionKey: (key) => sessionsKv.delete(key),
+    listSessions: async (prefix) => {
+      // Memberships: D1 rows (records only — the per-user
+      // index keys do not exist in D1, so an index prefix
+      // lists empty, never the DO's stale index keys).
+      if (prefix.startsWith(IAAA_MEMBERSHIP_KEY_PREFIX)) {
+        if (prefix.startsWith(`${IAAA_MEMBERSHIP_KEY_PREFIX}user:`)) {
+          return [];
+        }
+        const ports = getD1();
+        if (!ports) return null;
+        const entries = await ports.memberships.listRawEntries();
+        return entries
+          .filter((e) => e.key.startsWith(prefix))
+          .map(({ key }) => ({ key }));
+      }
+      // Genesis markers: the whole genesis key space, or the
+      // per-identity keys under one tenant's global key.
+      if (prefix.startsWith(IAAA_PLATFORM_GENESIS_KEY_PREFIX)) {
+        const ports = getD1();
+        if (!ports) return null;
+        const markers = await ports.genesisMarkers.listAll();
+        return markers
+          .map((m) => ({ key: genesisKeyForMarker(m) }))
+          .filter((e) => e.key.startsWith(prefix));
+      }
+      return listStoreEntries({ namespace, namespaceName: "sessions", prefix });
+    },
+    getSessionKey: (key) => {
+      const ports = getD1();
+      return ports ? ports.familyKv.get(key) : sessionsKv.get(key);
+    },
+    deleteSessionKey: (key) => {
+      const ports = getD1();
+      return ports ? ports.familyKv.delete(key) : sessionsKv.delete(key);
+    },
     listEtrade: (prefix) =>
       listStoreEntries({ namespace, namespaceName: "etrade", prefix }),
     deleteEtradeKey: (key) => etradeKv.delete(key),
@@ -153,7 +245,7 @@ async function resolveCaller(
     );
   }
   const store =
-    ctx.membershipStore ?? createKvMembershipStore(sessionStore(ctx.env));
+    ctx.membershipStore ?? wiredMembershipStore(ctx.env);
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,

@@ -18,8 +18,7 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "../security/iaaaAudit";
 import { createWiredAuditStore } from "../security/iaaaAuditStore";
-import { createKvMembershipStore } from "../security/iaaaMembershipStore";
-import { sessionStore } from "../security/session";
+import { sessionStore, wiredMembershipStore } from "../security/session";
 import {
   bearerTokenFromRequest,
   serviceTokenStore,
@@ -48,42 +47,52 @@ export async function resolveApiCaller(
   let principalKind: "session" | "service-token" = "session";
   if (!userLogin) {
     const presented = bearerTokenFromRequest(request);
-    const verified = await verifyServiceToken(
-      serviceTokenStore(env),
-      createKvMembershipStore(sessionStore(env)),
-      presented,
-      resolveIaaaTenant(env),
-      Date.now(),
-    ).catch(() => null);
-    if (verified) {
-      userLogin = verified.serviceLogin;
-      principalKind = "service-token";
-    } else if (presented) {
-      const structuredLog = createStructuredLogger(
-        createObservabilitySink(env),
-        { component: "server/resolveApiCaller" },
-      );
-      structuredLog.warn("core.service_token_denied", {
-        message:
-          "[service-token] denied: invalid, expired, revoked, unprovisioned, or cross-tenant token",
-      });
-      try {
-        await recordAuditEvent(createWiredAuditStore(env), {
-          timestamp: Date.now(),
-          type: "service_token.denied",
-          actorPrincipalId: "unknown-service-token",
-          actorType: "service",
-          initiatingPrincipalId: "unknown-service-token",
-          tenantId: resolveIaaaTenant(env),
-          correlationId: crypto.randomUUID(),
-          action: "service_token.use",
-          decision: "deny",
-          policyVersion: IAAA_AUDIT_POLICY_VERSION,
-          outcome: "failed",
-          errorCode: "SERVICE_TOKEN_DENIED",
+    // #7036: verify a presented token only — constructing the D1
+    // membership store eagerly (as an argument) throws on an
+    // unbound AGENT_DB (#6989), turning every unauthenticated
+    // request into a 500. verifyServiceToken returns null
+    // immediately for a non-string presented token without ever
+    // touching the membership store, so skipping the call when
+    // nothing was presented is exactly behavior-preserving — and
+    // the no-caller path below answers 401 as documented.
+    if (presented) {
+      const verified = await verifyServiceToken(
+        serviceTokenStore(env),
+        wiredMembershipStore(env),
+        presented,
+        resolveIaaaTenant(env),
+        Date.now(),
+      ).catch(() => null);
+      if (verified) {
+        userLogin = verified.serviceLogin;
+        principalKind = "service-token";
+      } else {
+        const structuredLog = createStructuredLogger(
+          createObservabilitySink(env),
+          { component: "server/resolveApiCaller" },
+        );
+        structuredLog.warn("core.service_token_denied", {
+          message:
+            "[service-token] denied: invalid, expired, revoked, unprovisioned, or cross-tenant token",
         });
-      } catch {
-        /* denial attribution is best-effort; the deny stands */
+        try {
+          await recordAuditEvent(createWiredAuditStore(env), {
+            timestamp: Date.now(),
+            type: "service_token.denied",
+            actorPrincipalId: "unknown-service-token",
+            actorType: "service",
+            initiatingPrincipalId: "unknown-service-token",
+            tenantId: resolveIaaaTenant(env),
+            correlationId: crypto.randomUUID(),
+            action: "service_token.use",
+            decision: "deny",
+            policyVersion: IAAA_AUDIT_POLICY_VERSION,
+            outcome: "failed",
+            errorCode: "SERVICE_TOKEN_DENIED",
+          });
+        } catch {
+          /* denial attribution is best-effort; the deny stands */
+        }
       }
     }
   }

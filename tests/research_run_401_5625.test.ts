@@ -12,6 +12,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { handleCoreLateRoutes } from "../src/server/routes/core";
+import { MockD1Database } from "./mock-d1";
 
 function url(path: string) {
   return new URL(`https://agent.openaimp.com${path}`);
@@ -19,6 +20,9 @@ function url(path: string) {
 
 const envStub = {
   ENVIRONMENT: "TEST",
+  // #7036: the auth path constructs the D1 membership store via
+  // resolveApiCaller, which throws on an unbound AGENT_DB (#6989).
+  AGENT_DB: new MockD1Database() as unknown as D1Database,
 } as any;
 
 describe("Issue #5625 — the /api/* forwarder answers JSON on 401", () => {

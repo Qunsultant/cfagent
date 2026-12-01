@@ -54,6 +54,9 @@ import {
 } from "../src/security/serviceIdentity";
 import type { Env } from "../src/types";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { createMembership } from "../src/security/authorization";
+import { wiredMembershipStore } from "../src/security/session";
 
 const SERVICE_LOGIN = "svc-background";
 
@@ -76,33 +79,41 @@ function fakeAgentNamespace() {
   return { ns, addressedTo, requests };
 }
 
-function fakeEnv(serviceLogin?: string, opts: { provisioned?: boolean } = {}) {
+async function fakeEnv(serviceLogin?: string, opts: { provisioned?: boolean } = {}) {
   const search = fakeAgentNamespace();
   const scheduledAgent = {
     idFromName: (name: string) => name,
     get: (_id: unknown) => ({ onCron: async () => ({}) }),
   };
-  const { namespace, seed } = makeFakeSessionStore();
-  // #2331 slice 2: Worker dispatches run only while the service user
-  // holds a live platform-tier member binding. The dispatch tests seed
-  // one; the denial tests opt out with provisioned: false.
-  if (serviceLogin !== undefined && opts.provisioned !== false) {
-    seed("sessions", "iaaa-membership:m-svc-1", {
-      membershipId: "m-svc-1",
-      internalUserId: `service:${serviceLogin}`,
-      tenantId: "primary",
-      roleBindings: [{ role: "member", scope: "platform", grantedBy: "test" }],
-      createdBy: "test",
-      createdAtMs: Date.now() - 1000,
-    });
-    seed("sessions", `iaaa-membership:user:service:${serviceLogin}`, ["m-svc-1"]);
-  }
+  const { namespace } = makeFakeSessionStore();
   const env = {
     ORCHESTRATOR_AGENT: search.ns,
     SCHEDULED_AGENT: scheduledAgent,
     SESSION_STORE: namespace,
+    // #7036: the scheduled gate + queue fallback read the service
+    // membership from D1 via wiredMembershipStore — an unbound
+    // AGENT_DB throws (#6989). Bind a mock D1 (no DO is touched).
+    AGENT_DB: new MockD1Database(),
     ...(serviceLogin !== undefined ? { SERVICE_USER_LOGIN: serviceLogin } : {}),
   } as unknown as Env;
+  // #2331 slice 2: Worker dispatches run only while the service user
+  // holds a live platform-tier member binding. The dispatch tests seed
+  // one; the denial tests opt out with provisioned: false.
+  // #7036: memberships live on D1 now — seed the binding there
+  // (the DO fake's membership rows are never read).
+  if (serviceLogin !== undefined && opts.provisioned !== false) {
+    const seeded = await createMembership(
+      wiredMembershipStore(env),
+      {
+        internalUserId: `service:${serviceLogin}`,
+        tenantId: "primary",
+        roleBindings: [{ role: "member", scope: "platform", grantedBy: "test" }],
+        createdBy: "test",
+        nowMs: Date.now(),
+      },
+    );
+    if (!seeded.ok) throw new Error(seeded.error);
+  }
   return { env, search };
 }
 
@@ -126,7 +137,7 @@ describe("getServiceUserLogin (#1185)", () => {
 
 describe("worker scheduled() (#1185)", () => {
   it("dispatches the 30-minute ticks under the service identity, addressed to the shared instance", async () => {
-    const { env, search } = fakeEnv(SERVICE_LOGIN);
+    const { env, search } = await fakeEnv(SERVICE_LOGIN);
     await (worker as any).scheduled({ cron: "*/30 * * * *" }, env, undefined);
     expect(search.addressedTo).toEqual([SHARED_ORCHESTRATOR_INSTANCE]);
     expect(search.requests.map((r) => new URL(r.url).pathname)).toEqual([
@@ -154,7 +165,7 @@ describe("worker scheduled() (#1185)", () => {
   });
 
   it("skips the tick and the identity-bearing dispatches when the service user is unprovisioned (#2331 slice 2)", async () => {
-    const { env, search } = fakeEnv(SERVICE_LOGIN, { provisioned: false });
+    const { env, search } = await fakeEnv(SERVICE_LOGIN, { provisioned: false });
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
       await (worker as any).scheduled({ cron: "*/30 * * * *" }, env, undefined);
@@ -189,7 +200,7 @@ describe("worker scheduled() (#1185)", () => {
   });
 
   it("skips the identity-bearing dispatches when no service identity is configured", async () => {
-    const { env, search } = fakeEnv(undefined);
+    const { env, search } = await fakeEnv(undefined);
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
       await (worker as any).scheduled({ cron: "*/30 * * * *" }, env, undefined);
@@ -246,7 +257,7 @@ describe("worker queue() (#1185)", () => {
         return { success: true, taskType: "options_analysis", timestamp: new Date().toISOString() } as any;
       });
     try {
-      const { env, search } = fakeEnv(SERVICE_LOGIN);
+      const { env, search } = await fakeEnv(SERVICE_LOGIN);
       const { batch, state } = batchWith({ userLogin: "owner-a", symbols: ["AAPL"] });
       await (worker as any).queue(batch, env, undefined);
       expect(state.acked).toBe(1);
@@ -266,7 +277,7 @@ describe("worker queue() (#1185)", () => {
         return { success: true, taskType: "options_analysis", timestamp: new Date().toISOString() } as any;
       });
     try {
-      const { env, search } = fakeEnv(SERVICE_LOGIN);
+      const { env, search } = await fakeEnv(SERVICE_LOGIN);
       const { batch, state } = batchWith({ symbols: ["AAPL"] });
       await (worker as any).queue(batch, env, undefined);
       expect(state.acked).toBe(1);
@@ -278,7 +289,7 @@ describe("worker queue() (#1185)", () => {
   });
 
   it("drops (acks, never retries) an ownerless message when the service user is unprovisioned (#2331 slice 2)", async () => {
-    const { env, search } = fakeEnv(SERVICE_LOGIN, { provisioned: false });
+    const { env, search } = await fakeEnv(SERVICE_LOGIN, { provisioned: false });
     const { batch, state } = batchWith({ symbol: "AAPL" });
     // #3515 S3 batch 6: the denied-dispatch warning now travels as a
     // structured event (queue.options_analysis_dispatch_denied) on the
@@ -312,7 +323,7 @@ describe("worker queue() (#1185)", () => {
   // DENIED (not retried): the message is dropped (acked), never
   // dispatched, and never re-queued.
   it("drops (acks, never dispatches, never retries) when the file identity is unprovisioned", async () => {
-    const { env, search } = fakeEnv(undefined);
+    const { env, search } = await fakeEnv(undefined);
     const { batch, state } = batchWith({ symbol: "AAPL" });
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {

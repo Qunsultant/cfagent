@@ -8,7 +8,7 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 333 statements. The
+ * Contents: 337 statements. The
  * pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
@@ -23,8 +23,12 @@
  * migration 0094's 6 schema entries, 310 → 316; #6768 adds
  * migration 0095's 4 schema entries, 316 → 320; #6837 adds
  * migration 0096's 7 schema entries (4 tables + 3 indexes),
- * 320 → 327; #6874 adds migration 0097's 2 schema entries,
- * 327 → 329.)
+ * 320 → 327; #6699 adds migration 0097's 4 schema entries
+ * (3 tables + 1 index), 327 → 331; #6874 adds migration
+ * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
+ * migrations 0099/0100's 4 schema entries (2 tables +
+ * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
+ * entries (2 tables + 2 indexes), 337 → 341.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. The one re-create of an
@@ -4379,6 +4383,66 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #7036 (#6803 Memberships family) — memberships +
+    // genesis markers move from the SessionStore DO to D1.
+    // Clean-slate cutover, zero historical data migration: the
+    // tables start empty; memberships are re-created through
+    // bootstrap / the IAAA Admin grant form.
+    code: "schema.d1.iaaa_memberships.create_table",
+    plane: "d1",
+    table: "iaaa_memberships",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_memberships (
+  id TEXT PRIMARY KEY,
+  internal_user_id TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  role TEXT NOT NULL,
+  status TEXT NOT NULL,
+  granted_by TEXT,
+  granted_at_ms INTEGER NOT NULL,
+  expires_at_ms INTEGER,
+  revoked_at_ms INTEGER,
+  revoked_reason TEXT,
+  membership_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_memberships.create_index_iaaa_memberships_internal_user_id_idx",
+    plane: "d1",
+    table: "iaaa_memberships",
+    index: "iaaa_memberships_internal_user_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_memberships_internal_user_id_idx
+  ON iaaa_memberships (internal_user_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_memberships.create_index_iaaa_memberships_tenant_id_idx",
+    plane: "d1",
+    table: "iaaa_memberships",
+    index: "iaaa_memberships_tenant_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_memberships_tenant_id_idx
+  ON iaaa_memberships (tenant_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_genesis_markers.create_table",
+    plane: "d1",
+    table: "iaaa_genesis_markers",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_genesis_markers (
+  tenant_id TEXT NOT NULL,
+  internal_user_id TEXT NOT NULL,
+  granted_to TEXT NOT NULL,
+  roles TEXT NOT NULL,
+  claimed_at_ms INTEGER NOT NULL,
+  PRIMARY KEY (tenant_id, internal_user_id)
+)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -4895,6 +4959,14 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
   100: [
     "schema.d1.mas_discovery_runs.create_table",
     "schema.d1.mas_discovery_runs.create_index_idx_mas_discovery_runs_created_at",
+  ],
+  // Issue #7036 (#6803 Memberships family) — memberships +
+  // genesis markers on D1 (2 tables + 2 indexes): 4 statements.
+  101: [
+    "schema.d1.iaaa_memberships.create_table",
+    "schema.d1.iaaa_memberships.create_index_iaaa_memberships_internal_user_id_idx",
+    "schema.d1.iaaa_memberships.create_index_iaaa_memberships_tenant_id_idx",
+    "schema.d1.iaaa_genesis_markers.create_table",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

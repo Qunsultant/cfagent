@@ -132,10 +132,9 @@ import { fetchSlackPost } from "./social/delivery";
 import { postSlackText } from "./resourceGoals";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import type { DoNamespaceLike } from "../data/durableKv";
-import { createKvMembershipStore } from "../security/iaaaMembershipStore";
 import { readResearchConfig, writeResearchConfig } from "./orchestrator/researchConfigDoor";
 import { isLoginShaped } from "../security/serviceIdentity";
-import { sessionStore } from "../security/session";
+import { sessionStore, wiredMembershipStore } from "../security/session";
 import { establishDoRoutePlatformContext } from "../security/doRoutePlatformContext";
 import {
   resolveAttributionEnvelope,
@@ -677,7 +676,7 @@ export class OrchestratorAgent extends PortThink {
       scheduleScreenerFollowups: (outcome: ScreenerRunOutcome, userLogin: string, chainReport?: boolean) =>
         scheduleScreenerFollowups(this.asyncJobsContext(), outcome, userLogin, chainReport),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
-      serviceMembershipStore: createKvMembershipStore(sessionStore(this.env)),
+      serviceMembershipStore: wiredMembershipStore(this.env),
     };
   }
 
@@ -1258,7 +1257,7 @@ export class OrchestratorAgent extends PortThink {
         getScreenerAgent: (userLogin) => this.getScreenerAgent(userLogin),
       }),
       deliverySuppressor: createDeliverySuppressor(createSqlDeliverySuppressionStore(() => this.ensureTables())), // Issue #2913 (G6): durable suppression — one claims table shared by every context built here (lazy store).
-      serviceMembershipStore: createKvMembershipStore(sessionStore(this.env)),
+      serviceMembershipStore: wiredMembershipStore(this.env),
       notifyStuckRun: async (info) => {
         // Issue #5083 (S4) — the stuck-running alert routes
         // through the one alerting port (Slack + email). Text

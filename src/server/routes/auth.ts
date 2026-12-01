@@ -18,7 +18,8 @@ import { sessionStore, SESSION_TTL, listSessionFamilyEntries, wiredMembershipSto
 import { createD1AliasKv } from "../../security/d1AliasKv";
 import { unauthorizedJson } from "./apiRefusals";
 import { createWiredAuditStore } from "../../security/iaaaAuditStore";
-import { createKvMembershipStore, listMembershipsFromEntries, grantMembership, readMembershipById, repairMembershipIndexes, resolveMembershipIndexRepairMode, MEMBERSHIP_INDEX_REPAIR_AUDIT_TYPE } from "../../security/iaaaMembershipStore";
+import { listMembershipsFromEntries, grantMembership, readMembershipById, resolveMembershipIndexRepairMode, MEMBERSHIP_INDEX_REPAIR_AUDIT_TYPE } from "../../security/iaaaMembershipStore";
+import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
 import { createKvPermissionDenialStore } from "../../security/iaaaPermissionDenialStore";
 import { resolveIaaaTenant, isLegacyPdpGraceExpired, isPdpEnabled, shouldEnforcePdp, parseBootstrapListWithGenesis } from "../../security/iaaaGithubEndToEnd";
 import { evaluateRoutePep, PEP_GATE_INVENTORY } from "../../security/pepGateway";
@@ -207,7 +208,7 @@ export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL
         session,
         tenantId: resolveIaaaTenant(env),
         permission: "integration:connect",
-        membershipStore: createKvMembershipStore(sessionStore(env)),
+        membershipStore: wiredMembershipStore(env),
         permissionDenialStore: createKvPermissionDenialStore(sessionStore(env)),
         nowMs: Date.now(),
       });
@@ -326,7 +327,7 @@ export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL
         session,
         tenantId: resolveIaaaTenant(env),
         permission: "integration:connect",
-        membershipStore: createKvMembershipStore(sessionStore(env)),
+        membershipStore: wiredMembershipStore(env),
         permissionDenialStore: createKvPermissionDenialStore(sessionStore(env)),
         nowMs: Date.now(),
       });
@@ -415,7 +416,7 @@ export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL
         session,
         tenantId: resolveIaaaTenant(env),
         permission: "integration:connect",
-        membershipStore: createKvMembershipStore(sessionStore(env)),
+        membershipStore: wiredMembershipStore(env),
         permissionDenialStore: createKvPermissionDenialStore(sessionStore(env)),
         nowMs: Date.now(),
       });
@@ -485,7 +486,7 @@ export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL
         session,
         tenantId: resolveIaaaTenant(env),
         permission: "integration:connect",
-        membershipStore: createKvMembershipStore(sessionStore(env)),
+        membershipStore: wiredMembershipStore(env),
         permissionDenialStore: createKvPermissionDenialStore(sessionStore(env)),
         nowMs: Date.now(),
       });
@@ -662,7 +663,7 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
           {
             membershipStore: wiredMembershipStore(env),
             auditStore: createWiredAuditStore(env),
-            kv: sessionStore(env),
+            kv: createD1FamilyKvForEnv(env, sessionStore(env)),
             tenantId: resolveIaaaTenant(env),
             nowMs: Date.now(),
           },
@@ -704,7 +705,7 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
             {
               membershipStore: wiredMembershipStore(env),
               auditStore: createWiredAuditStore(env),
-              kv: sessionStore(env),
+              kv: createD1FamilyKvForEnv(env, sessionStore(env)),
               tenantId: resolveIaaaTenant(env),
               nowMs: Date.now(),
             },
@@ -774,7 +775,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
       const tenantId = resolveIaaaTenant(env);
       const membershipStore = wiredMembershipStore(env);
       const requestStore = wiredAccessRequestStore(env);
-      const kv = sessionStore(env);
+      const kv = createD1FamilyKvForEnv(env, sessionStore(env));
       // #6164 (F4) — every request returned here carries its requester's
       // login, resolved server-side via the alias record (null when no
       // alias exists). The client renders it, never invents it.
@@ -1061,7 +1062,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
       }
       const tenantId = resolveIaaaTenant(env);
       const membershipStore = wiredMembershipStore(env);
-      const kv = sessionStore(env);
+      const kv = createD1FamilyKvForEnv(env, sessionStore(env));
       const nowMs = Date.now();
       // GAP-1 (seam A): the PDP platform-scope decision replaces the
       // hand-rolled isPlatformAdmin predicate — behavior-identical
@@ -2030,7 +2031,18 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
                 }
                 for (const userId of userIds) {
                   try {
-                    const counts = await getUserLoginCounts(env, userId);
+                    // #7036: the count is evaluated at the same
+                    // nowMs and with the same idle timeout as the
+                    // row listing above, so the panel's "Active
+                    // sessions" count and its rows agree (the
+                    // count applies the same expiry rules as the
+                    // listing).
+                    const counts = await getUserLoginCounts(
+                      env,
+                      userId,
+                      nowMs,
+                      resolveIdleTimeoutMs(env.SESSION_IDLE_TIMEOUT_MS),
+                    );
                     if (counts) countsByUser[userId] = counts;
                   } catch {
                     // Best-effort: leave this user without D1 counts.
@@ -3223,7 +3235,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               }
             };
             const report = await runStaleIdentityCleanup({
-              aliasKv: sessionStore(env),
+              aliasKv: createD1FamilyKvForEnv(env, sessionStore(env)),
               bindingStore: createWiredBindingStore(env),
               listAliasEntries: () => Promise.resolve(aliasEntries),
               listReverseIndexEntries: () => Promise.resolve(reverseEntries),
@@ -3295,10 +3307,33 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               request.method === "POST"
                 ? resolveMembershipIndexRepairMode(resolveEnvironmentConfig(env).workerSettings.iaaa.membershipIndexRepairMode)
                 : "dry-run";
-            const report = await repairMembershipIndexes(kv, memberEntries, {
+            // #7036: memberships live on D1 now, and the
+            // per-user index is a D1 secondary index by
+            // construction — there are no index keys to scan,
+            // add, remove, or delete. Running the DO store's
+            // repairMembershipIndexes on these D1 entries
+            // would report phantom drift (every membership
+            // "missing" its index key) and, in execute mode,
+            // write index keys INTO THE DO — a split-brain.
+            // The report below is the D1-aware answer: the
+            // memberships were scanned, zero index keys exist
+            // by design, and nothing was changed. The mode is
+            // still resolved and the run is still audited, so
+            // the route's contract (mode + audit + shape)
+            // does not change for its callers.
+            const report = {
               mode,
-              nowMs,
-            });
+              dryRun: mode === "dry-run",
+              scannedMemberships: memberEntries.length,
+              scannedIndexKeys: 0,
+              users: [],
+              addedCount: 0,
+              removedCount: 0,
+              indexesDeleted: 0,
+              errors: [] as string[],
+              ranAtMs: nowMs,
+              note: "Memberships live on D1 (#7036): the per-user index is a D1 secondary index by construction, so there are no index keys to repair.",
+            };
             if (mode === "execute") {
               const runAudit = await recordAuditEvent(createWiredAuditStore(env), {
                 timestamp: nowMs,

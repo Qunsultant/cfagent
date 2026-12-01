@@ -73,11 +73,10 @@ import {
   type CurrentTenantAuthoritySource,
   type PlatformIdentity,
 } from "../../services/platformIdentity";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
 import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
 import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
 import { resolveActingSession } from "./serviceUser";
-import { sessionStore } from "../../security/session";
+import { sessionStore, wiredMembershipStore } from "../../security/session";
 import { isLoginShaped } from "../../security/serviceIdentity";
 import type {
   Membership,
@@ -216,7 +215,7 @@ async function buildUserView(
   let membershipSource: "wired" | "unmapped" = "unmapped";
   if (internalUserId !== null) {
     const store =
-      ctx.membershipStore ?? createKvMembershipStore(sessionStore(ctx.env));
+      ctx.membershipStore ?? wiredMembershipStore(ctx.env);
     rawMemberships = await store.getMembershipsByUser(internalUserId);
     memberships = rawMemberships.map(toMembershipView);
     membershipSource = "wired";
@@ -275,7 +274,7 @@ async function resolveOperatorCaller(
     );
   }
   const store =
-    ctx.membershipStore ?? createKvMembershipStore(sessionStore(ctx.env));
+    ctx.membershipStore ?? wiredMembershipStore(ctx.env);
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,
