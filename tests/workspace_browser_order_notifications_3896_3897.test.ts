@@ -150,13 +150,7 @@ describe("Issue #3896 — Authenticated Workspace File Routes (/api/workspace/fi
 
     // 1. List files
     const listUrl = new URL("https://agent.internal/api/workspace/files");
-    const listRes = await handleWorkspaceRoutes(
-      new Request(listUrl.toString(), { method: "GET" }),
-      listUrl,
-      listUrl.pathname,
-      "sess-1",
-      ctx,
-    );
+    const listRes = await handleWorkspaceRoutes(undefined, undefined, ctx, new Request(listUrl.toString(), { method: "GET" }), listUrl, listUrl.pathname, "sess-1");
     expect(listRes?.status).toBe(200);
     const listJson = (await listRes!.json()) as any;
     expect(listJson.ok).toBe(true);
@@ -172,13 +166,7 @@ describe("Issue #3896 — Authenticated Workspace File Routes (/api/workspace/fi
     const dlUrl = new URL(
       "https://agent.internal/api/workspace/file?path=/workspace/stock-copilot-enhancement-issues.md&download=1",
     );
-    const dlRes = await handleWorkspaceRoutes(
-      new Request(dlUrl.toString(), { method: "GET" }),
-      dlUrl,
-      dlUrl.pathname,
-      "sess-1",
-      ctx,
-    );
+    const dlRes = await handleWorkspaceRoutes(undefined, undefined, ctx, new Request(dlUrl.toString(), { method: "GET" }), dlUrl, dlUrl.pathname, "sess-1");
     expect(dlRes?.status).toBe(200);
     expect(dlRes?.headers.get("Content-Disposition")).toContain(
       'attachment; filename="stock-copilot-enhancement-issues.md"',
@@ -190,33 +178,21 @@ describe("Issue #3896 — Authenticated Workspace File Routes (/api/workspace/fi
     const rawUrl = new URL(
       "https://agent.internal/api/workspace/file?path=stock-copilot-enhancement-issues.md&raw=1",
     );
-    const rawRes = await handleWorkspaceRoutes(
-      new Request(rawUrl.toString(), { method: "GET" }),
-      rawUrl,
-      rawUrl.pathname,
-      "sess-1",
-      ctx,
-    );
+    const rawRes = await handleWorkspaceRoutes(undefined, undefined, ctx, new Request(rawUrl.toString(), { method: "GET" }), rawUrl, rawUrl.pathname, "sess-1");
     expect(rawRes?.status).toBe(200);
     expect(rawRes?.headers.get("Content-Type")).toContain("text/plain");
     expect(await rawRes!.text()).toContain("1. Enable browser tools");
 
     // 4. Write new file via POST /api/workspace/file
     const postUrl = new URL("https://agent.internal/api/workspace/file");
-    const postRes = await handleWorkspaceRoutes(
-      new Request(postUrl.toString(), {
+    const postRes = await handleWorkspaceRoutes(undefined, undefined, ctx, new Request(postUrl.toString(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           path: "/workspace/strategies/alpha.ts",
           content: "export const alpha = 1;",
         }),
-      }),
-      postUrl,
-      postUrl.pathname,
-      "sess-1",
-      ctx,
-    );
+      }), postUrl, postUrl.pathname, "sess-1");
     expect(postRes?.status).toBe(200);
     const postJson = (await postRes!.json()) as any;
     expect(postJson.ok).toBe(true);

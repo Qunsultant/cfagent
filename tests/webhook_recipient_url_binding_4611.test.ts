@@ -113,20 +113,14 @@ describe("Webhook recipient URL binding: per-tenant/per-schedule URL + run check
 
     const callRoute = async (path: string, method: string, body?: unknown) => {
       const url = new URL(`https://worker.test${path}`);
-      const res = await handlePlatformChannelRoutes(
-        new Request(url.toString(), {
+      const res = await handlePlatformChannelRoutes(undefined, undefined, ctx as never, new Request(url.toString(), {
           method,
           headers: {
             "x-user-login": "op",
             ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
           },
           ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-        }),
-        url,
-        url.pathname,
-        "sess-1",
-        ctx as never,
-      );
+        }), url, url.pathname, "sess-1");
       return {
         status: res?.status,
         json: (await res?.json().catch(() => ({}))) as Record<string, unknown>,

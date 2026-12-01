@@ -2,7 +2,7 @@
  * Issue #359-10: characterization for the trading-integrations route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/server/routes/handlers/tradingIntegrations.ts — the matching order in
+ * src/agents/routes/tradingIntegrations.ts — the matching order in
  * routeRequest is load-bearing, so the module must handle the (path, method)
  * pairs in the same sequence as the original inline blocks; (b) the
  * delegation call site in orchestrator.ts — one call site, between the
@@ -25,8 +25,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   handleTradingIntegrationsRoutes,
-  type TradingIntegrationsRouteContext,
-} from "../src/server/routes/handlers/tradingIntegrations";
+  type TradingIntegrationsRouteDeps,
+} from "../src/agents/routes/tradingIntegrations";
 import {
   ETradeEmailTradingService,
   ETradeSlackTradingService,
@@ -56,8 +56,8 @@ import { BrowserAgent } from "../src/agents/browserAgent";
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
 const baseCtx = (
-  overrides: Partial<TradingIntegrationsRouteContext> = {}
-): TradingIntegrationsRouteContext =>
+  overrides: Partial<TradingIntegrationsRouteDeps> = {}
+): TradingIntegrationsRouteDeps =>
   ({
     // Issue #3937: the desks are E*TRADE services, so the test tenant
     // selects etrade explicitly — the platform default is alpaca now.
@@ -70,7 +70,7 @@ const baseCtx = (
     // from DO storage SQL for every channel service construction.
     getStorageSql: () => ({ exec: () => [] }) as any,
     ...overrides,
-  }) as TradingIntegrationsRouteContext;
+  }) as TradingIntegrationsRouteDeps;
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
@@ -94,7 +94,7 @@ const ROUTE_MARKERS = [
 
 describe("trading-integrations route inventory (extraction #373)", () => {
   it("the route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/tradingIntegrations.ts");
+    const moduleSrc = src("agents/routes/tradingIntegrations.ts");
     let last = -1;
     for (const marker of ROUTE_MARKERS) {
       const idx = moduleSrc.indexOf(marker);
@@ -115,41 +115,41 @@ describe("trading-integrations route inventory (extraction #373)", () => {
       expect(orchSrc, `inline condition should be gone: ${cond}`).not.toContain(cond);
     }
     // The extracted module is the sole owner of these blocks now.
-    const moduleSrc = src("server/routes/handlers/tradingIntegrations.ts");
+    const moduleSrc = src("agents/routes/tradingIntegrations.ts");
     expect(moduleSrc).toContain("// Omnichannel Trading Channel: Inbound Email Trading Agent");
     expect(moduleSrc).toContain("// Omnichannel Trading Channel: Voice Trading Welcome Greeting");
     // Single call site.
-    const calls = [...dispatchSrc.matchAll(/handleTradingIntegrationsRoutes\(request, url, path, sessionId,/g)];
+    const calls = [...dispatchSrc.matchAll(/handleTradingIntegrationsRoutes\(execution, universal, /g)];
     expect(calls).toHaveLength(1);
   });
 
   it("the delegation sits between the broker delegation and the broker-activity delegation", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const myIdx = dispatchSrc.indexOf("handleTradingIntegrationsRoutes(request, url, path, sessionId,");
+    const myIdx = dispatchSrc.indexOf("handleTradingIntegrationsRoutes(execution, universal, ");
     // Upper bound: the slice-09 (#359-09) broker delegation call. The
     // requestedEnv binding stays inline below it, but the landmark anchors
     // on the delegation call per the #405 rule.
-    const brokerIdx = dispatchSrc.indexOf("handleEtradeBrokerRoutes(request, url, path, sessionId,");
+    const brokerIdx = dispatchSrc.indexOf("handleEtradeBrokerRoutes(execution, universal, ");
     expect(brokerIdx).toBeGreaterThan(-1);
     expect(myIdx, "integrations delegation must follow the broker delegation").toBeGreaterThan(brokerIdx);
     // Lower bound: the slice-09 broker-activity delegation call (the trading
     // channels block's own banner comment moved into this module, so anchoring
     // on the banner would break; the delegation call is stable).
-    const activityIdx = dispatchSrc.indexOf("handleEtradeBrokerActivityRoutes(request, url, path, sessionId,");
+    const activityIdx = dispatchSrc.indexOf("handleEtradeBrokerActivityRoutes(execution, universal, ");
     expect(activityIdx).toBeGreaterThan(-1);
     expect(myIdx, "integrations delegation must precede the broker-activity delegation").toBeLessThan(activityIdx);
   });
 
   it("trading access stays behind the src/trading/index.ts boundary (#290)", () => {
-    const moduleSrc = src("server/routes/handlers/tradingIntegrations.ts");
-    // From src/server/routes/handlers/, the boundary is "../../../trading".
-    expect(moduleSrc).toContain('from "../../../trading"');
-    // No direct imports of trading internals (only "../../../trading" and types).
-    const tradingImports = [...moduleSrc.matchAll(/from\s+"(\.\.\/\.\.\/\.\.\/trading[^"]*)"/g)].map((m) => m[1]);
+    const moduleSrc = src("agents/routes/tradingIntegrations.ts");
+    // From src/agents/routes/, the boundary is "../../trading".
+    expect(moduleSrc).toContain('from "../../trading"');
+    // No direct imports of trading internals (only "../../trading" and types).
+    const tradingImports = [...moduleSrc.matchAll(/from\s+"(\.\.\/\.\.\/trading[^"]*)"/g)].map((m) => m[1]);
     expect(tradingImports.length).toBeGreaterThan(0);
     for (const imp of tradingImports) {
-      expect(imp, `trading import must go through the boundary: ${imp}`).toBe("../../../trading");
+      expect(imp, `trading import must go through the boundary: ${imp}`).toBe("../../trading");
     }
     // The boundary still re-exports these three services (the #290 owner).
     expect(moduleSrc).toMatch(/ETradeEmailTradingService[\s\S]*ETradeSlackTradingService[\s\S]*ETradeVoiceTradingService/);
@@ -164,14 +164,14 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     const ctx = baseCtx();
     expect(
-      await handleTradingIntegrationsRoutes(req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s", ctx)
+      await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s")
     ).toBeNull();
     expect(
-      await handleTradingIntegrationsRoutes(req("POST", "/api/etrade/options/chains"), urlOf("/api/etrade/options/chains"), "/api/etrade/options/chains", "s", ctx)
+      await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/options/chains"), urlOf("/api/etrade/options/chains"), "/api/etrade/options/chains", "s")
     ).toBeNull();
     // Wrong method on an owned path is not owned by this handler.
     expect(
-      await handleTradingIntegrationsRoutes(req("GET", "/api/trading/email/inbound"), urlOf("/api/trading/email/inbound"), "/api/trading/email/inbound", "s", ctx)
+      await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("GET", "/api/trading/email/inbound"), urlOf("/api/trading/email/inbound"), "/api/trading/email/inbound", "s")
     ).toBeNull();
   });
 
@@ -180,13 +180,7 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
     // stored selection is refused by name on the E*TRADE desks — the
     // service is never constructed and nothing is previewed or routed.
     const ctx = baseCtx({ env: { BROKER_ID: "alpaca" } as any });
-    const res = await handleTradingIntegrationsRoutes(
-      req("POST", "/api/trading/email/inbound", { subject: "quote AAPL" }),
-      urlOf("/api/trading/email/inbound"),
-      "/api/trading/email/inbound",
-      "sess-1",
-      ctx
-    );
+    const res = await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("POST", "/api/trading/email/inbound", { subject: "quote AAPL" }), urlOf("/api/trading/email/inbound"), "/api/trading/email/inbound", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(501);
     const body = (await res!.json()) as any;
@@ -200,13 +194,7 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
       .mockResolvedValue({ actionType: "quote", from: "user@example.com", orderId: "ord_1" } as any);
     const audit = vi.fn();
     const ctx = baseCtx({ audit });
-    const res = await handleTradingIntegrationsRoutes(
-      req("POST", "/api/trading/email/inbound", { subject: "quote AAPL" }),
-      urlOf("/api/trading/email/inbound"),
-      "/api/trading/email/inbound",
-      "sess-1",
-      ctx
-    );
+    const res = await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("POST", "/api/trading/email/inbound", { subject: "quote AAPL" }), urlOf("/api/trading/email/inbound"), "/api/trading/email/inbound", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(processInboundEmail).toHaveBeenCalledTimes(1);
@@ -225,13 +213,7 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
       .mockResolvedValue({ actionType: "message", handled: true } as any);
     const audit = vi.fn();
     const ctx = baseCtx({ audit });
-    const res = await handleTradingIntegrationsRoutes(
-      req("POST", "/api/trading/slack/event", { type: "message" }),
-      urlOf("/api/trading/slack/event"),
-      "/api/trading/slack/event",
-      "sess-2",
-      ctx
-    );
+    const res = await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("POST", "/api/trading/slack/event", { type: "message" }), urlOf("/api/trading/slack/event"), "/api/trading/slack/event", "sess-2");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(processSlackEvent).toHaveBeenCalledTimes(1);
@@ -244,13 +226,7 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
       .mockResolvedValue({ actionId: "approve_btn", orderId: "ord_9", status: "approved" } as any);
     const audit = vi.fn();
     const ctx = baseCtx({ audit });
-    const res = await handleTradingIntegrationsRoutes(
-      req("POST", "/api/trading/slack/interaction", { payload: "{}" }),
-      urlOf("/api/trading/slack/interaction"),
-      "/api/trading/slack/interaction",
-      "sess-3",
-      ctx
-    );
+    const res = await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("POST", "/api/trading/slack/interaction", { payload: "{}" }), urlOf("/api/trading/slack/interaction"), "/api/trading/slack/interaction", "sess-3");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(processSlackInteraction).toHaveBeenCalledTimes(1);
@@ -269,13 +245,7 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
     const form = new FormData();
     form.set("text", "/quote AAPL");
     const request = new Request("https://agent.internal/api/trading/slack/command", { method: "POST", body: form });
-    const res = await handleTradingIntegrationsRoutes(
-      request,
-      urlOf("/api/trading/slack/command"),
-      "/api/trading/slack/command",
-      "sess-4",
-      ctx
-    );
+    const res = await handleTradingIntegrationsRoutes(undefined, undefined, ctx, request, urlOf("/api/trading/slack/command"), "/api/trading/slack/command", "sess-4");
     expect(res).not.toBeNull();
     expect(processSlackCommand).toHaveBeenCalledTimes(1);
     const formData = processSlackCommand.mock.calls[0][0] as FormData;
@@ -288,13 +258,7 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
       .mockResolvedValue({ posted: true } as any);
     const ctx = baseCtx({ env: { SLACK_WEBHOOK_URL: "https://hooks.slack.test/x" } as any });
     for (const path of ["/api/trading/browser/transaction-snap", "/api/browser/transaction-snap"]) {
-      const res = await handleTradingIntegrationsRoutes(
-        req("POST", path, { transaction: { id: "tx1" }, channel: "#trades" }),
-        urlOf(path),
-        path,
-        "sess-5",
-        ctx
-      );
+      const res = await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("POST", path, { transaction: { id: "tx1" }, channel: "#trades" }), urlOf(path), path, "sess-5");
       expect(res, `expected a Response for ${path}`).not.toBeNull();
       expect(res!.status).toBe(200);
     }
@@ -309,13 +273,7 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
       .mockResolvedValue({ actionType: "quote", orderId: "ord_2", success: true } as any);
     const audit = vi.fn();
     const ctx = baseCtx({ audit });
-    const res = await handleTradingIntegrationsRoutes(
-      req("POST", "/api/trading/voice/turn", { transcript: "quote AAPL" }),
-      urlOf("/api/trading/voice/turn"),
-      "/api/trading/voice/turn",
-      "sess-6",
-      ctx
-    );
+    const res = await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("POST", "/api/trading/voice/turn", { transcript: "quote AAPL" }), urlOf("/api/trading/voice/turn"), "/api/trading/voice/turn", "sess-6");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(processVoiceTurn).toHaveBeenCalledTimes(1);
@@ -333,13 +291,7 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
       .spyOn(ETradeVoiceTradingService.prototype, "getWelcomeGreeting")
       .mockReturnValue({ greeting: "hello trader" } as any);
     const ctx = baseCtx();
-    const res = await handleTradingIntegrationsRoutes(
-      req("GET", "/api/trading/voice/greeting"),
-      urlOf("/api/trading/voice/greeting"),
-      "/api/trading/voice/greeting",
-      "sess-7",
-      ctx
-    );
+    const res = await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("GET", "/api/trading/voice/greeting"), urlOf("/api/trading/voice/greeting"), "/api/trading/voice/greeting", "sess-7");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(getWelcomeGreeting).toHaveBeenCalledTimes(1);
@@ -353,13 +305,7 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
       .mockResolvedValue({ success: true, orderId: "ord_link_1", status: "executed", message: "ok", execId: "et_1" } as any);
     const audit = vi.fn();
     const ctx = baseCtx({ audit });
-    const res = await handleTradingIntegrationsRoutes(
-      req("POST", "/api/trading/email/approve-link", { token: "tok.abc" }),
-      urlOf("/api/trading/email/approve-link"),
-      "/api/trading/email/approve-link",
-      "sess-link",
-      ctx
-    );
+    const res = await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("POST", "/api/trading/email/approve-link", { token: "tok.abc" }), urlOf("/api/trading/email/approve-link"), "/api/trading/email/approve-link", "sess-link");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(executeSignedApprovalLink).toHaveBeenCalledTimes(1);
@@ -377,13 +323,7 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
       new Error("boom")
     );
     const ctx = baseCtx();
-    const res = await handleTradingIntegrationsRoutes(
-      req("POST", "/api/trading/email/inbound", {}),
-      urlOf("/api/trading/email/inbound"),
-      "/api/trading/email/inbound",
-      "s",
-      ctx
-    );
+    const res = await handleTradingIntegrationsRoutes(undefined, undefined, ctx, req("POST", "/api/trading/email/inbound", {}), urlOf("/api/trading/email/inbound"), "/api/trading/email/inbound", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(500);
     expect(((await res!.json()) as any).error).toBe("boom");

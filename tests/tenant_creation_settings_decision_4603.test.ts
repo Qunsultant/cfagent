@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
 import {
   TENANT_CREATION_MODE,
   handlePlatformTenantRoutes,
-  type PlatformTenantRouteContext,
-} from "../src/server/routes/handlers/platformTenants";
+  type PlatformTenantRouteDeps,
+} from "../src/agents/routes/platformTenants";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 
@@ -18,24 +18,18 @@ describe("Issue #4603 — tenant creation stays a settings-row write by design",
     const commercial = new InMemoryCommercialAdapter();
     const directory = new InMemoryTenantDirectoryAdapter();
     directory.seedTenant("tenant-existing", []);
-    const ctx: PlatformTenantRouteContext = {
+    const ctx: PlatformTenantRouteDeps = {
       env: { COMMERCIAL_STORE_OPERATORS: "op1" } as unknown as { AGENT_DB?: unknown },
       commercial,
       directory,
       operators: { listOperators: async () => [] },
     };
 
-    const res = await handlePlatformTenantRoutes(
-      new Request("https://worker.test/platform-tenants", {
+    const res = await handlePlatformTenantRoutes(undefined, undefined, ctx, new Request("https://worker.test/platform-tenants", {
         method: "POST",
         headers: { "x-user-login": "op1", "content-type": "application/json" },
         body: JSON.stringify({ tenantId: "tenant-settings-only" }),
-      }),
-      new URL("https://worker.test/platform-tenants"),
-      "/platform-tenants",
-      "s-1",
-      ctx,
-    );
+      }), new URL("https://worker.test/platform-tenants"), "/platform-tenants", "s-1");
     expect(res?.status).toBe(201);
     const body = (await res?.json()) as {
       tenant: { tenantId: string; adsEnabled: boolean };
@@ -45,17 +39,11 @@ describe("Issue #4603 — tenant creation stays a settings-row write by design",
     expect(body.creationMode).toBe("settings_row_only");
     expect(await commercial.getTenantAdsEnabled("tenant-settings-only")).toBe(true);
 
-    const replay = await handlePlatformTenantRoutes(
-      new Request("https://worker.test/platform-tenants", {
+    const replay = await handlePlatformTenantRoutes(undefined, undefined, ctx, new Request("https://worker.test/platform-tenants", {
         method: "POST",
         headers: { "x-user-login": "op1", "content-type": "application/json" },
         body: JSON.stringify({ tenantId: "tenant-existing" }),
-      }),
-      new URL("https://worker.test/platform-tenants"),
-      "/platform-tenants",
-      "s-1",
-      ctx,
-    );
+      }), new URL("https://worker.test/platform-tenants"), "/platform-tenants", "s-1");
     expect(replay?.status).toBe(200);
     const replayBody = (await replay?.json()) as {
       tenant: { tenantId: string };

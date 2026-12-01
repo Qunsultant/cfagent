@@ -273,7 +273,8 @@
  * the pinned array to 336 entries (measured); the delegation sequence is
  * unchanged (same handler, same position).
  * Issue #2598 added eleven — the live-chain options paths, gated a
- * second time in handleOptionsProviderGateRoutes (immediately before
+ * second time in handleOptionsProviderGateRoutes (undefined, undefined, ahead of the
+ * channel read, immediately before
  * the options delegation, so the gate's entries precede the options
  * entries): chains, expire-dates, strategy, recommend, llm-ideas,
  * compare, comparison, strategies, best-trade, screen, unified —
@@ -386,8 +387,7 @@
  * Issue #3741 added two more in the same handler — GET and POST
  * /copilot-channels/config (the one resolver's config read +
  * write door; the pin format does not capture the method, so
- * the path appears twice, in declaration order, ahead of the
- * channel read) — bringing the pinned inventory to 420 entries;
+ * the path appears twice, in declaration order) — bringing the pinned inventory to 420 entries;
  * the delegation sequence is unchanged (same handler, same
  * position).
  *
@@ -1608,11 +1608,11 @@ function handlerConditions(handler: string): string[] {
 describe("thin router inventory (#359-17)", () => {
   it("routeRequest delegates to the route modules in the pinned order, each one guarded", () => {
     const body = routeRequestBody(src("agents/orchestrator/routeRequest.ts"));
-    const delegations = [...body.matchAll(/const (\w+) = await (handle\w+Routes)\(request, url, path, (\w+),/g)];
+    const delegations = [...body.matchAll(/const (\w+) = await (handle\w+Routes)\((?:request, url, path, (\w+),|execution, universal, (?:\{[\s\S]*?\}|[A-Za-z_$][\w$]*\([^)]*\)), request, url, path, (\w+)[,)])/g)];
     expect(delegations.map((m) => m[2])).toEqual(EXPECTED_DELEGATIONS);
     // Issue #6257 — the binding route keys by the verified login, not the DO
     // id; every other delegation passes the session id.
-    expect(delegations.map((m) => [m[2], m[3]]).filter(([, identity]) => identity !== "sessionId")).toEqual([
+    expect(delegations.map((m) => [m[2], m[3] ?? m[4]]).filter(([, identity]) => identity !== "sessionId")).toEqual([
       ["handleAccountBindingRoutes", "bindingUserLogin"],
     ]);
     // Every delegation is guarded by `if (<var>) return <var>;` in the
@@ -1643,7 +1643,7 @@ describe("thin router inventory (#359-17)", () => {
     // Terminus: exactly one Not-found fallthrough, after the last delegation.
     const notFound = [...body.matchAll(/return new Response\("Not found", \{ status: 404 \}\);/g)];
     expect(notFound).toHaveLength(1);
-    const lastDelegation = body.lastIndexOf("handleSchedulesRoutes(request, url, path, sessionId,");
+    const lastDelegation = body.lastIndexOf("handleSchedulesRoutes(execution, universal, ");
     expect(lastDelegation).toBeGreaterThan(-1);
     expect(body.indexOf('return new Response("Not found"')).toBeGreaterThan(lastDelegation);
   });
@@ -1652,7 +1652,7 @@ describe("thin router inventory (#359-17)", () => {
     const body = routeRequestBody(src("agents/orchestrator/routeRequest.ts"));
     const inventory: string[] = [];
     const tokenRe =
-      /handle\w+Routes\(request, url, path, (?:sessionId|bindingUserLogin),|path\.(endsWith|includes|startsWith)\("([^"]+)"\)|path === "([^"]+)"/g;
+      /handle\w+Routes\((?:request, url, path, (?:sessionId|bindingUserLogin),|execution, universal, (?:\{[\s\S]*?\}|[A-Za-z_$][\w$]*\([^)]*\)), request, url, path, (?:sessionId|bindingUserLogin)[,)])|path\.(endsWith|includes|startsWith)\("([^"]+)"\)|path === "([^"]+)"/g;
     for (const m of body.matchAll(tokenRe)) {
       if (m[0].startsWith("handle")) {
         const name = m[0].slice(0, m[0].indexOf("("));

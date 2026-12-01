@@ -17,8 +17,8 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import { createCommercialAdapter } from "../src/data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../src/data/createSubscriptionPorts";
 import { createProductAdapter } from "../src/data/createProductPorts";
@@ -72,7 +72,7 @@ class MockD1Database {
 }
 
 interface Harness {
-  ctx: AgenticPaymentsRouteContext;
+  ctx: AgenticPaymentsRouteDeps;
   audit: ReturnType<typeof vi.fn>;
   mock: MockD1Database;
 }
@@ -90,7 +90,7 @@ async function setup(envOverrides: Record<string, unknown> = {}): Promise<Harnes
     env,
     getOrm: () => ({}) as DatabaseORM,
     audit,
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   return { ctx, audit, mock };
 }
 
@@ -105,14 +105,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 };
 
 async function ensureAll(mock: MockD1Database): Promise<void> {

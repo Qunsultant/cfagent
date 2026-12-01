@@ -46,8 +46,8 @@ import {
 } from "../src/services/paidScreenSubmission";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 
 const NOW = 1_790_000_000_000;
@@ -415,7 +415,7 @@ describe("unlimited-free grant: operator route (#3245)", () => {
       env,
       getOrm: () => ({}) as DatabaseORM,
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     return { ctx, db };
   }
 
@@ -430,14 +430,14 @@ describe("unlimited-free grant: operator route (#3245)", () => {
     });
 
   const call = (
-    ctx: AgenticPaymentsRouteContext,
+    ctx: AgenticPaymentsRouteDeps,
     method: string,
     path: string,
     login: string | null,
     body?: unknown,
   ) => {
     const url = new URL(`https://agent.internal${path}`);
-    return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
   };
 
   it("operator grants (grantedBy is the session login), reads back, and revokes by null", async () => {

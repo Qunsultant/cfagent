@@ -91,7 +91,7 @@ describe("token renewal blocking audit (#2178 S2)", () => {
   it("a successful renewal writes a blocking outcome claim", async () => {
     stubResult = { success: true, data: { renewed: true, userLogin: "alice" } };
     const { ctx, d1Store } = makeCtx(null);
-    await autoRenewETradeTokens(ctx, { userLogin: "alice" });
+    await autoRenewETradeTokens(undefined, undefined, ctx, { userLogin: "alice" });
     const claims = await d1Store.findMany({ where: { type: "etrade.token_renewal_claim" } });
     expect(claims).toHaveLength(1);
     const payload = JSON.parse(claims[0].payload as unknown as string);
@@ -103,7 +103,7 @@ describe("token renewal blocking audit (#2178 S2)", () => {
   it("a failed renewal writes a failure claim, not a success", async () => {
     stubResult = { success: false, error: "upstream rejected" };
     const { ctx, d1Store } = makeCtx(null);
-    await autoRenewETradeTokens(ctx, { userLogin: "alice" });
+    await autoRenewETradeTokens(undefined, undefined, ctx, { userLogin: "alice" });
     const claims = await d1Store.findMany({ where: { type: "etrade.token_renewal_claim" } });
     expect(claims).toHaveLength(1);
     const payload = JSON.parse(claims[0].payload as unknown as string);
@@ -116,7 +116,7 @@ describe("token renewal blocking audit (#2178 S2)", () => {
     // #6102: see trading_door_blocking_audit_2178.test.ts — the
     // store failure surfaces as a DrizzleQueryError whose .cause
     // is the verbatim "audit store unavailable".
-    const err: any = await autoRenewETradeTokens(makeThrowingCtx(null), { userLogin: "alice" }).catch(
+    const err: any = await autoRenewETradeTokens(undefined, undefined, makeThrowingCtx(null), { userLogin: "alice" }).catch(
       (e: any) => e,
     );
     expect(err.message).toMatch(/Failed query/);

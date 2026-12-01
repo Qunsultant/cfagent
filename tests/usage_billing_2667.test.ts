@@ -29,8 +29,8 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ensureSharedTable } from "../src/data/ormSchema";
@@ -150,7 +150,7 @@ async function setup() {
     env,
     getOrm: () => orm as unknown as DatabaseORMType,
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   const subs = new D1SubscriptionAdapter(subsDb);
   const refunds = new D1RefundAdapter(refundDb);
   const commercial = new D1CommercialAdapter(createD1CommercialDb(mock as unknown as D1Database));
@@ -169,14 +169,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -501,7 +501,7 @@ describe("usage/billing reader route (#2667)", () => {
       env: {},
       getOrm: () => s.orm as unknown as DatabaseORMType,
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const res = await call(noDbCtx, "GET", "/payments/agentic/commercial/usage-billing", OWNER);
     expect(res?.status).toBe(503);
     const body = await bodyOf(res);

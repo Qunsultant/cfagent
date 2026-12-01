@@ -271,7 +271,7 @@ describe("GET /workflow-runs", () => {
       }),
     );
 
-    const res = await handleWorkflowRunsRoutes(request(), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1", ctxFor(sql, "analyst", env));
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(sql, "analyst", env), request(), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -324,7 +324,7 @@ describe("GET /workflow-runs", () => {
         createdAt: "2026-10-27T12:00:00.000Z",
       }),
     );
-    const res = await handleWorkflowRunsRoutes(request(), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1", ctxFor(sql, "analyst", env));
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(sql, "analyst", env), request(), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     const body = (await res!.json()) as any;
     // Issue #6103 — one run: the outcome's own run. The #3021
     // binding schedule row retired with ScreenerScreenWorkflow
@@ -353,7 +353,7 @@ describe("GET /workflow-runs", () => {
       createdAt: "2026-10-27T12:00:00.000Z",
       completedAt: "2026-10-27T12:00:01.000Z",
     });
-    const res = await handleWorkflowRunsRoutes(request(), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1", ctxFor(sql, "analyst", env));
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(sql, "analyst", env), request(), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     const text = await res!.text();
     expect(text).not.toContain(secretValue);
     // The whitelisted fields still render; the secret field is simply absent.
@@ -371,13 +371,7 @@ describe("GET /workflow-runs", () => {
     const { env } = await setupD1();
     const sql = new MockSqlStorage();
     for (const login of ["", "analyst"]) {
-      const res = await handleWorkflowRunsRoutes(
-        request(),
-        new URL("https://agent.internal/workflow-runs"),
-        "/workflow-runs",
-        "session-1",
-        ctxFor(sql, login, env),
-      );
+      const res = await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(sql, login, env), request(), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
       const body = (await res!.json()) as any;
       // No job/outcome rows are seeded, and the #3021 binding
       // schedule row retired with ScreenerScreenWorkflow (#6836),
@@ -407,31 +401,19 @@ describe("GET /workflow-runs", () => {
         completedAt: `2026-10-27T1${i}:00:05.000Z`,
       });
     }
-    const limited = await handleWorkflowRunsRoutes(
-      request("/workflow-runs?limit=1"),
-      new URL("https://agent.internal/workflow-runs?limit=1"),
-      "/workflow-runs",
-      "session-1",
-      ctxFor(sql),
-    );
+    const limited = await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(sql), request("/workflow-runs?limit=1"), new URL("https://agent.internal/workflow-runs?limit=1"), "/workflow-runs", "session-1");
     // No env → no readable rows, and the #3021 binding schedule
     // row retired with ScreenerScreenWorkflow (#6836), so the
     // clamped page is empty.
     expect(((await limited!.json()) as any).count).toBe(0);
 
-    const post = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "POST" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      ctxFor(sql),
-    );
+    const post = await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(sql), new Request("https://agent.internal/workflow-runs", { method: "POST" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(post!.status).toBe(405);
   });
 
   it("is not the handler for other paths", async () => {
     const sql = new MockSqlStorage();
-    const res = await handleWorkflowRunsRoutes(request("/runs"), new URL("https://agent.internal/runs"), "/runs", "session-1", ctxFor(sql));
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(sql), request("/runs"), new URL("https://agent.internal/runs"), "/runs", "session-1");
     expect(res).toBeNull();
   });
 
@@ -447,7 +429,7 @@ describe("GET /workflow-runs", () => {
       createdAt: "2026-11-08T15:29:00.000Z",
       stuckAlertedAt: "2026-11-08T15:59:00.000Z",
     });
-    const res = await handleWorkflowRunsRoutes(request(), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1", ctxFor(sql, "analyst", env));
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(sql, "analyst", env), request(), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     const body = (await res!.json()) as any;
     expect(body.storeErrors.jobs).toMatch(FROZEN_JOBS);
     const run = body.runs.find((r: any) => r.id === "job-stuck");

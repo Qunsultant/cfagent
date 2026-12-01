@@ -2,7 +2,7 @@
  * Issue #359-12: characterization for the E*TRADE watchlists route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/server/routes/handlers/watchlists.ts — the matching order in routeRequest is
+ * src/agents/routes/watchlists.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the single delegation
  * call site in orchestrator.ts, at the exact original position (after the
@@ -60,8 +60,8 @@ vi.mock("../src/services/etrade", () => {
 
 import {
   handleWatchlistsRoutes,
-  type WatchlistsRouteContext,
-} from "../src/server/routes/handlers/watchlists";
+  type WatchlistsRouteDeps,
+} from "../src/agents/routes/watchlists";
 import * as etradeMod from "../src/services/etrade";
 
 const mocks = (etradeMod as any).__mockETrade as {
@@ -72,14 +72,14 @@ const mocks = (etradeMod as any).__mockETrade as {
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
 const baseCtx = (
-  overrides: Partial<WatchlistsRouteContext> = {}
-): WatchlistsRouteContext =>
+  overrides: Partial<WatchlistsRouteDeps> = {}
+): WatchlistsRouteDeps =>
   ({
     env: { MARKER: "env" } as any,
     getOrm: () => ({ MARKER: "orm" } as any),
     requestedEnv: undefined,
     ...overrides,
-  }) as WatchlistsRouteContext;
+  }) as WatchlistsRouteDeps;
 
 const req = (method: string, path: string, body?: unknown, headers?: Record<string, string>) =>
   new Request(`https://agent.internal${path}`, {
@@ -100,7 +100,7 @@ beforeEach(() => {
 
 describe("watchlists route inventory (extraction #375)", () => {
   it("the watchlist route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/watchlists.ts");
+    const moduleSrc = src("agents/routes/watchlists.ts");
     const markers = [
       'path.endsWith("/etrade/watchlists") && request.method === "GET"',
       'path.endsWith("/etrade/watchlist/details") && request.method === "GET"',
@@ -120,7 +120,7 @@ describe("watchlists route inventory (extraction #375)", () => {
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    expect(dispatchSrc).toContain("handleWatchlistsRoutes(request, url, path, sessionId,");
+    expect(dispatchSrc).toContain("handleWatchlistsRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [
       'path.endsWith("/etrade/watchlists")',
@@ -131,14 +131,14 @@ describe("watchlists route inventory (extraction #375)", () => {
     ]) {
       expect(orchSrc, `inline condition should be gone: ${cond}`).not.toContain(cond);
     }
-    expect(src("server/routes/handlers/watchlists.ts")).toContain(
+    expect(src("agents/routes/watchlists.ts")).toContain(
       "export async function handleWatchlistsRoutes"
     );
-    expect(src("server/routes/handlers/watchlists.ts")).toContain(
-      "export interface WatchlistsRouteContext"
+    expect(src("agents/routes/watchlists.ts")).toContain(
+      "export interface WatchlistsRouteDeps"
     );
     // Single call site.
-    const needle = "handleWatchlistsRoutes(request, url, path, sessionId,";
+    const needle = "handleWatchlistsRoutes(execution, universal, ";
     expect(dispatchSrc.split(needle).length - 1, "expected exactly one call site").toBe(1);
     // The requestedEnv binding stays inline in routeRequest; the delegation
     // passes it through the context.
@@ -151,10 +151,10 @@ describe("watchlists route inventory (extraction #375)", () => {
   it("the watchlists delegation sits after the E*TRADE options delegation", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const watchlistsIdx = dispatchSrc.indexOf("handleWatchlistsRoutes(request, url, path, sessionId,");
+    const watchlistsIdx = dispatchSrc.indexOf("handleWatchlistsRoutes(execution, universal, ");
     // Lower bound: the slice-11 options delegation call (delegation-call
     // anchor per the #405 rule).
-    const optionsIdx = dispatchSrc.indexOf("handleEtradeOptionsRoutes(request, url, path, sessionId,");
+    const optionsIdx = dispatchSrc.indexOf("handleEtradeOptionsRoutes(execution, universal, ");
     expect(optionsIdx).toBeGreaterThan(-1);
     expect(watchlistsIdx, "watchlists delegation must follow the options delegation").toBeGreaterThan(
       optionsIdx
@@ -165,8 +165,8 @@ describe("watchlists route inventory (extraction #375)", () => {
 
   it("ETradeService is imported in the module, not orchestrator.ts", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const moduleSrc = src("server/routes/handlers/watchlists.ts");
-    expect(moduleSrc).toContain('import { ETradeService } from "../../../services/etrade"');
+    const moduleSrc = src("agents/routes/watchlists.ts");
+    expect(moduleSrc).toContain('import { ETradeService } from "../../services/etrade"');
     expect(orchSrc, "ETradeService import must have moved with the block").not.toContain(
       'import { ETradeService } from "../services/etrade"'
     );
@@ -177,51 +177,27 @@ describe("handleWatchlistsRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     const ctx = baseCtx();
     expect(
-      await handleWatchlistsRoutes(req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s", ctx)
+      await handleWatchlistsRoutes(undefined, undefined, ctx, req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s")
     ).toBeNull();
     // Wrong method for an owned path is not owned.
     expect(
-      await handleWatchlistsRoutes(
-        req("POST", "/api/etrade/watchlists"),
-        urlOf("/api/etrade/watchlists"),
-        "/api/etrade/watchlists",
-        "s",
-        ctx
-      )
+      await handleWatchlistsRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/watchlists"), urlOf("/api/etrade/watchlists"), "/api/etrade/watchlists", "s")
     ).toBeNull();
     // Sibling-domain paths are not owned (alpaca is slice #359-13's domain).
     expect(
-      await handleWatchlistsRoutes(
-        req("POST", "/api/trading/alpaca/order"),
-        urlOf("/api/trading/alpaca/order"),
-        "/api/trading/alpaca/order",
-        "s",
-        ctx
-      )
+      await handleWatchlistsRoutes(undefined, undefined, ctx, req("POST", "/api/trading/alpaca/order"), urlOf("/api/trading/alpaca/order"), "/api/trading/alpaca/order", "s")
     ).toBeNull();
   });
 
   it("returns an explicit null, never undefined, for non-owned paths", async () => {
-    const res = await handleWatchlistsRoutes(
-      req("GET", "/api/nothing-here"),
-      urlOf("/api/nothing-here"),
-      "/api/nothing-here",
-      "s",
-      baseCtx()
-    );
+    const res = await handleWatchlistsRoutes(undefined, undefined, baseCtx(), req("GET", "/api/nothing-here"), urlOf("/api/nothing-here"), "/api/nothing-here", "s");
     expect(res).not.toBeUndefined();
     expect(res).toBeNull();
   });
 
   it("lists watchlists with the count shape and wires orm/env/userLogin through the context", async () => {
     const ctx = baseCtx({ requestedEnv: "PROD" });
-    const res = await handleWatchlistsRoutes(
-      req("GET", "/api/etrade/watchlists", undefined, { "x-user-login": "alice" }),
-      urlOf("/api/etrade/watchlists"),
-      "/api/etrade/watchlists",
-      "sess-1",
-      ctx
-    );
+    const res = await handleWatchlistsRoutes(undefined, undefined, ctx, req("GET", "/api/etrade/watchlists", undefined, { "x-user-login": "alice" }), urlOf("/api/etrade/watchlists"), "/api/etrade/watchlists", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(await res!.json()).toEqual({ count: 1, watchlists: [{ id: "w1", name: "Watch 1" }] });
@@ -236,13 +212,7 @@ describe("handleWatchlistsRoutes behavior", () => {
   it("fails closed with 401 when no user header is present (#1185: no sessionId/default_trader fallback)", async () => {
     const ctx = baseCtx();
     const before = mocks.seen.length;
-    const res = await handleWatchlistsRoutes(
-      req("GET", "/api/etrade/watchlists"),
-      urlOf("/api/etrade/watchlists"),
-      "/api/etrade/watchlists",
-      "sess-9",
-      ctx
-    );
+    const res = await handleWatchlistsRoutes(undefined, undefined, ctx, req("GET", "/api/etrade/watchlists"), urlOf("/api/etrade/watchlists"), "/api/etrade/watchlists", "sess-9");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(401);
     // No E*TRADE service may be constructed under a synthetic identity.
@@ -250,26 +220,14 @@ describe("handleWatchlistsRoutes behavior", () => {
   });
 
   it("returns 404 for a missing watchlist id", async () => {
-    const res = await handleWatchlistsRoutes(
-      req("GET", "/api/etrade/watchlist/details?id=missing", undefined, { "x-user-login": "alice" }),
-      urlOf("/api/etrade/watchlist/details?id=missing"),
-      "/api/etrade/watchlist/details",
-      "s",
-      baseCtx()
-    );
+    const res = await handleWatchlistsRoutes(undefined, undefined, baseCtx(), req("GET", "/api/etrade/watchlist/details?id=missing", undefined, { "x-user-login": "alice" }), urlOf("/api/etrade/watchlist/details?id=missing"), "/api/etrade/watchlist/details", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(404);
     expect(((await res!.json()) as any).error).toContain("missing");
   });
 
   it("returns 400 when the delete id is missing", async () => {
-    const res = await handleWatchlistsRoutes(
-      req("POST", "/api/etrade/watchlist/delete", {}, { "x-user-login": "alice" }),
-      urlOf("/api/etrade/watchlist/delete"),
-      "/api/etrade/watchlist/delete",
-      "s",
-      baseCtx()
-    );
+    const res = await handleWatchlistsRoutes(undefined, undefined, baseCtx(), req("POST", "/api/etrade/watchlist/delete", {}, { "x-user-login": "alice" }), urlOf("/api/etrade/watchlist/delete"), "/api/etrade/watchlist/delete", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     expect(((await res!.json()) as any).error).toBe("Missing watchlist id");
@@ -277,13 +235,7 @@ describe("handleWatchlistsRoutes behavior", () => {
 
   it("normalizes create-watchlist args exactly as the inline code did", async () => {
     const ctx = baseCtx();
-    const res = await handleWatchlistsRoutes(
-      req("POST", "/api/etrade/watchlist/create", { name: "  My List  ", symbols: "not-an-array" }, { "x-user-login": "alice" }),
-      urlOf("/api/etrade/watchlist/create"),
-      "/api/etrade/watchlist/create",
-      "s",
-      ctx
-    );
+    const res = await handleWatchlistsRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/watchlist/create", { name: "  My List  ", symbols: "not-an-array" }, { "x-user-login": "alice" }), urlOf("/api/etrade/watchlist/create"), "/api/etrade/watchlist/create", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(mocks.fns.createWatchlist).toHaveBeenCalledWith({ name: "My List", symbols: [] });
@@ -292,25 +244,13 @@ describe("handleWatchlistsRoutes behavior", () => {
   });
 
   it("defaults the create name when none is supplied", async () => {
-    const res = await handleWatchlistsRoutes(
-      req("POST", "/api/etrade/watchlist/create", {}, { "x-user-login": "alice" }),
-      urlOf("/api/etrade/watchlist/create"),
-      "/api/etrade/watchlist/create",
-      "s",
-      baseCtx()
-    );
+    const res = await handleWatchlistsRoutes(undefined, undefined, baseCtx(), req("POST", "/api/etrade/watchlist/create", {}, { "x-user-login": "alice" }), urlOf("/api/etrade/watchlist/create"), "/api/etrade/watchlist/create", "s");
     expect(mocks.fns.createWatchlist).toHaveBeenCalledWith({ name: "Default Watchlist", symbols: [] });
     expect(res!.status).toBe(200);
   });
 
   it("save-screen defaults the name and forwards symbols/items", async () => {
-    const res = await handleWatchlistsRoutes(
-      req("POST", "/api/etrade/watchlist/save-screen", { symbols: ["AAPL"], items: [{ s: "AAPL" }] }, { "x-user-login": "alice" }),
-      urlOf("/api/etrade/watchlist/save-screen"),
-      "/api/etrade/watchlist/save-screen",
-      "s",
-      baseCtx()
-    );
+    const res = await handleWatchlistsRoutes(undefined, undefined, baseCtx(), req("POST", "/api/etrade/watchlist/save-screen", { symbols: ["AAPL"], items: [{ s: "AAPL" }] }, { "x-user-login": "alice" }), urlOf("/api/etrade/watchlist/save-screen"), "/api/etrade/watchlist/save-screen", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(mocks.fns.saveScanAsWatchlist).toHaveBeenCalledWith("Screener Results", ["AAPL"], [{ s: "AAPL" }]);
@@ -318,13 +258,7 @@ describe("handleWatchlistsRoutes behavior", () => {
 
   it("returns 502 with the generic coded message when the service throws (#2573)", async () => {
     mocks.fns.getWatchlists.mockRejectedValueOnce(new Error("etrade down"));
-    const res = await handleWatchlistsRoutes(
-      req("GET", "/api/etrade/watchlists", undefined, { "x-user-login": "alice" }),
-      urlOf("/api/etrade/watchlists"),
-      "/api/etrade/watchlists",
-      "s",
-      baseCtx()
-    );
+    const res = await handleWatchlistsRoutes(undefined, undefined, baseCtx(), req("GET", "/api/etrade/watchlists", undefined, { "x-user-login": "alice" }), urlOf("/api/etrade/watchlists"), "/api/etrade/watchlists", "s");
     expect(res).not.toBeNull();
     // #2573: the old contract surfaced err.message (500); converted
     // routes now return the generic coded failure (502) and the
@@ -337,13 +271,7 @@ describe("handleWatchlistsRoutes behavior", () => {
     expect(JSON.stringify(body)).not.toContain("etrade down");
     // Non-Error throws return the same generic coded failure.
     mocks.fns.getWatchlists.mockRejectedValueOnce("string-failure");
-    const res2 = await handleWatchlistsRoutes(
-      req("GET", "/api/etrade/watchlists", undefined, { "x-user-login": "alice" }),
-      urlOf("/api/etrade/watchlists"),
-      "/api/etrade/watchlists",
-      "s",
-      baseCtx()
-    );
+    const res2 = await handleWatchlistsRoutes(undefined, undefined, baseCtx(), req("GET", "/api/etrade/watchlists", undefined, { "x-user-login": "alice" }), urlOf("/api/etrade/watchlists"), "/api/etrade/watchlists", "s");
     expect(res2!.status).toBe(502);
     const body2 = (await res2!.json()) as any;
     expect(body2.code).toBe("FAILURE_ETRADE_UPSTREAM");

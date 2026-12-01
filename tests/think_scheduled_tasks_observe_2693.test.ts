@@ -68,7 +68,7 @@ import {
   STRATEGY_SCAN_OBSERVE_LEDGER_CAP,
   declareStrategyScanObserveTasks,
   recordStrategyScanObserveOccurrence,
-  type ScheduledTasksObserveContext,
+  type ScheduledTasksObserveDeps,
   type StrategyScanObserveOccurrence,
 } from "../src/agents/orchestrator/scheduledTasksObserve";
 import type { ThinkScheduledTaskContext } from "../src/actors/thinkAdapter";
@@ -100,7 +100,7 @@ function makeModuleCtx(options: {
   const kv = new Map<string, unknown>();
   if (options.seedLedger) kv.set(STRATEGY_SCAN_OBSERVE_LEDGER_KEY, options.seedLedger);
   const audits: Array<[string, string, Record<string, unknown>]> = [];
-  const ctx: ScheduledTasksObserveContext = {
+  const ctx: ScheduledTasksObserveDeps = {
     agentCtx: {
       storage: {
         get: async (key: string) => kv.get(key),
@@ -120,7 +120,7 @@ function makeModuleCtx(options: {
 describe("declareStrategyScanObserveTasks (#2693)", () => {
   it("(a) declares exactly one handler-form hourly task on screener-context instances", async () => {
     const { ctx } = makeModuleCtx({ executionContext: { userLogin: "venus", environment: "PROD" } });
-    const tasks = await declareStrategyScanObserveTasks(ctx);
+    const tasks = await declareStrategyScanObserveTasks(undefined, undefined, ctx);
     expect(Object.keys(tasks)).toEqual([STRATEGY_SCAN_OBSERVE_TASK_ID]);
     const task = tasks[STRATEGY_SCAN_OBSERVE_TASK_ID];
     expect(task.schedule).toBe("every 1 hour");
@@ -131,13 +131,13 @@ describe("declareStrategyScanObserveTasks (#2693)", () => {
 
   it("(c) declares nothing on instances without a screener execution context", async () => {
     const { ctx } = makeModuleCtx({ executionContext: undefined });
-    expect(await declareStrategyScanObserveTasks(ctx)).toEqual({});
+    expect(await declareStrategyScanObserveTasks(undefined, undefined, ctx)).toEqual({});
   });
 
   it("reconcile idempotence: re-declaring yields the same declaration shape", async () => {
     const { ctx } = makeModuleCtx({ executionContext: { userLogin: "venus" } });
-    const first = await declareStrategyScanObserveTasks(ctx);
-    const second = await declareStrategyScanObserveTasks(ctx);
+    const first = await declareStrategyScanObserveTasks(undefined, undefined, ctx);
+    const second = await declareStrategyScanObserveTasks(undefined, undefined, ctx);
     expect(Object.keys(second)).toEqual(Object.keys(first));
     expect(second[STRATEGY_SCAN_OBSERVE_TASK_ID].schedule).toBe(
       first[STRATEGY_SCAN_OBSERVE_TASK_ID].schedule,
@@ -148,7 +148,7 @@ describe("declareStrategyScanObserveTasks (#2693)", () => {
 describe("recordStrategyScanObserveOccurrence (#2693)", () => {
   it("(d) records the occurrence to the ledger and the audit surface with the four fields + phase", async () => {
     const { ctx, kv, audits } = makeModuleCtx({ executionContext: { userLogin: "venus" } });
-    await recordStrategyScanObserveOccurrence(ctx, taskCtx());
+    await recordStrategyScanObserveOccurrence(undefined, undefined, ctx, taskCtx());
     const ledger = kv.get(STRATEGY_SCAN_OBSERVE_LEDGER_KEY) as StrategyScanObserveOccurrence[];
     expect(ledger).toHaveLength(1);
     expect(ledger[0]).toMatchObject({
@@ -185,7 +185,7 @@ describe("recordStrategyScanObserveOccurrence (#2693)", () => {
       }),
     );
     const { ctx, kv } = makeModuleCtx({ seedLedger: seed });
-    await recordStrategyScanObserveOccurrence(ctx, taskCtx({ occurrenceKey: "occ-new" }));
+    await recordStrategyScanObserveOccurrence(undefined, undefined, ctx, taskCtx({ occurrenceKey: "occ-new" }));
     const ledger = kv.get(STRATEGY_SCAN_OBSERVE_LEDGER_KEY) as StrategyScanObserveOccurrence[];
     expect(STRATEGY_SCAN_OBSERVE_LEDGER_CAP).toBe(50);
     expect(ledger).toHaveLength(STRATEGY_SCAN_OBSERVE_LEDGER_CAP);
@@ -199,7 +199,7 @@ describe("recordStrategyScanObserveOccurrence (#2693)", () => {
     const { ctx, kv, audits } = makeModuleCtx({ executionContext: { userLogin: "venus" } });
     const dispatch = vi.fn();
     (ctx as unknown as Record<string, unknown>).autonomousOptionsAnalysis = dispatch;
-    const tasks = await declareStrategyScanObserveTasks(ctx);
+    const tasks = await declareStrategyScanObserveTasks(undefined, undefined, ctx);
     const task = tasks[STRATEGY_SCAN_OBSERVE_TASK_ID];
     if (!("handler" in task) || typeof task.handler !== "function") {
       throw new Error("expected handler-form task");

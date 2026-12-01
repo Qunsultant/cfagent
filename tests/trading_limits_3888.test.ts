@@ -313,12 +313,7 @@ describe("#3888 — the read surface", () => {
 
   it("returns the effective values with provenance for a symbol", async () => {
     const { ctx } = routeContext({ "trading:limits:AAPL": JSON.stringify({ maxRungsPerLadder: 2 }) });
-    const response = await handleBrokerLimitRoutes(
-      new Request("https://x/api/broker/limits?symbol=AAPL"),
-      new URL("https://x/api/broker/limits?symbol=AAPL"),
-      "/api/broker/limits",
-      ctx,
-    );
+    const response = await handleBrokerLimitRoutes(undefined, undefined, ctx, new Request("https://x/api/broker/limits?symbol=AAPL"), new URL("https://x/api/broker/limits?symbol=AAPL"), "/api/broker/limits");
     expect(response?.status).toBe(200);
     const body = (await response!.json()) as any;
     expect(body.brokerLimits.symbol).toBe("AAPL");
@@ -335,12 +330,7 @@ describe("#3888 — the read surface", () => {
       headers: { "x-user-login": "analyst@example.com", "content-type": "application/json" },
       body: JSON.stringify({ key: "maxRungsPerLadder", value: 4 }),
     });
-    const response = await handleBrokerLimitRoutes(
-      request,
-      new URL("https://x/api/broker/limits"),
-      "/api/broker/limits",
-      ctx,
-    );
+    const response = await handleBrokerLimitRoutes(undefined, undefined, ctx, request, new URL("https://x/api/broker/limits"), "/api/broker/limits");
     expect(response?.status).toBe(200);
     const body = (await response!.json()) as any;
     expect(body.change).toMatchObject({ key: "maxRungsPerLadder", before: null, after: 4 });
@@ -360,12 +350,7 @@ describe("#3888 — the read surface", () => {
       method: "POST",
       body: JSON.stringify({ key: "maxBananas", value: 1 }),
     });
-    const response = await handleBrokerLimitRoutes(
-      request,
-      new URL("https://x/api/broker/limits"),
-      "/api/broker/limits",
-      ctx,
-    );
+    const response = await handleBrokerLimitRoutes(undefined, undefined, ctx, request, new URL("https://x/api/broker/limits"), "/api/broker/limits");
     expect(response?.status).toBe(400);
     const body = (await response!.json()) as any;
     expect(body.code).toBe("unknown_limit_key");
@@ -374,12 +359,7 @@ describe("#3888 — the read surface", () => {
 
   it("leaves other paths alone", async () => {
     const { ctx } = routeContext({});
-    const response = await handleBrokerLimitRoutes(
-      new Request("https://x/api/broker/orders"),
-      new URL("https://x/api/broker/orders"),
-      "/api/broker/orders",
-      ctx,
-    );
+    const response = await handleBrokerLimitRoutes(undefined, undefined, ctx, new Request("https://x/api/broker/orders"), new URL("https://x/api/broker/orders"), "/api/broker/orders");
     expect(response).toBeNull();
   });
 });

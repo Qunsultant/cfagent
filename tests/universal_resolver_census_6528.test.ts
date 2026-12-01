@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 642 fails;
+ *  - the resolver definition total above its baselined 638 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -145,7 +145,7 @@
  * `src/services/scheduleControls.ts` (one per managed key, delegating
  * to the config `*From` resolvers above); G1 gate —
  * `resolveScheduleControlCaller` / `resolveScheduleControlLevel`
- * (`src/server/routes/handlers/schedules.ts`); firing-rate alert —
+ * (`src/agents/routes/schedules.ts`); firing-rate alert —
  * `resolveEffectiveScheduleFiringRateAlertThreshold` /
  * `resolveEffectiveScheduleFiringRateAlertWindowMinutes`
  * (`src/config/scheduleFiringRateAlert.ts`). All 29 are CANONICAL.
@@ -267,19 +267,40 @@
  * one home. The gate test's own `resolveSpecifier` helper is recorded
  * in TEST_ONLY_BASELINE below (the tests-only set grows 15 → 16
  * definitions over 15 keys).
- * Issue #6799 (2026-12-01) moves the baseline 640 → 642 with THREE new
- * rows and ONE removal, on top of #6933: `resolveFeedJobConfig` and
- * `resolveFeedJobConfigFromStore` (`src/services/feedJobConfig.ts`,
- * standalone, CANONICAL) — the single home for feed-job config resolution
- * (env knob > D1 row > file default) and its store-backed load; and
- * `resolveUniverseIndices` (`src/services/feedPipelineJobs.ts`, standalone,
- * CANONICAL) — the single home for the `feed.universe` step's `indices`
- * param (each entry via the one `resolveUniverseIndex` rule). The removal
- * retires the stale `resolveScheduleBranch` row
- * (`src/services/workflowLifecycle.ts`): the function was retired by #6836
- * with its only caller, so the baseline overstated measured by 1 since
- * then (measured on the pre-#3827 main was 636 against the 637 baseline).
- * Disposition: CANONICAL — three questions, three homes; one stale row retired.
+ * Issue #6799 adds the feed-job resolvers and universe-index resolver
+ * (+3) and retires stale resolveScheduleBranch (-1). Issue #6983
+ * consolidates the mode walks and composed mode sections; this combined
+ * baseline is 638 after the observed retirements and additions.
+ * Issue #6983 (2026-12-01) moves the baseline 639 → 636 with TWO new
+ * rows and FIVE retired rows: `resolveSwitchWalk` and
+ * `resolveSwitchWithRun` (`src/config/modeSwitch.ts`, standalone,
+ * CANONICAL) — the single home for the mode-switch ordered walk
+ * (run > session > user > runtime > env > file > builtin), which the
+ * mode families now delegate to instead of their private walk copies;
+ * the four retired per-family `resolveSwitch` copies (etradeModes,
+ * goalChainModes, marketDataModes, quoteModes, DUPLICATE-NAME) and
+ * the retired env-only twin `resolveSchemaMigrationModeFromEnv`
+ * (schemaMigrationModes, CANONICAL; its caller now uses
+ * `resolveSchemaMigrationMode` directly) leave the baseline with
+ * their functions. The agenticPaymentsModes `resolveSwitch` thin
+ * wrapper stays: it is the family's log-closure adapter over the
+ * generic walk, not a walk copy.
+ * Disposition: CANONICAL — one walk, one home.
+ * Issue #6983 (2026-12-01, registry slice) moves the baseline 636 → 635
+ * by retiring the env-only twin `resolveScreenerNdGateFromEnv`
+ * (screenerModes, CANONICAL); its callers now resolve through
+ * `resolveScreenerNdGate` directly, and the registry's file/runtime
+ * source split renames "default" to "builtin" with no new rows.
+ * Issue #6983 (2026-12-01, composer slice) moves the baseline 633 → 634
+ * with ONE new row: `resolveUniversalModes`
+ * (`src/config/universalModes.ts`, standalone, CANONICAL) — the single
+ * home for the composed mode sections (one ResolvedSwitch per switch
+ * across the 17 families, resolved without a run level from the env
+ * record). It composes the family resolvers; it defines no new switch
+ * question. The 17 private `build*Section` helpers in the same file
+ * carry no rows: they are section builders calling the family
+ * resolvers, not resolver definitions.
+ * Disposition: CANONICAL — one composer, one home.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -369,50 +390,50 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/agents/orchestrator/scheduleMaintenance.ts", "resolveScheduledLogin", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "resolveCallbackDispatch", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/usageEventsReconcile.ts", "resolveBackfillTenant", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/adminTenantQueues.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/server/routes/handlers/adsRevenueReferrals.ts", "resolveAdsViewer", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/adsRevenueReferrals.ts", "resolveRouteMode", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/agenticPayments.ts", "resolveAgenticRouteMode", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/agenticPayments.ts", "resolveEmailTier", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/agenticPayments.ts", "resolvePrice", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/audit.ts", "resolveAuditAspects", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/brokerConnect.ts", "resolveEnvironmentFor", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/brokerConnect.ts", "resolveSide", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/brokerEnvironment.ts", "resolveBrokerEnvironment", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/brokerEnvironment.ts", "resolveBrokerEnvironmentDefault", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/brokerEnvironment.ts", "resolveBrokerEnvironmentFromSettings", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/brokerEnvironment.ts", "resolveSharedTradingEnvironment", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/dataLifecycle.ts", "resolveLoginsForTenant", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/dataLifecycle.ts", "resolveOperator", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/server/routes/handlers/dataLifecycle.ts", "resolveStores", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/dataLifecycle.ts", "resolveWiredCaller", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/delegations.ts", "resolveDelegationCaller", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/etradeOptionsEvaluate.ts", "resolveEvaluateHostDispatch", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/kvWipe.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/server/routes/handlers/meter.ts", "createMeterTierResolver", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/orchestratorMigration.ts", "resolveAdmin", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/paymentAssuranceLive.ts", "resolveCheckoutPorts", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/payments.ts", "resolvePaymentsFlowMode", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/payments.ts", "resolvePaymentsRouteMode", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/platformAccounts.ts", "resolvePorts", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/server/routes/handlers/platformChannels.ts", "resolveOperator", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/server/routes/handlers/platformTenants.ts", "resolveOperator", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/server/routes/handlers/platformUsers.ts", "resolveOperatorCaller", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/platformUsers.ts", "resolvePorts", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/server/routes/handlers/premium.ts", "resolvePremiumRouteMode", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/premium.ts", "resolvePremiumTier", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveFlagManagedBy", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveScheduleControlCaller", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveScheduleControlLevel", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveScheduleFlagsCaller", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "resolveTrustedScheduleIdentity", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/screenerResearch.ts", "resolveResearchD1", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/screenerResearch.ts", "resolveResearchSql", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/serviceUser.ts", "resolveActingSession", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/serviceUser.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/server/routes/handlers/serviceUser.ts", "resolveServiceLoginForEtrade", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/serviceUser.ts", "resolveTokenServiceLogin", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/adminTenantQueues.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/agents/routes/adsRevenueReferrals.ts", "resolveAdsViewer", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/adsRevenueReferrals.ts", "resolveRouteMode", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/agenticPayments.ts", "resolveAgenticRouteMode", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/agenticPayments.ts", "resolveEmailTier", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/agenticPayments.ts", "resolvePrice", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/audit.ts", "resolveAuditAspects", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/brokerConnect.ts", "resolveEnvironmentFor", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/brokerConnect.ts", "resolveSide", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/brokerEnvironment.ts", "resolveBrokerEnvironment", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/brokerEnvironment.ts", "resolveBrokerEnvironmentDefault", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/brokerEnvironment.ts", "resolveBrokerEnvironmentFromSettings", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/brokerEnvironment.ts", "resolveSharedTradingEnvironment", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/dataLifecycle.ts", "resolveLoginsForTenant", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/dataLifecycle.ts", "resolveOperator", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/agents/routes/dataLifecycle.ts", "resolveStores", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/dataLifecycle.ts", "resolveWiredCaller", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/delegations.ts", "resolveDelegationCaller", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/etradeOptionsEvaluate.ts", "resolveEvaluateHostDispatch", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/kvWipe.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/agents/routes/meter.ts", "createMeterTierResolver", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/orchestratorMigration.ts", "resolveAdmin", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/paymentAssuranceLive.ts", "resolveCheckoutPorts", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/payments.ts", "resolvePaymentsFlowMode", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/payments.ts", "resolvePaymentsRouteMode", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/platformAccounts.ts", "resolvePorts", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/agents/routes/platformChannels.ts", "resolveOperator", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/agents/routes/platformTenants.ts", "resolveOperator", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/agents/routes/platformUsers.ts", "resolveOperatorCaller", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/platformUsers.ts", "resolvePorts", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/agents/routes/premium.ts", "resolvePremiumRouteMode", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/premium.ts", "resolvePremiumTier", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/schedules.ts", "resolveFlagManagedBy", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/schedules.ts", "resolveScheduleControlCaller", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/schedules.ts", "resolveScheduleControlLevel", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/schedules.ts", "resolveScheduleFlagsCaller", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/schedules.ts", "resolveTrustedScheduleIdentity", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/screenerResearch.ts", "resolveResearchD1", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/screenerResearch.ts", "resolveResearchSql", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/serviceUser.ts", "resolveActingSession", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/serviceUser.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/agents/routes/serviceUser.ts", "resolveServiceLoginForEtrade", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/serviceUser.ts", "resolveTokenServiceLogin", "standalone", 1, "CANONICAL"],
+  ["src/agents/routes/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
   ["src/agents/scheduled-agent.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
   ["src/agents/screenerAgentName.ts", "resolveScreenerAgentName", "standalone", 1, "CANONICAL"],
   ["src/agents/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
@@ -462,9 +483,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/etradeModes.ts", "resolveEtradeRestSwitch", "standalone", 1, "CANONICAL"],
   ["src/config/etradeModes.ts", "resolveEtradeScanMode", "standalone", 1, "CANONICAL"],
   ["src/config/etradeModes.ts", "resolveEtradeStatusMode", "standalone", 1, "CANONICAL"],
-  ["src/config/etradeModes.ts", "resolveSwitch", "standalone", 1, "DUPLICATE-NAME"],
   ["src/config/goalChainModes.ts", "resolveGoalCompileMode", "standalone", 1, "CANONICAL"],
-  ["src/config/goalChainModes.ts", "resolveSwitch", "standalone", 1, "DUPLICATE-NAME"],
   ["src/config/goalRunRetention.ts", "resolveGoalRunJobRunRecordCap", "standalone", 1, "CANONICAL"],
   ["src/config/goalRunRetention.ts", "resolveGoalRunRetention", "standalone", 1, "CANONICAL"],
   ["src/config/goalRunRetention.ts", "resolveGoalRunTickHistoryCap", "standalone", 1, "CANONICAL"],
@@ -493,10 +512,12 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/marketDataModes.ts", "resolveMarketDataResearchMode", "standalone", 1, "CANONICAL"],
   ["src/config/marketDataModes.ts", "resolveMarketDataRestSwitch", "standalone", 1, "CANONICAL"],
   ["src/config/marketDataModes.ts", "resolveMarketDataSnapshotMode", "standalone", 1, "CANONICAL"],
-  ["src/config/marketDataModes.ts", "resolveSwitch", "standalone", 1, "DUPLICATE-NAME"],
   ["src/config/missedScheduleAlert.ts", "resolveMissedScheduleGraceMinutesFrom", "standalone", 1, "CANONICAL"],
   ["src/config/missedScheduleAlert.ts", "resolveMissedScheduleGraceMs", "standalone", 1, "CANONICAL"],
   ["src/config/missedScheduleAlert.ts", "resolveMissedScheduleGraceMsFrom", "standalone", 1, "CANONICAL"],
+  ["src/config/modeSwitch.ts", "resolveSwitchWalk", "standalone", 1, "CANONICAL"],
+  ["src/config/modeSwitch.ts", "resolveSwitchWithRun", "standalone", 1, "CANONICAL"],
+  ["src/config/universalModes.ts", "resolveUniversalModes", "standalone", 1, "CANONICAL"],
   ["src/config/nlqModes.ts", "resolveNlqMode", "standalone", 1, "CANONICAL"],
   ["src/config/orderCapabilities.ts", "resolveOrderType", "standalone", 1, "CANONICAL"],
   ["src/config/orderCapabilities.ts", "resolveTimeInForce", "standalone", 1, "CANONICAL"],
@@ -523,7 +544,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/quoteModes.ts", "resolveQuoteStreamProvenance", "standalone", 1, "CANONICAL"],
   ["src/config/quoteModes.ts", "resolveQuoteYahooIndicatorsMode", "standalone", 1, "CANONICAL"],
   ["src/config/quoteModes.ts", "resolveQuoteYahooOpenMode", "standalone", 1, "CANONICAL"],
-  ["src/config/quoteModes.ts", "resolveSwitch", "standalone", 1, "DUPLICATE-NAME"],
   ["src/config/researchJobConfig.ts", "resolveResearchJobConfig", "standalone", 1, "CANONICAL"],
   ["src/config/researchJobConfig.ts", "resolveResearchScheduleUtcHour", "standalone", 1, "CANONICAL"],
   ["src/config/researchJobConfig.ts", "resolveResearchSettlementWaitMs", "standalone", 1, "CANONICAL"],
@@ -559,11 +579,9 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/scheduleStartPaused.ts", "resolveScheduleStartPaused", "standalone", 1, "CANONICAL"],
   ["src/config/scheduledJobAlert.ts", "resolveScheduledJobAlertThreshold", "standalone", 1, "CANONICAL"],
   ["src/config/schemaMigrationModes.ts", "resolveSchemaMigrationMode", "standalone", 1, "CANONICAL"],
-  ["src/config/schemaMigrationModes.ts", "resolveSchemaMigrationModeFromEnv", "standalone", 1, "CANONICAL"],
   ["src/config/screenerExecutionMode.ts", "resolveScreenerDefaultExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGate", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateForHost", "standalone", 1, "CANONICAL"],
-  ["src/config/screenerModes.ts", "resolveScreenerNdGateFromEnv", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateResolved", "standalone", 1, "CANONICAL"],
   ["src/config/sessionLimits.ts", "resolveIdleTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/config/sessionStoreConfig.ts", "resolvePositiveInteger", "standalone", 1, "CANONICAL"],
@@ -1000,8 +1018,8 @@ const TEST_ONLY_BASELINE: Array<[string, string, Kind, number]> = [
 /** [file, name] — the 8 `const resolve*` non-functions excluded from the count (§4). */
 const EXCLUDED_CONST_NONFN: Array<[string, string]> = [
   ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "resolveSymbols"],
-  ["src/server/routes/handlers/brokerEnvironment.ts", "resolveTradeEnvironmentFromSettings"],
-  ["src/server/routes/handlers/workspace.ts", "resolveCanonicalWorkspacePath"],
+  ["src/agents/routes/brokerEnvironment.ts", "resolveTradeEnvironmentFromSettings"],
+  ["src/agents/routes/workspace.ts", "resolveCanonicalWorkspacePath"],
   ["src/messaging/screenerQueueConsumer.ts", "resolveUserLogin"],
   ["src/security/mcpToolContext.ts", "resolveInput"],
   ["src/security/mcpToolContext.ts", "resolveRoles"],
@@ -1010,9 +1028,9 @@ const EXCLUDED_CONST_NONFN: Array<[string, string]> = [
 ];
 
 /** Distinct questions: a RANGE, never asserted exact (`copies-and-overlaps.md` §5). */
-const QUESTION_RANGE_LOW = 286;
+const QUESTION_RANGE_LOW = 282;
 const QUESTION_CENTRAL_ESTIMATE = 306;
-const QUESTION_RANGE_HIGH = 321;
+const QUESTION_RANGE_HIGH = 317;
 
 /** `scripts/` resolver: the one known CI lint helper (excluded from production). */
 const SCRIPTS_BASELINE: Array<[string, string]> = [
@@ -1406,7 +1424,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 642 − 321 = 321 … 642 − 286 = 356
+    // Implied copies at the seeded total: 639 − 317 = 322 … 639 − 282 = 357
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1423,17 +1441,13 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  residency switch, + `resolveDiscreteJobAwaitTimeoutMs` / `resolveDiscreteJobPollMs`, the
     //  dispatch bounds, + `resolveLifecycleEmailTier`, the digest tier resolver's new home).
     //  #3827 moves 637 → 639 with TWO new rows (`resolveUserClass`, the user-class derivation,
-    //  + `resolveEffectiveFlags`, the per-class effective-flag resolver).
-    //  #6989 moves 639 → 640 with ONE new row (`resolveLoginByUserId`, the D1 reverse-alias
-    //  lookup — the single home for the user-id → login question).
-    //  #6799 moves 640 → 642 with THREE new rows (`resolveFeedJobConfig` /
-    //  `resolveFeedJobConfigFromStore`, the feed-job config resolver + its store load, +
-    //  `resolveUniverseIndices`, the feed.universe indices param) and ONE removal (the stale
-    //  `resolveScheduleBranch` row, function retired by #6836).)
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(321);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(356);
+    //  + `resolveEffectiveFlags`, the per-class effective-flag resolver).)
+    //  #6989 adds resolveLoginByUserId; #6799 adds the feed-job and
+    //  universe-index resolvers and retires resolveScheduleBranch.
+    //  #6983 consolidates mode resolvers across the shared registry.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(322);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(357);
   });
-
   it("no test-only or scripts-only resolver is counted as production", () => {
     const testMeasured = measure("tests");
     const testBaseline = new Map(
@@ -1490,13 +1504,13 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(642);
+    expect(baselineTotal).toBe(639);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(609); // #3827: 605 + 2; #6799: + 3 new rows − 1 retired row
-    expect(byKind.get("class-method")).toBe(19); // #6989: + 1 (`resolveLoginByUserId`)
+    expect(byKind.get("standalone")).toBe(606);
+    expect(byKind.get("class-method")).toBe(19);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
   });

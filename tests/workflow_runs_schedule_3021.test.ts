@@ -149,13 +149,7 @@ async function get(
   scheduleReader?: () => Promise<unknown[]>,
   env: { AGENT_DB: unknown; IAAA_TENANT_ID: string } | Record<string, never> = {},
 ) {
-  const response = await handleWorkflowRunsRoutes(
-    new Request(`https://agent.internal${path}`, { method: "GET" }),
-    new URL(`https://agent.internal${path}`),
-    "/workflow-runs",
-    "session-1",
-    ctxFor(sql, scheduleReader, env),
-  );
+  const response = await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(sql, scheduleReader, env), new Request(`https://agent.internal${path}`, { method: "GET" }), new URL(`https://agent.internal${path}`), "/workflow-runs", "session-1");
   expect(response).not.toBeNull();
   return (await response!.json()) as any;
 }

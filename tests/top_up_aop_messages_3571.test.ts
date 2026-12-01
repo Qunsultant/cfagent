@@ -23,8 +23,8 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import { codedMessage, resolveOutcome } from "../src/outcomes/outcomeAspects";
 import {
   createD1CommercialDb,
@@ -157,7 +157,7 @@ async function setup(opts: {
     env,
     getOrm: () => ({}),
     audit,
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   return { ctx, env, mock, audit };
 }
 
@@ -172,14 +172,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -238,7 +238,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function createAccount(ctx: AgenticPaymentsRouteContext, userId: string, tenantId = "t1") {
+async function createAccount(ctx: AgenticPaymentsRouteDeps, userId: string, tenantId = "t1") {
   const res = await call(ctx, "POST", "/payments/agentic/commercial/account", "op1", {
     userId,
     tenantId,
@@ -247,13 +247,13 @@ async function createAccount(ctx: AgenticPaymentsRouteContext, userId: string, t
   expect(res?.status).toBe(200);
 }
 
-async function accountCredits(ctx: AgenticPaymentsRouteContext, userId: string): Promise<number> {
+async function accountCredits(ctx: AgenticPaymentsRouteDeps, userId: string): Promise<number> {
   const res = await bodyOf(await call(ctx, "GET", `/payments/agentic/commercial/account?userId=${userId}`, userId));
   return res.record.creditsUSD as number;
 }
 
 async function mintCard(
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   amountUSD: number,
   login = "u1",
 ): Promise<{ res: Response | null; body: any }> {
@@ -541,7 +541,7 @@ describe("top-up confirm failures are catalog-coded (#3571)", () => {
     const { body } = await mintCard(ctx, 25);
     const envNoStripe = { ...env };
     delete envNoStripe.STRIPE_SECRET_KEY;
-    const ctxNoStripe = { ...ctx, env: envNoStripe } as unknown as AgenticPaymentsRouteContext;
+    const ctxNoStripe = { ...ctx, env: envNoStripe } as unknown as AgenticPaymentsRouteDeps;
     void mock;
     const res = await call(ctxNoStripe, "POST", "/payments/agentic/commercial/top-up/confirm", "u1", {
       topUpRequestId: body.topUpRequestId,
