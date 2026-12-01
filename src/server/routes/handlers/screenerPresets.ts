@@ -24,20 +24,22 @@
  * Response on match, null when no preset path matches.
  */
 
-import type { SqlStorage } from "../../../orm";
-import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
-import type { ScreenerPresetPort, ScreenerPresetRow } from "../../../data/orchestratorTablePorts";
+import type { SqlStorage } from "../../orm";
+import { createOrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
+import type { ScreenerPresetPort, ScreenerPresetRow } from "../../data/orchestratorTablePorts";
 import {
   parseOptionScreenerFilter,
   parseStockScreenerFilter,
-} from "../../../trading";
+} from "../../trading";
 
 import {
   deleteD1ScreenerPreset,
   insertD1ScreenerPreset,
   listD1ScreenerPresets,
-} from "../../../data/d1ScreenerPresetsAdapter";
-export interface ScreenerPresetsRouteContext {
+} from "../../data/d1ScreenerPresetsAdapter";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
+export interface ScreenerPresetsRouteDeps {
   ensureTables?: () => SqlStorage;
   db?: D1Database;
 }
@@ -93,12 +95,17 @@ function validatePresetInput(body: unknown):
 }
 
 export async function handleScreenerPresetRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScreenerPresetsRouteDeps,
   request: Request,
   _url: URL,
   path: string,
   sessionId: string,
-  ctx: ScreenerPresetsRouteContext
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const userLogin = request.headers.get("x-user-login") || sessionId;
   // Issue #2359 (#1976 step 4d): all three handlers serve
   // through the screener-preset port (the table's port home);
@@ -106,16 +113,16 @@ export async function handleScreenerPresetRoutes(
   // Composed lazily per branch, as the legacy handlers only
   // touched storage on a matched path.
   const presets = (): ScreenerPresetPort =>
-    createOrchestratorTablePorts(ctx.ensureTables!() as never).presets;
+    createOrchestratorTablePorts(deps.ensureTables!() as never).presets;
 
   if (path.endsWith("/screener/presets") && request.method === "GET") {
     try {
-      if (ctx.ensureTables) {
+      if (deps.ensureTables) {
         const rows = presets().listByUser(userLogin);
         return Response.json({ presets: rows.map(rowToPreset) });
       }
-      if (ctx.db) {
-        const rows = await listD1ScreenerPresets(ctx.db, userLogin);
+      if (deps.db) {
+        const rows = await listD1ScreenerPresets(deps.db, userLogin);
         return Response.json({ presets: rows.map(rowToPreset) });
       }
       return Response.json({ presets: [] });
@@ -138,7 +145,7 @@ export async function handleScreenerPresetRoutes(
     try {
       const now = new Date().toISOString();
       const id = crypto.randomUUID();
-      if (ctx.ensureTables) {
+      if (deps.ensureTables) {
         presets().insertPreset({
           id,
           user_login: userLogin,
@@ -148,8 +155,8 @@ export async function handleScreenerPresetRoutes(
           created_at: now,
           updated_at: now,
         });
-      } else if (ctx.db) {
-        await insertD1ScreenerPreset(ctx.db, {
+      } else if (deps.db) {
+        await insertD1ScreenerPreset(deps.db, {
           id,
           user_login: userLogin,
           name: validated.name,
@@ -180,15 +187,15 @@ export async function handleScreenerPresetRoutes(
   if (path.startsWith("/screener/presets/") && request.method === "DELETE") {
     const id = path.slice("/screener/presets/".length);
     try {
-      if (ctx.ensureTables) {
+      if (deps.ensureTables) {
         if (!presets().existsForUser(id, userLogin)) {
           return Response.json({ error: "Preset not found." }, { status: 404 });
         }
         presets().deleteForUser(id, userLogin);
         return Response.json({ deleted: true });
       }
-      if (ctx.db) {
-        const deleted = await deleteD1ScreenerPreset(ctx.db, id, userLogin);
+      if (deps.db) {
+        const deleted = await deleteD1ScreenerPreset(deps.db, id, userLogin);
         if (!deleted) {
           return Response.json({ error: "Preset not found." }, { status: 404 });
         }

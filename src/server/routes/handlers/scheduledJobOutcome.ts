@@ -22,13 +22,13 @@
  * and is normalized by the builder; absent it defaults to the
  * 30-minute tick linkage.
  */
-import { resolveActorAttribution } from "../../../security/backgroundAttribution";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
-import type { Env } from "../../../types";
-import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
+import { resolveActorAttribution } from "../../security/backgroundAttribution";
+import { getServiceUserLogin } from "../../security/serviceIdentity";
+import type { Env } from "../../types";
+import { resolveScheduledJobAlertThreshold } from "../../config/scheduledJobAlert";
+import { auditEventPort } from "../../data/createAuditEventPorts";
+import { postSlackText, resourceSlackPost } from "../resourceGoals";
+import type { SlackDeliveryEnv } from "../social/delivery";
 import {
   SCHEDULED_JOB_OUTCOME_TYPE,
   buildScheduledJobOutcomePayload,
@@ -38,10 +38,12 @@ import {
   type ScheduledJobOutcomeInput,
   type ScheduledJobOutcomeRow,
   type ScheduledJobOutcomeStore,
-} from "../../../observability/scheduledJobOutcomes";
-import type { LedgerLinkage } from "../../../data/jobRunRecordPorts";
+} from "../../observability/scheduledJobOutcomes";
+import type { LedgerLinkage } from "../../data/jobRunRecordPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface ScheduledJobOutcomeRouteContext {
+export interface ScheduledJobOutcomeRouteDeps {
   /** Audit writer (owner: OrchestratorAgent — funnels to mas_events). */
   audit: (
     type: string,
@@ -121,12 +123,17 @@ function parseOutcomePayload(
 }
 
 export async function handleScheduledJobOutcomeRoute(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledJobOutcomeRouteDeps,
   request: Request,
-  ctx: ScheduledJobOutcomeRouteContext,
 ): Promise<Response> {
+  void execution;
+  void universal;
   const attribution = resolveActorAttribution(
     request.headers,
-    getServiceUserLogin(ctx.env as unknown as Env),
+    getServiceUserLogin(deps.env as unknown as Env),
   );
   if (attribution.actorKind !== "background") {
     return Response.json(
@@ -163,7 +170,7 @@ export async function handleScheduledJobOutcomeRoute(
   };
   const store: ScheduledJobOutcomeStore = {
     writeOutcome: async (entry) => {
-      await ctx.audit(
+      await deps.audit(
         SCHEDULED_JOB_OUTCOME_TYPE,
         "orchestrator",
         buildScheduledJobOutcomePayload(entry) as unknown as Record<
@@ -177,7 +184,7 @@ export async function handleScheduledJobOutcomeRoute(
         // #6102: the outcome rows live in D1 now; a null port
         // (AGENT_DB unbound) reads empty, exactly as the catch
         // below does on a read failure.
-        const port = await auditEventPort(ctx.env as unknown as { AGENT_DB?: unknown });
+        const port = await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown });
         if (!port) return [];
         const rows = await port.findMany({
           where: { type: SCHEDULED_JOB_OUTCOME_TYPE },
@@ -195,11 +202,11 @@ export async function handleScheduledJobOutcomeRoute(
     },
   };
   const sendAlert =
-    ctx.sendAlert ??
+    deps.sendAlert ??
     (async (text: string) => {
       await postSlackText({
         post: resourceSlackPost,
-        env: ctx.env as unknown as SlackDeliveryEnv,
+        env: deps.env as unknown as SlackDeliveryEnv,
         text,
       });
     });
@@ -207,7 +214,7 @@ export async function handleScheduledJobOutcomeRoute(
     {
       store,
       alert: sendAlert,
-      threshold: resolveScheduledJobAlertThreshold(ctx.env),
+      threshold: resolveScheduledJobAlertThreshold(deps.env),
     },
     input,
   );

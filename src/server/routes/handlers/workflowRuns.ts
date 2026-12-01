@@ -22,18 +22,18 @@
  * normalized by src/services/workflowRuns.ts (secret-shaped keys
  * redacted, long values clipped) and the raw rows are never returned.
  */
-import type { ScanRunSummary } from "../../../data/scanRunPorts";
-import { createShardJobAdapter } from "../../../data/createShardJobPorts";
-import type { ShardJobReader, ShardJobRow } from "../../../data/shardJobPorts";
-import { d1JobRunRecordId, listD1JobRunRecords } from "../../../services/jobRunRecordReads";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
-import { runSummaryFromReport, scanRunMatchesLedgerRow, type RunSummary } from "../../../services/runSummaries";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
-import { readSagaAuditRowsFromD1 } from "../../../workflows/sagaJourneyGate";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
-import { unifiedRecordToListItem } from "../../../services/unifiedScheduleManagement";
-import type { SqlStorage } from "../../../orm";
+import { createAsyncJobPorts } from "../../data/createAsyncJobPorts";
+import type { ScanRunSummary } from "../../data/scanRunPorts";
+import { createShardJobAdapter } from "../../data/createShardJobPorts";
+import type { ShardJobReader, ShardJobRow } from "../../data/shardJobPorts";
+import { d1JobRunRecordId, listD1JobRunRecords } from "../../services/jobRunRecordReads";
+import type { JobRunRecord } from "../../services/jobRunRecords";
+import { listScreeningActivity } from "../../services/screeningActivity";
+import { runSummaryFromReport, scanRunMatchesLedgerRow, type RunSummary } from "../../services/runSummaries";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../config/tenantDefaults";
+import { sagaAuditOwnerStub, type AuditOwnerStub } from "../../workflows/sagaJourneyGate";
+import type { SqlStorage } from "../../orm";
 import {
   buildWorkflowRunsPage,
   d1RecordLinkedToJobs,
@@ -50,46 +50,48 @@ import {
   type WorkflowRunOutcomeRow,
   type WorkflowRunStage,
   type WorkflowRunStageTransition,
-} from "../../../services/workflowRuns";
+} from "../../services/workflowRuns";
 import {
   scheduleRunsFromItems,
-} from "../../../services/workflowLifecycle";
-import { mapSagaAuditToJobs } from "./sagaStatus";
-import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
-import { resolveWorkflowRunsStageReadLimit } from "../../../config/workflowRunsStageRead";
+} from "../../services/workflowLifecycle";
+import { mapSagaAuditToJobs, readSagaAuditRows } from "./sagaStatus";
+import { getPipelineDispatcher } from "../pipelineDispatcher";
+import { resolveWorkflowRunsStageReadLimit } from "../../config/workflowRunsStageRead";
 import {
   readStagesFromPipelineStores,
   type JobPipelineDeps,
   type JobRunRecorder,
   type JobStageView,
   type JobStagesRead,
-} from "../../../services/jobPipelineEngine";
-import { createJobPipelineStoresFromD1, createJobPipelineStoresFromSql } from "../../../data/createJobPipelinePorts";
-import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
-import { readResearchStages } from "../../../workflows/researchScreenEngine";
-import { RESEARCH_JOB_ID_PREFIX } from "../../../workflows/researchDataPorts";
-import { jobStageId } from "../../../workflows/stageRunnerPorts";
-import { isInnerShardScanJobId } from "../../../workflows/optionsScreenEngine";
-import { jobIdForGenerationId } from "../../../services/scheduledReports";
+} from "../../services/jobPipelineEngine";
+import { createJobPipelineStoresFromD1, createJobPipelineStoresFromSql } from "../../data/createJobPipelinePorts";
+import { createResearchStorePorts } from "../../data/createResearchStorePorts";
+import { readResearchStages } from "../../workflows/researchScreenEngine";
+import { RESEARCH_JOB_ID_PREFIX } from "../../workflows/researchDataPorts";
+import { jobStageId } from "../../workflows/stageRunnerPorts";
+import { isInnerShardScanJobId } from "../../workflows/optionsScreenEngine";
+import { jobIdForGenerationId } from "../../services/scheduledReports";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 export interface WorkflowRunsSql {
   exec: (query: string, ...args: unknown[]) => Iterable<unknown>;
 }
 
-export interface WorkflowRunsRouteContext {
+export interface WorkflowRunsRouteDeps {
   ensureTables?: () => SqlStorage;
   /** The verified login (src/server.ts sets x-user-login from the session). */
   userLogin: string;
   env?: unknown;
   /** Saga read seams (issue #2780). Production builds them from env. */
-  sagaAuditReader?: () => Promise<Array<Record<string, unknown>>>;
+  sagaAuditStub?: AuditOwnerStub;
   sagaProjectionReader?: Pick<ShardJobReader, "listJobsForChain">;
   sagaTenantId?: string;
   /**
    * Issue #3021 deliverable (b): agent-scheduler schedule rows.
-   * Production builds this from env (the D1 schedule list, issue
-   * #6926); tests inject a mock list. A failing read is named in
-   * storeErrors and never hides the other runs.
+   * Production builds this from env (orchestrator stub, mirroring
+   * the saga audit read); tests inject a mock list. A failing read
+   * is named in storeErrors and never hides the other runs.
    */
   scheduleReader?: () => Promise<unknown[]>;
   /**
@@ -101,33 +103,27 @@ export interface WorkflowRunsRouteContext {
   jobRunRecordReader?: (limit: number) => Promise<JobRunRecord[]>;
   /**
    * Issue #4069 (Option B for options): the scanner's scan-run
-   * reader (mas_opportunity_scans). Issue #6926: production builds
-   * this from the D1 store (buildOptionsDiscoveryPorts over
-   * AGENT_DB, migration 0099) — never the DO store; tests inject
-   * a mock list. A failing read is named in storeErrors and never
-   * hides the other runs.
+   * reader (mas_opportunity_scans). Production builds this from the
+   * DO store (createOptionsDiscoveryPorts, the same reader /api/runs
+   * uses); tests inject a mock list. A failing read is named in
+   * storeErrors and never hides the other runs.
    */
   scanRunReader?: (limit: number) => Promise<ScanRunSummary[]>;
   /**
    * Issue #4359 — the engine's stage read for this page's runs. One
    * batch call keyed by engine job id; each entry carries the views and
    * the run id the checkpoint describes. Production builds this from
-   * the Worker-side dispatcher (getPipelineRunStages over the D1
-   * pipeline stores — #6609, D1 only, never a DO fallback — not a
-   * DO call despite the "ScheduledAgent door" name); tests inject a
-   * map. A failing read is named in storeErrors and never hides the
-   * runs.
+   * the ScheduledAgent door (getPipelineRunStages); tests inject a map.
+   * A failing read is named in storeErrors and never hides the runs.
    */
   jobStageReader?: (jobIds: string[]) => Promise<Map<string, JobStagesRead>>;
   /**
    * Issue #6416 — the orchestrator-side stage read for research engine
    * jobs. One batch call keyed by `research:<runId>`; each entry carries
    * the six stages with their descriptors, step statuses and artifacts,
-   * read from the D1 pipeline stores the durable research checkpoints
-   * live in (issue #6926: the handler passes D1 stores, never the
-   * orchestrator SQLite). Production builds this from readResearchStages;
-   * tests inject a map. A failing read is named in storeErrors and never
-   * hides the runs.
+   * read from the orchestrator SQLite the research checkpoints live in.
+   * Production builds this from readResearchStages; tests inject a map.
+   * A failing read is named in storeErrors and never hides the runs.
    */
   researchStageReader?: (jobIds: string[]) => Promise<Map<string, JobStagesRead>>;
   /**
@@ -149,6 +145,75 @@ function clampLimit(raw: string | null): number {
   const parsed = Number.parseInt(raw ?? "", 10);
   if (!Number.isFinite(parsed)) return DEFAULT_LIMIT;
   return Math.max(1, Math.min(parsed, MAX_LIMIT));
+}
+
+function str(value: unknown): string | null {
+  return typeof value === "string" && value ? value : null;
+}
+
+/** Read the job tree with payloads — the only read that needs them. */
+export function readWorkflowRunJobs(sql: WorkflowRunsSql, sessionId: string, limit: number): WorkflowRunJobRow[] {
+  // #2358 (#1976 step 4a): the SELECT serves through the async-job
+  // read port (workflowRunRows in src/data/asyncJobPorts.ts); the
+  // row projection below stays this route's domain logic.
+  const rows = createAsyncJobPorts(sql as never).read.workflowRunRows(
+    sessionId,
+    Math.max(1, Math.min(limit, 500)),
+  ) as unknown as Array<Record<string, unknown>>;
+  return rows.map((row) => ({
+    job_id: String(row.job_id ?? ""),
+    capability: String(row.capability ?? ""),
+    display_name: String(row.display_name ?? ""),
+    status: String(row.status ?? "unknown"),
+    payload_json: str(row.payload_json),
+    result_json: str(row.result_json),
+    error: str(row.error),
+    created_at: String(row.created_at ?? ""),
+    updated_at: str(row.updated_at),
+    started_at: str(row.started_at),
+    completed_at: str(row.completed_at),
+    parent_job_id: str(row.parent_job_id),
+    job_kind: str(row.job_kind),
+    channel: str(row.channel),
+    not_before: str(row.not_before),
+    stage: str(row.stage),
+    chain_id: str(row.chain_id),
+    // Issue #3784: the stuck-alert claim stamp rides the row so
+    // the runs view can derive the Stuck display (the SQL
+    // projection already selects it).
+    stuck_alerted_at: str(row.stuck_alerted_at),
+    // Issue #3810: provenance stamped at submission rides the row
+    // so the read model can evidence the run's own trigger and
+    // schedule (the SQL projection already selects it).
+    trigger: str(row.trigger),
+    triggered_by: str(row.triggered_by),
+    schedule_id: str(row.schedule_id),
+    // Issue #3811: the execution telemetry rides the row so the
+    // runs view can show last activity, heartbeat age, and the
+    // coded error (the SQL projection already selects both).
+    last_activity_at: str(row.last_activity_at),
+    error_code: str(row.error_code),
+  }));
+}
+
+/** Flatten the stage-kind activity rows this surface joins on. */
+export function readWorkflowRunTransitions(sql: WorkflowRunsSql, userLogin: string, limit: number): WorkflowRunStageTransition[] {
+  return listScreeningActivity(sql, userLogin, limit)
+    .filter((entry) => entry.kind === "stage")
+    .map((entry) => {
+      const detail =
+        entry.detail && typeof entry.detail === "object" ? (entry.detail as Record<string, unknown>) : {};
+      return {
+        id: entry.id,
+        createdAt: entry.createdAt,
+        summary: entry.summary,
+        chainId: str(detail.chainId),
+        jobId: str(detail.jobId) ?? entry.refId,
+        stage: str(detail.stage),
+        status: String(detail.status ?? ""),
+        reason: str(detail.reason),
+      };
+    });
 }
 
 /**
@@ -508,24 +573,15 @@ export function buildSagaChainRuns(input: SagaChainRunsInput): WorkflowRun[] {
   return runs;
 }
 
-/** Production schedule reader: the D1 unified schedule list (issue #6926). */
-export async function readScheduleItemsFromD1(env: unknown): Promise<unknown[]> {
-  const d1 = (env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB ?? null;
-  if (!d1) {
-    throw new Error(
-      "Schedule list read unavailable: AGENT_DB is not bound — schedules live in D1 (issue #6926).",
-    );
+/** Production schedule reader: the orchestrator's schedule list over its stub (same stub as the saga audit read). */
+export async function readScheduleItemsFromOrchestrator(env: unknown): Promise<unknown[]> {
+  const stub = sagaAuditOwnerStub(env);
+  const res = await stub.fetch(new Request("https://agent.internal/api/schedules", { method: "GET" }));
+  if (!res.ok) {
+    throw new Error(`Schedule list read failed: HTTP ${res.status}.`);
   }
-  const store = createD1UnifiedSchedulePorts({ d1 }).unifiedSchedules;
-  const records = await store.list();
-  // The list shape is the Schedules home's own: one item per stored
-  // record (unifiedRecordToListItem), including the ticker-push row
-  // (a D1 record since #4237 — its definition carries no payload,
-  // so scheduleRunsFromItems skips it exactly as before). What this
-  // reader does NOT carry, by design: legacy DO alarms with no D1
-  // record (not in the system of record) and the #6503 last-run
-  // decoration (the schedule-runs projection never consumed it).
-  return records.map((record) => unifiedRecordToListItem(record));
+  const body = (await res.json().catch(() => null)) as { schedules?: unknown } | null;
+  return Array.isArray(body?.schedules) ? body.schedules : [];
 }
 
 /**
@@ -549,18 +605,14 @@ export async function readPipelineRunStagesFromDispatcher(
 /**
  * Issue #6416 — the orchestrator-side stage read for research engine
  * jobs (`research:<runId>`), reusing the OODA page's read contract
- * (readResearchStages) over the D1 pipeline stores the durable
- * research checkpoints live in (issue #6926: the handler passes D1
- * stores and never the orchestrator SQLite — `sql` stays accepted
- * for the sync-path readers that still use it). The ScheduledAgent
- * door holds no research definition — its SQLite never sees a
- * research run — so asking it for a research id answers nothing by
- * design; the ledger's stage join has to come here. No new store, no
- * new read contract: the rows are the same six ResearchStageRows the
- * control page reads, adapted to the JobStageView shape the
- * projection takes (stageId `job:<nodePath>`, kind the stage id,
- * resultRef the descriptor, stepStatus and artifact carried for
- * detail synthesis).
+ * (readResearchStages) over the orchestrator sql. The ScheduledAgent
+ * door holds no research definition — its SQLite never sees a research
+ * run — so asking it for a research id answers nothing by design; the
+ * ledger's stage join has to come here. No new store, no new read
+ * contract: the rows are the same six ResearchStageRows the control
+ * page reads, adapted to the JobStageView shape the projection takes
+ * (stageId `job:<nodePath>`, kind the stage id, resultRef the
+ * descriptor, stepStatus and artifact carried for detail synthesis).
  * A research id with no run at all answers the six stages "pending"
  * (readResearchStages' own contract), never an invented stage list.
  * Non-research ids are skipped, never answered here.
@@ -658,16 +710,11 @@ export async function readResearchRunStages(
 
 /**
  * Issue #4420 — the inner engine stages of options feed shards, read from
- * the pipeline store the shard executor wrote them to.
- *
- * Issue #6926 — D1-first: the shard executor writes its checkpoints to
- * D1 whenever AGENT_DB is bound (the host branch through the workflow
- * host, the sync branch through optionsEngineStoresFromD1), so the
- * production read is D1 and nothing else — the SQL leg below fires
- * only when no D1 binding exists at all (tests/dev), exactly the
- * scan-run cutover shape. The old SQL-first order (a DO join on the
- * ledger's hot path) is gone: a shard with no stored definition
- * answered an honest empty rather than being dropped from the page.
+ * the pipeline store the shard executor wrote them to (this host's own
+ * SQLite: a shard runs on the Orchestrator, and so does this read). One
+ * projection — readStagesFromPipelineStores — shares the job-status
+ * surface's stage rule; a shard with no stored definition answered an
+ * honest empty rather than being dropped from the page.
  */
 export async function readInnerShardScanStages(
   sql: SqlStorage | undefined,
@@ -676,13 +723,13 @@ export async function readInnerShardScanStages(
 ): Promise<Map<string, JobStagesRead>> {
   const out = new Map<string, JobStagesRead>();
   if (refs.length === 0) return out;
+  const stores = sql ? createJobPipelineStoresFromSql(sql) : null;
   const d1Stores = d1Db ? createJobPipelineStoresFromD1(d1Db) : null;
-  const stores = !d1Stores && sql ? createJobPipelineStoresFromSql(sql) : null;
   for (const ref of refs) {
     try {
       const read =
-        (d1Stores ? await readStagesFromPipelineStores(d1Stores, ref.engineJobId) : null) ??
-        (stores ? await readStagesFromPipelineStores(stores, ref.engineJobId) : null);
+        (stores ? await readStagesFromPipelineStores(stores, ref.engineJobId) : null) ??
+        (d1Stores ? await readStagesFromPipelineStores(d1Stores, ref.engineJobId) : null);
       out.set(ref.shardJobId, read ?? { stages: [], checkpointRunId: null, checkpointKind: null });
     } catch (err) {
       // A shard whose read fails keeps the page honest: the caller names
@@ -696,12 +743,17 @@ export async function readInnerShardScanStages(
 }
 
 export async function handleWorkflowRunsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: WorkflowRunsRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: WorkflowRunsRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const isList = path === "/workflow-runs" || path === "/api/workflow-runs";
   if (!isList) return null;
   if (request.method !== "GET") {
@@ -733,7 +785,7 @@ export async function handleWorkflowRunsRoutes(
   // validated against the registry; an invalid value is a 400,
   // never a silent empty page. The page builder applies it
   // BEFORE slicing, like every other filter.
-  const { parseBindingFilter } = await import("../../../services/bindingFilter");
+  const { parseBindingFilter } = await import("../../services/bindingFilter");
   const bindingResult = parseBindingFilter(url.searchParams);
   if (!bindingResult.ok) {
     return Response.json({ error: bindingResult.error }, { status: 400 });
@@ -748,9 +800,9 @@ export async function handleWorkflowRunsRoutes(
   // (no DO read in the path, no mode switch). The resolved mode is
   // gone from the response (Q5) — there is one mode now.
   const { listProjectedReportSummaries, listProjectedWorkflowRunJobs, listD1JobOutcomes } =
-    await import("../../../services/runLedgerReads");
+    await import("../../services/runLedgerReads");
   const tenantId =
-    ctx.env !== undefined ? resolveIaaaTenant(ctx.env as never) : DEPLOYMENT_DEFAULT_TENANT_ID;
+    deps.env !== undefined ? resolveIaaaTenant(deps.env as never) : DEPLOYMENT_DEFAULT_TENANT_ID;
   let linkedJobRunIds = new Set<string>();
   // Issue #6760 — the report->engine-record twin links, kept so an
   // absorbed record still joins its canonical row to the checkpoint.
@@ -762,10 +814,10 @@ export async function handleWorkflowRunsRoutes(
   let unifiedRecords: UnifiedWorkflowRunRecord[] = [];
 
   try {
-    if (ctx.env === undefined) {
+    if (deps.env === undefined) {
       throw new Error("run-ledger projection unavailable: no environment available to read the D1 ledgers");
     }
-    jobs = await listProjectedWorkflowRunJobs(ctx.env as never, { tenantId, sessionId, limit: jobLimit });
+    jobs = await listProjectedWorkflowRunJobs(deps.env as never, { tenantId, sessionId, limit: jobLimit });
   } catch (err) {
     storeErrors.jobs = err instanceof Error ? err.message : String(err);
   }
@@ -780,10 +832,10 @@ export async function handleWorkflowRunsRoutes(
       "frozen at the #6101 cutover: new async-job executions have no D1 agent_async_jobs row until F5 restores the list via the engine run record — pre-cutover projected rows still show";
   }
   try {
-    if (ctx.env === undefined) {
+    if (deps.env === undefined) {
       throw new Error("run-ledger projection unavailable: no environment available to read the D1 ledgers");
     }
-    outcomes = await listD1JobOutcomes(ctx.env as never, {
+    outcomes = await listD1JobOutcomes(deps.env as never, {
       limit: Math.min(MAX_LIMIT * 2, Math.max(50, (limit + offset) * 2)),
     });
   } catch (err) {
@@ -799,18 +851,18 @@ export async function handleWorkflowRunsRoutes(
   // Best-effort and windowed (newest 100 strategy rows) — a
   // canonical row outside that window simply keeps its
   // outcome-only view, and a read failure never hides the others.
-  if (ctx.userLogin) {
+  if (deps.userLogin) {
     try {
       // Issue #6103 — the projected reports (newest 100 rows,
       // strategy rows among them) feed the same overlay; bodies
       // are R2-resolved, read-only, so pointer rows overlay
       // fully here.
-      if (ctx.env === undefined) {
+      if (deps.env === undefined) {
         throw new Error("run-ledger projection unavailable: no environment available to read the D1 ledgers");
       }
-      const projected = await listProjectedReportSummaries(ctx.env as never, {
+      const projected = await listProjectedReportSummaries(deps.env as never, {
         tenantId,
-        userLogin: ctx.userLogin,
+        userLogin: deps.userLogin,
         limit: 100,
       });
       const strategy = projected.hits.filter((h) => h.source === "options_strategy");
@@ -837,16 +889,16 @@ export async function handleWorkflowRunsRoutes(
     engineJobId?: string | null;
     workflowId?: string | null;
   }> = [];
-  if (ctx.userLogin) {
+  if (deps.userLogin) {
     try {
       // Issue #6103 — the projected reports feed the same Docs
       // attachment + report-only runs, from D1 alone.
-      if (ctx.env === undefined) {
+      if (deps.env === undefined) {
         throw new Error("run-ledger projection unavailable: no environment available to read the D1 ledgers");
       }
-      const projected = await listProjectedReportSummaries(ctx.env as never, {
+      const projected = await listProjectedReportSummaries(deps.env as never, {
         tenantId,
-        userLogin: ctx.userLogin,
+        userLogin: deps.userLogin,
         limit: 100,
       });
       linkedJobRunIds = projected.linkedJobRunIds;
@@ -871,16 +923,16 @@ export async function handleWorkflowRunsRoutes(
   // window for the owner who knows the id. A failed saga read never
   // hides the other runs: it is named in storeErrors.
   let sagaRuns: WorkflowRun[] = [];
-  if (ctx.env !== undefined && ctx.userLogin) {
+  if (deps.env !== undefined && deps.userLogin) {
     try {
-      const auditReader = ctx.sagaAuditReader ?? (() => readSagaAuditRowsFromD1(ctx.env as { AGENT_DB?: unknown }));
-      const auditRows = await auditReader();
-      const tenantId = ctx.sagaTenantId ?? resolveIaaaTenant(ctx.env as never);
-      const reader = ctx.sagaProjectionReader ?? createShardJobAdapter(ctx.env as never);
+      const stub = deps.sagaAuditStub ?? sagaAuditOwnerStub(deps.env);
+      const auditRows = await readSagaAuditRows(stub);
+      const tenantId = deps.sagaTenantId ?? resolveIaaaTenant(deps.env as never);
+      const reader = deps.sagaProjectionReader ?? createShardJobAdapter(deps.env as never);
       const ownSagaIds = [
         ...new Set(
           auditRows
-            .map((row) => sagaIdOfAuditRow(row, ctx.userLogin))
+            .map((row) => sagaIdOfAuditRow(row, deps.userLogin))
             .filter((id): id is string => id !== null),
         ),
       ];
@@ -898,7 +950,7 @@ export async function handleWorkflowRunsRoutes(
           projections.set(sagaId, null);
         }
       }
-      sagaRuns = buildSagaChainRuns({ auditRows, projections, userLogin: ctx.userLogin });
+      sagaRuns = buildSagaChainRuns({ auditRows, projections, userLogin: deps.userLogin });
     } catch (err) {
       storeErrors.saga = err instanceof Error ? err.message : String(err);
     }
@@ -909,11 +961,11 @@ export async function handleWorkflowRunsRoutes(
   // saga chains. A failed schedule read is named in storeErrors and
   // never hides the other runs.
   let scheduleRuns: WorkflowRun[] = [];
-  if (ctx.env !== undefined && ctx.userLogin) {
+  if (deps.env !== undefined && deps.userLogin) {
     try {
-      const reader = ctx.scheduleReader ?? (() => readScheduleItemsFromD1(ctx.env));
+      const reader = deps.scheduleReader ?? (() => readScheduleItemsFromOrchestrator(deps.env));
       const items = await reader();
-      scheduleRuns = scheduleRunsFromItems(items, ctx.userLogin);
+      scheduleRuns = scheduleRunsFromItems(items, deps.userLogin);
     } catch (err) {
       storeErrors.schedules = err instanceof Error ? err.message : String(err);
     }
@@ -933,11 +985,11 @@ export async function handleWorkflowRunsRoutes(
   // the linked ones: an absorbed record is the canonical row's engine
   // linkage, not a row to render twice.
   let allJobRunRecords: JobRunRecord[] = [];
-  if (ctx.env !== undefined) {
+  if (deps.env !== undefined) {
     try {
       const reader =
-        ctx.jobRunRecordReader ??
-        ((readLimit: number) => listD1JobRunRecords(ctx.env, readLimit));
+        deps.jobRunRecordReader ??
+        ((readLimit: number) => listD1JobRunRecords(deps.env, readLimit));
       const records = await reader(
         Math.min(MAX_LIMIT * 2, Math.max(50, (limit + offset) * 2)),
       );
@@ -947,7 +999,7 @@ export async function handleWorkflowRunsRoutes(
       // one row).
       let keptRecords = records;
       if (linkedJobRunIds.size > 0) {
-        const { d1JobRunRecordId } = await import("../../../services/jobRunRecordReads");
+        const { d1JobRunRecordId } = await import("../../services/jobRunRecordReads");
         keptRecords = records.filter((r) => !linkedJobRunIds.has(d1JobRunRecordId(r)));
       }
       // Issue #4357 — the join key: an engine D1 record whose
@@ -1004,9 +1056,9 @@ export async function handleWorkflowRunsRoutes(
   // stage list.
   const stageReads = new Map<string, JobStagesRead>();
   const stageLimit = resolveWorkflowRunsStageReadLimit(
-    ctx.env as { WORKFLOW_RUNS_STAGE_READ_LIMIT?: string } | undefined,
+    deps.env as { WORKFLOW_RUNS_STAGE_READ_LIMIT?: string } | undefined,
   );
-  if (ctx.env !== undefined) {
+  if (deps.env !== undefined) {
     const stageIds = [
       ...new Set([
         ...jobs.map((job) => job.job_id),
@@ -1030,29 +1082,16 @@ export async function handleWorkflowRunsRoutes(
       if (researchIds.length > 0) {
         try {
           const researchReader =
-            ctx.researchStageReader ??
-            ((ids: string[]) => {
-              // Issue #6926 — D1-only: the research stage read
-              // used to pass the orchestrator SQLite (`sql`), so
-              // resolveResearchEngineAdapters preferred SQL stores
-              // and read research checkpoints from the DO. The
-              // durable research path writes its checkpoints to
-              // D1, so pass D1 pipeline stores and no `sql`.
-              // `d1` stays for the job_stage_events terminal-row
-              // fallback (D1). A run dispatched on the sync path
-              // (local/test only — production prefers the durable
-              // residency) has no D1 checkpoint and reads pending,
-              // never a guessed stage.
-              const agentDb = (ctx.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB ?? null;
-              return readResearchRunStages(
+            deps.researchStageReader ??
+            ((ids: string[]) =>
+              readResearchRunStages(
                 {
-                  userLogin: ctx.userLogin,
-                  ...(agentDb ? { stores: createJobPipelineStoresFromD1(agentDb) } : {}),
-                  d1: agentDb,
+                  userLogin: deps.userLogin,
+                  ...(deps.ensureTables ? { sql: deps.ensureTables() } : {}),
+                  d1: (deps.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB ?? null,
                 },
                 ids,
-              );
-            });
+              ));
           for (const [jobId, read] of await researchReader(researchIds)) stageReads.set(jobId, read);
         } catch (err) {
           storeErrors.jobStages = [storeErrors.jobStages, `research stages: ${err instanceof Error ? err.message : String(err)}`]
@@ -1063,8 +1102,8 @@ export async function handleWorkflowRunsRoutes(
       if (otherIds.length > 0) {
         try {
           const reader =
-            ctx.jobStageReader ??
-            ((ids: string[]) => readPipelineRunStagesFromDispatcher(ctx.env, ids));
+            deps.jobStageReader ??
+            ((ids: string[]) => readPipelineRunStagesFromDispatcher(deps.env, ids));
           for (const [jobId, read] of await reader(otherIds)) stageReads.set(jobId, read);
         } catch (err) {
           storeErrors.jobStages = [storeErrors.jobStages, err instanceof Error ? err.message : String(err)]
@@ -1097,12 +1136,12 @@ export async function handleWorkflowRunsRoutes(
     const refs = [...innerRefs].map(([shardJobId, engineJobId]) => ({ shardJobId, engineJobId }));
     try {
       const reader =
-        ctx.innerShardStageReader ??
+        deps.innerShardStageReader ??
         ((items: Array<{ shardJobId: string; engineJobId: string }>) =>
           readInnerShardScanStages(
-            ctx.ensureTables?.(),
+            deps.ensureTables?.(),
             items,
-            (ctx.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB ?? null,
+            (deps.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB ?? null,
           ));
       for (const [shardJobId, read] of await reader(refs)) {
         const engineJobId = innerRefs.get(shardJobId);
@@ -1140,21 +1179,17 @@ export async function handleWorkflowRunsRoutes(
   // like the D1 read above. A scan row a canonical row already
   // claims (its body scanRunId — the same exact join
   // mergeRunSummaries uses) is dropped, so one run never shows
-  // twice if a leg ever writes both. Issue #6926: the read is D1 —
-  // buildOptionsDiscoveryPorts over AGENT_DB (migration 0099),
-  // never the DO store; old DO rows are not read, not copied.
+  // twice if a leg ever writes both.
   let scanRuns: WorkflowRun[] = [];
-  if (ctx.userLogin && (ctx.scanRunReader || ctx.ensureTables)) {
+  if (deps.userLogin && (deps.scanRunReader || deps.ensureTables)) {
     try {
       const reader =
-        ctx.scanRunReader ??
+        deps.scanRunReader ??
         (async (readLimit: number) => {
-          const { buildOptionsDiscoveryPorts } = await import("../../../data/createOptionsDiscoveryPorts");
-          return (
-            await buildOptionsDiscoveryPorts(ctx.env as { AGENT_DB?: unknown }, { sql: ctx.ensureTables!() })
-          ).scanRuns.list({
+          const { createOptionsDiscoveryPorts } = await import("../../data/createOptionsDiscoveryPorts");
+          return createOptionsDiscoveryPorts({ sql: deps.ensureTables!() }).scanRuns.list({
             limit: readLimit,
-            userLogin: ctx.userLogin,
+            userLogin: deps.userLogin,
           });
         });
       const claimedScanIds = new Set(

@@ -15,12 +15,12 @@
  */
 import { unauthenticatedResponse } from "./routeIdentity";
 import { executeUnifiedOptions } from "./etradeOptionsScreen";
-import type { EtradeOptionsRouteContext } from "./etradeOptions";
-import { rebuildOptionsRegenerateRequest } from "../../../services/optionsRegenerate";
+import type { EtradeOptionsRouteDeps } from "./etradeOptions";
+import { rebuildOptionsRegenerateRequest } from "../../services/optionsRegenerate";
 import {
   listScheduledReports,
   resolveCanonicalReportBodyWithBackfill,
-} from "../../../services/scheduledReports";
+} from "../../services/scheduledReports";
 
 /**
  * Match and handle `POST /trading/options/regenerate`.
@@ -29,7 +29,7 @@ import {
 export async function executeOptionsRegenerate(args: {
   request: Request;
   sessionId: string;
-  ctx: EtradeOptionsRouteContext;
+  ctx: EtradeOptionsRouteDeps;
 }): Promise<Response> {
   const { request, sessionId, ctx } = args;
   try {

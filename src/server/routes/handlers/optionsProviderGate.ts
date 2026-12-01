@@ -35,13 +35,15 @@
  * later slice, because it would change strategy selection/content.
  */
 
-import type { Env } from "../../../types";
-import { resolveTenantProviders } from "../../../services/tenantProviders";
+import type { Env } from "../../types";
+import { resolveTenantProviders } from "../../services/tenantProviders";
 import {
   dataCapabilityUnavailable,
   optionsChainsServingProvider,
-} from "../../../services/optionsProviderContext";
-import { codedMessage, getOutcome } from "../../../outcomes/outcomeAspects";
+} from "../../services/optionsProviderContext";
+import { codedMessage, getOutcome } from "../../outcomes/outcomeAspects";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /**
  * Pure gate decision: null when the selected provider serves live
@@ -78,18 +80,23 @@ export function optionsFeedGateResponse(providers: {
 }
 
 /** The subset of OrchestratorAgent surface the options feed gate needs. */
-export interface OptionsProviderGateRouteContext {
+export interface OptionsProviderGateRouteDeps {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
 }
 
 export async function handleOptionsProviderGateRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: OptionsProviderGateRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: OptionsProviderGateRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const gated =
     (path.endsWith("/etrade/options/chains") && request.method === "GET") ||
     (path.endsWith("/etrade/options/expire-dates") && request.method === "GET") ||
@@ -103,6 +110,6 @@ export async function handleOptionsProviderGateRoutes(
     path.endsWith("/trading/options/screen") ||
     path.endsWith("/trading/options/unified");
   if (!gated) return null;
-  const providers = await resolveTenantProviders(ctx.env);
+  const providers = await resolveTenantProviders(deps.env);
   return optionsFeedGateResponse(providers);
 }

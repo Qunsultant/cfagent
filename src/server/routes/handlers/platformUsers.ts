@@ -56,39 +56,42 @@
  *   - Self-view (`me`) emits no audit events by recorded decision
  *     (high-frequency self-status read, matching pricing GET).
  *   - Operator lookup (`lookup`) emits a best-effort audit event
- *     (`platform.user_admin.lookup`) via `ctx.audit` and, when
+ *     (`platform.user_admin.lookup`) via `deps.audit` and, when
  *     tenant-scoped, appends a Q7 chain link (`agent_audit_chain`)
  *     via `appendAuditChainBestEffort`; an unbound store still
  *     answers 503 rather than a guessed Free, and no schema is
  *     ensured on a read path (mirroring the pricing GET).
  */
 
-import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import type { CommercialStore } from "../../../data/commercialPorts";
-import { PLATFORM_ROUTE_SUFFIXES } from "../../../data/platformUrlCatalog";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import type { SubscriptionStore } from "../../../data/subscriptionPorts";
+import { createCommercialAdapter } from "../../data/createCommercialPorts";
+import type { CommercialStore } from "../../data/commercialPorts";
+import { PLATFORM_ROUTE_SUFFIXES } from "../../data/platformUrlCatalog";
+import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
+import type { SubscriptionStore } from "../../data/subscriptionPorts";
 import {
   resolvePlatformIdentity,
   type CurrentTenantAuthoritySource,
   type PlatformIdentity,
-} from "../../../services/platformIdentity";
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
+} from "../../services/platformIdentity";
+import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
+import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
+import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
 import { resolveActingSession } from "./serviceUser";
-import { sessionStore, wiredMembershipStore } from "../../../security/session";
-import { isLoginShaped } from "../../../security/serviceIdentity";
+import { sessionStore } from "../../security/session";
+import { isLoginShaped } from "../../security/serviceIdentity";
 import type {
   Membership,
   MembershipStore,
-} from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
-import type { Env, SessionData } from "../../../types";
-import { createEnsuredAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
-import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
-import { appendAuditChainBestEffort } from "../../../services/auditGate";
+} from "../../security/authorization";
+import type { KvLike } from "../../security/kvResilience";
+import type { Env, SessionData } from "../../types";
+import { createEnsuredAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
+import type { AuditPolicyPort } from "../../data/auditPolicyPorts";
+import { appendAuditChainBestEffort } from "../../services/auditGate";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface PlatformUsersRouteContext {
+export interface PlatformUsersRouteDeps {
   /** Worker env (carries the SESSION_STORE + AGENT_DB bindings). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). Operator lookups emit; self-view (`me`) emits nothing. */
@@ -178,24 +181,24 @@ function toMembershipView(membership: Membership): PlatformUserMembershipView {
   return view;
 }
 
-function resolvePorts(ctx: PlatformUsersRouteContext): {
+function resolvePorts(deps: PlatformUsersRouteDeps): {
   commercial: CommercialStore | null;
   subscriptions: SubscriptionStore | null;
 } {
   return {
     commercial:
-      ctx.commercial !== undefined
-        ? ctx.commercial
-        : createCommercialAdapter(ctx.env as { AGENT_DB?: unknown }),
+      deps.commercial !== undefined
+        ? deps.commercial
+        : createCommercialAdapter(deps.env as { AGENT_DB?: unknown }),
     subscriptions:
-      ctx.subscriptions !== undefined
-        ? ctx.subscriptions
-        : createSubscriptionAdapter(ctx.env as { AGENT_DB?: unknown }),
+      deps.subscriptions !== undefined
+        ? deps.subscriptions
+        : createSubscriptionAdapter(deps.env as { AGENT_DB?: unknown }),
   };
 }
 
 async function buildUserView(
-  ctx: PlatformUsersRouteContext,
+  deps: PlatformUsersRouteDeps,
   login: string,
   // #6238/#6259 — the self view's session id, when the caller
   // resolved one. The memberships are read for THIS id (the
@@ -205,8 +208,8 @@ async function buildUserView(
   // session, so its id always comes from the alias.
   sessionInternalUserId?: string | null,
 ): Promise<PlatformUserView> {
-  const ports = resolvePorts(ctx);
-  const kv = ctx.aliasKv ?? sessionStore(ctx.env);
+  const ports = resolvePorts(deps);
+  const kv = deps.aliasKv ?? sessionStore(deps.env);
   const internalUserId =
     sessionInternalUserId ??
     (await lookupInternalUserIdByLogin(kv, login));
@@ -215,7 +218,7 @@ async function buildUserView(
   let membershipSource: "wired" | "unmapped" = "unmapped";
   if (internalUserId !== null) {
     const store =
-      ctx.membershipStore ?? wiredMembershipStore(ctx.env);
+      deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env));
     rawMemberships = await store.getMembershipsByUser(internalUserId);
     memberships = rawMemberships.map(toMembershipView);
     membershipSource = "wired";
@@ -251,20 +254,20 @@ async function buildUserView(
 
 async function resolveOperatorCaller(
   request: Request,
-  ctx: PlatformUsersRouteContext,
+  deps: PlatformUsersRouteDeps,
 ): Promise<string | Response> {
   const login = request.headers.get("x-user-login") || "";
   if (!isLoginShaped(login)) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
-  const kv = ctx.aliasKv ?? sessionStore(ctx.env);
+  const kv = deps.aliasKv ?? sessionStore(deps.env);
   // #6238/#6259 — session-authoritative caller identity, the same
   // one-path rule as serviceUser.ts resolveCaller: the verified
   // session's internalUserId is the id the overview / auth routes
   // gate on. The alias lookup is the fallback for callers that
   // arrive without a resolvable session; it can resolve to a
   // retired id, so it never overrides a resolved session.
-  const session = await resolveActingSession(request, ctx);
+  const session = await resolveActingSession(request, deps);
   const internalUserId =
     session?.internalUserId ?? (await lookupInternalUserIdByLogin(kv, login));
   if (!internalUserId) {
@@ -274,7 +277,7 @@ async function resolveOperatorCaller(
     );
   }
   const store =
-    ctx.membershipStore ?? wiredMembershipStore(ctx.env);
+    deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env));
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,
@@ -295,12 +298,17 @@ async function resolveOperatorCaller(
 }
 
 export async function handlePlatformUsersRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: PlatformUsersRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: PlatformUsersRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void sessionId;
   let action: "me" | "lookup" | null = null;
   if (path.endsWith(PLATFORM_ROUTE_SUFFIXES.userMe)) {
@@ -322,18 +330,18 @@ export async function handlePlatformUsersRoutes(
       // #6238/#6259 — the self view reads the session id's
       // memberships (see buildUserView); the login still drives
       // the identity/account half.
-      const session = await resolveActingSession(request, ctx);
+      const session = await resolveActingSession(request, deps);
       return Response.json(
-        await buildUserView(ctx, login, session?.internalUserId ?? null),
+        await buildUserView(deps, login, session?.internalUserId ?? null),
       );
     }
-    const caller = await resolveOperatorCaller(request, ctx);
+    const caller = await resolveOperatorCaller(request, deps);
     if (caller instanceof Response) return caller;
     const targetLogin = url.searchParams.get("login") || "";
     if (!isLoginShaped(targetLogin)) {
       return jsonError("login is required and must be a shaped login.", 400);
     }
-    const view = await buildUserView(ctx, targetLogin);
+    const view = await buildUserView(deps, targetLogin);
     const tenantId = view.currentTenantId ?? view.tenantId;
     const auditPayload = {
       actorLogin: caller,
@@ -342,22 +350,22 @@ export async function handlePlatformUsersRoutes(
       hasAccount: view.hasAccount,
     };
     try {
-      ctx.audit("platform.user_admin.lookup", "orchestrator", auditPayload);
+      deps.audit("platform.user_admin.lookup", "orchestrator", auditPayload);
     } catch {
       // Best-effort audit on operator read: never fail the read.
     }
     if (tenantId) {
       void appendAuditChainBestEffort(
         () =>
-          ctx.auditPolicy !== undefined
-            ? Promise.resolve(ctx.auditPolicy)
-            : createEnsuredAuditPolicyAdapter(ctx.env as { AGENT_DB?: unknown }),
+          deps.auditPolicy !== undefined
+            ? Promise.resolve(deps.auditPolicy)
+            : createEnsuredAuditPolicyAdapter(deps.env as { AGENT_DB?: unknown }),
         {
           tenantId,
           action: "platform.user_admin.lookup",
           payload: auditPayload,
         },
-        ctx.audit,
+        deps.audit,
       );
     }
     return Response.json(view);

@@ -58,19 +58,21 @@
  * route shapes from the same typed runner result
  * (AiSearchAgentSearchResult) the command shapes from.
  */
-import type { AISearchQueryResponse } from "../../../services/aiSearch";
-import { aiSearchAgentResultToQueryResponse } from "../../../agents/aiSearchPaths";
-import { searchPlatformKnowledge } from "../../../services/platformKnowledge";
+import type { AISearchQueryResponse } from "../../services/aiSearch";
+import { aiSearchAgentResultToQueryResponse } from "../aiSearchPaths";
+import { searchPlatformKnowledge } from "../../services/platformKnowledge";
 import { unauthenticatedResponse } from "./routeIdentity";
-import { createMAS, type MASOptions } from "../../../agents/mas";
-import { AgentErrorCode } from "../../../aspects/errorCodes";
+import { createMAS, type MASOptions } from "../mas";
+import { AgentErrorCode } from "../../aspects/errorCodes";
 import type {
   AiSearchAgentResultItem,
   AiSearchAgentSearchOptions,
   AiSearchAgentSearchResult,
   AiSearchPath,
-} from "../../../agents/aiSearchPaths";
-import type { Env } from "../../../types";
+} from "../aiSearchPaths";
+import type { Env } from "../../types";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The AiSearchAgent service instance (mirrors the #2250 command). */
 const AI_SEARCH_AGENT_SERVICE_INSTANCE = "aisearch";
@@ -116,7 +118,7 @@ function shapeAiAgentResponse(
   };
 }
 
-export interface SearchHubRouteContext {
+export interface SearchHubRouteDeps {
   env?: Env;
   userLogin?: string;
   sql?: MASOptions["sql"];
@@ -124,14 +126,19 @@ export interface SearchHubRouteContext {
 }
 
 export async function handleSearchHubRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: SearchHubRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: SearchHubRouteContext
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   if (path.endsWith("/search/agent") && request.method === "POST") {
-    const login = ctx.userLogin || request.headers.get("x-user-login") || "";
+    const login = deps.userLogin || request.headers.get("x-user-login") || "";
     if (!login) return unauthenticatedResponse();
     const body = (await request.json().catch(() => ({}))) as {
       query?: string;
@@ -153,7 +160,7 @@ export async function handleSearchHubRoutes(
     // shares. An absent binding answers the degraded contract
     // in-band (endpoint_not_configured, zero results), exactly the
     // answer the unconfigured service used to give.
-    const namespace = (ctx.env as any)?.AI_SEARCH_AGENT as
+    const namespace = (deps.env as any)?.AI_SEARCH_AGENT as
       | DurableObjectNamespace
       | undefined;
     if (
@@ -179,7 +186,7 @@ export async function handleSearchHubRoutes(
   }
 
   if (path.endsWith("/search/knowledge") && request.method === "POST") {
-    const login = ctx.userLogin || request.headers.get("x-user-login") || "";
+    const login = deps.userLogin || request.headers.get("x-user-login") || "";
     if (!login) return unauthenticatedResponse();
     const body = (await request.json().catch(() => ({}))) as {
       query?: string;
@@ -198,7 +205,7 @@ export async function handleSearchHubRoutes(
   }
 
   if (path.endsWith("/search/mas") && request.method === "POST") {
-    const login = ctx.userLogin || request.headers.get("x-user-login") || "";
+    const login = deps.userLogin || request.headers.get("x-user-login") || "";
     if (!login) return unauthenticatedResponse();
     const body = (await request.json().catch(() => ({}))) as {
       query?: string;
@@ -207,7 +214,7 @@ export async function handleSearchHubRoutes(
     if (!query) {
       return Response.json({ error: "Query parameter is required" }, { status: 400 });
     }
-    if (!ctx.sql) {
+    if (!deps.sql) {
       return Response.json(
         { error: "MAS search requires its report store (mas_reports); instance-only results cannot stand in for the full MAS answer." },
         { status: 500 }
@@ -220,11 +227,11 @@ export async function handleSearchHubRoutes(
     // audit the tool's audit calls become a no-op rather than
     // failing the search.
     const mas = createMAS({
-      env: ctx.env as Env,
+      env: deps.env as Env,
       sessionId,
       requestId: crypto.randomUUID(),
-      sql: ctx.sql,
-      audit: ctx.audit ?? (() => {}),
+      sql: deps.sql,
+      audit: deps.audit ?? (() => {}),
     });
     // Adapted call (not the tool): the installed `ai` Tool type
     // requires the ToolExecutionOptions second argument. The tool's
@@ -238,7 +245,7 @@ export async function handleSearchHubRoutes(
   }
 
   if (path.endsWith("/search/ai-agent") && request.method === "POST") {
-    const login = ctx.userLogin || request.headers.get("x-user-login") || "";
+    const login = deps.userLogin || request.headers.get("x-user-login") || "";
     if (!login) return unauthenticatedResponse();
     const body = (await request.json().catch(() => ({}))) as {
       query?: string;
@@ -249,8 +256,8 @@ export async function handleSearchHubRoutes(
       return Response.json({ error: "Query parameter is required" }, { status: 400 });
     }
     const limit = typeof body.limit === "number" && body.limit > 0 ? body.limit : 5;
-    const audit = ctx.audit ?? (() => {});
-    const namespace = (ctx.env as any)?.AI_SEARCH_AGENT as
+    const audit = deps.audit ?? (() => {});
+    const namespace = (deps.env as any)?.AI_SEARCH_AGENT as
       | DurableObjectNamespace
       | undefined;
     if (

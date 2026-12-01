@@ -53,6 +53,8 @@ import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The storage-key prefix for hunt report PDFs. The download route
  *  serves only keys with this prefix, so a hunt link can never
@@ -82,7 +84,7 @@ function isOpportunityHuntResult(value: unknown): value is OpportunityHuntResult
   );
 }
 
-export interface OpportunityHuntRouteContext {
+export interface OpportunityHuntRouteDeps {
   /** Worker env (AGENT_DB binds the feed dataset store). */
   env: unknown;
   /** Issue 6406 — the holdings read reuses the broker-reads blocks, so the route needs the same two. */
@@ -107,7 +109,7 @@ export interface OpportunityHuntRouteContext {
  */
 export async function loadHuntHoldings(
   request: Request,
-  ctx: OpportunityHuntRouteContext,
+  deps: OpportunityHuntRouteDeps,
 ): Promise<{
   holdings: ReadonlyMap<string, number>;
   status: OpportunityHuntHoldingsStatus;
@@ -127,12 +129,12 @@ export async function loadHuntHoldings(
     },
   });
   try {
-    if (!(await isFeatureEnabled(ctx.env as Env, BROKER_PANEL_CONTRACT_FLAG))) {
+    if (!(await isFeatureEnabled(deps.env as Env, BROKER_PANEL_CONTRACT_FLAG))) {
       return unavailable(
         "FEATURE_DISABLED: the broker positions read is disabled",
       );
     }
-    const broker = await resolveTenantBroker(ctx.env);
+    const broker = await resolveTenantBroker(deps.env);
     if (!brokerSupports(broker, "positions")) {
       return unavailable(
         `provider_unsupported: ${broker} does not expose positions`,
@@ -141,13 +143,13 @@ export async function loadHuntHoldings(
     }
     const userLogin = request.headers.get("x-user-login") || "";
     const environment = resolveBrokerEnvironmentFromSettings(
-      (key) => ctx.readSettingRaw(key) ?? null,
-      ctx.env as Partial<Env>,
+      (key) => deps.readSettingRaw(key) ?? null,
+      deps.env as Partial<Env>,
     );
     const platform = TradingPlatformRegistry.getPlatform(
       broker,
-      ctx.env as Env,
-      ctx.getOrm(),
+      deps.env as Env,
+      deps.getOrm(),
       userLogin,
       environment,
     );
@@ -183,12 +185,17 @@ export async function loadHuntHoldings(
  * instead.
  */
 export async function handleOpportunityHuntRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: OpportunityHuntRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: OpportunityHuntRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   // Issue 6273: on-demand hunt run for the Stock Hub sub-tab.
   if (path.endsWith("/opportunity-hunt/run") && request.method === "POST") {
     // Issue #6734 — the frozen fallback still records its runs
@@ -198,10 +205,10 @@ export async function handleOpportunityHuntRoutes(
     // this slice. No behavior change to the hunt itself — the
     // record + logs are the only additions.
     const userLogin = request.headers.get("x-user-login") || undefined;
-    // Issue #6734 — ctx.env is unknown (the route context carries
+    // Issue #6734 — deps.env is unknown (the route seam carries
     // it untyped); the sink + recorder take the optional-key env
     // shape, so the cast names the keys they read, nothing more.
-    const env = ctx.env as {
+    const env = deps.env as {
       AGENT_DB?: unknown;
       IAAA_TENANT_ID?: unknown;
       PLATFORM_ID?: unknown;
@@ -225,13 +232,13 @@ export async function handleOpportunityHuntRoutes(
       // only with the reason attached, never a silent drop or a failed hunt.
       const { holdings, status: holdingsStatus } = await loadHuntHoldings(
         request,
-        ctx,
+        deps,
       );
       try {
         const { result, bars } = await executeOpportunityHunt({
           now: () => now,
           trigger: "manual",
-          loadCloses: () => loadHuntCloses(ctx.env, now),
+          loadCloses: () => loadHuntCloses(deps.env, now),
           holdings,
           holdingsStatus,
           logger,
@@ -325,7 +332,7 @@ export async function handleOpportunityHuntRoutes(
       );
       const timestamp = result.asOf;
       const pipelineResult = await runReportPipeline(
-        ctx.env as { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
+        deps.env as { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
         null as unknown as {
           put: (key: string, value: unknown) => Promise<void>;
           get: (key: string) => Promise<unknown>;
@@ -351,7 +358,7 @@ export async function handleOpportunityHuntRoutes(
         );
       }
       const generationId = pipelineResult.generationId;
-      const stored = await storeReportStage(ctx.getOrm() as never, {
+      const stored = await storeReportStage(deps.getOrm() as never, {
         runId: `opportunity-hunt:manual:${result.asOf}`,
         generationId,
         title: `Opportunity Hunt report — ${result.asOf.slice(0, 10)}`,
@@ -394,7 +401,7 @@ export async function handleOpportunityHuntRoutes(
       // ReportAssetAgent DO stub. PDF bytes, keys and the download
       // URL shape are unchanged.
       const pdf = await getReportPdf(
-        ctx.env as { REPORTS_BUCKET?: R2Bucket },
+        deps.env as { REPORTS_BUCKET?: R2Bucket },
         r2OnlyBlobMetaStorage as never,
         key,
       );

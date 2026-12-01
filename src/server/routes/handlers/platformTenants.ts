@@ -64,56 +64,59 @@
  *   account lives on this platform surface, not the payment
  *   screen.
  */
-import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import type { CommercialStore } from "../../../data/commercialPorts";
-import { createD1BatchRunner } from "../../../data/d1BatchRunner";
-import { createTenantDirectoryAdapter } from "../../../data/createTenantDirectoryPorts";
-import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
-import type { StoreOperators } from "../../../data/storeOperatorsPorts";
-import type { Env } from "../../../types";
-import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { sessionStore, wiredMembershipStore } from "../../../security/session";
-import type { MembershipStore } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
-import { createEnsuredAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
-import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
-import { appendAuditChainBestEffort } from "../../../services/auditGate";
-import { isLoginTenantId } from "../../../services/platformIdentity";
+import { createCommercialAdapter } from "../../data/createCommercialPorts";
+import type { CommercialStore } from "../../data/commercialPorts";
+import { createD1BatchRunner } from "../../data/d1BatchRunner";
+import { createTenantDirectoryAdapter } from "../../data/createTenantDirectoryPorts";
+import type { TenantDirectory } from "../../data/tenantDirectoryPorts";
+import type { StoreOperators } from "../../data/storeOperatorsPorts";
+import type { Env } from "../../types";
+import { resolveStoreOperatorAccess } from "../../security/storeOperatorGate";
+import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { sessionStore } from "../../security/session";
+import type { MembershipStore } from "../../security/authorization";
+import type { KvLike } from "../../security/kvResilience";
+import { createEnsuredAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
+import type { AuditPolicyPort } from "../../data/auditPolicyPorts";
+import { appendAuditChainBestEffort } from "../../services/auditGate";
+import { isLoginTenantId } from "../../services/platformIdentity";
 import {
   isTenantIdShaped,
   requestInvalidResponse,
   tenantCreateBodySchema,
   tenantSettingsBodySchema,
   validateRequestShape,
-} from "../../../api/requestValidation";
-import { BusinessError, codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
+} from "../../api/requestValidation";
+import { BusinessError, codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
 import {
   PLATFORM_ROUTE_SUFFIXES,
   PLATFORM_ROUTE_TAILS,
   matchCatalogRoute,
   platformRouteById,
   segmentsAfterMarker,
-} from "../../../data/platformUrlCatalog";
+} from "../../data/platformUrlCatalog";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { parseTurnStepTimeoutMs } from "../../../config/turnStepTimeout";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { parseTurnStepTimeoutMs } from "../../config/turnStepTimeout";
 import {
   parseSloP95LatencyMaxMs,
   parseSloUptimeTargetRatio,
-} from "../../../config/sloThresholds";
+} from "../../config/sloThresholds";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/platformTenants",
+  component: "agents/routes/platformTenants",
 });
 
 
 /** Re-exported for the BizCopilot parsers, which import the predicate from this module. The single definition lives in the shared helper (#5604). */
 export { isTenantIdShaped };
 
-export interface PlatformTenantRouteContext {
+export interface PlatformTenantRouteDeps {
   /** Worker env (carries the AGENT_DB + COMMERCIAL_STORE_OPERATORS bindings). */
   env: { AGENT_DB?: unknown };
   /** Audit funnel (owner: OrchestratorAgent.audit). */
@@ -181,7 +184,7 @@ export const TENANT_CREATION_MODE = "settings_row_only" as const;
  * administration is steady-state. */
 async function resolveOperator(
   request: Request,
-  ctx: PlatformTenantRouteContext,
+  deps: PlatformTenantRouteDeps,
 ): Promise<string | Response> {
   const login = request.headers.get("x-user-login")?.trim() ?? "";
   if (!login) {
@@ -190,20 +193,20 @@ async function resolveOperator(
   let kv: KvLike | undefined;
   let membershipStore: MembershipStore | undefined;
   try {
-    kv = sessionStore(ctx.env as unknown as Env);
-    membershipStore = wiredMembershipStore(ctx.env as unknown as Env);
+    kv = sessionStore(deps.env as unknown as Env);
+    membershipStore = createKvMembershipStore(kv);
   } catch {
     kv = undefined;
     membershipStore = undefined;
   }
   const access = await resolveStoreOperatorAccess({
     login,
-    tenantId: resolveIaaaTenant(ctx.env as unknown as Partial<Env> | null | undefined),
+    tenantId: resolveIaaaTenant(deps.env as unknown as Partial<Env> | null | undefined),
     nowMs: Date.now(),
     kv,
     membershipStore,
-    env: ctx.env as unknown as Record<string, unknown>,
-    operators: ctx.operators,
+    env: deps.env as unknown as Record<string, unknown>,
+    operators: deps.operators,
   });
   if (!access.allowed) {
     return jsonError("FAILURE_COMMERCIAL_OPERATOR_REQUIRED", 403, { login });
@@ -268,14 +271,14 @@ async function readSettings(
 }
 
 function auditBestEffort(
-  ctx: PlatformTenantRouteContext,
+  deps: PlatformTenantRouteDeps,
   login: string,
   action: string,
   tenantId: string,
 ): void {
   const payload = { actorLogin: login, action, tenantId };
   try {
-    ctx.audit?.("platform-tenant-admin", "orchestrator", payload);
+    deps.audit?.("platform-tenant-admin", "orchestrator", payload);
   } catch {
     // #5607 (G-5): the swallow was silent; log it.
     // Best-effort annotation only; see the module header.
@@ -287,25 +290,30 @@ function auditBestEffort(
   }
   void appendAuditChainBestEffort(
     () =>
-      ctx.auditPolicy !== undefined
-        ? Promise.resolve(ctx.auditPolicy)
-        : createEnsuredAuditPolicyAdapter(ctx.env),
+      deps.auditPolicy !== undefined
+        ? Promise.resolve(deps.auditPolicy)
+        : createEnsuredAuditPolicyAdapter(deps.env),
     {
       tenantId,
       action: `platform.tenant_admin.${action}`,
       payload,
     },
-    ctx.audit,
+    deps.audit,
   );
 }
 
 export async function handlePlatformTenantRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: PlatformTenantRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: PlatformTenantRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void url;
   void sessionId;
   type Action = "list" | "create" | "detail" | "settings" | null;
@@ -346,10 +354,10 @@ export async function handlePlatformTenantRoutes(
     login: entryLogin,
   });
 
-  const operator = await resolveOperator(request, ctx);
+  const operator = await resolveOperator(request, deps);
   if (operator instanceof Response) return operator;
-  const commercial = ctx.commercial ?? createCommercialAdapter(ctx.env);
-  const directory = ctx.directory ?? createTenantDirectoryAdapter(ctx.env);
+  const commercial = deps.commercial ?? createCommercialAdapter(deps.env);
+  const directory = deps.directory ?? createTenantDirectoryAdapter(deps.env);
   if (!commercial || !directory) {
     return jsonError("FAILURE_COMMERCIAL_STORE_UNAVAILABLE", 503, {
       action,
@@ -425,7 +433,7 @@ export async function handlePlatformTenantRoutes(
       // A create is a settings row with store defaults; the
       // directory lists it from that row on the next read.
       const settings = await commercial.setTenantAdsEnabled(newTenantId.trim(), true);
-      auditBestEffort(ctx, operator, "create", newTenantId.trim());
+      auditBestEffort(deps, operator, "create", newTenantId.trim());
       structuredLog.info("platformTenants.tenant_created", {
         action,
         tenantId: newTenantId.trim(),
@@ -614,8 +622,8 @@ export async function handlePlatformTenantRoutes(
         if (!applied) return requestInvalidResponse("No settings field supplied.");
         return null;
       };
-      const batch = ctx.env.AGENT_DB
-        ? createD1BatchRunner(ctx.env.AGENT_DB as D1Database)
+      const batch = deps.env.AGENT_DB
+        ? createD1BatchRunner(deps.env.AGENT_DB as D1Database)
         : null;
       const early = batch
         ? await batch.runInBatch(
@@ -624,7 +632,7 @@ export async function handlePlatformTenantRoutes(
           )
         : await applySettings();
       if (early) return early;
-      auditBestEffort(ctx, operator, "update-settings", tenantId);
+      auditBestEffort(deps, operator, "update-settings", tenantId);
       structuredLog.info("platformTenants.tenant_settings_updated", {
         action,
         tenantId,

@@ -77,56 +77,58 @@
  * because display must not be mistaken for "no prices exist".
  * No store client imports, no env.AGENT_DB references, no SQL.
  */
-import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import { createLifecycleAdapter } from "../../../data/createLifecyclePorts";
-import { createOnboardingAdapter } from "../../../data/createOnboardingPorts";
-import { createPriceCatalogueAdapter } from "../../../data/createPriceCataloguePorts";
-import { createProfileAdapter } from "../../../data/createProfilePorts";
-import { createReferralCodeAdapters } from "../../../data/createReferralCodePorts";
-import { createStoreOperatorsAdapter, parseEnvOperators } from "../../../data/createStoreOperatorsPorts";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import { PLATFORM_ROUTE_SUFFIXES } from "../../../data/platformUrlCatalog";
-import type { CommercialStore } from "../../../data/commercialPorts";
-import type { LifecycleStore } from "../../../data/lifecyclePorts";
-import type { ReferralCodeRuleStore, ReferralCodeStore } from "../../../data/referralCodePorts";
-import type { OnboardingStateStore } from "../../../data/onboardingPorts";
-import type { UserProfileStore } from "../../../data/profilePorts";
-import type { PriceCatalogue, PriceEntry } from "../../../data/priceCataloguePorts";
-import type { StoreOperators } from "../../../data/storeOperatorsPorts";
-import type { SubscriptionStore } from "../../../data/subscriptionPorts";
+import { createCommercialAdapter } from "../../data/createCommercialPorts";
+import { createLifecycleAdapter } from "../../data/createLifecyclePorts";
+import { createOnboardingAdapter } from "../../data/createOnboardingPorts";
+import { createPriceCatalogueAdapter } from "../../data/createPriceCataloguePorts";
+import { createProfileAdapter } from "../../data/createProfilePorts";
+import { createReferralCodeAdapters } from "../../data/createReferralCodePorts";
+import { createStoreOperatorsAdapter, parseEnvOperators } from "../../data/createStoreOperatorsPorts";
+import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
+import { PLATFORM_ROUTE_SUFFIXES } from "../../data/platformUrlCatalog";
+import type { CommercialStore } from "../../data/commercialPorts";
+import type { LifecycleStore } from "../../data/lifecyclePorts";
+import type { ReferralCodeRuleStore, ReferralCodeStore } from "../../data/referralCodePorts";
+import type { OnboardingStateStore } from "../../data/onboardingPorts";
+import type { UserProfileStore } from "../../data/profilePorts";
+import type { PriceCatalogue, PriceEntry } from "../../data/priceCataloguePorts";
+import type { StoreOperators } from "../../data/storeOperatorsPorts";
+import type { SubscriptionStore } from "../../data/subscriptionPorts";
 import {
   resolveEffectiveTenantId,
   resolvePlatformIdentity,
   toPlatformIdentityView,
   type PlatformIdentity,
-} from "../../../services/platformIdentity";
-import { captureSignupAttribution } from "../../../services/referralAttribution";
-import { activateTrialSubscription } from "../../../services/trialSubscriptionActivation";
+} from "../../services/platformIdentity";
+import { captureSignupAttribution } from "../../services/referralAttribution";
+import { activateTrialSubscription } from "../../services/trialSubscriptionActivation";
 import {
   extractIdempotencyKey,
   toUserProfileView,
   validateProfileInput,
-} from "../../../services/userProfile";
-import { BusinessError, getOutcome } from "../../../outcomes/outcomeAspects";
-import { logAspectEvent } from "../../../aspects/loggingAspect";
+} from "../../services/userProfile";
+import { BusinessError, getOutcome } from "../../outcomes/outcomeAspects";
+import { logAspectEvent } from "../../aspects/loggingAspect";
 import {
   accountLookupQuerySchema,
   onboardingSaveBodySchema,
   profileSaveBodySchema,
   requestInvalidResponse,
   validateRequestShape,
-} from "../../../api/requestValidation";
-import type { AgentName, Env } from "../../../types";
+} from "../../api/requestValidation";
+import type { AgentName, Env } from "../../types";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { sessionStore } from "../../../security/session";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { sessionStore } from "../../security/session";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/platformAccounts",
+  component: "agents/routes/platformAccounts",
 });
 
 
@@ -201,7 +203,7 @@ export interface PlatformAccountPorts {
   } | null;
 }
 
-export interface PlatformAccountRouteContext {
+export interface PlatformAccountRouteDeps {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit - was `this.audit`). */
@@ -247,9 +249,9 @@ export interface AccountView {
   catalogueAvailable: boolean;
 }
 
-function resolvePorts(ctx: PlatformAccountRouteContext): PlatformAccountPorts {
-  if (ctx.ports) return ctx.ports;
-  const env = ctx.env as unknown as { AGENT_DB?: unknown };
+function resolvePorts(deps: PlatformAccountRouteDeps): PlatformAccountPorts {
+  if (deps.ports) return deps.ports;
+  const env = deps.env as unknown as { AGENT_DB?: unknown };
   const referralCodeAdapters = createReferralCodeAdapters(env);
   return {
     commercial: createCommercialAdapter(env),
@@ -268,12 +270,12 @@ function resolvePorts(ctx: PlatformAccountRouteContext): PlatformAccountPorts {
 // Phase 3 (#6550): the operator list now resolves from
 // environment.config.json via parseEnvOperators; a still-set env
 // var wins. (Blank file/env value -> empty set, as before.)
-function envOperatorLogins(ctx: PlatformAccountRouteContext): Set<string> {
-  return parseEnvOperators(ctx.env);
+function envOperatorLogins(deps: PlatformAccountRouteDeps): Set<string> {
+  return parseEnvOperators(deps.env);
 }
 
-async function isOperator(ctx: PlatformAccountRouteContext, ports: PlatformAccountPorts, login: string): Promise<boolean> {
-  if (envOperatorLogins(ctx).has(login)) return true;
+async function isOperator(deps: PlatformAccountRouteDeps, ports: PlatformAccountPorts, login: string): Promise<boolean> {
+  if (envOperatorLogins(deps).has(login)) return true;
   try {
     const entries = (await ports.operators?.listOperators()) ?? [];
     return entries.some((entry) => entry.login === login);
@@ -338,12 +340,17 @@ async function buildAccountView(
 }
 
 export async function handlePlatformAccountRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: PlatformAccountRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: PlatformAccountRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void sessionId;
   const isSelf = path.endsWith(PLATFORM_ROUTE_SUFFIXES.accountSelf) && request.method === "GET";
   const isSetup = path.endsWith(PLATFORM_ROUTE_SUFFIXES.accountSetup) && request.method === "POST";
@@ -389,7 +396,7 @@ export async function handlePlatformAccountRoutes(
     }
     return Response.json(profileCodedBody("FAILURE_COMMERCIAL_UNAUTHORIZED"), { status: 401 });
   }
-  const ports = resolvePorts(ctx);
+  const ports = resolvePorts(deps);
 
   try {
     // #5607 (G-5): entry event — route name + verified login.
@@ -403,7 +410,7 @@ export async function handlePlatformAccountRoutes(
         // an unbound store is a 503 for operators and non-operators
         // alike only once the gate passes; the gate itself runs
         // first so availability is never disclosed to strangers.
-        if (!(await isOperator(ctx, ports, verifiedLogin))) {
+        if (!(await isOperator(deps, ports, verifiedLogin))) {
           return codedErrorResponse("FAILURE_COMMERCIAL_OPERATOR_REQUIRED", 403, {
             route,
             login: verifiedLogin,
@@ -414,7 +421,7 @@ export async function handlePlatformAccountRoutes(
           login: verifiedLogin,
         });
       }
-      if (!(await isOperator(ctx, ports, verifiedLogin))) {
+      if (!(await isOperator(deps, ports, verifiedLogin))) {
         return codedErrorResponse("FAILURE_COMMERCIAL_OPERATOR_REQUIRED", 403, {
           route,
           login: verifiedLogin,
@@ -529,7 +536,7 @@ export async function handlePlatformAccountRoutes(
         updatedAtMs: nowMs,
       });
       if (completed && !previous?.completedAtMs) {
-        ctx.audit("platform.onboarding.completed", "payments", {
+        deps.audit("platform.onboarding.completed", "payments", {
           userLogin: verifiedLogin,
           tenantId,
         });
@@ -585,11 +592,11 @@ export async function handlePlatformAccountRoutes(
         return Response.json(profileCodedBody("FAILURE_PROFILE_STORE_UNAVAILABLE"), { status: 503 });
       }
       const store = ports.profile;
-      const tenantId = resolveIaaaTenant(ctx.env);
+      const tenantId = resolveIaaaTenant(deps.env);
       let internalUserId: string | null = null;
       try {
         internalUserId = await lookupInternalUserIdByLogin(
-          sessionStore(ctx.env),
+          sessionStore(deps.env),
           verifiedLogin,
         );
       } catch {
@@ -840,7 +847,7 @@ export async function handlePlatformAccountRoutes(
       }
       const next = saved.profile!;
       const updatedEntry = getOutcome("SUCCESS_PROFILE_UPDATED")!;
-      ctx.audit("platform.profile.updated", "payments", {
+      deps.audit("platform.profile.updated", "payments", {
         code: "SUCCESS_PROFILE_UPDATED",
         message: updatedEntry.businessMessage,
         userLogin: verifiedLogin,
@@ -895,7 +902,7 @@ export async function handlePlatformAccountRoutes(
       tenantId,
       tier: "Free",
     });
-    ctx.audit("platform.account.created", "payments", {
+    deps.audit("platform.account.created", "payments", {
       userLogin: verifiedLogin,
       tenantId,
       tier: "Free",
@@ -926,7 +933,7 @@ export async function handlePlatformAccountRoutes(
           },
         );
         if (attribution) {
-          ctx.audit("platform.account.referral_attributed", "payments", {
+          deps.audit("platform.account.referral_attributed", "payments", {
             userLogin: verifiedLogin,
             referrerUserId: attribution.referrerUserId,
             source: attribution.source,
@@ -952,7 +959,7 @@ export async function handlePlatformAccountRoutes(
                   plan,
                   trialDaysOverride: rules.referredTrialDays,
                 });
-                ctx.audit("platform.account.referral_trial_granted", "payments", {
+                deps.audit("platform.account.referral_trial_granted", "payments", {
                   userLogin: verifiedLogin,
                   referrerUserId: attribution.referrerUserId,
                   planId: plan.id,
@@ -967,7 +974,7 @@ export async function handlePlatformAccountRoutes(
               login: verifiedLogin,
               tenantId,
             });
-            ctx.audit("platform.account.referral_trial_failed", "payments", {
+            deps.audit("platform.account.referral_trial_failed", "payments", {
               userLogin: verifiedLogin,
               tenantId,
             });
@@ -981,7 +988,7 @@ export async function handlePlatformAccountRoutes(
           login: verifiedLogin,
           tenantId,
         });
-        ctx.audit("platform.account.referral_attribution_failed", "payments", {
+        deps.audit("platform.account.referral_attribution_failed", "payments", {
           userLogin: verifiedLogin,
           tenantId,
         });
