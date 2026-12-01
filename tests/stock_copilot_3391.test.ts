@@ -450,7 +450,7 @@ describe("stock copilot scheduled-task declaration", () => {
   };
 
   it("declares nothing while the flag is off", async () => {
-    const tasks = await declareStockCopilotTasks({
+    const tasks = await declareStockCopilotTasks(undefined, undefined, {
       ...ctxBase,
       env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as any,
       getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
@@ -459,7 +459,7 @@ describe("stock copilot scheduled-task declaration", () => {
   });
 
   it("declares nothing on an instance without a login context", async () => {
-    const tasks = await declareStockCopilotTasks({
+    const tasks = await declareStockCopilotTasks(undefined, undefined, {
       ...ctxBase,
       getScreenerExecutionContext: async () => undefined,
     });
@@ -467,7 +467,7 @@ describe("stock copilot scheduled-task declaration", () => {
   });
 
   it("declares the 30-minute cycle task when flag and login are present", async () => {
-    const tasks = await declareStockCopilotTasks({
+    const tasks = await declareStockCopilotTasks(undefined, undefined, {
       ...ctxBase,
       getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
     });

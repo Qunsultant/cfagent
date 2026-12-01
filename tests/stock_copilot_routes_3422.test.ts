@@ -22,9 +22,9 @@ import { describe, it, expect, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import {
   handleStockCopilotRoutes,
-  type StockCopilotRouteContext,
-} from "../src/server/routes/handlers/stockCopilot";
-import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
+  type StockCopilotRouteDeps,
+} from "../src/agents/routes/stockCopilot";
+import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/agents/routes/brokerEnvironment";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
 import {
@@ -113,7 +113,7 @@ async function boundCtx() {
     env: {
       STOCK_COPILOT_PAPER_ENABLED: "1",
       SESSION_STORE: makeMemoryDoNamespace(),
-    } as StockCopilotRouteContext["env"],
+    } as StockCopilotRouteDeps["env"],
   });
   await upsertAccountBinding(ctx.env as never, "owner", {
     broker: "alpaca",
@@ -156,15 +156,15 @@ async function alpacaCommercial(): Promise<InMemoryCommercialAdapter> {
   return commercial;
 }
 
-async function makeCtx(overrides: Partial<StockCopilotRouteContext> = {}) {
+async function makeCtx(overrides: Partial<StockCopilotRouteDeps> = {}) {
   const sql = new SqliteTestStorage();
   // Issue #6101 — the status route reads the D1 ledger: every ctx
   // carries a bound mock AGENT_DB, added on top of whatever env the
   // caller supplied — so the flag-off test's `env: {}` still unsets
   // the flag while keeping the ledger binding.
   const d1 = new MockD1Database();
-  const ctx: StockCopilotRouteContext = {
-    env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as StockCopilotRouteContext["env"],
+  const ctx: StockCopilotRouteDeps = {
+    env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as StockCopilotRouteDeps["env"],
     sql: sql as never,
     getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
     readSettingRaw: (key: string) =>
@@ -184,9 +184,9 @@ const req = (method: string, path: string, body?: unknown) =>
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
-const call = (ctx: StockCopilotRouteContext, request: Request) => {
+const call = (ctx: StockCopilotRouteDeps, request: Request) => {
   const url = new URL(request.url);
-  return handleStockCopilotRoutes(request, url, url.pathname, "session-1", ctx);
+  return handleStockCopilotRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1");
 };
 
 async function seed(sql: SqliteTestStorage, d1: MockD1Database) {
@@ -344,7 +344,7 @@ describe("stock copilot routes (#3422)", () => {
     // Phase 3 (#6550): STOCK_COPILOT_PAPER_ENABLED lives in
     // environment.config.json (ON in production); "unset" no longer
     // means off, so the flag is set off explicitly.
-    const { ctx } = await makeCtx({ env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as StockCopilotRouteContext["env"] });
+    const { ctx } = await makeCtx({ env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as StockCopilotRouteDeps["env"] });
     const res = await call(ctx, req("GET", STATUS_PATH));
     const body = (await res!.json()) as any;
     expect(body.flagEnabled).toBe(false);

@@ -697,7 +697,7 @@ describe("site: market-data research screen (#4278)", () => {
     );
     const url = new URL("https://x/market-data/screen?universe=TECH");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(req, url, "/market-data/screen", "s1", ctx);
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
     // Issue #4431 (S5/N3): the route stamps the tenant-resolved
@@ -717,7 +717,7 @@ describe("site: market-data research screen (#4278)", () => {
     );
     const url = new URL("https://x/market-data/screen?universe=TECH");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(req, url, "/market-data/screen", "s1", ctx);
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
     expect(res?.status).toBe(502);
     expect(persisted).toHaveLength(1);
   });
@@ -726,7 +726,7 @@ describe("site: market-data research screen (#4278)", () => {
     const { ctx } = marketCtx(seamFake(new ScreenAlreadyRunningError("alice", "TECH", 999_000, 1_000_000)));
     const url = new URL("https://x/market-data/screen?universe=TECH");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(req, url, "/market-data/screen", "s1", ctx);
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
     expect(res?.status).toBe(429);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.runId).toBe("screen:alice:TECH:999000");
@@ -752,7 +752,7 @@ describe("site: NLQ stock-screen port (#4278)", () => {
   }
 
   it("with no workflow binding the port refuses coded — no direct agent fallback", async () => {
-    const port = nlqStockScreenPort(portCtx({ workflowPort: null }));
+    const port = nlqStockScreenPort(undefined, undefined, portCtx({ workflowPort: null }));
     await expect(port.runScreen({ filters: { minPrice: 10 }, userLogin: "alice" })).rejects.toThrow(
       /workflow/i,
     );
@@ -760,7 +760,7 @@ describe("site: NLQ stock-screen port (#4278)", () => {
 
   it("a workflow start failure refuses coded — no direct agent fallback", async () => {
     const port = nlqStockScreenPort(
-      portCtx({
+      undefined, undefined, portCtx({
         workflowPort: {
           start: async () => {
             throw new Error("binding create failed");

@@ -20,7 +20,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ensureAsyncJobGraphColumns,
   sweepStaleAsyncJobs,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
   type StuckRunAlertInfo,
 } from "../src/agents/orchestrator/asyncJobs";
 import { LIST_RUNNING_SQL } from "../src/data/asyncJobPorts";
@@ -57,7 +57,7 @@ const isoAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 interface Harness {
   db: DatabaseSync;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   alerts: StuckRunAlertInfo[];
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
@@ -95,7 +95,7 @@ function makeHarness(options: {
           }),
         }
       : {}),
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { db, ctx, alerts, audits };
 }
 
@@ -128,7 +128,7 @@ describe("stale async-job sweep (#3784)", () => {
     const h = makeHarness();
     seedRow(h.db, { jobId: "job-stuck-1", startedAt: isoAgo(45 * MIN) });
 
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 1, reaped: 0 });
     // Delivery is fire-and-forget off the sweep path.
     await vi.waitFor(() => expect(h.alerts).toHaveLength(1));
@@ -150,7 +150,7 @@ describe("stale async-job sweep (#3784)", () => {
     const startedAt = isoAgo(3 * 60 * MIN);
     seedRow(h.db, { jobId: "job-ancient", startedAt });
 
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 0, reaped: 1 });
     await new Promise((r) => setTimeout(r, 25));
     expect(h.alerts).toHaveLength(0);
@@ -178,7 +178,7 @@ describe("stale async-job sweep (#3784)", () => {
     const h = makeHarness();
     seedRow(h.db, { jobId: "job-young", startedAt: isoAgo(5 * MIN) });
 
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 0, reaped: 0 });
     await new Promise((r) => setTimeout(r, 25));
     expect(h.alerts).toHaveLength(0);
@@ -190,9 +190,9 @@ describe("stale async-job sweep (#3784)", () => {
     const h = makeHarness();
     seedRow(h.db, { jobId: "job-stuck-2", startedAt: isoAgo(45 * MIN) });
 
-    expect(await sweepStaleAsyncJobs(h.ctx)).toEqual({ examined: 1, alerted: 1, reaped: 0 });
+    expect(await sweepStaleAsyncJobs(undefined, undefined, h.ctx)).toEqual({ examined: 1, alerted: 1, reaped: 0 });
     await vi.waitFor(() => expect(h.alerts).toHaveLength(1));
-    expect(await sweepStaleAsyncJobs(h.ctx)).toEqual({ examined: 1, alerted: 0, reaped: 0 });
+    expect(await sweepStaleAsyncJobs(undefined, undefined, h.ctx)).toEqual({ examined: 1, alerted: 0, reaped: 0 });
     await new Promise((r) => setTimeout(r, 25));
     expect(h.alerts).toHaveLength(1);
     expect(
@@ -206,7 +206,7 @@ describe("stale async-job sweep (#3784)", () => {
     seedRow(h.db, { jobId: "job-no-alert", startedAt: isoAgo(45 * MIN) });
     seedRow(h.db, { jobId: "job-still-reaped", startedAt: isoAgo(3 * 60 * MIN) });
 
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 2, alerted: 0, reaped: 1 });
     await new Promise((r) => setTimeout(r, 25));
     expect(h.alerts).toHaveLength(0);
@@ -219,7 +219,7 @@ describe("stale async-job sweep (#3784)", () => {
     seedRow(h.db, { jobId: "job-bad-clock", startedAt: "not-a-date" });
     seedRow(h.db, { jobId: "job-stuck-3", startedAt: isoAgo(45 * MIN) });
 
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 2, alerted: 1, reaped: 0 });
     await vi.waitFor(() => expect(h.alerts).toHaveLength(1));
     expect(rowStatus(h.db, "job-bad-clock").status).toBe("running");
@@ -231,7 +231,7 @@ describe("stale async-job sweep (#3784)", () => {
     seedRow(h.db, { jobId: "job-stuck-4", startedAt: isoAgo(45 * MIN) });
     seedRow(h.db, { jobId: "job-ancient-2", startedAt: isoAgo(3 * 60 * MIN) });
 
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 3, alerted: 1, reaped: 1 });
     await vi.waitFor(() => expect(h.alerts).toHaveLength(1));
     expect(rowStatus(h.db, "job-young-2").status).toBe("running");

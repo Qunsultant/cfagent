@@ -107,8 +107,8 @@ import { STOCK_COPILOT_SOURCE_TAB } from "../src/agents/orchestrator/meshMcpClie
 import {
   CHANNEL_BROKER_UNAVAILABLE,
   handleTradingIntegrationsRoutes,
-  type TradingIntegrationsRouteContext,
-} from "../src/server/routes/handlers/tradingIntegrations";
+  type TradingIntegrationsRouteDeps,
+} from "../src/agents/routes/tradingIntegrations";
 import { resolveAgentCapabilityManifest } from "../src/actors/capabilityManifest";
 import { findCopilot } from "../src/client/chat/copilotRegistry";
 import { ETradeRestClient } from "../src/trading/etrade/client";
@@ -200,7 +200,7 @@ describe("issue #3720 — activation resolution (manifest-driven, stock context 
 /* ------------------------------------------------------------------ */
 
 interface RouteDrive {
-  ctx: TradingIntegrationsRouteContext;
+  ctx: TradingIntegrationsRouteDeps;
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
 
@@ -230,7 +230,7 @@ function makeRouteDrive(envExtra: Record<string, unknown> = {}): RouteDrive {
     agentCtx: { storage } as never,
     nlqSchedulingPort: () => ({}) as never,
     getStorageSql: () => sql as never,
-  } as unknown as TradingIntegrationsRouteContext;
+  } as unknown as TradingIntegrationsRouteDeps;
   return { ctx, audits };
 }
 
@@ -243,13 +243,7 @@ function voiceRequest(body: Record<string, unknown>): Request {
 }
 
 async function driveVoiceTurn(drive: RouteDrive, body: Record<string, unknown>) {
-  return handleTradingIntegrationsRoutes(
-    voiceRequest(body),
-    new URL(`https://agent.internal${VOICE_PATH}`),
-    VOICE_PATH,
-    "session-3720",
-    drive.ctx,
-  );
+  return handleTradingIntegrationsRoutes(undefined, undefined, drive.ctx, voiceRequest(body), new URL(`https://agent.internal${VOICE_PATH}`), VOICE_PATH, "session-3720");
 }
 
 describe("issue #3720 — the voice desk serves the Stock Copilot's tenant under the activation", () => {
@@ -320,16 +314,10 @@ describe("issue #3720 — the voice desk serves the Stock Copilot's tenant under
 
   it("the greeting path is NOT lifted for a non-E*TRADE tenant (the lift is the turn path only)", async () => {
     const drive = makeRouteDrive();
-    const res = await handleTradingIntegrationsRoutes(
-      new Request("https://agent.internal/trading/voice/greeting", {
+    const res = await handleTradingIntegrationsRoutes(undefined, undefined, drive.ctx, new Request("https://agent.internal/trading/voice/greeting", {
         method: "GET",
         headers: { "x-user-login": LOGIN },
-      }),
-      new URL("https://agent.internal/trading/voice/greeting"),
-      "/trading/voice/greeting",
-      "session-3720",
-      drive.ctx,
-    );
+      }), new URL("https://agent.internal/trading/voice/greeting"), "/trading/voice/greeting", "session-3720");
     expect(res!.status).toBe(501);
   });
 });

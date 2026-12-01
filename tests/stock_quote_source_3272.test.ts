@@ -27,7 +27,7 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-import { handleBrokerScreenRoutes, MAX_SCREEN_SYMBOLS, type BrokerScreenRouteContext } from "../src/server/routes/handlers/brokerScreen";
+import { handleBrokerScreenRoutes, MAX_SCREEN_SYMBOLS, type BrokerScreenRouteDeps } from "../src/agents/routes/brokerScreen";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 
@@ -128,7 +128,7 @@ describe("the neutral stock screen route (#3272)", () => {
     });
   }
 
-  function ctx(): BrokerScreenRouteContext {
+  function ctx(): BrokerScreenRouteDeps {
     return {
       env: { APP_ENV: "TEST" } as any,
       getOrm: () => undefined,
@@ -164,7 +164,7 @@ describe("the neutral stock screen route (#3272)", () => {
 
   it("screens the selected broker's quotes and names it", async () => {
     const { request, url } = post({ symbols: ["AAPL", "MSFT"] });
-    const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
@@ -222,7 +222,7 @@ describe("the neutral stock screen route (#3272)", () => {
       workflowId: "wf-test",
     }));
     const { request, url } = post({ symbols: ["AAPL", "NOPE"] });
-    const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     const body = await res!.json();
     expect(body.quotesRead).toBe(1);
     expect(body.failures).toEqual([{ symbol: "NOPE", reason: "no such symbol" }]);
@@ -230,7 +230,7 @@ describe("the neutral stock screen route (#3272)", () => {
 
   it("caps an explicit symbolic list", async () => {
     const tooMany = post({ symbols: Array.from({ length: MAX_SCREEN_SYMBOLS + 1 }, (_, i) => `S${i}`) });
-    const tooManyRes = await handleBrokerScreenRoutes(tooMany.request, tooMany.url, tooMany.url.pathname, "sid", ctx());
+    const tooManyRes = await handleBrokerScreenRoutes(undefined, undefined, ctx(), tooMany.request, tooMany.url, tooMany.url.pathname, "sid");
     expect(tooManyRes!.status).toBe(400);
     expect((await tooManyRes!.json()).message).toContain(String(MAX_SCREEN_SYMBOLS));
     expect(seam).not.toHaveBeenCalled();
@@ -241,7 +241,7 @@ describe("the neutral stock screen route (#3272)", () => {
     // in this hermetic suite the listings feed is blocked, so the honest
     // answer is a coded 503 — never a curated substitute.
     const empty = post({});
-    const res = await handleBrokerScreenRoutes(empty.request, empty.url, empty.url.pathname, "sid", ctx());
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(), empty.request, empty.url, empty.url.pathname, "sid");
     expect(res!.status).toBe(503);
     expect((await res!.json()).code).toBe("LISTINGS_UNAVAILABLE");
   });
@@ -251,7 +251,7 @@ describe("the neutral stock screen route (#3272)", () => {
     try {
       (BROKER_CATALOG.alpaca.supports as { quote: boolean }).quote = false;
       const { request, url } = post({ symbols: ["AAPL"] });
-      const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx());
+      const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
       expect(res!.status).toBe(501);
       expect(await res!.json()).toMatchObject({ code: "provider_unsupported", broker: "alpaca" });
       expect(getPlatform).not.toHaveBeenCalled();
@@ -264,10 +264,10 @@ describe("the neutral stock screen route (#3272)", () => {
   it("ignores other paths and methods", async () => {
     const url = new URL("https://example.test/api/broker/screen");
     const get = new Request(url.toString(), { method: "GET" });
-    expect(await handleBrokerScreenRoutes(get, url, url.pathname, "sid", ctx())).toBeNull();
+    expect(await handleBrokerScreenRoutes(undefined, undefined, ctx(), get, url, url.pathname, "sid")).toBeNull();
 
     const other = new URL("https://example.test/api/broker/screens");
     const otherReq = new Request(other.toString(), { method: "POST", body: "{}" });
-    expect(await handleBrokerScreenRoutes(otherReq, other, other.pathname, "sid", ctx())).toBeNull();
+    expect(await handleBrokerScreenRoutes(undefined, undefined, ctx(), otherReq, other, other.pathname, "sid")).toBeNull();
   });
 });

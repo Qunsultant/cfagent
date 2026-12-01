@@ -9,8 +9,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   handleStockCopilotRoutes,
-  type StockCopilotRouteContext,
-} from "../src/server/routes/handlers/stockCopilot";
+  type StockCopilotRouteDeps,
+} from "../src/agents/routes/stockCopilot";
 
 function sqlStub() {
   return {
@@ -22,7 +22,7 @@ function sqlStub() {
   } as any;
 }
 
-function ctx(overrides: Partial<StockCopilotRouteContext> = {}) {
+function ctx(overrides: Partial<StockCopilotRouteDeps> = {}) {
   return {
     env: {} as any,
     sql: sqlStub(),
@@ -33,7 +33,7 @@ function ctx(overrides: Partial<StockCopilotRouteContext> = {}) {
     readSettingRaw: () => null,
     audit: () => {},
     ...overrides,
-  } as unknown as StockCopilotRouteContext;
+  } as unknown as StockCopilotRouteDeps;
 }
 
 function post(body: unknown) {
@@ -52,13 +52,7 @@ describe("Issue #5527 — proposal filing route", () => {
   });
 
   it("refuses without an explicit approval", async () => {
-    const res = await handleStockCopilotRoutes(
-      post({ gapId: "GAP_STATIC_UNIVERSE_BOTTLENECK" }),
-      new URL("https://agent.internal" + PATH),
-      PATH,
-      "session-1",
-      ctx(),
-    );
+    const res = await handleStockCopilotRoutes(undefined, undefined, ctx(), post({ gapId: "GAP_STATIC_UNIVERSE_BOTTLENECK" }), new URL("https://agent.internal" + PATH), PATH, "session-1");
 
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as any;
@@ -66,26 +60,14 @@ describe("Issue #5527 — proposal filing route", () => {
   });
 
   it("refuses an unknown gap id", async () => {
-    const res = await handleStockCopilotRoutes(
-      post({ gapId: "GAP_DOES_NOT_EXIST", approve: true }),
-      new URL("https://agent.internal" + PATH),
-      PATH,
-      "session-1",
-      ctx(),
-    );
+    const res = await handleStockCopilotRoutes(undefined, undefined, ctx(), post({ gapId: "GAP_DOES_NOT_EXIST", approve: true }), new URL("https://agent.internal" + PATH), PATH, "session-1");
 
     expect(res!.status).toBe(404);
     expect(((await res!.json()) as any).code).toBe("COPILOT_PROPOSAL_NOT_FOUND");
   });
 
   it("refuses with the filer code when no token is configured", async () => {
-    const res = await handleStockCopilotRoutes(
-      post({ gapId: "GAP_STATIC_UNIVERSE_BOTTLENECK", approve: true }),
-      new URL("https://agent.internal" + PATH),
-      PATH,
-      "session-1",
-      ctx(),
-    );
+    const res = await handleStockCopilotRoutes(undefined, undefined, ctx(), post({ gapId: "GAP_STATIC_UNIVERSE_BOTTLENECK", approve: true }), new URL("https://agent.internal" + PATH), PATH, "session-1");
 
     expect(res!.status).toBe(503);
     expect(((await res!.json()) as any).code).toBe(
@@ -103,13 +85,7 @@ describe("Issue #5527 — proposal filing route", () => {
       );
     });
 
-    const res = await handleStockCopilotRoutes(
-      post({ gapId: "GAP_STATIC_UNIVERSE_BOTTLENECK", approve: true }),
-      new URL("https://agent.internal" + PATH),
-      PATH,
-      "session-1",
-      ctx({ env: { GITHUB_ISSUE_TOKEN: "tok", GITHUB_ISSUE_REPO: "o/r" } as any }),
-    );
+    const res = await handleStockCopilotRoutes(undefined, undefined, ctx({ env: { GITHUB_ISSUE_TOKEN: "tok", GITHUB_ISSUE_REPO: "o/r" } as any }), post({ gapId: "GAP_STATIC_UNIVERSE_BOTTLENECK", approve: true }), new URL("https://agent.internal" + PATH), PATH, "session-1");
 
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -119,13 +95,7 @@ describe("Issue #5527 — proposal filing route", () => {
   });
 
   it("leaves every other path alone", async () => {
-    const res = await handleStockCopilotRoutes(
-      new Request("https://agent.internal/api/other", { method: "POST" }),
-      new URL("https://agent.internal/api/other"),
-      "/api/other",
-      "session-1",
-      ctx(),
-    );
+    const res = await handleStockCopilotRoutes(undefined, undefined, ctx(), new Request("https://agent.internal/api/other", { method: "POST" }), new URL("https://agent.internal/api/other"), "/api/other", "session-1");
     expect(res).toBeNull();
   });
 });

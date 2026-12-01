@@ -221,7 +221,7 @@ async function runDeclaredHandler(
     ["stock_copilot:universe", "NASDAQ100"],
     [BROKER_ENVIRONMENT_SETTING_KEY, "TEST"],
   ]);
-  const tasks = await declareStockCopilotTasks({
+  const tasks = await declareStockCopilotTasks(undefined, undefined, {
     env: {
       STOCK_COPILOT_PAPER_ENABLED: "1",
       STOCK_COPILOT_AROUND_THE_CLOCK: "true",

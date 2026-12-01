@@ -65,7 +65,7 @@ import {
 import {
   declareStockCopilotTasks,
   STOCK_COPILOT_TASK_ID,
-  type ScheduledTasksCopilotContext,
+  type ScheduledTasksCopilotDeps,
 } from "../src/agents/orchestrator/scheduledTasksCopilot";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 
@@ -497,8 +497,8 @@ describe("stock copilot host — mode conformance (#3451)", () => {
       .spyOn(TradingPlatformRegistry, "getPlatform")
       .mockReturnValue(opts.fake.platform as never);
     const audit = vi.fn();
-    const ctx: ScheduledTasksCopilotContext = {
-      env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as ScheduledTasksCopilotContext["env"],
+    const ctx: ScheduledTasksCopilotDeps = {
+      env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as ScheduledTasksCopilotDeps["env"],
       agentCtx: { storage: { sql } } as never,
       // THE DEFECT STATE: the screener execution context says PROD.
       getScreenerExecutionContext: async () => ({
@@ -510,7 +510,7 @@ describe("stock copilot host — mode conformance (#3451)", () => {
       readSettingRaw: readerWith(opts.storedEnvironment),
       commercial: opts.commercial,
     };
-    const tasks = await declareStockCopilotTasks(ctx);
+    const tasks = await declareStockCopilotTasks(undefined, undefined, ctx);
     const task = tasks[STOCK_COPILOT_TASK_ID];
     expect(task).toBeDefined();
     await task.handler({ taskId: STOCK_COPILOT_TASK_ID } as never);

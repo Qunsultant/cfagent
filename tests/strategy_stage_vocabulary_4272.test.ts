@@ -315,7 +315,7 @@ describe("strategy per-stage control (#4272)", () => {
       expect((await dispatchStrategy(sql, storage, runId, d1)).outcome).toBe("completed");
       const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
       const result = await controlOptionsStageViaDoor(
-        {
+        undefined, undefined, {
           env: { AGENT_DB: d1 } as never,
           orm: {} as never,
           sql,

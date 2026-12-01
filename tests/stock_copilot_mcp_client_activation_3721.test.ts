@@ -45,8 +45,8 @@ import { describe, expect, it, vi } from "vitest";
 import { makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
 import {
   handleMcpChatNlqRoutes,
-  type McpChatNlqRouteContext,
-} from "../src/server/routes/handlers/mcpChatNlq";
+  type McpChatNlqRouteDeps,
+} from "../src/agents/routes/mcpChatNlq";
 import {
   chatNlqTurnGate,
   resolveStockCopilotMcpActivation,
@@ -105,7 +105,7 @@ function makeActivationDrive(): ActivationDrive {
   const submittedJobs: unknown[] = [];
   const doorSql = mockDoorSql();
 
-  const routeCtx: McpChatNlqRouteContext = {
+  const routeCtx: McpChatNlqRouteDeps = {
     getOrm: () => ({}) as never,
     getStorageSql: () => doorSql as never,
     getStorage: () => ({ sql: doorSql }) as never,
@@ -155,13 +155,7 @@ function makeActivationDrive(): ActivationDrive {
         listJobs: () => routeCtx.listAsyncJobs(),
       });
     }
-    const response = await handleMcpChatNlqRoutes(
-      request,
-      url,
-      url.pathname,
-      "session-3721",
-      routeCtx,
-    );
+    const response = await handleMcpChatNlqRoutes(undefined, undefined, routeCtx, request, url, url.pathname, "session-3721");
     if (!response) throw new Error(`route did not handle ${url.pathname}`);
     return response;
   };
