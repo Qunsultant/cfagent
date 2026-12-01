@@ -17,18 +17,66 @@ body:
     validations:
       required: true
 
+  - type: markdown
+    attributes:
+      value: |
+        ## SupraHub title fields
+
+        Issue title grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`
+
+        SupraHub capability:
+        Product:
+        Feature:
+        Verb:
+
+  - type: input
+    id: supra_capability
+    attributes:
+      label: SupraHub capability
+      description: "SupraHub capability: validate against docs/supra/supralab.md."
+    validations:
+      required: true
+
+  - type: input
+    id: product
+    attributes:
+      label: Product
+      description: "Product: validate against SupraReg."
+    validations:
+      required: true
+
+  - type: input
+    id: feature
+    attributes:
+      label: Feature
+      description: "Feature: validate against SupraReg."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: verb
+    attributes:
+      label: Verb
+      description: "Verb: Build, Optimize, or Retire."
+      options:
+        - "Build"
+        - "Optimize"
+        - "Retire"
+    validations:
+      required: true
+
   - type: dropdown
     id: type
     attributes:
       label: Type
-      description: "Title convention + label (title prefix and label must match)."
+      description: "Type selection + label (the selected type and label must match. The issue title uses the SupraHub grammar above, not a type prefix)."
       options:
-        - "[Enterprise Architecture] - <title> + ent-arch (+ architecture): cross-cutting architecture decision, standard, pattern, or governance item (usually epic or ADR-linked)"
-        - "[Bug] - <title> + bug: defect in shipped behavior"
-        - "[Enhancement] - <title> + enhancement: new or improved capability"
-        - "[Fix] - <title> + fix: planned correction (non-urgent)"
-        - "[Hotfix] - <title> + hotfix: urgent production fix (emergency rules, gitops §18.2, still apply)"
-        - "Task (no type prefix; lane:<lane> label still required)"
+        - "Enterprise Architecture + ent-arch (+ architecture): cross-cutting architecture decision, standard, pattern, or governance item (usually epic or ADR-linked)"
+        - "Bug + bug: defect in shipped behavior"
+        - "Enhancement + enhancement: new or improved capability"
+        - "Fix + fix: planned correction (non-urgent)"
+        - "Hotfix + hotfix: urgent production fix (emergency rules, gitops §18.2, still apply)"
+        - "Task (lane:<lane> label still required)"
     validations:
       required: true
 
@@ -76,6 +124,22 @@ body:
     attributes:
       value: |
         ## User journey
+
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use-case
+      description: "Use-case: the use-case this change serves."
+    validations:
+      required: true
+
+  - type: textarea
+    id: user_journey
+    attributes:
+      label: User-journey
+      description: "User-journey: the user-journey this change serves."
+    validations:
+      required: true
 
   - type: input
     id: journey
@@ -127,6 +191,18 @@ body:
     attributes:
       label: What the user sees/does differently
       description: "Be specific; where the change touches navigation, name the nav/preset states — which items appear/disappear, which preset is active, what an empty selection shows."
+    validations:
+      required: true
+
+  - type: textarea
+    id: journey_capabilities
+    attributes:
+      label: SupraStack capabilities for this use-case and user-journey
+      description: "List every SupraStack capability built/optimized/retired for this use-case and user-journey, each with its Build/Optimize/Retire verb."
+      placeholder: |
+        | Capability | Verb | Role in this use-case / user-journey |
+        |---|---|---|
+        |  | Build / Optimize / Retire |  |
     validations:
       required: true
 
@@ -246,6 +322,40 @@ body:
     attributes:
       value: |
         Scope discipline: every item excluded from this issue gets its own sub-issue under this issue, created at the time it is identified and linked under Related issues — never left as a follow-up note, TODO, or 'future work' line. An excluded item with no sub-issue is a review finding. Title it `[Out-of-Scope] <thing>` (issue #4099): anything this work identifies as out of scope, or as not considered, gets its own sub-issue under the relevant parent with that title, a one-line reason it is out of scope, and a link to the work that surfaced it.
+
+  - type: textarea
+    id: surface_checklist
+    attributes:
+      label: Surface checklist
+      description: "Surface checklist: mark UX, API, MCP, chat, schedule, residencies, and doors Touched with evidence or Not-applicable with a reason."
+      placeholder: |
+        | Surface | Touched / not-applicable | Evidence or reason |
+        |---|---|---|
+        | UX |  |  |
+        | API |  |  |
+        | MCP |  |  |
+        | Chat |  |  |
+        | Schedule |  |  |
+        | Residencies |  |  |
+        | Doors |  |  |
+    validations:
+      required: true
+
+  - type: textarea
+    id: systemic_check
+    attributes:
+      label: Systemic check
+      description: "Systemic check: existing machinery reused/enhanced and the census/pin that keeps this change converged."
+    validations:
+      required: true
+
+  - type: textarea
+    id: loose_ends_register
+    attributes:
+      label: Loose-ends register
+      description: "Loose-ends register: every out-of-scope or not-considered item with its filed [Out-of-Scope] sub-issue link, or None. §15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link."
+    validations:
+      required: true
 
   - type: markdown
     attributes:
@@ -731,6 +841,11 @@ body:
         Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression pins):
         Agentic design (actual: allocation as built, delegation path, evaluator, task records, policies/budgets, never-list compliance):
         Full-stack coverage (actual, keyed by L/FS/D/M IDs):
+        Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
+        Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
+        Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
+        Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
+        Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
         Value and impact (value created, capabilities enhanced, competencies improved, value proposition, delivery channels, user journey):
         Risk and limitations (security, tenant isolation, compatibility, performance/cost; known test-coverage gaps stated explicitly):
         Delivery and release (migration, feature flag, deployment impact, rollback; release state, version, environment):

@@ -1,7 +1,7 @@
 ---
 name: Bug report (gitops §5)
-about: Defect, incident, or problem record — pick Classification below; title prefix + label follow the choice. Includes ITIL incident triage + problem-management RCA.
-title: "[Bug] - "
+about: Defect, incident, or problem record — pick Classification below; the label follows the choice and the title uses the SupraHub grammar. Includes ITIL incident triage + problem-management RCA.
+title: "[SupraHub: ][Product: ][Feature: ] Optimize "
 labels: [bug]
 assignees: []
 ---
@@ -9,14 +9,21 @@ assignees: []
 ## Agent
 #<agent-hashtag>
 
+## SupraHub title fields
+Issue title grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`
+SupraHub capability:
+Product:
+Feature:
+Verb:
+
 ## Type
-- [x] `[Bug] - <title>` + `bug`
+- [x] Bug + `bug`
 
 ## Classification
-<!-- Pick exactly one. The title prefix + label follow the choice — edit the issue title and labels to match (the template default is Development/Bug). -->
-- [ ] Incident management — an unplanned interruption or reduction in service quality. Title prefix `[Incident] - `, label `incident`. This issue IS the incident record.
-- [ ] Problem management — the root-cause record behind one or more incidents. Title prefix `[Problem] - `, label `problem`. Linked incident issue(s) required.
-- [ ] Development — a defect fix or enhancement with no current service impact. Title prefix `[Bug] - ` + label `bug` (or the enhancement equivalent) stays.
+<!-- Pick exactly one. The label follows the choice — edit the labels to match (the template default is Development/Bug). The issue title uses the SupraHub grammar above. -->
+- [ ] Incident management — an unplanned interruption or reduction in service quality. Label `incident`. This issue IS the incident record.
+- [ ] Problem management — the root-cause record behind one or more incidents. Label `problem`. Linked incident issue(s) required.
+- [ ] Development — a defect fix or enhancement with no current service impact. Label `bug` (or the enhancement equivalent) stays.
 
 How the sections below bind to the choice:
 - Incident → the Incident triage section is REQUIRED (affected service/surfaces, detection time + how detected, impact, P1–P4 priority field, workaround or none, linked problem via Related issues + the RCA section). Incident lifecycle: detect → triage → workaround → restore → communicate. An incident closes only when service restoration is proven live AND its problem record is linked (or an explicit one-off decision with reason is recorded in the RCA section).
@@ -46,6 +53,8 @@ Environment (surface: UX / CLI / API / MCP; version/commit if known):
 Severity (who is affected, how badly, workaround if any):
 
 ## User journey
+Use-case:
+User-journey:
 Journey (which user journey this change serves):
 User (who the user is):
 How value surfaces in UX (what the user sees/does differently):
@@ -54,6 +63,13 @@ Journey impact — REQUIRED before/after statement (an issue without it is incom
 - Journey today (how it works now, before this change):
 - Journey after this change (how it works once this lands):
 - What the user sees/does differently (be specific; where the change touches navigation, name the nav/preset states — which items appear/disappear, which preset is active, what an empty selection shows):
+
+### SupraStack capabilities for this use-case and user-journey
+List every SupraStack capability built/optimized/retired for this use-case and user-journey. Each capability carries its own verb.
+
+| Capability | Verb | Role in this use-case / user-journey |
+|---|---|---|
+|  | Build / Optimize / Retire |  |
 
 ## Incident triage (ITIL — REQUIRED when Classification is Incident; for Development, most fields are "none")
 Is this bug an incident (unplanned interruption or reduction in service quality)? (yes / no):
@@ -83,6 +99,26 @@ Linked problem (ITIL — see RCA section):
 Included (fix scope):
 Excluded:
 Scope discipline: every item excluded from this issue gets its own sub-issue under this issue, created at the time it is identified and linked under Related issues — never left as a follow-up note, TODO, or 'future work' line. An excluded item with no sub-issue is a review finding. Title it `[Out-of-Scope] <thing>` (issue #4099): anything this work identifies as out of scope, or as not considered, gets its own sub-issue under the relevant parent with that title, a one-line reason it is out of scope, and a link to the work that surfaced it.
+
+## Surface checklist (REQUIRED — every line answered)
+Mark every surface Touched with evidence or Not-applicable with a reason. An unanswered surface makes the issue incomplete.
+
+| Surface | Touched / not-applicable | Evidence or reason |
+|---|---|---|
+| UX |  |  |
+| API |  |  |
+| MCP |  |  |
+| Chat |  |  |
+| Schedule |  |  |
+| Residencies |  |  |
+| Doors |  |  |
+
+## Systemic check (REQUIRED)
+Existing machinery reused/enhanced:
+Census/pin (the census or pin that keeps this change converged, or the new pin added in this PR):
+
+## Loose-ends register (REQUIRED)
+List every out-of-scope or not-considered item with its filed `[Out-of-Scope]` sub-issue link, or write None. §15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link.
 
 ## Acceptance criteria
 - [ ] Defect no longer reproduces under the reported steps
@@ -145,6 +181,11 @@ RCA closing gate (all must hold, or the issue stays open):
 - [ ] Structural fix merged + verified in production (or known-error recorded with workaround + fix issue linked)
 - [ ] Problem linked, or explicit one-off decision recorded in the RCA section
 - [ ] §15 report filed below
+- Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
+- Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
+- Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
+- Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
+- Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
 - Process docs updated (file + commit, or none with reason):
 - Follow-ups ledger (G2 rule — every follow-up IS a sub-issue under this issue; list its sub-issue number here, or an explicit owner deferral with date and reason):
 - Remaining work (gitops §15 — handoff-ready completion): next sub-issues with numbers and state (open / in progress / blocked + reason); branch/PR state (merged / closed / open, with numbers); where the evidence lives (logs, comments, files). A completed issue with no remaining-work statement is incomplete.
