@@ -331,7 +331,7 @@ No element family may exceed **3 distinct types/variants**:
 - **Buttons**:
   1. `Primary` (high-emphasis background, semantic action trigger)
   2. `Secondary` (subtle border, secondary actions)
-  3. `Ghost / Destructive` (transparent text-only or guarded red for dangerous actions)
+  3. `Danger` (guarded red for destructive actions; ghost folds to Secondary — danger is kept because the danger sites are destructive confirmations where a ghost button would lose the warning signal)
 - **Panels / Cards**:
   1. `Elevated` (standard workspace card with 1px border and soft shadow)
   2. `Subtle` (muted background for grouped metrics or secondary metadata)
@@ -360,7 +360,7 @@ src/client/components/ui/
 ### 6.3 Anti-Drift Continuous Integration Checks
 
 The design system's integrity is protected by automated tests in CI:
-1. **Style Conformance Test**: Asserts that no `.tsx` or `.ts` files under `src/client/` contain inline `style={{...}}` properties.
+1. **Style Conformance Test**: Inline styles are ratcheted — no file may exceed its per-file baseline (`tests/ux_inline_baselines_3047.json`) and the global ceiling (551, `tests/ux_bespoke_ceiling_2177.test.ts`) may only rise deliberately with a reason in the PR body.
 2. **Color Palette Conformance**: Verifies that no arbitrary `#hex` or `rgb()` strings exist in page code.
 3. **Component Re-export Conformance**: Ensures new pages import shared primitives from `src/client/components/ui/` rather than instantiating raw HTML buttons or inputs.
 4. **Brand Neutrality Census (`tests/neutrality_census_3525.test.ts`)**: Ensures documentation and application code remain strictly provider-neutral without hardcoded third-party vendor names.
