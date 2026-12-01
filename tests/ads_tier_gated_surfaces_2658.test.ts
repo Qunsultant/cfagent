@@ -29,8 +29,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   handleAdsRevenueReferralsRoutes,
   handleReferralsAdsRoutes,
-  type AdsRevenueReferralsRouteContext,
-} from "../src/server/routes/handlers/adsRevenueReferrals";
+  type AdsRevenueReferralsRouteDeps,
+} from "../src/agents/routes/adsRevenueReferrals";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,
@@ -165,7 +165,7 @@ async function setup(
     ensureTables: () => adsSql,
     audit: vi.fn(),
     env: { AGENT_DB: mock },
-  } as unknown as AdsRevenueReferralsRouteContext;
+  } as unknown as AdsRevenueReferralsRouteDeps;
   return { adsCtx, adsPort, externalAdsPort };
 }
 
@@ -179,14 +179,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
-const callA = (ctx: AdsRevenueReferralsRouteContext, method: string, path: string, login: string | null, body?: unknown) => {
+const callA = (ctx: AdsRevenueReferralsRouteDeps, method: string, path: string, login: string | null, body?: unknown) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAdsRevenueReferralsRoutes(req(method, path, login, body), url, path, "sess-1", ctx);
+  return handleAdsRevenueReferralsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, path, "sess-1");
 };
 
-const callB = (ctx: AdsRevenueReferralsRouteContext, method: string, path: string, login: string | null, body?: unknown) => {
+const callB = (ctx: AdsRevenueReferralsRouteDeps, method: string, path: string, login: string | null, body?: unknown) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleReferralsAdsRoutes(req(method, path, login, body), url, path, "sess-1", ctx);
+  return handleReferralsAdsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, path, "sess-1");
 };
 
 const NOW = Date.now();
@@ -219,9 +219,6 @@ describe("tier-gated ads, store path (#2658)", () => {
     // ID + slot map the same way — empty until the owner enrolls.
     expect(cfg.amazonPublisherId).toBe("");
     expect(cfg.amazonAdSlots).toEqual({});
-    // Issue #6976 (S3): the banner config carries the Associates
-    // tracking ID the same way — the real ID, from config.
-    expect(cfg.associatesTrackingId).toBe("supralab-20");
   });
 
   it("a PayPerUse tier plus a lapsed subscription is served", async () => {

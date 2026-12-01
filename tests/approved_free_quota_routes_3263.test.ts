@@ -20,8 +20,8 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,
@@ -93,7 +93,7 @@ async function setup(bindingStatus?: () => Promise<unknown>) {
     env,
     getOrm: () => ({}) as DatabaseORM,
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   const store = createCommercialAdapter({ AGENT_DB: mock });
   return { ctx, env, binding, db, store, mock };
 }
@@ -109,17 +109,17 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 };
 
-async function grantAccount(ctx: AgenticPaymentsRouteContext, userId = "u1", tenantId = "t1") {
+async function grantAccount(ctx: AgenticPaymentsRouteDeps, userId = "u1", tenantId = "t1") {
   const created = await call(ctx, "POST", "/payments/agentic/commercial/account", "op1", {
     userId,
     tenantId,
@@ -332,7 +332,7 @@ describe("approved-free quota routes (#3263)", () => {
     const unbound = {
       ...ctx,
       env: { ...env, AGENT_DB: undefined },
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const code = "FAILURE_APPROVED_FREE_QUOTA_UNAVAILABLE";
     const get = await call(unbound, "GET", "/payments/agentic/commercial/approved-free-quota", "u1");
     expect(get?.status).toBe(503);

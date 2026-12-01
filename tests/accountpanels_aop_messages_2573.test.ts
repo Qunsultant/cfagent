@@ -34,8 +34,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { makeFakeSessionStore } from "./fake-session-store";
-import { handleEtradeBrokerActivityRoutes, type EtradeBrokerRouteContext } from "../src/server/routes/handlers/etradeBroker";
-import { handleWatchlistsRoutes, type WatchlistsRouteContext } from "../src/server/routes/handlers/watchlists";
+import { handleEtradeBrokerActivityRoutes, type EtradeBrokerRouteDeps } from "../src/agents/routes/etradeBroker";
+import { handleWatchlistsRoutes, type WatchlistsRouteDeps } from "../src/agents/routes/watchlists";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
@@ -128,7 +128,7 @@ function makeOrm(): DatabaseORM {
   return orm;
 }
 
-function brokerCtx(env: Env, orm: DatabaseORM): EtradeBrokerRouteContext {
+function brokerCtx(env: Env, orm: DatabaseORM): EtradeBrokerRouteDeps {
   return {
     env,
     getOrm: () => orm,
@@ -141,11 +141,11 @@ function brokerCtx(env: Env, orm: DatabaseORM): EtradeBrokerRouteContext {
     incrementAutopilotOrdersToday: vi.fn(),
     schedule: async () => ({ id: "sched-1" }) as any,
     cancelSchedule: async () => {},
-  } as EtradeBrokerRouteContext;
+  } as EtradeBrokerRouteDeps;
 }
 
-function watchlistsCtx(env: Env, orm: DatabaseORM): WatchlistsRouteContext {
-  return { env, getOrm: () => orm, requestedEnv: undefined } as WatchlistsRouteContext;
+function watchlistsCtx(env: Env, orm: DatabaseORM): WatchlistsRouteDeps {
+  return { env, getOrm: () => orm, requestedEnv: undefined } as WatchlistsRouteDeps;
 }
 
 const req = (path: string) =>
@@ -160,7 +160,7 @@ describe("missing token -> coded auth message (#2573a)", () => {
   it("alerts with no stored token and upstream 400 parameter_absent -> 401 FAILURE_AUTH_TOKEN_MISSING, no oauth_problem in body", async () => {
     failAllFetches(400, PARAMETER_ABSENT_BODY);
     const path = "/api/etrade/alerts";
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(makeEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(makeEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(401);
     const body = (await res!.json()) as any;
     expect(body.code).toBe("FAILURE_AUTH_TOKEN_MISSING");
@@ -172,10 +172,7 @@ describe("missing token -> coded auth message (#2573a)", () => {
   it("transactions with no stored token and upstream 400 parameter_absent -> 401 FAILURE_AUTH_TOKEN_MISSING", async () => {
     failAllFetches(400, PARAMETER_ABSENT_BODY);
     const path = "/api/etrade/transactions";
-    const res = await handleEtradeBrokerActivityRoutes(
-      req(path), urlOf(path), path, USER,
-      brokerCtx(makeEnv({ ETRADE_ACCOUNT_ID_KEY: "key1" }), makeOrm()),
-    );
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(makeEnv({ ETRADE_ACCOUNT_ID_KEY: "key1" }), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(401);
     const body = (await res!.json()) as any;
     expect(body.code).toBe("FAILURE_AUTH_TOKEN_MISSING");
@@ -185,7 +182,7 @@ describe("missing token -> coded auth message (#2573a)", () => {
   it("watchlists with no stored token and upstream 400 parameter_absent -> 401 FAILURE_AUTH_TOKEN_MISSING", async () => {
     failAllFetches(400, PARAMETER_ABSENT_BODY);
     const path = "/api/etrade/watchlists";
-    const res = await handleWatchlistsRoutes(req(path), urlOf(path), path, USER, watchlistsCtx(makeEnv(), makeOrm()));
+    const res = await handleWatchlistsRoutes(undefined, undefined, watchlistsCtx(makeEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(401);
     const body = (await res!.json()) as any;
     expect(body.code).toBe("FAILURE_AUTH_TOKEN_MISSING");
@@ -195,7 +192,7 @@ describe("missing token -> coded auth message (#2573a)", () => {
   it("rejected token (401 token_rejected) -> 401 FAILURE_AUTH_TOKEN_EXPIRED, no oauth_problem in body", async () => {
     failAllFetches(401, TOKEN_REJECTED_BODY);
     const path = "/api/etrade/alerts";
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(401);
     const body = (await res!.json()) as any;
     expect(body.code).toBe("FAILURE_AUTH_TOKEN_EXPIRED");
@@ -206,7 +203,7 @@ describe("missing token -> coded auth message (#2573a)", () => {
   it("genuine empty alerts (wrapper present, no alerts) still returns 200, unchanged", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ AlertsResponse: {} }), { status: 200 }));
     const path = "/api/etrade/alerts";
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);
     expect(await res!.json()).toEqual({ count: 0, alerts: [] });
   });

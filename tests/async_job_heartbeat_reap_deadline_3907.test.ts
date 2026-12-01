@@ -42,7 +42,7 @@ import {
   resolveAsyncJobMaxRuntimeMs,
   retryAsyncJob,
   sweepStaleAsyncJobs,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
   type StuckRunAlertInfo,
 } from "../src/agents/orchestrator/asyncJobs";
 import { asyncJobsStatusLabel } from "../src/client/AsyncJobsPanel";
@@ -81,7 +81,7 @@ const isoAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 interface Harness {
   db: DatabaseSync;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   alerts: StuckRunAlertInfo[];
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
@@ -119,7 +119,7 @@ function makeHarness(options: {
           }),
         }
       : {}),
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { db, ctx, alerts, audits };
 }
 
@@ -194,7 +194,7 @@ describe("heartbeat-aware sweep (#3907)", () => {
     // The incident shape: started 3h ago, heartbeat 1 minute ago.
     seedRow(h.db, { jobId: "job-live", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
 
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     // The stuck alert still fires on started_at age (its #2567
     // contract — the heartbeat is evidence there, never a second
     // threshold); the reap must not.
@@ -219,7 +219,7 @@ describe("heartbeat-aware sweep (#3907)", () => {
       payloadJson: JSON.stringify({ toolName: "paid_options_screener", arguments: { paymentSignature: "sig" } }),
     });
 
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 0, reaped: 1 });
     await new Promise((r) => setTimeout(r, 25));
     expect(h.alerts).toHaveLength(0);
@@ -245,7 +245,7 @@ describe("heartbeat-aware sweep (#3907)", () => {
     const startedAt = isoAgo(3 * HOUR);
     seedRow(h.db, { jobId: "job-legacy", startedAt, lastActivityAt: null });
 
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 0, reaped: 1 });
     expect(rowStatus(h.db, "job-legacy").status).toBe("failed");
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
@@ -260,7 +260,7 @@ describe("heartbeat-aware read-path reap (#3907)", () => {
     const h = makeHarness();
     seedRow(h.db, { jobId: "job-live-read", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
 
-    const row = getAsyncJob(h.ctx, "job-live-read");
+    const row = getAsyncJob(undefined, undefined, h.ctx, "job-live-read");
     expect(row?.status).toBe("running");
     expect(rowStatus(h.db, "job-live-read").status).toBe("running");
   });
@@ -269,7 +269,7 @@ describe("heartbeat-aware read-path reap (#3907)", () => {
     const h = makeHarness();
     seedRow(h.db, { jobId: "job-dead-read", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
 
-    const row = getAsyncJob(h.ctx, "job-dead-read");
+    const row = getAsyncJob(undefined, undefined, h.ctx, "job-dead-read");
     expect(row?.status).toBe("failed");
     expect(rowStatus(h.db, "job-dead-read").status).toBe("failed");
   });
@@ -329,7 +329,7 @@ describe("orphaned-running recovery (#3907)", () => {
     seedRow(h.db, { jobId: "job-orphan", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
     seedRow(h.db, { jobId: "job-alive", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 2, failed: 1, rearmed: 0 });
     expect(rowStatus(h.db, "job-orphan").status).toBe("failed");
     // Issue #4002: the recovery reaps with the named orphan
@@ -354,8 +354,8 @@ describe("orphaned-running recovery (#3907)", () => {
     seedRow(h.db, { jobId: "job-orphan-2", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
     seedRow(h.db, { jobId: "job-alive-2", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
 
-    await recoverStaleRunningAsyncJobs(h.ctx);
-    const second = await recoverStaleRunningAsyncJobs(h.ctx);
+    await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
+    const second = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(second).toEqual({ examined: 1, failed: 0, rearmed: 0 });
     expect(rowStatus(h.db, "job-alive-2").status).toBe("running");
   });
@@ -373,7 +373,7 @@ describe("paid-job retry guard (#3907)", () => {
       payloadJson: JSON.stringify({ toolName: "paid_market_research", arguments: { paymentSignature: "x402-sig" } }),
     });
 
-    await expect(retryAsyncJob(h.ctx, "job-paid")).rejects.toThrow(
+    await expect(retryAsyncJob(undefined, undefined, h.ctx, "job-paid")).rejects.toThrow(
       "payment was already consumed",
     );
     expect(rowStatus(h.db, "job-paid").status).toBe("failed");
@@ -390,7 +390,7 @@ describe("paid-job retry guard (#3907)", () => {
       payloadJson: JSON.stringify({ toolName: "get_async_job", arguments: {} }),
     });
 
-    const submitted = await retryAsyncJob(h.ctx, "job-free");
+    const submitted = await retryAsyncJob(undefined, undefined, h.ctx, "job-free");
     expect(submitted.status).toBe("queued");
     expect(submitted.jobId).not.toBe("job-free");
     expect(rowStatus(h.db, "job-free").status).toBe("failed");

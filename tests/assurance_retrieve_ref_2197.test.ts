@@ -102,10 +102,10 @@ async function call(
   checkoutPorts?: CheckoutPorts | null,
 ) {
   const url = new URL(req.url);
-  return handlePaymentAssuranceLiveRoutes(req, url, url.pathname, undefined, {
+  return handlePaymentAssuranceLiveRoutes(undefined, undefined, {
     env,
     ...(checkoutPorts !== undefined ? { checkoutPorts } : {}),
-  });
+  }, req, url, url.pathname, undefined);
 }
 
 describe("assurance retrieve-by-reference (issue #2197 follow-up)", () => {

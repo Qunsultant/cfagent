@@ -55,45 +55,33 @@ describe("Issue #4605 — admin read audit & tenant-admin audit funnel", () => {
     const auditPolicy = new InMemoryAuditPolicyAdapter();
     const audit = vi.fn();
 
-    const createRes = await handlePlatformTenantRoutes(
-      new Request("https://agent.test/api/platform-tenants", {
+    const createRes = await handlePlatformTenantRoutes(undefined, undefined, {
+        env: {},
+        audit,
+        auditPolicy,
+        commercial,
+        directory,
+        operators: { listOperators: async () => [{ login: "op1", addedAtMs: 1, addedBy: "seed" }] },
+      }, new Request("https://agent.test/api/platform-tenants", {
         method: "POST",
         headers: { "content-type": "application/json", "x-user-login": "op1" },
         body: JSON.stringify({ tenantId: "acme" }),
-      }),
-      new URL("https://agent.test/api/platform-tenants"),
-      "/api/platform-tenants",
-      "s1",
-      {
-        env: {},
-        audit,
-        auditPolicy,
-        commercial,
-        directory,
-        operators: { listOperators: async () => [{ login: "op1", addedAtMs: 1, addedBy: "seed" }] },
-      },
-    );
+      }), new URL("https://agent.test/api/platform-tenants"), "/api/platform-tenants", "s1");
     expect(createRes?.status).toBe(201);
     await new Promise((r) => setTimeout(r, 10));
 
-    const patchRes = await handlePlatformTenantRoutes(
-      new Request("https://agent.test/api/platform-tenants/acme/settings", {
-        method: "PATCH",
-        headers: { "content-type": "application/json", "x-user-login": "op1" },
-        body: JSON.stringify({ adsEnabled: false }),
-      }),
-      new URL("https://agent.test/api/platform-tenants/acme/settings"),
-      "/api/platform-tenants/acme/settings",
-      "s1",
-      {
+    const patchRes = await handlePlatformTenantRoutes(undefined, undefined, {
         env: {},
         audit,
         auditPolicy,
         commercial,
         directory,
         operators: { listOperators: async () => [{ login: "op1", addedAtMs: 1, addedBy: "seed" }] },
-      },
-    );
+      }, new Request("https://agent.test/api/platform-tenants/acme/settings", {
+        method: "PATCH",
+        headers: { "content-type": "application/json", "x-user-login": "op1" },
+        body: JSON.stringify({ adsEnabled: false }),
+      }), new URL("https://agent.test/api/platform-tenants/acme/settings"), "/api/platform-tenants/acme/settings", "s1");
     expect(patchRes?.status).toBe(200);
 
     // The Q7 chain append is fire-and-forget (two async SHA-256
@@ -142,27 +130,15 @@ describe("Issue #4605 — admin read audit & tenant-admin audit funnel", () => {
     await membershipStore.put(adminMembership);
     const aliasKv = makeAliasKv({ "admin-1": "uid-admin", "target-1": "uid-target" });
 
-    const meRes = await handlePlatformUsersRoutes(
-      new Request("https://agent.test/api/admin/platform-users/me", {
+    const meRes = await handlePlatformUsersRoutes(undefined, undefined, { env: {} as Env, audit, auditPolicy, commercial, subscriptions, membershipStore, aliasKv }, new Request("https://agent.test/api/admin/platform-users/me", {
         headers: { "x-user-login": "target-1" },
-      }),
-      new URL("https://agent.test/api/admin/platform-users/me"),
-      "/api/admin/platform-users/me",
-      "s1",
-      { env: {} as Env, audit, auditPolicy, commercial, subscriptions, membershipStore, aliasKv },
-    );
+      }), new URL("https://agent.test/api/admin/platform-users/me"), "/api/admin/platform-users/me", "s1");
     expect(meRes?.status).toBe(200);
     expect(audit).not.toHaveBeenCalled();
 
-    const lookupRes = await handlePlatformUsersRoutes(
-      new Request("https://agent.test/api/admin/platform-users/lookup?login=target-1", {
+    const lookupRes = await handlePlatformUsersRoutes(undefined, undefined, { env: {} as Env, audit, auditPolicy, commercial, subscriptions, membershipStore, aliasKv }, new Request("https://agent.test/api/admin/platform-users/lookup?login=target-1", {
         headers: { "x-user-login": "admin-1" },
-      }),
-      new URL("https://agent.test/api/admin/platform-users/lookup?login=target-1"),
-      "/api/admin/platform-users/lookup",
-      "s1",
-      { env: {} as Env, audit, auditPolicy, commercial, subscriptions, membershipStore, aliasKv },
-    );
+      }), new URL("https://agent.test/api/admin/platform-users/lookup?login=target-1"), "/api/admin/platform-users/lookup", "s1");
     expect(lookupRes?.status).toBe(200);
 
     // The Q7 chain append is fire-and-forget (two async SHA-256

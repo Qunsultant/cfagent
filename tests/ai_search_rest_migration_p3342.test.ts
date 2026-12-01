@@ -204,20 +204,14 @@ const AGENT_ITEM = {
 };
 
 const postAgent = (body: unknown, env: unknown, login = "alice") =>
-  handleSearchHubRoutes(
-    new Request("https://agent.internal/api/search/agent", {
+  handleSearchHubRoutes(undefined, undefined, { env: env as any, userLogin: login, audit: () => {} } as any, new Request("https://agent.internal/api/search/agent", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(login ? { "x-user-login": login } : {}),
       },
       body: JSON.stringify(body),
-    }),
-    new URL("https://agent.internal/api/search/agent"),
-    "/api/search/agent",
-    "sess",
-    { env: env as any, userLogin: login, audit: () => {} } as any,
-  );
+    }), new URL("https://agent.internal/api/search/agent"), "/api/search/agent", "sess");
 
 describe("#3342 POST /search/agent serves through the AiSearchAgent door", () => {
   it("served answer keeps the service-native shape (query/results/totalMatches/provider/timestamp)", async () => {

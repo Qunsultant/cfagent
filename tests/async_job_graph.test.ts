@@ -18,7 +18,7 @@ import {
   getAsyncJob,
   listAsyncJobs,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { buildJobTree } from "../src/client/AsyncJobsPanel";
 
@@ -97,8 +97,8 @@ class FakeAsyncSql {
   }
 }
 
-function makeCtx(sql: FakeAsyncSql): AsyncJobsContext {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+function makeCtx(sql: FakeAsyncSql): AsyncJobsDeps {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
     env: {},
     agentCtx: { storage: { sql: storage } },
@@ -120,7 +120,7 @@ function makeCtx(sql: FakeAsyncSql): AsyncJobsContext {
     nlqStockScreenPort: () => {
       throw new Error("unused");
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
 describe("ensureAsyncJobGraphColumns", () => {
@@ -142,11 +142,11 @@ describe("job graph submissions", () => {
     const sql = new FakeAsyncSql();
     const ctx = makeCtx(sql);
 
-    const main = await submitAsyncJob(ctx, {
+    const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "task.draft",
       payload: { title: "Stock screen" },
     });
-    const child = await submitAsyncJob(ctx, {
+    const child = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "task.draft",
       payload: { title: "ignored for label" },
       parentJobId: main.jobId,
@@ -155,7 +155,7 @@ describe("job graph submissions", () => {
       displayName: "Deliver by Slack",
     });
 
-    const jobs = listAsyncJobs(ctx);
+    const jobs = listAsyncJobs(undefined, undefined, ctx);
     const mainRec = jobs.find((j) => j.jobId === main.jobId);
     const childRec = jobs.find((j) => j.jobId === child.jobId);
     expect(mainRec?.jobKind).toBe("main");
@@ -167,7 +167,7 @@ describe("job graph submissions", () => {
     expect(childRec?.channel).toBe("slack");
     expect(childRec?.label).toBe("Deliver by Slack");
 
-    const fetched = getAsyncJob(ctx, child.jobId);
+    const fetched = getAsyncJob(undefined, undefined, ctx, child.jobId);
     expect(fetched?.parentJobId).toBe(main.jobId);
     expect(fetched?.jobKind).toBe("delivery");
     expect(fetched?.channel).toBe("slack");

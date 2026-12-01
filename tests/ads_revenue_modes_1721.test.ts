@@ -3,10 +3,11 @@
  * unification — NEVER EITHER/OR, ALWAYS CONFIGURABLE.
  *
  * One runtime switch per pair (CATEGORIES_MODE, REFERRALS_MODE,
- * EXTERNAL_ADS_MODE), each "route" | "mcp", built-in default "route"
- * (current public route behavior). Resolution order, owner directive
+ * EXTERNAL_ADS_MODE), each "rest" | "mcp", built-in default "rest"
+ * (current public route behavior; the legacy word "route" is accepted
+ * as an input alias for "rest"). Resolution order, owner directive
  * 2026-10-26: run > session > user > global env > built-in. An invalid
- * value at the winning level fails closed to "route" and is audited as
+ * value at the winning level fails closed to "rest" and is audited as
  * `<domain>.config_error` (it does NOT fall through to a lower level).
  *
  * Audit parity is NOT switched: both surfaces audit in both modes with
@@ -27,8 +28,8 @@ import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
   handleAdsRevenueReferralsRoutes,
   handleReferralsAdsRoutes,
-  type AdsRevenueReferralsRouteContext,
-} from "../src/server/routes/handlers/adsRevenueReferrals";
+  type AdsRevenueReferralsRouteDeps,
+} from "../src/agents/routes/adsRevenueReferrals";
 import {
   resolveAdsRevenueMode,
   type AdsRevenueScopedModes,
@@ -63,39 +64,39 @@ const toolCtx = (overrides: Record<string, any> = {}) => {
 const runTool = (name: string, input: Record<string, unknown>, ctx: any) =>
   McpToolFactory.executeTool(name, input, ctx);
 
-describe("resolver: run > session > user > env > builtin(route)", () => {
-  it("defaults to route when every level is blank", () => {
+describe("resolver: run > session > user > env > builtin(rest)", () => {
+  it("defaults to rest when every level is blank", () => {
     expect(resolveAdsRevenueMode({})).toEqual({
-      mode: "route",
+      mode: "rest",
       invalid: false,
       raw: undefined,
-      level: "builtin",
+      source: "builtin",
     });
   });
 
   it("is case-insensitive and trims", () => {
     expect(resolveAdsRevenueMode({ env: "  MCP " }).mode).toBe("mcp");
-    expect(resolveAdsRevenueMode({ env: "Route" }).mode).toBe("route");
+    expect(resolveAdsRevenueMode({ env: "Route" }).mode).toBe("rest"); // "route" is the legacy input alias for "rest"
   });
 
   it("run beats session beats user beats env", () => {
     expect(
       resolveAdsRevenueMode({ run: "route", session: "mcp", user: "mcp", env: "mcp" }).mode
-    ).toBe("route");
+    ).toBe("rest");
     expect(
       resolveAdsRevenueMode({ session: "route", user: "mcp", env: "mcp" }).mode
-    ).toBe("route");
-    expect(resolveAdsRevenueMode({ user: "route", env: "mcp" }).mode).toBe("route");
+    ).toBe("rest");
+    expect(resolveAdsRevenueMode({ user: "route", env: "mcp" }).mode).toBe("rest");
     expect(resolveAdsRevenueMode({ env: "mcp" }).mode).toBe("mcp");
   });
 
-  it("blank levels fall through; an invalid winning value fails closed to route, not to a lower level", () => {
+  it("blank levels fall through; an invalid winning value fails closed to rest, not to a lower level", () => {
     expect(resolveAdsRevenueMode({ run: "", session: "mcp" }).mode).toBe("mcp");
     const bad = resolveAdsRevenueMode({ run: "bogus", session: "mcp", env: "mcp" });
-    expect(bad.mode).toBe("route");
+    expect(bad.mode).toBe("rest");
     expect(bad.invalid).toBe(true);
     expect(bad.raw).toBe("bogus");
-    expect(bad.level).toBe("run");
+    expect(bad.source).toBe("run");
     expect(resolveAdsRevenueMode({ env: 42 }).invalid).toBe(true);
   });
 });
@@ -149,7 +150,7 @@ describe("categories command: both modes, audit parity", () => {
     expect(bad.audit).toHaveBeenCalledWith(
       "category.config_error",
       "orchestrator",
-      expect.objectContaining({ setting: "CATEGORIES_MODE", resolved: "route" })
+      expect.objectContaining({ setting: "CATEGORIES_MODE", resolved: "rest" })
     );
   });
 
@@ -203,13 +204,13 @@ describe("referrals command: both modes", () => {
     expect(mcp.audit).toHaveBeenCalledWith("referral.created", "orchestrator", expect.anything());
   });
 
-  it("list: route mode is created_at DESC capped at 100; mcp mode is clicks DESC uncapped", async () => {
+  it("list: rest mode is created_at DESC capped at 100; mcp mode is clicks DESC uncapped", async () => {
     // Order contract pinned at the builder level (created_at ties at
     // millisecond resolution would make a live-list order assertion
     // flaky); the live list pins the mcp clicks order, which is
     // deterministic, and the route cap.
     const { referralListOptions } = await import("../src/config/adsRevenueModes");
-    expect(referralListOptions("route")).toEqual({ orderBy: "created_at DESC", limit: 100 });
+    expect(referralListOptions("rest")).toEqual({ orderBy: "created_at DESC", limit: 100 });
     expect(referralListOptions("mcp")).toEqual({ orderBy: "clicks DESC" });
 
     const { ctx } = toolCtx();
@@ -428,20 +429,14 @@ const routeCtx = (overrides: Record<string, any> = {}, sql?: any) => {
     ensureTables: () => sql ?? ({ exec: vi.fn(() => []) } as any),
     audit,
     ...overrides,
-  } as AdsRevenueReferralsRouteContext;
+  } as AdsRevenueReferralsRouteDeps;
   return { ctx, audit, orm, sql, referrals };
 };
 
 describe("routes: mode resolution on the REST surface", () => {
   it("POST /categories default is route behavior; body mode=mcp selects mcp behavior", async () => {
     const { ctx, orm } = routeCtx();
-    const res = await handleAdsRevenueReferralsRoutes(
-      req("POST", "/categories", { name: "Dev Tools" }),
-      urlOf("/categories"),
-      "/categories",
-      "sess-1",
-      ctx
-    );
+    const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, ctx, req("POST", "/categories", { name: "Dev Tools" }), urlOf("/categories"), "/categories", "sess-1");
     const body = await res!.json();
     expect(body.category.id).toMatch(/^cat_dev-tools_[0-9a-f]{4}$/);
     expect(body.category.description).toBe("Category for Dev Tools partner links");
@@ -449,13 +444,7 @@ describe("routes: mode resolution on the REST surface", () => {
     expect(orm.categories.create).toHaveBeenCalled();
 
     const mcp = routeCtx();
-    const res2 = await handleAdsRevenueReferralsRoutes(
-      req("POST", "/categories", { name: "Dev Tools", mode: "mcp" }),
-      urlOf("/categories"),
-      "/categories",
-      "sess-1",
-      mcp.ctx
-    );
+    const res2 = await handleAdsRevenueReferralsRoutes(undefined, undefined, mcp.ctx, req("POST", "/categories", { name: "Dev Tools", mode: "mcp" }), urlOf("/categories"), "/categories", "sess-1");
     const body2 = await res2!.json();
     expect(body2.category.id).toBe("cat_dev_tools");
     expect(body2.category.description).toBe("Dev Tools category tools and services");
@@ -464,78 +453,42 @@ describe("routes: mode resolution on the REST surface", () => {
 
   it("route env CATEGORIES_MODE=mcp selects mcp; invalid env fails closed to route with config_error", async () => {
     const envCtx = routeCtx({ env: { CATEGORIES_MODE: "mcp" } });
-    const res = await handleAdsRevenueReferralsRoutes(
-      req("POST", "/categories", { name: "Alpha" }),
-      urlOf("/categories"),
-      "/categories",
-      "sess-1",
-      envCtx.ctx
-    );
+    const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, envCtx.ctx, req("POST", "/categories", { name: "Alpha" }), urlOf("/categories"), "/categories", "sess-1");
     expect((await res!.json()).category.id).toBe("cat_alpha");
 
     const bad = routeCtx({ env: { CATEGORIES_MODE: "bogus" } });
-    const res2 = await handleAdsRevenueReferralsRoutes(
-      req("POST", "/categories", { name: "Beta" }),
-      urlOf("/categories"),
-      "/categories",
-      "sess-1",
-      bad.ctx
-    );
+    const res2 = await handleAdsRevenueReferralsRoutes(undefined, undefined, bad.ctx, req("POST", "/categories", { name: "Beta" }), urlOf("/categories"), "/categories", "sess-1");
     expect((await res2!.json()).category.id).toMatch(/^cat_beta_[0-9a-f]{4}$/);
     expect(bad.audit).toHaveBeenCalledWith(
       "category.config_error",
       "orchestrator",
-      expect.objectContaining({ setting: "CATEGORIES_MODE", resolved: "route" })
+      expect.objectContaining({ setting: "CATEGORIES_MODE", resolved: "rest" })
     );
   });
 
   it("POST /external-ads route update in mcp mode is refused (legacy MCP had no update); route mode updates", async () => {
     const { ctx, orm } = routeCtx();
     orm.externalAds.findById.mockReturnValue({ id: "ext_direct_abcdef", title: "Old", cpmRate: 15 });
-    const ok = await handleAdsRevenueReferralsRoutes(
-      req("POST", "/external-ads", { id: "ext_direct_abcdef", title: "New", targetUrl: "https://a.example" }),
-      urlOf("/external-ads"),
-      "/external-ads",
-      "sess-1",
-      ctx
-    );
+    const ok = await handleAdsRevenueReferralsRoutes(undefined, undefined, ctx, req("POST", "/external-ads", { id: "ext_direct_abcdef", title: "New", targetUrl: "https://a.example" }), urlOf("/external-ads"), "/external-ads", "sess-1");
     expect(ok!.status).toBe(200);
     expect(orm.externalAds.update).toHaveBeenCalled();
 
     const mcp = routeCtx();
     mcp.orm.externalAds.findById.mockReturnValue({ id: "ext_direct_abcdef", title: "Old", cpmRate: 15 });
-    const refused = await handleAdsRevenueReferralsRoutes(
-      req("POST", "/external-ads", { id: "ext_direct_abcdef", title: "New", targetUrl: "https://a.example", mode: "mcp" }),
-      urlOf("/external-ads"),
-      "/external-ads",
-      "sess-1",
-      mcp.ctx
-    );
+    const refused = await handleAdsRevenueReferralsRoutes(undefined, undefined, mcp.ctx, req("POST", "/external-ads", { id: "ext_direct_abcdef", title: "New", targetUrl: "https://a.example", mode: "mcp" }), urlOf("/external-ads"), "/external-ads", "sess-1");
     expect(refused!.status).toBe(400);
     expect(mcp.orm.externalAds.update).not.toHaveBeenCalled();
   });
 
   it("POST /external-ads default money is route money; mcp mode money via body mode", async () => {
     const { ctx } = routeCtx();
-    const res = await handleAdsRevenueReferralsRoutes(
-      req("POST", "/external-ads", { title: "Camp", targetUrl: "https://a.example", network: "direct" }),
-      urlOf("/external-ads"),
-      "/external-ads",
-      "sess-1",
-      ctx
-    );
+    const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, ctx, req("POST", "/external-ads", { title: "Camp", targetUrl: "https://a.example", network: "direct" }), urlOf("/external-ads"), "/external-ads", "sess-1");
     const body = await res!.json();
     expect(body.ad.cpmRate).toBe(15.0);
     expect(body.ad.impressions).toBe(1);
 
     const mcp = routeCtx();
-    const res2 = await handleAdsRevenueReferralsRoutes(
-      req("POST", "/external-ads", { title: "Camp", targetUrl: "https://a.example", mode: "mcp" }),
-      urlOf("/external-ads"),
-      "/external-ads",
-      "sess-1",
-      mcp.ctx
-    );
+    const res2 = await handleAdsRevenueReferralsRoutes(undefined, undefined, mcp.ctx, req("POST", "/external-ads", { title: "Camp", targetUrl: "https://a.example", mode: "mcp" }), urlOf("/external-ads"), "/external-ads", "sess-1");
     const body2 = await res2!.json();
     expect(body2.ad.cpmRate).toBe(2.5);
     expect(body2.ad.impressions).toBe(0);
@@ -549,41 +502,17 @@ describe("routes: mode resolution on the REST surface", () => {
       { id: "ref_low", userLogin: "sess-1", title: "Low", url: "https://l.example", category: "AI & Dev Tools", rewardText: "Community referral reward", clicks: 0, signups: 0, createdAt: "2026-01-01T00:00:00.000Z" },
       { id: "ref_high", userLogin: "sess-1", title: "High", url: "https://h.example", category: "AI & Dev Tools", rewardText: "Community referral reward", clicks: 5, signups: 0, createdAt: "2026-01-02T00:00:00.000Z" }
     );
-    const created = await handleReferralsAdsRoutes(
-      req("POST", "/referrals", { title: "New", url: "https://n.example" }),
-      urlOf("/referrals"),
-      "/referrals",
-      "sess-1",
-      ctx
-    );
+    const created = await handleReferralsAdsRoutes(undefined, undefined, ctx, req("POST", "/referrals", { title: "New", url: "https://n.example" }), urlOf("/referrals"), "/referrals", "sess-1");
     expect((await created!.json()).referral.category).toBe("AI & Dev Tools");
-    const list = await handleReferralsAdsRoutes(
-      req("GET", "/referrals"),
-      urlOf("/referrals"),
-      "/referrals",
-      "sess-1",
-      ctx
-    );
+    const list = await handleReferralsAdsRoutes(undefined, undefined, ctx, req("GET", "/referrals"), urlOf("/referrals"), "/referrals", "sess-1");
     const listBody = await list!.json();
     expect(listBody.referrals.map((r: any) => r.title)).toEqual(["New", "High", "Low"]);
     expect(listBody.referrals[0].category).toBe("AI & Dev Tools");
     // MCP-mode list is clicks DESC: High (5) first.
-    const mcpList = await handleReferralsAdsRoutes(
-      req("GET", "/referrals?mode=mcp"),
-      urlOf("/referrals?mode=mcp"),
-      "/referrals",
-      "sess-1",
-      ctx
-    );
+    const mcpList = await handleReferralsAdsRoutes(undefined, undefined, ctx, req("GET", "/referrals?mode=mcp"), urlOf("/referrals?mode=mcp"), "/referrals", "sess-1");
     expect((await mcpList!.json()).referrals[0].title).toBe("High");
     // Route click in mcp mode: missing id maps to 400 (transport mapping of the MCP throw).
-    const badClick = await handleReferralsAdsRoutes(
-      req("POST", "/referrals/click", { mode: "mcp" }),
-      urlOf("/referrals/click"),
-      "/referrals/click",
-      "sess-1",
-      ctx
-    );
+    const badClick = await handleReferralsAdsRoutes(undefined, undefined, ctx, req("POST", "/referrals/click", { mode: "mcp" }), urlOf("/referrals/click"), "/referrals/click", "sess-1");
     expect(badClick!.status).toBe(400);
   });
 
@@ -598,13 +527,7 @@ describe("routes: mode resolution on the REST surface", () => {
     // by the subscription + pay-per-run cuts (zero-filled) and
     // costPerRun null.
     const { ctx } = routeCtx();
-    const res = await handleAdsRevenueReferralsRoutes(
-      req("GET", "/revenue"),
-      urlOf("/revenue"),
-      "/revenue",
-      "sess-1",
-      ctx
-    );
+    const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, ctx, req("GET", "/revenue"), urlOf("/revenue"), "/revenue", "sess-1");
     expect(await res!.json()).toEqual({
       grossRevenue: 0,
       adNetworkRevenue: 0,

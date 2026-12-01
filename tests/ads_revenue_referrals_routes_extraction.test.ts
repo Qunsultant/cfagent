@@ -14,7 +14,7 @@
  * The domain's blocks are NOT contiguous in routeRequest (inventory group
  * between /schema/query and /audit; community group between /memory and the
  * payments block), so the extraction produced TWO handlers in
- * src/server/routes/handlers/adsRevenueReferrals.ts, each invoked at the exact
+ * src/agents/routes/adsRevenueReferrals.ts, each invoked at the exact
  * position its original blocks occupied. This pins (a) the route inventory
  * and relative order inside each handler, (b) the two call-site positions
  * in orchestrator.ts (route matching order is load-bearing), and (c) the
@@ -28,8 +28,8 @@ import { readFileSync } from "node:fs";
 import {
   handleAdsRevenueReferralsRoutes,
   handleReferralsAdsRoutes,
-  type AdsRevenueReferralsRouteContext,
-} from "../src/server/routes/handlers/adsRevenueReferrals";
+  type AdsRevenueReferralsRouteDeps,
+} from "../src/agents/routes/adsRevenueReferrals";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -87,14 +87,14 @@ const makeOrm = (overrides: Record<string, any> = {}) => {
 };
 
 const baseCtx = (
-  overrides: Partial<AdsRevenueReferralsRouteContext> = {}
-): AdsRevenueReferralsRouteContext =>
+  overrides: Partial<AdsRevenueReferralsRouteDeps> = {}
+): AdsRevenueReferralsRouteDeps =>
   ({
     getOrm: () => makeOrm() as any,
     ensureTables: () => makeSql(),
     audit: vi.fn(),
     ...overrides,
-  }) as AdsRevenueReferralsRouteContext;
+  }) as AdsRevenueReferralsRouteDeps;
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
@@ -104,20 +104,20 @@ const req = (method: string, path: string, body?: unknown) =>
       : {}),
   });
 
-const callA = (method: string, path: string, body?: unknown, ctx?: AdsRevenueReferralsRouteContext) => {
+const callA = (method: string, path: string, body?: unknown, ctx?: AdsRevenueReferralsRouteDeps) => {
   const c = ctx ?? baseCtx();
   const url = new URL(`https://agent.internal${path}`);
-  return handleAdsRevenueReferralsRoutes(req(method, path, body), url, path, "sess-1", c).then((res) => ({ res, ctx: c }));
+  return handleAdsRevenueReferralsRoutes(undefined, undefined, c, req(method, path, body), url, path, "sess-1").then((res) => ({ res, ctx: c }));
 };
 
-const callB = (method: string, path: string, body?: unknown, ctx?: AdsRevenueReferralsRouteContext) => {
+const callB = (method: string, path: string, body?: unknown, ctx?: AdsRevenueReferralsRouteDeps) => {
   const c = ctx ?? baseCtx();
   const url = new URL(`https://agent.internal${path}`);
-  return handleReferralsAdsRoutes(req(method, path, body), url, path, "sess-1", c).then((res) => ({ res, ctx: c }));
+  return handleReferralsAdsRoutes(undefined, undefined, c, req(method, path, body), url, path, "sess-1").then((res) => ({ res, ctx: c }));
 };
 
 describe("ads/revenue/referrals route inventory (extraction #366)", () => {
-  const moduleSrc = () => src("server/routes/handlers/adsRevenueReferrals.ts");
+  const moduleSrc = () => src("agents/routes/adsRevenueReferrals.ts");
 
   it("handler A conditions appear in the module in the original relative order", () => {
     const srcText = moduleSrc();
@@ -168,8 +168,8 @@ describe("ads/revenue/referrals route inventory (extraction #366)", () => {
   it("the original inline blocks are gone from orchestrator.ts; both delegations stand at the original positions", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    expect(dispatchSrc).toContain("handleAdsRevenueReferralsRoutes(request, url, path, sessionId,");
-    expect(dispatchSrc).toContain("handleReferralsAdsRoutes(request, url, path, sessionId,");
+    expect(dispatchSrc).toContain("handleAdsRevenueReferralsRoutes(execution, universal, ");
+    expect(dispatchSrc).toContain("handleReferralsAdsRoutes(execution, universal, ");
     // Distinctive comments that headed the original inline blocks.
     for (const comment of [
       "// Referral Categories ORM Management API",
@@ -198,23 +198,23 @@ describe("ads/revenue/referrals route inventory (extraction #366)", () => {
     // inline /schema/query condition into routes/schema.ts, so the lower
     // bound anchors to the handleSchemaRoutes delegation call.
     // Delegation calls are the stable landmarks.
-    const callAIdx = dispatchSrc.indexOf("handleAdsRevenueReferralsRoutes(request, url, path, sessionId,");
-    expect(callAIdx).toBeGreaterThan(dispatchSrc.indexOf("handleSchemaRoutes(request, url, path, sessionId,"));
-    expect(callAIdx).toBeLessThan(dispatchSrc.indexOf("handleAuditRoutes(request, url, path, sessionId,"));
+    const callAIdx = dispatchSrc.indexOf("handleAdsRevenueReferralsRoutes(execution, universal, ");
+    expect(callAIdx).toBeGreaterThan(dispatchSrc.indexOf("handleSchemaRoutes(execution, universal, "));
+    expect(callAIdx).toBeLessThan(dispatchSrc.indexOf("handleAuditRoutes(execution, universal, {"));
     // Call-site B sits between the memory/reset handler and the payments block.
     // Landmark rule (#405): anchor to the DELEGATION CALL, never to a
     // neighboring domain's inline block — slice 06 (#369) moved the inline
     // `if (path.endsWith("/memory"))` block into
-    // src/server/routes/handlers/memoryReset.ts, so anchoring to the inline condition
+    // src/agents/routes/memoryReset.ts, so anchoring to the inline condition
     // would resolve to indexOf -1 (trivially true, meaningless).
-    const callBIdx = dispatchSrc.indexOf("handleReferralsAdsRoutes(request, url, path, sessionId,");
-    expect(callBIdx).toBeGreaterThan(dispatchSrc.indexOf("handleMemoryResetRoutes(request, url, path, sessionId,"));
+    const callBIdx = dispatchSrc.indexOf("handleReferralsAdsRoutes(execution, universal, ");
+    expect(callBIdx).toBeGreaterThan(dispatchSrc.indexOf("handleMemoryResetRoutes(execution, universal, "));
     // Landmark swap (#370): slice 07 extracted the payments block into
-    // src/server/routes/handlers/payments.ts, so the "// Multi-Gateway Payments & DID
+    // src/agents/routes/payments.ts, so the "// Multi-Gateway Payments & DID
     // Management API" banner comment is gone from orchestrator.ts — anchoring
     // to it would resolve to indexOf -1. The payments DELEGATION CALL stands
     // at exactly the position the banner occupied.
-    expect(callBIdx).toBeLessThan(dispatchSrc.indexOf("handlePaymentsRoutes(request, url, path, sessionId,"));
+    expect(callBIdx).toBeLessThan(dispatchSrc.indexOf("handlePaymentsRoutes(execution, universal, "));
   });
 });
 
@@ -384,13 +384,7 @@ describe("handleReferralsAdsRoutes behavior", () => {
     const audit = vi.fn();
     const url = new URL("https://agent.internal/referrals?id=ref_9");
     const ctx = baseCtx({ getOrm: () => orm as any, audit });
-    const res = await handleReferralsAdsRoutes(
-      new Request(url, { method: "DELETE" }),
-      url,
-      "/referrals",
-      "sess-1",
-      ctx
-    );
+    const res = await handleReferralsAdsRoutes(undefined, undefined, ctx, new Request(url, { method: "DELETE" }), url, "/referrals", "sess-1");
     expect((await res!.json()) as any).toEqual({ success: true });
     expect(orm.referrals.delete).toHaveBeenCalledWith("ref_9");
     expect(audit).toHaveBeenCalledWith("referral.deleted", "orchestrator", { id: "ref_9" });

@@ -49,20 +49,20 @@ vi.mock("../src/services/marketDataResearch", () => {
 import {
   handleAlpacaTradingRoutes,
   handleAlpacaMarketDataRoutes,
-  type AlpacaRouteContext,
-} from "../src/server/routes/handlers/alpaca";
+  type AlpacaRouteDeps,
+} from "../src/agents/routes/alpaca";
 import * as marketDataMod from "../src/services/marketDataResearch";
 
 const mocks = (marketDataMod as any).__mockMarketData as {
   fns: Record<string, ReturnType<typeof vi.fn>>;
 };
 
-const baseCtx = (overrides: Partial<AlpacaRouteContext> = {}): AlpacaRouteContext =>
+const baseCtx = (overrides: Partial<AlpacaRouteDeps> = {}): AlpacaRouteDeps =>
   ({
     env: { MARKER: "env" } as any,
     audit: vi.fn(),
     ...overrides,
-  }) as AlpacaRouteContext;
+  }) as AlpacaRouteDeps;
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
@@ -82,13 +82,7 @@ describe("Alpaca non-placement routes are outcome-encoded (#3197)", () => {
     mocks.fns.getAlpacaAccount.mockRejectedValueOnce(
       new Error("<!doctype html><html><body>Alpaca 500</body></html>"),
     );
-    const res = await handleAlpacaTradingRoutes(
-      req("GET", "/api/trading/alpaca/account"),
-      urlOf("/api/trading/alpaca/account"),
-      "/api/trading/alpaca/account",
-      "sess",
-      baseCtx(),
-    );
+    const res = await handleAlpacaTradingRoutes(undefined, undefined, baseCtx(), req("GET", "/api/trading/alpaca/account"), urlOf("/api/trading/alpaca/account"), "/api/trading/alpaca/account", "sess");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(500);
     const body = (await res!.json()) as any;
@@ -99,13 +93,7 @@ describe("Alpaca non-placement routes are outcome-encoded (#3197)", () => {
 
   it("market-data account throw maps to FAILURE_ALPACA_UPSTREAM with no raw message", async () => {
     mocks.fns.getAlpacaAccount.mockRejectedValueOnce(new Error("upstream exploded"));
-    const res = await handleAlpacaMarketDataRoutes(
-      req("GET", "/api/market-data/alpaca/account"),
-      urlOf("/api/market-data/alpaca/account"),
-      "/api/market-data/alpaca/account",
-      "sess",
-      baseCtx(),
-    );
+    const res = await handleAlpacaMarketDataRoutes(undefined, undefined, baseCtx(), req("GET", "/api/market-data/alpaca/account"), urlOf("/api/market-data/alpaca/account"), "/api/market-data/alpaca/account", "sess");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(500);
     const body = (await res!.json()) as any;
@@ -119,13 +107,7 @@ describe("Alpaca non-placement routes are outcome-encoded (#3197)", () => {
       success: false,
       message: "Alpaca Trading error: ALPACA_API_KEY_ID and ALPACA_API_SECRET_KEY are required.",
     });
-    const res = await handleAlpacaMarketDataRoutes(
-      req("GET", "/api/market-data/alpaca/account"),
-      urlOf("/api/market-data/alpaca/account"),
-      "/api/market-data/alpaca/account",
-      "sess",
-      baseCtx(),
-    );
+    const res = await handleAlpacaMarketDataRoutes(undefined, undefined, baseCtx(), req("GET", "/api/market-data/alpaca/account"), urlOf("/api/market-data/alpaca/account"), "/api/market-data/alpaca/account", "sess");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -137,13 +119,7 @@ describe("Alpaca non-placement routes are outcome-encoded (#3197)", () => {
 
   it("market-data positions throw maps to FAILURE_ALPACA_UPSTREAM", async () => {
     mocks.fns.getAlpacaPositions.mockRejectedValueOnce(new Error("boom"));
-    const res = await handleAlpacaMarketDataRoutes(
-      req("GET", "/api/market-data/alpaca/positions"),
-      urlOf("/api/market-data/alpaca/positions"),
-      "/api/market-data/alpaca/positions",
-      "sess",
-      baseCtx(),
-    );
+    const res = await handleAlpacaMarketDataRoutes(undefined, undefined, baseCtx(), req("GET", "/api/market-data/alpaca/positions"), urlOf("/api/market-data/alpaca/positions"), "/api/market-data/alpaca/positions", "sess");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(500);
     const body = (await res!.json()) as any;
@@ -152,13 +128,7 @@ describe("Alpaca non-placement routes are outcome-encoded (#3197)", () => {
   });
 
   it("order placement still delegates to placeAlpacaOrder unchanged (#3158 boundary)", async () => {
-    const res = await handleAlpacaMarketDataRoutes(
-      req("POST", "/api/market-data/alpaca/order", { symbol: "NVDA", qty: 1, side: "buy" }),
-      urlOf("/api/market-data/alpaca/order"),
-      "/api/market-data/alpaca/order",
-      "sess",
-      baseCtx(),
-    );
+    const res = await handleAlpacaMarketDataRoutes(undefined, undefined, baseCtx(), req("POST", "/api/market-data/alpaca/order", { symbol: "NVDA", qty: 1, side: "buy" }), urlOf("/api/market-data/alpaca/order"), "/api/market-data/alpaca/order", "sess");
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.success).toBe(true);

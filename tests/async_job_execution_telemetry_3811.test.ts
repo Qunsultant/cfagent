@@ -32,7 +32,7 @@ import {
   heartbeatAsyncJob,
   resolveJobFailureCode,
   sweepStaleAsyncJobs,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
   type StuckRunAlertInfo,
 } from "../src/agents/orchestrator/asyncJobs";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
@@ -73,7 +73,7 @@ const isoAt = (ms: number) => new Date(ms).toISOString();
 
 interface Harness {
   db: DatabaseSync;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   alerts: StuckRunAlertInfo[];
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
   routeRequest: ReturnType<typeof vi.fn>;
@@ -105,7 +105,7 @@ function makeHarness(options: { env?: Record<string, string> } = {}): Harness {
     notifyStuckRun: async (info: StuckRunAlertInfo) => {
       alerts.push(info);
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { db, ctx, alerts, audits, routeRequest };
 }
 
@@ -257,10 +257,10 @@ describe("heartbeat / last-activity storage (#3811)", () => {
     const h = makeHarness();
     insertQueued(h, "job-best");
     // A heartbeat on a queued row writes nothing but returns false.
-    expect(heartbeatAsyncJob(h.ctx, "job-best")).toBe(false);
+    expect(heartbeatAsyncJob(undefined, undefined, h.ctx, "job-best")).toBe(false);
     const sql = makeSql(h.db);
     createAsyncJobPorts(sql as never).queue.claim("job-best", "owner-login-1", isoAgo(MIN));
-    expect(heartbeatAsyncJob(h.ctx, "job-best")).toBe(true);
+    expect(heartbeatAsyncJob(undefined, undefined, h.ctx, "job-best")).toBe(true);
     expect(typeof readRow(h.db, "job-best").last_activity_at).toBe("string");
   });
 });
@@ -300,7 +300,7 @@ describe("executor-side failure capture (#3811)", () => {
       new Error("[FAILURE_QUOTE_RATE_LIMITED] Quote rate limited — retry later"),
     );
     insertQueued(h, "job-throw");
-    await executeAsyncJob(h.ctx, { jobId: "job-throw" });
+    await executeAsyncJob(undefined, undefined, h.ctx, { jobId: "job-throw" });
     const row = readRow(h.db, "job-throw");
     expect(row.status).toBe("failed");
     expect(row.error_code).toBe("FAILURE_QUOTE_RATE_LIMITED");
@@ -318,7 +318,7 @@ describe("executor-side failure capture (#3811)", () => {
     const h = makeHarness();
     h.routeRequest.mockRejectedValueOnce(new Error("boom"));
     insertQueued(h, "job-boom");
-    await executeAsyncJob(h.ctx, { jobId: "job-boom" });
+    await executeAsyncJob(undefined, undefined, h.ctx, { jobId: "job-boom" });
     const row = readRow(h.db, "job-boom");
     expect(row.status).toBe("failed");
     expect(row.error_code).toBe("FAILURE_ASYNC_JOB_FAILED");
@@ -338,7 +338,7 @@ describe("executor-side failure capture (#3811)", () => {
           }),
       );
       insertQueued(h, "job-slow");
-      const run = executeAsyncJob(h.ctx, { jobId: "job-slow" });
+      const run = executeAsyncJob(undefined, undefined, h.ctx, { jobId: "job-slow" });
       // Claim happens synchronously up to the first await; advance
       // past two heartbeat ticks (2 min each) but not the leg end.
       await vi.advanceTimersByTimeAsync(2 * MIN + 1000);
@@ -379,7 +379,7 @@ describe("sweep carries last-activity evidence (#3811)", () => {
       startedAt: isoAgo(40 * MIN),
       lastActivityAt: lastActivity,
     });
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 1, reaped: 0 });
     // The notify hook is dispatched on a microtask (it must never
     // surface on the read path), so flush before reading the spy.
@@ -402,7 +402,7 @@ describe("sweep carries last-activity evidence (#3811)", () => {
       startedAt: isoAgo(3 * 60 * MIN),
       lastActivityAt: lastActivity,
     });
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 0, reaped: 1 });
     const row = readRow(h.db, "job-reap");
     expect(row.status).toBe("failed");
@@ -430,7 +430,7 @@ describe("stale sweep settles a feed dispatch (#4002)", () => {
       }),
     });
 
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result.reaped).toBe(1);
 
     // The original row is ORPHANED (named), never the generic unknown-outcome code.
@@ -471,7 +471,7 @@ describe("stale sweep settles a feed dispatch (#4002)", () => {
       }),
     });
 
-    const result = await sweepStaleAsyncJobs(h.ctx);
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result.reaped).toBe(1);
     const rows = h.db.prepare("SELECT job_id FROM mas_async_jobs").all() as Array<{ job_id: string }>;
     expect(rows.map((r) => r.job_id)).toEqual(["feed-run-paid"]);

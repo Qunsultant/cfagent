@@ -13,8 +13,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   handleAdsRevenueReferralsRoutes,
   handleReferralsAdsRoutes,
-  type AdsRevenueReferralsRouteContext,
-} from "../src/server/routes/handlers/adsRevenueReferrals";
+  type AdsRevenueReferralsRouteDeps,
+} from "../src/agents/routes/adsRevenueReferrals";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,
@@ -165,7 +165,7 @@ async function setup(
     ensureTables: () => adsSql,
     audit: vi.fn(),
     env: { AGENT_DB: mock },
-  } as unknown as AdsRevenueReferralsRouteContext;
+  } as unknown as AdsRevenueReferralsRouteDeps;
   return { adsCtx, adsSql, adsOrm };
 }
 
@@ -179,14 +179,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
-const callA = (ctx: AdsRevenueReferralsRouteContext, method: string, path: string, login: string | null, body?: unknown) => {
+const callA = (ctx: AdsRevenueReferralsRouteDeps, method: string, path: string, login: string | null, body?: unknown) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAdsRevenueReferralsRoutes(req(method, path, login, body), url, path, "sess-1", ctx);
+  return handleAdsRevenueReferralsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, path, "sess-1");
 };
 
-const callB = (ctx: AdsRevenueReferralsRouteContext, method: string, path: string, login: string | null, body?: unknown) => {
+const callB = (ctx: AdsRevenueReferralsRouteDeps, method: string, path: string, login: string | null, body?: unknown) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleReferralsAdsRoutes(req(method, path, login, body), url, path, "sess-1", ctx);
+  return handleReferralsAdsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, path, "sess-1");
 };
 
 describe("ads suppression from the store (#2022)", () => {
@@ -242,7 +242,7 @@ describe("ads suppression from the store (#2022)", () => {
     const noStoreCtx = {
       ...adsCtx,
       env: {},
-    } as unknown as AdsRevenueReferralsRouteContext;
+    } as unknown as AdsRevenueReferralsRouteDeps;
     const res = await callB(noStoreCtx, "GET", "/ads", "u1");
     expect(((await res?.json()) as { count: number }).count).toBe(1);
     const anon = await callB(adsCtx, "GET", "/ads", null);
@@ -252,7 +252,7 @@ describe("ads suppression from the store (#2022)", () => {
 
   it("a populated Subscribed ctx tier still suppresses on store failure", async () => {
     const { adsCtx } = await setup(null, null);
-    const ctx = { ...adsCtx, viewerTier: "Subscribed" } as AdsRevenueReferralsRouteContext;
+    const ctx = { ...adsCtx, viewerTier: "Subscribed" } as AdsRevenueReferralsRouteDeps;
     const res = await callB(ctx, "GET", "/ads", "u1");
     expect(await res?.json()).toEqual({ count: 0, ads: [] });
   });

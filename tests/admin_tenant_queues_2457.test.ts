@@ -128,13 +128,7 @@ function call(
   const headers = new Headers(rest.headers as HeadersInit | undefined);
   if (login !== undefined) headers.set("x-user-login", login);
   const req = new Request(`https://agent.internal${path}`, { ...rest, headers });
-  return handleAdminTenantQueueRoutes(
-    req,
-    new URL(req.url),
-    new URL(req.url).pathname,
-    "session",
-    ctx,
-  );
+  return handleAdminTenantQueueRoutes(undefined, undefined, ctx, req, new URL(req.url), new URL(req.url).pathname, "session");
 }
 
 describe("adminTenantQueues (#2457)", () => {

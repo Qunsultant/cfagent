@@ -26,7 +26,7 @@ import {
   executeAsyncJob,
   getAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import {
   ASYNC_CAPABILITIES,
@@ -59,7 +59,7 @@ function makeHarness() {
   const delivered: Array<{ channel: string; artifacts: unknown }> = [];
   const notified: Array<{ channel: string; text: string }> = [];
   const engine = createAsyncCapabilityEngine();
-  const harnessCtx = ctx as unknown as AsyncJobsContext & Record<string, unknown>;
+  const harnessCtx = ctx as unknown as AsyncJobsDeps & Record<string, unknown>;
   harnessCtx.env = {
     AGENT_DB: new MockD1Database(),
     SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
@@ -83,7 +83,7 @@ function makeHarness() {
     },
   });
   harnessCtx.engine = engine.control as never;
-  return { sql, ctx: harnessCtx as unknown as AsyncJobsContext, engine, delivered, notified };
+  return { sql, ctx: harnessCtx as unknown as AsyncJobsDeps, engine, delivered, notified };
 }
 
 /** The engine run record for one async submission, by capability + job id. */
@@ -102,9 +102,9 @@ async function runJob(
   capability: string,
   payload: Record<string, unknown>,
 ) {
-  const submitted = await submitAsyncJob(h.ctx, { capability, payload } as never);
-  await executeAsyncJob(h.ctx, { jobId: submitted.jobId });
-  const row = getAsyncJob(h.ctx, submitted.jobId);
+  const submitted = await submitAsyncJob(undefined, undefined, h.ctx, { capability, payload } as never);
+  await executeAsyncJob(undefined, undefined, h.ctx, { jobId: submitted.jobId });
+  const row = getAsyncJob(undefined, undefined, h.ctx, submitted.jobId);
   return { jobId: submitted.jobId, row };
 }
 
@@ -257,20 +257,20 @@ describe("the async mode's own refusals + concurrency (#6554)", () => {
 
   it("two async submissions run concurrently — no single-row serialization", async () => {
     const h = makeHarness();
-    const first = await submitAsyncJob(h.ctx, {
+    const first = await submitAsyncJob(undefined, undefined, h.ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/a", method: "GET", headers: {} },
     } as never);
-    const second = await submitAsyncJob(h.ctx, {
+    const second = await submitAsyncJob(undefined, undefined, h.ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/b", method: "GET", headers: {} },
     } as never);
     await Promise.all([
-      executeAsyncJob(h.ctx, { jobId: first.jobId }),
-      executeAsyncJob(h.ctx, { jobId: second.jobId }),
+      executeAsyncJob(undefined, undefined, h.ctx, { jobId: first.jobId }),
+      executeAsyncJob(undefined, undefined, h.ctx, { jobId: second.jobId }),
     ]);
-    expect(getAsyncJob(h.ctx, first.jobId)?.status).toBe("completed");
-    expect(getAsyncJob(h.ctx, second.jobId)?.status).toBe("completed");
+    expect(getAsyncJob(undefined, undefined, h.ctx, first.jobId)?.status).toBe("completed");
+    expect(getAsyncJob(undefined, undefined, h.ctx, second.jobId)?.status).toBe("completed");
     expect(engineRunFor(h, "http.request", first.jobId)?.outcome).toBe("success");
     expect(engineRunFor(h, "http.request", second.jobId)?.outcome).toBe("success");
   });

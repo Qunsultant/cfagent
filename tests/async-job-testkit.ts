@@ -5,14 +5,14 @@
  * and context builder instead of a third copy).
  *
  * Purpose-built fake SqlStorage (async_job_graph precedent) + UPDATE
- * support, and the AsyncJobsContext builder the J01 contract tests
+ * support, and the AsyncJobsDeps builder the J01 contract tests
  * run against. Session-scoped reads, idempotent schedule arming,
  * and the audit spy are the same in every consumer.
  */
 import { vi } from "vitest";
 import {
   ensureAsyncJobGraphColumns,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 
 export const LEGACY_ASYNC_COLUMNS = [
@@ -107,7 +107,7 @@ export class FakeAsyncSql {
 }
 
 export function makeAsyncCtx(sql: FakeAsyncSql, session = "session-1") {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   const schedule = vi.fn().mockResolvedValue(undefined);
   const audit = vi.fn();
   const ctx = {
@@ -127,6 +127,6 @@ export function makeAsyncCtx(sql: FakeAsyncSql, session = "session-1") {
     nlqStockScreenPort: () => undefined as any,
     followupReportPort: () => ({}) as any,
     followupDeliveryPort: () => ({}) as any,
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { ctx, schedule, audit };
 }
