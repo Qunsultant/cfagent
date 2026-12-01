@@ -37,8 +37,8 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { createMembership } from "../src/security/authorization";
-import { createD1FamilyKvForEnv } from "../src/security/d1GenesisMarkerKv";
-import { sessionStore, wiredMembershipStore } from "../src/security/session";
+import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
+import { sessionStore } from "../src/security/session";
 import type { Env } from "../src/types";
 
 const NOW = 1_790_000_000_000;
@@ -60,7 +60,8 @@ async function makeEnv() {
   const { namespace, seed } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the five session rows
   // there and bind AGENT_DB (the DO fake's session rows are never
-  // read). #7036: memberships live on D1 too — seed the D1 store.
+  // read). Memberships stay in the DO fake: that family has not
+  // moved yet.
   const d1 = new MockD1Database();
   const seedSession = async (cookie: string, login: string, internalUserId: string, issuer: string) =>
     seedD1Session(d1 as unknown as D1Database, cookie, {
@@ -93,7 +94,7 @@ async function makeEnv() {
     IAAA_WIRING_ENABLED: "0",
     IAAA_PDP_ENABLED: "0",
   } as unknown as Env;
-  const membershipStore = wiredMembershipStore(env);
+  const membershipStore = createKvMembershipStore(sessionStore(env));
   const seedMembership = (internalUserId: string, role: string, scope: string, tenantId = "primary") =>
     createMembership(membershipStore, {
       internalUserId,
@@ -224,18 +225,13 @@ describe("membership grant second-approver (#3155)", () => {
 
 describe("#6164 (A2) — a login grant target resolves server-side", () => {
   it("mints the membership keyed by the internal id, never by the login string", async () => {
-    const { env } = await makeEnv();
-    // #7036: aliases live on D1 now — seed the login alias through
-    // the D1 family kv (the DO-fake alias row is never read).
-    await createD1FamilyKvForEnv(env, sessionStore(env)).put(
-      "iaaa-alias:login:octocat-target",
-      JSON.stringify({
-        githubLogin: "octocat-target",
-        internalUserId: TARGET_ID,
-        recordedAtMs: NOW,
-        source: "wired-login",
-      }),
-    );
+    const { env, seed } = await makeEnv();
+    seed("sessions", "iaaa-alias:login:octocat-target", {
+      githubLogin: "octocat-target",
+      internalUserId: TARGET_ID,
+      recordedAtMs: NOW,
+      source: "wired-login",
+    });
     const res = await worker.fetch(
       req(
         "POST",
