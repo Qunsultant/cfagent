@@ -150,7 +150,7 @@ Private security findings MUST use the approved private reporting process rather
 
 Every issue carries its creating agent's name as a hashtag in the `## Agent` field — attribution is how lanes establish ownership and answer "whose work is this?" without archaeology (owner direction, 2026-10-20).
 
-The issue templates live in `.github/ISSUE_TEMPLATE/` on the default branch — GitHub reads issue templates only from that directory, so a template anywhere else never surfaces in the New Issue chooser. Every template carries a per-doc conformance checklist (platforms.md, ADD.md, standards.md, gitops.md, tech-standards.md, anti-drift.md, ux-architecture.md) and a required before/after journey-impact statement; an issue with an unanswered checklist line or a missing journey-impact statement is incomplete. The template also carries a required `## Reuse class` section (reuse / enhancement / new, with evidence — see Reuse class below) and a `## Dependencies` section that is the ordering record for prioritization (see Dependencies for prioritization below). Both live templates — `.github/ISSUE_TEMPLATE/task.yml` (the form) and `.github/ISSUE_TEMPLATE/task.md` (the markdown template) — carry both sections, kept in sync.
+The issue templates live in `.github/ISSUE_TEMPLATE/` on the default branch — GitHub reads issue templates only from that directory, so a template anywhere else never surfaces in the New Issue chooser. Every template carries a per-doc conformance checklist (platforms.md, enterprise/ADD.md, standards.md, gitops.md, tech-standards.md, anti-drift.md, ux-architecture.md) and a required before/after journey-impact statement; an issue with an unanswered checklist line or a missing journey-impact statement is incomplete. The template also carries a required `## Reuse class` section (reuse / enhancement / new, with evidence — see Reuse class below) and a `## Dependencies` section that is the ordering record for prioritization (see Dependencies for prioritization below). Both live templates — `.github/ISSUE_TEMPLATE/task.yml` (the form) and `.github/ISSUE_TEMPLATE/task.md` (the markdown template) — carry both sections, kept in sync.
 
 Task issues also carry a Full-stack coverage section (issue #4914): an architecture-first mapping table (one row per layer — 15-factors, full-stack areas, platforms enabled), a domain declaration, and a multi-dimensional enablement checklist, with one sub-issue per full-stack area; the tables live in `.github/ISSUE_TEMPLATE/task.md`.
 
@@ -242,7 +242,7 @@ Architecture first: one row per architecture layer, then the 15-factors mapped t
 
 ### Full-stack area sub-issues (one per area — REQUIRED)
 
-Title each sub-issue `[Full-stack] <area>`. The parent closes only when every area sub-issue is closed. FS-2's scope is the ADD.md AOP definition (Exception Handling, Coded Messages, Logging, Externalized Configuration, Security, Transaction Management).
+Title each sub-issue `[Full-stack] <area>`. The parent closes only when every area sub-issue is closed. FS-2's scope is the `docs/architecture/enterprise/ADD-guidelines.md` AOP definition (Exception Handling, Coded Messages, Logging, Externalized Configuration, Security, Transaction Management).
 
 | Area | Sub-issue | Status | Evidence |
 |---|---|---|---|
@@ -350,7 +350,7 @@ Regression risk + pins preserving existing behavior:
 ### Per-doc conformance checklist (REQUIRED — answer every line; an unanswered line makes the issue incomplete)
 For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
 - [ ] `docs/agentic-org/platforms.md` — applies (evidence: ) / N/A (reason: )
-- [ ] `docs/architecture/ADD.md` — applies (evidence: ) / N/A (reason: )
+- [ ] `docs/architecture/enterprise/ADD.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/standards/standards.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/agents/gitops.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/agents/tech-standards.md` — applies (evidence: ) / N/A (reason: )
@@ -1640,7 +1640,7 @@ Manual rebasing does not scale to concurrent lanes: two PRs can each be green on
   merge_group:
   ```
   Note: GitHub App / API tokens without the `workflow` scope cannot edit files under `.github/workflows/` (403 "Resource not accessible by integration") — this one-line change must be applied by the owner in the GitHub web UI or pushed from a checkout whose credentials carry workflow scope. Until it lands, the queue gates nothing and the AGENTS.md checklist remains the control. `deploy.yml` stays push-only: a queued merge that lands on `main` triggers deploy via the push event, so deploy does not need a `merge_group` trigger and MUST NOT be a required PR check (it never runs on PRs).
-- **Required-check names are fragile by construction:** the CI test job's name embeds the active environment (`Test & Build (Node 22) [PROD]`), which is read from `environment.config.json`. If that config flips environment, the job name changes and the protection rule's required checks silently stop matching. Whenever `environment.config.json` changes, the owner MUST re-check the required-check list against the actual job names on the next CI run.
+- **Required-check names are fragile by construction:** the CI test job's name embeds the active environment (`Test & Build (Node 22) [PROD]`), which is read from `src/config/environment.config.json`. If that config flips environment, the job name changes and the protection rule's required checks silently stop matching. Whenever `src/config/environment.config.json` changes, the owner MUST re-check the required-check list against the actual job names on the next CI run.
 - **Until the queue is enabled**, the AGENTS.md pre-merge checklist is the manual substitute: rebase, re-test on the rebased head, verify post-merge CI — and treat any merge that skipped those steps as a §19.4 deviation, recorded on the PR.
 - **Strict required status checks (issue #4053, owner decision 2026-11-11):** `strict_required_status_checks_policy` is ON in the `protectmain` ruleset, so a stale branch head cannot merge — GitHub requires the branch to be up to date with `main` before merging, and the queue rebuilds the merge group when `main` moves. This is the structural backstop that makes publish-early safe: a branch may be published from any recent base, but only a branch current with `main` can land.
 
