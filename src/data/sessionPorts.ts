@@ -112,8 +112,9 @@ export function isSessionPortsEnabled(
 /**
  * #6837 (#6803 Sessions family) — the D1 flag for the
  * Sessions family: `SESSION_D1_ENABLED`, same #1169
- * semantics ("1"/"true"/"on" = ON; absence = OFF; NOT in
- * wrangler.jsonc; rollback is unsetting it). When ON and
+ * semantics ("1"/"true"/"on" = ON; absence = OFF; set in
+ * wrangler.jsonc as of #6967 — the slice shipped default-off;
+ * rollback is unsetting it). When ON and
  * `env.AGENT_DB` is bound, the Sessions family (sessions,
  * bindings, aliases, login counts) reads/writes D1 through
  * the D1 session adapter; memberships / access-requests /
