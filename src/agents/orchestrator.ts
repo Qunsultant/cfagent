@@ -102,7 +102,7 @@ import { handleJobStatusRoutes } from "./routes/jobStatus";
 import { handleJobDefinitionsRoutes } from "./routes/jobDefinitions";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "./routes/schedules";
 import { buildChatErrorFallback, type ChatErrorFallbackContext } from "./chatErrorFallback";
-import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceContext, type ScheduledAgentMaintenanceStub } from "./orchestrator/scheduleMaintenance";
+import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceContext, type ScheduledAgentMaintenanceStub, type ScreenerExecutionContext } from "./orchestrator/scheduleMaintenance";
 import { handleSettingsWebhook } from "./orchestrator/settingsWebhook";
 import { createStockCopilotActivityPort } from "../data/createStockCopilotStorePorts";
 import { STOCK_COPILOT_SCHEDULE, recordCopilotCycleFiringAttempt, runStockCopilotCycleCore, type CopilotCycleExecutionArgs, type CopilotProbeStorage, type ScheduledTasksCopilotContext } from "./orchestrator/scheduledTasksCopilot";
@@ -136,6 +136,7 @@ import { createKvMembershipStore } from "../security/iaaaMembershipStore";
 import { readResearchConfig, writeResearchConfig } from "./orchestrator/researchConfigDoor";
 import { isLoginShaped } from "../security/serviceIdentity";
 import { sessionStore } from "../security/session";
+import { establishDoRoutePlatformContext } from "../security/doRoutePlatformContext";
 import {
   resolveAttributionEnvelope,
   resolvePlatformId,
@@ -288,7 +289,6 @@ export { CREATABLE_SCHEDULE_CALLBACKS, type CreatableScheduleCallback } from "./
 export { STRATEGY_SCAN_CRON } from "./orchestrator/scheduleMaintenance";
 
 type ETradeEnvironment = "TEST" | "PROD";
-type ScreenerExecutionContext = { userLogin: string; environment?: ETradeEnvironment };
 /**
  * Issue #624: research task heartbeat interval while a run is in flight (2 minutes). */
 const RESEARCH_TASK_HEARTBEAT_MS = 120_000;
@@ -3611,6 +3611,28 @@ export class OrchestratorAgent extends PortThink {
       if (contextChanged) {
         await this.reconcileCopilotScheduledTasks();
       }
+    }
+
+    // Phase 4 (#6714) — the DO route shell resolves the composed pair
+    // (ExecutionContext + UniversalEnvContext) once per request, in
+    // observe mode: a resolved pair is carried on the request for the
+    // route handlers; an absent/denied pair leaves the request
+    // exactly as today (the routes keep working off the
+    // ScreenerExecutionContext). Best-effort — the establishment
+    // never fails the request. In enforce mode a denial refuses
+    // before routing, the same staging as the API/MCP boundaries.
+    try {
+      const { refusal } = await establishDoRoutePlatformContext(request, this.env, {
+        sessionKey: () => this.sessionKey(),
+      });
+      if (refusal) return refusal;
+    } catch (establishError) {
+      // The establishment is best-effort at this shell: a store or
+      // resolver outage must not make unrelated DO routes fail.
+      structuredLog.warn("orchestrator.do_route_platform_context_failed", {
+        message: "[OrchestratorAgent] Could not resolve the DO route platform context:",
+        error: establishError instanceof Error ? establishError.message : String(establishError),
+      });
     }
 
     if (/(?:^|\/api)\/jobs$/.test(path) && request.method === "GET") {
