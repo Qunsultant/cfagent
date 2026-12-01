@@ -43,8 +43,8 @@ vi.mock("../src/services/nasdaqListings", () => ({
 import {
   handleBrokerScreenRoutes,
   MAX_SCREEN_SYMBOLS,
-  type BrokerScreenRouteContext,
-} from "../src/server/routes/handlers/brokerScreen";
+  type BrokerScreenRouteDeps,
+} from "../src/agents/routes/brokerScreen";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 import { WorkflowError } from "../src/workflows/workflowPorts";
@@ -70,7 +70,7 @@ function fakeResult(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-function ctx(seam: any): BrokerScreenRouteContext {
+function ctx(seam: any): BrokerScreenRouteDeps {
   const agent = {
     isScreenRunning: async () => ({ running: false, startedAt: null, runId: null, status: "idle" as const }),
     chargeScreenQuota: async () => {},
@@ -119,7 +119,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
       workflowId: "wf-1",
     }));
     const { request, url } = post({ symbols: ["AAPL", "MSFT"], filter: { sector: "technology" } });
-    const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx(seam));
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(seam), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     expect(seam).toHaveBeenCalledTimes(1);
     const input = seam.mock.calls[0][0];
@@ -149,7 +149,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
       workflowId: "wf-2",
     }));
     const { request, url } = post({});
-    const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx(seam));
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(seam), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.universe).toBe("NASDAQ100");
@@ -187,7 +187,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
       workflowId: "wf-9",
     }));
     const { request, url } = post({ symbols: ["AAPL", "MSFT"] });
-    const body = await (await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx(seam)))!.json();
+    const body = await (await handleBrokerScreenRoutes(undefined, undefined, ctx(seam), request, url, url.pathname, "sid"))!.json();
     expect(Array.isArray(body.stocks)).toBe(true);
     expect(body.stocks).toHaveLength(2);
     expect(body.totalScreened).toBe(2);
@@ -236,7 +236,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
       workflowId: "w",
     }));
     const { request, url } = post({ symbols: ["AAPL", "NOPE"] });
-    const body = await (await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx(seam)))!.json();
+    const body = await (await handleBrokerScreenRoutes(undefined, undefined, ctx(seam), request, url, url.pathname, "sid"))!.json();
     expect(body.quotesRead).toBe(1);
     expect(body.failures).toEqual([{ symbol: "NOPE", reason: "no such symbol" }]);
   });
@@ -247,7 +247,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
     try {
       (BROKER_CATALOG.alpaca.supports as { quote: boolean }).quote = false;
       const { request, url } = post({ symbols: ["AAPL"] });
-      const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx(seam));
+      const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(seam), request, url, url.pathname, "sid");
       expect(res!.status).toBe(501);
       expect(await res!.json()).toMatchObject({ code: "provider_unsupported", broker: "alpaca" });
       expect(seam).not.toHaveBeenCalled();
@@ -261,7 +261,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
     tenant.broker = "tastytrade";
     const seam = vi.fn(async () => ({ results: [fakeResult()], collation: null, jobId: "j", workflowId: "w" }));
     const { request, url } = post({ symbols: ["AAPL"] });
-    const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx(seam));
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(seam), request, url, url.pathname, "sid");
     expect(res!.status).toBe(501);
     const body = await res!.json();
     expect(body.code).toBe("provider_unsupported");
@@ -274,7 +274,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
   it("keeps the 25-symbol cap, enforced before the seam", async () => {
     const seam = vi.fn(async () => ({ results: [fakeResult()], collation: null, jobId: "j", workflowId: "w" }));
     const tooMany = post({ symbols: Array.from({ length: MAX_SCREEN_SYMBOLS + 1 }, (_, i) => `S${i}`) });
-    const res = await handleBrokerScreenRoutes(tooMany.request, tooMany.url, tooMany.url.pathname, "sid", ctx(seam));
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(seam), tooMany.request, tooMany.url, tooMany.url.pathname, "sid");
     expect(res!.status).toBe(400);
     expect((await res!.json()).message).toContain(String(MAX_SCREEN_SYMBOLS));
     expect(seam).not.toHaveBeenCalled();
@@ -288,7 +288,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
       workflowId: "wf-7",
     }));
     const { request, url } = post({ symbols: ["AAPL"] });
-    const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx(seam));
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(seam), request, url, url.pathname, "sid");
     expect(res!.status).toBe(502);
     const body = await res!.json();
     expect(body.error).toBe("the quote leg failed");
@@ -301,7 +301,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
       throw new Error("Screen already running for symbols (run screener:manual:symbols:3)");
     });
     const { request, url } = post({ symbols: ["AAPL"] });
-    const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx(running));
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(running), request, url, url.pathname, "sid");
     expect(res!.status).toBe(429);
     expect((await res!.json()).error).toBe("Screen already running");
   });
@@ -311,7 +311,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
       throw new WorkflowError("start_failed", "Stock screen workflow start failed for job j: boom.");
     });
     const { request, url } = post({ symbols: ["AAPL"] });
-    const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx(failing));
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(failing), request, url, url.pathname, "sid");
     expect(res!.status).toBe(503);
     const body = await res!.json();
     expect(body.code).toBe("start_failed");

@@ -23,12 +23,12 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   handleAuditRoutes,
-  type AuditRouteContext,
-} from "../src/server/routes/handlers/audit";
+  type AuditRouteDeps,
+} from "../src/agents/routes/audit";
 import { COMMERCIAL_DEFAULTS } from "../src/config/commercialDefaults";
 import {
   createD1AuditEventDb,
@@ -76,13 +76,13 @@ function unmigratedAgentDb(): unknown {
 
 const REFERRAL_RULES = "/payments/agentic/commercial/referral-code-rules";
 
-const payCtx = (overrides: Partial<AgenticPaymentsRouteContext> = {}): AgenticPaymentsRouteContext =>
+const payCtx = (overrides: Partial<AgenticPaymentsRouteDeps> = {}): AgenticPaymentsRouteDeps =>
   ({
     env: {},
     getOrm: vi.fn(() => ({ orm: true })),
     audit: vi.fn(),
     ...overrides,
-  }) as unknown as AgenticPaymentsRouteContext;
+  }) as unknown as AgenticPaymentsRouteDeps;
 
 const payReq = (login: string | null) =>
   new Request(`https://agent.internal${REFERRAL_RULES}`, {
@@ -147,7 +147,7 @@ describe("operator-list degrade is loud (#5611 G-9)", () => {
     });
     // No productId: the route answers 400 only AFTER the operator gate
     // passes, so the status proves alice stayed an operator.
-    const res = await handleAgenticPaymentsRoutes(payReq("alice"), payUrl(), REFERRAL_RULES, "s", ctx);
+    const res = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, payReq("alice"), payUrl(), REFERRAL_RULES, "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
 
@@ -155,7 +155,7 @@ describe("operator-list degrade is loud (#5611 G-9)", () => {
     const degrade = events.filter((e) => e.operation === "agenticPayments.store_operator_read_failed");
     expect(degrade).toHaveLength(1);
     expect(degrade[0].level).toBe("error");
-    expect(degrade[0].component).toBe("server/routes/handlers/agenticPayments");
+    expect(degrade[0].component).toBe("agents/routes/agenticPayments");
     expect(typeof degrade[0].fields.error).toBe("string");
 
     const audit = ctx.audit as unknown as ReturnType<typeof vi.fn>;
@@ -175,7 +175,7 @@ describe("operator-list degrade is loud (#5611 G-9)", () => {
         COMMERCIAL_STORE_OPERATORS: "alice",
       },
     });
-    const res = await handleAgenticPaymentsRoutes(payReq("bob"), payUrl(), REFERRAL_RULES, "s", ctx);
+    const res = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, payReq("bob"), payUrl(), REFERRAL_RULES, "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(403);
     // The degrade still logged + audited for bob's request too.
@@ -192,7 +192,7 @@ describe("operator-list degrade is loud (#5611 G-9)", () => {
 
   it("an unbound store stays silent (no failure, nothing to degrade from)", async () => {
     const ctx = payCtx({ env: { COMMERCIAL_STORE_OPERATORS: "alice" } });
-    const res = await handleAgenticPaymentsRoutes(payReq("alice"), payUrl(), REFERRAL_RULES, "s", ctx);
+    const res = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, payReq("alice"), payUrl(), REFERRAL_RULES, "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     const events = structuredLogEvents(infoSpy);
@@ -228,17 +228,11 @@ describe("operator-list degrade is loud (#5611 G-9)", () => {
       sessionId: "cs_test_1",
       paymentIntentId: "pi_1",
     };
-    const res = await handleAgenticPaymentsRoutes(
-      new Request("https://agent.internal/payments/agentic/ledger/record-native", {
+    const res = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request("https://agent.internal/payments/agentic/ledger/record-native", {
         method: "POST",
         headers: { "content-type": "application/json", "x-user-login": "alice" },
         body: JSON.stringify(body),
-      }),
-      new URL("https://agent.internal/payments/agentic/ledger/record-native"),
-      "/payments/agentic/ledger/record-native",
-      "s",
-      ctx,
-    );
+      }), new URL("https://agent.internal/payments/agentic/ledger/record-native"), "/payments/agentic/ledger/record-native", "s");
     expect(res).toBeNull();
     const events = structuredLogEvents(infoSpy);
     expect(
@@ -262,14 +256,14 @@ const makeSql = (tables: Record<string, any[]>) =>
     },
   }) as any;
 
-const auditCtx = (overrides: Partial<AuditRouteContext> = {}): AuditRouteContext =>
+const auditCtx = (overrides: Partial<AuditRouteDeps> = {}): AuditRouteDeps =>
   ({
     ensureTables: () => makeSql({}),
     audit: vi.fn(),
     recordAudit: vi.fn(),
     env: {},
     ...overrides,
-  }) as AuditRouteContext;
+  }) as AuditRouteDeps;
 
 const auditReq = (path: string) => new Request(`https://agent.internal${path}`, { method: "GET" });
 
@@ -300,7 +294,7 @@ describe("audit pagination default is externalized (#5611 G-14)", () => {
     // rows into a fresh mock AGENT_DB and bind it in the route ctx.
     const { d1Mock } = await seedAuditD1(150);
     const ctx = auditCtx({ env: { AGENT_DB: d1Mock } });
-    const res = await handleAuditRoutes(auditReq("/api/audit"), new URL("https://x/api/audit"), "/api/audit", "s", ctx);
+    const res = await handleAuditRoutes(undefined, undefined, ctx, auditReq("/api/audit"), new URL("https://x/api/audit"), "/api/audit", "s");
     expect(res).not.toBeNull();
     const body = await res!.json();
     expect(body.count).toBe(COMMERCIAL_DEFAULTS.auditDefaultLimit);
@@ -310,19 +304,13 @@ describe("audit pagination default is externalized (#5611 G-14)", () => {
   it("an explicit limit is unchanged", async () => {
     const { d1Mock } = await seedAuditD1(150);
     const ctx = auditCtx({ env: { AGENT_DB: d1Mock } });
-    const res = await handleAuditRoutes(
-      auditReq("/api/audit?limit=10"),
-      new URL("https://x/api/audit?limit=10"),
-      "/api/audit",
-      "s",
-      ctx,
-    );
+    const res = await handleAuditRoutes(undefined, undefined, ctx, auditReq("/api/audit?limit=10"), new URL("https://x/api/audit?limit=10"), "/api/audit", "s");
     expect(res).not.toBeNull();
     expect((await res!.json()).count).toBe(10);
   });
 
   it("the audit list branch reads the default from COMMERCIAL_DEFAULTS, not a literal", () => {
-    const auditSrc = readFileSync("src/server/routes/handlers/audit.ts", "utf8");
+    const auditSrc = readFileSync("src/agents/routes/audit.ts", "utf8");
     expect(auditSrc).toContain("COMMERCIAL_DEFAULTS.auditDefaultLimit");
     const limitLine = auditSrc
       .split("\n")

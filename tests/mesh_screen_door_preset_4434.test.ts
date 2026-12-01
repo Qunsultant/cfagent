@@ -28,7 +28,7 @@ import { describe, expect, it } from "vitest";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import {
   runStockScreenViaDoor,
-  type MeshScreenDoorContext,
+  type MeshScreenDoorDeps,
 } from "../src/agents/orchestrator/meshScreenDoor";
 import { RunStockScreenCommand } from "../src/mcps/openaimp/meshDoorCommands";
 import {
@@ -59,7 +59,7 @@ function seedPreset(
 
 interface DoorHarness {
   started: WorkflowJobCommand[];
-  ctx: MeshScreenDoorContext;
+  ctx: MeshScreenDoorDeps;
 }
 
 function makeDoorHarness(env: Record<string, unknown>, sql: MockSqlStorage): DoorHarness {
@@ -77,13 +77,13 @@ function makeDoorHarness(env: Record<string, unknown>, sql: MockSqlStorage): Doo
     },
     status: async () => ({ status: "complete" }),
   };
-  const ctx: MeshScreenDoorContext = {
+  const ctx: MeshScreenDoorDeps = {
     // Phase 3 (#6550): monetization is ON via
     // environment.config.json, so the door would fail closed on the
     // paid gate's missing stored price. These tests pin preset
     // resolution on the FREE path, not payment, so the paid gate
     // stays off.
-    env: { MONETIZATION_ENABLED: "false", ...env } as MeshScreenDoorContext["env"],
+    env: { MONETIZATION_ENABLED: "false", ...env } as MeshScreenDoorDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: port,
     readWorkflowJobHistory: async (_tenantId, chainId) => [
@@ -152,7 +152,7 @@ describe("issue #4434 — door preset resolution (S6/N5)", () => {
       criteriaJson: JSON.stringify({ minRsi: 30, maxRsi: 70, sector: "Technology" }),
     });
     const h = makeDoorHarness({}, sql);
-    await runStockScreenViaDoor(h.ctx, LOGIN, {
+    await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
       presetId: "p1",
       filters: { maxRsi: 30 },
     });
@@ -180,7 +180,7 @@ describe("issue #4434 — door preset resolution (S6/N5)", () => {
       criteriaJson: JSON.stringify({ minRsi: 30, maxRsi: 70 }),
     });
     const h = makeDoorHarness({}, sql);
-    await runStockScreenViaDoor(h.ctx, LOGIN, { presetId: "p1" });
+    await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "p1" });
     expect(h.started).toHaveLength(1);
     expect(h.started[0].filters).toMatchObject({ minRsi: 30, maxRsi: 70 });
     expect(h.started[0].presetRef).toMatchObject({ presetId: "p1" });
@@ -189,7 +189,7 @@ describe("issue #4434 — door preset resolution (S6/N5)", () => {
   it("refuses a missing preset coded preset_not_found — zero starts, never unfiltered", async () => {
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({}, sql);
-    await expect(runStockScreenViaDoor(h.ctx, LOGIN, { presetId: "nope" })).rejects.toMatchObject({
+    await expect(runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "nope" })).rejects.toMatchObject({
       code: "preset_not_found",
     });
     expect(h.started).toHaveLength(0);
@@ -204,7 +204,7 @@ describe("issue #4434 — door preset resolution (S6/N5)", () => {
       criteriaJson: JSON.stringify({ minRsi: 30 }),
     });
     const h = makeDoorHarness({}, sql);
-    await expect(runStockScreenViaDoor(h.ctx, LOGIN, { presetId: "p1" })).rejects.toMatchObject({
+    await expect(runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "p1" })).rejects.toMatchObject({
       code: "preset_not_found",
     });
     expect(h.started).toHaveLength(0);
@@ -219,7 +219,7 @@ describe("issue #4434 — door preset resolution (S6/N5)", () => {
       criteriaJson: JSON.stringify({ contractType: "CALL", minDelta: 0.2 }),
     });
     const h = makeDoorHarness({}, sql);
-    const err = await runStockScreenViaDoor(h.ctx, LOGIN, { presetId: "p2" }).catch(
+    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "p2" }).catch(
       (e: unknown) => e,
     );
     expect(err).toBeInstanceOf(MeshDoorError);
@@ -236,7 +236,7 @@ describe("issue #4434 — door preset resolution (S6/N5)", () => {
       criteriaJson: "{not json",
     });
     const h = makeDoorHarness({}, sql);
-    await expect(runStockScreenViaDoor(h.ctx, LOGIN, { presetId: "p1" })).rejects.toThrow(
+    await expect(runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "p1" })).rejects.toThrow(
       /unreadable/,
     );
     expect(h.started).toHaveLength(0);
@@ -245,7 +245,7 @@ describe("issue #4434 — door preset resolution (S6/N5)", () => {
   it("refuses a blank presetId — zero starts", async () => {
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({}, sql);
-    await expect(runStockScreenViaDoor(h.ctx, LOGIN, { presetId: "   " })).rejects.toMatchObject({
+    await expect(runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { presetId: "   " })).rejects.toMatchObject({
       code: "preset_not_found",
     });
     expect(h.started).toHaveLength(0);
@@ -256,7 +256,7 @@ describe("issue #4434 — provider refusal surfaces coded to chat (S6/N5)", () =
   it("refuses pre-start with [FAILURE_NO_SCREENING_PROVIDER] when the tenant's provider is not a screen provider", async () => {
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({ TENANT_DATA_PROVIDER_ID: "nasdaq" }, sql);
-    const err = await runStockScreenViaDoor(h.ctx, LOGIN, {}).catch((e: unknown) => e);
+    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {}).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect((err as MeshDoorError).message).toContain("[FAILURE_NO_SCREENING_PROVIDER]");
     expect((err as MeshDoorError).message).toMatch(/No workflow was started/);

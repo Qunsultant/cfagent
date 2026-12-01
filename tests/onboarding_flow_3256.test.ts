@@ -21,11 +21,11 @@ import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperatorsAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import type { PlatformAccountPorts } from "../src/server/routes/handlers/platformAccounts";
+import type { PlatformAccountPorts } from "../src/agents/routes/platformAccounts";
 import {
   handlePlatformAccountRoutes,
-  type PlatformAccountRouteContext,
-} from "../src/server/routes/handlers/platformAccounts";
+  type PlatformAccountRouteDeps,
+} from "../src/agents/routes/platformAccounts";
 import {
   FirstRunApiError,
   setupAccount,
@@ -111,8 +111,8 @@ function makePorts(overrides: Partial<PlatformAccountPorts> = {}): PlatformAccou
 function makeCtx(
   ports: PlatformAccountPorts,
   env: Record<string, unknown> = {},
-): PlatformAccountRouteContext & { audit: ReturnType<typeof vi.fn> } {
-  return { env: env as never, audit: vi.fn(), ports } as PlatformAccountRouteContext & {
+): PlatformAccountRouteDeps & { audit: ReturnType<typeof vi.fn> } {
+  return { env: env as never, audit: vi.fn(), ports } as PlatformAccountRouteDeps & {
     audit: ReturnType<typeof vi.fn>;
   };
 }
@@ -129,11 +129,11 @@ function req(method: string, path: string, login?: string, body?: unknown): Requ
 }
 
 async function call(
-  ctx: PlatformAccountRouteContext,
+  ctx: PlatformAccountRouteDeps,
   request: Request,
 ): Promise<{ status: number; body: Record<string, unknown> } | null> {
   const url = new URL(request.url);
-  const res = await handlePlatformAccountRoutes(request, url, url.pathname, "session-1", ctx);
+  const res = await handlePlatformAccountRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1");
   if (!res) return null;
   return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }

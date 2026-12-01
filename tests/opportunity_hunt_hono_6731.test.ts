@@ -41,8 +41,8 @@ import { runReportPipeline } from "../src/services/unifiedReportPipeline";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
 import {
   handleOpportunityHuntRoutes,
-  type OpportunityHuntRouteContext,
-} from "../src/server/routes/handlers/opportunityHunt";
+  type OpportunityHuntRouteDeps,
+} from "../src/agents/routes/opportunityHunt";
 import { handleCoreLateRoutes } from "../src/server/routes/core";
 import {
   JOB_DEFINITION_SPECS,
@@ -100,7 +100,7 @@ const HUNT_ENV = {
   REPORTS_BUCKET: HUNT_BUCKET,
 } as never;
 
-const doCtx: OpportunityHuntRouteContext = {
+const doCtx: OpportunityHuntRouteDeps = {
   env: HUNT_ENV,
   getOrm: () => undefined,
   readSettingRaw: () => null,
@@ -315,20 +315,14 @@ describe("POST /api/opportunity-hunt/run (Hono, issue #6731)", () => {
 describe("replay parity: Hono route vs DO route (issue #6731)", () => {
   it("returns the same result for the same bars", async () => {
     mockDipBars();
-    const doRes = await handleOpportunityHuntRoutes(
-      new Request("https://agent.internal/opportunity-hunt/run", {
+    const doRes = await handleOpportunityHuntRoutes(undefined, undefined, doCtx, new Request("https://agent.internal/opportunity-hunt/run", {
         method: "POST",
         // Production always sets this header (the Worker fallthrough
         // sets it from the verified session); the Hono route sets it
         // from the resolved caller. Parity compares the two with the
         // same caller identity.
         headers: { "x-user-login": "test-user" },
-      }),
-      new URL("https://agent.internal/opportunity-hunt/run"),
-      "/opportunity-hunt/run",
-      "s1",
-      doCtx,
-    );
+      }), new URL("https://agent.internal/opportunity-hunt/run"), "/opportunity-hunt/run", "s1");
     expect(doRes).not.toBeNull();
     expect(doRes!.status).toBe(200);
     const doBody = await doRes!.json();

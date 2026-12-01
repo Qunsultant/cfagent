@@ -27,7 +27,7 @@ import { describe, expect, it } from "vitest";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import {
   runStockScreenViaDoor,
-  type MeshScreenDoorContext,
+  type MeshScreenDoorDeps,
 } from "../src/agents/orchestrator/meshScreenDoor";
 import { RunStockScreenCommand } from "../src/mcps/openaimp/meshDoorCommands";
 import { workflowRunUrl } from "../src/services/providerUxLinks";
@@ -58,7 +58,7 @@ interface DoorHarness {
   started: WorkflowJobCommand[];
   historyCalls: { count: number };
   statusCalls: { count: number };
-  ctx: MeshScreenDoorContext;
+  ctx: MeshScreenDoorDeps;
 }
 
 function makeDoorHarness(env: Record<string, unknown>, sql: MockSqlStorage): DoorHarness {
@@ -81,14 +81,14 @@ function makeDoorHarness(env: Record<string, unknown>, sql: MockSqlStorage): Doo
       return { status: "complete" };
     },
   };
-  const ctx: MeshScreenDoorContext = {
+  const ctx: MeshScreenDoorDeps = {
     // Phase 3 (#6550): monetization is ON via
     // environment.config.json, so the door would fail closed on the
     // paid gate's missing stored price. These tests pin the FREE
     // path; a test that needs the paid path overrides via
     // ctx.monetizationOn (as the paid-async test does) or passes
     // MONETIZATION_ENABLED explicitly.
-    env: { MONETIZATION_ENABLED: "false", ...env } as MeshScreenDoorContext["env"],
+    env: { MONETIZATION_ENABLED: "false", ...env } as MeshScreenDoorDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: port,
     readWorkflowJobHistory: async (_tenantId, chainId) => {
@@ -131,7 +131,7 @@ describe("issue #5921 — async early return (free path)", () => {
   it("returns promptly with the run id and status link — no await, one start", async () => {
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({}, sql);
-    const result = await runStockScreenViaDoor(h.ctx, LOGIN, {
+    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
       executionMode: { delivery: "async" },
     });
     expect(h.started).toHaveLength(1);
@@ -164,11 +164,12 @@ describe("issue #5921 — read-back parity: the async run's record is the sync r
       criteriaJson: JSON.stringify({ minRsi: 30 }),
     });
     const h = makeDoorHarness({}, sql);
-    h.ctx.asyncJobSessionId = "owner-login-1";
-    const result = await runStockScreenViaDoor(h.ctx, LOGIN, {
+    // #6983: the session id rode on the bag; it is now an explicit trailing arg.
+    const asyncJobSessionId = "owner-login-1";
+    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
       presetId: "p1",
       executionMode: { delivery: "async" },
-    });
+    }, asyncJobSessionId);
     expect(h.started).toHaveLength(1);
     const started = h.started[0];
     expect(result.jobId).toBe(started.jobId);
@@ -191,7 +192,7 @@ describe("issue #5921 — refusal parity: async refuses coded before any start",
   it("provider-less async refuses with [FAILURE_NO_SCREENING_PROVIDER] — zero starts", async () => {
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({ TENANT_DATA_PROVIDER_ID: "nasdaq" }, sql);
-    const err = await runStockScreenViaDoor(h.ctx, LOGIN, {
+    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
       executionMode: { delivery: "async" },
     }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
@@ -204,7 +205,7 @@ describe("issue #5921 — refusal parity: async refuses coded before any start",
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({}, sql);
     await expect(
-      runStockScreenViaDoor(h.ctx, LOGIN, {
+      runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
         presetId: "nope",
         executionMode: { delivery: "async" },
       }),
@@ -217,7 +218,7 @@ describe("issue #5921 — sync leg unchanged: explicit sync and the family defau
   it("explicit delivery:\"sync\" awaits the Failed collation result (no run id, no status link)", async () => {
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({}, sql);
-    const result = await runStockScreenViaDoor(h.ctx, LOGIN, {
+    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
       executionMode: { delivery: "sync" },
     });
     expect(h.started).toHaveLength(1);
@@ -231,7 +232,7 @@ describe("issue #5921 — sync leg unchanged: explicit sync and the family defau
   it("family default (no executionMode) awaits identically — the async default does not early-return", async () => {
     const sql = new MockSqlStorage();
     const h = makeDoorHarness({}, sql);
-    const result = await runStockScreenViaDoor(h.ctx, LOGIN, {});
+    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {});
     expect(h.started).toHaveLength(1);
     expect(result.success).toBe(false);
     expect(result.error).toBe("test collation");
@@ -246,7 +247,8 @@ describe("issue #5921 — paid async: receipt after the payment submission, no a
     const sql = new MockSqlStorage();
     const paymentCreates: string[] = [];
     const h = makeDoorHarness({ IAAA_TENANT_ID: PAID_TENANT }, sql);
-    h.ctx.asyncJobSessionId = "owner-login-1";
+    // #6983: the session id rode on the bag; it is now an explicit trailing arg.
+    const asyncJobSessionId = "owner-login-1";
     h.ctx.monetizationOn = async () => true;
     h.ctx.paidScreenPriceUSD = async () => 5;
     h.ctx.paidBudgetCheck = async () => ({ allowed: true });
@@ -272,10 +274,10 @@ describe("issue #5921 — paid async: receipt after the payment submission, no a
         return { id };
       },
     } as never;
-    const result = await runStockScreenViaDoor(h.ctx, LOGIN, {
+    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
       executionMode: { delivery: "async" },
       receiptEmail: PAID_EMAIL,
-    });
+    }, asyncJobSessionId);
     expect(paymentCreates).toHaveLength(1);
     expect(result.success).toBe(true);
     expect(result.jobId).toBe(paymentCreates[0]);

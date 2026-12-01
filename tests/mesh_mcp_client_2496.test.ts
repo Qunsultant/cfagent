@@ -44,18 +44,18 @@ import {
 } from "../src/agents/orchestrator/meshMcpClient";
 import {
   handleMcpChatNlqRoutes,
-  type McpChatNlqRouteContext,
-} from "../src/server/routes/handlers/mcpChatNlq";
+  type McpChatNlqRouteDeps,
+} from "../src/agents/routes/mcpChatNlq";
 import {
   createTurnTools,
-  type ChatTurnHelpersContext,
+  type ChatTurnHelpersDeps,
 } from "../src/agents/orchestrator/chatTurnHelpers";
 import { executeMCPTool, MCP_TOOLS } from "../src/mcps/openaimp";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { meshTraceStoreForEnv } from "../src/data/createMeshTracePorts";
 import {
   persistScreenerReportCanonical,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
@@ -130,7 +130,7 @@ function makeScreenHarness(): ScreenHarness {
   const reportCtx = {
     env: { AGENT_DB: d1 },
     ensureTables: () => sql,
-  } as unknown as ReportDispatchContext;
+  } as unknown as ReportDispatchDeps;
 
   const deps: ScreenerWorkflowDeps = {
     screenRunner: {
@@ -153,8 +153,8 @@ function makeScreenHarness(): ScreenHarness {
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        reportCtx,
-        payload as Parameters<typeof persistScreenerReportCanonical>[1],
+        undefined, undefined, reportCtx,
+        payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
     deliverOutcome: async () => {},
@@ -188,7 +188,7 @@ function makeScreenHarness(): ScreenHarness {
 
 interface MeshDrive {
   manager: MCPClientManager;
-  routeCtx: McpChatNlqRouteContext;
+  routeCtx: McpChatNlqRouteDeps;
   /** The route/handler env object (its in-memory trace store is assertable). */
   routeEnv: Record<string, unknown>;
   /** Jobs captured at the /mcp route's queue point (post-stamp). */
@@ -248,7 +248,7 @@ function makeMeshDrive(opts: { sql?: MockSqlStorage } = {}): MeshDrive {
     },
   });
 
-  const routeCtx: McpChatNlqRouteContext = {
+  const routeCtx: McpChatNlqRouteDeps = {
     getOrm: () => ({}) as never,
     getStorageSql: () => sql,
     getStorage: () => ({ sql }) as never,
@@ -299,13 +299,7 @@ function makeMeshDrive(opts: { sql?: MockSqlStorage } = {}): MeshDrive {
         listJobs: () => routeCtx.listAsyncJobs(),
       });
     }
-    const response = await handleMcpChatNlqRoutes(
-      request,
-      url,
-      url.pathname,
-      "session-2496",
-      routeCtx,
-    );
+    const response = await handleMcpChatNlqRoutes(undefined, undefined, routeCtx, request, url, url.pathname, "session-2496");
     if (!response) throw new Error(`route did not handle ${url.pathname}`);
     return response;
   };
@@ -326,7 +320,7 @@ function makeMeshDrive(opts: { sql?: MockSqlStorage } = {}): MeshDrive {
     });
 
   const nativeTools = (env: Record<string, unknown> = {}) => {
-    const helpersCtx: ChatTurnHelpersContext = {
+    const helpersCtx: ChatTurnHelpersDeps = {
       env: env as Env,
       ensureTables: () => sql as never,
       getOrm: () => ({}) as never,
@@ -343,9 +337,8 @@ function makeMeshDrive(opts: { sql?: MockSqlStorage } = {}): MeshDrive {
       getAsyncJob: () => undefined,
       listAsyncJobs: () => [],
       getMessages: async () => [],
-      activeTurnMetadata: null,
     };
-    return createTurnTools(helpersCtx, "req-2496");
+    return createTurnTools(undefined, undefined, helpersCtx, "req-2496");
   };
 
   const mergedTools = (env: Record<string, unknown> = {}) => ({

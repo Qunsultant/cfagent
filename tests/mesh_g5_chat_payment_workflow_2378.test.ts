@@ -29,11 +29,11 @@
 import { describe, expect, it } from "vitest";
 import {
   nlqStockScreenPort,
-  type NlqPortsContext,
+  type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
 import {
   persistScreenerReportCanonical,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
@@ -115,7 +115,7 @@ interface PaidHarnessOptions {
 }
 
 interface Harness {
-  ctx: NlqPortsContext;
+  ctx: NlqPortsDeps;
   sql: MockSqlStorage;
   screenerStarts: WorkflowJobCommand[];
   budgetCalls: Array<{ operation: string; amountCents: number }>;
@@ -165,7 +165,7 @@ function makeHarness(opts: PaidHarnessOptions = {}): Harness {
   const reportCtx = {
     env: { AGENT_DB: d1 },
     ensureTables: () => sql,
-  } as unknown as ReportDispatchContext;
+  } as unknown as ReportDispatchDeps;
   const deps: ScreenerWorkflowDeps = {
     screenRunner: {
       runScreen: async (req) => {
@@ -187,8 +187,8 @@ function makeHarness(opts: PaidHarnessOptions = {}): Harness {
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        reportCtx,
-        payload as Parameters<typeof persistScreenerReportCanonical>[1],
+        undefined, undefined, reportCtx,
+        payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
     deliverOutcome: async () => {},
@@ -308,7 +308,7 @@ function makeHarness(opts: PaidHarnessOptions = {}): Harness {
     get: async (_id: string) => ({ sendEvent: async () => {} }),
   };
 
-  const ctx: NlqPortsContext = {
+  const ctx: NlqPortsDeps = {
     schedule: async () => ({}),
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
@@ -322,7 +322,7 @@ function makeHarness(opts: PaidHarnessOptions = {}): Harness {
       } as never;
     },
     getSocialBriefStore: () => null,
-    env: { AGENT_DB: d1 } as NlqPortsContext["env"],
+    env: { AGENT_DB: d1 } as NlqPortsDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: recordingScreenerPort,
     readWorkflowJobHistory: (tenantId, chainId) =>
@@ -373,7 +373,7 @@ const FILTERS = { universe: "NASDAQ100", minPrice: 10 } as never;
 describe("issue #2378 — chat paid request as a PaymentWorkflow run (G5)", () => {
   it("flag OFF: the free path runs exactly as today — zero budget checks, zero payment starts", async () => {
     const h = makeHarness({ monetizationOn: false });
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     const result = await port.runScreen({ filters: FILTERS, userLogin: LOGIN });
 
     expect(result.success).toBe(true);
@@ -386,7 +386,7 @@ describe("issue #2378 — chat paid request as a PaymentWorkflow run (G5)", () =
   it("identity missing: fail-closed before the budget check and before any start, flag ON or OFF", async () => {
     for (const monetizationOn of [true, false]) {
       const h = makeHarness({ monetizationOn });
-      const port = nlqStockScreenPort(h.ctx);
+      const port = nlqStockScreenPort(undefined, undefined, h.ctx);
       await expect(
         port.runScreen({ filters: FILTERS, userLogin: "" }),
       ).rejects.toThrow(/identity|login/i);
@@ -402,7 +402,7 @@ describe("issue #2378 — chat paid request as a PaymentWorkflow run (G5)", () =
 
   it("no stored price: fail-closed before the budget check and before any start", async () => {
     const h = makeHarness({ monetizationOn: true, priceUSD: null });
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     await expect(
       port.runScreen({ filters: FILTERS, userLogin: LOGIN }),
     ).rejects.toThrow(/price/i);
@@ -416,7 +416,7 @@ describe("issue #2378 — chat paid request as a PaymentWorkflow run (G5)", () =
       monetizationOn: true,
       budgetVerdict: { allowed: false, reason: "daily spend cap reached for this operation" },
     });
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     await expect(
       port.runScreen({ filters: FILTERS, userLogin: LOGIN }),
     ).rejects.toThrow(/budget/i);
@@ -434,7 +434,7 @@ describe("issue #2378 — chat paid request as a PaymentWorkflow run (G5)", () =
 
   it("no checkout email resolvable: honest refusal, zero starts (the route's 400, in chat shape)", async () => {
     const h = makeHarness({ monetizationOn: true, checkoutEmail: null });
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     // Issue #4435: the refusal names the missing contact and the
     // action (reply with the receipt email address), and carries
     // the code in the message text — the wire carries only the
@@ -453,7 +453,7 @@ describe("issue #2378 — chat paid request as a PaymentWorkflow run (G5)", () =
 
   it("account store unbound: fail-closed, zero starts", async () => {
     const h = makeHarness({ monetizationOn: true, stores: null });
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     await expect(
       port.runScreen({ filters: FILTERS, userLogin: LOGIN }),
     ).rejects.toThrow(/account store is unavailable|verified coverage/i);
@@ -469,7 +469,7 @@ describe("issue #2378 — chat paid request as a PaymentWorkflow run (G5)", () =
 describe("issue #2378 — acceptance", () => {
   it("covered account: exactly one payment start via the seam; the real flow starts the screener; result read back", async () => {
     const h = makeHarness({ monetizationOn: true, gateCheckout: "none" });
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     const result = await port.runScreen({ filters: FILTERS, userLogin: LOGIN });
 
     // Budget consulted first, against the catalogue price, under
@@ -535,7 +535,7 @@ describe("issue #2378 — acceptance", () => {
       stripePaid: true,
       stores: freeStores,
     });
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     const result = await port.runScreen({ filters: FILTERS, userLogin: LOGIN });
 
     expect(h.paymentCreates).toHaveLength(1);
@@ -569,7 +569,7 @@ describe("issue #2378 — acceptance", () => {
       approval: "timeout",
       stores: freeStores,
     });
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     const result = await port.runScreen({ filters: FILTERS, userLogin: LOGIN });
 
     expect(h.paymentCreates).toHaveLength(1);

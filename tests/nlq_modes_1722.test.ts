@@ -89,8 +89,10 @@ vi.mock("../src/agents/nlq", async (importOriginal) => {
 
 import {
   handleMcpChatNlqRoutes,
-  type McpChatNlqRouteContext,
-} from "../src/server/routes/handlers/mcpChatNlq";
+  type McpChatNlqRouteDeps,
+} from "../src/agents/routes/mcpChatNlq";
+import { resolveUniversalModes } from "../src/config/universalModes";
+import type { UniversalEnvContext } from "../src/config/environment";
 import { executeNaturalLanguageQuery } from "../src/agents/nlq";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
@@ -115,7 +117,7 @@ const req = (method: string, path: string, body?: unknown, headers?: Record<stri
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
-const routeCtx = (overrides: Record<string, any> = {}): McpChatNlqRouteContext =>
+const routeCtx = (overrides: Record<string, any> = {}): McpChatNlqRouteDeps =>
   ({
     getOrm: () => ({}) as any,
     getStorageSql: () => ({}),
@@ -138,16 +140,10 @@ const routeCtx = (overrides: Record<string, any> = {}): McpChatNlqRouteContext =
     nlqSchedulingPort: () => ({ id: "scheduling" }),
     nlqSocialBriefPort: () => ({ id: "social" }),
     ...overrides,
-  }) as McpChatNlqRouteContext;
+  }) as McpChatNlqRouteDeps;
 
-const postNlq = (ctx: McpChatNlqRouteContext, body: Record<string, unknown>, headers: Record<string, string> = {}) =>
-  handleMcpChatNlqRoutes(
-    req("POST", "/nlq", body, { "x-user-login": "bob", ...headers }),
-    new URL("https://agent.internal/nlq"),
-    "/nlq",
-    "sess",
-    ctx
-  );
+const postNlq = (ctx: McpChatNlqRouteDeps, body: Record<string, unknown>, headers: Record<string, string> = {}, universal?: UniversalEnvContext) =>
+  handleMcpChatNlqRoutes(undefined, universal, ctx, req("POST", "/nlq", body, { "x-user-login": "bob", ...headers }), new URL("https://agent.internal/nlq"), "/nlq", "sess");
 
 const toolCtx = (overrides: Record<string, any> = {}) => {
   const sql = new MockSqlStorage();
@@ -166,28 +162,28 @@ const toolCtx = (overrides: Record<string, any> = {}) => {
 
 describe("resolver: run > session > user > env > builtin(rest)", () => {
   it("defaults to rest when every level is blank", () => {
-    expect(resolveNlqMode({})).toEqual({ mode: "rest", invalid: false, raw: undefined, level: "builtin" });
+    expect(resolveNlqMode({})).toEqual({ mode: "rest", invalid: false, raw: undefined, source: "builtin" });
   });
   it("is case-insensitive and trims", () => {
     expect(resolveNlqMode({ env: "  MCP " }).mode).toBe("mcp");
     expect(resolveNlqMode({ env: "Rest" }).mode).toBe("rest");
   });
   it("run wins over session/user/env", () => {
-    expect(resolveNlqMode({ run: "mcp", session: "rest", user: "rest", env: "rest" })).toMatchObject({ mode: "mcp", level: "run" });
+    expect(resolveNlqMode({ run: "mcp", session: "rest", user: "rest", env: "rest" })).toMatchObject({ mode: "mcp", source: "run" });
   });
   it("session wins over user/env; user wins over env", () => {
-    expect(resolveNlqMode({ session: "mcp", user: "rest", env: "rest" })).toMatchObject({ mode: "mcp", level: "session" });
-    expect(resolveNlqMode({ user: "mcp", env: "rest" })).toMatchObject({ mode: "mcp", level: "user" });
+    expect(resolveNlqMode({ session: "mcp", user: "rest", env: "rest" })).toMatchObject({ mode: "mcp", source: "session" });
+    expect(resolveNlqMode({ user: "mcp", env: "rest" })).toMatchObject({ mode: "mcp", source: "user" });
   });
   it("a blank run falls through to session", () => {
-    expect(resolveNlqMode({ run: "  ", session: "mcp" })).toMatchObject({ mode: "mcp", level: "session" });
+    expect(resolveNlqMode({ run: "  ", session: "mcp" })).toMatchObject({ mode: "mcp", source: "session" });
   });
   it("an invalid winning value fails closed to rest without falling through", () => {
-    expect(resolveNlqMode({ run: "bogus", env: "mcp" })).toEqual({ mode: "rest", invalid: true, raw: "bogus", level: "run" });
-    expect(resolveNlqMode({ env: "bogus" })).toMatchObject({ mode: "rest", invalid: true, level: "env" });
+    expect(resolveNlqMode({ run: "bogus", env: "mcp" })).toEqual({ mode: "rest", invalid: true, raw: "bogus", source: "run" });
+    expect(resolveNlqMode({ env: "bogus" })).toMatchObject({ mode: "rest", invalid: true, source: "env" });
   });
   it("a non-string winning value is invalid, not silently rest", () => {
-    expect(resolveNlqMode({ run: 42 as any })).toMatchObject({ mode: "rest", invalid: true, level: "run" });
+    expect(resolveNlqMode({ run: 42 as any })).toMatchObject({ mode: "rest", invalid: true, source: "run" });
   });
   it("levelsForNlq maps the scoped carrier + run + env", () => {
     expect(levelsForNlq({ session: "mcp", user: "rest" }, undefined, "rest")).toEqual({
@@ -254,8 +250,12 @@ describe("REST POST /nlq: rest vs mcp port contract", () => {
   it("session carrier on the route ctx selects mcp (storage threaded)", async () => {
     nlqMock().mockClear();
     const blob = { id: "blob" };
-    const ctx = routeCtx({ scopedNlqModes: { session: "mcp" }, getStorage: () => blob });
-    await postNlq(ctx, { query: "show me trades" });
+    const ctx = routeCtx({ getStorage: () => blob });
+    // #6983: the session carrier rides the composed universal now, not the bag.
+    const universal = {
+      modes: resolveUniversalModes({}, { nlq: { session: "mcp" } }),
+    } as unknown as UniversalEnvContext;
+    await postNlq(ctx, { query: "show me trades" }, {}, universal);
     expect(nlqMock().mock.calls[0][6]).toBeDefined();
     expect(nlqMock().mock.calls[0][6].storage).toBe(blob);
     expect(Object.keys(nlqMock().mock.calls[0][6])).toEqual(["storage"]);
@@ -278,13 +278,7 @@ describe("REST POST /nlq: rest vs mcp port contract", () => {
   it("the x-user-login gate stands in mcp mode (401, no execution)", async () => {
     nlqMock().mockClear();
     const ctx = routeCtx();
-    const res = await handleMcpChatNlqRoutes(
-      req("POST", "/nlq", { query: "show me trades", mode: "mcp" }),
-      new URL("https://agent.internal/nlq"),
-      "/nlq",
-      "sess",
-      ctx
-    );
+    const res = await handleMcpChatNlqRoutes(undefined, undefined, ctx, req("POST", "/nlq", { query: "show me trades", mode: "mcp" }), new URL("https://agent.internal/nlq"), "/nlq", "sess");
     expect(res!.status).toBe(401);
     expect(nlqMock()).not.toHaveBeenCalled();
   });
@@ -456,8 +450,8 @@ describe("async job nlq.execute: rest vs mcp port contract", () => {
     const sql = new FakeJobSql();
     const audit = vi.fn();
     const ctx = jobCtx(sql, audit);
-    const { jobId } = await submitAsyncJob(ctx, { capability: "nlq.execute", payload: { query: "show me trades", userLogin: "bob" } } as any);
-    await executeAsyncJob(ctx, { jobId });
+    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, { capability: "nlq.execute", payload: { query: "show me trades", userLogin: "bob" } } as any);
+    await executeAsyncJob(undefined, undefined, ctx, { jobId });
     expect(nlqMock()).toHaveBeenCalledTimes(1);
     const args = nlqMock().mock.calls[0];
     expect(args[4]).toBe("bob");
@@ -474,8 +468,8 @@ describe("async job nlq.execute: rest vs mcp port contract", () => {
     const sql = new FakeJobSql();
     const audit = vi.fn();
     const ctx = jobCtx(sql, audit);
-    const { jobId } = await submitAsyncJob(ctx, { capability: "nlq.execute", payload: { query: "show me trades", userLogin: "bob", mode: "mcp" } } as any);
-    await executeAsyncJob(ctx, { jobId });
+    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, { capability: "nlq.execute", payload: { query: "show me trades", userLogin: "bob", mode: "mcp" } } as any);
+    await executeAsyncJob(undefined, undefined, ctx, { jobId });
     const args = nlqMock().mock.calls[0];
     expect(args[4]).toBe("bob");
     expect(args[6]).toBeUndefined();
@@ -485,8 +479,8 @@ describe("async job nlq.execute: rest vs mcp port contract", () => {
     const sql = new FakeJobSql();
     const audit = vi.fn();
     const ctx = jobCtx(sql, audit);
-    const { jobId } = await submitAsyncJob(ctx, { capability: "nlq.execute", payload: { query: "show me trades", userLogin: "bob", mode: "bogus" } } as any);
-    await executeAsyncJob(ctx, { jobId });
+    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, { capability: "nlq.execute", payload: { query: "show me trades", userLogin: "bob", mode: "bogus" } } as any);
+    await executeAsyncJob(undefined, undefined, ctx, { jobId });
     expect(nlqMock().mock.calls[0][6].schedulingPort).toEqual({ id: "scheduling" });
     expect(audit).toHaveBeenCalledWith("nlq.config_error", "orchestrator", expect.objectContaining({ setting: "NLQ_MODE", resolved: "rest" }));
   });
