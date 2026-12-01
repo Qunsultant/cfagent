@@ -439,13 +439,14 @@ const MODES_FILES: string[] = [
   "src/config/screenerModes.ts",
 ];
 
-/** The 19 `config/*.json` files (one entry each in the 78; #6709 adds `config/brand.json`). */
+/** The 21 `config/*.json` files (one entry each in the 78; #6709 adds `config/brand.json`). */
 const CONFIG_JSON_FILES: string[] = [
   "config/auto-merge.json",
   "config/brand.json",
   "config/builtin-scheduled-goals.json",
   "config/channel-brokers.json",
   "config/commercial-defaults.json",
+  "config/deployment-rollout.json",
   "config/idp-profile.json",
   "config/job-catalogue.json",
   "config/lifecycle-defaults.json",
@@ -455,6 +456,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/platform-context.json",
   "config/profile-limits.json",
   "config/public-data.json",
+  "config/quality-gates.json",
   "config/session-limits.json",
   "config/sessionstore.json",
   "config/shard-pacing.json",
@@ -761,9 +763,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(19);
+    expect(CONFIG_JSON_FILES.length).toBe(21);
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(19);
+    expect(jsonOnDisk.length).toBe(21);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {
