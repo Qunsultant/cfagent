@@ -114,13 +114,12 @@ describe("APS publisher ID never hardcoded (#6974)", () => {
   });
 
   it("the APS tag URL lives in src/ only in aps.ts", () => {
-    // Match the full tag URL (protocol + path), not a bare domain:
-    // a bare "c.amazon-adsystem.com" substring would also match a
-    // lookalike domain (CodeQL: incomplete URL substring sanitization).
+    // Match on the imported constant, not a URL literal: CodeQL's
+    // incomplete-URL-substring rule flags any URL literal inside a
+    // substring check, however complete it is. The constant itself
+    // lives in aps.ts — which is exactly what this test pins.
     const hits = walkFiles("src").filter((f) =>
-      readFileSync(f, "utf8").includes(
-        "https://c.amazon-adsystem.com/aax2/apstag.js",
-      ),
+      readFileSync(f, "utf8").includes(APSTAG_SCRIPT_URL),
     );
     expect(hits).toEqual(["src/client/aps.ts"]);
   });
