@@ -246,7 +246,7 @@ function measure(): Map<string, number> {
  * recorded seed is 1124 rows / 8756 lines.
  * Baseline update (#3796, 2026-11-09): the surface-parameterized
  * voice routes put the trading-desk surface's #3429 broker gate
- * in the voice route family (src/server/routes/handlers/copilotChannels
+ * in the voice route family (src/agents/routes/copilotChannels
  * .ts): the gate compares the tenant's selected broker against
  * the desk's broker because refusing BY NAME is the gate's job
  * (the refusal it composes names the selection and the surface
@@ -1392,7 +1392,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator/meshDoors.ts", "etrade", 30],
   ["src/agents/orchestrator/meshDoors.ts", "nasdaq", 1],
   ["src/agents/orchestrator/meshDoors.ts", "yahoo", 12],
-  ["src/agents/orchestrator/meshOptionsStageControlDoor.ts", "etrade", 8],
+  // Issue #6983 INTEGRATION (raise 8 -> 9): the ports batch retires
+  // OptionsStageControlDoorContext to *Deps; the E*TRADE client
+  // construction names the provider once more (a #6983 comment +
+  // the renamed createEtradeService call). The E*TRADE client is the
+  // control path's own provider.
+  ["src/agents/orchestrator/meshOptionsStageControlDoor.ts", "etrade", 9],
   // Issue #5190 INTEGRATION (raise + one new row): the run's broker became a
   // tool argument and a resolved context, so the door and the engine name the
   // brokers they can serve — data-bearing enums and refusal text, not copy.
@@ -1426,88 +1431,95 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/registry.ts", "etrade", 30],
   ["src/agents/registry.ts", "public.com", 5],
   ["src/agents/research-agent.ts", "etrade", 6],
-  ["src/server/routes/handlers/agenticPayments.ts", "etrade", 4],
-  ["src/server/routes/handlers/alpaca.ts", "alpaca", 41],
+  ["src/agents/routes/agenticPayments.ts", "etrade", 4],
+  // Issue #6983 INTEGRATION (raise 41 -> 42): the scoped-mode batch
+  // retires AlpacaRouteContext to *Deps; the Alpaca mode-switch names
+  // (ALPACA_*_MODE_SWITCH) now resolve through the one walk.
+  ["src/agents/routes/alpaca.ts", "alpaca", 42],
   ["src/server/routes/tradingBrokerApi.ts", "alpaca", 6], // #6856 url-route-compat forwarding to legacy /trading/alpaca/* & /market-data/alpaca/*
-  ["src/server/routes/handlers/autopilot.ts", "etrade", 1],
-  ["src/server/routes/handlers/brokerCodedError.ts", "etrade", 20],
-  ["src/server/routes/handlers/brokerConnect.ts", "alpaca", 22],
-  ["src/server/routes/handlers/brokerConnect.ts", "etrade", 4],
-  ["src/server/routes/handlers/brokerEnvironment.ts", "etrade", 9],
-  ["src/server/routes/handlers/brokerGate.ts", "etrade", 11],
-  ["src/server/routes/handlers/brokerOptions.ts", "etrade", 3],
+  ["src/agents/routes/autopilot.ts", "etrade", 1],
+  ["src/agents/routes/brokerCodedError.ts", "etrade", 20],
+  ["src/agents/routes/brokerConnect.ts", "alpaca", 22],
+  ["src/agents/routes/brokerConnect.ts", "etrade", 4],
+  ["src/agents/routes/brokerEnvironment.ts", "etrade", 9],
+  ["src/agents/routes/brokerGate.ts", "etrade", 11],
+  ["src/agents/routes/brokerOptions.ts", "etrade", 3],
   // #3883 INTEGRATION: the cancel route selects the engine by broker id, so
   // one comparison names it (the surrounding wording stays neutral).
   // #3937: the per-broker port selection adds one more comparison (the
   // helper dispatch); the two retired alpaca-only gates are replaced by
   // the two ledger conditionals, so the net is 6 -> 7.
-  ["src/server/routes/handlers/brokerOrders.ts", "alpaca", 7],
-  ["src/server/routes/handlers/brokerOrders.ts", "etrade", 31],
-  ["src/server/routes/handlers/brokerReads.ts", "alpaca", 1],
-  ["src/server/routes/handlers/brokerReads.ts", "etrade", 1],
-  ["src/server/routes/handlers/brokerRisk.ts", "alpaca", 1],
-  ["src/server/routes/handlers/brokerRisk.ts", "etrade", 3],
-  ["src/server/routes/handlers/brokerScreen.ts", "etrade", 4],
+  ["src/agents/routes/brokerOrders.ts", "alpaca", 7],
+  ["src/agents/routes/brokerOrders.ts", "etrade", 31],
+  ["src/agents/routes/brokerReads.ts", "alpaca", 1],
+  ["src/agents/routes/brokerReads.ts", "etrade", 1],
+  ["src/agents/routes/brokerRisk.ts", "alpaca", 1],
+  ["src/agents/routes/brokerRisk.ts", "etrade", 3],
+  ["src/agents/routes/brokerScreen.ts", "etrade", 4],
   // #4433 NOT-PROVIDER: the explicit-symbols listing rows carry the
   // listings-feed exchange enum's default member — a type-required
   // placeholder, inert on the screening path (the live quote's data
   // wins downstream); it names no provider integration.
-  ["src/server/routes/handlers/brokerScreen.ts", "nasdaq", 1],
+  ["src/agents/routes/brokerScreen.ts", "nasdaq", 1],
   // #3796 INTEGRATION: the surface voice routes host the desk
   // surface's broker gate, whose comparison names the desk broker.
-  ["src/server/routes/handlers/copilotChannels.ts", "etrade", 1],
-  ["src/server/routes/handlers/dataLifecycle.ts", "etrade", 8],
-  ["src/server/routes/handlers/dataProviders.ts", "alpaca", 3],
-  ["src/server/routes/handlers/dataProviders.ts", "etrade", 12],
-  ["src/server/routes/handlers/dataProviders.ts", "yahoo", 6],
-  ["src/server/routes/handlers/enrichment.ts", "alpaca", 9],
-  ["src/server/routes/handlers/enrichment.ts", "yahoo", 7],
-  ["src/server/routes/handlers/etradeBroker.ts", "etrade", 171],
-  ["src/server/routes/handlers/etradeBrokerAutopilot.ts", "etrade", 10],
-  ["src/server/routes/handlers/etradeBrokerBundle.ts", "etrade", 10],
-  ["src/server/routes/handlers/etradeBrokerDiagnostics.ts", "etrade", 16],
-  ["src/server/routes/handlers/etradeBrokerLearning.ts", "etrade", 10],
-  ["src/server/routes/handlers/etradeBrokerModes.ts", "etrade", 19],
-  ["src/server/routes/handlers/etradeBrokerOrders.ts", "etrade", 33],
-  ["src/server/routes/handlers/etradeBrokerPortfolioRisk.ts", "etrade", 28],
-  ["src/server/routes/handlers/etradeBrokerPublish.ts", "etrade", 6],
-  ["src/server/routes/handlers/etradeBrokerScreen.ts", "etrade", 28],
-  ["src/server/routes/handlers/etradeOptions.ts", "etrade", 66],
-  ["src/server/routes/handlers/etradeOptionsDiscoveryReport.ts", "etrade", 4],
-  ["src/server/routes/handlers/etradeOptionsEvaluate.ts", "etrade", 29],
-  ["src/server/routes/handlers/etradeOptionsEvaluate.ts", "nasdaq", 1],
-  ["src/server/routes/handlers/etradeOptionsNoView.ts", "etrade", 7],
-  ["src/server/routes/handlers/etradeOptionsProfiles.ts", "etrade", 7],
-  ["src/server/routes/handlers/etradeOptionsRuns.ts", "alpaca", 2],
-  ["src/server/routes/handlers/etradeOptionsRuns.ts", "etrade", 14],
-  ["src/server/routes/handlers/etradeOptionsScreen.ts", "etrade", 20],
-  ["src/server/routes/handlers/kvWipe.ts", "etrade", 11],
-  ["src/server/routes/handlers/marketDataResearch.ts", "alpaca", 8],
-  ["src/server/routes/handlers/marketDataResearch.ts", "etrade", 7],
-  ["src/server/routes/handlers/marketDataResearch.ts", "yahoo", 14],
-  ["src/server/routes/handlers/optionsProviderGate.ts", "alpaca", 1],
-  ["src/server/routes/handlers/optionsProviderGate.ts", "etrade", 11],
-  ["src/server/routes/handlers/optionsProviderGate.ts", "yahoo", 2],
-  ["src/server/routes/handlers/optionsRegenerate.ts", "etrade", 5],
-  ["src/server/routes/handlers/paidStockScreenSeam.ts", "etrade", 10],
+  ["src/agents/routes/copilotChannels.ts", "etrade", 1],
+  ["src/agents/routes/dataLifecycle.ts", "etrade", 8],
+  ["src/agents/routes/dataProviders.ts", "alpaca", 3],
+  ["src/agents/routes/dataProviders.ts", "etrade", 12],
+  ["src/agents/routes/dataProviders.ts", "yahoo", 6],
+  ["src/agents/routes/enrichment.ts", "alpaca", 9],
+  ["src/agents/routes/enrichment.ts", "yahoo", 7],
+  ["src/agents/routes/etradeBroker.ts", "etrade", 171],
+  ["src/agents/routes/etradeBrokerAutopilot.ts", "etrade", 10],
+  ["src/agents/routes/etradeBrokerBundle.ts", "etrade", 10],
+  ["src/agents/routes/etradeBrokerDiagnostics.ts", "etrade", 16],
+  ["src/agents/routes/etradeBrokerLearning.ts", "etrade", 10],
+  // Issue #6983 INTEGRATION (raise 19 -> 90): batch 4 moves
+  // etradeModeFromSection (the six-switch section resolver) into this
+  // E*TRADE mode-branch module, which now carries the family's switch
+  // names (ETRADE_*_MODE_SWITCH, resolveEtrade*Mode, Etrade*Mode).
+  ["src/agents/routes/etradeBrokerModes.ts", "etrade", 90],
+  ["src/agents/routes/etradeBrokerOrders.ts", "etrade", 33],
+  ["src/agents/routes/etradeBrokerPortfolioRisk.ts", "etrade", 28],
+  ["src/agents/routes/etradeBrokerPublish.ts", "etrade", 6],
+  ["src/agents/routes/etradeBrokerScreen.ts", "etrade", 28],
+  ["src/agents/routes/etradeOptions.ts", "etrade", 66],
+  ["src/agents/routes/etradeOptionsDiscoveryReport.ts", "etrade", 4],
+  ["src/agents/routes/etradeOptionsEvaluate.ts", "etrade", 29],
+  ["src/agents/routes/etradeOptionsEvaluate.ts", "nasdaq", 1],
+  ["src/agents/routes/etradeOptionsNoView.ts", "etrade", 7],
+  ["src/agents/routes/etradeOptionsProfiles.ts", "etrade", 7],
+  ["src/agents/routes/etradeOptionsRuns.ts", "alpaca", 2],
+  ["src/agents/routes/etradeOptionsRuns.ts", "etrade", 14],
+  ["src/agents/routes/etradeOptionsScreen.ts", "etrade", 20],
+  ["src/agents/routes/kvWipe.ts", "etrade", 11],
+  ["src/agents/routes/marketDataResearch.ts", "alpaca", 8],
+  ["src/agents/routes/marketDataResearch.ts", "etrade", 7],
+  ["src/agents/routes/marketDataResearch.ts", "yahoo", 14],
+  ["src/agents/routes/optionsProviderGate.ts", "alpaca", 1],
+  ["src/agents/routes/optionsProviderGate.ts", "etrade", 11],
+  ["src/agents/routes/optionsProviderGate.ts", "yahoo", 2],
+  ["src/agents/routes/optionsRegenerate.ts", "etrade", 5],
+  ["src/agents/routes/paidStockScreenSeam.ts", "etrade", 10],
   // #4431 INTEGRATION: the explicit routeProvider arg and its
   // comments name the route's provider and the effective default.
-  ["src/server/routes/handlers/paidStockScreenSeam.ts", "alpaca", 1],
-  ["src/server/routes/handlers/paidStockScreenSeam.ts", "yahoo", 2],
-  ["src/server/routes/handlers/platformTenants.ts", "etrade", 1],
-  ["src/server/routes/handlers/premium.ts", "etrade", 9],
+  ["src/agents/routes/paidStockScreenSeam.ts", "alpaca", 1],
+  ["src/agents/routes/paidStockScreenSeam.ts", "yahoo", 2],
+  ["src/agents/routes/platformTenants.ts", "etrade", 1],
+  ["src/agents/routes/premium.ts", "etrade", 9],
   // #4431 INTEGRATION: the unconfigured-refusal comment names the
   // platform default the premium path no longer leans on.
-  ["src/server/routes/handlers/premium.ts", "alpaca", 1],
-  ["src/server/routes/handlers/premium.ts", "yahoo", 7],
-  ["src/server/routes/handlers/reports.ts", "alpaca", 1],
-  ["src/server/routes/handlers/routeIdentity.ts", "etrade", 1],
-  ["src/server/routes/handlers/schedules.ts", "etrade", 21],
-  ["src/server/routes/handlers/screenerResearch.ts", "yahoo", 1],
-  ["src/server/routes/handlers/serviceUser.ts", "etrade", 44],
-  ["src/server/routes/handlers/tradingIntegrations.ts", "etrade", 24],
-  ["src/server/routes/handlers/watchlists.ts", "alpaca", 1],
-  ["src/server/routes/handlers/watchlists.ts", "etrade", 29],
+  ["src/agents/routes/premium.ts", "alpaca", 1],
+  ["src/agents/routes/premium.ts", "yahoo", 7],
+  ["src/agents/routes/reports.ts", "alpaca", 1],
+  ["src/agents/routes/routeIdentity.ts", "etrade", 1],
+  ["src/agents/routes/schedules.ts", "etrade", 21],
+  ["src/agents/routes/screenerResearch.ts", "yahoo", 1],
+  ["src/agents/routes/serviceUser.ts", "etrade", 44],
+  ["src/agents/routes/tradingIntegrations.ts", "etrade", 24],
+  ["src/agents/routes/watchlists.ts", "alpaca", 1],
+  ["src/agents/routes/watchlists.ts", "etrade", 29],
   ["src/agents/sandbox-agent.ts", "etrade", 7],
   ["src/agents/sandboxA2aDispatch.ts", "etrade", 1],
   ["src/agents/scheduled-agent.ts", "etrade", 6],
@@ -1612,13 +1624,26 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/config/environment.config.json", "nasdaq", 2],
   ["src/config/etapiConfig.ts", "etrade", 1],
   ["src/config/etapiConfig.ts", "nasdaq", 2],
-  ["src/config/etradeModes.ts", "etrade", 84],
+  // Issue #6983 INTEGRATION (raise 96 -> 106): the mode unification
+  // adds the ResolvedEtradeSwitch generic aliases and the generic-walk
+  // delegation, and the P01 fix moves the UniversalEtradeModes section
+  // shape here (the family's own switch names, unchanged provider
+  // surface — this is the E*TRADE family module).
+  ["src/config/etradeModes.ts", "etrade", 106],
   ["src/config/featureFlags.ts", "etrade", 8],
   ["src/config/marketDataModes.ts", "alpaca", 16],
   ["src/config/marketDataModes.ts", "etrade", 2],
+  // Issue #6983 — the one generic switch mechanism names the E*TRADE
+  // boundary once, in the header doc on the trading-mode words (the
+  // display/compat shim lives at that boundary). One line; the
+  // mechanism itself is provider-neutral.
+  ["src/config/modeSwitch.ts", "etrade", 1],
   ["src/config/portfolioRepairModes.ts", "etrade", 4],
   ["src/config/quoteModes.ts", "alpaca", 12],
-  ["src/config/quoteModes.ts", "etrade", 14],
+  // Issue #6983 — the mode unification adds the ResolvedQuoteSwitch
+  // generic alias and the etradeUnknown resolver's generic-walk
+  // delegation (2 more matching lines).
+  ["src/config/quoteModes.ts", "etrade", 16],
   ["src/config/quoteModes.ts", "yahoo", 15],
   // Issue #5912 — census disposition: the research run's default venue id is
   // now one externalized config value (DEFAULT_RESEARCH_BROKER_ID) instead of
@@ -1631,6 +1656,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/config/restTwinsModes.ts", "etrade", 3],
   ["src/config/tradingAgentConfig.ts", "alpaca", 5],
   ["src/config/tradingAgentConfig.ts", "etrade", 4],
+  // Issue #6983 — the mode-sections composer references the E*TRADE
+  // family's switch constants and value types (ETRADE_*_MODE_SWITCH,
+  // EtradeScanMode et al.); naming the provider is the composer's job
+  // for that family's section.
+  ["src/config/universalModes.ts", "etrade", 53],
   ["src/data/bucketPorts.ts", "etrade", 4],
   ["src/data/commercialPorts.ts", "alpaca", 10],
   ["src/data/commercialPorts.ts", "etrade", 7],
@@ -2434,10 +2464,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/nlq/execution.ts", "nasdaq", 1],
   ["src/agents/nlq/planning.ts", "nasdaq", 2],
   ["src/agents/nlqOptionsStrategy.ts", "nasdaq", 2],
-  ["src/server/routes/handlers/dataProviders.ts", "nasdaq", 2],
-  ["src/server/routes/handlers/etradeBroker.ts", "nasdaq", 1],
-  ["src/server/routes/handlers/optionsProviderGate.ts", "nasdaq", 1],
-  ["src/server/routes/handlers/premium.ts", "nasdaq", 1],
+  ["src/agents/routes/dataProviders.ts", "nasdaq", 2],
+  ["src/agents/routes/etradeBroker.ts", "nasdaq", 1],
+  ["src/agents/routes/optionsProviderGate.ts", "nasdaq", 1],
+  ["src/agents/routes/premium.ts", "nasdaq", 1],
   ["src/agents/screener-agent.ts", "nasdaq", 12],
   ["src/agents/trading-agent.ts", "nasdaq", 1],
   ["src/aspects/errorCodes.ts", "nasdaq", 1],

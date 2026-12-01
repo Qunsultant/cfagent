@@ -38,12 +38,12 @@ vi.mock("../src/services/optionsAuthFreshness", async (importOriginal) => {
 
 import {
   handleEtradeOptionsRoutes,
-  type EtradeOptionsRouteContext,
-} from "../src/server/routes/handlers/etradeOptions";
+  type EtradeOptionsRouteDeps,
+} from "../src/agents/routes/etradeOptions";
 
 const baseCtx = (
-  overrides: Partial<EtradeOptionsRouteContext> = {},
-): EtradeOptionsRouteContext =>
+  overrides: Partial<EtradeOptionsRouteDeps> = {},
+): EtradeOptionsRouteDeps =>
   ({
     env: {} as never,
     getOrm: () => {
@@ -56,7 +56,7 @@ const baseCtx = (
       throw new Error("boom");
     },
     ...overrides,
-  }) as EtradeOptionsRouteContext;
+  }) as EtradeOptionsRouteDeps;
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
@@ -94,13 +94,7 @@ describe("manual panel auth guard wiring (#2599 F1)", () => {
       error:
         "[FAILURE_AUTH_TOKEN_EXPIRED] E*TRADE connection expired. Please reconnect your account in Settings. — No scan ran.",
     };
-    const res = await handleEtradeOptionsRoutes(
-      req("POST", "/api/trading/options/strategies", validBody),
-      urlOf("/api/trading/options/strategies"),
-      "/api/trading/options/strategies",
-      "s",
-      baseCtx(),
-    );
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, baseCtx(), req("POST", "/api/trading/options/strategies", validBody), urlOf("/api/trading/options/strategies"), "/api/trading/options/strategies", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(401);
     const body = (await res!.json()) as { error: string };
@@ -114,13 +108,7 @@ describe("manual panel auth guard wiring (#2599 F1)", () => {
       error:
         "[FAILURE_AUTH_NO_SESSION] No E*TRADE session is stored for this account. Please connect your account in Settings. — No scan ran.",
     };
-    const res = await handleEtradeOptionsRoutes(
-      req("POST", "/api/trading/options/best-trade", validBody),
-      urlOf("/api/trading/options/best-trade"),
-      "/api/trading/options/best-trade",
-      "s",
-      baseCtx(),
-    );
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, baseCtx(), req("POST", "/api/trading/options/best-trade", validBody), urlOf("/api/trading/options/best-trade"), "/api/trading/options/best-trade", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(401);
     const body = (await res!.json()) as { error: string };
@@ -130,13 +118,7 @@ describe("manual panel auth guard wiring (#2599 F1)", () => {
 
   it("proceeding guard falls through to the existing path (throwing getOrm → 400, not 401)", async () => {
     mockState.response = null;
-    const res = await handleEtradeOptionsRoutes(
-      req("POST", "/api/trading/options/strategies", validBody),
-      urlOf("/api/trading/options/strategies"),
-      "/api/trading/options/strategies",
-      "s",
-      baseCtx(),
-    );
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, baseCtx(), req("POST", "/api/trading/options/strategies", validBody), urlOf("/api/trading/options/strategies"), "/api/trading/options/strategies", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as { error: string };

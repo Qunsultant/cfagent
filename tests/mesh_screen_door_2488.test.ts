@@ -27,11 +27,11 @@
  * service as its primary drive.
  */
 import { describe, expect, it, vi } from "vitest";
-import { createTurnTools, type ChatTurnHelpersContext } from "../src/agents/orchestrator/chatTurnHelpers";
+import { createTurnTools, type ChatTurnHelpersDeps } from "../src/agents/orchestrator/chatTurnHelpers";
 import {
   handleMcpChatNlqRoutes,
-  type McpChatNlqRouteContext,
-} from "../src/server/routes/handlers/mcpChatNlq";
+  type McpChatNlqRouteDeps,
+} from "../src/agents/routes/mcpChatNlq";
 import {
   chatNlqTurnGate,
   OPENAIMP_MCP_TOOL_PREFIX,
@@ -55,7 +55,7 @@ import {
 import { InMemoryMeshEvalStore } from "../src/data/inMemoryMeshEvalAdapter";
 import {
   persistScreenerReportCanonical,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
@@ -136,7 +136,7 @@ function makeScreenHarness(opts: {
   const reportCtx = {
     env: { AGENT_DB: d1 },
     ensureTables: () => sql,
-  } as unknown as ReportDispatchContext;
+  } as unknown as ReportDispatchDeps;
 
   const deps: ScreenerWorkflowDeps = {
     screenRunner: {
@@ -159,8 +159,8 @@ function makeScreenHarness(opts: {
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        reportCtx,
-        payload as Parameters<typeof persistScreenerReportCanonical>[1],
+        undefined, undefined, reportCtx,
+        payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
     deliverOutcome: async () => {},
@@ -225,7 +225,7 @@ async function makeTurnDrive(opts: {
   // executor → door), not payment, so the paid gate stays off
   // unless a test sets it explicitly.
   const driveEnv = { MONETIZATION_ENABLED: "false", ...(opts.env ?? {}) } as Env;
-  const routeCtx: McpChatNlqRouteContext = {
+  const routeCtx: McpChatNlqRouteDeps = {
     getOrm: () => ({}) as never,
     getStorageSql: () => opts.sql,
     getStorage: () => ({ sql: opts.sql }) as never,
@@ -269,7 +269,7 @@ async function makeTurnDrive(opts: {
           listJobs: () => routeCtx.listAsyncJobs(),
         });
       }
-      const response = await handleMcpChatNlqRoutes(request, url, url.pathname, "session-2488", routeCtx);
+      const response = await handleMcpChatNlqRoutes(undefined, undefined, routeCtx, request, url, url.pathname, "session-2488");
       if (!response) throw new Error(`route did not handle ${url.pathname}`);
       return response;
     },
@@ -281,7 +281,7 @@ async function makeTurnDrive(opts: {
   if (!ensured.ready) {
     throw new Error(`mesh discovery failed in the #2488 drive: ${ensured.error ?? "unknown"}`);
   }
-  const ctx: ChatTurnHelpersContext = {
+  const ctx: ChatTurnHelpersDeps = {
     env: driveEnv,
     ensureTables: () => opts.sql as never,
     getOrm: () => ({}) as never,
@@ -299,10 +299,9 @@ async function makeTurnDrive(opts: {
     getAsyncJob: () => undefined,
     listAsyncJobs: () => [],
     getMessages: async () => [],
-    activeTurnMetadata: null,
   };
   const tools = {
-    ...(createTurnTools(ctx, "req-2488") as Record<string, unknown>),
+    ...(createTurnTools(undefined, undefined, ctx, "req-2488") as Record<string, unknown>),
     ...discovered.aiTools(),
   };
   return { tools, submitted, audits };
@@ -614,7 +613,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
   const reportCtx = {
     env: { AGENT_DB: d1 },
     ensureTables: () => sql,
-  } as unknown as ReportDispatchContext;
+  } as unknown as ReportDispatchDeps;
   const deps: ScreenerWorkflowDeps = {
     screenRunner: {
       runScreen: async (req) => {
@@ -636,8 +635,8 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        reportCtx,
-        payload as Parameters<typeof persistScreenerReportCanonical>[1],
+        undefined, undefined, reportCtx,
+        payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
     deliverOutcome: async () => {},

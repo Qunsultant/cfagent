@@ -56,7 +56,7 @@ import {
   submitAsyncJob,
   executeAsyncJob,
   ensureAsyncJobGraphColumns,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -564,8 +564,8 @@ class FakeJobSql {
   }
 }
 
-function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsContext {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   const orm = new DatabaseORM(new MockSqlStorage() as any);
   return {
     env,
@@ -590,7 +590,7 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsContext {
       deliver: async () => ({ ok: true }),
       notify: async () => ({ ok: true }),
     }),
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
 describe("mesh doors batch C: queued turn call executes through the door (#2351)", () => {
@@ -598,7 +598,7 @@ describe("mesh doors batch C: queued turn call executes through the door (#2351)
     const sql = new FakeJobSql();
     const { env, browser, browserSeen } = makeDoorEnv();
     const ctx = makeExecutorCtx(sql, env);
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: {
         toolName: "browser_scrape_tables",
@@ -606,7 +606,7 @@ describe("mesh doors batch C: queued turn call executes through the door (#2351)
         actingLogin: "alice",
       },
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("completed");
     const result = JSON.parse(String(row?.result_json));
@@ -619,14 +619,14 @@ describe("mesh doors batch C: queued turn call executes through the door (#2351)
     const sql = new FakeJobSql();
     const { env, browser, browserSeen } = makeDoorEnv();
     const ctx = makeExecutorCtx(sql, env);
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: {
         toolName: "browser_scrape_tables",
         arguments: { url: "https://example.com/quote/AAPL" },
       },
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("failed");
     expect(String(row?.error)).toMatch(/identity/i);

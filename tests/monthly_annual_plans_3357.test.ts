@@ -31,8 +31,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getTableName, isTable } from "drizzle-orm";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,
@@ -467,7 +467,7 @@ async function setupRoute(opts: { monetization?: boolean; stripe?: boolean } = {
     env,
     getOrm: () => ({}) as DatabaseORM,
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   const subs = new D1SubscriptionAdapter(subsDb);
   const policy = new D1BillingPolicyAdapter(policyDb);
   return { ctx, env, subs, policy, mock };
@@ -484,14 +484,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;

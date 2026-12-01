@@ -32,11 +32,11 @@ import { describe, expect, it } from "vitest";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import {
   runStockScreenViaDoor,
-  type MeshScreenDoorContext,
+  type MeshScreenDoorDeps,
 } from "../src/agents/orchestrator/meshScreenDoor";
 import {
   nlqStockScreenPort,
-  type NlqPortsContext,
+  type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
 import { RunStockScreenCommand } from "../src/mcps/openaimp/meshDoorCommands";
 import { isValidEmailFormat } from "../src/security/webhookReplay";
@@ -96,7 +96,7 @@ function subscribedStores(): PaidScreenStorePorts {
 }
 
 interface PaidDoorHarness {
-  ctx: MeshScreenDoorContext;
+  ctx: MeshScreenDoorDeps;
   started: WorkflowJobCommand[];
   budgetCalls: Array<{ operation: string; amountCents: number }>;
   paymentCreates: Array<{ id: string; params: PaymentWorkflowEventParams }>;
@@ -131,8 +131,8 @@ function makePaidDoorHarness(opts: {
     },
     get: async (_id: string) => ({ sendEvent: async () => {} }),
   };
-  const ctx: MeshScreenDoorContext = {
-    env: {} as MeshScreenDoorContext["env"],
+  const ctx: MeshScreenDoorDeps = {
+    env: {} as MeshScreenDoorDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: port,
     readWorkflowJobHistory: async (_tenantId, chainId) => failedCollationRows(chainId),
@@ -155,7 +155,7 @@ function makePaidDoorHarness(opts: {
 }
 
 interface NlqHarness {
-  ctx: NlqPortsContext;
+  ctx: NlqPortsDeps;
   paymentCreates: Array<{ id: string; params: PaymentWorkflowEventParams }>;
 }
 
@@ -169,7 +169,7 @@ function makeNlqHarness(opts: { seamEmail?: string | null } = {}): NlqHarness {
     },
     get: async (_id: string) => ({ sendEvent: async () => {} }),
   };
-  const ctx: NlqPortsContext = {
+  const ctx: NlqPortsDeps = {
     schedule: async () => ({}),
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
@@ -178,7 +178,7 @@ function makeNlqHarness(opts: { seamEmail?: string | null } = {}): NlqHarness {
       throw new Error("direct ScreenerAgent fallback must not run on the paid path");
     },
     getSocialBriefStore: () => null,
-    env: {} as NlqPortsContext["env"],
+    env: {} as NlqPortsDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: {
       start: async (command) => ({
@@ -234,7 +234,7 @@ describe("issue #4435 — run_stock_screen schema (receiptEmail)", () => {
 describe("issue #4435 — mesh door paid path (in-turn receipt email)", () => {
   it("starts the paid run with the in-turn email and stamps source in-turn", async () => {
     const h = makePaidDoorHarness({ seamEmail: null });
-    const result = await runStockScreenViaDoor(h.ctx, LOGIN, {
+    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
       universe: "NASDAQ100",
       receiptEmail: IN_TURN_EMAIL,
     });
@@ -250,7 +250,7 @@ describe("issue #4435 — mesh door paid path (in-turn receipt email)", () => {
 
   it("uses the composed seam when no in-turn email is supplied, stamped seam", async () => {
     const h = makePaidDoorHarness({ seamEmail: SEAM_EMAIL });
-    const result = await runStockScreenViaDoor(h.ctx, LOGIN, { universe: "NASDAQ100" });
+    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { universe: "NASDAQ100" });
     expect(h.paymentCreates).toHaveLength(1);
     expect(h.paymentCreates[0].params.email).toBe(SEAM_EMAIL);
     expect(result.receiptEmailSource).toBe("seam");
@@ -258,7 +258,7 @@ describe("issue #4435 — mesh door paid path (in-turn receipt email)", () => {
 
   it("the in-turn email wins over the composed seam", async () => {
     const h = makePaidDoorHarness({ seamEmail: SEAM_EMAIL });
-    const result = await runStockScreenViaDoor(h.ctx, LOGIN, {
+    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
       universe: "NASDAQ100",
       receiptEmail: IN_TURN_EMAIL,
     });
@@ -269,7 +269,7 @@ describe("issue #4435 — mesh door paid path (in-turn receipt email)", () => {
 
   it("refuses a malformed in-turn email coded — zero payment starts", async () => {
     const h = makePaidDoorHarness({ seamEmail: SEAM_EMAIL });
-    const err = await runStockScreenViaDoor(h.ctx, LOGIN, {
+    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
       universe: "NASDAQ100",
       receiptEmail: "not-an-email",
     }).catch((e: unknown) => e);
@@ -282,7 +282,7 @@ describe("issue #4435 — mesh door paid path (in-turn receipt email)", () => {
 
   it("refuses with the action when no email is supplied anywhere — zero starts", async () => {
     const h = makePaidDoorHarness({ seamEmail: null });
-    const err = await runStockScreenViaDoor(h.ctx, LOGIN, { universe: "NASDAQ100" }).catch(
+    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { universe: "NASDAQ100" }).catch(
       (e: unknown) => e,
     );
     expect(err).toBeInstanceOf(MeshDoorError);
@@ -296,14 +296,14 @@ describe("issue #4435 — mesh door paid path (in-turn receipt email)", () => {
   it("a blank in-turn email is treated as missing, not as an address", async () => {
     const h = makePaidDoorHarness({ seamEmail: null });
     await expect(
-      runStockScreenViaDoor(h.ctx, LOGIN, { universe: "NASDAQ100", receiptEmail: "   " }),
+      runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { universe: "NASDAQ100", receiptEmail: "   " }),
     ).rejects.toMatchObject({ code: "checkout_email_required" });
     expect(h.paymentCreates).toHaveLength(0);
   });
 
   it("a free run ignores receiptEmail — no payment start", async () => {
     const h = makePaidDoorHarness({ monetizationOn: false, seamEmail: null });
-    await runStockScreenViaDoor(h.ctx, LOGIN, {
+    await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
       universe: "NASDAQ100",
       receiptEmail: IN_TURN_EMAIL,
     });
@@ -315,7 +315,7 @@ describe("issue #4435 — mesh door paid path (in-turn receipt email)", () => {
 describe("issue #4435 — NLQ port paid path (seam only, coded refusal)", () => {
   it("starts the paid run with the seam email and stamps source seam", async () => {
     const h = makeNlqHarness({ seamEmail: SEAM_EMAIL });
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     const result = await port.runScreen({
       filters: { universe: "NASDAQ100" } as never,
       userLogin: LOGIN,
@@ -327,7 +327,7 @@ describe("issue #4435 — NLQ port paid path (seam only, coded refusal)", () => 
 
   it("refuses coded with the action when no email is resolvable — zero starts", async () => {
     const h = makeNlqHarness({ seamEmail: null });
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     const err = await port
       .runScreen({ filters: { universe: "NASDAQ100" } as never, userLogin: LOGIN })
       .catch((e: unknown) => e);
@@ -340,7 +340,7 @@ describe("issue #4435 — NLQ port paid path (seam only, coded refusal)", () => 
 
   it("refuses a malformed seam email coded — zero starts", async () => {
     const h = makeNlqHarness({ seamEmail: "not-an-email" });
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     await expect(
       port.runScreen({ filters: { universe: "NASDAQ100" } as never, userLogin: LOGIN }),
     ).rejects.toThrow(/well-formed/);

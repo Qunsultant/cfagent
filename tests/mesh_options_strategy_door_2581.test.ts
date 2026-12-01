@@ -222,7 +222,7 @@ describe("issue #2581 — the options strategy door", () => {
     const h = makeHarness();
     await expect(
       runOptionsStrategyScreenViaDoor(
-        { env: {} as Env, orm: {} as never, ...h.seams },
+        undefined, undefined, { env: {} as Env, orm: {} as never, ...h.seams },
         LOGIN,
         { universe: "DOW30", strategyType: "put_credit_spread" },
       ),

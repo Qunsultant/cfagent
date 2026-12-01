@@ -68,12 +68,12 @@ import { createSettingsPort } from "../src/data/createSettingsPorts";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import {
   handleSchedulesRoutes,
-  type SchedulesRouteContext,
-} from "../src/server/routes/handlers/schedules";
+  type SchedulesRouteDeps,
+} from "../src/agents/routes/schedules";
 import {
   handleMaintenanceRoutes,
-  type MaintenanceRouteContext,
-} from "../src/server/routes/handlers/maintenance";
+  type MaintenanceRouteDeps,
+} from "../src/agents/routes/maintenance";
 import {
   createMemoryAuditStore,
   type AuditStore,
@@ -337,9 +337,9 @@ describe("6503 service verbs work on stored system rows (no derived refusal)", (
 
 describe("6503 list route reads the store only (no synthesis)", () => {
   let sql: SqliteTestStorage;
-  let ctx: SchedulesRouteContext;
+  let ctx: SchedulesRouteDeps;
 
-  function baseCtx(): SchedulesRouteContext {
+  function baseCtx(): SchedulesRouteDeps {
     return {
       env: { AGENT_DB: new MockD1Database() },
       agentCtx: { storage: { sql: sql.sql as never } } as never,
@@ -356,12 +356,12 @@ describe("6503 list route reads the store only (no synthesis)", () => {
       creatableScheduleCallbacks: [],
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
   async function list() {
     const req = new Request("https://example.test/api/schedules", { method: "GET" });
-    const res = await handleSchedulesRoutes(req, new URL(req.url), "/api/schedules", "sess", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/schedules", "sess");
     expect(res?.status).toBe(200);
     return (await res!.json()) as { schedules: Array<Record<string, unknown>> };
   }
@@ -380,22 +380,16 @@ describe("6503 list route reads the store only (no synthesis)", () => {
 
   it("detail 404s a derived id with no stored row", async () => {
     const path = "/api/schedules/token-renewal";
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, { method: "GET" }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "GET" }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res?.status).toBe(404);
   });
 });
 
 describe("6503 control routes authorize the caller (G1)", () => {
   let sql: SqliteTestStorage;
-  let ctx: SchedulesRouteContext;
+  let ctx: SchedulesRouteDeps;
 
-  function baseCtx(headers?: Record<string, string>): SchedulesRouteContext {
+  function baseCtx(headers?: Record<string, string>): SchedulesRouteDeps {
     void headers;
     return {
       env: { AGENT_DB: new MockD1Database() },
@@ -417,7 +411,7 @@ describe("6503 control routes authorize the caller (G1)", () => {
       creatableScheduleCallbacks: [],
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
   beforeEach(() => {
@@ -427,65 +421,35 @@ describe("6503 control routes authorize the caller (G1)", () => {
 
   it("pause without any caller identity is 401, not a service error", async () => {
     const path = "/api/schedules/token-renewal/pause";
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, { method: "POST" }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "POST" }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res?.status).toBe(401);
   });
 
   it("resume without any caller identity is 401", async () => {
     const path = "/api/schedules/token-renewal/resume";
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, { method: "POST" }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "POST" }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res?.status).toBe(401);
   });
 
   it("trigger without any caller identity is 401", async () => {
     const path = "/api/schedules/token-renewal/trigger";
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, { method: "POST" }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "POST" }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res?.status).toBe(401);
   });
 
   it("update without any caller identity is 401", async () => {
     const path = "/api/schedules/token-renewal";
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ intervalSeconds: MONTHLY_SECONDS }),
-      }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+      }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res?.status).toBe(401);
   });
 
   it("cancel without any caller identity is 401", async () => {
     const path = "/api/schedules/token-renewal";
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, { method: "DELETE" }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "DELETE" }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res?.status).toBe(401);
   });
 });
@@ -570,7 +534,7 @@ describe("6503 control routes enforce the level rule (G1 matrix)", () => {
     };
   }
 
-  function matrixCtx(mockD1: MockD1Database): SchedulesRouteContext {
+  function matrixCtx(mockD1: MockD1Database): SchedulesRouteDeps {
     return {
       env: { AGENT_DB: mockD1 },
       agentCtx: { storage: { sql: new SqliteTestStorage().sql as never } } as never,
@@ -594,7 +558,7 @@ describe("6503 control routes enforce the level rule (G1 matrix)", () => {
         [TENANT_ADMIN_LOGIN]: TENANT_ADMIN_USER_ID,
       }),
       flagMembershipStore: stubMembershipStore(),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
   async function seed(mockD1: MockD1Database, record: UnifiedScheduleRecord) {
@@ -603,21 +567,15 @@ describe("6503 control routes enforce the level rule (G1 matrix)", () => {
   }
 
   async function pauseAs(
-    ctx: SchedulesRouteContext,
+    ctx: SchedulesRouteDeps,
     scheduleId: string,
     login: string,
   ): Promise<number> {
     const path = `/api/schedules/${scheduleId}/pause`;
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: { "x-user-login": login },
-      }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+      }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res).not.toBeNull();
     return res!.status;
   }
@@ -650,53 +608,40 @@ describe("6503 control routes enforce the level rule (G1 matrix)", () => {
   // verbs, create, trigger, and the clear-table gate, each pinning
   // only the status code the level rule assigns.
   async function bulkPauseAs(
-    ctx: SchedulesRouteContext,
+    ctx: SchedulesRouteDeps,
     scope: string,
     login: string,
   ): Promise<number> {
     const path = "/api/schedules/pause";
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-user-login": login },
         body: JSON.stringify({ scope }),
-      }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+      }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res).not.toBeNull();
     return res!.status;
   }
 
   async function triggerAs(
-    ctx: SchedulesRouteContext,
+    ctx: SchedulesRouteDeps,
     scheduleId: string,
     login: string,
   ): Promise<number> {
     const path = `/api/schedules/${scheduleId}/trigger`;
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: { "x-user-login": login },
-      }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+      }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res).not.toBeNull();
     return res!.status;
   }
 
   async function createAs(
-    ctx: SchedulesRouteContext,
+    ctx: SchedulesRouteDeps,
     login?: string,
   ): Promise<number> {
     const path = "/api/schedules";
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -707,17 +652,12 @@ describe("6503 control routes enforce the level rule (G1 matrix)", () => {
           scheduleType: "interval",
           intervalSeconds: MONTHLY_SECONDS,
         }),
-      }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+      }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res).not.toBeNull();
     return res!.status;
   }
 
-  function maintenanceCtx(mockD1: MockD1Database): MaintenanceRouteContext {
+  function maintenanceCtx(mockD1: MockD1Database): MaintenanceRouteDeps {
     return {
       env: { AGENT_DB: mockD1 },
       agentCtx: { storage: { sql: new SqliteTestStorage().sql as never } } as never,
@@ -730,26 +670,20 @@ describe("6503 control routes enforce the level rule (G1 matrix)", () => {
         [TENANT_ADMIN_LOGIN]: TENANT_ADMIN_USER_ID,
       }),
       flagMembershipStore: stubMembershipStore(),
-    } as unknown as MaintenanceRouteContext;
+    } as unknown as MaintenanceRouteDeps;
   }
 
   async function clearTableAs(
-    ctx: MaintenanceRouteContext,
+    ctx: MaintenanceRouteDeps,
     table: string,
     login: string,
   ): Promise<number> {
     const path = "/api/maintenance/clear-table";
-    const res = await handleMaintenanceRoutes(
-      new Request(`https://agent.internal${path}`, {
+    const res = await handleMaintenanceRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-user-login": login },
         body: JSON.stringify({ table }),
-      }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+      }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res).not.toBeNull();
     return res!.status;
   }
@@ -836,7 +770,7 @@ describe("6503 firing-rate thresholds are managed settings", () => {
 });
 
 describe("6503 start-paused control is honored at creation", () => {
-  function createCtx(sql: SqliteTestStorage): SchedulesRouteContext {
+  function createCtx(sql: SqliteTestStorage): SchedulesRouteDeps {
     return {
       env: { AGENT_DB: new MockD1Database() },
       agentCtx: { storage: { sql: sql.sql as never } } as never,
@@ -855,7 +789,7 @@ describe("6503 start-paused control is honored at creation", () => {
       creatableScheduleCallbacks: ["autonomousMarketScreen"],
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
   async function createScreen(
@@ -863,17 +797,11 @@ describe("6503 start-paused control is honored at creation", () => {
     body: Record<string, unknown>,
   ): Promise<{ status: number; json: Record<string, any> }> {
     const path = "/api/schedules/create";
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(undefined, undefined, createCtx(sql), new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-user-login": "venus" },
         body: JSON.stringify(body),
-      }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      createCtx(sql),
-    );
+      }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res).not.toBeNull();
     return { status: res!.status, json: (await res!.json()) as Record<string, any> };
   }
@@ -1234,7 +1162,7 @@ describe("6503 audit-before-write on the schedule control plane (G2)", () => {
         [TENANT_ADMIN_LOGIN]: TENANT_ADMIN_USER_ID,
       }),
       flagMembershipStore: stubMembershipStore(),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
     return { ctx, audit, auditStore: store };
   }
 
@@ -1244,26 +1172,20 @@ describe("6503 audit-before-write on the schedule control plane (G2)", () => {
   }
 
   async function call(
-    ctx: SchedulesRouteContext,
+    ctx: SchedulesRouteDeps,
     method: string,
     path: string,
     login?: string,
     body?: unknown,
   ) {
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
         method,
         headers: {
           ...(login ? { "x-user-login": login } : {}),
           ...(body !== undefined ? { "content-type": "application/json" } : {}),
         },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+      }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res).not.toBeNull();
     return res!;
   }
@@ -1658,7 +1580,7 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const alerts: unknown[] = [];
     const result = await watchdogMissedSchedules(
-      {
+      undefined, undefined, {
         env: { AGENT_DB: mockD1 },
         sql: sql as never,
         storage: {
@@ -1709,7 +1631,7 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
       "alarm-stale-1": "2026-10-20T13:00:00.000Z",
     });
     const result = await watchdogMissedSchedules(
-      {
+      undefined, undefined, {
         env: { AGENT_DB: mockD1 },
         sql: sql as never,
         storage: {
@@ -1893,9 +1815,9 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
   it("(a) two reconciles seed exactly ONE stored row for the observe task", async () => {
     const mockD1 = new MockD1Database();
     const store = d1Store(mockD1);
-    const first = await declareStrategyScanObserveTasks(observeCtx(mockD1, "venus"));
+    const first = await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"));
     expect(Object.keys(first)).toEqual([STRATEGY_SCAN_OBSERVE_TASK_ID]);
-    const second = await declareStrategyScanObserveTasks(observeCtx(mockD1, "venus"));
+    const second = await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"));
     expect(Object.keys(second)).toEqual([STRATEGY_SCAN_OBSERVE_TASK_ID]);
     const rows = await store.listByKind("screen");
     expect(rows).toHaveLength(1);
@@ -1918,9 +1840,9 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
   it("(a) two reconciles seed exactly ONE stored row for the copilot cycle task", async () => {
     const mockD1 = new MockD1Database();
     const store = d1Store(mockD1);
-    const first = await declareStockCopilotTasks(copilotCtx(mockD1, true));
+    const first = await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true));
     expect(Object.keys(first)).toEqual([STOCK_COPILOT_TASK_ID]);
-    const second = await declareStockCopilotTasks(copilotCtx(mockD1, true));
+    const second = await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true));
     expect(Object.keys(second)).toEqual([STOCK_COPILOT_TASK_ID]);
     const rows = await store.listByKind("screen");
     expect(rows).toHaveLength(1);
@@ -1970,14 +1892,14 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
   it("(b) an operator pause on the seeded observe row survives a second reconcile", async () => {
     const mockD1 = new MockD1Database();
     const store = d1Store(mockD1);
-    await declareStrategyScanObserveTasks(observeCtx(mockD1, "venus"));
+    await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"));
     const paused = await pauseUnifiedSchedule(
       { store, alarms: alarmsStub() },
       STRATEGY_SCAN_OBSERVE_TASK_ID,
       NOW,
     );
     expect(paused.ok).toBe(true);
-    const after = await declareStrategyScanObserveTasks(observeCtx(mockD1, "venus"));
+    const after = await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"));
     expect(after).toEqual({});
     const rows = await store.listByKind("screen");
     expect(rows).toHaveLength(1);
@@ -1988,14 +1910,14 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
   it("(b) an operator pause on the seeded copilot row survives a second reconcile", async () => {
     const mockD1 = new MockD1Database();
     const store = d1Store(mockD1);
-    await declareStockCopilotTasks(copilotCtx(mockD1, true));
+    await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true));
     const paused = await pauseUnifiedSchedule(
       { store, alarms: alarmsStub() },
       STOCK_COPILOT_TASK_ID,
       NOW,
     );
     expect(paused.ok).toBe(true);
-    const after = await declareStockCopilotTasks(copilotCtx(mockD1, true));
+    const after = await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true));
     expect(after).toEqual({});
     const rows = await store.listByKind("screen");
     expect(rows).toHaveLength(1);
@@ -2006,15 +1928,15 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
   it("(c) a deleted observe task stays deleted across reboot/reconcile (tombstone respected)", async () => {
     const mockD1 = new MockD1Database();
     const store = d1Store(mockD1);
-    await declareStrategyScanObserveTasks(observeCtx(mockD1, "venus"));
+    await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"));
     const deleted = await deleteUnifiedSchedule(
       { store, alarms: alarmsStub() },
       STRATEGY_SCAN_OBSERVE_TASK_ID,
     );
     expect(deleted.ok).toBe(true);
     // Two further reconciles (reboots): no resurrection, no duplicate.
-    expect(await declareStrategyScanObserveTasks(observeCtx(mockD1, "venus"))).toEqual({});
-    expect(await declareStrategyScanObserveTasks(observeCtx(mockD1, "venus"))).toEqual({});
+    expect(await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"))).toEqual({});
+    expect(await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"))).toEqual({});
     const rows = await store.listByKind("screen");
     expect(rows).toHaveLength(1);
     expect(rows[0]!.id).toBe(STRATEGY_SCAN_OBSERVE_TASK_ID);
@@ -2024,14 +1946,14 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
   it("(c) a deleted copilot task stays deleted across reboot/reconcile (tombstone respected)", async () => {
     const mockD1 = new MockD1Database();
     const store = d1Store(mockD1);
-    await declareStockCopilotTasks(copilotCtx(mockD1, true));
+    await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true));
     const deleted = await deleteUnifiedSchedule(
       { store, alarms: alarmsStub() },
       STOCK_COPILOT_TASK_ID,
     );
     expect(deleted.ok).toBe(true);
-    expect(await declareStockCopilotTasks(copilotCtx(mockD1, true))).toEqual({});
-    expect(await declareStockCopilotTasks(copilotCtx(mockD1, true))).toEqual({});
+    expect(await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true))).toEqual({});
+    expect(await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true))).toEqual({});
     const rows = await store.listByKind("screen");
     expect(rows).toHaveLength(1);
     expect(rows[0]!.state).toBe("deleted");
@@ -2040,7 +1962,7 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
   it("(d) a flag-off copilot task seeds no row", async () => {
     const mockD1 = new MockD1Database();
     const store = d1Store(mockD1);
-    const tasks = await declareStockCopilotTasks(copilotCtx(mockD1, false));
+    const tasks = await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, false));
     expect(tasks).toEqual({});
     expect(await store.get(STOCK_COPILOT_TASK_ID)).toBeUndefined();
     expect(await store.listByKind("screen")).toEqual([]);
@@ -2049,7 +1971,7 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
   it("(d) an observe task with no screener context seeds no row", async () => {
     const mockD1 = new MockD1Database();
     const store = d1Store(mockD1);
-    const tasks = await declareStrategyScanObserveTasks(observeCtx(mockD1, undefined));
+    const tasks = await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, undefined));
     expect(tasks).toEqual({});
     expect(await store.get(STRATEGY_SCAN_OBSERVE_TASK_ID)).toBeUndefined();
     expect(await store.listByKind("screen")).toEqual([]);

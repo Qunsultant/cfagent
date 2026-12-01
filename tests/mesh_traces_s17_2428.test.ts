@@ -18,11 +18,11 @@
 import { describe, expect, it } from "vitest";
 import {
   nlqStockScreenPort,
-  type NlqPortsContext,
+  type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
 import {
   persistScreenerReportCanonical,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
@@ -84,7 +84,7 @@ function fullResult(universe: string) {
 }
 
 interface Harness {
-  ctx: NlqPortsContext;
+  ctx: NlqPortsDeps;
   traceStore: InMemoryMeshTraceStore;
   shardStore: InMemoryShardJobAdapter;
   startedCommands: WorkflowJobCommand[];
@@ -106,7 +106,7 @@ function makeHarness(): Harness {
   const reportCtx = {
     env: { AGENT_DB: d1 },
     ensureTables: () => sql,
-  } as unknown as ReportDispatchContext;
+  } as unknown as ReportDispatchDeps;
 
   const deps: ScreenerWorkflowDeps = {
     screenRunner: {
@@ -129,8 +129,8 @@ function makeHarness(): Harness {
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        reportCtx,
-        payload as Parameters<typeof persistScreenerReportCanonical>[1],
+        undefined, undefined, reportCtx,
+        payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
     deliverOutcome: async () => {},
@@ -148,7 +148,7 @@ function makeHarness(): Harness {
     status: (workflowId) => adapter.status(workflowId),
   };
 
-  const ctx: NlqPortsContext = {
+  const ctx: NlqPortsDeps = {
     schedule: async () => ({}),
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
@@ -161,7 +161,7 @@ function makeHarness(): Harness {
     // environment.config.json; the chat screen would fail closed on
     // the paid gate. These tests pin trace propagation through the
     // chat screen path, not payment, so the paid gate stays off.
-    env: { MONETIZATION_ENABLED: "false", AGENT_DB: d1 } as NlqPortsContext["env"],
+    env: { MONETIZATION_ENABLED: "false", AGENT_DB: d1 } as NlqPortsDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: recordingPort,
     readWorkflowJobHistory: (tenantId, chainId) =>
@@ -184,7 +184,7 @@ function makeHarness(): Harness {
 describe("issue #2428 — one trace across the chat screen path", () => {
   it("turn → workflow start → steps → projection → assembly share one trace id", async () => {
     const h = makeHarness();
-    const port = nlqStockScreenPort(h.ctx);
+    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
     const result = await port.runScreen({
       filters: { universe: "NASDAQ100", minPrice: 10 } as never,
       userLogin: LOGIN,
@@ -227,8 +227,8 @@ describe("issue #2428 — one trace across the chat screen path", () => {
 
   it("a command without a traceparent records no step hops (the recorded break, not a fabricated link)", async () => {
     const h = makeHarness();
-    const ctx: NlqPortsContext = { ...h.ctx, traceparent: undefined, traceStore: h.traceStore };
-    const port = nlqStockScreenPort(ctx);
+    const ctx: NlqPortsDeps = { ...h.ctx, traceparent: undefined, traceStore: h.traceStore };
+    const port = nlqStockScreenPort(undefined, undefined, ctx);
     const result = await port.runScreen({
       filters: { universe: "NASDAQ100", minPrice: 10 } as never,
       userLogin: LOGIN,

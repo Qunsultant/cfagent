@@ -25,8 +25,8 @@ vi.mock("../src/services/agenticPayments", () => ({
 
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1NativeLedgerDb,
   D1NativeLedgerAdapter,
@@ -38,7 +38,7 @@ import {
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
 
-const baseCtx = (overrides: Partial<AgenticPaymentsRouteContext> = {}): AgenticPaymentsRouteContext =>
+const baseCtx = (overrides: Partial<AgenticPaymentsRouteDeps> = {}): AgenticPaymentsRouteDeps =>
   ({
     env: {},
     getOrm: vi.fn(() => {
@@ -46,27 +46,21 @@ const baseCtx = (overrides: Partial<AgenticPaymentsRouteContext> = {}): AgenticP
     }),
     audit: vi.fn(),
     ...overrides,
-  }) as unknown as AgenticPaymentsRouteContext;
+  }) as unknown as AgenticPaymentsRouteDeps;
 
 const postRecordNative = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   body: unknown,
   login?: string,
 ) =>
-  handleAgenticPaymentsRoutes(
-    new Request("https://agent.internal/payments/agentic/ledger/record-native", {
+  handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request("https://agent.internal/payments/agentic/ledger/record-native", {
       method: "POST",
       headers: {
         "content-type": "application/json",
         ...(login === undefined ? {} : { "x-user-login": login }),
       },
       body: JSON.stringify(body),
-    }),
-    new URL("https://agent.internal/payments/agentic/ledger/record-native"),
-    "/payments/agentic/ledger/record-native",
-    "sess-test",
-    ctx,
-  );
+    }), new URL("https://agent.internal/payments/agentic/ledger/record-native"), "/payments/agentic/ledger/record-native", "sess-test");
 
 const chargeBody = (overrides: Record<string, unknown> = {}) => ({
   kind: "charge",

@@ -159,7 +159,7 @@ import {
   recoverQueuedAsyncJobs,
   retryAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { ensureAsyncJobGateIndexes } from "../src/services/asyncJobGate";
 import type { Env, TransactionRecord as CfpayTxRecord } from "../src/types";
@@ -1339,7 +1339,7 @@ interface ScheduledCall {
 }
 
 /** One OrchestratorAgent incarnation's context over the durable store. */
-function makeAsyncCtx(sql: ReturnType<typeof makeSql>, scheduled: ScheduledCall[]): AsyncJobsContext {
+function makeAsyncCtx(sql: ReturnType<typeof makeSql>, scheduled: ScheduledCall[]): AsyncJobsDeps {
   return {
     env: {},
     agentCtx: { storage: { sql } },
@@ -1365,7 +1365,7 @@ function makeAsyncCtx(sql: ReturnType<typeof makeSql>, scheduled: ScheduledCall[
     nlqStockScreenPort: () => {
       throw new Error("unused");
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
 describe("G6 orchestrator recovery — queued async jobs across instance replacement (#2409)", () => {
@@ -1377,21 +1377,21 @@ describe("G6 orchestrator recovery — queued async jobs across instance replace
     // store (the C3 scheduling capability's submit path).
     const scheduled1: ScheduledCall[] = [];
     const ctx1 = makeAsyncCtx(sql, scheduled1);
-    const a = await submitAsyncJob(ctx1, {
+    const a = await submitAsyncJob(undefined, undefined, ctx1, {
       capability: "task.draft",
       payload: { title: "a" },
       jobKind: "report",
       stage: "serve",
       chainId: "chain-g6",
     });
-    const b = await submitAsyncJob(ctx1, {
+    const b = await submitAsyncJob(undefined, undefined, ctx1, {
       capability: "task.draft",
       payload: { title: "b" },
       jobKind: "report",
       stage: "serve",
       chainId: "chain-g6",
     });
-    const c = await submitAsyncJob(ctx1, {
+    const c = await submitAsyncJob(undefined, undefined, ctx1, {
       capability: "task.draft",
       payload: { title: "c" },
       jobKind: "report",
@@ -1414,7 +1414,7 @@ describe("G6 orchestrator recovery — queued async jobs across instance replace
     // (recoverQueuedAsyncJobs) runs.
     const scheduled2: ScheduledCall[] = [];
     const ctx2 = makeAsyncCtx(sql, scheduled2);
-    await recoverQueuedAsyncJobs(ctx2);
+    await recoverQueuedAsyncJobs(undefined, undefined, ctx2);
     const rearmed = scheduled2.filter((s) => s.callback === "executeAsyncJob");
     expect(rearmed.map((s) => (s.payload as { jobId: string }).jobId).sort()).toEqual(
       [a.jobId, b.jobId].sort(),
@@ -1436,7 +1436,7 @@ describe("G6 orchestrator recovery — queued async jobs across instance replace
     // schedules; nothing double-fires).
     const scheduled3: ScheduledCall[] = [];
     const ctx3 = makeAsyncCtx(sql, scheduled3);
-    await recoverQueuedAsyncJobs(ctx3);
+    await recoverQueuedAsyncJobs(undefined, undefined, ctx3);
     const rearmed3 = scheduled3.filter((s) => s.callback === "executeAsyncJob");
     expect(rearmed3.map((s) => (s.payload as { jobId: string }).jobId).sort()).toEqual(
       [a.jobId, b.jobId].sort(),
@@ -1453,7 +1453,7 @@ describe("G6 orchestrator recovery — queued async jobs across instance replace
     // Incarnation 1: a chained stage job is submitted and
     // fails; the instance is then evicted.
     const ctx1 = makeAsyncCtx(sql, []);
-    const submitted = await submitAsyncJob(ctx1, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx1, {
       capability: "task.draft",
       payload: { title: "stage me" },
       jobKind: "report",
@@ -1468,7 +1468,7 @@ describe("G6 orchestrator recovery — queued async jobs across instance replace
     // retry — the runbook's retry step — works entirely from
     // the durable record.
     const ctx2 = makeAsyncCtx(sql, []);
-    const retried = await retryAsyncJob(ctx2, submitted.jobId);
+    const retried = await retryAsyncJob(undefined, undefined, ctx2, submitted.jobId);
     expect(retried.status).toBe("queued");
     const retriedRow = db
       .prepare("SELECT * FROM mas_async_jobs WHERE job_id = ?")
@@ -1483,6 +1483,6 @@ describe("G6 orchestrator recovery — queued async jobs across instance replace
 
     // Double retry is refused — the retry is idempotent, not a
     // duplicate-job generator.
-    await expect(retryAsyncJob(ctx2, submitted.jobId)).rejects.toThrow(/already retried/);
+    await expect(retryAsyncJob(undefined, undefined, ctx2, submitted.jobId)).rejects.toThrow(/already retried/);
   });
 });

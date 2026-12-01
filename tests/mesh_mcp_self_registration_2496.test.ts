@@ -131,6 +131,8 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
     }) as Record<string, unknown>;
     expect(discovered[PROBE_KEY]).toBeDefined();
     const native = createTurnTools(
+      undefined,
+      undefined,
       {
         env: {} as Env,
         ensureTables: () => sql as never,
@@ -146,7 +148,6 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
         getAsyncJob: () => undefined,
         listAsyncJobs: () => [],
         getMessages: async () => [],
-        activeTurnMetadata: null,
       },
       "req-probe",
     ) as Record<string, unknown>;

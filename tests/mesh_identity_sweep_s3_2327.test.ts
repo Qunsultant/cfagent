@@ -295,14 +295,13 @@ function makePublishCtx() {
     runAgentTool: vi.fn(async () => ({ status: "completed" })),
     getReportDispatchHitl: () => false,
     createReportConfirmation: () => "conf",
-    RESEARCH_TASK_HEARTBEAT_MS: 60_000,
   } as any;
 }
 
 describe("orchestrator research publish entry (#2327)", () => {
   it("refuses a run with no identity before any ResearchAgent stub is resolved", async () => {
     const ctx = makePublishCtx();
-    const out = await runResearchAndPublish(ctx, "scheduled", undefined);
+    const out = await runResearchAndPublish(undefined, undefined, ctx, 60_000, "scheduled", undefined);
     expect(out.success).toBe(false);
     expect(out.error).toMatch(/explicit userLogin/);
     expect(ctx.getResearchAgent).not.toHaveBeenCalled();
@@ -310,7 +309,7 @@ describe("orchestrator research publish entry (#2327)", () => {
 
   it("refuses the retired literal as an identity", async () => {
     const ctx = makePublishCtx();
-    const out = await runResearchAndPublish(ctx, "manual", "default");
+    const out = await runResearchAndPublish(undefined, undefined, ctx, 60_000, "manual", "default");
     expect(out.success).toBe(false);
     expect(out.error).toMatch(/explicit userLogin/);
     expect(ctx.getResearchAgent).not.toHaveBeenCalled();
@@ -318,7 +317,7 @@ describe("orchestrator research publish entry (#2327)", () => {
 
   it("an explicit login flows to the stub helper unchanged", async () => {
     const ctx = makePublishCtx();
-    const out = await runResearchAndPublish(ctx, "scheduled", "svc-background");
+    const out = await runResearchAndPublish(undefined, undefined, ctx, 60_000, "scheduled", "svc-background");
     expect(ctx.getResearchAgent).toHaveBeenCalledWith("svc-background");
     // The fake resolves no agent, so the run stops at the binding
     // failure — proof the identity guard let it through.
@@ -367,13 +366,7 @@ describe("research scheduled-tick route — retired (#6503)", () => {
     const request = new Request("https://agent.internal/research/scheduled-tick", {
       method: "POST",
     });
-    const res = await handleScreenerResearchRoutes(
-      request,
-      new URL(request.url),
-      "/research/scheduled-tick",
-      "session",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, request, new URL(request.url), "/research/scheduled-tick", "session");
     expect(res).toBeNull();
     expect(ctx.runResearchAndPublish).not.toHaveBeenCalled();
   });
@@ -384,13 +377,7 @@ describe("research scheduled-tick route — retired (#6503)", () => {
       method: "POST",
       headers: { "x-user-login": "svc-background" },
     });
-    const res = await handleScreenerResearchRoutes(
-      request,
-      new URL(request.url),
-      "/research/scheduled-tick",
-      "session",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, request, new URL(request.url), "/research/scheduled-tick", "session");
     expect(res).toBeNull();
     expect(ctx.runResearchAndPublish).not.toHaveBeenCalled();
   });
@@ -448,13 +435,7 @@ function makeLedgerEnv(): any {
       get: (_id: unknown) => ({
         fetch: async (req: Request) => {
           const url = new URL(req.url);
-          const res = await handleAgenticPaymentsRoutes(
-            req,
-            url,
-            url.pathname,
-            "default_trader",
-            routeCtx as any,
-          );
+          const res = await handleAgenticPaymentsRoutes(undefined, undefined, routeCtx as any, req, url, url.pathname, "default_trader");
           return res ?? Response.json({ error: "no such route" }, { status: 404 });
         },
       }),
