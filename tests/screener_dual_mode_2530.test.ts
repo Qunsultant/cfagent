@@ -90,17 +90,20 @@ describe("SCREENER_ND_MODE gate (#2530)", () => {
     // production), so an UNSET value resolves the file and the gate
     // is ON; null/blank are direct values that yield the code
     // default OFF, exactly as before the move.
-    expect(resolveScreenerNdGate(undefined)).toEqual({ enabled: true, invalid: false, raw: "on" });
-    expect(resolveScreenerNdGate(null)).toEqual({ enabled: false, invalid: false });
-    expect(resolveScreenerNdGate("")).toEqual({ enabled: false, invalid: false });
-    expect(resolveScreenerNdGate("   ")).toEqual({ enabled: false, invalid: false });
+    // Phase 5 (#6983): the resolver now also reports its source
+    // ("file" for the unset file value, "env" for a direct value,
+    // "builtin" for the blank default).
+    expect(resolveScreenerNdGate(undefined)).toEqual({ enabled: true, invalid: false, raw: "on", source: "file" });
+    expect(resolveScreenerNdGate(null)).toEqual({ enabled: false, invalid: false, source: "builtin" });
+    expect(resolveScreenerNdGate("")).toEqual({ enabled: false, invalid: false, source: "builtin" });
+    expect(resolveScreenerNdGate("   ")).toEqual({ enabled: false, invalid: false, source: "builtin" });
   });
 
   it("enables only on an explicit on (case-insensitive, padded)", () => {
-    expect(resolveScreenerNdGate("on")).toEqual({ enabled: true, invalid: false, raw: "on" });
-    expect(resolveScreenerNdGate("ON")).toEqual({ enabled: true, invalid: false, raw: "ON" });
-    expect(resolveScreenerNdGate(" on ")).toEqual({ enabled: true, invalid: false, raw: " on " });
-    expect(resolveScreenerNdGate("off")).toEqual({ enabled: false, invalid: false, raw: "off" });
+    expect(resolveScreenerNdGate("on")).toEqual({ enabled: true, invalid: false, raw: "on", source: "env" });
+    expect(resolveScreenerNdGate("ON")).toEqual({ enabled: true, invalid: false, raw: "ON", source: "env" });
+    expect(resolveScreenerNdGate(" on ")).toEqual({ enabled: true, invalid: false, raw: " on ", source: "env" });
+    expect(resolveScreenerNdGate("off")).toEqual({ enabled: false, invalid: false, raw: "off", source: "env" });
   });
 
   it("fails closed to OFF on an unrecognized value (invalid, never on)", () => {
@@ -512,7 +515,7 @@ describe("adapter: runParentFlow dual-mode (#2530)", () => {
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import {
   runStockScreenViaDoor,
-  type MeshScreenDoorContext,
+  type MeshScreenDoorDeps,
 } from "../src/agents/orchestrator/meshScreenDoor";
 import type { WorkflowPort } from "../src/workflows/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
@@ -520,7 +523,7 @@ import { MockD1Database } from "./mock-d1";
 
 interface DoorHarness {
   started: WorkflowJobCommand[];
-  ctx: MeshScreenDoorContext;
+  ctx: MeshScreenDoorDeps;
 }
 
 function makeDoorHarness(env: Record<string, unknown>): DoorHarness {
@@ -539,8 +542,8 @@ function makeDoorHarness(env: Record<string, unknown>): DoorHarness {
     status: async () => ({ status: "complete" }),
   };
   const sql = new MockSqlStorage();
-  const ctx: MeshScreenDoorContext = {
-    env: env as MeshScreenDoorContext["env"],
+  const ctx: MeshScreenDoorDeps = {
+    env: env as MeshScreenDoorDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: port,
     readWorkflowJobHistory: async (_tenantId, chainId) => [
@@ -576,7 +579,7 @@ describe("mesh screen door mode selection (#2530)", () => {
     // ("on" in production), so a bare env no longer means off.
     const h = makeDoorHarness({ SCREENER_ND_MODE: "off" });
     await expect(
-      runStockScreenViaDoor(h.ctx, "alice", {
+      runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
         screenMode: "non-deterministic",
         screenIntent: ND_INTENT,
       }),
@@ -587,7 +590,7 @@ describe("mesh screen door mode selection (#2530)", () => {
   it("fails closed on an invalid flag value (still nd_mode_unavailable)", async () => {
     const h = makeDoorHarness({ SCREENER_ND_MODE: "banana" });
     await expect(
-      runStockScreenViaDoor(h.ctx, "alice", {
+      runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
         screenMode: "non-deterministic",
         screenIntent: ND_INTENT,
       }),
@@ -598,7 +601,7 @@ describe("mesh screen door mode selection (#2530)", () => {
   it("refuses ND mode without an intent (flag on)", async () => {
     const h = makeDoorHarness({ SCREENER_ND_MODE: "on" });
     await expect(
-      runStockScreenViaDoor(h.ctx, "alice", { screenMode: "non-deterministic" }),
+      runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", { screenMode: "non-deterministic" }),
     ).rejects.toMatchObject({ code: "screen_intent_required" });
     expect(h.started).toHaveLength(0);
   });
@@ -606,7 +609,7 @@ describe("mesh screen door mode selection (#2530)", () => {
   it("refuses an intent supplied without ND mode (never silently ignored)", async () => {
     const h = makeDoorHarness({ SCREENER_ND_MODE: "on" });
     await expect(
-      runStockScreenViaDoor(h.ctx, "alice", { screenIntent: ND_INTENT }),
+      runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", { screenIntent: ND_INTENT }),
     ).rejects.toMatchObject({ code: "screen_intent_required" });
     expect(h.started).toHaveLength(0);
   });
@@ -616,7 +619,7 @@ describe("mesh screen door mode selection (#2530)", () => {
     // environment.config.json, so the door would fail closed on the
     // paid gate; this test pins ND mode selection, not payment.
     const h = makeDoorHarness({ SCREENER_ND_MODE: "on", MONETIZATION_ENABLED: "false" });
-    await runStockScreenViaDoor(h.ctx, "alice", {
+    await runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
       screenMode: "non-deterministic",
       screenIntent: ND_INTENT,
     });
@@ -631,7 +634,7 @@ describe("mesh screen door mode selection (#2530)", () => {
     // the file's "on") and monetization off (the paid gate is
     // orthogonal to mode selection).
     const h = makeDoorHarness({ SCREENER_ND_MODE: "off", MONETIZATION_ENABLED: "false" });
-    await runStockScreenViaDoor(h.ctx, "alice", {});
+    await runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {});
     expect(h.started).toHaveLength(1);
     expect(h.started[0].screenMode).toBeUndefined();
     expect(h.started[0].screenIntent).toBeUndefined();
@@ -639,7 +642,7 @@ describe("mesh screen door mode selection (#2530)", () => {
 
   it("door refusals are MeshDoorError instances (the door's coded contract)", async () => {
     const h = makeDoorHarness({});
-    const err = await runStockScreenViaDoor(h.ctx, "alice", {
+    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
       screenMode: "non-deterministic",
       screenIntent: ND_INTENT,
     }).catch((e: unknown) => e);
@@ -736,7 +739,7 @@ import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
 import {
   persistScreenerReportCanonical,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 
 function goldenScreenFullResult(universe: string) {
@@ -766,7 +769,7 @@ function goldenScreenFullResult(universe: string) {
 }
 
 interface GoldenHarness {
-  ctx: MeshScreenDoorContext;
+  ctx: MeshScreenDoorDeps;
   started: WorkflowJobCommand[];
   interpretCalls: number;
   audits: ScreenInterpretationAuditRecord[];
@@ -790,7 +793,7 @@ function makeGoldenHarness(ndGateOn: boolean): GoldenHarness {
   const reportCtx = {
     env: { AGENT_DB: d1 },
     ensureTables: () => sql,
-  } as unknown as ReportDispatchContext;
+  } as unknown as ReportDispatchDeps;
   const deps: ScreenerWorkflowDeps = {
     screenRunner: {
       runScreen: async (req) => {
@@ -812,8 +815,8 @@ function makeGoldenHarness(ndGateOn: boolean): GoldenHarness {
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        reportCtx,
-        payload as Parameters<typeof persistScreenerReportCanonical>[1],
+        undefined, undefined, reportCtx,
+        payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
     deliverOutcome: async () => {},
@@ -848,7 +851,7 @@ function makeGoldenHarness(ndGateOn: boolean): GoldenHarness {
     // not payment, so the paid gate stays off in both branches.
     env: (ndGateOn
       ? { SCREENER_ND_MODE: "on", MONETIZATION_ENABLED: "false", AGENT_DB: d1 }
-      : { MONETIZATION_ENABLED: "false", AGENT_DB: d1 }) as MeshScreenDoorContext["env"],
+      : { MONETIZATION_ENABLED: "false", AGENT_DB: d1 }) as MeshScreenDoorDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: recordingPort,
     readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
@@ -869,7 +872,7 @@ describe("golden pair: the same screen request through both modes (#2530)", () =
       {
         task: goldenTask("door-chat-screen-run-deterministic")!,
         drive: async () => {
-          const result = await runStockScreenViaDoor(det.ctx, "alice", { universe: "NASDAQ100" });
+          const result = await runStockScreenViaDoor(undefined, undefined, det.ctx, "alice", { universe: "NASDAQ100" });
           return {
             outcome: result.success ? ("completed" as const) : ("error" as const),
             detail: result.error,
@@ -884,7 +887,7 @@ describe("golden pair: the same screen request through both modes (#2530)", () =
       {
         task: goldenTask("door-chat-screen-run-non-deterministic")!,
         drive: async () => {
-          const result = await runStockScreenViaDoor(nd.ctx, "alice", {
+          const result = await runStockScreenViaDoor(undefined, undefined, nd.ctx, "alice", {
             universe: "NASDAQ100",
             screenMode: "non-deterministic",
             screenIntent: ND_INTENT,

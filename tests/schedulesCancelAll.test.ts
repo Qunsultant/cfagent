@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import {
   handleSchedulesRoutes,
-  type SchedulesRouteContext,
-} from "../src/server/routes/handlers/schedules";
+  type SchedulesRouteDeps,
+} from "../src/agents/routes/schedules";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
@@ -189,7 +189,7 @@ function makeCtx(opts: {
     getScreenerExecutionContext: vi.fn(async () => undefined),
     flagAliasKv: stubKv({ [ADMIN_LOGIN]: ADMIN_USER_ID }),
     flagMembershipStore: stubMembershipStore([ADMIN_USER_ID]),
-  } as unknown as SchedulesRouteContext;
+  } as unknown as SchedulesRouteDeps;
   return { ctx, cancelled, seedPaused };
 }
 
@@ -199,13 +199,7 @@ async function postCancelAll(ctx: unknown, body: Record<string, unknown>) {
     headers: { "Content-Type": "application/json", "x-user-login": ADMIN_LOGIN },
     body: JSON.stringify(body),
   });
-  const res = await handleSchedulesRoutes(
-    req,
-    new URL(`https://agent.test${PATH}`),
-    PATH,
-    "session-1",
-    ctx as SchedulesRouteContext,
-  );
+  const res = await handleSchedulesRoutes(undefined, undefined, ctx as SchedulesRouteDeps, req, new URL(`https://agent.test${PATH}`), PATH, "session-1");
   return { status: res!.status, body: (await res!.json()) as any };
 }
 

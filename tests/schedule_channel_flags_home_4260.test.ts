@@ -263,7 +263,7 @@ describe("GET /api/schedules/flags (#4260)", () => {
   it("returns the three flags with live state for an anonymous caller, read-only", async () => {
     const port = new InMemoryFeatureFlagAdapter();
     const { ctx } = makeCtx({ featureFlagPort: port });
-    const res = await handleSchedulesRoutes(flagsRequest("GET"), new URL("https://agent.test/api/schedules/flags"), "/api/schedules/flags", "s", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, flagsRequest("GET"), new URL("https://agent.test/api/schedules/flags"), "/api/schedules/flags", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = await readJson(res!);
@@ -282,21 +282,9 @@ describe("GET /api/schedules/flags (#4260)", () => {
       flagAliasKv: kv,
       flagMembershipStore: store,
     });
-    const adminRes = await handleSchedulesRoutes(
-      flagsRequest("GET", undefined, ADMIN_LOGIN),
-      new URL("https://agent.test/api/schedules/flags"),
-      "/api/schedules/flags",
-      "s",
-      ctx,
-    );
+    const adminRes = await handleSchedulesRoutes(undefined, undefined, ctx, flagsRequest("GET", undefined, ADMIN_LOGIN), new URL("https://agent.test/api/schedules/flags"), "/api/schedules/flags", "s");
     expect((await readJson(adminRes!)).canToggle).toBe(true);
-    const plainRes = await handleSchedulesRoutes(
-      flagsRequest("GET", undefined, PLAIN_LOGIN),
-      new URL("https://agent.test/api/schedules/flags"),
-      "/api/schedules/flags",
-      "s",
-      ctx,
-    );
+    const plainRes = await handleSchedulesRoutes(undefined, undefined, ctx, flagsRequest("GET", undefined, PLAIN_LOGIN), new URL("https://agent.test/api/schedules/flags"), "/api/schedules/flags", "s");
     expect((await readJson(plainRes!)).canToggle).toBe(false);
   });
 });
@@ -312,13 +300,7 @@ describe("POST /api/schedules/flags (#4260)", () => {
     const port = new InMemoryFeatureFlagAdapter();
     const { ctx, audit } = adminCtx(port);
     const url = new URL("https://agent.test/api/schedules/flags");
-    const res = await handleSchedulesRoutes(
-      flagsRequest("POST", { flag: "schedule_nlq", enabled: true }, ADMIN_LOGIN),
-      url,
-      "/api/schedules/flags",
-      "s",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, flagsRequest("POST", { flag: "schedule_nlq", enabled: true }, ADMIN_LOGIN), url, "/api/schedules/flags", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = await readJson(res!);
@@ -329,20 +311,14 @@ describe("POST /api/schedules/flags (#4260)", () => {
       "orchestrator",
       expect.objectContaining({ flag: "schedule_nlq", enabled: true, changedBy: ADMIN_LOGIN }),
     );
-    const after = await handleSchedulesRoutes(flagsRequest("GET"), url, "/api/schedules/flags", "s", ctx);
+    const after = await handleSchedulesRoutes(undefined, undefined, ctx, flagsRequest("GET"), url, "/api/schedules/flags", "s");
     expect((await readJson(after!)).channels).toEqual({ chatEnabled: true, nlqEnabled: true });
   });
 
   it("refuses the last-channel-off toggle with SCHEDULE_CHANNELS_BOTH_OFF", async () => {
     const port = new InMemoryFeatureFlagAdapter();
     const { ctx } = adminCtx(port);
-    const res = await handleSchedulesRoutes(
-      flagsRequest("POST", { flag: "schedule_chat", enabled: false }, ADMIN_LOGIN),
-      new URL("https://agent.test/api/schedules/flags"),
-      "/api/schedules/flags",
-      "s",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, flagsRequest("POST", { flag: "schedule_chat", enabled: false }, ADMIN_LOGIN), new URL("https://agent.test/api/schedules/flags"), "/api/schedules/flags", "s");
     expect(res!.status).toBe(409);
     expect((await readJson(res!)).code).toBe("SCHEDULE_CHANNELS_BOTH_OFF");
     expect(await port.isEnabled("schedule_chat")).toBe(true);
@@ -352,21 +328,9 @@ describe("POST /api/schedules/flags (#4260)", () => {
     const port = new InMemoryFeatureFlagAdapter();
     const { ctx } = adminCtx(port);
     const url = new URL("https://agent.test/api/schedules/flags");
-    const anon = await handleSchedulesRoutes(
-      flagsRequest("POST", { flag: "schedule_nlq", enabled: true }),
-      url,
-      "/api/schedules/flags",
-      "s",
-      ctx,
-    );
+    const anon = await handleSchedulesRoutes(undefined, undefined, ctx, flagsRequest("POST", { flag: "schedule_nlq", enabled: true }), url, "/api/schedules/flags", "s");
     expect(anon!.status).toBe(401);
-    const plain = await handleSchedulesRoutes(
-      flagsRequest("POST", { flag: "schedule_nlq", enabled: true }, PLAIN_LOGIN),
-      url,
-      "/api/schedules/flags",
-      "s",
-      ctx,
-    );
+    const plain = await handleSchedulesRoutes(undefined, undefined, ctx, flagsRequest("POST", { flag: "schedule_nlq", enabled: true }, PLAIN_LOGIN), url, "/api/schedules/flags", "s");
     expect(plain!.status).toBe(403);
     expect(await port.isEnabled("schedule_nlq")).toBe(false);
   });
@@ -375,22 +339,10 @@ describe("POST /api/schedules/flags (#4260)", () => {
     const port = new InMemoryFeatureFlagAdapter();
     const { ctx } = adminCtx(port);
     const url = new URL("https://agent.test/api/schedules/flags");
-    const surface = await handleSchedulesRoutes(
-      flagsRequest("POST", { flag: "schedules", enabled: false }, ADMIN_LOGIN),
-      url,
-      "/api/schedules/flags",
-      "s",
-      ctx,
-    );
+    const surface = await handleSchedulesRoutes(undefined, undefined, ctx, flagsRequest("POST", { flag: "schedules", enabled: false }, ADMIN_LOGIN), url, "/api/schedules/flags", "s");
     expect(surface!.status).toBe(409);
     expect((await readJson(surface!)).code).toBe("FLAG_NOT_TOGGLEABLE");
-    const unknown = await handleSchedulesRoutes(
-      flagsRequest("POST", { flag: "no_such_flag", enabled: true }, ADMIN_LOGIN),
-      url,
-      "/api/schedules/flags",
-      "s",
-      ctx,
-    );
+    const unknown = await handleSchedulesRoutes(undefined, undefined, ctx, flagsRequest("POST", { flag: "no_such_flag", enabled: true }, ADMIN_LOGIN), url, "/api/schedules/flags", "s");
     expect(unknown!.status).toBe(400);
     expect((await readJson(unknown!)).code).toBe("UNKNOWN_FLAG");
   });
@@ -400,13 +352,7 @@ describe("POST /api/schedules/flags (#4260)", () => {
       flagAliasKv: stubKv({ [ADMIN_LOGIN]: ADMIN_USER_ID }),
       flagMembershipStore: stubMembershipStore([ADMIN_USER_ID]),
     });
-    const res = await handleSchedulesRoutes(
-      flagsRequest("POST", { flag: "schedule_nlq", enabled: true }, ADMIN_LOGIN),
-      new URL("https://agent.test/api/schedules/flags"),
-      "/api/schedules/flags",
-      "s",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, flagsRequest("POST", { flag: "schedule_nlq", enabled: true }, ADMIN_LOGIN), new URL("https://agent.test/api/schedules/flags"), "/api/schedules/flags", "s");
     expect(res!.status).toBe(409);
     const body = await readJson(res!);
     expect(body.code).toBe("FLAG_WRITE_UNSUPPORTED");

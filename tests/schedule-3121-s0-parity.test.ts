@@ -184,7 +184,7 @@ describe("S0-P04 idempotent creates (B-T2-03): duplicate suppression + idempoten
   it("suppresses exact duplicates and audits duplicate_suppressed", () => {
     const routes = read("src/server/routes/handlers/schedules.ts");
     expect(routes).toContain("findDuplicateSchedule");
-    expect(routes).toContain('ctx.audit("schedule.duplicate_suppressed"');
+    expect(routes).toContain('deps.audit("schedule.duplicate_suppressed"');
     // Issue #6482 — the idempotent opt-out rides the paused record
     // (conditional spread) so resume arms with it; creation records
     // a paused schedule and never arms.
@@ -208,9 +208,9 @@ describe("S0-P05 pause/resume/trigger/delete/detail (B-T2-04): unified store rou
     expect(routes).toContain("unifiedStore()");
     expect(routes).toContain("unifiedScheduleManagement");
     expect(routes).toContain("pauseUnifiedSchedule");
-    expect(routes).toContain('ctx.audit("schedule.paused"');
-    expect(routes).toContain('ctx.audit("schedule.resumed"');
-    expect(routes).toContain('ctx.audit("schedule.triggered"');
+    expect(routes).toContain('deps.audit("schedule.paused"');
+    expect(routes).toContain('deps.audit("schedule.resumed"');
+    expect(routes).toContain('deps.audit("schedule.triggered"');
   });
 });
 
@@ -248,7 +248,7 @@ describe("S0-P07 per-schedule audit events (B-T2-06): the eight lifecycle events
       "schedule.updated",
       "schedule.duplicate_suppressed",
     ]) {
-      expect(routes).toContain(`ctx.audit("${event}"`);
+      expect(routes).toContain(`deps.audit("${event}"`);
     }
   });
 });
@@ -587,7 +587,7 @@ describe("S0-P22 chain retry (B-T4-03): retry-of, failed row kept, double retry 
     const jobs = read("src/agents/orchestrator/asyncJobs.ts");
     expect(jobs).toContain("payload.retryOf = jobId");
     expect(jobs).toContain("was already retried as job");
-    expect(jobs).toContain('ctx.audit("async_job.retried"');
+    expect(jobs).toContain('deps.audit("async_job.retried"');
   });
 });
 

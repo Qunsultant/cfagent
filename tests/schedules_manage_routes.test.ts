@@ -3,11 +3,11 @@
  * (frequency + payload update), POST /api/schedules/:id/pause and
  * /resume, and POST /api/schedules/:id/trigger (the per-job trigger the
  * SchedulesPanel already calls). Exercised directly against
- * handleSchedulesRoutes with a stub SchedulesRouteContext backed by an
+ * handleSchedulesRoutes with a stub SchedulesRouteDeps backed by an
  * in-memory schedule map and a MockSqlStorage paused store.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
+import { handleSchedulesRoutes } from "../src/agents/routes/schedules";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
@@ -166,7 +166,7 @@ async function call(method: string, path: string, body?: unknown) {
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const url = new URL(request.url);
-  const res = await handleSchedulesRoutes(request, url, url.pathname, "sess", ctx);
+  const res = await handleSchedulesRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
   return res;
 }
 

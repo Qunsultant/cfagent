@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 import {
   watchdogMissedSchedules,
   type MissedScheduleAlertInfo,
-  type ScheduleWatchdogContext,
+  type ScheduleWatchdogDeps,
   type ScheduleWatchdogSchedule,
 } from "../src/agents/orchestrator/scheduleWatchdog";
 import {
@@ -56,7 +56,7 @@ interface Harness {
   sql: ReturnType<typeof makeSql>;
   d1: MockD1Database;
   store: D1JobRunRecordStore;
-  ctx: ScheduleWatchdogContext;
+  ctx: ScheduleWatchdogDeps;
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
   alerts: MissedScheduleAlertInfo[];
   firstSeen: Map<string, unknown>;
@@ -88,7 +88,7 @@ function makeHarness(schedules: ScheduleWatchdogSchedule[], env: Record<string, 
     notifyMissedSchedule: async (info: MissedScheduleAlertInfo) => {
       alerts.push(info);
     },
-  } as unknown as ScheduleWatchdogContext;
+  } as unknown as ScheduleWatchdogDeps;
   return { db, sql, d1, store, ctx, audits, alerts, firstSeen };
 }
 
@@ -127,7 +127,7 @@ describe("orchestrator schedule watchdog sweep (#3788)", () => {
     ];
     const h = makeHarness(schedules);
     seedFirstSeen(h, "sched-1");
-    const result = await watchdogMissedSchedules(h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
+    const result = await watchdogMissedSchedules(undefined, undefined, h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
 
     expect(result.examined).toBe(1);
     expect(result.missed).toBe(1);
@@ -158,7 +158,7 @@ describe("orchestrator schedule watchdog sweep (#3788)", () => {
     const h = makeHarness(schedules);
     seedFirstSeen(h, "sched-1");
     await seedRun(h, "sched-1", "2026-11-08T06:05:00.000Z");
-    const result = await watchdogMissedSchedules(h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
+    const result = await watchdogMissedSchedules(undefined, undefined, h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
     expect(result.missed).toBe(0);
     expect(result.alerted).toBe(0);
     expect(h.alerts).toHaveLength(0);
@@ -171,8 +171,8 @@ describe("orchestrator schedule watchdog sweep (#3788)", () => {
     ];
     const h = makeHarness(schedules);
     seedFirstSeen(h, "sched-1");
-    await watchdogMissedSchedules(h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
-    const second = await watchdogMissedSchedules(h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
+    await watchdogMissedSchedules(undefined, undefined, h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
+    const second = await watchdogMissedSchedules(undefined, undefined, h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
     expect(second.missed).toBe(0);
     expect(second.alerted).toBe(0);
     expect(h.alerts).toHaveLength(1);
@@ -184,7 +184,7 @@ describe("orchestrator schedule watchdog sweep (#3788)", () => {
       { id: "sweep-1", callback: "sweepStaleAsyncJobs", type: "interval", time: NOW / 1000, intervalSeconds: 900 },
     ];
     const h = makeHarness(schedules);
-    const result = await watchdogMissedSchedules(h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
+    const result = await watchdogMissedSchedules(undefined, undefined, h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
     expect(result.examined).toBe(0);
     expect(result.skippedUnrecorded).toBe(1);
     expect(result.missed).toBe(0);
@@ -207,7 +207,7 @@ describe("orchestrator schedule watchdog sweep (#3788)", () => {
     const h = makeHarness(schedules);
     seedFirstSeen(h, "sched-iv");
     await seedRun(h, "sched-iv", "2026-11-09T01:00:00.000Z");
-    const result = await watchdogMissedSchedules(h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
+    const result = await watchdogMissedSchedules(undefined, undefined, h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
     expect(result.missed).toBe(1);
     expect(h.alerts[0].expectedTick).toBe("2026-11-09T01:15:00.000Z");
   });
@@ -218,7 +218,7 @@ describe("orchestrator schedule watchdog sweep (#3788)", () => {
     ];
     const h = makeHarness(schedules, { MISSED_SCHEDULE_GRACE_MINUTES: "0" });
     seedFirstSeen(h, "sched-1");
-    const result = await watchdogMissedSchedules(h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
+    const result = await watchdogMissedSchedules(undefined, undefined, h.ctx, { recordedCallbacks: RECORDED, nowMs: NOW });
     expect(result).toEqual({ examined: 0, alerted: 0, missed: 0, skippedUnrecorded: 0 });
     expect(await h.store.latestByJob("schedule-watchdog-heartbeat")).toBeUndefined();
   });

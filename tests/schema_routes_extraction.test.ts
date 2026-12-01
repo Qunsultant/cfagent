@@ -2,7 +2,7 @@
  * Issue #359-17: characterization for the schema routes extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler
- * in src/server/routes/handlers/schema.ts — the matching order in routeRequest is
+ * in src/agents/routes/schema.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the delegation call
  * site in orchestrator.ts — one call site, between the MCP/chat/NLQ
@@ -26,8 +26,8 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   handleSchemaRoutes,
-  type SchemaRouteContext,
-} from "../src/server/routes/handlers/schema";
+  type SchemaRouteDeps,
+} from "../src/agents/routes/schema";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -40,10 +40,10 @@ const makeOrm = () => ({
   })),
 });
 
-const baseCtx = (orm = makeOrm()): SchemaRouteContext =>
+const baseCtx = (orm = makeOrm()): SchemaRouteDeps =>
   ({
     getOrm: vi.fn(() => orm),
-  }) as unknown as SchemaRouteContext;
+  }) as unknown as SchemaRouteDeps;
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
@@ -56,7 +56,7 @@ const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
 describe("schema route inventory (extraction #380)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/schema.ts");
+    const moduleSrc = src("agents/routes/schema.ts");
     const markers = [
       'path.endsWith("/schema/tables")',
       'path.endsWith("/schema/query")',
@@ -77,16 +77,16 @@ describe("schema route inventory (extraction #380)", () => {
     expect(orchSrc).not.toContain('path.endsWith("/schema/query")');
     expect(orchSrc).not.toContain("// Schema Introspection & Database Tables via ORM");
     // Single call site.
-    const calls = [...dispatchSrc.matchAll(/handleSchemaRoutes\(request, url, path, sessionId,/g)];
+    const calls = [...dispatchSrc.matchAll(/handleSchemaRoutes\(execution, universal, /g)];
     expect(calls).toHaveLength(1);
   });
 
   it("the delegation sits between the MCP/chat/NLQ handler and the ads/revenue/referrals handler", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const myIdx = dispatchSrc.indexOf("handleSchemaRoutes(request, url, path, sessionId,");
-    const mcpIdx = dispatchSrc.indexOf("handleMcpChatNlqRoutes(request, url, path, sessionId,");
-    const adsIdx = dispatchSrc.indexOf("handleAdsRevenueReferralsRoutes(request, url, path, sessionId,");
+    const myIdx = dispatchSrc.indexOf("handleSchemaRoutes(execution, universal, ");
+    const mcpIdx = dispatchSrc.indexOf("handleMcpChatNlqRoutes(execution, universal, ");
+    const adsIdx = dispatchSrc.indexOf("handleAdsRevenueReferralsRoutes(execution, universal, ");
     expect(mcpIdx).toBeGreaterThan(-1);
     expect(adsIdx).toBeGreaterThan(-1);
     expect(myIdx, "schema delegation must follow the MCP/chat/NLQ handler").toBeGreaterThan(mcpIdx);
@@ -97,15 +97,15 @@ describe("schema route inventory (extraction #380)", () => {
 describe("handleSchemaRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     const ctx = baseCtx();
-    expect(await handleSchemaRoutes(req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s", ctx)).toBeNull();
+    expect(await handleSchemaRoutes(undefined, undefined, ctx, req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s")).toBeNull();
     // Right path, wrong method — the original conditions are method-pinned.
-    expect(await handleSchemaRoutes(req("GET", "/api/schema/query"), urlOf("/api/schema/query"), "/api/schema/query", "s", ctx)).toBeNull();
-    expect(await handleSchemaRoutes(req("POST", "/api/schema/tables"), urlOf("/api/schema/tables"), "/api/schema/tables", "s", ctx)).toBeNull();
+    expect(await handleSchemaRoutes(undefined, undefined, ctx, req("GET", "/api/schema/query"), urlOf("/api/schema/query"), "/api/schema/query", "s")).toBeNull();
+    expect(await handleSchemaRoutes(undefined, undefined, ctx, req("POST", "/api/schema/tables"), urlOf("/api/schema/tables"), "/api/schema/tables", "s")).toBeNull();
   });
 
   it("GET /schema/tables returns the ORM table inventory", async () => {
     const orm = makeOrm();
-    const res = await handleSchemaRoutes(req("GET", "/api/schema/tables"), urlOf("/api/schema/tables"), "/api/schema/tables", "s", baseCtx(orm));
+    const res = await handleSchemaRoutes(undefined, undefined, baseCtx(orm), req("GET", "/api/schema/tables"), urlOf("/api/schema/tables"), "/api/schema/tables", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(await res!.json()).toEqual({ count: 2, tables: ["mas_categories", "mas_events"] });
@@ -117,14 +117,14 @@ describe("handleSchemaRoutes behavior", () => {
     orm.listTables.mockImplementation(() => {
       throw new Error("db gone");
     });
-    const res = await handleSchemaRoutes(req("GET", "/api/schema/tables"), urlOf("/api/schema/tables"), "/api/schema/tables", "s", baseCtx(orm));
+    const res = await handleSchemaRoutes(undefined, undefined, baseCtx(orm), req("GET", "/api/schema/tables"), urlOf("/api/schema/tables"), "/api/schema/tables", "s");
     expect(res!.status).toBe(500);
     expect(await res!.json()).toEqual({ error: "db gone" });
   });
 
   it("POST /schema/query defaults to mas_categories and passes paging through", async () => {
     const orm = makeOrm();
-    const res = await handleSchemaRoutes(req("POST", "/api/schema/query", {}), urlOf("/api/schema/query"), "/api/schema/query", "s", baseCtx(orm));
+    const res = await handleSchemaRoutes(undefined, undefined, baseCtx(orm), req("POST", "/api/schema/query", {}), urlOf("/api/schema/query"), "/api/schema/query", "s");
     expect(res!.status).toBe(200);
     expect(orm.getTableData).toHaveBeenCalledWith("mas_categories", {
       search: undefined,
@@ -137,7 +137,7 @@ describe("handleSchemaRoutes behavior", () => {
   it("POST /schema/query forwards table/search/limit/offset to the ORM", async () => {
     const orm = makeOrm();
     const body = { table: "mas_events", search: "audit", limit: 5, offset: 10 };
-    const res = await handleSchemaRoutes(req("POST", "/api/schema/query", body), urlOf("/api/schema/query"), "/api/schema/query", "s", baseCtx(orm));
+    const res = await handleSchemaRoutes(undefined, undefined, baseCtx(orm), req("POST", "/api/schema/query", body), urlOf("/api/schema/query"), "/api/schema/query", "s");
     expect(res!.status).toBe(200);
     expect(orm.getTableData).toHaveBeenCalledWith("mas_events", {
       search: "audit",
@@ -151,7 +151,7 @@ describe("handleSchemaRoutes behavior", () => {
     orm.getTableData.mockImplementation(() => {
       throw new Error("no such table");
     });
-    const res = await handleSchemaRoutes(req("POST", "/api/schema/query", { table: "nope" }), urlOf("/api/schema/query"), "/api/schema/query", "s", baseCtx(orm));
+    const res = await handleSchemaRoutes(undefined, undefined, baseCtx(orm), req("POST", "/api/schema/query", { table: "nope" }), urlOf("/api/schema/query"), "/api/schema/query", "s");
     expect(res!.status).toBe(500);
     expect(await res!.json()).toEqual({ error: "no such table" });
   });

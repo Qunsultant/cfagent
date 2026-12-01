@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
 import {
   createTurnTools,
-  type ChatTurnHelpersContext,
+  type ChatTurnHelpersDeps,
 } from "../src/agents/orchestrator/chatTurnHelpers";
 import type { Env } from "../src/types";
 import { MockSqlStorage } from "./mock-sql";
@@ -40,7 +40,7 @@ const VALID_CREATE_GOAL = {
 function makeTurnTools() {
   const sql = new MockSqlStorage();
   const execute = vi.fn(async () => ({ ok: true as const }));
-  const helpersCtx: ChatTurnHelpersContext = {
+  const helpersCtx: ChatTurnHelpersDeps = {
     env: { IAAA_TENANT_ID: "tenant-from-env" } as Env,
     ensureTables: () => sql as never,
     getOrm: () => ({}) as never,
@@ -55,9 +55,8 @@ function makeTurnTools() {
     getAsyncJob: () => undefined,
     listAsyncJobs: () => [],
     getMessages: async () => [],
-    activeTurnMetadata: null,
   };
-  return { tools: createTurnTools(helpersCtx, "req-6665"), execute };
+  return { tools: createTurnTools(undefined, undefined, helpersCtx, "req-6665"), execute };
 }
 
 describe("#6665 turn-assembled tool set", () => {

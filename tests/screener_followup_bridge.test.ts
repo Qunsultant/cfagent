@@ -14,7 +14,7 @@ import {
 import {
   executeAsyncJob,
   recordScreenerRunMainJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 
 describe("screenerOutcomeFromRunResult", () => {
@@ -124,8 +124,8 @@ class StatefulAsyncSql {
   }
 }
 
-function makeCtx(sql: StatefulAsyncSql): AsyncJobsContext {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+function makeCtx(sql: StatefulAsyncSql): AsyncJobsDeps {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
     env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" },
     agentCtx: { storage: { sql: storage } },
@@ -153,7 +153,7 @@ function makeCtx(sql: StatefulAsyncSql): AsyncJobsContext {
     }),
     reportDispatchHitlEnabled: () => false,
     createScreenerConfirmation: () => "rc_unused",
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
 const bridgedOutcome: ScreenerRunOutcome = {
@@ -172,7 +172,7 @@ describe("recordScreenerRunMainJob (the bridge)", () => {
   it("records a completed main job and chains report + deliveries (delivery IS the completion message, #1228)", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(ctx, bridgedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, bridgedOutcome, "alice");
     const mainRow = sql.rows.find((r) => r.job_id === mainJobId);
     expect(mainRow?.capability).toBe("screener.run");
     expect(mainRow?.status).toBe("completed");
@@ -187,7 +187,7 @@ describe("recordScreenerRunMainJob (the bridge)", () => {
     expect(notes).toEqual([]);
 
     // The chain continues identically to a job-run screen.
-    await executeAsyncJob(ctx, { jobId: String(reportRow?.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
     const deliveries = sql.rows.filter((r) => r.capability === "followup.deliver");
     expect(deliveries.map((d) => d.channel)).toEqual(["slack", "email"]);
     expect(deliveries[0].parent_job_id).toBe(mainJobId);
@@ -197,7 +197,7 @@ describe("recordScreenerRunMainJob (the bridge)", () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
     const mainJobId = await recordScreenerRunMainJob(
-      ctx,
+      undefined, undefined, ctx,
       { kind: "options", trigger: "scheduled", success: false, pdfKeys: [], error: "chain fetch failed", thesis: "vol" },
       "bob",
     );

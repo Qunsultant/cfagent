@@ -361,13 +361,7 @@ describe("handler outcome audits (#2037 acceptance: a skip leaves a record)", ()
         method: "POST",
         headers: { "x-user-login": "svc-background" },
       });
-      const res = await handleScreenerResearchRoutes(
-        request,
-        new URL(request.url),
-        "/research/scheduled-tick",
-        "session",
-        ctx,
-      );
+      const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, request, new URL(request.url), "/research/scheduled-tick", "session");
       // Issue #6503 — the scheduled-tick route is retired: nightly
       // research is a stored schedule now. The handler owns nothing
       // at this path, so it returns null and no outcome row is
@@ -418,13 +412,7 @@ describe("handler outcome audits (#2037 acceptance: a skip leaves a record)", ()
         headers: { "x-user-login": "svc-background" },
         body: JSON.stringify({}),
       });
-      const res = await handleScreenerResearchRoutes(
-        request,
-        new URL(request.url),
-        "/adaptation/weights/run",
-        "session",
-        ctx,
-      );
+      const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, request, new URL(request.url), "/adaptation/weights/run", "session");
       expect(res?.status).toBe(200);
       const data = (await res!.json()) as Record<string, unknown>;
       expect(data.skipped).toBe("already ran this week");
@@ -477,7 +465,7 @@ describe("POST /scheduled-job-outcome route (#2037)", () => {
       headers: { "x-user-login": "alice", "x-actor-kind": "background" },
       body: JSON.stringify({ job: "reflection", outcome: "failed" }),
     });
-    const res = await handleScheduledJobOutcomeRoute(req, ctx);
+    const res = await handleScheduledJobOutcomeRoute(undefined, undefined, ctx, req);
     expect(res.status).toBe(401);
   });
 
@@ -488,7 +476,7 @@ describe("POST /scheduled-job-outcome route (#2037)", () => {
       headers: { "x-user-login": "svc-background", "x-actor-kind": "background" },
       body: JSON.stringify({ job: "nope", outcome: "failed" }),
     });
-    const res = await handleScheduledJobOutcomeRoute(req, ctx);
+    const res = await handleScheduledJobOutcomeRoute(undefined, undefined, ctx, req);
     expect(res.status).toBe(400);
     expect(ctx.audit).not.toHaveBeenCalled();
   });
@@ -501,7 +489,7 @@ describe("POST /scheduled-job-outcome route (#2037)", () => {
       headers: { "x-user-login": "svc-background", "x-actor-kind": "background" },
       body: JSON.stringify(body),
     });
-    const res = await handleScheduledJobOutcomeRoute(req, ctx);
+    const res = await handleScheduledJobOutcomeRoute(undefined, undefined, ctx, req);
     expect(res.status).toBe(200);
     const data = (await res.json()) as Record<string, unknown>;
     expect(data.success).toBe(true);

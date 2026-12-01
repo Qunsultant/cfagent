@@ -4,7 +4,7 @@ import {
   CREATABLE_SCHEDULE_CALLBACKS,
   INTERNAL_RECORDED_SCHEDULE_CALLBACKS,
 } from "../src/agents/orchestrator/scheduleCallbacks";
-import { makeRunScheduleCallback } from "../src/server/routes/handlers/schedules";
+import { makeRunScheduleCallback } from "../src/agents/routes/schedules";
 import {
   AGENT_APPROVAL_BOUND_GOAL_OPERATIONS,
   AGENT_EXCLUDED_CALLBACKS,
@@ -761,8 +761,11 @@ describe("3122 direct Think scheduling tool", () => {
   it("exposes schedule creation through the chat-turn tool factory", async () => {
     const { createTurnTools } = await import("../src/agents/orchestrator/chatTurnHelpers");
     const execute = vi.fn(async () => ({ ok: true as const }));
-    const tools = createTurnTools({
-      env: { IAAA_TENANT_ID: "tenant-from-env" },
+    const tools = createTurnTools(
+      undefined,
+      undefined,
+      {
+        env: { IAAA_TENANT_ID: "tenant-from-env" },
       getOrm: () => ({} as never),
       sessionKey: () => "schedule-chat-test",
       turnUserLogin: () => "trusted-login",
@@ -773,7 +776,6 @@ describe("3122 direct Think scheduling tool", () => {
       getAsyncJob: vi.fn(),
       listAsyncJobs: vi.fn(() => []),
       getMessages: vi.fn(async () => []),
-      activeTurnMetadata: {},
     } as never, "schedule-chat-test");
     const tool = tools["manage_agent_schedule"];
 

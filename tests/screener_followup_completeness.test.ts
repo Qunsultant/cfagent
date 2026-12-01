@@ -24,7 +24,7 @@ import {
   executeAsyncJob,
   getAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { createFollowupDeliveryPort } from "../src/services/screenerFollowupDelivery";
 import { MockD1Database } from "./mock-d1";
@@ -176,7 +176,7 @@ class StatefulAsyncSql {
 }
 
 interface Harness {
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   notified: Array<{ channel: string; text: string }>;
   delivered: Array<{ channel: string }>;
   confirmations: string[];
@@ -186,7 +186,7 @@ function makeCtx(sql: StatefulAsyncSql, env: Record<string, unknown>, opts?: { h
   const notified: Harness["notified"] = [];
   const delivered: Harness["delivered"] = [];
   const confirmations: string[] = [];
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   const ctx = {
     // #6102: the followup.deliver blocking audit writes to D1 now —
     // bind a fresh mock per ctx (a null port fails the job).
@@ -225,7 +225,7 @@ function makeCtx(sql: StatefulAsyncSql, env: Record<string, unknown>, opts?: { h
       confirmations.push(payloadJson);
       return "rc_held_1";
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { ctx, notified, delivered, confirmations };
 }
 
@@ -235,13 +235,13 @@ describe("executor: policy gates + xlsx adoption + immediate delivery", () => {
   it("the report sub-job adopts the XLSX artifact next to the PDF", async () => {
     const sql = new StatefulAsyncSql();
     const { ctx } = makeCtx(sql, ENV);
-    const job = await submitAsyncJob(ctx, {
+    const job = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "followup.report",
       payload: { outcome, userLogin: "alice" },
       parentJobId: "main-1",
     });
-    await executeAsyncJob(ctx, { jobId: job.jobId });
-    const result = getAsyncJob(ctx, job.jobId)?.result as { status: string; artifacts: Array<{ key: string; kind?: string }> };
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
+    const result = getAsyncJob(undefined, undefined, ctx, job.jobId)?.result as { status: string; artifacts: Array<{ key: string; kind?: string }> };
     expect(result.status).toBe("ready");
     expect(result.artifacts).toEqual([
       { key: "k1", fileName: "screen.pdf", kind: "pdf" },
@@ -252,26 +252,26 @@ describe("executor: policy gates + xlsx adoption + immediate delivery", () => {
   it("a policy-off lifecycle event completes the notify job as 'skipped' without sending", async () => {
     const sql = new StatefulAsyncSql();
     const { ctx, notified } = makeCtx(sql, { ...ENV, PIPELINE_NOTIFY_EVENTS: "failed" });
-    const job = await submitAsyncJob(ctx, {
+    const job = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "followup.notify",
       payload: { event: "completed", outcome, userLogin: "alice", channel: "slack" },
       parentJobId: "main-1",
     });
-    await executeAsyncJob(ctx, { jobId: job.jobId });
-    expect(getAsyncJob(ctx, job.jobId)?.result).toMatchObject({ status: "skipped" });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
+    expect(getAsyncJob(undefined, undefined, ctx, job.jobId)?.result).toMatchObject({ status: "skipped" });
     expect(notified).toHaveLength(0);
   });
 
   it("a delivery sends immediately even with HITL on (#1347: no hold for runs)", async () => {
     const sql = new StatefulAsyncSql();
     const { ctx, notified, delivered, confirmations } = makeCtx(sql, ENV, { hitl: true });
-    const job = await submitAsyncJob(ctx, {
+    const job = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "followup.deliver",
       payload: { outcome, userLogin: "alice", channel: "slack", artifacts: [{ key: "k1", fileName: "screen.pdf", kind: "pdf" }] },
       parentJobId: "main-1",
     });
-    await executeAsyncJob(ctx, { jobId: job.jobId });
-    expect(getAsyncJob(ctx, job.jobId)?.result).toMatchObject({ status: "sent", channel: "slack" });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
+    expect(getAsyncJob(undefined, undefined, ctx, job.jobId)?.result).toMatchObject({ status: "sent", channel: "slack" });
     expect(confirmations).toHaveLength(0);
     expect(delivered).toHaveLength(1);
     expect(notified).toHaveLength(0);
@@ -434,7 +434,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
     const sql = new StatefulAsyncSql();
     const { ctx } = makeCtx(sql, env);
     (ctx as unknown as { followupDeliveryPort: () => ReturnType<typeof createFollowupDeliveryPort> }).followupDeliveryPort = () => port;
-    const job = await submitAsyncJob(ctx, {
+    const job = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "followup.deliver",
       payload: {
         outcome,
@@ -444,8 +444,8 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       },
       parentJobId: "main-1941",
     });
-    await executeAsyncJob(ctx, { jobId: job.jobId });
-    const failedJob = getAsyncJob(ctx, job.jobId);
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
+    const failedJob = getAsyncJob(undefined, undefined, ctx, job.jobId);
     expect(failedJob?.status).toBe("failed");
     expect(failedJob?.error).toContain("[FAILURE_DELIVERY_CHANNEL_FAILED]");
     const deliveredReceipts = sql.rows.filter((r) => {
