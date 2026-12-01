@@ -109,6 +109,14 @@
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+} from "./modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -123,28 +131,15 @@ export interface GoalChainModeValues {
 }
 
 /** Session/user carriers for the goal-chain switches. */
-export interface GoalChainScopedModes {
-  session?: GoalChainModeValues;
-  user?: GoalChainModeValues;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type GoalChainScopedModes = ScopedModes<GoalChainModeValues>;
 
 /** One level set of the resolution order. Blank/unset falls through. */
-export interface GoalChainModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type GoalChainModeScopeLevels = ScopeLevels;
 
-export interface ResolvedGoalChainSwitch<T extends string> {
-  mode: T;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for logs). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedGoalChainSwitch<T extends string> = ResolvedSwitch<T>;
 
 export const GOAL_COMPILE_MODE_SWITCH = "GOAL_COMPILE_MODE" as const;
 
@@ -153,61 +148,30 @@ export function goalConfigErrorEvent(): string {
   return "goal.config_error";
 }
 
-function normalizeSwitchValue(raw: unknown, valid: string[]): string | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (valid.includes(normalized)) return normalized;
-  return "invalid";
-}
-
-function resolveSwitch<T extends string>(
-  levels: GoalChainModeScopeLevels,
-  legacy: T,
-  valid: string[],
-  switchName: string,
-): ResolvedGoalChainSwitch<T> {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeSwitchValue(value, valid);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      structuredLog.warn(goalConfigErrorEvent(), {
-        message: `[${goalConfigErrorEvent()}] ${switchName} unrecognized value at ${level}; failing closed to surface legacy`,
-        switch: switchName,
-        level,
-        raw: typeof value === "string" ? value : undefined,
-      });
-      return {
-        mode: legacy,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized as T, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: legacy, invalid: false, raw: undefined, level: "builtin" };
-}
-
 /** Builds the level set for the compile switch from the scoped carrier + run + env. */
 export function levelsForGoalCompileSwitch(
   scoped: GoalChainScopedModes | undefined,
   run: unknown,
   envValue: unknown,
 ): GoalChainModeScopeLevels {
-  return { run, session: scoped?.session?.compile, user: scoped?.user?.compile, env: envValue };
+  return levelsForSwitch(scoped, "compile", run, envValue);
 }
 
 export function resolveGoalCompileMode(
   levels: GoalChainModeScopeLevels,
   legacy: GoalCompileMode,
 ): ResolvedGoalChainSwitch<GoalCompileMode> {
-  return resolveSwitch(levels, legacy, ["auto", "fresh"], GOAL_COMPILE_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["auto", "fresh"]) as GoalCompileMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(goalConfigErrorEvent(), {
+        message: `[goalConfigErrorEvent()] ${GOAL_COMPILE_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: GOAL_COMPILE_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }

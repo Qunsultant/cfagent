@@ -100,8 +100,19 @@
  * submitter; no production submitter sets it yet.
  */
 
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+  type SurfaceMode,
+} from "./modeSwitch";
+
 /** The two contract variants behind the switch. */
-export type NlqMode = "rest" | "mcp";
+/** Phase 5 (#6983) — the one surface pair: "mcp" | "rest" is the shared `SurfaceMode`. */
+export type NlqMode = SurfaceMode;
 
 /** The switch's Worker env var name. */
 export const NLQ_MODE_SWITCH = "NLQ_MODE" as const;
@@ -112,37 +123,25 @@ export function nlqConfigErrorEvent(): string {
 }
 
 /** One level of the resolution order. Blank/unset falls through. */
-export interface NlqModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type NlqModeScopeLevels = ScopeLevels;
+
 
 /** Session/user carriers for the switch, as carried by an execution context. */
-export interface NlqScopedModes {
-  session?: unknown;
-  user?: unknown;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type NlqScopedModes = ScopedModes<unknown>;
 
-export interface ResolvedNlqMode {
-  mode: NlqMode;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for audit). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
 
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedNlqMode = ResolvedSwitch<NlqMode>;
+
+
+/**
+ * Phase 5 (#6983) — the private normalizer copy is retired: the one
+ * normalizer is `normalizeSwitchString` in modeSwitch.ts.
+ */
 function normalizeModeValue(raw: unknown): NlqMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "rest") return "rest";
-  if (normalized === "mcp") return "mcp";
-  return "invalid";
+  return normalizeSwitchString(raw, ["rest", "mcp"]) as NlqMode | "invalid" | null;
 }
 
 /**
@@ -151,26 +150,7 @@ function normalizeModeValue(raw: unknown): NlqMode | "invalid" | null {
  * "rest" with invalid=true (no fall-through to a lower level).
  */
 export function resolveNlqMode(levels: NlqModeScopeLevels): ResolvedNlqMode {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeModeValue(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      return {
-        mode: "rest",
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: "rest", invalid: false, raw: undefined, level: "builtin" };
+  return resolveSwitchWalk(levels, normalizeModeValue, "rest");
 }
 
 /** Builds the level set from the scoped carrier + run + env. */

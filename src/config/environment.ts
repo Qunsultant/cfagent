@@ -5,6 +5,7 @@ import { DEPLOYMENT_DEFAULT_TENANT_ID } from "./tenantDefaults";
 import { getBrandPort } from "./brand";
 import type { OtelResolutionSource } from "./otelModes";
 import type { ExecutionContext } from "../security/executionContext";
+import type { UniversalModes } from "./universalModes";
 
 export interface EnvironmentETradeConfig {
   baseUrl: string;
@@ -970,6 +971,16 @@ export interface UniversalEnvContext extends ResolvedEnvironment {
    * (`resolvePlatformContext`) is a later phase.
    */
   executionContext?: ExecutionContext;
+  /**
+   * Phase 5 (#6983) — the resolved mode sections (one per mode-switch
+   * family), populated at the composition boundaries by
+   * `resolveUniversalModes` (universalModes.ts). OPTIONAL: populated
+   * at the boundary, never inside `resolveUniversalContext` (the
+   * composer value-imports the family modules; resolving here would
+   * create a runtime import cycle). Handlers read sections through
+   * `universalModesOf`, which resolves env-only when absent.
+   */
+  modes?: UniversalModes;
 }
 
 /**

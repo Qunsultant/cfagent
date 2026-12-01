@@ -97,6 +97,14 @@
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { strictAuditWriteSchema, validateRequestShape } from "../api/requestValidation";
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+} from "./modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -111,28 +119,15 @@ export interface AuditWriteModeValues {
 }
 
 /** Session/user carriers for the audit-write switch. */
-export interface RestTwinsScopedModes {
-  session?: AuditWriteModeValues;
-  user?: AuditWriteModeValues;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type RestTwinsScopedModes = ScopedModes<AuditWriteModeValues>;
 
 /** One level set of the resolution order. Blank/unset falls through. */
-export interface AuditWriteModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type AuditWriteModeScopeLevels = ScopeLevels;
 
-export interface ResolvedAuditWriteSwitch {
-  mode: AuditWriteMode;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for logs). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedAuditWriteSwitch = ResolvedSwitch<AuditWriteMode>;
 
 export const AUDIT_WRITE_MODE_SWITCH = "AUDIT_WRITE_MODE" as const;
 
@@ -141,45 +136,18 @@ export function auditConfigErrorEvent(): string {
   return "audit.config_error";
 }
 
-function normalizeSwitchValue(raw: unknown, valid: string[]): string | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (valid.includes(normalized)) return normalized;
-  return "invalid";
-}
-
 export function resolveAuditWriteMode(
   levels: AuditWriteModeScopeLevels,
   legacy: AuditWriteMode
 ): ResolvedAuditWriteSwitch {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeSwitchValue(value, ["legacy", "strict"]);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
+  return resolveSwitchWalk(levels, (raw) => normalizeSwitchString(raw, ["legacy", "strict"]) as AuditWriteMode | "invalid" | null, legacy, (source, raw) => {
       structuredLog.warn(auditConfigErrorEvent(), {
-        message: `[${auditConfigErrorEvent()}] ${AUDIT_WRITE_MODE_SWITCH} unrecognized value at ${level}; failing closed to legacy`,
+        message: `[${auditConfigErrorEvent()}] ${AUDIT_WRITE_MODE_SWITCH} unrecognized value at ${source}; failing closed to legacy`,
         switch: AUDIT_WRITE_MODE_SWITCH,
-        level,
-        raw: typeof value === "string" ? value : undefined,
+        level: source,
+        raw,
       });
-      return {
-        mode: legacy,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized as AuditWriteMode, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: legacy, invalid: false, raw: undefined, level: "builtin" };
+  });
 }
 
 /** Builds the level set for the audit-write switch from the scoped carrier + run + env. */
@@ -188,7 +156,7 @@ export function levelsForAuditWriteMode(
   run: unknown,
   envValue: unknown
 ): AuditWriteModeScopeLevels {
-  return { run, session: scoped?.session?.auditWrite, user: scoped?.user?.auditWrite, env: envValue };
+  return levelsForSwitch(scoped, "auditWrite", run, envValue);
 }
 
 /**
@@ -219,7 +187,7 @@ export function resolveAuditWriteRestSwitch(
     host.audit(auditConfigErrorEvent(), "orchestrator", {
       switch: AUDIT_WRITE_MODE_SWITCH,
       raw: resolved.raw,
-      level: resolved.level,
+      level: resolved.source,
       failedClosedTo: resolved.mode,
     });
   }

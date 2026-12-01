@@ -138,6 +138,14 @@
 import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+} from "./modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -182,71 +190,15 @@ export type QuoteYahooIndicatorsMode = "computed" | "unset";
 export const QUOTE_YAHOO_INDICATORS_MODE_SWITCH = "QUOTE_YAHOO_INDICATORS_MODE" as const;
 
 /** One level set of the resolution order. Blank/unset falls through. */
-export interface QuoteScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type QuoteScopeLevels = ScopeLevels;
 
 /** Session/user carriers, as carried by an execution context or method opts. */
-export interface QuoteScopedModes {
-  session?: unknown;
-  user?: unknown;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type QuoteScopedModes = ScopedModes<unknown>;
 
-export interface ResolvedQuoteSwitch<T> {
-  mode: T;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for logs). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
-
-function normalizeSwitchValue(raw: unknown, valid: string[]): string | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (valid.includes(normalized)) return normalized;
-  return "invalid";
-}
-
-function resolveSwitch<T extends string>(
-  levels: QuoteScopeLevels,
-  legacy: T,
-  valid: string[],
-  switchName: string
-): ResolvedQuoteSwitch<T> {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeSwitchValue(value, valid);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      structuredLog.warn(quotesConfigErrorEvent(), {
-        message: `[${quotesConfigErrorEvent()}] ${switchName} unrecognized value at ${level}; failing closed to surface legacy`,
-        switch: switchName,
-        level,
-        raw: typeof value === "string" ? value : undefined,
-      });
-      return {
-        mode: legacy,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized as T, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: legacy, invalid: false, raw: undefined, level: "builtin" };
-}
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedQuoteSwitch<T> = ResolvedSwitch<T>;
 
 /** Builds the level set from the scoped carrier + run + env. */
 export function levelsForQuoteSwitch(
@@ -258,56 +210,152 @@ export function levelsForQuoteSwitch(
 }
 
 export function resolveQuoteExpiryMode(levels: QuoteScopeLevels, legacy: QuoteExpiryMode): ResolvedQuoteSwitch<QuoteExpiryMode> {
-  return resolveSwitch(levels, legacy, ["honour", "continuity"], QUOTE_EXPIRY_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["honour", "continuity"]) as QuoteExpiryMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(quotesConfigErrorEvent(), {
+        message: `[quotesConfigErrorEvent()] ${QUOTE_EXPIRY_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: QUOTE_EXPIRY_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveQuoteStreamProvenance(
   levels: QuoteScopeLevels,
   legacy: QuoteStreamProvenance
 ): ResolvedQuoteSwitch<QuoteStreamProvenance> {
-  return resolveSwitch(levels, legacy, ["bare", "provenance"], QUOTE_STREAM_PROVENANCE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["bare", "provenance"]) as QuoteStreamProvenance | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(quotesConfigErrorEvent(), {
+        message: `[quotesConfigErrorEvent()] ${QUOTE_STREAM_PROVENANCE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: QUOTE_STREAM_PROVENANCE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveQuoteHttpProviderMode(
   levels: QuoteScopeLevels,
   legacy: QuoteHttpProviderMode
 ): ResolvedQuoteSwitch<QuoteHttpProviderMode> {
-  return resolveSwitch(levels, legacy, ["yahoo-only", "env"], QUOTE_HTTP_PROVIDER_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["yahoo-only", "env"]) as QuoteHttpProviderMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(quotesConfigErrorEvent(), {
+        message: `[quotesConfigErrorEvent()] ${QUOTE_HTTP_PROVIDER_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: QUOTE_HTTP_PROVIDER_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveQuoteAlpacaKeyMode(
   levels: QuoteScopeLevels,
   legacy: QuoteAlpacaKeyMode
 ): ResolvedQuoteSwitch<QuoteAlpacaKeyMode> {
-  return resolveSwitch(levels, legacy, ["either", "id-only"], QUOTE_ALPACA_KEY_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["either", "id-only"]) as QuoteAlpacaKeyMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(quotesConfigErrorEvent(), {
+        message: `[quotesConfigErrorEvent()] ${QUOTE_ALPACA_KEY_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: QUOTE_ALPACA_KEY_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveQuoteFallbackMode(
   levels: QuoteScopeLevels,
   legacy: QuoteFallbackMode
 ): ResolvedQuoteSwitch<QuoteFallbackMode> {
-  return resolveSwitch(levels, legacy, ["fallthrough", "no-substitution"], QUOTE_FALLBACK_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["fallthrough", "no-substitution"]) as QuoteFallbackMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(quotesConfigErrorEvent(), {
+        message: `[quotesConfigErrorEvent()] ${QUOTE_FALLBACK_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: QUOTE_FALLBACK_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveQuoteEtradeUnknownMode(
   levels: QuoteScopeLevels,
   legacy: QuoteEtradeUnknownMode
 ): ResolvedQuoteSwitch<QuoteEtradeUnknownMode> {
-  return resolveSwitch(levels, legacy, ["throw", "zero-object"], QUOTE_ETRADE_UNKNOWN_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["throw", "zero-object"]) as QuoteEtradeUnknownMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(quotesConfigErrorEvent(), {
+        message: `[quotesConfigErrorEvent()] ${QUOTE_ETRADE_UNKNOWN_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: QUOTE_ETRADE_UNKNOWN_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveQuoteYahooOpenMode(
   levels: QuoteScopeLevels,
   legacy: QuoteYahooOpenMode
 ): ResolvedQuoteSwitch<QuoteYahooOpenMode> {
-  return resolveSwitch(levels, legacy, ["midpoint", "wire"], QUOTE_YAHOO_OPEN_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["midpoint", "wire"]) as QuoteYahooOpenMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(quotesConfigErrorEvent(), {
+        message: `[quotesConfigErrorEvent()] ${QUOTE_YAHOO_OPEN_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: QUOTE_YAHOO_OPEN_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveQuoteYahooIndicatorsMode(
   levels: QuoteScopeLevels,
   legacy: QuoteYahooIndicatorsMode
 ): ResolvedQuoteSwitch<QuoteYahooIndicatorsMode> {
-  return resolveSwitch(levels, legacy, ["computed", "unset"], QUOTE_YAHOO_INDICATORS_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["computed", "unset"]) as QuoteYahooIndicatorsMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(quotesConfigErrorEvent(), {
+        message: `[quotesConfigErrorEvent()] ${QUOTE_YAHOO_INDICATORS_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: QUOTE_YAHOO_INDICATORS_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 /**

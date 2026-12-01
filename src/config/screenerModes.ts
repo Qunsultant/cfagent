@@ -50,9 +50,15 @@
  */
 
 import {
+  normalizeSwitchString,
+  type BooleanMode,
+  type ResolvedSwitch,
+} from "./modeSwitch";
+import {
   registerAgentConfigEntry,
   resolveAgentConfig,
   type AgentConfigResolution,
+  type AgentConfigSource,
 } from "../services/agentConfigResolver";
 
 /** The switch's Worker env var name. */
@@ -79,32 +85,28 @@ export function screenerNdModeSettingKey(className: string): string {
 }
 
 /** The gate's two states, as the one resolver's value domain. */
-export type ScreenerNdMode = "on" | "off";
+export type ScreenerNdMode = BooleanMode;
 
 function normalizeScreenerNdValue(raw: unknown): ScreenerNdMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "on") return "on";
-  if (normalized === "off") return "off";
-  return "invalid";
+  return normalizeSwitchString(raw, ["on", "off"]) as ScreenerNdMode | "invalid" | null;
 }
 
 /**
  * Issue #3741 — the screener mode choice is an entry of the
  * ONE resolver (src/services/agentConfigResolver.ts), resolved
  * per agent class: stored (`screener_nd_mode:<class>`, then
- * the bare key) > env (SCREENER_ND_MODE, the deployment
- * default) > built-in "off". The env layer keeps this switch's
- * fail-closed posture exactly: an unrecognized value resolves
- * to "off" with invalid=true — it never enables the mode. The
- * per-run selection (the command's explicit screenMode) and
- * the replay rules are not this gate's and are untouched.
+ * the bare key) > runtime (no production supplier yet) > env
+ * (SCREENER_ND_MODE, the deployment default; a file-backed
+ * value reports source "file") > built-in "off". The env layer
+ * keeps this switch's fail-closed posture exactly: an
+ * unrecognized value resolves to "off" with invalid=true — it
+ * never enables the mode. The per-run selection (the command's
+ * explicit screenMode) and the replay rules are not this gate's
+ * and are untouched.
  */
 registerAgentConfigEntry<ScreenerNdMode>({
   id: "screenerNdMode",
-  layers: ["stored", "env"],
+  layers: ["carriers", "stored", "runtime", "env"],
   storedKeys: (identity) => {
     const keys: string[] = [];
     if (identity.className) keys.push(screenerNdModeSettingKey(identity.className));
@@ -163,14 +165,11 @@ export function screenerNdConfigErrorEvent(): string {
   return "screener_nd.config_error";
 }
 
-export interface ResolvedScreenerNdGate {
-  /** True only when the env value explicitly enables the ND mode. */
-  enabled: boolean;
-  /** True only when a non-blank value was unrecognized (failed closed). */
-  invalid: boolean;
-  /** The raw env value, when it was a string (preserved for audit). */
-  raw?: string;
-}
+/**
+ * The gate's public shape: `enabled` is the value field (the
+ * generic switch's TField), `source` names the deciding layer.
+ */
+export type ResolvedScreenerNdGate = ResolvedSwitch<boolean, AgentConfigSource, "enabled">;
 
 /** Map the one resolver's result onto this gate's public shape. */
 function toResolvedScreenerNdGate(resolved: AgentConfigResolution): ResolvedScreenerNdGate {
@@ -178,6 +177,7 @@ function toResolvedScreenerNdGate(resolved: AgentConfigResolution): ResolvedScre
     enabled: resolved.value === "on",
     invalid: resolved.invalid ?? false,
     raw: resolved.raw,
+    source: resolved.source,
   };
 }
 
@@ -200,21 +200,12 @@ export function resolveScreenerNdGate(envValue: unknown): ResolvedScreenerNdGate
   );
 }
 
-/** Resolves the gate from an env object (the Worker env, or any record carrying the var). */
-export function resolveScreenerNdGateFromEnv(env: unknown): ResolvedScreenerNdGate {
-  const value =
-    env && typeof env === "object"
-      ? (env as Record<string, unknown>)[SCREENER_ND_MODE_SWITCH]
-      : undefined;
-  return resolveScreenerNdGate(value);
-}
-
 /**
  * Issue #3741 — the gate's FULL resolution through the one
  * resolver, for hosts that can supply the stored layer (a
- * settings reader) and want the named source: stored > env >
- * built-in off, per agent class. The env-only seams keep using
- * resolveScreenerNdGateFromEnv, whose behavior is unchanged.
+ * settings reader) and want the named source: stored > runtime >
+ * env > built-in off, per agent class. The env-only seams keep
+ * using resolveScreenerNdGate, whose behavior is unchanged.
  */
 export function resolveScreenerNdGateResolved(deps: {
   env?: unknown;
@@ -233,20 +224,20 @@ export function resolveScreenerNdGateResolved(deps: {
 
 /** The gate's public shape plus the one resolver's named source. */
 export interface ResolvedScreenerNdGateForHost extends ResolvedScreenerNdGate {
-  /** The layer that decided: "stored" | "env" | "default" | "pin". */
+  /** The layer that decided: "stored" | "runtime" | "env" | "file" | "builtin" | "pin". */
   source: AgentConfigResolution["source"];
 }
 
 /**
  * Issue #3922 — the gate resolution for a production host: the
  * full layered entry when the host supplies a settings reader
- * (stored > env > built-in off, source named), and exactly the
- * env-only resolution when it does not — the resolver skips the
- * stored layer without a reader, so a reader that finds no
- * stored value resolves byte-identically to
- * resolveScreenerNdGateFromEnv. Hosts wire their per-login
- * reader through this one helper so every seam reads the gate
- * the same way.
+ * (stored > runtime > env > built-in off, source named), and
+ * exactly the env-only resolution when it does not — the
+ * resolver skips the stored layer without a reader, so a reader
+ * that finds no stored value resolves byte-identically to
+ * resolveScreenerNdGate. Hosts wire their per-login reader
+ * through this one helper so every seam reads the gate the same
+ * way.
  */
 export function resolveScreenerNdGateForHost(deps: {
   env?: unknown;
