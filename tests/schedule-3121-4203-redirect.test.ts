@@ -74,6 +74,8 @@ vi.mock("../src/data/createJobRunRecordPorts", async (importOriginal) => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 
 const LOGIN = "octocat-4203";
@@ -99,16 +101,19 @@ const KV_RUN = {
 // must keep the DO half's row, not this one.
 const KV_DUP_OF_DO = { ...DO_RUN, system: "scheduled-agent", outcome: "dup-kv" };
 
-function makeEnv(opts: { doRuns?: unknown[] | null; doOk?: boolean } = {}) {
+async function makeEnv(opts: { doRuns?: unknown[] | null; doOk?: boolean } = {}) {
   ledgerHalfState.ok = opts.doOk !== false;
   ledgerHalfState.runs = opts.doRuns ?? [DO_RUN];
   const kv = new Map<string, string>();
-  kv.set(
-    `sessions:${SESSION_ID}`,
-    JSON.stringify({ githubLogin: LOGIN, userId: "4203", login: LOGIN }),
-  );
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  // The kv map stays: it backs the hand-rolled SESSION_STORE
+  // namespace for the non-session keys the server reads/writes.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: LOGIN, userId: "4203", login: LOGIN });
   const kvRuns = [KV_RUN, KV_DUP_OF_DO];
   const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: {
       idFromName: (name: string) => name,
       get: (_id: unknown) => ({
@@ -173,7 +178,7 @@ const authedGet = (env: Env, path: string) =>
 
 describe("4203-P01 redirect: /api/schedule/runs answers the merged read", () => {
   it("returns both halves merged, newest-first, deduped — not the KV-only payload", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     const res = await authedGet(env, "/api/schedule/runs");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; runs: unknown[]; partial: boolean };
@@ -183,7 +188,7 @@ describe("4203-P01 redirect: /api/schedule/runs answers the merged read", () => 
   });
 
   it("applies the jobId filter to the merged list", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     const res = await authedGet(env, "/api/schedule/runs?jobId=goal-b");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; runs: unknown[]; partial: boolean };
@@ -193,7 +198,7 @@ describe("4203-P01 redirect: /api/schedule/runs answers the merged read", () => 
 
 describe("4203-P02 merged read unchanged", () => {
   it("GET /api/ledger/runs returns the identical merged payload", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     const [ledgerRes, directRes] = await Promise.all([
       authedGet(env, "/api/ledger/runs"),
       authedGet(env, "/api/schedule/runs"),
@@ -206,7 +211,7 @@ describe("4203-P02 merged read unchanged", () => {
 
 describe("4203-P03 partial: a failed half degrades, never throws unmapped", () => {
   it("DO half down → partial:true with the KV half that succeeded", async () => {
-    const env = makeEnv({ doOk: false });
+    const env = await makeEnv({ doOk: false });
     const res = await authedGet(env, "/api/schedule/runs");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; runs: unknown[]; partial: boolean };

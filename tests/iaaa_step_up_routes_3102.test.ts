@@ -17,6 +17,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -49,24 +51,30 @@ import { createBootstrapProposal } from "../src/security/bootstrapProposals";
 const NOW = () => Date.now();
 const HOUR = 60 * 60 * 1000;
 
-function makeEnv() {
-  const { namespace, seed } = makeFakeSessionStore();
+async function makeEnv() {
+  const { namespace } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — the env binds a working
+  // AGENT_DB and seedWired seeds sessions there (the DO fake's
+  // session rows are never read). Memberships / bootstrap
+  // proposals stay in the DO fake: those families have not moved.
+  const d1 = new MockD1Database();
   const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: namespace,
     IAAA_WIRING_ENABLED: "1",
   };
-  return { env: env as Env, seed };
+  return { env: env as Env, d1 };
 }
 
-function seedWired(
-  seed: ReturnType<typeof makeFakeSessionStore>["seed"],
+async function seedWired(
+  d1: MockD1Database,
   id: string,
   login: string,
   internalUserId: string,
   authAgeMs: number,
 ) {
   const now = NOW();
-  seed("sessions", id, {
+  await seedD1Session(d1 as unknown as D1Database, id, {
     githubLogin: login,
     githubAvatar: "",
     githubName: login,
@@ -103,8 +111,8 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
   });
 
   it("POST /api/api-keys with 60-minute-old auth → 403 step-up, nothing minted", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3102-1c2b-4e3f-8a5b-310200000001", "octocat-mint", "user-mint", HOUR);
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-310200000001", "octocat-mint", "user-mint", HOUR);
     const res = await worker.fetch(
       req("/api/api-keys", { method: "POST", cookie: "0d9a3102-1c2b-4e3f-8a5b-310200000001", body: { label: "x" } }),
       env,
@@ -114,8 +122,8 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
   });
 
   it("POST /api/iaaa/role-grants/grant with 60-minute-old auth → 403 step-up, before obligations", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3102-1c2b-4e3f-8a5b-310200000002", "octocat-grant", "user-grant", HOUR);
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-310200000002", "octocat-grant", "user-grant", HOUR);
     const res = await worker.fetch(
       req("/api/iaaa/role-grants/grant", {
         method: "POST",
@@ -129,8 +137,8 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
   });
 
   it("POST /api/iaaa/membership/grant with 60-minute-old auth → 403 step-up, before obligations", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3102-1c2b-4e3f-8a5b-310200000003", "octocat-mem", "user-mem", HOUR);
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-310200000003", "octocat-mem", "user-mem", HOUR);
     const res = await worker.fetch(
       req("/api/iaaa/membership/grant", {
         method: "POST",
@@ -151,8 +159,8 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
     // unresolvable login must answer AFTER this gate: the gate answers
     // to the session, so a stale caller never learns whether a login
     // exists (#3102's ordering rule, applied to the new resolution).
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3102-1c2b-4e3f-8a5b-31020000000a", "octocat-login", "user-login", HOUR);
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-31020000000a", "octocat-login", "user-login", HOUR);
     const res = await worker.fetch(
       req("/api/iaaa/role-grants/grant", {
         method: "POST",
@@ -168,8 +176,8 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
   });
 
   it("POST /api/iaaa/membership/grant with a LOGIN target and 60-minute-old auth → 403 step-up, never a 400 that names the login", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3102-1c2b-4e3f-8a5b-31020000000b", "octocat-login2", "user-login2", HOUR);
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-31020000000b", "octocat-login2", "user-login2", HOUR);
     const res = await worker.fetch(
       req("/api/iaaa/membership/grant", {
         method: "POST",
@@ -185,8 +193,8 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
   });
 
   it("GET /api/privacy/export with 60-minute-old auth → 403 step-up, no payload built", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3102-1c2b-4e3f-8a5b-310200000004", "octocat-export", "user-export", HOUR);
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-310200000004", "octocat-export", "user-export", HOUR);
     const res = await worker.fetch(
       req("/api/privacy/export", { method: "GET", cookie: "0d9a3102-1c2b-4e3f-8a5b-310200000004" }),
       env,
@@ -196,8 +204,8 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
   });
 
   it("POST /api/iaaa/bootstrap-proposals/approve with 60-minute-old auth → 403 step-up, approval not stored", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3102-1c2b-4e3f-8a5b-310200000005", "octocat-boot", "user-boot", HOUR);
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-310200000005", "octocat-boot", "user-boot", HOUR);
     const now = NOW();
     await wiredMembershipStore(env).put({
       membershipId: "mem-boot-1",
@@ -231,8 +239,8 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
   });
 
   it("positive control: fresh auth passes the gate on role-grants/grant (then fails the PDP deny, a different message)", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3102-1c2b-4e3f-8a5b-310200000006", "octocat-fresh", "user-fresh", 60_000);
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-310200000006", "octocat-fresh", "user-fresh", 60_000);
     const res = await worker.fetch(
       req("/api/iaaa/role-grants/grant", {
         method: "POST",

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 // src/server.ts re-exports the agent classes, whose real module graph
 // pulls in `cloudflare:` protocol imports the node test loader cannot
@@ -48,11 +50,18 @@ interface ForwardedCall {
   asyncEligible: string | null;
 }
 
-function makeEnv() {
+async function makeEnv() {
   const forwarded: ForwardedCall[] = [];
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  seedSession("sessions", SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
+    githubLogin: LOGIN,
+    userLogin: LOGIN,
+  });
   const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
@@ -92,14 +101,14 @@ const CHAT_BODY = { messages: [{ role: "user", content: "Hello AI Assistant" }] 
 
 describe("POST /api/chat auth + forwarding (#312)", () => {
   it("unauthenticated → 401, nothing forwarded", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(req("/api/chat", { method: "POST", body: CHAT_BODY }), env);
     expect(res.status).toBe(401);
     expect(forwarded).toHaveLength(0);
   });
 
   it("unknown session → 401, nothing forwarded", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/chat", { method: "POST", cookie: "nope", body: CHAT_BODY }),
       env,
@@ -109,7 +118,7 @@ describe("POST /api/chat auth + forwarding (#312)", () => {
   });
 
   it("authenticated → forwarded to the per-user instance as /chat, immediate sync", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/chat", { method: "POST", cookie: SESSION_ID, body: CHAT_BODY }),
       env,

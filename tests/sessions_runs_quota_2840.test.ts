@@ -103,7 +103,17 @@ import { makeFakeSessionStore } from "./fake-session-store";
 import { makeLedgerStub } from "./ledger-stub";
 import { createMemoryIdentityBindingStore } from "../src/security/identityBinding";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
-import { completeWiredLogin } from "../src/security/iaaaLogin";
+import {
+  completeWiredLogin,
+  type MigrationDeps,
+} from "../src/security/iaaaLogin";
+import { createMemoryMembershipStore } from "../src/security/authorization";
+import type { KvLike } from "../src/security/kvResilience";
+import {
+  getSession,
+  listSessionFamilyEntries,
+} from "../src/security/session";
+import { seedD1Session } from "./d1-session-seed";
 import type { Env } from "../src/types";
 
 beforeEach(() => {
@@ -268,16 +278,43 @@ describe("session cap enforcement seam (#2840 Q1)", () => {
 
 describe("wired login enforces the cap (#2840 Q1 integration)", () => {
   function makeEnv() {
-    const { namespace, store } = makeFakeSessionStore();
+    const { namespace } = makeFakeSessionStore();
+    // #6989: the wired login mints its sessions (and the cap
+    // listing before it) on D1 — an env without AGENT_DB fails
+    // the login at the cap check. The DO fake stays bound:
+    // memberships still live there (their slice follows).
+    const d1 = new MockD1Database();
     return {
-      env: { SESSION_STORE: namespace, SESSION_SECRET: "test-secret", APP_BASE_URL: "https://agent.test" } as unknown as Env,
-      store,
+      env: { AGENT_DB: d1, SESSION_STORE: namespace, SESSION_SECRET: "test-secret", APP_BASE_URL: "https://agent.test" } as unknown as Env,
+      d1,
     };
   }
   const uuid = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
+  // #6989: in-memory alias kv for the listing-unavailable test,
+  // which passes explicit migration deps so the login reaches
+  // the cap check with AGENT_DB unbound.
+  function memoryKv(): KvLike {
+    const map = new Map<string, string>();
+    return {
+      async get(key: string) {
+        return map.get(key) ?? null;
+      },
+      async put(key: string, value: string) {
+        map.set(key, value);
+      },
+      async delete(key: string) {
+        map.delete(key);
+      },
+    };
+  }
+  // #6989: D1 session entries carry bare-UUID keys (the DO fake
+  // used "sessions:<uuid>"); values are the session JSON.
+  async function sessionEntries(env: Env) {
+    return (await listSessionFamilyEntries(env, "")) ?? [];
+  }
 
   it("an 11th login evicts the oldest session; the total stays at the cap", async () => {
-    const { env, store } = makeEnv();
+    const { env, d1 } = makeEnv();
     const bindingStore = createMemoryIdentityBindingStore();
     const auditStore = createMemoryAuditStore();
     const nowMs = 10_000_000;
@@ -291,24 +328,25 @@ describe("wired login enforces the cap (#2840 Q1 integration)", () => {
       { bindingStore, nowMs, auditStore, auditTenantId: "primary" },
     );
     expect(first.status).toBe(302);
-    const firstEntries = [...store.entries()].filter(([k]) => /^sessions:[0-9a-f-]{36}$/.test(k));
+    const firstEntries = (await sessionEntries(env)).filter((e) =>
+      /^[0-9a-f-]{36}$/.test(e.key),
+    );
     expect(firstEntries).toHaveLength(1);
-    const firstSession = JSON.parse(firstEntries[0][1]);
+    const firstSession = JSON.parse(firstEntries[0].value);
     const internalUserId = firstSession.internalUserId as string;
     // 9 further sessions, older than the first login's session.
     for (let i = 0; i < 9; i++) {
-      store.set(
-        `sessions:${uuid(10 + i)}`,
-        sessionRecord({
-          githubLogin: "user@example.com",
-          internalUserId,
-          createdAt: nowMs - (10 - i) * 1000,
-          firstCreatedAt: nowMs - (10 - i) * 1000,
-          lastActivityMs: nowMs - 1000,
-        }),
-      );
+      await seedD1Session(d1, uuid(10 + i), {
+        githubLogin: "user@example.com",
+        internalUserId,
+        createdAt: nowMs - (10 - i) * 1000,
+        firstCreatedAt: nowMs - (10 - i) * 1000,
+        lastActivityMs: nowMs - 1000,
+      });
     }
-    expect([...store.entries()].filter(([k]) => /^sessions:[0-9a-f-]{36}$/.test(k))).toHaveLength(10);
+    expect(
+      (await sessionEntries(env)).filter((e) => /^[0-9a-f-]{36}$/.test(e.key)),
+    ).toHaveLength(10);
     // The 11th login (same subject → same internal id) must evict the
     // oldest seeded session and still succeed.
     const res = await completeWiredLogin(
@@ -318,15 +356,22 @@ describe("wired login enforces the cap (#2840 Q1 integration)", () => {
       { bindingStore, nowMs: nowMs + 5000, auditStore, auditTenantId: "primary" },
     );
     expect(res.status).toBe(302);
-    const after = [...store.entries()].filter(([k]) => /^sessions:[0-9a-f-]{36}$/.test(k));
+    const after = (await sessionEntries(env)).filter((e) =>
+      /^[0-9a-f-]{36}$/.test(e.key),
+    );
     expect(after).toHaveLength(10);
-    expect(store.has(`sessions:${uuid(10)}`)).toBe(false);
-    expect(store.has(`sessions:${uuid(18)}`)).toBe(true);
+    expect(await getSession(env, uuid(10))).toBeNull();
+    expect(await getSession(env, uuid(18))).not.toBeNull();
   });
 
   it("a login with an unavailable session listing fails visibly (distinct outcome, no session), never silently over cap", async () => {
-    // No SESSION_STORE binding: the cap listing is unavailable,
-    // so the login must fail closed before creating a session.
+    // #6989: no AGENT_DB binding, so the D1 session listing is
+    // unavailable and the login must fail closed before creating
+    // a session. The migration deps are passed explicitly (memory
+    // stores, as in the auto-provision tests) so the login reaches
+    // the cap check instead of throwing at the D1 migration
+    // default — the listing failure is what this test pins, and
+    // enforceSessionCap wraps it into SESSION_CAP_UNAVAILABLE.
     // The user-visible shape is the login flow's own outcome
     // channel (302 to /login with the session_limit_unavailable
     // code), not a bare 503 — every login failure redirects.
@@ -337,7 +382,7 @@ describe("wired login enforces the cap (#2840 Q1 integration)", () => {
       env,
       "https://accounts.google.com",
       { subject: "google-sub-1", loginKey: "user@example.com", displayName: "Example", avatarUrl: "" },
-      { bindingStore, nowMs: 5_000_000, auditStore, auditTenantId: "primary" },
+      { bindingStore, nowMs: 5_000_000, auditStore, auditTenantId: "primary", migration: { membershipStore: createMemoryMembershipStore(), aliasKv: memoryKv() } satisfies MigrationDeps },
     );
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/login?auth_outcome=session_limit_unavailable");

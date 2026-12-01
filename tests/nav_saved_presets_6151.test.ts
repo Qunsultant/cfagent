@@ -125,7 +125,12 @@ interface World {
 }
 
 function makeWorld(): World {
-  const env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+  // #6989: sessions live on D1 now — mintSession needs a working AGENT_DB.
+  // (MockD1Database is the file-local double defined below.)
+  const env = {
+    SESSION_STORE: makeMemoryDoNamespace(),
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+  } as unknown as Env;
   return {
     env,
     memberships: createKvMembershipStore(sessionStore(env)),

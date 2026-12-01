@@ -68,6 +68,7 @@ import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAda
 import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
 import { createMembership, type MembershipStore } from "../src/security/authorization";
 import { sessionStore, createSession } from "../src/security/session";
+import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
 function makeMemoryDoNamespace() {
@@ -113,7 +114,11 @@ interface World {
 }
 
 function makeWorld(): World {
-  const env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+  // #6989: sessions live on D1 now — mintSession needs a working AGENT_DB.
+  const env = {
+    SESSION_STORE: makeMemoryDoNamespace(),
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+  } as unknown as Env;
   return {
     env,
     memberships: createKvMembershipStore(sessionStore(env)),
@@ -268,11 +273,18 @@ describe("GET /api/platform/nav-availability (#6151 S1)", () => {
     const world = makeWorld();
     await seedMember(world);
     const sessionId = await mintSession(world);
+    // #6989: the unbound-stores state is injected via deps now, not
+    // via an unbound AGENT_DB — the session store and the billing
+    // stores share the AGENT_DB binding, so an unbound AGENT_DB can
+    // never reach this route (authentication throws first). Null
+    // deps exercise the same `!commercial || !subscriptions` 503
+    // branch the unbound env used to hit.
     const res = await handleNavRoutes(
       navRequest(sessionId),
       world.env,
       new URL("https://agent.test/api/platform/nav-availability"),
       "/api/platform/nav-availability",
+      { commercial: null, subscriptions: null },
     );
     expect(res?.status).toBe(503);
     expect(await res?.json()).toMatchObject({ ok: false });

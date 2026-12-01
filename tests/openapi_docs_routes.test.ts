@@ -26,6 +26,8 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 /**
  * #1024 Phase 1 — OpenAPI + Swagger spike routes.
@@ -36,9 +38,12 @@ import type { Env } from "../src/types";
 const NOW = Date.now();
 const SESSION = "0d9a3120-1c2b-4e3f-8a5b-312000000009";
 
-function makeEnv() {
-  const { namespace, seed } = makeFakeSessionStore();
-  seed("sessions", SESSION, {
+async function makeEnv() {
+  const { namespace } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION, {
     githubLogin: "spike-user",
     githubName: "Spike User",
     githubAvatar: "",
@@ -51,6 +56,7 @@ function makeEnv() {
     sessionVersion: 1,
   });
   const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: namespace,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
@@ -77,12 +83,12 @@ afterEach(() => {
 
 describe("GET /openapi.json (spike)", () => {
   it("unauthenticated → 401", async () => {
-    const res = await worker.fetch(req("/openapi.json"), makeEnv());
+    const res = await worker.fetch(req("/openapi.json"), await makeEnv());
     expect(res.status).toBe(401);
   });
 
   it("authenticated → 200 with the generated spec as JSON", async () => {
-    const res = await worker.fetch(req("/openapi.json", { cookie: SESSION }), makeEnv());
+    const res = await worker.fetch(req("/openapi.json", { cookie: SESSION }), await makeEnv());
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("application/json");
     const body = (await res.json()) as Record<string, unknown>;
@@ -91,19 +97,19 @@ describe("GET /openapi.json (spike)", () => {
   });
 
   it("non-GET → 405 for an authenticated session", async () => {
-    const res = await worker.fetch(req("/openapi.json", { method: "POST", cookie: SESSION }), makeEnv());
+    const res = await worker.fetch(req("/openapi.json", { method: "POST", cookie: SESSION }), await makeEnv());
     expect(res.status).toBe(405);
   });
 });
 
 describe("GET /api/docs (spike)", () => {
   it("unauthenticated → 401", async () => {
-    const res = await worker.fetch(req("/api/docs"), makeEnv());
+    const res = await worker.fetch(req("/api/docs"), await makeEnv());
     expect(res.status).toBe(401);
   });
 
   it("authenticated → 200 HTML loading Swagger UI against /openapi.json", async () => {
-    const res = await worker.fetch(req("/api/docs", { cookie: SESSION }), makeEnv());
+    const res = await worker.fetch(req("/api/docs", { cookie: SESSION }), await makeEnv());
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     const html = await res.text();

@@ -74,7 +74,32 @@ import {
   renewSession,
   updateSession,
 } from "../src/security/session";
+import { createAliasRoutingKv, createD1AliasKv } from "../src/security/d1AliasKv";
+import {
+  lookupInternalUserIdByLogin,
+  lookupLoginByUserId,
+  lookupMigratedUserId,
+  recordIdMigration,
+  recordLoginAlias,
+} from "../src/security/iaaaMigration";
+import type { KvLike } from "../src/security/kvResilience";
 import type { Env, SessionData } from "../src/types";
+
+/** In-memory KvLike for the routing test (same shape as the other suites' helper). */
+function memoryKv(): KvLike {
+  const map = new Map<string, string>();
+  return {
+    async get(key: string) {
+      return map.get(key) ?? null;
+    },
+    async put(key: string, value: string) {
+      map.set(key, value);
+    },
+    async delete(key: string) {
+      map.delete(key);
+    },
+  };
+}
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
@@ -353,15 +378,14 @@ describe("sessions family on D1 (#6837)", () => {
     expect(await store.get(ids[0])).toBeNull();
   });
 
-  it("flag-gated factories route session reads/writes to D1 when SESSION_D1_ENABLED is on", async () => {
+  it("factories route session reads/writes to D1 (#6989: no flag, no DO fallback)", async () => {
     const { d1 } = await freshDb();
-    // The D1 env: flag on + AGENT_DB bound. SESSION_STORE is
-    // absent (undefined) — the D1 path must not need the DO for
+    // The D1 env: AGENT_DB bound, SESSION_STORE absent
+    // (undefined) — the D1 path must not need the DO for
     // sessions; the DO ports are only composed for the
     // not-yet-moved families (memberships/access-requests/kv),
     // which this test never calls.
     const env = {
-      SESSION_D1_ENABLED: "1",
       AGENT_DB: d1 as unknown as D1Database,
     } as unknown as Env;
 
@@ -394,7 +418,6 @@ describe("sessions family on D1 (#6837)", () => {
   it("listSessionFamilyEntries is prefix-aware: iaaa-* prefixes never read D1", async () => {
     const { d1 } = await freshDb();
     const env = {
-      SESSION_D1_ENABLED: "1",
       AGENT_DB: d1 as unknown as D1Database,
     } as unknown as Env;
     // A session exists in D1.
@@ -415,16 +438,123 @@ describe("sessions family on D1 (#6837)", () => {
     expect((sessions ?? []).map((e) => e.key)).toContain(id);
   });
 
-  it("flag-off factories do not touch D1 (the DO path is left in place)", async () => {
+  it("the session factories never fall back to the DO (#6989)", async () => {
+    // No AGENT_DB at all: the factories throw a configuration
+    // error instead of silently serving sessions from the DO.
+    const noDbEnv = {} as unknown as Env;
+    await expect(createSession(noDbEnv, sessionData())).rejects.toThrow(
+      /AGENT_DB is not bound/,
+    );
+    await expect(
+      getSession(noDbEnv, "00000000-0000-0000-0000-000000000000"),
+    ).rejects.toThrow(/AGENT_DB is not bound/);
+    await expect(
+      updateSession(noDbEnv, "00000000-0000-0000-0000-000000000000", sessionData(), T0),
+    ).rejects.toThrow(/AGENT_DB is not bound/);
+    await expect(
+      deleteSession(noDbEnv, "00000000-0000-0000-0000-000000000000"),
+    ).rejects.toThrow(/AGENT_DB is not bound/);
+    await expect(
+      renewSession(noDbEnv, "00000000-0000-0000-0000-000000000000", sessionData(), T0),
+    ).rejects.toThrow(/AGENT_DB is not bound/);
+    await expect(listSessionFamilyEntries(noDbEnv, "")).rejects.toThrow(
+      /AGENT_DB is not bound/,
+    );
+    await expect(recordLoginCount(noDbEnv, USER, T0)).rejects.toThrow(
+      /AGENT_DB is not bound/,
+    );
+    await expect(getUserLoginCounts(noDbEnv, USER)).rejects.toThrow(
+      /AGENT_DB is not bound/,
+    );
+    // And with AGENT_DB bound but NO SessionStore at all, the
+    // factories serve sessions from D1 (the DO is never
+    // consulted for the session family).
     const { d1 } = await freshDb();
-    // Flag OFF (absent) + AGENT_DB bound: the D1 path is not in
-    // force, so getUserLoginCounts returns null (no D1 read) and
-    // recordLoginCount is a no-op. The DO path is the incumbent
-    // behaviour, unchanged by this slice.
     const env = { AGENT_DB: d1 as unknown as D1Database } as unknown as Env;
-    expect(await getUserLoginCounts(env, USER)).toBeNull();
-    await recordLoginCount(env, USER, T0);
-    expect(await getUserLoginCounts(env, USER)).toBeNull();
+    const id = await createSession(env, sessionData());
+    expect(await getSession(env, id)).toEqual(sessionData());
+    await deleteSession(env, id);
+    expect(await getSession(env, id)).toBeNull();
+  });
+
+  it("the D1 alias kv records and resolves the id-migration pair (#6989)", async () => {
+    const { db } = await freshDb();
+    const kv = createD1AliasKv(new D1LoginAliasStore(db));
+    const recorded = await recordIdMigration(kv, {
+      oldInternalUserId: "old-minted-id",
+      newInternalUserId: USER,
+      nowMs: T0,
+    });
+    expect(recorded.ok).toBe(true);
+    expect(await lookupMigratedUserId(kv, "old-minted-id")).toBe(USER);
+    expect(await lookupMigratedUserId(kv, "nobody")).toBeNull();
+    // Idempotent re-record of the identical pair.
+    const again = await recordIdMigration(kv, {
+      oldInternalUserId: "old-minted-id",
+      newInternalUserId: USER,
+      nowMs: T0 + 1000,
+    });
+    expect(again.ok).toBe(true);
+    // A conflicting re-point is refused and the original preserved.
+    const conflict = await recordIdMigration(kv, {
+      oldInternalUserId: "old-minted-id",
+      newInternalUserId: USER2,
+      nowMs: T0,
+    });
+    expect(conflict.ok).toBe(false);
+    expect(await lookupMigratedUserId(kv, "old-minted-id")).toBe(USER);
+  });
+
+  it("the D1 alias kv records and resolves login aliases in both directions (#6989)", async () => {
+    const { db } = await freshDb();
+    const kv = createD1AliasKv(new D1LoginAliasStore(db));
+    const recorded = await recordLoginAlias(kv, {
+      githubLogin: "owner-login",
+      internalUserId: USER,
+      nowMs: T0,
+    });
+    expect(recorded.ok).toBe(true);
+    expect(await lookupInternalUserIdByLogin(kv, "owner-login")).toBe(USER);
+    expect(await lookupLoginByUserId(kv, USER)).toBe("owner-login");
+    expect(await lookupInternalUserIdByLogin(kv, "nobody")).toBeNull();
+    // A second login for the same user is refused (one user,
+    // one login alias) and the original preserved.
+    const second = await recordLoginAlias(kv, {
+      githubLogin: "other-login",
+      internalUserId: USER,
+      nowMs: T0,
+    });
+    expect(second.ok).toBe(false);
+    expect(await lookupLoginByUserId(kv, USER)).toBe("owner-login");
+  });
+
+  it("the routing kv sends alias keys to D1 and other keys to the fallback (#6989)", async () => {
+    const { db } = await freshDb();
+    const fallback = memoryKv();
+    const routed = createAliasRoutingKv(
+      createD1AliasKv(new D1LoginAliasStore(db)),
+      fallback,
+    );
+    // An alias record lands in D1 (visible through the D1 store directly).
+    await recordIdMigration(routed, {
+      oldInternalUserId: "old-minted-id",
+      newInternalUserId: USER,
+      nowMs: T0,
+    });
+    expect(await lookupMigratedUserId(routed, "old-minted-id")).toBe(USER);
+    expect(
+      await new D1LoginAliasStore(db).resolve("iaaa-alias:migrated:old-minted-id"),
+    ).toBe(USER);
+    // A non-alias key lands in the fallback, never in D1.
+    await routed.put("iaaa-bootstrap:platform-genesis:primary", "marker");
+    expect(await fallback.get("iaaa-bootstrap:platform-genesis:primary")).toBe("marker");
+    expect(await routed.get("iaaa-bootstrap:platform-genesis:primary")).toBe("marker");
+    expect(
+      await new D1LoginAliasStore(db).resolve("iaaa-bootstrap:platform-genesis:primary"),
+    ).toBeNull();
+    // And a non-alias key never reaches the D1 adapter's strict put.
+    await routed.delete("iaaa-bootstrap:platform-genesis:primary");
+    expect(await fallback.get("iaaa-bootstrap:platform-genesis:primary")).toBeNull();
   });
 
   it("logged-in users rows surface the D1 lifetime counts (#6812) when supplied", async () => {

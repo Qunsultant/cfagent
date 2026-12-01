@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 // Same worker-fetch harness pattern as tests/api_chat_auth.test.ts:
 // src/server.ts re-exports agent classes whose real module graph pulls
@@ -43,15 +45,17 @@ const WIRED_SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-312000000001";
 const LEGACY_SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-312000000002";
 const INTERNAL_ID = "123e4567-e89b-12d3-a456-426614174000";
 
-function makeEnv() {
-  const { namespace: sessionStoreNs, seed: seedSession } =
-    makeFakeSessionStore();
-  seedSession("sessions", WIRED_SESSION_ID, {
+async function makeEnv() {
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed both session ids there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, WIRED_SESSION_ID, {
     githubLogin: "octocat-945",
     githubName: "Octocat",
     internalUserId: INTERNAL_ID,
   });
-  seedSession("sessions", LEGACY_SESSION_ID, {
+  await seedD1Session(d1 as unknown as D1Database, LEGACY_SESSION_ID, {
     githubLogin: "octocat-legacy",
     githubName: "Legacy Cat",
   });
@@ -60,7 +64,11 @@ function makeEnv() {
   // longer means wiring is off. This test pins /api/me's
   // internalUserId echo, not wired-session validation, so wiring
   // stays off explicitly.
-  const env: any = { SESSION_STORE: sessionStoreNs, IAAA_WIRING_ENABLED: "0" };
+  const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
+    SESSION_STORE: sessionStoreNs,
+    IAAA_WIRING_ENABLED: "0",
+  };
   return env as Env;
 }
 
@@ -71,7 +79,7 @@ const req = (cookie?: string) =>
 
 describe("GET /api/me internalUserId (#945)", () => {
   it("wired session → internalUserId present with the session's own id", async () => {
-    const res = await worker.fetch(req(WIRED_SESSION_ID), makeEnv());
+    const res = await worker.fetch(req(WIRED_SESSION_ID), await makeEnv());
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.authenticated).toBe(true);
@@ -80,7 +88,7 @@ describe("GET /api/me internalUserId (#945)", () => {
   });
 
   it("legacy session → internalUserId key absent, other fields unchanged", async () => {
-    const res = await worker.fetch(req(LEGACY_SESSION_ID), makeEnv());
+    const res = await worker.fetch(req(LEGACY_SESSION_ID), await makeEnv());
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.authenticated).toBe(true);
@@ -89,7 +97,7 @@ describe("GET /api/me internalUserId (#945)", () => {
   });
 
   it("unauthenticated → authenticated:false, no internalUserId", async () => {
-    const res = await worker.fetch(req(), makeEnv());
+    const res = await worker.fetch(req(), await makeEnv());
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.authenticated).toBe(false);

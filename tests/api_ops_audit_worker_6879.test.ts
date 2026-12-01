@@ -6,9 +6,11 @@ vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import worker from "../src/server";
 import type { Env } from "../src/types";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 const SESSION_ID = "0d9a6853-1c2b-4e3f-8a5b-000000000001";
 
-function createTestEnv(): { env: Env; forwarded: string[] } {
+async function createTestEnv(): Promise<{ env: Env; forwarded: string[] }> {
   const forwarded: string[] = [];
   const doNamespace = {
     idFromName: (name: string) => ({ name }),
@@ -21,8 +23,22 @@ function createTestEnv(): { env: Env; forwarded: string[] } {
   };
 
   const memoryRows = new Map<string, { key: string; value: string; updated_at: string }>();
+  // #6989: sessions live on D1, so the auth session must be seeded
+  // there — the DO fake's session rows are never read. The
+  // hand-rolled mock below still serves the mas_memory routes;
+  // session-family SQL (iaaa_* tables + the _migrations marker
+  // the session schema-ensure writes) delegates to a real
+  // in-memory D1, where the session adapter creates its schema.
+  const realD1 = new MockD1Database();
+  await seedD1Session(realD1, SESSION_ID, {
+    githubLogin: "alice",
+    githubName: "alice",
+  });
   const mockD1 = {
     prepare: (sql: string) => {
+      if (sql.includes("iaaa_") || sql.includes("_migrations")) {
+        return realD1.prepare(sql);
+      }
       const bind = (...args: unknown[]) => ({
         raw: async () => {
           if (sql.includes("from \"mas_memory\"")) {
@@ -66,8 +82,10 @@ function createTestEnv(): { env: Env; forwarded: string[] } {
     batch: async () => [],
   };
 
-  const { namespace: sessionStoreNs, seed } = makeFakeSessionStore();
-  seed("sessions", SESSION_ID, { githubLogin: "alice", userLogin: "alice" });
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  // #6989: no DO session seed — the session lives on the real D1
+  // above (seedD1Session); the namespace stays bound because
+  // memberships still live there (their slice follows).
   const env = {
     SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: doNamespace,
@@ -94,14 +112,14 @@ function authedReq(path: string, method = "GET", body?: unknown): Request {
 
 describe("Worker Ops/Audit/Schema/Memory/IdResolve API routes (#6879)", () => {
   it("rejects unauthenticated requests before DO forwarding", async () => {
-    const { env, forwarded } = createTestEnv();
+    const { env, forwarded } = await createTestEnv();
     const res = await worker.fetch(new Request("https://app.example.com/api/ids/resolve?id=run_1"), env);
     expect(res.status).toBe(401);
     expect(forwarded).toHaveLength(0);
   });
 
   it("handles GET /api/ids/resolve, GET /api/audit/chain-verification, and GET /api/schema/tables in Worker with zero DO forwards", async () => {
-    const { env, forwarded } = createTestEnv();
+    const { env, forwarded } = await createTestEnv();
 
     const idRes = await worker.fetch(authedReq("/api/ids/resolve?id=unknown-run"), env);
     expect(idRes.status).toBe(200);
@@ -120,7 +138,7 @@ describe("Worker Ops/Audit/Schema/Memory/IdResolve API routes (#6879)", () => {
   });
 
   it("handles /api/memory GET, POST, DELETE in Worker + D1 with zero DO forwards", async () => {
-    const { env, forwarded } = createTestEnv();
+    const { env, forwarded } = await createTestEnv();
 
     const postRes = await worker.fetch(authedReq("/api/memory", "POST", { key: "risk", value: "low" }), env);
     expect(postRes.status).toBe(200);

@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { handleLogout } from "../src/security/githubOAuth";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 import {
   createMemoryAuditStore,
   type IaaaAuditEvent,
@@ -48,11 +50,26 @@ async function logoutEvents(
   sessionRecord: Record<string, unknown> | null,
 ): Promise<IaaaAuditEvent[]> {
   const fake = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed the session row there and
+  // bind AGENT_DB (the DO fake's session rows are never read). The
+  // records carry no githubLogin; seed with "" so handleLogout's
+  // revokeStoredTokens guard stays skipped, exactly as before.
+  const d1 = new MockD1Database();
   if (sessionRecord !== null) {
-    fake.seed("sessions", SESSION_UUID, sessionRecord);
+    const data = {
+      ...sessionRecord,
+      githubLogin:
+        typeof sessionRecord.githubLogin === "string"
+          ? sessionRecord.githubLogin
+          : "",
+    } as { githubLogin: string; [key: string]: unknown };
+    await seedD1Session(d1 as unknown as D1Database, SESSION_UUID, data);
   }
   const auditStore = createMemoryAuditStore();
-  const env = { SESSION_STORE: fake.namespace } as unknown as Env;
+  const env = {
+    AGENT_DB: d1 as unknown as D1Database,
+    SESSION_STORE: fake.namespace,
+  } as unknown as Env;
   const response = await handleLogout(
     env,
     new Request("https://agent.local/auth/logout", {

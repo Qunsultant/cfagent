@@ -15,6 +15,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -70,15 +72,19 @@ const GOALS: ScheduledGoal[] = [
   },
 ];
 
-function makeEnv() {
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  seedSession("sessions", SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
+async function makeEnv() {
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
   const scheduledStub = {
     async listGoals(): Promise<ScheduledGoal[]> {
       return GOALS.map((g) => ({ ...g }));
     },
   };
   const env = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: sessionStoreNs,
     SCHEDULED_AGENT: {
       idFromName: (name: string) => name,
@@ -103,7 +109,7 @@ describe("golden task: http-schedule-goals (#2439)", () => {
     const execution: GoldenTaskExecution = {
       task: goldenTask("http-schedule-goals")!,
       drive: async () => {
-        const env = makeEnv();
+        const env = await makeEnv();
         const anon = await worker.fetch(req(), env, {} as ExecutionContext);
         const authed = await worker.fetch(req(SESSION_ID), env, {} as ExecutionContext);
         const body = (await authed.json().catch(() => null)) as {

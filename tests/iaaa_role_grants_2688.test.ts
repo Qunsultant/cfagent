@@ -29,6 +29,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -301,7 +303,7 @@ const TARGET_ID = "v1:routetarget00000000000000000000000000000000000000001";
 
 async function makeEnv() {
   const fake = makeFakeSessionStore();
-  const { namespace, seed } = fake;
+  const { namespace } = fake;
   const now = Date.now();
   const session = (login: string, internalUserId: string | undefined, fresh: boolean) => ({
     githubLogin: login,
@@ -311,14 +313,19 @@ async function makeEnv() {
     createdAt: now - 1000,
     ...(fresh ? { authTimeMs: now } : {}),
   });
-  seed("sessions", PLATFORM_SESSION, session("platform-user", PLATFORM_ID, true));
-  seed("sessions", PLATFORM2_SESSION, session("platform2-user", PLATFORM2_ID, true));
-  seed("sessions", TENANT_SESSION, session("tenant-user", TENANT_ID, true));
-  seed("sessions", TENANT2_SESSION, session("tenant2-user", TENANT2_ID, true));
-  seed("sessions", OTHER_TENANT_SESSION, session("other-user", OTHER_ID, true));
-  seed("sessions", MEMBER_SESSION, session("member-user", MEMBER_ID, true));
-  seed("sessions", LEGACY_SESSION, { githubLogin: "legacy-user" });
-  const env = { SESSION_STORE: namespace } as unknown as Env;
+  // #6989: sessions live on D1 now — seed the seven session rows
+  // there and bind AGENT_DB (the DO fake's session rows are never
+  // read). Memberships stay in the DO fake: that family has not
+  // moved yet.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, PLATFORM_SESSION, session("platform-user", PLATFORM_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, PLATFORM2_SESSION, session("platform2-user", PLATFORM2_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, TENANT_SESSION, session("tenant-user", TENANT_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, TENANT2_SESSION, session("tenant2-user", TENANT2_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, OTHER_TENANT_SESSION, session("other-user", OTHER_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, MEMBER_SESSION, session("member-user", MEMBER_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, LEGACY_SESSION, { githubLogin: "legacy-user", createdAt: now - 1000 });
+  const env = { AGENT_DB: d1 as unknown as D1Database, SESSION_STORE: namespace } as unknown as Env;
   const membershipStore = createKvMembershipStore(sessionStore(env));
   const platform = await createMembership(membershipStore, {
     internalUserId: PLATFORM_ID,

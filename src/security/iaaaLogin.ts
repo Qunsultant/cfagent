@@ -22,11 +22,13 @@
  *   optional Slice 1/2 fields: internalUserId, providerIssuer,
  *   providerSubject, authTimeMs (login time), sessionVersion (1).
  *   Old sessions without those fields keep working.
- * - Bindings are stored in the SessionStore DO via sessionStore(),
- *   under keys prefixed "iaaa-binding:", with NO expiry — a binding
- *   must outlive any one session. It shares the DO namespace with
- *   sessions but never collides with session keys (session keys are
- *   bare UUIDs; binding keys carry the prefix).
+ * - Bindings are stored on D1 (#6989 — the D1 identity-binding
+ *   store over iaaa_identity_bindings), with NO expiry — a
+ *   binding must outlive any one session. The legacy DO keys
+ *   (prefix "iaaa-binding:") are retired for the login flow;
+ *   other families' Kv-backed binding stores (data lifecycle,
+ *   store-operator gate) still use createKvBindingStore over
+ *   their own kv.
  *
  * What Phase 1 does NOT do (later phases, honestly stated):
  * - PDP, delegation, or audit wiring at routes. Those are later
@@ -131,13 +133,12 @@ import {
   setSessionCookie,
 } from "./session";
 import {
-  isSessionPortsEnabled,
-  sessionFamilyPorts,
   sessionStore,
   wiredMembershipStore,
   d1SessionFamilyPorts,
   recordLoginCount,
 } from "./session";
+import { createAliasRoutingKv, createD1AliasKv } from "./d1AliasKv";
 import { setCsrfCookie } from "./csrf";
 import { invalidatePlatformContextSession } from "./platformContext";
 import {
@@ -383,9 +384,12 @@ export async function resolveGithubBinding(
 }
 
 /**
- * IdentityBindingStore backed by a KvLike store (in production,
- * sessionStore(env)). Two keys per binding so both lookup directions
- * work: by provider (issuer+subject) and by user+issuer. No TTL.
+ * IdentityBindingStore backed by a KvLike store (callers supply
+ * their own kv — the data-lifecycle and store-operator paths).
+ * Two keys per binding so both lookup directions work: by
+ * provider (issuer+subject) and by user+issuer. No TTL. The
+ * wired login flow does NOT use this anymore (#6989): its
+ * bindings live on D1 via createWiredBindingStore.
  */
 export function createKvBindingStore(kv: KvLike): IdentityBindingStore {
   const byProviderKey = (issuer: string, subject: string) =>
@@ -421,15 +425,10 @@ export function createKvBindingStore(kv: KvLike): IdentityBindingStore {
   };
 }
 
-/** Test seam: the binding store used by the wired callback. Defaults to Kv-backed. */
+/** Test seam: the binding store used by the wired callback. D1 only (#6989). */
 export function createWiredBindingStore(env: Env): IdentityBindingStore {
-  // #6837: the D1 Sessions path, when in force, owns bindings.
-  const d1 = d1SessionFamilyPorts(env);
-  if (d1) return d1.bindings;
-  // #2433 (step 5b): flag-on composes through the session
-  // family's binding port; flag-off is today's Kv store.
-  if (isSessionPortsEnabled(env)) return sessionFamilyPorts(env).bindings;
-  return createKvBindingStore(sessionStore(env));
+  // #6989: bindings live on D1 only — no DO fallback.
+  return d1SessionFamilyPorts(env).bindings;
 }
 
 /** Test seam: in-memory binding store (tests only). */
@@ -717,14 +716,16 @@ export async function completeWiredLogin(
     return errorPage("Provider profile did not include a usable login key; login cannot be bound", 400, structuredLog);
   }
 
-  // #1182: migration always runs on wired login (default stores
-  // are the SessionStore DO ones, the same store the binding and
-  // post-login work use in production). The session below carries
-  // the migrated (derived) id, and post-login bootstrap matching
+  // #1182: migration always runs on wired login (the D1 alias
+  // store, #6989 — the same store the binding and post-login
+  // work use in production). The session below carries the
+  // migrated (derived) id, and post-login bootstrap matching
   // sees it too — migration precedes provisioning by construction.
+  // Memberships still live on the DO (their slice follows), so
+  // the membership store stays DO-backed here.
   const migrationDeps: MigrationDeps = options?.migration ?? {
     membershipStore: wiredMembershipStore(env),
-    aliasKv: sessionStore(env),
+    aliasKv: createD1AliasKv(d1SessionFamilyPorts(env).aliases),
   };
   const bindingResult = await resolveProviderBinding(
     store,
@@ -895,9 +896,9 @@ export async function completeWiredLogin(
   // #6837 / #6812: record one login in the D1 per-user
   // login/session counts (total_logins +1, total_sessions
   // +1). Best-effort and never changes the login outcome —
-  // a counts failure is logged, not surfaced. No-op when
-  // the D1 path is not in force. Recorded once per LOGIN,
-  // never per session creation (rotation is not a login).
+  // a counts failure is logged, not surfaced. Recorded once
+  // per LOGIN, never per session creation (rotation is not a
+  // login).
   try {
     await recordLoginCount(env, bindingResult.binding.internalUserId, nowMs);
   } catch (err) {
@@ -919,7 +920,11 @@ export async function completeWiredLogin(
   // belt-and-braces for store construction.
   if (options?.postLoginEnabled) {
     try {
-      const kv = sessionStore(env);
+      // #6989: alias keys route to the D1 alias store (the same
+      // kv the migration deps above use); every other key
+      // (genesis markers) still routes to the DO handle until
+      // the Memberships slice moves them.
+      const kv = createAliasRoutingKv(migrationDeps.aliasKv, sessionStore(env));
       await runWiredPostLogin(
         {
           kv,

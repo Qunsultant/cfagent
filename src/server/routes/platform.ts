@@ -15,7 +15,8 @@
  * the routes/ relative path by the extractor.
  */
 
-import { sessionStore, wiredMembershipStore } from "../../security/session";
+import { sessionStore, wiredMembershipStore, d1SessionFamilyPorts } from "../../security/session";
+import { createD1AliasKv } from "../../security/d1AliasKv";
 import type { ActorNamespaceLike } from "../../services/actorGatewayPorts";
 import { createWiredAuditStore } from "../../security/iaaaAuditStore";
 import { buildAdminOverview } from "../../security/iaaaAdminOverview";
@@ -120,7 +121,9 @@ export async function handlePlatformTelemetryRoutes(request: Request, env: Env, 
             let doLogin = session.githubLogin;
             if (session.internalUserId) {
               try {
-                const resolved = await resolveDoNameForUser(sessionStore(env), {
+                // #6989: login aliases live on D1 now — the DO name
+                // resolves through the D1 alias store.
+                const resolved = await resolveDoNameForUser(createD1AliasKv(d1SessionFamilyPorts(env).aliases), {
                   currentLogin: session.githubLogin,
                   internalUserId: session.internalUserId,
                 });

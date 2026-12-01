@@ -46,8 +46,9 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createState } from "../src/security/session";
+import { createState, listSessionFamilyEntries } from "../src/security/session";
 import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
 
 const GH_TOKEN_URL = "https://github.com/login/oauth/access_token";
 const GH_PROFILE_URL = "https://api.github.com/user";
@@ -71,6 +72,11 @@ const GOOGLE_PROFILE = {
 function makeEnv(overrides: Record<string, unknown> = {}) {
   const { namespace, store } = makeFakeSessionStore();
   const env: Record<string, unknown> = {
+    // #6989: the wired callback mints its session on D1 — without
+    // AGENT_DB the login fails at the session-cap listing and the
+    // callback redirects signin_failed. The DO fake stays bound:
+    // memberships still live there (their slice follows).
+    AGENT_DB: new MockD1Database(),
     SESSION_STORE: namespace,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
@@ -138,10 +144,14 @@ function stubUpstreams(impl: { ghProfileStatus?: number } = {}): CapturedCall[] 
   return calls;
 }
 
-function sessionEntries(store: Map<string, string>): [string, any][] {
-  return [...store.entries()]
-    .filter(([k]) => /^sessions:[0-9a-f-]{36}$/.test(k))
-    .map(([k, v]) => [k, JSON.parse(v)]);
+// #6989: sessions live on D1 now, so the session list reads the
+// D1 family listing (bare-UUID keys, session-JSON values) — the
+// DO fake's session rows are never read.
+async function sessionEntries(env: Env): Promise<[string, any][]> {
+  const entries = await listSessionFamilyEntries(env, "");
+  return (entries ?? []).map(
+    (e) => [e.key, JSON.parse(e.value)] as [string, any],
+  );
 }
 
 afterEach(() => {
@@ -150,7 +160,7 @@ afterEach(() => {
 
 describe("factory userinfo request headers (#1265)", () => {
   it("wired GitHub callback: profile request carries exactly Authorization + GitHub Accept + the legacy User-Agent, and login completes", async () => {
-    const { env, store } = makeEnv({ IAAA_WIRING_ENABLED: "1" });
+    const { env } = makeEnv({ IAAA_WIRING_ENABLED: "1" });
     const calls = stubUpstreams();
     const state = await createState(env);
     const res = await worker.fetch(
@@ -162,7 +172,7 @@ describe("factory userinfo request headers (#1265)", () => {
     // #2402: the success outcome travels on the redirect for the
     // one-time boot confirmation.
     expect(res.headers.get("Location")).toBe("/?auth_outcome=signed_in");
-    const sessions = sessionEntries(store);
+    const sessions = await sessionEntries(env);
     expect(sessions).toHaveLength(1);
     expect(sessions[0][1].githubLogin).toBe("octocat");
     expect(sessions[0][1].providerSubject).toBe("4242");
@@ -183,7 +193,7 @@ describe("factory userinfo request headers (#1265)", () => {
   });
 
   it("wired Google callback: userinfo request carries the User-Agent and the default Accept, and login completes", async () => {
-    const { env, store } = makeEnv({
+    const { env } = makeEnv({
       IAAA_WIRING_ENABLED: "1",
       IAAA_ENABLED_PROVIDERS: "github,google",
     });
@@ -194,7 +204,7 @@ describe("factory userinfo request headers (#1265)", () => {
       env
     );
     expect(res.status).toBe(302);
-    const sessions = sessionEntries(store);
+    const sessions = await sessionEntries(env);
     expect(sessions).toHaveLength(1);
     expect(sessions[0][1].providerIssuer).toBe("https://accounts.google.com");
     expect(sessions[0][1].providerSubject).toBe("google-sub-42");

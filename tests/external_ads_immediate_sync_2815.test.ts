@@ -36,17 +36,23 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 import { buildWorkflowRuns, type WorkflowRunJobRow } from "../src/services/workflowRuns";
 
 const LOGIN = "test-alice-2815";
 const SESSION_ID = "28150000-1c2b-4e3f-8a5b-281500000001";
 
-function makeEnv() {
+async function makeEnv() {
   const forwarded: Array<{ pathname: string; asyncEligible: string | null; method: string }> = [];
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  seedSession("sessions", SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
 
   const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => ({ toString: () => `id-${name}` }),
@@ -84,14 +90,14 @@ function req(path: string, method = "POST", body: unknown = { id: "test-ad" }) {
 
 describe("External Ads Immediate Sync & Workflow Runs Exclusion (#2815)", () => {
   it("POST /api/external-ads/impression is handled in Worker without DO forwarding (#6871)", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(req("/api/external-ads/impression", "POST"), env);
     expect(res.status).toBe(200);
     expect(forwarded).toHaveLength(0);
   });
 
   it("POST /api/external-ads/click is handled in Worker without DO forwarding (#6871)", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(req("/api/external-ads/click", "POST"), env);
     expect(res.status).toBe(200);
     expect(forwarded).toHaveLength(0);

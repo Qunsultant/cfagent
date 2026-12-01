@@ -13,6 +13,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -37,12 +39,15 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createState } from "../src/security/session";
+import { createState, getSession, listSessionFamilyEntries } from "../src/security/session";
 import type { Env } from "../src/types";
 
 function makeEnv(overrides: Record<string, unknown> = {}) {
   const { namespace, store } = makeFakeSessionStore();
   const env: Record<string, unknown> = {
+    // #6989: sessions/bindings/aliases live on D1 now — the login
+    // flow mints the session through createSession into AGENT_DB.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
     SESSION_STORE: namespace,
     // Phase 3 (#6550): IAAA_WIRING_ENABLED lives in
     // environment.config.json (ON in production), so a bare env no
@@ -167,7 +172,7 @@ describe("generic provider login routes", () => {
   });
 
   it("/auth/callback/google completes the full flow with a valid state + mocked provider", async () => {
-    const { env, store } = makeEnv({
+    const { env } = makeEnv({
       IAAA_WIRING_ENABLED: "1",
       IAAA_ENABLED_PROVIDERS: "github,google",
       GOOGLE_CLIENT_ID: "fake-google-client-id",
@@ -204,9 +209,11 @@ describe("generic provider login routes", () => {
     // #2402: the success outcome travels on the redirect for the
     // one-time boot confirmation.
     expect(res.headers.get("Location")).toBe("/?auth_outcome=signed_in");
-    const sessionKey = [...store.keys()].find((k) => /^sessions:[0-9a-f-]{36}$/.test(k));
-    expect(sessionKey).toBeDefined();
-    const session = JSON.parse(store.get(sessionKey!)!);
+    // #6989: the session lives on D1 now — read it back there.
+    const sessions = await listSessionFamilyEntries(env, "");
+    expect(sessions).toHaveLength(1);
+    const session = await getSession(env, sessions![0].key);
+    expect(session).not.toBeNull();
     expect(session.githubLogin).toBe("owner@example.com");
     expect(session.providerIssuer).toBe("https://accounts.google.com");
     expect(session.providerSubject).toBe("google-sub-42");
@@ -300,17 +307,15 @@ describe("sign-in outcome channel (#2402)", () => {
   });
 
   it("a live session with the success outcome boots with the outcome marker", async () => {
-    const { env, store } = makeOutcomeEnv();
+    const { env } = makeOutcomeEnv();
     const id = crypto.randomUUID();
-    store.set(
-      `sessions:${id}`,
-      JSON.stringify({
-        githubLogin: "owner",
-        githubName: "Owner",
-        githubAvatar: "",
-        createdAt: Date.now(),
-      })
-    );
+    // #6989: sessions live on D1 now — seed the live session there.
+    await seedD1Session(env.AGENT_DB as unknown as D1Database, id, {
+      githubLogin: "owner",
+      githubName: "Owner",
+      githubAvatar: "",
+      createdAt: Date.now(),
+    });
     const authed = new Request("https://agent.test/?auth_outcome=signed_in", {
       headers: { Cookie: `session_id=${id}` },
     });
@@ -322,17 +327,15 @@ describe("sign-in outcome channel (#2402)", () => {
   });
 
   it("a plain boot with a live session carries no outcome marker", async () => {
-    const { env, store } = makeOutcomeEnv();
+    const { env } = makeOutcomeEnv();
     const id = crypto.randomUUID();
-    store.set(
-      `sessions:${id}`,
-      JSON.stringify({
-        githubLogin: "owner",
-        githubName: "Owner",
-        githubAvatar: "",
-        createdAt: Date.now(),
-      })
-    );
+    // #6989: sessions live on D1 now — seed the live session there.
+    await seedD1Session(env.AGENT_DB as unknown as D1Database, id, {
+      githubLogin: "owner",
+      githubName: "Owner",
+      githubAvatar: "",
+      createdAt: Date.now(),
+    });
     const authed = new Request("https://agent.test/", {
       headers: { Cookie: `session_id=${id}` },
     });

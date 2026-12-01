@@ -9,7 +9,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
-import { createState } from "../src/security/session";
+import { MockD1Database } from "./mock-d1";
+import { createState, getSession, listSessionFamilyEntries } from "../src/security/session";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import {
   createOidcProvider,
@@ -35,6 +36,9 @@ const OPTIONS: OidcProviderOptions = {
 function makeEnv(withCreds = true): Env {
   const { namespace } = makeFakeSessionStore();
   const env: Record<string, unknown> = {
+    // #6989: sessions/bindings/aliases live on D1 now — the login
+    // flow mints the session through createSession into AGENT_DB.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
     SESSION_STORE: namespace,
     SESSION_SECRET: "test-session-secret",
     APP_BASE_URL: "https://agent.test",
@@ -218,7 +222,7 @@ describe("createOidcProvider handleCallback", () => {
   });
 
   it("fails closed on a missing subject — no session, no binding", async () => {
-    const { namespace, store } = makeFakeSessionStore();
+    const { namespace } = makeFakeSessionStore();
     const env = makeEnv();
     (env as unknown as Record<string, unknown>).SESSION_STORE = namespace;
     installFetch({ userinfo: { email: "user@acme.example", email_verified: true } });
@@ -227,8 +231,10 @@ describe("createOidcProvider handleCallback", () => {
     const res = await provider.handleCallback(env, await callbackRequest(env, state));
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/login?auth_outcome=signin_failed");
-    expect([...store.keys()].some((k) => k.includes("iaaa-binding:"))).toBe(false);
-    expect([...store.keys()].filter((k) => /^sessions:[0-9a-f-]{36}$/.test(k))).toHaveLength(0);
+    // #6989: bindings and sessions live on D1 now — assert
+    // against the D1 family lists, not the DO fake's keys.
+    expect(await listSessionFamilyEntries(env, "iaaa-binding:user:") ?? []).toHaveLength(0);
+    expect(await listSessionFamilyEntries(env, "")).toHaveLength(0);
   });
 
   it("fails closed on a missing or unverified email when verification is required", async () => {
@@ -251,7 +257,7 @@ describe("createOidcProvider handleCallback", () => {
   });
 
   it("normalizes display name from the login key when name is absent", async () => {
-    const { namespace, store } = makeFakeSessionStore();
+    const { namespace } = makeFakeSessionStore();
     const env = makeEnv();
     (env as unknown as Record<string, unknown>).SESSION_STORE = namespace;
     installFetch({
@@ -261,9 +267,11 @@ describe("createOidcProvider handleCallback", () => {
     const state = await createState(env);
     const res = await provider.handleCallback(env, await callbackRequest(env, state));
     expect(res.status).toBe(302);
-    const sessionKey = [...store.keys()].find((k) => /^sessions:[0-9a-f-]{36}$/.test(k));
-    expect(sessionKey).toBeDefined();
-    const session = JSON.parse(store.get(sessionKey!)!);
+    // #6989: the session lives on D1 now — read it back there.
+    const sessions = await listSessionFamilyEntries(env, "");
+    expect(sessions).toHaveLength(1);
+    const session = await getSession(env, sessions![0].key);
+    expect(session).not.toBeNull();
     expect(session.githubLogin).toBe("noname@acme.example");
     expect(session.githubName).toBe("noname@acme.example");
     expect(session.providerSubject).toBe("s9");

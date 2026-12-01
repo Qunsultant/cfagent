@@ -34,6 +34,8 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 import { readFileSync } from "node:fs";
 
 // src/server.ts re-exports the agent classes, whose real module graph
@@ -82,11 +84,19 @@ interface ForwardedCall {
   userLogin: string | null;
 }
 
-function makeEnv(agentResponse: any) {
+async function makeEnv(agentResponse: any) {
   const forwarded: ForwardedCall[] = [];
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  seedSession("sessions", SESSION_ID, { githubLogin: LOGIN, userId: "149", login: LOGIN });
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
+    githubLogin: LOGIN,
+    userId: "149",
+    login: LOGIN,
+  });
   const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
@@ -129,7 +139,7 @@ describe("worker /trade/approve — session-authenticated approval (#149)", () =
   });
 
   it("unauthenticated (no session cookie) → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeEnv({ success: true, brokerOrderRef: "BRK-1" });
+    const { env, forwarded } = await makeEnv({ success: true, brokerOrderRef: "BRK-1" });
     const res = await worker.fetch(get(`/trade/approve?orderId=${ORDER_ID}`), env);
     expect(res.status).toBe(401);
     expect(await res.text()).toContain("sign in to approve a trade");
@@ -137,7 +147,7 @@ describe("worker /trade/approve — session-authenticated approval (#149)", () =
   });
 
   it("a forged sig/exp in the URL gains nothing: still 401 without a session", async () => {
-    const { env, forwarded } = makeEnv({ success: true, brokerOrderRef: "BRK-1" });
+    const { env, forwarded } = await makeEnv({ success: true, brokerOrderRef: "BRK-1" });
     const res = await worker.fetch(
       get(`/trade/approve?orderId=${ORDER_ID}&sig=deadbeef&exp=9999999999`),
       env
@@ -147,14 +157,14 @@ describe("worker /trade/approve — session-authenticated approval (#149)", () =
   });
 
   it("unknown session id → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeEnv({ success: true, brokerOrderRef: "BRK-1" });
+    const { env, forwarded } = await makeEnv({ success: true, brokerOrderRef: "BRK-1" });
     const res = await worker.fetch(get(`/trade/approve?orderId=${ORDER_ID}`, "no-such-session"), env);
     expect(res.status).toBe(401);
     expect(forwarded).toHaveLength(0);
   });
 
   it("valid session → executes in Worker with zero DO forwards and redirects with the result (#6906)", async () => {
-    const { env, forwarded } = makeEnv({ success: true, brokerOrderRef: "BRK-149" });
+    const { env, forwarded } = await makeEnv({ success: true, brokerOrderRef: "BRK-149" });
     const res = await worker.fetch(get(`/trade/approve?orderId=${ORDER_ID}`, SESSION_ID), env);
     expect(res.status).toBe(302);
     const location = res.headers.get("Location") || "";
@@ -163,7 +173,7 @@ describe("worker /trade/approve — session-authenticated approval (#149)", () =
   });
 
   it("valid session + missing/invalid draft → honest error redirect with zero DO forwards (#6906)", async () => {
-    const { env, forwarded } = makeEnv({ success: false, error: "Order draft 'ord_149_test' cannot be executed. Current status is 'executed'." });
+    const { env, forwarded } = await makeEnv({ success: false, error: "Order draft 'ord_149_test' cannot be executed. Current status is 'executed'." });
     const res = await worker.fetch(get(`/trade/approve?orderId=${ORDER_ID}`, SESSION_ID), env);
     expect(res.status).toBe(302);
     const location = res.headers.get("Location") || "";
@@ -172,7 +182,7 @@ describe("worker /trade/approve — session-authenticated approval (#149)", () =
   });
 
   it("missing orderId → 400 before any forwarding", async () => {
-    const { env, forwarded } = makeEnv({ success: true });
+    const { env, forwarded } = await makeEnv({ success: true });
     const res = await worker.fetch(get(`/trade/approve`, SESSION_ID), env);
     expect(res.status).toBe(400);
     expect(forwarded).toHaveLength(0);

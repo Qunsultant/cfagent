@@ -18,6 +18,7 @@ vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
 import worker from "../src/server";
+import { MockD1Database } from "./mock-d1";
 
 /**
  * Issue #329 — the production failure mode.
@@ -44,7 +45,13 @@ function envWithExhaustedKv() {
     },
   };
 
+  // #6989: sessions live on D1 now. The session cookie still
+  // cannot be verified (the D1 is empty), so the route is denied
+  // with a normal response — but getSession must not throw for a
+  // missing AGENT_DB binding on the way there.
+  const d1 = new MockD1Database();
   return {
+    AGENT_DB: d1 as unknown as D1Database,
     ASSETS: {
       fetch: async () => new Response("<html>app</html>", { headers: { "Content-Type": "text/html" } }),
     },

@@ -42,14 +42,22 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-312000000009";
 const DATE = "2026-10-26";
 
-function makeEnv(extra: Record<string, unknown> = {}) {
+async function makeEnv(extra: Record<string, unknown> = {}) {
   const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  seedSession("sessions", SESSION_ID, { githubLogin: "octocat-approval" });
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  // seedSession stays: seedDraft uses it for non-session ("social")
+  // records, which still live in the DO fake.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: "octocat-approval" });
   const env = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: sessionStoreNs,
     SOCIAL_POSTING_ENABLED: "1",
     SOCIAL_AUTONOMOUS_CHANNELS: "threads,x",
@@ -118,7 +126,7 @@ function slackReq(payload: unknown, secret = "test-signing-secret", timestamp?: 
 
 describe("social approval routes (#1077 Phase 5b slice 3)", () => {
   it("unauthenticated approval POST and approvals GET → 401", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     expect(
       (await worker.fetch(req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "approve" }), env)).status,
     ).toBe(401);
@@ -126,7 +134,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
   });
 
   it("route approve publishes (dry-run) and reports the outcome", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     seedDraft(env, DRAFT);
     const res = await worker.fetch(
       req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "approve" }, SESSION_ID),
@@ -142,7 +150,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
   });
 
   it("route reject publishes nothing and the draft reads failed", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     seedDraft(env, DRAFT);
     const res = await worker.fetch(
       req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "reject" }, SESSION_ID),
@@ -155,7 +163,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
   });
 
   it("missing draft → 404, already-posted → 409, bad input → 400", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     const missing = await worker.fetch(
       req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "approve" }, SESSION_ID),
       env,
@@ -179,7 +187,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
   });
 
   it("GET approvals lists pending with draft text", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     seedDraft(env, DRAFT);
     const res = await worker.fetch(req("GET", `/api/social/approvals?date=${DATE}`, undefined, SESSION_ID), env);
     expect(res.status).toBe(200);
@@ -194,7 +202,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
   });
 
   it("other methods on the approval routes → 405", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     expect((await worker.fetch(req("PUT", "/api/social/approval", {}, SESSION_ID), env)).status).toBe(405);
     expect((await worker.fetch(req("POST", "/api/social/approvals", {}, SESSION_ID), env)).status).toBe(405);
   });
@@ -202,7 +210,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
 
 describe("Slack interaction routing for social approvals", () => {
   it("valid signature + social approve → replacement blocks, draft posted, pending cleared", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     seedDraft(env, DRAFT);
     // Issue #1262 Phase 2: a social APPROVE requires a resolved
     // principal — seed the clicker's link (team T1, user U1) through
@@ -232,7 +240,7 @@ describe("Slack interaction routing for social approvals", () => {
   });
 
   it("bad signature → 401, missing signing secret → 503 (gate unchanged)", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     const bad = await worker.fetch(
       slackReq(
         {
@@ -245,7 +253,7 @@ describe("Slack interaction routing for social approvals", () => {
       env,
     );
     expect(bad.status).toBe(401);
-    const noSecret = makeEnv({ SLACK_SIGNING_SECRET: undefined });
+    const noSecret = await makeEnv({ SLACK_SIGNING_SECRET: undefined });
     const res = await worker.fetch(
       slackReq(
         {
@@ -263,25 +271,25 @@ describe("Slack interaction routing for social approvals", () => {
 
   describe("GET /api/social/posts (#1391)", () => {
     it("requires authentication → 401", async () => {
-      const env = makeEnv();
+      const env = await makeEnv();
       const res = await worker.fetch(req("GET", `/api/social/posts?date=${DATE}`), env);
       expect(res.status).toBe(401);
     });
 
     it("refuses non-GET methods → 405", async () => {
-      const env = makeEnv();
+      const env = await makeEnv();
       const res = await worker.fetch(req("POST", "/api/social/posts", {}, SESSION_ID), env);
       expect(res.status).toBe(405);
     });
 
     it("validates date format → 400 for bad dates", async () => {
-      const env = makeEnv();
+      const env = await makeEnv();
       const res = await worker.fetch(req("GET", "/api/social/posts?date=not-a-date", undefined, SESSION_ID), env);
       expect(res.status).toBe(400);
     });
 
     it("returns posts for date with submissionEndpoint and postUrl", async () => {
-      const env = makeEnv();
+      const env = await makeEnv();
       seedDraft(
         env,
         {

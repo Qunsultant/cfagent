@@ -15,7 +15,8 @@
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
-import { createState } from "../src/security/session";
+import { MockD1Database } from "./mock-d1";
+import { createState, listSessionFamilyEntries } from "../src/security/session";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import {
   getAppleClientSecretExpiry,
@@ -75,6 +76,9 @@ beforeAll(async () => {
 function makeEnv(): { env: Env; store: Map<string, string> } {
   const { namespace, store } = makeFakeSessionStore();
   const env: Record<string, unknown> = {
+    // #6989: sessions/bindings/aliases live on D1 now — the login
+    // flow mints the session through createSession into AGENT_DB.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
     SESSION_STORE: namespace,
     SESSION_SECRET: "test-session-secret",
     APP_BASE_URL: "https://agent.test",
@@ -119,10 +123,6 @@ function installAppleFetch(idToken: string | null, tokenStatus = 200): CapturedR
 afterEach(() => {
   vi.unstubAllGlobals();
 });
-
-function sessionKeys(store: Map<string, string>): string[] {
-  return [...store.keys()].filter((k) => /^sessions:[0-9a-f-]{36}$/.test(k));
-}
 
 async function callbackRequest(env: Env, state: string): Promise<Request> {
   return new Request(
@@ -300,7 +300,7 @@ describe("apple factory ID-token flow (registered adapter)", () => {
   });
 
   it("callback exchanges the code, reads the profile from id_token (no userinfo fetch), and signs in", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const apple = getProvider("apple");
     const state = await createState(env);
     const idToken = makeIdToken({
@@ -321,7 +321,7 @@ describe("apple factory ID-token flow (registered adapter)", () => {
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/?auth_outcome=signed_in");
     expect(res.headers.get("Set-Cookie")).toContain("session_id=");
-    expect(sessionKeys(store)).toHaveLength(1);
+    expect(await listSessionFamilyEntries(env, "")).toHaveLength(1);
     // Exactly one upstream call: the token exchange. Apple has no
     // userinfo endpoint, so a second fetch would be a bug.
     expect(captured).toHaveLength(1);
@@ -369,7 +369,7 @@ describe("apple factory ID-token flow (registered adapter)", () => {
   });
 
   it("rejects a nonce mismatch with no session and no binding", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const apple = getProvider("apple");
     const state = await createState(env);
     const idToken = makeIdToken({
@@ -388,11 +388,11 @@ describe("apple factory ID-token flow (registered adapter)", () => {
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/login?auth_outcome=signin_failed");
     expect(res.headers.get("Set-Cookie")).toBeNull();
-    expect(sessionKeys(store)).toHaveLength(0);
+    expect(await listSessionFamilyEntries(env, "")).toHaveLength(0);
   });
 
   it("fails closed when the token response carries no id_token", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const apple = getProvider("apple");
     const state = await createState(env);
     installAppleFetch(null);
@@ -401,11 +401,11 @@ describe("apple factory ID-token flow (registered adapter)", () => {
       auditTenantId: "primary",
     });
     expect(res.headers.get("Location")).toBe("/login?auth_outcome=signin_failed");
-    expect(sessionKeys(store)).toHaveLength(0);
+    expect(await listSessionFamilyEntries(env, "")).toHaveLength(0);
   });
 
   it("fails closed on an unverified email, like the Google adapter", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const apple = getProvider("apple");
     const state = await createState(env);
     const idToken = makeIdToken({
@@ -422,11 +422,11 @@ describe("apple factory ID-token flow (registered adapter)", () => {
       auditTenantId: "primary",
     });
     expect(res.headers.get("Location")).toBe("/login?auth_outcome=signin_failed");
-    expect(sessionKeys(store)).toHaveLength(0);
+    expect(await listSessionFamilyEntries(env, "")).toHaveLength(0);
   });
 
   it("fails closed on a missing subject, with the MISSING_SUBJECT_ID failure audit", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const apple = getProvider("apple");
     const state = await createState(env);
     const idToken = makeIdToken({
@@ -443,7 +443,7 @@ describe("apple factory ID-token flow (registered adapter)", () => {
       auditTenantId: "primary",
     });
     expect(res.headers.get("Location")).toBe("/login?auth_outcome=signin_failed");
-    expect(sessionKeys(store)).toHaveLength(0);
+    expect(await listSessionFamilyEntries(env, "")).toHaveLength(0);
     const failures = (await auditStore.list()).filter(
       (e) => e.type === "auth.login" && e.decision === "deny"
     );

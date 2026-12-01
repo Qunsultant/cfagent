@@ -12,6 +12,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import {
+  d1SessionFamilyPorts,
+  listSessionFamilyEntries,
+} from "../src/security/session";
 import { createMemoryIdentityBindingStore } from "../src/security/identityBinding";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import {
@@ -22,7 +27,11 @@ import type { Env } from "../src/types";
 
 function makeEnv() {
   const { namespace, store } = makeFakeSessionStore();
+  // #6989: completeWiredLogin builds the D1 binding store before
+  // validation, so the env MUST carry a working AGENT_DB.
+  const d1 = new MockD1Database();
   const env = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: namespace,
     SESSION_SECRET: "test-session-secret",
     APP_BASE_URL: "https://agent.test",
@@ -40,8 +49,12 @@ function profile(overrides: Partial<NormalizedLoginProfile> = {}): NormalizedLog
   };
 }
 
-function sessionEntries(store: Map<string, string>) {
-  return [...store.entries()].filter(([k]) => /^sessions:[0-9a-f-]{36}$/.test(k));
+// #6989: sessions live on D1 now — list them there (the DO fake's
+// session rows are never read). Shape mirrors the old Map entries:
+// [sessionId, sessionJson].
+async function sessionEntries(env: Env): Promise<Array<[string, string]>> {
+  const entries = await listSessionFamilyEntries(env, "");
+  return (entries ?? []).map(({ key, value }) => [key, value] as [string, string]);
 }
 
 describe("completeWiredLogin", () => {
@@ -61,7 +74,7 @@ describe("completeWiredLogin", () => {
     expect(res.headers.get("Location")).toBe("/?auth_outcome=signed_in");
     const cookie = res.headers.get("Set-Cookie") ?? "";
     expect(cookie).toContain("session_id=");
-    const sessions = sessionEntries(store);
+    const sessions = await sessionEntries(env);
     expect(sessions).toHaveLength(1);
     const session = JSON.parse(sessions[0][1]);
     expect(session.githubLogin).toBe("user@example.com");
@@ -107,7 +120,7 @@ describe("completeWiredLogin", () => {
       { bindingStore, nowMs: 3 }
     );
     expect(other.status).toBe(302);
-    const ids = sessionEntries(store).map(([, v]) => JSON.parse(v).internalUserId as string);
+    const ids = (await sessionEntries(env)).map(([, v]) => JSON.parse(v).internalUserId as string);
     expect(ids).toHaveLength(3);
     expect(ids[0]).toBe(ids[1]);
     expect(ids[2]).not.toBe(ids[0]);
@@ -127,7 +140,7 @@ describe("completeWiredLogin", () => {
     // outcome; the technical cause stays in the server log.
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/login?auth_outcome=signin_failed");
-    expect(sessionEntries(store)).toHaveLength(0);
+    expect(await sessionEntries(env)).toHaveLength(0);
     expect(
       await bindingStore.getByProvider("https://accounts.google.com", "")
     ).toBeNull();
@@ -149,7 +162,7 @@ describe("completeWiredLogin", () => {
     // #2402: login redirect with the generic outcome, as above.
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/login?auth_outcome=signin_failed");
-    expect(sessionEntries(store)).toHaveLength(0);
+    expect(await sessionEntries(env)).toHaveLength(0);
     expect(
       await bindingStore.getByProvider("https://accounts.google.com", "google-sub-1")
     ).toBeNull();
@@ -164,7 +177,14 @@ describe("completeWiredLogin", () => {
       postLoginEnabled: true,
     });
     expect(res.status).toBe(302);
-    // runWiredPostLogin records iaaa-alias:<loginKey> in the same store.
-    expect([...store.keys()].some((k) => k.startsWith("sessions:iaaa-alias:"))).toBe(true);
+    // runWiredPostLogin records iaaa-alias:login:<loginKey> in the D1
+    // alias store (#6989), not the DO fake — resolve it back to the
+    // session's internal user id.
+    const sessions = await sessionEntries(env);
+    expect(sessions).toHaveLength(1);
+    const session = JSON.parse(sessions[0][1]);
+    expect(
+      await d1SessionFamilyPorts(env).aliases.resolve("iaaa-alias:login:user@example.com"),
+    ).toBe(session.internalUserId);
   });
 });
