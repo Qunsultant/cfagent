@@ -57,7 +57,7 @@ Browser React19+Vite --WS--> OrchestratorAgent (Durable Object)
 ### Gaps
 - `public/strategies`, `scratch/`, `scripts/` present at root — suggests experimental trading strategies checked into repo. Should be gitignored or moved to R2.
 - No `wrangler.jsonc` content visible in this review (browser cache miss), but likely missing `observability`, `unsafe` bindings audit.
-- `environment.config.json` at root — risk of secrets in repo if not gitignored properly.
+- `environment.config.json` at `src/config/` — risk of secrets in repo if not gitignored properly.
 - No explicit queue or workflow for long-running E*TRADE screen evaluations (could exceed DO 30s CPU).
 
 ## Code Quality & Maintainability
