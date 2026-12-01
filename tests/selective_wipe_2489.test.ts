@@ -12,13 +12,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import {
   handleMaintenanceRoutes,
-  type MaintenanceRouteContext,
-} from "../src/server/routes/handlers/maintenance";
+  type MaintenanceRouteDeps,
+} from "../src/agents/routes/maintenance";
 import {
   handleKvWipeRoutes,
-  type KvWipeRouteContext,
+  type KvWipeRouteDeps,
   type KvWipeStores,
-} from "../src/server/routes/handlers/kvWipe";
+} from "../src/agents/routes/kvWipe";
 import type { SqlStorage } from "../src/orm";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 
@@ -99,12 +99,12 @@ function makeCtx(db: DatabaseSync) {
     getScreenerExecutionContext: async () => undefined,
     flagAliasKv: stubKv({ [ADMIN_LOGIN]: ADMIN_USER_ID }),
     flagMembershipStore: stubMembershipStore(),
-  } as unknown as MaintenanceRouteContext;
+  } as unknown as MaintenanceRouteDeps;
   return ctx;
 }
 
 async function postMaintenance(
-  ctx: MaintenanceRouteContext,
+  ctx: MaintenanceRouteDeps,
   path: string,
   body: Record<string, unknown>,
   method = "POST",
@@ -114,19 +114,19 @@ async function postMaintenance(
     headers: { "Content-Type": "application/json", "x-user-login": ADMIN_LOGIN },
     body: method === "POST" ? JSON.stringify(body) : undefined,
   });
-  const res = await handleMaintenanceRoutes(req, new URL(`https://agent.test${path}`), path, "sess-1", ctx);
+  const res = await handleMaintenanceRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${path}`), path, "sess-1");
   return { status: res!.status, body: (await res!.json()) as any };
 }
 
-async function getMaintenance(ctx: MaintenanceRouteContext, path: string) {
+async function getMaintenance(ctx: MaintenanceRouteDeps, path: string) {
   const req = new Request(`https://agent.test${path}`, { method: "GET" });
-  const res = await handleMaintenanceRoutes(req, new URL(`https://agent.test${path}`), path, "sess-1", ctx);
+  const res = await handleMaintenanceRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${path}`), path, "sess-1");
   return { status: res!.status, body: (await res!.json()) as any };
 }
 
 describe("POST /api/maintenance/clear-table — new rows (#2489)", () => {
   let db: DatabaseSync;
-  let ctx: MaintenanceRouteContext;
+  let ctx: MaintenanceRouteDeps;
   beforeEach(() => {
     db = new DatabaseSync(":memory:");
     seed(db);
@@ -220,7 +220,7 @@ function makeKvStores(): { stores: KvWipeStores; sessions: Map<string, string>; 
 function makeKvCtx(
   stores: KvWipeStores,
   admin = true,
-): KvWipeRouteContext {
+): KvWipeRouteDeps {
   const aliasKv = {
     get: async (key: string) =>
       key === "iaaa-alias:login:admin"
@@ -246,7 +246,7 @@ function makeKvCtx(
 }
 
 async function postKv(
-  ctx: KvWipeRouteContext,
+  ctx: KvWipeRouteDeps,
   body: Record<string, unknown>,
   headers: Record<string, string> = { "x-user-login": "admin" },
 ) {
@@ -255,7 +255,7 @@ async function postKv(
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
   });
-  const res = await handleKvWipeRoutes(req, new URL("https://agent.test/api/maintenance/kv-wipe"), "/api/maintenance/kv-wipe", "sess-1", ctx);
+  const res = await handleKvWipeRoutes(undefined, undefined, ctx, req, new URL("https://agent.test/api/maintenance/kv-wipe"), "/api/maintenance/kv-wipe", "sess-1");
   return { status: res!.status, body: (await res!.json()) as any };
 }
 

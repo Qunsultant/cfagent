@@ -2,7 +2,7 @@
  * Issue #359-15: characterization for the screener + research route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/server/routes/handlers/screenerResearch.ts - the matching order in routeRequest
+ * src/agents/routes/screenerResearch.ts - the matching order in routeRequest
  * is load-bearing, so the module must match the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the single delegation
  * call site in orchestrator.ts, at the exact original position (after the
@@ -36,14 +36,14 @@ import { readFileSync } from "node:fs";
 
 import {
   handleScreenerResearchRoutes,
-  type ScreenerResearchRouteContext,
-} from "../src/server/routes/handlers/screenerResearch";
+  type ScreenerResearchRouteDeps,
+} from "../src/agents/routes/screenerResearch";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
 const baseCtx = (
-  overrides: Partial<ScreenerResearchRouteContext> = {}
-): ScreenerResearchRouteContext =>
+  overrides: Partial<ScreenerResearchRouteDeps> = {}
+): ScreenerResearchRouteDeps =>
   ({
     getScreenerAgent: vi.fn(),
     getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "test_user" })),
@@ -73,7 +73,7 @@ const baseCtx = (
     readSettingRaw: vi.fn(() => null),
     writeSetting: vi.fn(),
     ...overrides,
-  }) as unknown as ScreenerResearchRouteContext;
+  }) as unknown as ScreenerResearchRouteDeps;
 
 const req = (method: string, path: string, body?: unknown, headers?: Record<string, string>) =>
   new Request(`https://agent.internal${path}`, {
@@ -93,7 +93,7 @@ beforeEach(() => {
 
 describe("screener + research route inventory (extraction #378)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/screenerResearch.ts");
+    const moduleSrc = src("agents/routes/screenerResearch.ts");
     const markers = [
       'path.endsWith("/screener/latest") && request.method === "GET"',
       'path.endsWith("/screener/report.pdf") && request.method === "GET"',
@@ -117,7 +117,7 @@ describe("screener + research route inventory (extraction #378)", () => {
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    expect(dispatchSrc).toContain("handleScreenerResearchRoutes(request, url, path, sessionId,");
+    expect(dispatchSrc).toContain("handleScreenerResearchRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [
       'path.endsWith("/screener/latest")',
@@ -134,18 +134,13 @@ describe("screener + research route inventory (extraction #378)", () => {
     }
     // The research trigger imports moved with the blocks.
     expect(orchSrc).not.toContain("triggerManualResearch");
-    // Issue #6926 — `triggerScheduledResearch` is back in
-    // orchestrator.ts by design: the scheduled research callback
-    // core (`executeResearchScheduleRun`) routes the nightly run
-    // through the engine, and the engine's execute leg is the
-    // scheduled trigger — not a route block. The route blocks above
-    // are still gone.
+    expect(orchSrc).not.toContain("triggerScheduledResearch");
     expect(orchSrc).not.toContain("RESEARCH_SCHEDULED_LAST_RUN_KEY");
     expect(orchSrc).not.toContain("shouldFireResearchTick");
     // The delegation is invoked after the market-data compare/screen delegation
     // (slice #359-14's reciprocal note: anchor to the delegation call).
-    const compareScreenIdx = dispatchSrc.indexOf("handleMarketDataCompareScreenRoutes(request, url, path, sessionId,");
-    const mineIdx = dispatchSrc.indexOf("handleScreenerResearchRoutes(request, url, path, sessionId,");
+    const compareScreenIdx = dispatchSrc.indexOf("handleMarketDataCompareScreenRoutes(execution, universal, ");
+    const mineIdx = dispatchSrc.indexOf("handleScreenerResearchRoutes(execution, universal, ");
     expect(compareScreenIdx, "market-data screening delegation must exist").toBeGreaterThan(-1);
     expect(mineIdx, "screener/research delegation must exist").toBeGreaterThan(-1);
     expect(mineIdx, "delegation must come after the market-data screening delegation").toBeGreaterThan(compareScreenIdx);
@@ -158,16 +153,16 @@ describe("screener + research route inventory (extraction #378)", () => {
   });
 
   it("the module ends its handler with an explicit return null for non-owned paths", () => {
-    const moduleSrc = src("server/routes/handlers/screenerResearch.ts");
+    const moduleSrc = src("agents/routes/screenerResearch.ts");
     expect(moduleSrc).toContain("return null;");
   });
 });
 
 describe("screener + research behavior (extraction #378)", () => {
   it("returns null for paths it does not own", async () => {
-    const res = await handleScreenerResearchRoutes(req("GET", "/nope"), urlOf("/nope"), "/nope", "s1", baseCtx());
+    const res = await handleScreenerResearchRoutes(undefined, undefined, baseCtx(), req("GET", "/nope"), urlOf("/nope"), "/nope", "s1");
     expect(res).toBeNull();
-    const res2 = await handleScreenerResearchRoutes(req("POST", "/screener/latest"), urlOf("/screener/latest"), "/screener/latest", "s1", baseCtx());
+    const res2 = await handleScreenerResearchRoutes(undefined, undefined, baseCtx(), req("POST", "/screener/latest"), urlOf("/screener/latest"), "/screener/latest", "s1");
     expect(res2).toBeNull(); // wrong method -> not owned
   });
 
@@ -177,7 +172,7 @@ describe("screener + research behavior (extraction #378)", () => {
       getHistory: vi.fn(async () => [{ runId: "r1" }]),
     };
     const ctx = baseCtx({ getScreenerAgent: vi.fn(() => agent as any) });
-    const res = await handleScreenerResearchRoutes(req("GET", "/screener/latest"), urlOf("/screener/latest"), "/screener/latest", "s1", ctx);
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screener/latest"), urlOf("/screener/latest"), "/screener/latest", "s1");
     expect(res).not.toBeNull();
     const body = await (res as Response).json();
     expect(body.count).toBe(1);
@@ -188,11 +183,11 @@ describe("screener + research behavior (extraction #378)", () => {
 
   it("GET /screener/report.pdf returns 404 when no report exists, 200 PDF bytes when it does", async () => {
     const missing = baseCtx({ getScreenerAgent: vi.fn(() => ({ getLatestPdf: async () => null }) as any) });
-    const res404 = await handleScreenerResearchRoutes(req("GET", "/screener/report.pdf"), urlOf("/screener/report.pdf"), "/screener/report.pdf", "s1", missing);
+    const res404 = await handleScreenerResearchRoutes(undefined, undefined, missing, req("GET", "/screener/report.pdf"), urlOf("/screener/report.pdf"), "/screener/report.pdf", "s1");
     expect((res404 as Response).status).toBe(404);
     const pdf = { bytes: new Uint8Array([37, 80, 68, 70]), fileName: "screener.pdf" };
     const found = baseCtx({ getScreenerAgent: vi.fn(() => ({ getLatestPdf: async () => pdf }) as any) });
-    const res200 = await handleScreenerResearchRoutes(req("GET", "/screener/report.pdf"), urlOf("/screener/report.pdf"), "/screener/report.pdf", "s1", found);
+    const res200 = await handleScreenerResearchRoutes(undefined, undefined, found, req("GET", "/screener/report.pdf"), urlOf("/screener/report.pdf"), "/screener/report.pdf", "s1");
     expect((res200 as Response).status).toBe(200);
     expect((res200 as Response).headers.get("content-type")).toBe("application/pdf");
     expect((res200 as Response).headers.get("content-disposition")).toContain("screener.pdf");
@@ -202,7 +197,7 @@ describe("screener + research behavior (extraction #378)", () => {
     const getOptionsPdfByKey = vi.fn(async (k: string) => ({ bytes: new Uint8Array([1]), fileName: `${k}.pdf` }));
     const ctx = baseCtx({ getScreenerAgent: vi.fn(() => ({ getOptionsPdfByKey } as any)) });
     const path = "/options/report.pdf?key=abc123";
-    const res = await handleScreenerResearchRoutes(req("GET", path), urlOf(path), "/options/report.pdf", "s1", ctx);
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", path), urlOf(path), "/options/report.pdf", "s1");
     expect((res as Response).status).toBe(200);
     expect(getOptionsPdfByKey).toHaveBeenCalledWith("abc123");
   });
@@ -210,7 +205,7 @@ describe("screener + research behavior (extraction #378)", () => {
   it("POST /research/run triggers the orchestrator-owned pipeline with the manual trigger", async () => {
     const runResearchAndPublish = vi.fn(async () => ({ success: true, reportId: "rep-1" }));
     const ctx = baseCtx({ runResearchAndPublish: runResearchAndPublish as any });
-    const res = await handleScreenerResearchRoutes(req("POST", "/research/run"), urlOf("/research/run"), "/research/run", "sess-9", ctx);
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/run"), urlOf("/research/run"), "/research/run", "sess-9");
     expect((res as Response).status).toBe(200);
     // Issue #5911 — the dispatched run id is handed to the pipeline, so the
     // report cannot mint a second one.
@@ -236,13 +231,7 @@ describe("screener + research behavior (extraction #378)", () => {
   it("POST /research/run uses x-user-login when present", async () => {
     const runResearchAndPublish = vi.fn(async () => ({ success: true }));
     const ctx = baseCtx({ runResearchAndPublish: runResearchAndPublish as any });
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/research/run", undefined, { "x-user-login": "trader42" }),
-      urlOf("/research/run"),
-      "/research/run",
-      "sess-9",
-      ctx
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/run", undefined, { "x-user-login": "trader42" }), urlOf("/research/run"), "/research/run", "sess-9");
     expect((res as Response).status).toBe(200);
     expect(runResearchAndPublish).toHaveBeenCalledWith("manual", "trader42", {
       runId: expect.stringMatching(/^run:[a-z0-9]+-[a-z0-9]+$/),
@@ -263,7 +252,7 @@ describe("screener + research behavior (extraction #378)", () => {
     // fired through runResearchSchedule; the tick route is gone, so
     // the handler returns null (the orchestrator keeps routing) and
     // nothing runs and no guard marker is written.
-    const res = await handleScreenerResearchRoutes(req("POST", "/research/scheduled-tick", undefined, { "x-user-login": "cronbot" }), urlOf("/research/scheduled-tick"), "/research/scheduled-tick", "s1", ctx);
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/scheduled-tick", undefined, { "x-user-login": "cronbot" }), urlOf("/research/scheduled-tick"), "/research/scheduled-tick", "s1");
     expect(res).toBeNull();
     expect(runResearchAndPublish).not.toHaveBeenCalled();
     expect(writeSetting).not.toHaveBeenCalled();
@@ -271,21 +260,21 @@ describe("screener + research behavior (extraction #378)", () => {
 
   it("GET /research/latest returns a null latest when no agent is configured", async () => {
     const ctx = baseCtx({ getResearchAgent: vi.fn(() => null) });
-    const res = await handleScreenerResearchRoutes(req("GET", "/research/latest"), urlOf("/research/latest"), "/research/latest", "s1", ctx);
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/research/latest"), urlOf("/research/latest"), "/research/latest", "s1");
     expect((res as Response).status).toBe(200);
     expect(await (res as Response).json()).toEqual({ latest: null });
   });
 
   it("GET /research/settings returns 503 when the ResearchAgent binding is missing", async () => {
     const ctx = baseCtx({ getResearchAgent: vi.fn(() => null) });
-    const res = await handleScreenerResearchRoutes(req("GET", "/research/settings"), urlOf("/research/settings"), "/research/settings", "s1", ctx);
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/research/settings"), urlOf("/research/settings"), "/research/settings", "s1");
     expect((res as Response).status).toBe(503);
   });
 
   it("POST /research/settings saves through the agent", async () => {
     const saveConfig = vi.fn(async (p: any) => ({ ok: true, saved: p }));
     const ctx = baseCtx({ getResearchAgent: vi.fn(() => ({ saveConfig }) as any) });
-    const res = await handleScreenerResearchRoutes(req("POST", "/research/settings", { pmccEnabled: false }), urlOf("/research/settings"), "/research/settings", "s1", ctx);
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/settings", { pmccEnabled: false }), urlOf("/research/settings"), "/research/settings", "s1");
     expect((res as Response).status).toBe(200);
     expect(saveConfig).toHaveBeenCalledWith({ pmccEnabled: false });
   });
@@ -293,9 +282,9 @@ describe("screener + research behavior (extraction #378)", () => {
   it("POST /research/evaluate requires runId and otherwise returns the evaluation", async () => {
     const evaluateRun = vi.fn(async () => ({ score: 0.9 }));
     const ctx = baseCtx({ getResearchAgent: vi.fn(() => ({ evaluateRun }) as any) });
-    const bad = await handleScreenerResearchRoutes(req("POST", "/research/evaluate", {}), urlOf("/research/evaluate"), "/research/evaluate", "s1", ctx);
+    const bad = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/evaluate", {}), urlOf("/research/evaluate"), "/research/evaluate", "s1");
     expect((bad as Response).status).toBe(400);
-    const good = await handleScreenerResearchRoutes(req("POST", "/research/evaluate", { runId: "r1" }), urlOf("/research/evaluate"), "/research/evaluate", "s1", ctx);
+    const good = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/evaluate", { runId: "r1" }), urlOf("/research/evaluate"), "/research/evaluate", "s1");
     expect((good as Response).status).toBe(200);
     expect(await (good as Response).json()).toEqual({ evaluation: { score: 0.9 } });
     expect(evaluateRun).toHaveBeenCalledWith("r1", "s1");
@@ -306,23 +295,11 @@ describe("screener + research behavior (extraction #378)", () => {
     const runResearchAndPublish = vi.fn(async () => ({ success: true }));
     const ctx = baseCtx({ getOrm, runResearchAndPublish: runResearchAndPublish as any });
 
-    const runRes = await handleScreenerResearchRoutes(
-      req("POST", "/research/run"),
-      urlOf("/research/run"),
-      "/research/run",
-      "sess-sql",
-      ctx,
-    );
+    const runRes = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/run"), urlOf("/research/run"), "/research/run", "sess-sql");
     expect((runRes as Response).status).toBe(200);
     expect(getOrm).toHaveBeenCalledTimes(1);
 
-    const stageRes = await handleScreenerResearchRoutes(
-      req("POST", "/research/runs/r-sql-1/stages/analyze", { op: "status" }),
-      urlOf("/research/runs/r-sql-1/stages/analyze"),
-      "/research/runs/r-sql-1/stages/analyze",
-      "sess-sql",
-      ctx,
-    );
+    const stageRes = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/research/runs/r-sql-1/stages/analyze", { op: "status" }), urlOf("/research/runs/r-sql-1/stages/analyze"), "/research/runs/r-sql-1/stages/analyze", "sess-sql");
     expect((stageRes as Response).status).toBe(200);
     expect(getOrm).toHaveBeenCalledTimes(2);
   });

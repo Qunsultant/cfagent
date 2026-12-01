@@ -226,17 +226,12 @@ describe("define route timeouts (#4775 S1, Decision 4)", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jobId: "test-job", stageTimeouts }),
     });
-    const result = await handleJobDefinitionsRoutes(
-      request,
-      new URL(request.url),
-      "/api/job-definitions/screener/define",
-      {
+    const result = await handleJobDefinitionsRoutes(undefined, undefined, {
         defineJobFromSpec: async (_specId, jobId, _params, overrides) => {
           seen.push(overrides.stageTimeouts);
           return { jobId, name: "Test", version: 1, stages: 6 };
         },
-      },
-    );
+      }, request, new URL(request.url), "/api/job-definitions/screener/define");
     expect(result).not.toBeNull();
     return result!;
   }

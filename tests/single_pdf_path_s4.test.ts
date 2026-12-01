@@ -310,7 +310,7 @@ describe("#1023 manual options routes generate through the unified pipeline", ()
   it("POST /trading/options/screen: pipeline invoked (options/manual), response + canonical carry its key", async () => {
     const req = post("/api/trading/options/screen", { underlyingSymbols: ["NVDA"], pushToSlack: false });
     const ctx = optionsCtx();
-    const res = await handleEtradeOptionsRoutes(req, new URL(req.url), "/api/trading/options/screen", "sess-1", ctx);
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/trading/options/screen", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -359,7 +359,7 @@ describe("#1023 manual options routes generate through the unified pipeline", ()
       maxSymbols: 10,
       pushToSlack: false,
     });
-    const res = await handleEtradeOptionsRoutes(req, new URL(req.url), "/api/trading/options/unified", "sess-1", optionsCtx());
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, optionsCtx(), req, new URL(req.url), "/api/trading/options/unified", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -384,7 +384,7 @@ describe("#1023 manual options routes generate through the unified pipeline", ()
   it("pipeline failure surfaces honestly: run succeeds, NO pdfKey/reportUrl, NO fallback generation", async () => {
     hoisted.pipelineResult = { pdfKey: "", generationId: "options:manual:x", pdfStatus: "failed", pdfError: "asset agent down" };
     const req = post("/api/trading/options/screen", { underlyingSymbols: ["NVDA"], pushToSlack: false });
-    const res = await handleEtradeOptionsRoutes(req, new URL(req.url), "/api/trading/options/screen", "sess-1", optionsCtx());
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, optionsCtx(), req, new URL(req.url), "/api/trading/options/screen", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -401,7 +401,7 @@ describe("#1023 manual options routes generate through the unified pipeline", ()
     // <stage>".
     hoisted.failFetchChains = true;
     const req = post("/api/trading/options/screen", { underlyingSymbols: ["NVDA"], pushToSlack: false });
-    const res = await handleEtradeOptionsRoutes(req, new URL(req.url), "/api/trading/options/screen", "sess-1", optionsCtx());
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, optionsCtx(), req, new URL(req.url), "/api/trading/options/screen", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(500);
     const body = (await res!.json()) as any;
@@ -419,7 +419,7 @@ describe("#1023 manual options routes generate through the unified pipeline", ()
       getScreenerAgent: () => fakeScreenerAgent(),
       getScreenerExecutionContext: async () => ({ userLogin: "alice" }),
     };
-    const res = (await handleScreenerResearchRoutes(req, new URL(req.url), "/api/options/report.pdf", "sess-1", ctx)) as Response;
+    const res = (await handleScreenerResearchRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/options/report.pdf", "sess-1")) as Response;
     expect(res).not.toBeNull();
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("application/pdf");

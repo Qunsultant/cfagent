@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   handleServiceUserRoutes,
-  type ServiceUserRouteContext,
-} from "../src/server/routes/handlers/serviceUser";
+  type ServiceUserRouteDeps,
+} from "../src/agents/routes/serviceUser";
 import {
   createMemoryMembershipStore,
   type Membership,
@@ -109,7 +109,7 @@ function freshSession(authTimeMs: number | undefined): SessionData {
 }
 
 interface CtxBundle {
-  ctx: ServiceUserRouteContext;
+  ctx: ServiceUserRouteDeps;
   audit: ReturnType<typeof vi.fn>;
   store: MembershipStore;
   env: Env;
@@ -148,12 +148,12 @@ async function makeCtx(opts: {
     // The session seam: the route reads the acting session from here
     // in tests; in production it loads it from the request cookie.
     session: opts.session === undefined ? freshSession(Date.now()) : opts.session,
-  } as unknown as ServiceUserRouteContext;
+  } as unknown as ServiceUserRouteDeps;
   return { ctx, audit, store, env, rawStore };
 }
 
 async function call(
-  ctx: ServiceUserRouteContext,
+  ctx: ServiceUserRouteDeps,
   path: string,
   method: string,
   body?: Record<string, unknown>,
@@ -167,13 +167,7 @@ async function call(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const res = await handleServiceUserRoutes(
-    req,
-    new URL(`https://agent.test${path}${query ?? ""}`),
-    path,
-    "session-1",
-    ctx,
-  );
+  const res = await handleServiceUserRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${path}${query ?? ""}`), path, "session-1");
   if (res === null) return { status: null, body: null as any };
   return { status: res.status, body: (await res.json()) as any };
 }

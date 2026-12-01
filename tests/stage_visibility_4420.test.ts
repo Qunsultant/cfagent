@@ -379,12 +379,7 @@ describe("4420-P04 /workflow-runs reads each shard's own inner checkpoint", () =
       }),
     ]);
     const asked: Array<Array<{ shardJobId: string; engineJobId: string }>> = [];
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => fx.sql as never,
         userLogin: "analyst",
         env: fx.env as never,
@@ -397,8 +392,7 @@ describe("4420-P04 /workflow-runs reads each shard's own inner checkpoint", () =
             ["shard-msft", (await readStagesFromPipelineStores(b.stores, msft))!],
           ]);
         },
-      } as never,
-    );
+      } as never, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     expect(asked).toHaveLength(1);
     expect(asked[0].map((ref) => ref.engineJobId).sort()).toEqual([aapl, msft].sort());
@@ -419,12 +413,7 @@ describe("4420-P05 honest empty and no claim on a non-shard row", () => {
     // from the frozen D1 table; the honest-empty assertion below
     // is unchanged.
     const fx = await seedShardJobsInD1([shardRow()]);
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => fx.sql as never,
         userLogin: "analyst",
         env: fx.env as never,
@@ -432,8 +421,7 @@ describe("4420-P05 honest empty and no claim on a non-shard row", () => {
         scheduleReader: async () => [],
         innerShardStageReader: async () => new Map(),
         jobStageReader: async () => new Map(),
-      } as never,
-    );
+      } as never, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     const run = data.runs.find((r: any) => r.id === CHAIN_ID) ?? data.runs[0];
@@ -443,12 +431,7 @@ describe("4420-P05 honest empty and no claim on a non-shard row", () => {
 
   it("does not ask for an inner job when no row is an options feed shard", async () => {
     let called = false;
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => sqlWithJobs([shardRow({ capability: "feed.snapshot", payload_json: null })]),
         userLogin: "analyst",
         env: {},
@@ -456,8 +439,7 @@ describe("4420-P05 honest empty and no claim on a non-shard row", () => {
           called = true;
           return new Map();
         },
-      } as never,
-    );
+      } as never, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     expect(called).toBe(false);
   });
@@ -469,12 +451,7 @@ describe("4420-P06 a failing inner read is named, never fatal", () => {
     // from the frozen D1 table; the named-failure assertions below
     // are unchanged.
     const fx = await seedShardJobsInD1([shardRow()]);
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => fx.sql as never,
         userLogin: "analyst",
         env: fx.env as never,
@@ -484,8 +461,7 @@ describe("4420-P06 a failing inner read is named, never fatal", () => {
           throw new Error("inner stage store unavailable");
         },
         jobStageReader: async () => new Map(),
-      } as never,
-    );
+      } as never, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     expect(data.storeErrors.innerShardStages).toContain("inner stage store unavailable");

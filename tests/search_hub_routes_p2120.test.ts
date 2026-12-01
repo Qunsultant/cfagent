@@ -13,20 +13,14 @@ import { handleSearchHubRoutes } from "../src/server/routes/handlers/searchHub";
 const ctx = (env: any = {}, userLogin = "tester") => ({ env, userLogin });
 
 const post = (path: string, body: any, login: string | null = "tester") =>
-  handleSearchHubRoutes(
-    new Request(`https://agent.internal${path}`, {
+  handleSearchHubRoutes(undefined, undefined, ctx({}, login ?? ""), new Request(`https://agent.internal${path}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(login ? { "x-user-login": login } : {}),
       },
       body: JSON.stringify(body),
-    }),
-    new URL(`https://agent.internal${path}`),
-    path,
-    "sess",
-    ctx({}, login ?? "")
-  );
+    }), new URL(`https://agent.internal${path}`), path, "sess");
 
 describe("#2120 slice 1 searchHub routes", () => {
   it("POST /search/agent requires a session (shared 401)", async () => {
@@ -96,21 +90,9 @@ describe("#2120 slice 1 searchHub routes", () => {
   });
 
   it("unknown paths and wrong methods fall through (null)", async () => {
-    const res = await handleSearchHubRoutes(
-      new Request("https://agent.internal/api/other", { method: "GET" }),
-      new URL("https://agent.internal/api/other"),
-      "/api/other",
-      "sess",
-      ctx()
-    );
+    const res = await handleSearchHubRoutes(undefined, undefined, ctx(), new Request("https://agent.internal/api/other", { method: "GET" }), new URL("https://agent.internal/api/other"), "/api/other", "sess");
     expect(res).toBeNull();
-    const get = await handleSearchHubRoutes(
-      new Request("https://agent.internal/api/search/agent", { method: "GET" }),
-      new URL("https://agent.internal/api/search/agent"),
-      "/api/search/agent",
-      "sess",
-      ctx()
-    );
+    const get = await handleSearchHubRoutes(undefined, undefined, ctx(), new Request("https://agent.internal/api/search/agent", { method: "GET" }), new URL("https://agent.internal/api/search/agent"), "/api/search/agent", "sess");
     expect(get).toBeNull();
   });
 });

@@ -16,7 +16,7 @@ import {
   executeAsyncJob,
   getAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { MockD1Database } from "./mock-d1";
 
@@ -152,8 +152,8 @@ function makeCtx(
   env: Record<string, unknown>,
   notified: Array<{ channel: string; text: string }>,
   routeImpl?: () => Promise<Response>,
-): AsyncJobsContext {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+): AsyncJobsDeps {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
     // #6102: the followup.deliver blocking audit writes to D1 now —
     // bind a fresh mock per ctx (a null port fails the job).
@@ -186,7 +186,7 @@ function makeCtx(
     }),
     reportDispatchHitlEnabled: () => false,
     createScreenerConfirmation: () => "rc_unused",
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
 const ENV = { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" };
@@ -204,11 +204,11 @@ describe("lifecycle notification chaining (executor)", () => {
     const sql = new StatefulAsyncSql();
     const notified: Array<{ channel: string; text: string }> = [];
     const ctx = makeCtx(sql, ENV, notified);
-    const main = await submitAsyncJob(ctx, {
+    const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
     });
-    await executeAsyncJob(ctx, { jobId: main.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
 
     const started = notifyRows(sql, "started");
     expect(started.map((r) => r.channel)).toEqual(["slack", "email"]);
@@ -223,17 +223,17 @@ describe("lifecycle notification chaining (executor)", () => {
     expect(completed).toEqual([]);
 
     // Executing a notification sends text through the port.
-    await executeAsyncJob(ctx, { jobId: String(started[0].job_id) });
-    expect(getAsyncJob(ctx, String(started[0].job_id))?.result).toMatchObject({ status: "notified", event: "started" });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(started[0].job_id) });
+    expect(getAsyncJob(undefined, undefined, ctx, String(started[0].job_id))?.result).toMatchObject({ status: "notified", event: "started" });
     expect(notified[0].channel).toBe("slack");
     expect(notified[0].text).toContain("started");
 
     // The report + a delivery run; the delivery's completion spawns
     // 'delivered' notifications parented to the MAIN job.
     const reportRow = sql.rows.find((r) => r.capability === "followup.report");
-    await executeAsyncJob(ctx, { jobId: String(reportRow?.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
     const deliveryRow = sql.rows.find((r) => r.capability === "followup.deliver" && r.channel === "slack");
-    await executeAsyncJob(ctx, { jobId: String(deliveryRow?.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveryRow?.job_id) });
     const deliveredNotes = notifyRows(sql, "delivered");
     expect(deliveredNotes.map((r) => r.channel)).toEqual(["slack", "email"]);
     expect(deliveredNotes[0].parent_job_id).toBe(main.jobId);
@@ -247,15 +247,15 @@ describe("lifecycle notification chaining (executor)", () => {
     const ctx = makeCtx(sql, ENV, notified, async () => {
       throw new Error("route exploded");
     });
-    const main = await submitAsyncJob(ctx, {
+    const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
     });
-    await executeAsyncJob(ctx, { jobId: main.jobId });
-    expect(getAsyncJob(ctx, main.jobId)?.status).toBe("failed");
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
+    expect(getAsyncJob(undefined, undefined, ctx, main.jobId)?.status).toBe("failed");
     const failed = notifyRows(sql, "failed");
     expect(failed.map((r) => r.channel)).toEqual(["slack", "email"]);
-    await executeAsyncJob(ctx, { jobId: String(failed[0].job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(failed[0].job_id) });
     expect(notified[0].text).toContain("route exploded");
   });
 
@@ -263,11 +263,11 @@ describe("lifecycle notification chaining (executor)", () => {
     const sql = new StatefulAsyncSql();
     const notified: Array<{ channel: string; text: string }> = [];
     const ctx = makeCtx(sql, ENV, notified);
-    const job = await submitAsyncJob(ctx, {
+    const job = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/etrade/quote?symbol=AAPL", method: "GET", headers: {}, body: undefined },
     });
-    await executeAsyncJob(ctx, { jobId: job.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
     expect(sql.rows.filter((r) => r.capability === "followup.notify")).toHaveLength(0);
   });
 });

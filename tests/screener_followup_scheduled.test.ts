@@ -15,7 +15,7 @@ import {
   screenerOutcomeFromEvent,
   type ScreenerRunOutcome,
 } from "../src/services/screenerFollowups";
-import { recordScreenerRunMainJob, type AsyncJobsContext } from "../src/agents/orchestrator/asyncJobs";
+import { recordScreenerRunMainJob, type AsyncJobsDeps } from "../src/agents/orchestrator/asyncJobs";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import type { ScreenerEvent } from "../src/events/screenerEvents";
 
@@ -226,7 +226,7 @@ class StatefulAsyncSql {
 describe("bridge with chainReport off (scheduled options)", () => {
   it("records the main job + notifications, no report sub-job", async () => {
     const sql = new StatefulAsyncSql();
-    const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+    const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
     const ctx = {
       env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" },
       agentCtx: { storage: { sql: storage } },
@@ -252,7 +252,7 @@ describe("bridge with chainReport off (scheduled options)", () => {
         deliver: async () => ({ ok: true }),
         notify: async () => ({ ok: true }),
       }),
-    } as unknown as AsyncJobsContext;
+    } as unknown as AsyncJobsDeps;
     const outcome: ScreenerRunOutcome = {
       kind: "options",
       trigger: "scheduled",
@@ -262,7 +262,7 @@ describe("bridge with chainReport off (scheduled options)", () => {
       totalScanned: 5,
       summary: "1 setup",
     };
-    const mainJobId = await recordScreenerRunMainJob(ctx, outcome, "alice", { chainReport: false });
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, outcome, "alice", { chainReport: false });
     expect(sql.rows.find((r) => r.job_id === mainJobId)?.capability).toBe("screener.run");
     expect(sql.rows.filter((r) => r.capability === "followup.report")).toHaveLength(0);
     expect(sql.rows.filter((r) => r.capability === "followup.notify")).toHaveLength(1);

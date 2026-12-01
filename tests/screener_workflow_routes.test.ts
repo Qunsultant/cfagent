@@ -201,7 +201,7 @@ describe("market-data screen async path", () => {
     );
     const url = new URL("https://x/market-data/screen?universe=TECH&async=1");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(req, url, "/market-data/screen", "s1", ctx);
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
     expect(res?.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.status).toBe("queued");
@@ -215,7 +215,7 @@ describe("market-data screen async path", () => {
     );
     const url = new URL("https://x/market-data/screen?universe=TECH");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(req, url, "/market-data/screen", "s1", ctx);
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
     expect(res?.status).toBe(200);
     expect(audits.map((a) => a.type)).toContain("market_data.screener.executed");
     // Issue #4278: the SUCCESS sync result is stored by the

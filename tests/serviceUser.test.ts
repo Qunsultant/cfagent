@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   handleServiceUserRoutes,
-  type ServiceUserRouteContext,
-} from "../src/server/routes/handlers/serviceUser";
+  type ServiceUserRouteDeps,
+} from "../src/agents/routes/serviceUser";
 import {
   createMemoryMembershipStore,
   type Membership,
@@ -80,7 +80,7 @@ async function makeCtx(opts: {
   preexisting?: Membership[];
   /** #6259 — verified-session seam: when present, resolveActingSession returns it. */
   session?: SessionData | null;
-}): Promise<{ ctx: ServiceUserRouteContext; audit: ReturnType<typeof vi.fn>; store: MembershipStore }> {
+}): Promise<{ ctx: ServiceUserRouteDeps; audit: ReturnType<typeof vi.fn>; store: MembershipStore }> {
   const store = createMemoryMembershipStore();
   for (const m of opts.callerMemberships ?? []) await store.put(m);
   for (const m of opts.preexisting ?? []) await store.put(m);
@@ -96,12 +96,12 @@ async function makeCtx(opts: {
     serviceLogin: opts.serviceLogin === undefined ? SERVICE_LOGIN : opts.serviceLogin,
     defaultTenantId: opts.defaultTenantId ?? "primary",
     ...(opts.session !== undefined ? { session: opts.session } : {}),
-  } as unknown as ServiceUserRouteContext;
+  } as unknown as ServiceUserRouteDeps;
   return { ctx, audit, store };
 }
 
 async function call(
-  ctx: ServiceUserRouteContext,
+  ctx: ServiceUserRouteDeps,
   path: string,
   method: string,
   login: string | null,
@@ -114,13 +114,7 @@ async function call(
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const res = await handleServiceUserRoutes(
-    req,
-    new URL(`https://agent.test${path}`),
-    path,
-    "session-1",
-    ctx,
-  );
+  const res = await handleServiceUserRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${path}`), path, "session-1");
   if (res === null) return { status: null, body: null };
   return { status: res.status, body: (await res.json()) as any };
 }
@@ -269,13 +263,7 @@ describe("POST /api/admin/service-user/provision (#2331 slice 1)", () => {
       callerMemberships: [platformAdminMembership(ADMIN_ID)],
     });
     const req = new Request("https://agent.test/api/other", { method: "GET" });
-    const res = await handleServiceUserRoutes(
-      req,
-      new URL("https://agent.test/api/other"),
-      "/api/other",
-      "session-1",
-      ctx,
-    );
+    const res = await handleServiceUserRoutes(undefined, undefined, ctx, req, new URL("https://agent.test/api/other"), "/api/other", "session-1");
     expect(res).toBeNull();
   });
 });

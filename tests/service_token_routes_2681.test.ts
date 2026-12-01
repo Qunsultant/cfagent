@@ -2,7 +2,7 @@
  * Issue #2681 — service-token admin routes.
  *
  * The token routes extend handleServiceUserRoutes in
- * src/server/routes/handlers/serviceUser.ts (same gate, same audit funnel):
+ * src/agents/routes/serviceUser.ts (same gate, same audit funnel):
  * POST /api/admin/service-user/tokens (mint),
  * GET  /api/admin/service-user/tokens (list),
  * POST /api/admin/service-user/tokens/rotate,
@@ -13,8 +13,8 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   handleServiceUserRoutes,
-  type ServiceUserRouteContext,
-} from "../src/server/routes/handlers/serviceUser";
+  type ServiceUserRouteDeps,
+} from "../src/agents/routes/serviceUser";
 import {
   createMemoryMembershipStore,
   type Membership,
@@ -109,7 +109,7 @@ async function makeCtx(opts: {
   aliasLogin?: string | null;
   principalKind?: string;
 }): Promise<{
-  ctx: ServiceUserRouteContext;
+  ctx: ServiceUserRouteDeps;
   audit: ReturnType<typeof vi.fn>;
   tokenStore: KvLike;
 }> {
@@ -127,12 +127,12 @@ async function makeCtx(opts: {
     serviceLogin: SERVICE_LOGIN,
     defaultTenantId: "primary",
     tokenStore: mapKv(),
-  } as unknown as ServiceUserRouteContext;
+  } as unknown as ServiceUserRouteDeps;
   return { ctx, audit, tokenStore: (ctx as unknown as { tokenStore: KvLike }).tokenStore };
 }
 
 async function call(
-  ctx: ServiceUserRouteContext,
+  ctx: ServiceUserRouteDeps,
   path: string,
   method: string,
   login: string | null,
@@ -146,7 +146,7 @@ async function call(
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const res = await handleServiceUserRoutes(req, new URL(`https://agent.test${path}`), path, "session-1", ctx);
+  const res = await handleServiceUserRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${path}`), path, "session-1");
   if (res === null) return { status: null, body: null as Record<string, unknown> | null };
   const text = await res.text();
   let parsed: Record<string, unknown> | null = null;

@@ -25,7 +25,7 @@ import {
   executeAsyncJob,
   getAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 
 const STOCK_BODY = JSON.stringify({
@@ -289,8 +289,8 @@ class StatefulAsyncSql {
   }
 }
 
-function makeCtx(sql: StatefulAsyncSql, pdfs: Record<string, { fileName: string } | null>): AsyncJobsContext {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+function makeCtx(sql: StatefulAsyncSql, pdfs: Record<string, { fileName: string } | null>): AsyncJobsDeps {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
     env: {},
     agentCtx: { storage: { sql: storage } },
@@ -320,18 +320,18 @@ function makeCtx(sql: StatefulAsyncSql, pdfs: Record<string, { fileName: string 
       getStockPdf: async (_userLogin: string, key: string) => pdfs[key] ?? null,
       getOptionsPdf: async (_userLogin: string, key: string) => pdfs[key] ?? null,
     }),
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
 describe("executeAsyncJob follow-up integration", () => {
   it("a completed stock screen job spawns a report sub-job that verifies the artifact", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql, { "screener-pdf-1": { fileName: "screen-report.pdf" } });
-    const main = await submitAsyncJob(ctx, {
+    const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
     });
-    await executeAsyncJob(ctx, { jobId: main.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
 
     const reportRow = sql.rows.find((r) => r.capability === "followup.report");
     expect(reportRow).toBeTruthy();
@@ -339,8 +339,8 @@ describe("executeAsyncJob follow-up integration", () => {
     expect(reportRow?.job_kind).toBe("report");
     expect(reportRow?.display_name).toBe("Generate report — Stock screen (NASDAQ100)");
 
-    await executeAsyncJob(ctx, { jobId: String(reportRow?.job_id) });
-    const report = getAsyncJob(ctx, String(reportRow?.job_id));
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
+    const report = getAsyncJob(undefined, undefined, ctx, String(reportRow?.job_id));
     expect(report?.status).toBe("completed");
     expect(report?.result).toMatchObject({
       status: "ready",
@@ -353,15 +353,15 @@ describe("executeAsyncJob follow-up integration", () => {
     const ctx = makeCtx(sql, {});
     const body = JSON.stringify({ universe: "SP500", totalScanned: 10, matchedCount: 0, pdfStatus: "failed", pdfError: "render blew up" });
     (ctx as { routeRequest: unknown }).routeRequest = async () => new Response(body, { status: 200 });
-    const main = await submitAsyncJob(ctx, {
+    const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
     });
-    await executeAsyncJob(ctx, { jobId: main.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
     const reportRow = sql.rows.find((r) => r.capability === "followup.report");
     expect(reportRow).toBeTruthy();
-    await executeAsyncJob(ctx, { jobId: String(reportRow?.job_id) });
-    const report = getAsyncJob(ctx, String(reportRow?.job_id));
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
+    const report = getAsyncJob(undefined, undefined, ctx, String(reportRow?.job_id));
     expect(report?.status).toBe("completed");
     expect(report?.result).toMatchObject({ status: "skipped" });
     // #1252: the skip reason carries its catalog code (FAILURE_REPORT_PDF_GENERATION).
@@ -372,11 +372,11 @@ describe("executeAsyncJob follow-up integration", () => {
   it("non-screener jobs spawn no follow-ups", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql, {});
-    const main = await submitAsyncJob(ctx, {
+    const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/etrade/quote?symbol=AAPL", method: "GET", headers: {}, body: "" },
     });
-    await executeAsyncJob(ctx, { jobId: main.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
     expect(sql.rows.filter((r) => r.capability === "followup.report")).toHaveLength(0);
   });
 });
