@@ -213,7 +213,7 @@ describe("NLQ port has no direct fallback (#4278, supersedes #2914)", () => {
       },
       workflowPort: null,
     } as never;
-    const port = nlqStockScreenPort(ctx);
+    const port = nlqStockScreenPort(undefined, undefined, ctx);
     await expect(port.runScreen({ filters: { minPrice: 10 }, userLogin: "alice" })).rejects.toThrow(
       /workflow/i,
     );

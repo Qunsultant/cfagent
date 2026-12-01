@@ -55,11 +55,11 @@ import {
   executeAsyncJob,
   recoverStaleRunningAsyncJobs,
   retryAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
+  type DataProviderRoutesDeps,
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
@@ -204,7 +204,7 @@ describe("feed dispatch entry selection (#6715)", () => {
   });
 });
 
-function makeRouteCtx(door: Record<string, unknown>): DataProviderRoutesContext {
+function makeRouteCtx(door: Record<string, unknown>): DataProviderRoutesDeps {
   return {
     env: {} as any,
     sql: new MockSqlStorage() as any,
@@ -216,21 +216,15 @@ function makeRouteCtx(door: Record<string, unknown>): DataProviderRoutesContext 
 }
 
 async function callFeedRun(
-  ctx: DataProviderRoutesContext,
+  ctx: DataProviderRoutesDeps,
   headers: Record<string, string>,
 ): Promise<Response> {
   const url = new URL("https://agent.test/data-providers/alpaca/feed-run");
-  const res = await handleDataProviderRoutes(
-    new Request(url, {
+  const res = await handleDataProviderRoutes(undefined, undefined, ctx, new Request(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify({ symbols: ["AAPL"] }),
-    }),
-    url,
-    url.pathname,
-    SESSION_KEY,
-    ctx,
-  );
+    }), url, url.pathname, SESSION_KEY);
   if (!res) throw new Error("feed-run route did not match");
   return res;
 }
@@ -306,7 +300,7 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
 
 interface AsyncHarness {
   db: DatabaseSync;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   routeRequest: ReturnType<typeof vi.fn>;
 }
 
@@ -329,7 +323,7 @@ function makeAsyncHarness(): AsyncHarness {
       throw new Error("no orm in 6715 harness");
     },
     routeRequest,
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { db, ctx, routeRequest };
 }
 
@@ -401,7 +395,7 @@ describe("async executor, retry, and recovery (#6715)", () => {
       return Response.json({ run: { runId: "run-exec", status: "completed" }, feed: {} });
     });
     insertQueued(h, "job-feed-exec", feedPayload({ feedDispatchId: "wf-exec-6715", feedResidency: "host" }));
-    await executeAsyncJob(h.ctx, { jobId: "job-feed-exec" });
+    await executeAsyncJob(undefined, undefined, h.ctx, { jobId: "job-feed-exec" });
     expect(readRow(h, "job-feed-exec").status).toBe("completed");
     expect(seen).toHaveLength(1);
     expect(seen[0].headers.get("x-feed-dispatch-id")).toBe("wf-exec-6715");
@@ -423,7 +417,7 @@ describe("async executor, retry, and recovery (#6715)", () => {
       );
     });
     seedRow(h, { jobId: "job-feed-failed", status: "failed", payload: feedPayload() });
-    const retried = await retryAsyncJob(h.ctx, "job-feed-failed");
+    const retried = await retryAsyncJob(undefined, undefined, h.ctx, "job-feed-failed");
     expect(starts).toHaveLength(1);
     expect(starts[0].headers.get("x-feed-dispatch-id")).toBeNull();
     const row = readRow(h, retried.jobId);
@@ -442,7 +436,7 @@ describe("async executor, retry, and recovery (#6715)", () => {
       startedAt: isoAgo(23 * MIN),
       lastActivityAt: isoAgo(30 * MIN),
     });
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result.rearmed).toBe(1);
     const rearmed = allRows(h).filter((row) => row.job_id !== "job-feed-stale");
     expect(rearmed).toHaveLength(1);

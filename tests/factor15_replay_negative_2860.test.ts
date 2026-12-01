@@ -33,8 +33,8 @@ import {
 } from "../src/services/scheduledReports";
 import {
   handleReportsRoutes,
-  type ReportsRouteContext,
-} from "../src/server/routes/handlers/reports";
+  type ReportsRouteDeps,
+} from "../src/agents/routes/reports";
 import {
   MeshDoorError,
   getReportAssetViaDoor,
@@ -115,7 +115,7 @@ async function seedReports() {
   return { sql, env, aliceId, bobId, bobResearchId };
 }
 
-function replayCtx(sql: MockSqlStorage, env: unknown): ReportsRouteContext {
+function replayCtx(sql: MockSqlStorage, env: unknown): ReportsRouteDeps {
   return {
     ensureTables: () => sql as any,
     env: env as any,
@@ -134,7 +134,7 @@ function replayCtx(sql: MockSqlStorage, env: unknown): ReportsRouteContext {
     storeResearchReportCanonicalAsync: vi.fn(async () => ({ reportId: "r1", generationId: "g1" })),
     audit: vi.fn(),
     reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
-  } as unknown as ReportsRouteContext;
+  } as unknown as ReportsRouteDeps;
 }
 
 function replayReq(login: string | null, body: unknown) {
@@ -149,13 +149,7 @@ function replayReq(login: string | null, body: unknown) {
 }
 
 async function postReplay(sql: MockSqlStorage, env: unknown, login: string | null, body: unknown) {
-  const res = (await handleReportsRoutes(
-    replayReq(login, body),
-    new URL("https://agent.internal/api/reports/replay"),
-    "/api/reports/replay",
-    "sess",
-    replayCtx(sql, env),
-  ))!;
+  const res = (await handleReportsRoutes(undefined, undefined, replayCtx(sql, env), replayReq(login, body), new URL("https://agent.internal/api/reports/replay"), "/api/reports/replay", "sess"))!;
   return { status: res.status, json: (await res.json()) as Record<string, any> };
 }
 

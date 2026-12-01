@@ -65,9 +65,9 @@ describe("handleBrokerGateRoutes — store failure is a named 503", () => {
   it("returns 503 when no tenant store is bound", async () => {
     adapter.current = null;
     const [request, url, path] = gateRequest("/etrade/quotes");
-    const response = await handleBrokerGateRoutes(request, url, path, "s1", {
+    const response = await handleBrokerGateRoutes(undefined, undefined, {
       env: {} as never,
-    });
+    }, request, url, path, "s1");
     expect(response).not.toBeNull();
     expect(response!.status).toBe(503);
     const body = await response!.json();
@@ -81,9 +81,9 @@ describe("handleBrokerGateRoutes — store failure is a named 503", () => {
       },
     };
     const [request, url, path] = gateRequest("/etrade/quotes");
-    const response = await handleBrokerGateRoutes(request, url, path, "s1", {
+    const response = await handleBrokerGateRoutes(undefined, undefined, {
       env: {} as never,
-    });
+    }, request, url, path, "s1");
     expect(response).not.toBeNull();
     expect(response!.status).toBe(503);
     const body = await response!.json();
@@ -93,9 +93,9 @@ describe("handleBrokerGateRoutes — store failure is a named 503", () => {
   it("refuses an unconfigured tenant with 409 NO_BROKER_CONFIGURED (#4431)", async () => {
     adapter.current = { getTenantBrokerSelection: async () => null };
     const [request, url, path] = gateRequest("/etrade/quotes");
-    const response = await handleBrokerGateRoutes(request, url, path, "s1", {
+    const response = await handleBrokerGateRoutes(undefined, undefined, {
       env: {} as never,
-    });
+    }, request, url, path, "s1");
     expect(response).not.toBeNull();
     expect(response!.status).toBe(409);
     const body = await response!.json();
@@ -105,9 +105,9 @@ describe("handleBrokerGateRoutes — store failure is a named 503", () => {
   it("still returns 409 for a configured non-E*TRADE broker", async () => {
     adapter.current = { getTenantBrokerSelection: async () => "alpaca" };
     const [request, url, path] = gateRequest("/etrade/quotes");
-    const response = await handleBrokerGateRoutes(request, url, path, "s1", {
+    const response = await handleBrokerGateRoutes(undefined, undefined, {
       env: {} as never,
-    });
+    }, request, url, path, "s1");
     expect(response).not.toBeNull();
     expect(response!.status).toBe(409);
     const body = await response!.json();
@@ -117,9 +117,9 @@ describe("handleBrokerGateRoutes — store failure is a named 503", () => {
   it("ignores non-gated paths", async () => {
     adapter.current = null;
     const [request, url, path] = gateRequest("/broker/options/screen");
-    const response = await handleBrokerGateRoutes(request, url, path, "s1", {
+    const response = await handleBrokerGateRoutes(undefined, undefined, {
       env: {} as never,
-    });
+    }, request, url, path, "s1");
     expect(response).toBeNull();
   });
 });

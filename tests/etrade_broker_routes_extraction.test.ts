@@ -2,7 +2,7 @@
  * Issue #359-09: characterization for the E*TRADE broker route extraction.
  *
  * Pins (a) the route inventory and relative order of the two extracted
- * handlers in src/server/routes/handlers/etradeBroker.ts — the matching order in
+ * handlers in src/agents/routes/etradeBroker.ts — the matching order in
  * routeRequest is load-bearing, so the module must handle the
  * (path, method) pairs in the same sequence as the original inline blocks;
  * (b) the two delegation call sites in orchestrator.ts — one call site
@@ -26,13 +26,13 @@ import { readFileSync } from "node:fs";
 import {
   handleEtradeBrokerRoutes,
   handleEtradeBrokerActivityRoutes,
-  type EtradeBrokerRouteContext,
-} from "../src/server/routes/handlers/etradeBroker";
-import { handleEnvironmentSwitch } from "../src/server/routes/handlers/brokerEnvironment";
+  type EtradeBrokerRouteDeps,
+} from "../src/agents/routes/etradeBroker";
+import { handleEnvironmentSwitch } from "../src/agents/routes/brokerEnvironment";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
-const baseCtx = (overrides: Partial<EtradeBrokerRouteContext> = {}): EtradeBrokerRouteContext =>
+const baseCtx = (overrides: Partial<EtradeBrokerRouteDeps> = {}): EtradeBrokerRouteDeps =>
   ({
     env: {} as any,
     getOrm: () => {
@@ -50,7 +50,7 @@ const baseCtx = (overrides: Partial<EtradeBrokerRouteContext> = {}): EtradeBroke
     schedule: async () => ({ id: "sched-1" }) as any,
     cancelSchedule: async () => {},
     ...overrides,
-  }) as EtradeBrokerRouteContext;
+  }) as EtradeBrokerRouteDeps;
 
 // Issue #1185: requests model the production session gate — src/server.ts
 // sets x-user-login from the verified session on every authenticated
@@ -66,7 +66,7 @@ const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
 describe("E*TRADE broker route inventory (extraction #372)", () => {
   it("the broker route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/etradeBroker.ts");
+    const moduleSrc = src("agents/routes/etradeBroker.ts");
     const markers = [
       'path.endsWith("/environment/switch")',
       'path.endsWith("/broker/etrade/environment")',
@@ -106,8 +106,8 @@ describe("E*TRADE broker route inventory (extraction #372)", () => {
   it("the original inline blocks are gone from orchestrator.ts; two delegations stand at the original positions", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    expect(dispatchSrc).toContain("handleEtradeBrokerRoutes(request, url, path, sessionId,");
-    expect(dispatchSrc).toContain("handleEtradeBrokerActivityRoutes(request, url, path, sessionId,");
+    expect(dispatchSrc).toContain("handleEtradeBrokerRoutes(execution, universal, ");
+    expect(dispatchSrc).toContain("handleEtradeBrokerActivityRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [
       'path.endsWith("/etrade/status")',
@@ -120,20 +120,20 @@ describe("E*TRADE broker route inventory (extraction #372)", () => {
       expect(orchSrc, `inline condition should be gone: ${cond}`).not.toContain(cond);
     }
     // The extracted module is the sole owner of these blocks now.
-    const moduleSrc = src("server/routes/handlers/etradeBroker.ts");
+    const moduleSrc = src("agents/routes/etradeBroker.ts");
     // Issue #2482 split (same #995 pattern as diagnostics): the
     // environment block lives in brokerEnvironment.ts, and
     // etradeBroker.ts delegates to it.
-    const envModuleSrc = src("server/routes/handlers/brokerEnvironment.ts");
+    const envModuleSrc = src("agents/routes/brokerEnvironment.ts");
     expect(envModuleSrc).toContain("export async function handleEnvironmentSwitch");
-    expect(moduleSrc).toContain("return handleEnvironmentSwitch(request, ctx);");
+    expect(moduleSrc).toContain("return handleEnvironmentSwitch(execution, universal, deps, request);");
     expect(moduleSrc).toContain("export async function handleEtradeBrokerRoutes");
     expect(moduleSrc).toContain("export async function handleEtradeBrokerActivityRoutes");
     // The options blocks were NOT moved (sibling slice #359-11).
     expect(moduleSrc).not.toContain('path.endsWith("/etrade/options/chains")');
     // Single call site per handler.
     for (const name of ["handleEtradeBrokerRoutes", "handleEtradeBrokerActivityRoutes"]) {
-      const needle = `${name}(request, url, path, sessionId,`;
+      const needle = `${name}(execution, universal, `;
       const count = dispatchSrc.split(needle).length - 1;
       expect(count, `expected exactly one call site for ${name}`).toBe(1);
     }
@@ -142,18 +142,18 @@ describe("E*TRADE broker route inventory (extraction #372)", () => {
   it("the broker delegation sits between the premium delegation and the activity delegation; the activity delegation precedes the still-inline options block", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const brokerIdx = dispatchSrc.indexOf("handleEtradeBrokerRoutes(request, url, path, sessionId,");
-    const activityIdx = dispatchSrc.indexOf("handleEtradeBrokerActivityRoutes(request, url, path, sessionId,");
+    const brokerIdx = dispatchSrc.indexOf("handleEtradeBrokerRoutes(execution, universal, ");
+    const activityIdx = dispatchSrc.indexOf("handleEtradeBrokerActivityRoutes(execution, universal, ");
     // Lower bound: the premium delegation call (slice #359-08), a
     // delegation-call anchor per the #405 rule.
-    const premiumIdx = dispatchSrc.indexOf("handlePremiumRoutes(request, url, path, sessionId,");
+    const premiumIdx = dispatchSrc.indexOf("handlePremiumRoutes(execution, universal, ");
     expect(premiumIdx).toBeGreaterThan(-1);
     expect(brokerIdx, "broker delegation must follow the premium delegation").toBeGreaterThan(premiumIdx);
     expect(activityIdx, "activity delegation must follow the broker delegation").toBeGreaterThan(brokerIdx);
     // Upper bound: the options delegation call (slice #359-11 swapped the
     // still-inline options banner for this delegation call when it extracted
     // the options block; delegation-call anchor per the #405 rule).
-    const optionsIdx = dispatchSrc.indexOf("handleEtradeOptionsRoutes(request, url, path, sessionId,");
+    const optionsIdx = dispatchSrc.indexOf("handleEtradeOptionsRoutes(execution, universal, ");
     expect(optionsIdx).toBeGreaterThan(-1);
     expect(activityIdx, "activity delegation must precede the options block").toBeLessThan(optionsIdx);
     // The requestedEnv binding stays inline for the still-inline options block.
@@ -167,27 +167,21 @@ describe("handleEtradeBrokerRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     const ctx = baseCtx();
     expect(
-      await handleEtradeBrokerRoutes(req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s", ctx)
+      await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s")
     ).toBeNull();
     // Wrong method for an owned path is not owned.
     expect(
-      await handleEtradeBrokerRoutes(req("POST", "/api/etrade/status"), urlOf("/api/etrade/status"), "/api/etrade/status", "s", ctx)
+      await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/status"), urlOf("/api/etrade/status"), "/api/etrade/status", "s")
     ).toBeNull();
     // Options paths belong to the sibling slice, not this handler.
     expect(
-      await handleEtradeBrokerRoutes(req("GET", "/api/etrade/options/chains"), urlOf("/api/etrade/options/chains"), "/api/etrade/options/chains", "s", ctx)
+      await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("GET", "/api/etrade/options/chains"), urlOf("/api/etrade/options/chains"), "/api/etrade/options/chains", "s")
     ).toBeNull();
   });
 
   it("answers the environment switcher through the single-owner handler", async () => {
     const ctx = baseCtx();
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/broker/etrade/environment", { environment: "BOGUS" }),
-      urlOf("/api/broker/etrade/environment"),
-      "/api/broker/etrade/environment",
-      "s",
-      ctx
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/broker/etrade/environment", { environment: "BOGUS" }), urlOf("/api/broker/etrade/environment"), "/api/broker/etrade/environment", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     expect(((await res!.json()) as any).error).toMatch(/TEST or PROD/);
@@ -197,13 +191,7 @@ describe("handleEtradeBrokerRoutes behavior", () => {
     const ctx = baseCtx();
     // getOrm throws in this fixture, so the status route hits its catch and
     // answers 500 - proving the route matched and ran here.
-    const res = await handleEtradeBrokerRoutes(
-      req("GET", "/api/etrade/status"),
-      urlOf("/api/etrade/status"),
-      "/api/etrade/status",
-      "s",
-      ctx
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("GET", "/api/etrade/status"), urlOf("/api/etrade/status"), "/api/etrade/status", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(500);
   });
@@ -213,27 +201,21 @@ describe("handleEtradeBrokerActivityRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     const ctx = baseCtx();
     expect(
-      await handleEtradeBrokerActivityRoutes(req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s", ctx)
+      await handleEtradeBrokerActivityRoutes(undefined, undefined, ctx, req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s")
     ).toBeNull();
     // Wrong method for an owned path is not owned.
     expect(
-      await handleEtradeBrokerActivityRoutes(req("POST", "/api/etrade/transactions"), urlOf("/api/etrade/transactions"), "/api/etrade/transactions", "s", ctx)
+      await handleEtradeBrokerActivityRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/transactions"), urlOf("/api/etrade/transactions"), "/api/etrade/transactions", "s")
     ).toBeNull();
     // Main broker-block paths belong to the sibling handler, not this one.
     expect(
-      await handleEtradeBrokerActivityRoutes(req("GET", "/api/etrade/status"), urlOf("/api/etrade/status"), "/api/etrade/status", "s", ctx)
+      await handleEtradeBrokerActivityRoutes(undefined, undefined, ctx, req("GET", "/api/etrade/status"), urlOf("/api/etrade/status"), "/api/etrade/status", "s")
     ).toBeNull();
   });
 
   it("owned activity paths return a Response (not null) even when the backend fails", async () => {
     const ctx = baseCtx();
-    const res = await handleEtradeBrokerActivityRoutes(
-      req("GET", "/api/etrade/transactions"),
-      urlOf("/api/etrade/transactions"),
-      "/api/etrade/transactions",
-      "s",
-      ctx
-    );
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, ctx, req("GET", "/api/etrade/transactions"), urlOf("/api/etrade/transactions"), "/api/etrade/transactions", "s");
     expect(res).not.toBeNull();
     // #2573: catch blocks in converted routes return the generic coded
     // failure (FAILURE_ETRADE_UPSTREAM, 502), never err.message.

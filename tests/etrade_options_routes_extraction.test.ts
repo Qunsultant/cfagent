@@ -2,7 +2,7 @@
  * Issue #359-11: characterization for the E*TRADE options route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/server/routes/handlers/etradeOptions.ts — the matching order in routeRequest is
+ * src/agents/routes/etradeOptions.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the single delegation
  * call site in orchestrator.ts, at the exact original position (after the
@@ -28,12 +28,12 @@ import { readFileSync } from "node:fs";
 import {
   handleEtradeOptionsRoutes,
   handleOptionsStrategyRecommend,
-  type EtradeOptionsRouteContext,
-} from "../src/server/routes/handlers/etradeOptions";
+  type EtradeOptionsRouteDeps,
+} from "../src/agents/routes/etradeOptions";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
-const baseCtx = (overrides: Partial<EtradeOptionsRouteContext> = {}): EtradeOptionsRouteContext =>
+const baseCtx = (overrides: Partial<EtradeOptionsRouteDeps> = {}): EtradeOptionsRouteDeps =>
   ({
     env: {} as any,
     getOrm: () => {
@@ -43,7 +43,7 @@ const baseCtx = (overrides: Partial<EtradeOptionsRouteContext> = {}): EtradeOpti
     ensureTables: () => ({} as any),
     requestedEnv: undefined,
     ...overrides,
-  }) as EtradeOptionsRouteContext;
+  }) as EtradeOptionsRouteDeps;
 
 // Issue #1185: requests model the production session gate (x-user-login
 // is set by src/server.ts from the verified session; handlers fail closed
@@ -59,7 +59,7 @@ const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
 describe("E*TRADE options route inventory (extraction #374)", () => {
   it("the options route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/etradeOptions.ts");
+    const moduleSrc = src("agents/routes/etradeOptions.ts");
     // Sequential search: duplicate conditions (profiles GET/POST)
     // must appear in their original relative order too.
     const markers = [
@@ -92,7 +92,7 @@ describe("E*TRADE options route inventory (extraction #374)", () => {
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    expect(dispatchSrc).toContain("handleEtradeOptionsRoutes(request, url, path, sessionId,");
+    expect(dispatchSrc).toContain("handleEtradeOptionsRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [
       'path.endsWith("/etrade/options/chains")',
@@ -114,12 +114,12 @@ describe("E*TRADE options route inventory (extraction #374)", () => {
     }
     // The #314 single-owner handler moved with the block (not duplicated).
     expect(orchSrc).not.toContain("export async function handleOptionsStrategyRecommend");
-    const moduleSrc = src("server/routes/handlers/etradeOptions.ts");
+    const moduleSrc = src("agents/routes/etradeOptions.ts");
     expect(moduleSrc).toContain("export async function handleOptionsStrategyRecommend");
     expect(moduleSrc).toContain("export async function handleEtradeOptionsRoutes");
-    expect(moduleSrc).toContain("export interface EtradeOptionsRouteContext");
+    expect(moduleSrc).toContain("export interface EtradeOptionsRouteDeps");
     // Single call site.
-    const needle = "handleEtradeOptionsRoutes(request, url, path, sessionId,";
+    const needle = "handleEtradeOptionsRoutes(execution, universal, ";
     expect(dispatchSrc.split(needle).length - 1, "expected exactly one call site").toBe(1);
     // The requestedEnv binding stays inline in routeRequest; the delegation
     // passes it through the context.
@@ -132,21 +132,21 @@ describe("E*TRADE options route inventory (extraction #374)", () => {
   it("the options delegation sits between the broker-activity delegation and the watchlists block", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const optionsIdx = dispatchSrc.indexOf("handleEtradeOptionsRoutes(request, url, path, sessionId,");
+    const optionsIdx = dispatchSrc.indexOf("handleEtradeOptionsRoutes(execution, universal, ");
     // Lower bound: the broker-activity delegation call (slice #359-09), a
     // delegation-call anchor per the #405 rule.
-    const activityIdx = dispatchSrc.indexOf("handleEtradeBrokerActivityRoutes(request, url, path, sessionId,");
+    const activityIdx = dispatchSrc.indexOf("handleEtradeBrokerActivityRoutes(execution, universal, ");
     expect(activityIdx).toBeGreaterThan(-1);
     expect(optionsIdx, "options delegation must follow the broker-activity delegation").toBeGreaterThan(activityIdx);
     // Upper bound: the watchlists delegation call (slice #359-12 performed
     // this swap; delegation-call anchor per the #405 rule).
-    const watchlistsIdx = dispatchSrc.indexOf("handleWatchlistsRoutes(request, url, path, sessionId,");
+    const watchlistsIdx = dispatchSrc.indexOf("handleWatchlistsRoutes(execution, universal, ");
     expect(watchlistsIdx).toBeGreaterThan(-1);
     expect(optionsIdx, "options delegation must precede the watchlists delegation").toBeLessThan(watchlistsIdx);
   });
 
   it("the strategy routes delegate to the single-owner handler (both spellings)", () => {
-    const moduleSrc = src("server/routes/handlers/etradeOptions.ts");
+    const moduleSrc = src("agents/routes/etradeOptions.ts");
     // The advertised /etrade/options/strategy spelling delegates to the same
     // handler as /trading/options/recommend — one logic owner.
     const strategyCall = "return handleOptionsStrategyRecommend(request,";
@@ -162,27 +162,21 @@ describe("handleEtradeOptionsRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     const ctx = baseCtx();
     expect(
-      await handleEtradeOptionsRoutes(req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s", ctx)
+      await handleEtradeOptionsRoutes(undefined, undefined, ctx, req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s")
     ).toBeNull();
     // Wrong method for an owned path is not owned.
     expect(
-      await handleEtradeOptionsRoutes(req("POST", "/api/etrade/options/chains"), urlOf("/api/etrade/options/chains"), "/api/etrade/options/chains", "s", ctx)
+      await handleEtradeOptionsRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/options/chains"), urlOf("/api/etrade/options/chains"), "/api/etrade/options/chains", "s")
     ).toBeNull();
     // Watchlist paths belong to the sibling slice, not this handler.
     expect(
-      await handleEtradeOptionsRoutes(req("GET", "/api/etrade/watchlists"), urlOf("/api/etrade/watchlists"), "/api/etrade/watchlists", "s", ctx)
+      await handleEtradeOptionsRoutes(undefined, undefined, ctx, req("GET", "/api/etrade/watchlists"), urlOf("/api/etrade/watchlists"), "/api/etrade/watchlists", "s")
     ).toBeNull();
   });
 
   it("rejects an invalid llm-ideas symbol with 400 before touching backends", async () => {
     const ctx = baseCtx();
-    const res = await handleEtradeOptionsRoutes(
-      req("POST", "/api/trading/options/llm-ideas", { symbol: "!!!", question: "x" }),
-      urlOf("/api/trading/options/llm-ideas"),
-      "/api/trading/options/llm-ideas",
-      "s",
-      ctx
-    );
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, ctx, req("POST", "/api/trading/options/llm-ideas", { symbol: "!!!", question: "x" }), urlOf("/api/trading/options/llm-ideas"), "/api/trading/options/llm-ideas", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     expect(((await res!.json()) as any).error).toMatch(/valid stock ticker/i);
@@ -192,13 +186,7 @@ describe("handleEtradeOptionsRoutes behavior", () => {
     // getOrm must not throw: the route builds the handler deps (incl. the
     // ORM) before the single-owner handler runs its pure validation.
     const ctx = baseCtx({ getOrm: () => ({} as any) });
-    const res = await handleEtradeOptionsRoutes(
-      req("POST", "/api/etrade/options/strategy", {}),
-      urlOf("/api/etrade/options/strategy"),
-      "/api/etrade/options/strategy",
-      "s",
-      ctx
-    );
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/options/strategy", {}), urlOf("/api/etrade/options/strategy"), "/api/etrade/options/strategy", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     expect(((await res!.json()) as any).error).toMatch(/strategy request/i);

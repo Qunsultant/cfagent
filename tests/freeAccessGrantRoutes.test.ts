@@ -18,8 +18,8 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
@@ -67,7 +67,7 @@ function setup(envOverrides: Record<string, unknown> = {}) {
     env,
     getOrm: () => ({}) as DatabaseORM,
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   return { ctx, env };
 }
 
@@ -82,14 +82,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -98,7 +98,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function createAccount(ctx: AgenticPaymentsRouteContext, userId: string, tenantId: string) {
+async function createAccount(ctx: AgenticPaymentsRouteDeps, userId: string, tenantId: string) {
   const res = await call(ctx, "POST", "/payments/agentic/commercial/account", "op1", {
     userId,
     tenantId,

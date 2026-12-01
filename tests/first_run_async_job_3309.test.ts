@@ -25,13 +25,13 @@ import {
   executeAsyncJob,
   getAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import {
   handlePlatformAccountRoutes,
   type PlatformAccountPorts,
-  type PlatformAccountRouteContext,
-} from "../src/server/routes/handlers/platformAccounts";
+  type PlatformAccountRouteDeps,
+} from "../src/agents/routes/platformAccounts";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
@@ -54,14 +54,14 @@ function makePorts(): PlatformAccountPorts {
 
 /** The real platform-accounts route as the job executor's routeRequest. */
 function makePlatformRouteRequest(ports: PlatformAccountPorts) {
-  const routeCtx: PlatformAccountRouteContext = {
+  const routeCtx: PlatformAccountRouteDeps = {
     env: {} as never,
     audit: vi.fn(),
     ports,
   };
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
-    const res = await handlePlatformAccountRoutes(request, url, url.pathname, "session-1", routeCtx);
+    const res = await handlePlatformAccountRoutes(undefined, undefined, routeCtx, request, url, url.pathname, "session-1");
     return res ?? new Response(JSON.stringify({ error: "no route matched" }), { status: 404 });
   };
 }
@@ -106,7 +106,7 @@ describe("setup 202 parity: enqueue → execute → completed (#3309)", () => {
     const parityCtx = {
       ...ctx,
       routeRequest: makePlatformRouteRequest(ports),
-    } as unknown as AsyncJobsContext;
+    } as unknown as AsyncJobsDeps;
 
     const request = new Request("https://agent.openaimp.com/api/platform/accounts/setup", {
       method: "POST",
@@ -114,11 +114,13 @@ describe("setup 202 parity: enqueue → execute → completed (#3309)", () => {
       body: JSON.stringify({}),
     });
     const queued = await enqueueHttpRequest(
+      undefined,
+      undefined,
       {
         sessionKey: () => "session-1",
         recordMessage: () => {},
         addMessages: async () => ({}),
-        submitAsyncJob: (job) => submitAsyncJob(ctx, job),
+        submitAsyncJob: (job) => submitAsyncJob(undefined, undefined, ctx, job),
       },
       request,
       new URL(request.url),
@@ -128,9 +130,9 @@ describe("setup 202 parity: enqueue → execute → completed (#3309)", () => {
     expect(receipt.status).toBe("queued");
     expect(receipt.statusUrl).toBe(`/api/jobs/${receipt.jobId}`);
 
-    await executeAsyncJob(parityCtx, { jobId: receipt.jobId });
+    await executeAsyncJob(undefined, undefined, parityCtx, { jobId: receipt.jobId });
 
-    const job = getAsyncJob(parityCtx, receipt.jobId);
+    const job = getAsyncJob(undefined, undefined, parityCtx, receipt.jobId);
     expect(job?.status).toBe("completed");
     expect(job?.responseStatus).toBe(200);
     const result = JSON.parse(String((job?.result as { body?: string } | undefined)?.body ?? "{}")) as {
@@ -154,26 +156,28 @@ describe("setup 202 parity: enqueue → execute → completed (#3309)", () => {
     const parityCtx = {
       ...ctx,
       routeRequest: makePlatformRouteRequest(ports),
-    } as unknown as AsyncJobsContext;
+    } as unknown as AsyncJobsDeps;
     const request = new Request("https://agent.openaimp.com/api/platform/accounts/setup", {
       method: "POST",
       headers: { "content-type": "application/json", "x-user-login": LOGIN },
       body: JSON.stringify({}),
     });
     const queued = await enqueueHttpRequest(
+      undefined,
+      undefined,
       {
         sessionKey: () => "session-1",
         recordMessage: () => {},
         addMessages: async () => ({}),
-        submitAsyncJob: (job) => submitAsyncJob(ctx, job),
+        submitAsyncJob: (job) => submitAsyncJob(undefined, undefined, ctx, job),
       },
       request,
       new URL(request.url),
     );
     const receipt = (await queued.json()) as { jobId: string };
-    await executeAsyncJob(parityCtx, { jobId: receipt.jobId });
+    await executeAsyncJob(undefined, undefined, parityCtx, { jobId: receipt.jobId });
 
     const other = makeAsyncCtx(sql, "session-2");
-    expect(getAsyncJob(other.ctx, receipt.jobId)).toBeUndefined();
+    expect(getAsyncJob(undefined, undefined, other.ctx, receipt.jobId)).toBeUndefined();
   });
 });

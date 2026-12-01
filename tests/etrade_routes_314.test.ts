@@ -269,22 +269,16 @@ describe("environment switcher — both spellings delegate to one handler (#314)
     ]) {
       const reqA = apiPost("/api/environment/switch", body);
       const reqB = apiPost("/api/broker/etrade/environment", body);
-      const resA = await handleEnvironmentSwitch(reqA, stubCtx().ctx);
-      const resB = await handleEnvironmentSwitch(reqB, stubCtx().ctx);
+      const resA = await handleEnvironmentSwitch(undefined, undefined, stubCtx().ctx, reqA);
+      const resB = await handleEnvironmentSwitch(undefined, undefined, stubCtx().ctx, reqB);
       expect(resB.status).toBe(resA.status);
       expect(await resB.json()).toEqual(await resA.json());
     }
     const ok = await (
-      await handleEnvironmentSwitch(
-        apiPost("/api/broker/etrade/environment", { environment: "TEST" }),
-        stubCtx().ctx,
-      )
+      await handleEnvironmentSwitch(undefined, undefined, stubCtx().ctx, apiPost("/api/broker/etrade/environment", { environment: "TEST" }))
     ).json();
     expect(ok).toEqual({ success: true, environment: "TEST" });
-    const bad = await handleEnvironmentSwitch(
-      apiPost("/api/broker/etrade/environment", { environment: "BOGUS" }),
-      stubCtx().ctx,
-    );
+    const bad = await handleEnvironmentSwitch(undefined, undefined, stubCtx().ctx, apiPost("/api/broker/etrade/environment", { environment: "BOGUS" }));
     expect(bad.status).toBe(400);
     expect((await bad.json()).error).toMatch(/TEST or PROD/);
   });
@@ -295,7 +289,7 @@ describe("environment switcher — both spellings delegate to one handler (#314)
     const src = readFileSync("src/server/routes/handlers/etradeBroker.ts", "utf8");
     expect(src).toContain('path.endsWith("/environment/switch")');
     expect(src).toContain('path.endsWith("/broker/etrade/environment")');
-    expect(src).toContain("return handleEnvironmentSwitch(request, ctx);");
+    expect(src).toContain("return handleEnvironmentSwitch(undefined, undefined, ctx, request);");
     // Issue #2482: GET on either spelling reads the selection back.
     expect(src).toContain("return handleBrokerEnvironmentGet(ctx);");
   });
@@ -388,7 +382,7 @@ describe("options strategy discovery — /api/etrade/options/strategy (#314)", (
     const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
     expect(orch).toMatch(/etrade\\\/options\\\/strategy/);
     // #2942: the delegation moved with routeRequest into orchestrator/routeRequest.ts.
-    expect(readFileSync("src/agents/orchestrator/routeRequest.ts", "utf8")).toContain("handleEtradeOptionsRoutes(request, url, path, sessionId,");
+    expect(readFileSync("src/agents/orchestrator/routeRequest.ts", "utf8")).toContain("handleEtradeOptionsRoutes(execution, universal, ");
   });
 
   it("imports trading only through the boundary index (tests/trading-boundary.test.ts)", () => {

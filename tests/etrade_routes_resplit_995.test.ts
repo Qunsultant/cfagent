@@ -212,7 +212,7 @@ describe("route module re-split (#995)", () => {
 
   it("the originals still export the public handlers and delegate to the split modules", () => {
     const options = readFileSync(OPTIONS_FILE, "utf8");
-    expect(options).toContain("export interface EtradeOptionsRouteContext");
+    expect(options).toContain("export interface EtradeOptionsRouteDeps");
     expect(options).toContain("export async function handleOptionsStrategyRecommend");
     expect(options).toContain("export async function handleEtradeOptionsRoutes");
     for (const call of [
@@ -226,13 +226,13 @@ describe("route module re-split (#995)", () => {
       expect(options, `etradeOptions.ts must delegate via ${call}`).toContain(call);
     }
     const broker = readFileSync(BROKER_FILE, "utf8");
-    expect(broker).toContain("export interface EtradeBrokerRouteContext");
+    expect(broker).toContain("export interface EtradeBrokerRouteDeps");
     // Issue #2482 split: the switch handler lives in brokerEnvironment.ts
     // (same #995 pattern as diagnostics); etradeBroker.ts delegates.
     expect(readFileSync("src/server/routes/handlers/brokerEnvironment.ts", "utf8")).toContain(
       "export async function handleEnvironmentSwitch",
     );
-    expect(broker).toContain("return handleEnvironmentSwitch(request, ctx);");
+    expect(broker).toContain("return handleEnvironmentSwitch(execution, universal, deps, request);");
     expect(broker).toContain("export async function handleEtradeBrokerRoutes");
     expect(broker).toContain("export async function handleEtradeBrokerActivityRoutes");
     for (const call of [

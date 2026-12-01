@@ -22,8 +22,8 @@
  *    persist and no notification.
  */
 import { describe, it, expect } from "vitest";
-import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
-import { persistScreenerReportCanonical, type ReportDispatchContext } from "../src/agents/orchestrator/reportDispatch";
+import { executeEtradeScreen } from "../src/agents/routes/etradeBrokerScreen";
+import { persistScreenerReportCanonical, type ReportDispatchDeps } from "../src/agents/orchestrator/reportDispatch";
 import { listScheduledReports } from "../src/services/scheduledReports";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { MockSqlStorage } from "./mock-sql";
@@ -136,11 +136,9 @@ describe("E*TRADE runScreen throw (#2912)", () => {
       getOrm: () => {
         throw new Error("screener persist must not use the ORM");
       },
-      reportDispatchHitlKey: "report_dispatch_hitl",
-      reportConfirmationTtlMs: 86_400_000,
-    } as unknown as ReportDispatchContext;
-    await persistScreenerReportCanonical(ctx, { ...FAILED });
-    await persistScreenerReportCanonical(ctx, { ...FAILED });
+    } as unknown as ReportDispatchDeps;
+    await persistScreenerReportCanonical(undefined, undefined, ctx, { ...FAILED });
+    await persistScreenerReportCanonical(undefined, undefined, ctx, { ...FAILED });
     const hits = await listScheduledReports(env, { userLogin: "alice" });
     expect(hits).toHaveLength(1);
     expect(hits[0].runId).toBe("screener:2026-11-03T12:00:00.000Z");
@@ -156,10 +154,8 @@ describe("E*TRADE runScreen throw (#2912)", () => {
       getOrm: () => {
         throw new Error("screener persist must not use the ORM");
       },
-      reportDispatchHitlKey: "report_dispatch_hitl",
-      reportConfirmationTtlMs: 86_400_000,
-    } as unknown as ReportDispatchContext;
-    await persistScreenerReportCanonical(ctx, { ...FAILED });
+    } as unknown as ReportDispatchDeps;
+    await persistScreenerReportCanonical(undefined, undefined, ctx, { ...FAILED });
     const hits = await listScheduledReports(env, { userLogin: "alice" });
     expect(hits).toHaveLength(1);
     const summary = runSummaryFromReport(hits[0]);

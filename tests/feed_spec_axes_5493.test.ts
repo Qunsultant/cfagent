@@ -321,23 +321,18 @@ describe("5493-P03 unknown values refuse by name with the vocabulary's code", ()
   });
 
   it("reaches the API as a 400 with the code, never a host-unavailable 503", async () => {
-    const res = await handleJobDefinitionsRoutes(
-      new Request("https://x/api/job-definitions/feed/define", {
+    const res = await handleJobDefinitionsRoutes(undefined, undefined, {
+        defineJobFromSpec: async (specId, jobId, params) => {
+          bindJobDefinitionParams(jobDefinitionSpec(specId), params, "owner");
+          return { jobId, name: "Feed", version: 1, stages: 1 };
+        },
+      }, new Request("https://x/api/job-definitions/feed/define", {
         method: "POST",
         body: JSON.stringify({
           jobId: "jobdef:feed:5493",
           params: { feedJobId: "yahoo-nasdaq100-quotes", sources: ["moomoo"] },
         }),
-      }),
-      new URL("https://x/api/job-definitions/feed/define"),
-      "/api/job-definitions/feed/define",
-      {
-        defineJobFromSpec: async (specId, jobId, params) => {
-          bindJobDefinitionParams(jobDefinitionSpec(specId), params, "owner");
-          return { jobId, name: "Feed", version: 1, stages: 1 };
-        },
-      },
-    );
+      }), new URL("https://x/api/job-definitions/feed/define"), "/api/job-definitions/feed/define");
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as { error: string };
     expect(body.error).toContain(VOCABULARY_CODES.unknownValue);
@@ -377,12 +372,7 @@ describe("5493-P04 a data-only addition reaches the binder with no code change",
     const vocab = copyOf(getVocabulary());
     vocab.axes.provider = [...vocab.axes.provider, { id: "finnhub", label: "Finnhub", kind: "pure" }];
     setVocabulary(vocab);
-    const res = await handleJobDefinitionsRoutes(
-      new Request("https://x/api/job-definitions"),
-      new URL("https://x/api/job-definitions"),
-      "/api/job-definitions",
-      {},
-    );
+    const res = await handleJobDefinitionsRoutes(undefined, undefined, {}, new Request("https://x/api/job-definitions"), new URL("https://x/api/job-definitions"), "/api/job-definitions");
     const body = (await res!.json()) as {
       definitions: Array<{ id: string; parameters?: Array<{ name: string; options?: string[] }> }>;
     };
@@ -394,12 +384,7 @@ describe("5493-P04 a data-only addition reaches the binder with no code change",
 
 describe("5493-P05 no second list", () => {
   it("serves the universe options from the vocabulary, sector lists included", async () => {
-    const res = await handleJobDefinitionsRoutes(
-      new Request("https://x/api/job-definitions"),
-      new URL("https://x/api/job-definitions"),
-      "/api/job-definitions",
-      {},
-    );
+    const res = await handleJobDefinitionsRoutes(undefined, undefined, {}, new Request("https://x/api/job-definitions"), new URL("https://x/api/job-definitions"), "/api/job-definitions");
     const body = (await res!.json()) as {
       definitions: Array<{ id: string; parameters?: Array<{ name: string; options?: string[] }> }>;
     };

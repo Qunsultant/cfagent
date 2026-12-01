@@ -991,7 +991,7 @@ describe("the chains job across residencies (#4065)", () => {
         storage: { sql: hostSql, get: hostStorage.get, put: hostStorage.put },
       },
     } as never;
-    const hostDeps = feedStepDepsForScheduledAgent(hostCtx);
+    const hostDeps = feedStepDepsForScheduledAgent(undefined, undefined, hostCtx);
     const hostRun = await runAlpacaChains(hostDeps);
     expect(hostRun.outcome.state).toBe("completed");
 

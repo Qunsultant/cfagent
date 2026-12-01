@@ -67,7 +67,7 @@
  * lastError> }` (which pasted the raw upstream body, e.g.
  * `oauth_problem=...`, into the UI) to the coded form
  * `{ code, message, retryable }` from the single outcome catalog
- * (see src/server/routes/handlers/brokerCodedError.ts), with the catalog
+ * (see src/agents/routes/brokerCodedError.ts), with the catalog
  * httpStatus (502 for the per-section codes). The tests below were
  * updated to that contract in this slice: every former
  * `body.error` assertion now asserts the section code and its
@@ -81,12 +81,12 @@ import { makeFakeSessionStore } from "./fake-session-store";
 import {
   handleEtradeBrokerRoutes,
   handleEtradeBrokerActivityRoutes,
-  type EtradeBrokerRouteContext,
-} from "../src/server/routes/handlers/etradeBroker";
+  type EtradeBrokerRouteDeps,
+} from "../src/agents/routes/etradeBroker";
 import {
   handleWatchlistsRoutes,
-  type WatchlistsRouteContext,
-} from "../src/server/routes/handlers/watchlists";
+  type WatchlistsRouteDeps,
+} from "../src/agents/routes/watchlists";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
@@ -215,7 +215,7 @@ function makeOrm(): DatabaseORM {
   return orm;
 }
 
-function brokerCtx(env: Env, orm: DatabaseORM): EtradeBrokerRouteContext {
+function brokerCtx(env: Env, orm: DatabaseORM): EtradeBrokerRouteDeps {
   return {
     env,
     getOrm: () => orm,
@@ -231,15 +231,15 @@ function brokerCtx(env: Env, orm: DatabaseORM): EtradeBrokerRouteContext {
     incrementAutopilotOrdersToday: vi.fn(),
     schedule: async () => ({ id: "sched-1" }) as any,
     cancelSchedule: async () => {},
-  } as EtradeBrokerRouteContext;
+  } as EtradeBrokerRouteDeps;
 }
 
-function watchlistsCtx(env: Env, orm: DatabaseORM): WatchlistsRouteContext {
+function watchlistsCtx(env: Env, orm: DatabaseORM): WatchlistsRouteDeps {
   return {
     env,
     getOrm: () => orm,
     requestedEnv: undefined,
-  } as WatchlistsRouteContext;
+  } as WatchlistsRouteDeps;
 }
 
 // Issue #1185: requests model the production session gate — src/server.ts
@@ -279,7 +279,7 @@ describe("GET /etrade/accounts — failure vs genuine empty (#243)", () => {
 
   it("missing credentials → 502 naming the cause, no upstream call (was 200 count 0)", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const res = await handleEtradeBrokerRoutes(req(path), urlOf(path), path, USER, brokerCtx(makeBareEnv(), makeOrm()));
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(makeBareEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res).not.toBeNull();
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
@@ -291,7 +291,7 @@ describe("GET /etrade/accounts — failure vs genuine empty (#243)", () => {
 
   it("HTTP 400 oauth rejection → 502 naming the failure", async () => {
     failAllFetches(400);
-    const res = await handleEtradeBrokerRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_ACCOUNTS_UNAVAILABLE");
@@ -302,7 +302,7 @@ describe("GET /etrade/accounts — failure vs genuine empty (#243)", () => {
 
   it("genuine empty (wrapper present, no accounts) → the exact previous 200", async () => {
     okJson({ AccountListResponse: { Accounts: {} } });
-    const res = await handleEtradeBrokerRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);
     expect(await res!.json()).toEqual({ count: 0, accounts: [] });
   });
@@ -315,7 +315,7 @@ describe("GET /etrade/accounts — failure vs genuine empty (#243)", () => {
         },
       },
     });
-    const res = await handleEtradeBrokerRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.count).toBe(1);
@@ -328,7 +328,7 @@ describe("GET /etrade/orders/remote — failure vs genuine empty (#243)", () => 
 
   it("missing credentials → 502 naming the cause, no upstream call (was 200 count 0)", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const res = await handleEtradeBrokerRoutes(req(path), urlOf(path), path, USER, brokerCtx(makeBareEnv(), makeOrm()));
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(makeBareEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_ORDERS_UNAVAILABLE");
@@ -339,7 +339,7 @@ describe("GET /etrade/orders/remote — failure vs genuine empty (#243)", () => 
 
   it("HTTP 400 on the account-resolution sub-call → 502 naming the failure", async () => {
     failAllFetches(400);
-    const res = await handleEtradeBrokerRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_ORDERS_UNAVAILABLE");
@@ -361,7 +361,7 @@ describe("GET /etrade/orders/remote — failure vs genuine empty (#243)", () => 
         },
       },
     ]);
-    const res = await handleEtradeBrokerRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);
     expect(await res!.json()).toEqual({ count: 0, orders: [] });
   });
@@ -372,7 +372,7 @@ describe("GET /etrade/alerts — failure vs genuine empty (#243)", () => {
 
   it("missing credentials → 502 naming the cause, no upstream call (was 200 count 0)", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(makeBareEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(makeBareEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_ALERTS_UNAVAILABLE");
@@ -383,7 +383,7 @@ describe("GET /etrade/alerts — failure vs genuine empty (#243)", () => {
 
   it("genuine empty (wrapper present, no alerts) → the exact previous 200", async () => {
     okJson({ AlertsResponse: {} });
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);
     expect(await res!.json()).toEqual({ count: 0, alerts: [] });
   });
@@ -397,7 +397,7 @@ describe("GET /etrade/lookup — failure vs genuine no-match (#243)", () => {
 
   it("missing credentials → 502 naming the cause, no upstream call (was 200 count 0)", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const res = await handleEtradeBrokerActivityRoutes(req(full), urlOf(full), path, USER, brokerCtx(makeBareEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(makeBareEnv(), makeOrm()), req(full), urlOf(full), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_UPSTREAM");
@@ -408,7 +408,7 @@ describe("GET /etrade/lookup — failure vs genuine no-match (#243)", () => {
 
   it("HTTP 500 → 502 naming the failure", async () => {
     failAllFetches(500, "upstream exploded");
-    const res = await handleEtradeBrokerActivityRoutes(req(full), urlOf(full), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(full), urlOf(full), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_UPSTREAM");
@@ -418,7 +418,7 @@ describe("GET /etrade/lookup — failure vs genuine no-match (#243)", () => {
 
   it("genuine no-match (wrapper present, no Data) → the exact previous 200", async () => {
     okJson({ LookupResponse: {} });
-    const res = await handleEtradeBrokerActivityRoutes(req(full), urlOf(full), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(full), urlOf(full), path, USER);
     expect(res!.status).toBe(200);
     expect(await res!.json()).toEqual({ count: 0, items: [] });
   });
@@ -428,7 +428,7 @@ describe("GET /etrade/watchlists — failure vs genuine empty (#243)", () => {
   const path = "/api/etrade/watchlists";
 
   it("missing credentials + empty local store → 502 naming the cause (was 200 count 0)", async () => {
-    const res = await handleWatchlistsRoutes(req(path), urlOf(path), path, USER, watchlistsCtx(makeBareEnv(), makeOrm()));
+    const res = await handleWatchlistsRoutes(undefined, undefined, watchlistsCtx(makeBareEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res).not.toBeNull();
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
@@ -439,7 +439,7 @@ describe("GET /etrade/watchlists — failure vs genuine empty (#243)", () => {
 
   it("genuine empty (empty remote + empty local) → the exact previous 200", async () => {
     okJson({ WatchlistResponse: {} });
-    const res = await handleWatchlistsRoutes(req(path), urlOf(path), path, USER, watchlistsCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleWatchlistsRoutes(undefined, undefined, watchlistsCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);
     expect(await res!.json()).toEqual({ count: 0, watchlists: [] });
   });
@@ -448,7 +448,7 @@ describe("GET /etrade/watchlists — failure vs genuine empty (#243)", () => {
     const orm = makeOrm();
     orm.saveWatchlist({ name: "Local One", userLogin: USER, symbols: ["AAPL"] });
     failAllFetches(400);
-    const res = await handleWatchlistsRoutes(req(path), urlOf(path), path, USER, watchlistsCtx(await makeAuthedEnv(), orm));
+    const res = await handleWatchlistsRoutes(undefined, undefined, watchlistsCtx(await makeAuthedEnv(), orm), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.count).toBe(1);
@@ -461,7 +461,7 @@ describe("GET /etrade/watchlist/details — failure vs genuine not-found (#243)"
   const numericPath = "/api/etrade/watchlist/details?id=12345";
 
   it("numeric id + missing credentials → 502 naming the cause (was 404 'not found')", async () => {
-    const res = await handleWatchlistsRoutes(req(numericPath), urlOf(numericPath), "/api/etrade/watchlist/details", USER, watchlistsCtx(makeBareEnv(), makeOrm()));
+    const res = await handleWatchlistsRoutes(undefined, undefined, watchlistsCtx(makeBareEnv(), makeOrm()), req(numericPath), urlOf(numericPath), "/api/etrade/watchlist/details", USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_WATCHLISTS_UNAVAILABLE");
@@ -472,7 +472,7 @@ describe("GET /etrade/watchlist/details — failure vs genuine not-found (#243)"
 
   it("numeric id + HTTP 400 → 502 naming the failure (was 404 'not found')", async () => {
     failAllFetches(400);
-    const res = await handleWatchlistsRoutes(req(numericPath), urlOf(numericPath), "/api/etrade/watchlist/details", USER, watchlistsCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleWatchlistsRoutes(undefined, undefined, watchlistsCtx(await makeAuthedEnv(), makeOrm()), req(numericPath), urlOf(numericPath), "/api/etrade/watchlist/details", USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_WATCHLISTS_UNAVAILABLE");
@@ -482,7 +482,7 @@ describe("GET /etrade/watchlist/details — failure vs genuine not-found (#243)"
 
   it("genuine not-found (name id, no local entry, no recorded error) → the exact previous 404", async () => {
     const namePath = "/api/etrade/watchlist/details?id=NoSuchList";
-    const res = await handleWatchlistsRoutes(req(namePath), urlOf(namePath), "/api/etrade/watchlist/details", USER, watchlistsCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleWatchlistsRoutes(undefined, undefined, watchlistsCtx(await makeAuthedEnv(), makeOrm()), req(namePath), urlOf(namePath), "/api/etrade/watchlist/details", USER);
     expect(res!.status).toBe(404);
     expect(await res!.json()).toEqual({ error: "Watchlist 'NoSuchList' not found" });
   });
@@ -491,7 +491,7 @@ describe("GET /etrade/watchlist/details — failure vs genuine not-found (#243)"
     okJson({
       WatchlistDetailResponse: { watchlist: { watchlistId: 12345, name: "Main", items: { item: [{ symbol: "AAPL", price: 150 }] } } },
     });
-    const res = await handleWatchlistsRoutes(req(numericPath), urlOf(numericPath), "/api/etrade/watchlist/details", USER, watchlistsCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleWatchlistsRoutes(undefined, undefined, watchlistsCtx(await makeAuthedEnv(), makeOrm()), req(numericPath), urlOf(numericPath), "/api/etrade/watchlist/details", USER);
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.name).toBe("Main");
@@ -503,7 +503,7 @@ describe("error-surface hygiene (#243)", () => {
   it("502 bodies never contain credential or token material", async () => {
     failAllFetches(400);
     const path = "/api/etrade/accounts";
-    const res = await handleEtradeBrokerRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
     for (const secret of [FAKE_KEY, FAKE_SECRET, FAKE_TOKEN, FAKE_TOKEN_SECRET]) {
@@ -525,7 +525,7 @@ describe("GET /etrade/transactions — failure vs genuine empty (#517)", () => {
 
   it("missing credentials → 502 naming the cause, no upstream call (was 200 count 0)", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(makeBareEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(makeBareEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res).not.toBeNull();
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
@@ -537,7 +537,7 @@ describe("GET /etrade/transactions — failure vs genuine empty (#517)", () => {
 
   it("HTTP 400 oauth rejection → 502 naming the failure", async () => {
     failAllFetches(400);
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnvWithKey(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnvWithKey(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_TRANSACTIONS_UNAVAILABLE");
@@ -560,7 +560,7 @@ describe("GET /etrade/transactions — failure vs genuine empty (#517)", () => {
         },
       },
     ]);
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);
     expect(await res!.json()).toEqual({ count: 0, transactions: [] });
   });
@@ -571,7 +571,7 @@ describe("GET /etrade/transactions — failure vs genuine empty (#517)", () => {
         Transaction: { transactionId: 987, accountId: "1234", transactionDate: 1700000000000, amount: 42.5, description: "ACH DEPOSIT", transactionType: "ACH" },
       },
     });
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnvWithKey(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnvWithKey(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.count).toBe(1);
@@ -592,7 +592,7 @@ describe("GET /etrade/transactions/:id — failure vs genuine not-found (#517)",
 
   it("missing credentials → 502 naming the cause, no upstream call (was 404 'not found')", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(makeBareEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(makeBareEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_TRANSACTIONS_UNAVAILABLE");
@@ -607,7 +607,7 @@ describe("GET /etrade/transactions/:id — failure vs genuine not-found (#517)",
       { match: "/transactions/", payload: { Error: { code: 1003, message: "oauth_problem=token_rejected" } }, status: 400 },
       { match: "/accounts/list", payload: ACCOUNT_LIST },
     ]);
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_TRANSACTIONS_UNAVAILABLE");
@@ -621,7 +621,7 @@ describe("GET /etrade/transactions/:id — failure vs genuine not-found (#517)",
       { match: "/transactions/", payload: { Error: { code: 404, message: "resource not found" } }, status: 404 },
       { match: "/accounts/list", payload: ACCOUNT_LIST },
     ]);
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_TRANSACTIONS_UNAVAILABLE");
@@ -639,7 +639,7 @@ describe("GET /etrade/transactions/:id — failure vs genuine not-found (#517)",
       },
       { match: "/accounts/list", payload: ACCOUNT_LIST },
     ]);
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.transactionId).toBe("txn_001");
@@ -653,7 +653,7 @@ describe("GET /etrade/alerts/:id — failure vs genuine not-found (#517)", () =>
 
   it("missing credentials → 502 naming the cause, no upstream call (was 404 'not found')", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(makeBareEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(makeBareEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_ALERTS_UNAVAILABLE");
@@ -665,7 +665,7 @@ describe("GET /etrade/alerts/:id — failure vs genuine not-found (#517)", () =>
 
   it("HTTP 400 oauth rejection → 502 naming the failure (was 404 'not found')", async () => {
     failAllFetches(400);
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_ALERTS_UNAVAILABLE");
@@ -676,7 +676,7 @@ describe("GET /etrade/alerts/:id — failure vs genuine not-found (#517)", () =>
 
   it("upstream 404 → 502 naming the recorded reason (same #168 contract as transaction details)", async () => {
     failAllFetches(404);
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
         expect(body.code).toBe("FAILURE_ETRADE_ALERTS_UNAVAILABLE");
@@ -688,7 +688,7 @@ describe("GET /etrade/alerts/:id — failure vs genuine not-found (#517)", () =>
     okJson({
       AlertDetailsResponse: { id: 5001, createTime: 1700000000, subject: "Price alert", msgText: "AAPL crossed 150" },
     });
-    const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(await makeAuthedEnv(), makeOrm()));
+    const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(await makeAuthedEnv(), makeOrm()), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.id).toBe(5001);
@@ -702,7 +702,7 @@ describe("error-surface hygiene (#517)", () => {
     const env = makeEnv({ ETRADE_ACCOUNT_ID_KEY: "key1" });
     await storeAccessTokens(env, USER, FAKE_TOKEN, FAKE_TOKEN_SECRET);
     for (const path of ["/api/etrade/transactions", "/api/etrade/alerts/5001"]) {
-      const res = await handleEtradeBrokerActivityRoutes(req(path), urlOf(path), path, USER, brokerCtx(env, makeOrm()));
+      const res = await handleEtradeBrokerActivityRoutes(undefined, undefined, brokerCtx(env, makeOrm()), req(path), urlOf(path), path, USER);
       expect(res!.status).toBe(502);
       const body = (await res!.json()) as any;
       for (const secret of [FAKE_KEY, FAKE_SECRET, FAKE_TOKEN, FAKE_TOKEN_SECRET]) {

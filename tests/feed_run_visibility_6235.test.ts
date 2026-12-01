@@ -20,13 +20,13 @@ import { MockSqlStorage } from "./mock-sql";
 import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
+  type DataProviderRoutesDeps,
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
 import {
   createScheduledAgentPipelineControl,
   ensureScheduledAgentPipelineJobs,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import {
   createD1JobRunRecordDb,
@@ -124,8 +124,8 @@ function makeHostContext(env: Partial<Env>) {
           kv.set(key, value);
         },
       },
-    } as unknown as ScheduledTasksPipelineContext["agentCtx"],
-  } satisfies ScheduledTasksPipelineContext;
+    } as unknown as ScheduledTasksPipelineDeps["agentCtx"],
+  } satisfies ScheduledTasksPipelineDeps;
   return { ctx, sql };
 }
 
@@ -183,7 +183,7 @@ async function makeRouteHarness() {
   } as unknown as FeedPipelineDoorLike;
   const sql = new MockSqlStorage();
   seedProviderConfigs(sql);
-  const ctx: DataProviderRoutesContext = {
+  const ctx: DataProviderRoutesDeps = {
     env: {} as Env,
     sql,
     userLogin: "octocat",
@@ -195,7 +195,7 @@ async function makeRouteHarness() {
 }
 
 function callRoute(
-  ctx: DataProviderRoutesContext,
+  ctx: DataProviderRoutesDeps,
   method: string,
   path: string,
   body?: unknown,
@@ -206,21 +206,15 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(
-    request,
-    url,
-    url.pathname,
-    "session-1",
-    ctx,
-  ) as Promise<Response>;
+  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1") as Promise<Response>;
 }
 
 describe("feed run visibility (#6235)", () => {
   it("the ScheduledAgent host records a settled feed run in D1 when AGENT_DB is bound", async () => {
     const d1 = new MockD1Database();
     const { ctx, sql } = makeHostContext({ AGENT_DB: d1 as unknown as Env["AGENT_DB"] });
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
+    const control = createScheduledAgentPipelineControl(undefined, undefined, ctx);
+    await ensureScheduledAgentPipelineJobs(undefined, undefined, ctx, control);
 
     // The E*TRADE job refuses by name on this host (no acting login
     // to wire its per-login provider) — a settled terminal run with

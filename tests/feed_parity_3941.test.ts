@@ -529,7 +529,7 @@ describe("workflow-residency feed wiring (#3941)", () => {
       env: hostEnv,
       agentCtx: { storage: { sql: hostSql, get: hostStorage.get, put: hostStorage.put } },
     } as never;
-    const hostDeps = feedStepDepsForScheduledAgent(hostCtx);
+    const hostDeps = feedStepDepsForScheduledAgent(undefined, undefined, hostCtx);
     const hostRun = await runYahooQuotes(hostDeps);
     expect(hostRun.outcome.state).toBe("completed");
 
