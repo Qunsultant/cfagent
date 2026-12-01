@@ -1,6 +1,6 @@
 /**
  * Issue #6926 — the D1 implementation of the scan-run port:
- * Drizzle over `mas_opportunity_scans` (migration 0098).
+ * Drizzle over `mas_opportunity_scans` (migration 0099).
  *
  * CUTOVER (issue #6926): this adapter IS the production
  * scan-run store whenever AGENT_DB is bound — the composition

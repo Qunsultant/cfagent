@@ -1866,10 +1866,10 @@ export const agentIvHistory = sqliteTable(
 );
 
 /**
- * Issue #6926 (migration 0098) — the options-discovery scan runs
+ * Issue #6926 (migration 0099) — the options-discovery scan runs
  * on D1. Column-for-column mirror of the DO table
  * (mas_opportunity_scans) so the D1 adapter carries the same row
- * shape as the DO adapter; the DDL authority is migration 0098.
+ * shape as the DO adapter; the DDL authority is migration 0099.
  * The table starts EMPTY: no backfill from the DO store — new
  * runs write here natively, old DO rows stay where they are.
  */
@@ -1887,10 +1887,10 @@ export const opportunityScans = sqliteTable("mas_opportunity_scans", {
 });
 
 /**
- * Issue #6926 (migration 0099) — the options-discovery scheduled
+ * Issue #6926 (migration 0100) — the options-discovery scheduled
  * runs on D1. Column-for-column mirror of the DO table
  * (mas_discovery_runs) so the D1 adapter carries the same row
- * shape as the DO adapter; the DDL authority is migration 0099.
+ * shape as the DO adapter; the DDL authority is migration 0100.
  * The table starts EMPTY: no backfill from the DO store — new
  * runs write here natively, old DO rows stay where they are.
  * This is the table the Discovery panel's Refresh reads

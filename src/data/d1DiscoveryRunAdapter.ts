@@ -1,6 +1,6 @@
 /**
  * Issue #6926 — the D1 implementation of the discovery-run port:
- * Drizzle over `mas_discovery_runs` (migration 0099).
+ * Drizzle over `mas_discovery_runs` (migration 0100).
  *
  * CUTOVER (issue #6926): this adapter IS the production
  * discovery-run store whenever AGENT_DB is bound — the composition
@@ -10,7 +10,7 @@
  * of the DO rows — new discovery runs write here natively, and
  * old DO rows stay where they are, unread by the Discovery panel
  * or the run ledger. This is the same cutover shape as the
- * scan-run cutover (d1ScanRunAdapter.ts, migration 0098).
+ * scan-run cutover (d1ScanRunAdapter.ts, migration 0099).
  *
  * This is the store that clears the live Discovery-runs Refresh
  * crash: the discovery-runs list route

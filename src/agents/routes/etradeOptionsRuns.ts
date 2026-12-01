@@ -145,7 +145,7 @@ export async function handleOptionsDiscoveryRunsList(
     const offset = url.searchParams.get("offset") ? Number(url.searchParams.get("offset")) : 0;
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    // Issue #6926 (migration 0099) — the D1 discovery-run store
+    // Issue #6926 (migration 0100) — the D1 discovery-run store
     // serves this list: the DO adapter built from `sql` threw
     // "Cannot read properties of undefined (reading 'exec')" when
     // the handle was undefined, which is exactly what the
@@ -186,7 +186,7 @@ export async function handleOptionsDiscoveryRunById(
     // indistinguishable from a pruned one (same 404).
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    // Issue #6926 (migration 0099) — same D1 selection as the
+    // Issue #6926 (migration 0100) — same D1 selection as the
     // list: the DO adapter must never be built from a possibly
     // undefined `sql` handle on this read path.
     const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql })).discoveryRuns;
