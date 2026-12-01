@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       target_env:
-        description: "Target GitHub Environment (overrides environment.config.json)"
+        description: "Target GitHub Environment (overrides src/config/environment.config.json)"
         required: false
         default: "CONFIG"
         type: choice
@@ -23,7 +23,7 @@ on:
           - "TEST"
 
 jobs:
-  # ── Step 1: read environment.config.json or input to determine target environment ──
+  # ── Step 1: read src/config/environment.config.json or input to determine target environment ──
   load-environment:
     name: Load Active Environment
     runs-on: ubuntu-24.04
@@ -37,7 +37,7 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           sparse-checkout: |
-            environment.config.json
+            src/config/environment.config.json
 
       - name: Read Active Environment from Config or Input
         id: read-env
@@ -46,7 +46,7 @@ jobs:
           if [ -n "$INPUT_ENV" ] && [ "$INPUT_ENV" != "CONFIG" ]; then
             TARGET_ENV="$INPUT_ENV"
           else
-            TARGET_ENV=$(jq -r '.environment' environment.config.json)
+            TARGET_ENV=$(jq -r '.environment' src/config/environment.config.json)
           fi
           echo "Active target environment: $TARGET_ENV"
           echo "target_env=$TARGET_ENV" >> $GITHUB_OUTPUT
