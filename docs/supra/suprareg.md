@@ -1,0 +1,188 @@
+# SupraReg — the one-registry capability
+
+**Status:** Capability document, 2026-12-01. Issue: #7013.
+**Capability map:** [`supralab.md`](supralab.md). **Execution account:**
+[`supraflo.md`](supraflo.md).
+
+Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
+
+SupraReg owns registry discipline: every platform-selectable thing has one
+registered identity, one validating reader, and one resolution path. A job,
+step, capability, vocabulary value, parameter source, or picker option must
+not be listed twice in two homes that can drift. Registries may be typed by
+domain; the capability rule is one registry per selectable domain, never a
+second list beside it.
+
+SupraReg does not execute registered work. It proves what exists, what it is
+called, which version/identity a surface may select, and which unknown names
+refuse by name.
+
+## 1. Registry contract
+
+1. **One identity per selectable thing.** Ids are stable and unique inside
+   their registry. Aliases resolve to the canonical id; an alias collision is
+   a validation failure, not a runtime guess.
+2. **One reader validates.** The registry reader validates on load/read and
+   refuses unknown, duplicate, conflated, or unsupported entries by name.
+   An invalid replacement registry is never installed over the previous one.
+3. **Surfaces read through the registry.** UX pickers, API binders, schedulers,
+   and engine dispatch resolve names through the registry reader. A surface
+   must not carry its own copy of the list.
+4. **Registration is not execution.** A registered job/step/capability still
+   needs SupraFlo to run it, SupraTik to fire it, SupraSet to configure it,
+   and SupraRec to record it.
+5. **Honest status.** A registry entry marked shipped/available must name its
+   verification. Contract-only or planned entries stay planned; an interface
+   existing is not evidence that the capability ships.
+
+## 2. Registries on main
+
+### Job catalogue
+
+`config/job-catalogue.json`, read by `src/config/jobCatalogue.ts`, is the one
+externalized list of schedulable jobs for the surfaces it covers. Each job is
+listed once with a stable unique id, kind, operation/callback address,
+default cadence where applicable, and broker/mode/account requirements. The
+reader validates uniqueness and address shape on every read; planner views,
+create-form pickers, system-job maps, and schedule-kind classification read
+through it.
+
+#5880 remains open: the one externalized job catalogue is the tracked target,
+and migration of every workflow job list onto it is not claimed complete by
+this document.
+
+### Job definition specs
+
+`src/config/jobDefinitionCatalog.ts` carries versioned `JobDefinitionSpec`
+records: stages, steps, parameters, execution mode, axes, and schedule
+defaults as data. Specs are validated on load and addressable by id +
+version. An unknown stage/step/mode or undeclared parameter refuses by name
+before a run starts.
+
+Catalogue-to-D1 seeding and UX stage editing are #6897 (open). Until that
+lands, file catalogue specs and D1-stored definitions must not be described
+as one already-seeded editing surface.
+
+### Parameter registry
+
+`src/config/jobDefinitionParamRegistry.ts` owns named enum sources and named
+parameter derivations for job specs. A spec parameter that names an unknown
+`enumSource` or `derivation` refuses at load/validation time. This keeps
+family binders data-driven: the spec names the source/derivation, the
+registry resolves it, and no family carries a private copy of the rule.
+
+### Vocabulary and picker registry
+
+`config/vocabulary.json`, read by `src/config/vocabulary.ts`, is the one list
+per selectable axis: provider, dataset, universe, sector, exchange, broker,
+asset, and mode. The reader validates ids/aliases, defaults, conflations, and
+the provider × dataset matrix. A value on the wrong axis refuses with a
+pointer to the axis it belongs to.
+
+The standardized picker is a surface over this registry: a picker renders
+registry values and returns canonical ids. It does not own a second option
+list. Adoption is still open where surfaces have not converged: #6448 tracks
+OODA universe/sector pickers using the platform-wide standard picker, and
+#6683 tracks run-input surfaces using the standard vocabulary picker.
+
+### Capability registry
+
+`src/agentic/capabilityRegistry.ts` carries one typed `CapabilityEntry` per
+agentic/pipeline capability: stable id, stage, capability statement, source,
+inputs/outputs, provenance, owner, status, and verification test. Its honesty
+rule is SupraReg's status rule in concrete form: `shipped` requires a passing
+verification reference; contract-only entries remain planned.
+
+This registry is the capability inventory for planner/validator/MCP-facing
+reads. It does not compile goals, synthesize schedules, execute steps, or
+replace the job catalogue.
+
+### Step registry
+
+`JobStepRegistry` (`src/services/jobPipelineSteps.ts`) is the engine's step
+registry. `createPipelineStepRegistry`
+(`src/services/enrichPipelineJobs.ts`) composes the full registry every
+residency builds: generic feed/enrich/analyze/generate/store/deliver steps and
+registered family steps. A spec names a step; the registry resolves it; an
+unregistered step is a definition/registry failure, not a reason for a host to
+invent a handler.
+
+The bespoke screener step family still registers through this same registry.
+Deleting that family in favour of generic steps/ports is #5828 (open), and J
+registries for additional screen families are #3959 (open).
+
+### Workflow catalogue
+
+`src/workflows/workflowCatalog.ts` declares runnable workflow families and
+their stages for control-plane/UI addressing. It is a declaration surface over
+registered runtime facts, not a second engine: stage ids, retry buckets, and
+checkpoint claims reuse the existing vocabularies and pins.
+
+## 3. Boundaries
+
+- **SupraReg vs SupraSet:** SupraReg says what may be selected and what it is
+  called. SupraSet resolves tunable values for the selected thing.
+- **SupraReg vs SupraFlo:** SupraReg proves a definition/step exists and is
+  addressable. SupraFlo executes it under lifecycle controls.
+- **SupraReg vs SupraTik:** SupraTik fires schedules for registered jobs. A
+  schedule must not invent a job identity outside the catalogue/definition
+  registry.
+- **SupraReg vs SupraExp:** SupraExp renders pickers and catalogue surfaces.
+  The options come from SupraReg readers; the UX does not become the registry.
+- **SupraReg vs SupraRec:** SupraRec stamps definition version and registered
+  identities into run records so evidence names exactly what ran.
+
+## 4. Landed vs open
+
+**Landed on main:**
+
+- Job catalogue reader and validation (#5880 machinery present; programme
+  still open).
+- Versioned job definition specs with load-time refusal by name.
+- Parameter enum-source/derivation registry.
+- Vocabulary registry with axis/conflation/provider-dataset validation.
+- Capability registry with shipped-requires-verification honesty rule.
+- One composed pipeline step registry used by workflow residency.
+
+**Open:**
+
+- #5880 — one externalized job catalogue as the single unique job list used
+  by schedules, workflows, and queues.
+- #6897 — catalogue → D1 seeding + UX stage editing for job definitions.
+- #3959 — J registries for options, goal, strategy, and trading/saga/payment
+  screens.
+- #6448 / #6683 — standardized picker adoption on remaining surfaces.
+- #5828 — bespoke screener step-family deletion; registry convergence is not
+  complete while bespoke steps remain registered.
+
+
+## Platform qualities, products, and features
+
+This capability is independently configurable through SupraSet and independently
+deployable as a platform in a multi-Worker environment by boundary: its products,
+features, configuration, records, and deployment seams are named here so it can be
+configured, deployed, scaled, secured, reused, and maintained without duplicating
+another capability's implementation. Current deployment state remains as stated in
+the landed-vs-open section above.
+
+**Complete enumeration scope:** every product surface in this capability's contract
+on main is listed below. Finite code/registry lists are enumerated in full. Registry
+data rows remain single-sourced in their code/config reader and are enumerated by
+that reader's validation, not copied into this document as a second list.
+
+| Product | Complete features | Evidence |
+|---|---|---|
+| Job catalogue | One externalized schedulable-job list; stable unique job id; kind; operation/callback address; default cadence where applicable; broker/mode/account requirements; uniqueness/address validation on read; planner/picker/system-job/schedule-kind readers | `config/job-catalogue.json`, `src/config/jobCatalogue.ts`, #5880 open |
+| Job definition specs | Versioned `JobDefinitionSpec`; stages; steps; parameters; execution mode; axes; schedule defaults; id+version addressing; load-time refusal for unknown stage/step/mode and undeclared parameter | `src/config/jobDefinitionCatalog.ts` |
+| Parameter registry | Named enum sources; named derivations; unknown `enumSource`/`derivation` refusal at load/validation | `src/config/jobDefinitionParamRegistry.ts` |
+| Vocabulary/picker registry | Axes `provider`, `dataset`, `universe`, `sector`, `exchange`, `broker`, `asset`, `mode`; ids/aliases; defaults; conflations; provider×dataset matrix; wrong-axis refusal; picker returns canonical ids | `config/vocabulary.json`, `src/config/vocabulary.ts`, #6448/#6683 open |
+| Capability registry | `CapabilityEntry` id, stage, capability statement, source, inputs, outputs, provenance, owner, status, verification test; `shipped` requires passing verification; contract-only stays planned | `src/agentic/capabilityRegistry.ts` |
+| Step registry | One composed `JobStepRegistry`; generic feed/enrich/analyze/generate/store/deliver steps; registered family steps; unregistered step refusal; bespoke screener family still registered until #5828 | `src/services/jobPipelineSteps.ts`, `createPipelineStepRegistry` |
+| Workflow catalogue | Families `stock`, `options`, `trading`, `payment`, `saga`, `goal`, `strategy`; stage declarations with label, persists, publishes, consumesStageMessage, runtime ids, retry bucket, checkpoint claims; catalogue assertion | `src/workflows/workflowCatalog.ts` |
+| Stage-family registry | Families `stock`, `options`, `trading`, `payment`, `saga`, `strategy`, `goal`, `jobs`; stage ids validated against family runtime ids | `src/workflows/stageMessage.ts` |
+
+**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+around the one capability boundary above, secure by fail-closed named refusals,
+scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
+through the one definition/implementation rule, and maintainable through the
+landed-vs-open evidence in this document.

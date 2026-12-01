@@ -1,0 +1,178 @@
+# SupraSet — the one-configuration capability
+
+**Status:** Capability document, 2026-12-01. Issue: #7013.
+**Capability map:** [`supralab.md`](supralab.md). **Consolidation programme:**
+#6899 (open). **Reference resolver:** `src/services/pipelinePolicy.ts`.
+
+Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
+
+SupraSet owns configuration as a platform capability: one canonical
+definition per configurable value, one resolution path per value, and
+operator-manageable settings instead of code edits. Executable code contains
+logic; configuration values are data. A missing required configuration value
+refuses by name rather than falling back to a code default.
+
+That is the target rule. It is not yet fully true on main: SupraFlo's
+configuration consolidation is programme #6899, and the pipeline-policy
+resolver still carries recorded code defaults today. This document states the
+boundary and the current state without claiming the programme is complete.
+
+## 1. The SupraSet contract
+
+1. **One definition per value.** A configurable value has one canonical key,
+   one declared type/range, and one owning resolver. A second literal set for
+   the same value is drift, even while the copies agree.
+2. **One resolution path.** Consumers ask the resolver; they do not read env,
+   settings, files, and literals in different orders at different call sites.
+3. **Settings beat env, env beats the recorded default** where the
+   settings/env/default resolver applies. A request envelope may beat
+   settings only where the capability contract explicitly says so, as manual
+   delivery does.
+4. **UX-manageable means stored and validated.** An operator setting is read
+   through the settings store, validated by name on write, rendered from the
+   same key list the resolver reads, and effective without a deploy.
+5. **Missing configuration is named.** A required recipient, transport,
+   catalogue value, or policy value that cannot resolve produces a coded
+   refusal or named skip state. It is never replaced by an invented address,
+   channel, threshold, or silent default.
+6. **Zero config in code is the end state.** Constants, definitions,
+   defaults, and parameters that configure behavior belong in the
+   consolidated config directory/data layer seeded to D1 and manageable
+   through UX. Code may contain logic and validation bounds that are part of
+   the contract; it must not remain the home of operator-tunable values.
+
+## 2. What exists today
+
+### Pipeline policy resolver
+
+`resolvePipelinePolicy` (`src/services/pipelinePolicy.ts`) is the current
+reference implementation for pipeline operational policy. It resolves retry
+buckets, notification policy, manual delivery defaults, fetch timeout, wait
+and sleep bounds, stuck-unit bound, stage timeout, and parallel-shard cap
+through one path:
+
+```text
+settings (pipeline.*) > env (PIPELINE_* / carrier env) > recorded default
+```
+
+`PIPELINE_POLICY_SETTING_KEYS` is the single list of `pipeline.*` keys the
+resolver reads. The settings reader, settings-route validation, and UI all
+enumerate that list. `validatePipelinePolicySetting` refuses unknown keys and
+out-of-range writes by name; the resolver clamps at read time for safety, but
+a write that would read back differently is an error, not a silent clamp.
+
+The Pipeline Policy panel (`src/client/PipelinePolicyPanel.tsx`) reads and
+writes through explicit Worker routes
+`GET/POST /api/trading/settings/pipeline-policy`
+(`src/server/routes/pipelinePolicyWorkerApi.ts`). That is the UX-manageable
+pattern SupraSet generalizes: one key list, one validator, one resolver, one
+panel.
+
+### Manual delivery resolution
+
+`resolveManualDelivery` composes the pipeline policy for a manual/panel run:
+
+```text
+request envelope > settings > env > default
+```
+
+Explicit recipients and an explicit Slack opt-out win over defaults. When no
+channel is deliverable, the run still succeeds and records a coded
+`deliverSkipReason` such as `email_recipient_not_configured`,
+`slack_transport_not_configured`, `delivery_opted_out`, or
+`delivery_not_configured`. SupraPub owns the publishing outcome; SupraSet
+owns the configuration resolution that made the outcome determinate.
+
+### Configuration data already externalized
+
+Parts of the platform already follow the data-first pattern:
+
+- job definition specs and parameters are data validated on load
+  (`src/config/jobDefinitionCatalog.ts`);
+- the job catalogue and vocabulary are config JSON read through validating
+  readers (`config/job-catalogue.json`, `config/vocabulary.json`);
+- many mode/default families live under `config/` and `src/config/` rather
+  than inside execution logic.
+
+These are inputs to SupraSet's consolidation, not proof that consolidation is
+finished.
+
+## 3. What is not done
+
+- **#6899 is open.** SupraFlo configuration still lives across multiple files
+  plus D1 settings and env vars. The one config directory, complete
+  externalization, optimization of duplicated defaults/parallel knobs, and
+  zero-config-in-code census pin are programme work, not landed facts.
+- **Code defaults remain.** `DEFAULT_PIPELINE_POLICY` is still a code literal
+  set. Under the SupraSet end state, those values move to the consolidated
+  config data layer; until then they are recorded defaults, not a second
+  configuration system to copy.
+- **#6755 is open:** shard keys have no UX editor and remain definition-bound.
+- **#6756 is open:** feed timeout knobs remain env-only rather than
+  settings/UX-manageable.
+- **#6757 is open:** legacy shard/poll defaults remain code constants.
+- **Deploy-time bindings are not UX settings.** Worker bindings, workflow
+  concurrency, secrets, and provider credentials are deployment/platform
+  configuration. SupraSet governs their canonical definition and resolution
+  discipline; it does not make secrets or bindings editable as ordinary
+  operator settings.
+
+## 4. Boundaries
+
+- SupraSet resolves values; it does not execute work. SupraFlo consumes
+  resolved policy for retry, timeout, exec-mode, and lifecycle behavior.
+- SupraSet does not register definitions or steps. SupraReg owns catalogue,
+  vocabulary, and registry identity; SupraSet owns tunable values and their
+  resolution.
+- SupraSet does not publish outputs. SupraPub consumes resolved delivery
+  configuration and records delivered/skipped outcomes.
+- SupraSet does not keep run evidence. SupraRec stamps the resolved
+  configuration facts that a run actually used where the record contract
+  requires them.
+- SupraExp renders settings surfaces and gathers operator input. The panel is
+  a surface over SupraSet's key list and validator, not a second config home.
+
+## 5. Relationships
+
+- **SupraSet → SupraFlo:** resolved pipeline policy, stage timeout, retry
+  buckets, wait bounds, and parallel caps.
+- **SupraSet → SupraTik:** schedule/cadence defaults are configuration data;
+  SupraTik still owns when a dispatch fires.
+- **SupraSet → SupraPub:** delivery toggles, recipients, channels, and
+  notification policy resolve before SupraPub publishes or records a named
+  skip.
+- **SupraSet → SupraRec:** resolved defaults/provenance are stamped into run
+  records so a later reader can prove which values governed the run.
+- **SupraReg → SupraSet:** registered parameter declarations name which
+  values may be supplied; SupraSet resolves their effective values.
+
+
+## Platform qualities, products, and features
+
+This capability is independently configurable through SupraSet and independently
+deployable as a platform in a multi-Worker environment by boundary: its products,
+features, configuration, records, and deployment seams are named here so it can be
+configured, deployed, scaled, secured, reused, and maintained without duplicating
+another capability's implementation. Current deployment state remains as stated in
+the landed-vs-open section above.
+
+**Complete enumeration scope:** every product surface in this capability's contract
+on main is listed below. Finite code/registry lists are enumerated in full. Registry
+data rows remain single-sourced in their code/config reader and are enumerated by
+that reader's validation, not copied into this document as a second list.
+
+| Product | Complete features | Evidence |
+|---|---|---|
+| Pipeline policy resolver (`PipelinePolicy`) | Retry buckets `acquisition`, `delivery`, `report`; each bucket `maxAttempts`, `baseDelayMs`, `maxDelayMs`, `jitterRatio`; notifications `enabled`, `slack`, `email`, `webhook`, events `started`, `completed`, `partial`, `failed`, `blocked`, `held`, `delivered`; delivery `slack`, `email`, `emailTo`, `slackChannel`; `fetchTimeoutMs`, `waitDefaultTimeoutMs`, `sleepMaxDurationMs`, `stuckUnitAfterMs`, `stageTimeoutMs`, `maxParallelShards` | `src/services/pipelinePolicy.ts` |
+| Pipeline settings keys | All 31 keys: `pipeline.retry.attempts`, `pipeline.retry.baseDelayMs`, `pipeline.retry.maxDelayMs`, `pipeline.retry.jitterRatio`, `pipeline.retry.acquisition.attempts`, `pipeline.retry.acquisition.baseDelayMs`, `pipeline.retry.acquisition.maxDelayMs`, `pipeline.retry.acquisition.jitterRatio`, `pipeline.retry.delivery.attempts`, `pipeline.retry.delivery.baseDelayMs`, `pipeline.retry.delivery.maxDelayMs`, `pipeline.retry.delivery.jitterRatio`, `pipeline.retry.report.attempts`, `pipeline.retry.report.baseDelayMs`, `pipeline.retry.report.maxDelayMs`, `pipeline.retry.report.jitterRatio`, `pipeline.notifications.enabled`, `pipeline.notify.slack`, `pipeline.notify.email`, `pipeline.notify.webhook`, `pipeline.notify.events`, `pipeline.delivery.slack`, `pipeline.delivery.email`, `pipeline.delivery.emailTo`, `pipeline.delivery.slackChannel`, `pipeline.fetchTimeoutMs`, `pipeline.waitDefaultTimeoutMs`, `pipeline.sleepMaxDurationMs`, `pipeline.stuckUnitAfterMs`, `pipeline.stageTimeoutMs`, `pipeline.maxParallelShards` | `PIPELINE_POLICY_SETTING_KEYS` |
+| Settings validation | Unknown-key refusal; empty-value refusal; attempts whole-number/range; delay whole-ms/range; jitter number/range; `maxParallelShards` 1..64; timeout/range validation by key | `validatePipelinePolicySetting` |
+| Settings surface | `GET /api/trading/settings/pipeline-policy`, `POST /api/trading/settings/pipeline-policy`, Pipeline Policy panel enumerating the same key list | `src/server/routes/pipelinePolicyWorkerApi.ts`, `src/client/PipelinePolicyPanel.tsx` |
+| Manual delivery resolution | Precedence request envelope > settings > env > default; independent Slack/email toggles; skip reasons `followups_disabled`, `delivery_opted_out`, `email_recipient_not_configured`, `slack_transport_not_configured`, `delivery_not_configured`, `delivery_not_requested`, `duplicate_suppressed` | `resolveManualDelivery`, #6761 |
+| Externalized config data | Job specs, job catalogue JSON, vocabulary JSON, config/service mode families read as data where landed | §2 above |
+| Consolidation programme | One config directory, D1-seeded UX-manageable values, census pin, duplicated-default removal — open, not landed | #6899, #6755, #6756, #6757 |
+
+**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+around the one capability boundary above, secure by fail-closed named refusals,
+scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
+through the one definition/implementation rule, and maintainable through the
+landed-vs-open evidence in this document.
