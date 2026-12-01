@@ -1,0 +1,1265 @@
+{
+  "generated": "2026-12-01",
+  "main": "39faa3d",
+  "auditor": "scripts/wcag-audit.mjs",
+  "gate": "tests/wcag_gate_3830.test.ts",
+  "auditDoc": "docs/plans/UX/baseline/wcag-3830-audit.md",
+  "inventory": {
+    "routes": 47,
+    "template": 11,
+    "shell": 20,
+    "hub": 15,
+    "exception": 1
+  },
+  "chatStream": {
+    "chatAriaLive": 0,
+    "chatTabAriaLive": 0,
+    "chatRole": 0
+  },
+  "contrast": {
+    "owner": "tests/ux_token_contrast_drift.test.ts",
+    "script": "scripts/token-contrast.mjs",
+    "pairs": 75,
+    "failAa": 0,
+    "manualReview": [
+      "dark --color-muted-foreground on --color-muted",
+      "high-contrast --color-muted-foreground on --color-muted"
+    ],
+    "note": "Token-pair contrast is owned by the drift test, not this gate. The rendered-color gap (.nav-trade-btn, finding M3) is recorded here because the token audit cannot see it."
+  },
+  "counts": {
+    "buttons": 1022,
+    "inputs": 469,
+    "selects": 150,
+    "textareas": 1,
+    "imgs": 3,
+    "livePolite": 5,
+    "liveAssertive": 0,
+    "liveOff": 1,
+    "roleStatus": 26,
+    "roleAlert": 29,
+    "focusSuppressionSites": 18,
+    "focusSuppressionPaired": 10,
+    "focusSuppressionUnpaired": 8,
+    "focusSuppressionDeprecatedCss": 28,
+    "positiveTabindex": 0,
+    "tabindexMinusOneFiles": [
+      "src/client/Chat.tsx",
+      "src/client/components/ui/Drawer.tsx",
+      "src/client/components/ui/Modal.tsx"
+    ],
+    "keyboardInoperableClickables": 30,
+    "unnamedButtons": 10,
+    "unnamedInputs": 62,
+    "unnamedSelects": 11,
+    "unnamedTextareas": 0,
+    "imgsMissingAlt": 0,
+    "reducedMotionQueries": 2,
+    "skeletonStatic": true,
+    "spinnersStop": false,
+    "buttonMinHeights": {
+      "segmented-sm": 28,
+      "segmented-md": 34,
+      "segmented-lg": 40,
+      "pill-sm": 26,
+      "pill-md": 32,
+      "ui-btn-sm": 30,
+      "ui-btn-md": 38
+    },
+    "minButtonMinHeightPx": 26,
+    "maxButtonMinHeightPx": 40,
+    "primaryTrigger44": false
+  },
+  "findings": [
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 541,
+      "selector": ".ui-modal:focus",
+      "paired": false,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.ui-modal:focus",
+      "severity": "high",
+      "evidence": "outline:none with no :focus/:focus-visible/:focus-within replacement in the same file"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 1244,
+      "selector": ".ui-drawer-panel:focus",
+      "paired": false,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.ui-drawer-panel:focus",
+      "severity": "high",
+      "evidence": "outline:none with no :focus/:focus-visible/:focus-within replacement in the same file"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/landing.ts",
+      "line": 1048,
+      "selector": ".search-input",
+      "paired": false,
+      "key": "src/client/landing.ts::focus-suppression::.search-input",
+      "severity": "high",
+      "evidence": "outline:none with no :focus/:focus-visible/:focus-within replacement in the same file"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/options/flows/optionsFlows.css",
+      "line": 39,
+      "selector": ".flows-subtab-btn",
+      "paired": false,
+      "key": "src/client/options/flows/optionsFlows.css::focus-suppression::.flows-subtab-btn",
+      "severity": "high",
+      "evidence": "outline:none with no :focus/:focus-visible/:focus-within replacement in the same file"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/options/flows/optionsFlows.css",
+      "line": 720,
+      "selector": ".flow-range-slider",
+      "paired": false,
+      "key": "src/client/options/flows/optionsFlows.css::focus-suppression::.flow-range-slider",
+      "severity": "high",
+      "evidence": "outline:none with no :focus/:focus-visible/:focus-within replacement in the same file"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/options/flows/optionsFlows.css",
+      "line": 858,
+      "selector": ".flow-comp-select",
+      "paired": false,
+      "key": "src/client/options/flows/optionsFlows.css::focus-suppression::.flow-comp-select",
+      "severity": "high",
+      "evidence": "outline:none with no :focus/:focus-visible/:focus-within replacement in the same file"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/options/flows/optionsFlows.css",
+      "line": 883,
+      "selector": ".flow-comp-input",
+      "paired": false,
+      "key": "src/client/options/flows/optionsFlows.css::focus-suppression::.flow-comp-input",
+      "severity": "high",
+      "evidence": "outline:none with no :focus/:focus-visible/:focus-within replacement in the same file"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/options/riskAnalysis.css",
+      "line": 535,
+      "selector": ".risk-sizing-input-wrap input",
+      "paired": false,
+      "key": "src/client/options/riskAnalysis.css::focus-suppression::.risk-sizing-input-wrap input",
+      "severity": "high",
+      "evidence": "outline:none with no :focus/:focus-visible/:focus-within replacement in the same file"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/AccountPanels.tsx",
+      "line": 260,
+      "element": "<TextInput type=? className=?>>",
+      "namedBy": "none",
+      "key": "src/client/AccountPanels.tsx::unnamed-input::<TextInput type=? className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/AccountPanels.tsx",
+      "line": 261,
+      "element": "<TextInput type=? className=?>>",
+      "namedBy": "none",
+      "key": "src/client/AccountPanels.tsx::unnamed-input::<TextInput type=? className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/AdminQueueWipePanel.tsx",
+      "line": 751,
+      "element": "<Checkbox type=? className=?>>",
+      "namedBy": "none",
+      "key": "src/client/AdminQueueWipePanel.tsx::unnamed-input::<Checkbox type=? className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/AuditVaultPage.tsx",
+      "line": 288,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/AuditVaultPage.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-select",
+      "file": "src/client/AuditVaultPage.tsx",
+      "line": 306,
+      "element": "<Select className=?>",
+      "namedBy": "none",
+      "key": "src/client/AuditVaultPage.tsx::unnamed-select::<Select className=?>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/GoogleAdUnit.tsx",
+      "line": 157,
+      "element": "<div className=google-ad-body>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/GoogleAdUnit.tsx::keyboard-inoperable-clickable::<div google-ad-body>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/MarketDataResearchHub.tsx",
+      "line": 511,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/MarketDataResearchHub.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/McpApiExplorer.tsx",
+      "line": 368,
+      "element": "<TextInput type=text className=filter-input>>",
+      "namedBy": "none",
+      "key": "src/client/McpApiExplorer.tsx::unnamed-input::<TextInput type=text className=filter-input>>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/McpApiExplorer.tsx",
+      "line": 379,
+      "element": "<div className={`tool-item-card ${activeTool.name === t.name ? \"selected\" : \"\"}>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/McpApiExplorer.tsx::keyboard-inoperable-clickable::<div {`tool-item-card ${activeTool.name === t.name ? \"selected\" : \"\"}>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/McpApiExplorer.tsx",
+      "line": 442,
+      "element": "<TextInput type=? className=code-editor>>",
+      "namedBy": "none",
+      "key": "src/client/McpApiExplorer.tsx::unnamed-input::<TextInput type=? className=code-editor>>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/McpApiExplorer.tsx",
+      "line": 500,
+      "element": "<div className={`tool-item-card ${activeResource.uri === res.uri ? \"selected\" : \"\"}>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/McpApiExplorer.tsx::keyboard-inoperable-clickable::<div {`tool-item-card ${activeResource.uri === res.uri ? \"selected\" : \"\"}>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/McpApiExplorer.tsx",
+      "line": 569,
+      "element": "<div className={`tool-item-card ${activePrompt.name === p.name ? \"selected\" : \"\"}>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/McpApiExplorer.tsx::keyboard-inoperable-clickable::<div {`tool-item-card ${activePrompt.name === p.name ? \"selected\" : \"\"}>"
+    },
+    {
+      "rule": "unnamed-select",
+      "file": "src/client/McpApiExplorer.tsx",
+      "line": 635,
+      "element": "<Select className=category-filter-select>",
+      "namedBy": "none",
+      "key": "src/client/McpApiExplorer.tsx::unnamed-select::<Select className=category-filter-select>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/McpApiExplorer.tsx",
+      "line": 652,
+      "element": "<div className={`tool-item-card ${activeRest.id === r.id ? \"selected\" : \"\"}>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/McpApiExplorer.tsx::keyboard-inoperable-clickable::<div {`tool-item-card ${activeRest.id === r.id ? \"selected\" : \"\"}>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/McpApiExplorer.tsx",
+      "line": 701,
+      "element": "<TextInput type=? className=code-editor>>",
+      "namedBy": "none",
+      "key": "src/client/McpApiExplorer.tsx::unnamed-input::<TextInput type=? className=code-editor>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/MemoryBrowser.tsx",
+      "line": 48,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/MemoryBrowser.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/MemoryBrowser.tsx",
+      "line": 58,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/MemoryBrowser.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-button",
+      "file": "src/client/OmnichannelPanel.tsx",
+      "line": 338,
+      "element": "<Button className=?>>",
+      "namedBy": "none",
+      "key": "src/client/OmnichannelPanel.tsx::unnamed-button::<Button className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/OrderTicketPanel.tsx",
+      "line": 618,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/OrderTicketPanel.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/OrderTicketPanel.tsx",
+      "line": 861,
+      "element": "<TextInput type=number className=?>>",
+      "namedBy": "none",
+      "key": "src/client/OrderTicketPanel.tsx::unnamed-input::<TextInput type=number className=?>>"
+    },
+    {
+      "rule": "unnamed-select",
+      "file": "src/client/PaymentsPage.tsx",
+      "line": 303,
+      "element": "<Select className=?>",
+      "namedBy": "none",
+      "key": "src/client/PaymentsPage.tsx::unnamed-select::<Select className=?>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/PaymentsPage.tsx",
+      "line": 314,
+      "element": "<TextInput type=number className=?>>",
+      "namedBy": "none",
+      "key": "src/client/PaymentsPage.tsx::unnamed-input::<TextInput type=number className=?>>"
+    },
+    {
+      "rule": "unnamed-select",
+      "file": "src/client/PaymentsPage.tsx",
+      "line": 325,
+      "element": "<Select className=?>",
+      "namedBy": "none",
+      "key": "src/client/PaymentsPage.tsx::unnamed-select::<Select className=?>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/PaymentsPage.tsx",
+      "line": 337,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/PaymentsPage.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/PaymentsPage.tsx",
+      "line": 346,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/PaymentsPage.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/PortfolioRiskPanel.tsx",
+      "line": 392,
+      "element": "<TextInput type=? className=?>>",
+      "namedBy": "none",
+      "key": "src/client/PortfolioRiskPanel.tsx::unnamed-input::<TextInput type=? className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/PortfolioRiskPanel.tsx",
+      "line": 485,
+      "element": "<TextInput type=? className=prp-bundle-json>>",
+      "namedBy": "none",
+      "key": "src/client/PortfolioRiskPanel.tsx::unnamed-input::<TextInput type=? className=prp-bundle-json>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/ReportsPanel.tsx",
+      "line": 257,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/ReportsPanel.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-button",
+      "file": "src/client/SetupCatalogPanel.tsx",
+      "line": 43,
+      "element": "<Button className={`filter-chip ${filter === f ? \"active\" : \"\"}>>",
+      "namedBy": "none",
+      "key": "src/client/SetupCatalogPanel.tsx::unnamed-button::<Button className={`filter-chip ${filter === f ? \"active\" : \"\"}>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/SocialPostingPanel.tsx",
+      "line": 193,
+      "element": "<TextInput type=? className=?>>",
+      "namedBy": "none",
+      "key": "src/client/SocialPostingPanel.tsx::unnamed-input::<TextInput type=? className=?>>"
+    },
+    {
+      "rule": "unnamed-button",
+      "file": "src/client/StrategyReviewPanel.tsx",
+      "line": 56,
+      "element": "<Button className={`filter-chip ${filter === f ? \"active\" : \"\"}>>",
+      "namedBy": "none",
+      "key": "src/client/StrategyReviewPanel.tsx::unnamed-button::<Button className={`filter-chip ${filter === f ? \"active\" : \"\"}>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/TradeHub.tsx",
+      "line": 2053,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/TradeHub.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/VoicePanel.tsx",
+      "line": 227,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/VoicePanel.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/WorkflowsHub.tsx",
+      "line": 1161,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/WorkflowsHub.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/WorkflowsHub.tsx",
+      "line": 1184,
+      "element": "<div className=?>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/WorkflowsHub.tsx::keyboard-inoperable-clickable::<div >"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/WorkflowsHub.tsx",
+      "line": 1403,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/WorkflowsHub.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/WorkflowsHub.tsx",
+      "line": 1605,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/WorkflowsHub.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/WorkflowsHub.tsx",
+      "line": 1767,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/WorkflowsHub.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/OptionsStrategyCard.tsx",
+      "line": 307,
+      "element": "<div className=options-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/OptionsStrategyCard.tsx::keyboard-inoperable-clickable::<div options-card-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ReasoningView.tsx",
+      "line": 8,
+      "element": "<div className=reasoning-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ReasoningView.tsx::keyboard-inoperable-clickable::<div reasoning-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ToolResultView.tsx",
+      "line": 53,
+      "element": "<div className=tool-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ToolResultView.tsx::keyboard-inoperable-clickable::<div tool-card-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ToolResultView.tsx",
+      "line": 83,
+      "element": "<div className=tool-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ToolResultView.tsx::keyboard-inoperable-clickable::<div tool-card-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ToolResultView.tsx",
+      "line": 130,
+      "element": "<div className=tool-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ToolResultView.tsx::keyboard-inoperable-clickable::<div tool-card-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ToolResultView.tsx",
+      "line": 285,
+      "element": "<div className=tool-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ToolResultView.tsx::keyboard-inoperable-clickable::<div tool-card-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ToolResultView.tsx",
+      "line": 310,
+      "element": "<div className=tool-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ToolResultView.tsx::keyboard-inoperable-clickable::<div tool-card-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ToolResultView.tsx",
+      "line": 340,
+      "element": "<div className=tool-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ToolResultView.tsx::keyboard-inoperable-clickable::<div tool-card-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ToolResultView.tsx",
+      "line": 404,
+      "element": "<div className=tool-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ToolResultView.tsx::keyboard-inoperable-clickable::<div tool-card-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ToolResultView.tsx",
+      "line": 452,
+      "element": "<div className=tool-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ToolResultView.tsx::keyboard-inoperable-clickable::<div tool-card-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ToolResultView.tsx",
+      "line": 491,
+      "element": "<div className=tool-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ToolResultView.tsx::keyboard-inoperable-clickable::<div tool-card-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ToolResultView.tsx",
+      "line": 521,
+      "element": "<div className=tool-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ToolResultView.tsx::keyboard-inoperable-clickable::<div tool-card-header>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/chat/ToolResultView.tsx",
+      "line": 549,
+      "element": "<div className=tool-card-header>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/chat/ToolResultView.tsx::keyboard-inoperable-clickable::<div tool-card-header>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/AdsTab.tsx",
+      "line": 127,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/AdsTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/AdsTab.tsx",
+      "line": 137,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/AdsTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/AdsTab.tsx",
+      "line": 147,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/AdsTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/AdsTab.tsx",
+      "line": 158,
+      "element": "<TextInput type=url className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/AdsTab.tsx::unnamed-input::<TextInput type=url className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/AdsTab.tsx",
+      "line": 168,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/AdsTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-select",
+      "file": "src/client/chat/tabs/AdsTab.tsx",
+      "line": 177,
+      "element": "<Select className=?>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/AdsTab.tsx::unnamed-select::<Select className=?>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/ReferralsTab.tsx",
+      "line": 136,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/ReferralsTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/ReferralsTab.tsx",
+      "line": 347,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/ReferralsTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/ReferralsTab.tsx",
+      "line": 357,
+      "element": "<TextInput type=url className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/ReferralsTab.tsx::unnamed-input::<TextInput type=url className=?>>"
+    },
+    {
+      "rule": "unnamed-select",
+      "file": "src/client/chat/tabs/ReferralsTab.tsx",
+      "line": 368,
+      "element": "<Select className=?>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/ReferralsTab.tsx::unnamed-select::<Select className=?>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/ReferralsTab.tsx",
+      "line": 391,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/ReferralsTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 324,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-select",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 333,
+      "element": "<Select className=?>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-select::<Select className=?>"
+    },
+    {
+      "rule": "unnamed-select",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 344,
+      "element": "<Select className=?>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-select::<Select className=?>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 357,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 367,
+      "element": "<TextInput type=url className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=url className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 376,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 384,
+      "element": "<TextInput type=number className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=number className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 393,
+      "element": "<TextInput type=number className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=number className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 455,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 464,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 472,
+      "element": "<TextInput type=number className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=number className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 482,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 584,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 595,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-select",
+      "file": "src/client/chat/tabs/RevenueTab.tsx",
+      "line": 604,
+      "element": "<Select className=?>",
+      "namedBy": "none",
+      "key": "src/client/chat/tabs/RevenueTab.tsx::unnamed-select::<Select className=?>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/components/AskAgentWidget.tsx",
+      "line": 348,
+      "element": "<span role=\"button\" className=ask-agent-minimize-trigger>",
+      "missing": "tabIndex, onKeyDown",
+      "key": "src/client/components/AskAgentWidget.tsx::keyboard-inoperable-clickable::role=button ask-agent-minimize-trigger"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/components/AskAgentWidget.tsx",
+      "line": 473,
+      "element": "<TextInput type=text className=ask-agent-text-input>>",
+      "namedBy": "none",
+      "key": "src/client/components/AskAgentWidget.tsx::unnamed-input::<TextInput type=text className=ask-agent-text-input>>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/components/PartnerDealsModal.tsx",
+      "line": 210,
+      "element": "<span className=network-item-chip>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/components/PartnerDealsModal.tsx::keyboard-inoperable-clickable::<span network-item-chip>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/components/ui/Table.tsx",
+      "line": 79,
+      "element": "<tr className={\n                (typeof rowClassName === \"function\" ? rowClassName(row) : rowClassName) || undefined\n              }>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/components/ui/Table.tsx::keyboard-inoperable-clickable::<tr {\n                (typeof rowClassName === \"function\" ? rowClassName(row) : rowClassName) || undefined\n              }>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/OptionsResearchPanel.tsx",
+      "line": 1396,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/options/OptionsResearchPanel.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/RawContractsScreener.tsx",
+      "line": 614,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/options/RawContractsScreener.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/RiskAnalysisModal.tsx",
+      "line": 324,
+      "element": "<TextInput type=number className=?>>",
+      "namedBy": "none",
+      "key": "src/client/options/RiskAnalysisModal.tsx::unnamed-input::<TextInput type=number className=?>>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/options/StrategyDiscoveryPanel.tsx",
+      "line": 1719,
+      "element": "<div className={`strat-dropdown-item ${t.symbol === activeSymbol ? \"active\" : \"\"}>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/options/StrategyDiscoveryPanel.tsx::keyboard-inoperable-clickable::<div {`strat-dropdown-item ${t.symbol === activeSymbol ? \"active\" : \"\"}>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/options/StrategyDiscoveryPanel.tsx",
+      "line": 2062,
+      "element": "<div className={`strat-card strat-discovery-card ${selectedStrategy?.id === strat.id ? \"selected active\" : \"\"}>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/options/StrategyDiscoveryPanel.tsx::keyboard-inoperable-clickable::<div {`strat-card strat-discovery-card ${selectedStrategy?.id === strat.id ? \"selected active\" : \"\"}>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/StrategyDiscoveryPanel.tsx",
+      "line": 2552,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/options/StrategyDiscoveryPanel.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/options/StrategyDiscoveryPanel.tsx",
+      "line": 2563,
+      "element": "<div className={`strat-dropdown-item ${t.symbol === activeSymbol ? \"active\" : \"\"}>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/options/StrategyDiscoveryPanel.tsx::keyboard-inoperable-clickable::<div {`strat-dropdown-item ${t.symbol === activeSymbol ? \"active\" : \"\"}>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/options/StrategyDiscoveryPanel.tsx",
+      "line": 2724,
+      "element": "<div className={`strat-ruler-tick ${isAtm ? \"highlight atm\" : \"\"}>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/options/StrategyDiscoveryPanel.tsx::keyboard-inoperable-clickable::<div {`strat-ruler-tick ${isAtm ? \"highlight atm\" : \"\"}>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/StrategyDiscoveryPanel.tsx",
+      "line": 2895,
+      "element": "<TextInput type=number className=?>>",
+      "namedBy": "none",
+      "key": "src/client/options/StrategyDiscoveryPanel.tsx::unnamed-input::<TextInput type=number className=?>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/StrategyDiscoveryPanel.tsx",
+      "line": 3040,
+      "element": "<TextInput type=range className=strat-leg-strike-range>>",
+      "namedBy": "none",
+      "key": "src/client/options/StrategyDiscoveryPanel.tsx::unnamed-input::<TextInput type=range className=strat-leg-strike-range>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/StrategyDiscoveryPanel.tsx",
+      "line": 3374,
+      "element": "<TextInput type=range className=strat-date-range-slider compact>>",
+      "namedBy": "none",
+      "key": "src/client/options/StrategyDiscoveryPanel.tsx::unnamed-input::<TextInput type=range className=strat-date-range-slider compact>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/StrategyLibraryModal.tsx",
+      "line": 129,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/options/StrategyLibraryModal.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "unnamed-button",
+      "file": "src/client/options/StrategyLibraryModal.tsx",
+      "line": 158,
+      "element": "<Button className={`strat-cat-pill dir-${tag}>>",
+      "namedBy": "none",
+      "key": "src/client/options/StrategyLibraryModal.tsx::unnamed-button::<Button className={`strat-cat-pill dir-${tag}>>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/options/StrategyLibraryModal.tsx",
+      "line": 174,
+      "element": "<div className={`strat-library-card ${isSelected ? \"selected\" : \"\"}>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/options/StrategyLibraryModal.tsx::keyboard-inoperable-clickable::<div {`strat-library-card ${isSelected ? \"selected\" : \"\"}>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/StrategyLibraryModal.tsx",
+      "line": 192,
+      "element": "<Checkbox type=? className=?>>",
+      "namedBy": "none",
+      "key": "src/client/options/StrategyLibraryModal.tsx::unnamed-input::<Checkbox type=? className=?>>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 175,
+      "element": "<div className={`flow-preset-card ${preset.color}>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::keyboard-inoperable-clickable::<div {`flow-preset-card ${preset.color}>"
+    },
+    {
+      "rule": "unnamed-button",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 327,
+      "element": "<Button className={`flow-dir-btn deep-bearish ${filterConfig.sentiments.includes(\"bearish\") ? \"active\" : \"\"}> title=Very Bearish (Puts / Short Call)>",
+      "namedBy": "title-only",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::unnamed-button::<Button className={`flow-dir-btn deep-bearish ${filterConfig.sentiments.includes(\"bearish\") ? \"active\" : \"\"}> title=Very Bearish (Puts / Short Call)>"
+    },
+    {
+      "rule": "unnamed-button",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 337,
+      "element": "<Button className={`flow-dir-btn med-bearish ${filterConfig.sentiments.includes(\"bearish\") ? \"active\" : \"\"}> title=Bearish>",
+      "namedBy": "title-only",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::unnamed-button::<Button className={`flow-dir-btn med-bearish ${filterConfig.sentiments.includes(\"bearish\") ? \"active\" : \"\"}> title=Bearish>"
+    },
+    {
+      "rule": "unnamed-button",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 347,
+      "element": "<Button className={`flow-dir-btn neutral ${filterConfig.sentiments.includes(\"neutral\") ? \"active\" : \"\"}> title=Neutral / Straddles>",
+      "namedBy": "title-only",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::unnamed-button::<Button className={`flow-dir-btn neutral ${filterConfig.sentiments.includes(\"neutral\") ? \"active\" : \"\"}> title=Neutral / Straddles>"
+    },
+    {
+      "rule": "unnamed-button",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 357,
+      "element": "<Button className={`flow-dir-btn split ${filterConfig.sentiments.includes(\"neutral\") ? \"active\" : \"\"}> title=Multi-Leg Spreads / Volatility>",
+      "namedBy": "title-only",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::unnamed-button::<Button className={`flow-dir-btn split ${filterConfig.sentiments.includes(\"neutral\") ? \"active\" : \"\"}> title=Multi-Leg Spreads / Volatility>"
+    },
+    {
+      "rule": "unnamed-button",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 367,
+      "element": "<Button className={`flow-dir-btn med-bullish ${filterConfig.sentiments.includes(\"bullish\") ? \"active\" : \"\"}> title=Bullish>",
+      "namedBy": "title-only",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::unnamed-button::<Button className={`flow-dir-btn med-bullish ${filterConfig.sentiments.includes(\"bullish\") ? \"active\" : \"\"}> title=Bullish>"
+    },
+    {
+      "rule": "unnamed-button",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 377,
+      "element": "<Button className={`flow-dir-btn deep-bullish ${filterConfig.sentiments.includes(\"bullish\") ? \"active\" : \"\"}> title=Very Bullish (Call Sweeps)>",
+      "namedBy": "title-only",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::unnamed-button::<Button className={`flow-dir-btn deep-bullish ${filterConfig.sentiments.includes(\"bullish\") ? \"active\" : \"\"}> title=Very Bullish (Call Sweeps)>"
+    },
+    {
+      "rule": "unnamed-select",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 536,
+      "element": "<Select className=flow-comp-select>",
+      "namedBy": "none",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::unnamed-select::<Select className=flow-comp-select>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 551,
+      "element": "<TextInput type=number className=flow-comp-input>>",
+      "namedBy": "none",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::unnamed-input::<TextInput type=number className=flow-comp-input>>"
+    },
+    {
+      "rule": "unnamed-select",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 569,
+      "element": "<Select className=flow-comp-select>",
+      "namedBy": "none",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::unnamed-select::<Select className=flow-comp-select>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 583,
+      "element": "<TextInput type=number className=flow-comp-input>>",
+      "namedBy": "none",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::unnamed-input::<TextInput type=number className=flow-comp-input>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/options/flows/FlowFiltersSidebar.tsx",
+      "line": 632,
+      "element": "<TextInput type=text className=?>>",
+      "namedBy": "none",
+      "key": "src/client/options/flows/FlowFiltersSidebar.tsx::unnamed-input::<TextInput type=text className=?>>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/options/flows/FlowSummaryDualBars.tsx",
+      "line": 29,
+      "element": "<div className=flow-bar-row bullish-row>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/options/flows/FlowSummaryDualBars.tsx::keyboard-inoperable-clickable::<div flow-bar-row bullish-row>"
+    },
+    {
+      "rule": "keyboard-inoperable-clickable",
+      "file": "src/client/options/flows/FlowSummaryDualBars.tsx",
+      "line": 64,
+      "element": "<div className=flow-bar-row bearish-row>",
+      "missing": "role, tabIndex, onKeyDown",
+      "key": "src/client/options/flows/FlowSummaryDualBars.tsx::keyboard-inoperable-clickable::<div flow-bar-row bearish-row>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/scheduledOptionsManager/NotificationFields.tsx",
+      "line": 54,
+      "element": "<TextInput type=text className=sched-channel-input>>",
+      "namedBy": "none",
+      "key": "src/client/scheduledOptionsManager/NotificationFields.tsx::unnamed-input::<TextInput type=text className=sched-channel-input>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/scheduledOptionsManager/NotificationFields.tsx",
+      "line": 88,
+      "element": "<TextInput type=email className=sched-channel-input>>",
+      "namedBy": "none",
+      "key": "src/client/scheduledOptionsManager/NotificationFields.tsx::unnamed-input::<TextInput type=email className=sched-channel-input>>"
+    },
+    {
+      "rule": "unnamed-input",
+      "file": "src/client/scheduledOptionsManager/NotificationFields.tsx",
+      "line": 111,
+      "element": "<TextInput type=url className=sched-channel-input>>",
+      "namedBy": "none",
+      "key": "src/client/scheduledOptionsManager/NotificationFields.tsx::unnamed-input::<TextInput type=url className=sched-channel-input>>"
+    },
+    {
+      "id": "M1",
+      "rule": "live-region",
+      "severity": "high",
+      "source": "manual",
+      "file": "src/client/Chat.tsx + src/client/chat/AgentChatTabContent.tsx",
+      "element": "chat streaming message region",
+      "evidence": "0 aria-live and 0 role= in Chat.tsx; 0 aria-live in AgentChatTabContent.tsx. \u00a72.1.3 requires streaming Copilot responses in aria-live=\"polite\".",
+      "key": "manual::live-region::chat-stream"
+    },
+    {
+      "id": "M2",
+      "rule": "live-region",
+      "severity": "medium",
+      "source": "manual",
+      "file": "src/client (tree-wide)",
+      "element": "explicit aria-live=\"assertive\" region",
+      "evidence": "0 explicit aria-live=\"assertive\"; assertive announcements ride on role=\"alert\" (29 sites: Notice/Toast/error surfaces). \u00a72.1.3 requires an assertive region for circuit-breaker trip, order rejection, trade fill, safety stop \u2014 verify those events use it.",
+      "key": "manual::live-region::no-explicit-assertive"
+    },
+    {
+      "id": "M3",
+      "rule": "contrast",
+      "severity": "high",
+      "source": "manual",
+      "file": "src/client/styles.deprecated.css:9981 (.nav-trade-btn) + src/client/components/NavigationMenu.tsx:908-915 + src/client/Chat.tsx:1666",
+      "element": "Trade button (white-on-white in light mode)",
+      "evidence": "Bespoke class sets color var(--color-on-gradient)!important (#fff in light) while the primitive supplies a white background in light mode. Rendered-color gap the token audit cannot see. Owner: #6938 item 3 (later PR) \u2014 recorded here, NOT fixed in this slice.",
+      "key": "manual::contrast::nav-trade-btn"
+    },
+    {
+      "id": "M4",
+      "rule": "focus-suppression",
+      "severity": "low",
+      "source": "manual",
+      "file": "docs/architecture/UX/consistent-ux-standards-and-patterns.md \u00a72.1 vs src/client/tokens.css:202,429,615",
+      "element": "focus-ring token name",
+      "evidence": "\u00a72.1 cites token `ring-focus` (rgba(59,130,246,0.5), 2px ring, offset 2px); the code uses --shadow-focus-ring (3px; dark 3.80:1, light 3.31:1 vs card, #3606). Doc stale; implementation is stronger. Fix: update \u00a72.1 to name --shadow-focus-ring.",
+      "key": "manual::focus-suppression::doc-drift-ring-focus"
+    },
+    {
+      "id": "M5",
+      "rule": "reduced-motion",
+      "severity": "low",
+      "source": "manual",
+      "file": "src/client/components/ui/primitives.css:751-757",
+      "element": "spinners under prefers-reduced-motion",
+      "evidence": "Under reduced motion the skeleton goes static and transitions/toast stop, but .ui-spinner / .ui-btn-spinner only slow to 1.6s instead of collapsing to static (\u00a72.1.5). No streaming-cursor animation exists to collapse.",
+      "key": "manual::reduced-motion::spinners-slow-not-stop"
+    },
+    {
+      "id": "M6",
+      "rule": "target-size",
+      "severity": "medium",
+      "source": "manual",
+      "file": "src/client/components/ui/primitives.css:39-41,92-93,172-173",
+      "element": "primary operational triggers (Buy/Sell/Cancel/Confirm)",
+      "evidence": "Largest primitive button min-height is 40px (segmented-lg); ui-btn-md is 38px. \u00a72.1.1 requires 44x44 for primary triggers. All families meet the 24px minimum (min 26px, pill-sm).",
+      "key": "manual::target-size::no-44px-primary-trigger"
+    }
+  ],
+  "focusSites": [
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 54,
+      "selector": ".segmented-btn:focus-visible",
+      "paired": true,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.segmented-btn:focus-visible"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 98,
+      "selector": ".pill-btn:focus-visible",
+      "paired": true,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.pill-btn:focus-visible"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 197,
+      "selector": ".ui-btn:focus-visible",
+      "paired": true,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.ui-btn:focus-visible"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 309,
+      "selector": ".ui-notice-dismiss:focus-visible",
+      "paired": true,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.ui-notice-dismiss:focus-visible"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 384,
+      "selector": ".ui-tab:focus-visible",
+      "paired": true,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.ui-tab:focus-visible"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 418,
+      "selector": ".ui-input, .ui-select",
+      "paired": true,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.ui-input, .ui-select"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 455,
+      "selector": ".ui-input-bare",
+      "paired": true,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.ui-input-bare"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 541,
+      "selector": ".ui-modal:focus",
+      "paired": false,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.ui-modal:focus"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 1134,
+      "selector": ".ui-toast-dismiss:focus-visible",
+      "paired": true,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.ui-toast-dismiss:focus-visible"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 1184,
+      "selector": ".ui-menu-item:hover, .ui-menu-item:focus-visible",
+      "paired": true,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.ui-menu-item:hover, .ui-menu-item:focus-visible"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/components/ui/primitives.css",
+      "line": 1244,
+      "selector": ".ui-drawer-panel:focus",
+      "paired": false,
+      "key": "src/client/components/ui/primitives.css::focus-suppression::.ui-drawer-panel:focus"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/landing.ts",
+      "line": 1048,
+      "selector": ".search-input",
+      "paired": false,
+      "key": "src/client/landing.ts::focus-suppression::.search-input"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/options/flows/optionsFlows.css",
+      "line": 39,
+      "selector": ".flows-subtab-btn",
+      "paired": false,
+      "key": "src/client/options/flows/optionsFlows.css::focus-suppression::.flows-subtab-btn"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/options/flows/optionsFlows.css",
+      "line": 720,
+      "selector": ".flow-range-slider",
+      "paired": false,
+      "key": "src/client/options/flows/optionsFlows.css::focus-suppression::.flow-range-slider"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/options/flows/optionsFlows.css",
+      "line": 858,
+      "selector": ".flow-comp-select",
+      "paired": false,
+      "key": "src/client/options/flows/optionsFlows.css::focus-suppression::.flow-comp-select"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/options/flows/optionsFlows.css",
+      "line": 883,
+      "selector": ".flow-comp-input",
+      "paired": false,
+      "key": "src/client/options/flows/optionsFlows.css::focus-suppression::.flow-comp-input"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/options/riskAnalysis.css",
+      "line": 535,
+      "selector": ".risk-sizing-input-wrap input",
+      "paired": false,
+      "key": "src/client/options/riskAnalysis.css::focus-suppression::.risk-sizing-input-wrap input"
+    },
+    {
+      "rule": "focus-suppression",
+      "file": "src/client/researchReports.css",
+      "line": 59,
+      "selector": ".research-report-controls input:focus, .research-report-query textarea:focus",
+      "paired": true,
+      "key": "src/client/researchReports.css::focus-suppression::.research-report-controls input:focus, .research-report-query textarea:focus"
+    }
+  ]
+}
