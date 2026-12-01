@@ -14,7 +14,7 @@ Verified against `origin/main` `9b3ee8530` (2026-12-01 census).
 | Code | Product | Evidence | Features | SupraStack capabilities | Status |
 |---|---|---|---|---|---|
 | PRD-STKSCR | Stock Screener | job `screener`/`stockscr`; door `run_stock_screen`; Stock Hub | feed→store→enrich→store→analyze→store→generate→store→deliver→store; PDF/XLSX/CSV | SupraFlo, SupraTap, SupraRec, SupraPub, SupraTik, SupraWho | live |
-| PRD-FEED | Feed Pull (market data) | job `feed`; 25+ feed jobs (quotes/fundamentals/sentiment/technicals/sectors × Alpaca/Yahoo/E*TRADE/Public) | scheduled/manual provider pulls per universe | SupraTap, SupraFlo, SupraTik | live |
+| PRD-FEED | Feed Pull (market data) | job `feed`; 25+ feed jobs (quotes/fundamentals/sentiment/technicals/sectors across providers) | scheduled/manual provider pulls per universe | SupraTap, SupraFlo, SupraTik | live |
 | PRD-GOALSCR | Goal Screen | job `goalScreen`/`goalscr`; goal-screen tab | feed→enrich→analyze(goal)→store→serve→deliver; quota/plan/ledger legs | SupraFlo, SupraCap, SupraPub, SupraRec | live |
 | PRD-OPTSCR | Options Strategy Screen | door `run_options_strategy_screen`; `optionsPipelineJobs` | strategy screens, options reports, premium path | SupraFlo, SupraTap, SupraPub, SupraPay | live |
 | PRD-OPTCHN | Options Chains | `optionsChainPipelineJobs`; `*-options-chains` feed jobs; door `alpaca_get_option_chain` | chain pulls per broker | SupraTap, SupraFlo | live |
