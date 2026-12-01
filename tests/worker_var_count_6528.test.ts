@@ -38,10 +38,10 @@
  *
  * `CF_DEPLOY_VERSION` counts (the evidence): `.github/workflows/
  * deploy.yml` step "Stamp deploy version into wrangler.jsonc" takes
- * `DEPLOY_SHA` from `github.event.workflow_run.head_sha || github.sha`,
+ * `DEPLOY_SHA` from the validated `load-environment` job output,
  * `sed`-replaces the `<DEPLOY_VERSION>` placeholder in `wrangler.jsonc`
  * (hard failure if the SHA is absent afterwards), and the deploy then
- * runs `npx wrangler deploy`, which uploads the `vars` block — so
+ * uploads a Worker version through Wrangler, which carries the `vars` block — so
  * `CF_DEPLOY_VERSION` IS a plain deployed Worker var. It stays in env
  * by construction (the issue says so) and it counts.
  *

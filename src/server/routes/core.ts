@@ -116,6 +116,7 @@ export async function handleCoreHealthRoutes(request: Request, env: Env, url: UR
         status: "healthy",
         service: "cfagent-multi-agent-studio",
         version: "1.0.0",
+        commit: env.CF_DEPLOY_VERSION ?? null,
         timestamp: new Date().toISOString(),
         environment: reqEnv,
         runtime: "cloudflare-workers",

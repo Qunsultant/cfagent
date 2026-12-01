@@ -820,8 +820,9 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
     for (const p of ["/health", "/api/health"]) {
       const res = await fetchWorker(p);
       expect(res.status).toBe(200);
-      const body = (await res.json()) as { status: string };
+      const body = (await res.json()) as { status: string; commit?: string | null };
       expect(body.status).toBe("healthy");
+      expect(body.commit).toBeNull();
     }
   });
 

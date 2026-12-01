@@ -7,9 +7,8 @@ on:
   pull_request:
     branches:
       - main
-  # Required if a merge queue is ever enabled: the queue builds a temporary
-  # merge commit per PR, and without this trigger that commit runs no checks.
-  # Harmless otherwise. Deploy stays push-only.
+  # Required for the active protectmain merge queue: each temporary merge
+  # commit must receive the same required checks as a pull request.
   merge_group:
   workflow_dispatch:
 
@@ -19,11 +18,29 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+permissions: {}
+
 jobs:
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Review dependency changes for high-severity advisories
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never
+
   # ── Job 1: read src/config/environment.config.json, check docs-only fast path & non-transitive 24h tree dedup (#2497, #2499) ──
   load-environment:
     name: Load Active Environment
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read
@@ -35,7 +52,7 @@ jobs:
       docs_only: ${{ steps.dedup.outputs.docs_only }}
     steps:
       - name: 📥 Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 50
           sparse-checkout: |
@@ -155,24 +172,25 @@ jobs:
   fast-gates:
     name: Fast gates (typecheck + build)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     needs: load-environment
     if: needs.load-environment.outputs.tree_already_verified != 'true' || needs.load-environment.outputs.docs_only == 'true'
     permissions:
       contents: read
     steps:
       - name: 📥 Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: ⚙️ Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: "npm"
 
       - name: 📦 Install Dependencies
-        run: npm ci --prefer-offline --no-audit --no-fund
+        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
       - name: 📦 Cache vitest transform output
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: node_modules/.vite
           key: vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*.ts', 'src/**/*.tsx', 'tests/**/*.ts') }}
@@ -193,6 +211,9 @@ jobs:
       - name: 🧷 Pin suites (accounting, censuses, router inventory, policy gate)
         run: npm run test:pins
 
+      - name: Validate quarantine ownership and expiry
+        run: node scripts/ci/validate-quarantine.mjs
+
       - name: 🏗️ Verify Frontend Production Bundle Build
         run: npm run build
 
@@ -212,7 +233,7 @@ jobs:
       - name: 📤 Upload startup measurement (#6281)
         # Always runs so the numbers survive even when the budget check fails.
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: startup-measurement
           path: startup-measurement.json
@@ -222,6 +243,7 @@ jobs:
   test-shard-pr:
     name: Tests PR (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     # #3924: the cheap gate (typecheck, build, pin suites) runs first, so a
     # failure there never spends four runners on the full shards.
     needs: [load-environment, fast-gates]
@@ -236,18 +258,18 @@ jobs:
       APP_ENV: ${{ needs.load-environment.outputs.target_env }}
     steps:
       - name: 📥 Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: ⚙️ Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: "npm"
 
       - name: 📦 Install Dependencies
-        run: npm ci --prefer-offline --no-audit --no-fund
+        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
       - name: 📦 Cache vitest transform output
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: node_modules/.vite
           key: vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*.ts', 'src/**/*.tsx', 'tests/**/*.ts') }}
@@ -255,27 +277,18 @@ jobs:
             vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
 
-      - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4
-        if: matrix.shard != 1
-        run: npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose
-
-      # #3926: shard 1 runs with coverage and publishes the report. This is a
-      # PARTIAL report (the files shard 1 executed), published as an artifact
-      # for visibility, with no threshold: a gate needs a recorded baseline
-      # first. A whole-suite merged report is the follow-up in #3926.
-      - name: 📊 Vitest Shard 1/4 with coverage
-        if: matrix.shard == 1
+      - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4 with coverage
         run: |
-          npx vitest run --shard=1/4 --reporter=verbose \
+          npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
             --coverage --coverage.provider=v8 \
-            --coverage.reporter=json-summary --coverage.reporter=text-summary \
+            --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
             --coverage.reportsDirectory=coverage
 
-      - name: 📤 Upload coverage (partial — shard 1/4)
-        if: matrix.shard == 1 && always()
-        uses: actions/upload-artifact@v4
+      - name: 📤 Upload PR shard coverage
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: coverage-shard-1
+          name: coverage-pr-shard-${{ matrix.shard }}
           path: coverage/
           retention-days: 7
 
@@ -284,6 +297,7 @@ jobs:
   test-shard-mq:
     name: Tests MQ (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     needs: [load-environment, fast-gates]
     if: github.event_name == 'merge_group' && needs.load-environment.outputs.tree_already_verified != 'true'
     strategy:
@@ -296,27 +310,81 @@ jobs:
       APP_ENV: ${{ needs.load-environment.outputs.target_env }}
     steps:
       - name: 📥 Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: ⚙️ Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: "npm"
 
       - name: 📦 Install Dependencies
-        run: npm ci --prefer-offline --no-audit --no-fund
+        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
 
       - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4
-        run: npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose
+        run: |
+          npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
+            --coverage --coverage.provider=v8 \
+            --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
+            --coverage.reportsDirectory=coverage
+
+      - name: 📤 Upload merge-group shard coverage
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-mq-shard-${{ matrix.shard }}
+          path: coverage/
+          retention-days: 7
+
+  coverage-gate:
+    name: Aggregated coverage ratchet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: [load-environment, test-shard-pr, test-shard-mq]
+    if: >-
+      always() &&
+      needs.load-environment.result == 'success' &&
+      needs.load-environment.outputs.docs_only != 'true' &&
+      (needs.load-environment.outputs.tree_already_verified != 'true' ||
+       needs.load-environment.outputs.verified_by_run_id != '')
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Download all test-shard coverage reports
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: coverage-*-shard-*
+          path: coverage-raw
+          run-id: ${{ needs.load-environment.outputs.verified_by_run_id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compare aggregate coverage with the monotonic threshold
+        run: |
+          git fetch origin main --quiet
+          if git show origin/main:config/quality-gates.json > quality-gates-main.json 2>/dev/null; then
+            :
+          else
+            printf '{}\n' > quality-gates-main.json
+          fi
+          node scripts/ci/aggregate-coverage.mjs \
+            coverage-raw config/quality-gates.json quality-gates-main.json
 
 
   # ── Job 4: the required check (ruleset name, do not rename) ──
   test-and-verify:
-    name: Test & Build (Node 22) [${{ needs.load-environment.outputs.target_env }}]
-    needs: [load-environment, fast-gates, test-shard-pr, test-shard-mq]
+    # Keep the exact active ruleset context while removing the config-derived
+    # environment suffix that could rename the required check.
+    name: Test & Build (Node 22) [PROD]
+    needs: [load-environment, fast-gates, test-shard-pr, test-shard-mq, coverage-gate, dependency-review]
     if: always()
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
@@ -329,6 +397,19 @@ jobs:
           echo "fast-gates:            ${{ needs.fast-gates.result }}"
           echo "test-shard-pr:         ${{ needs.test-shard-pr.result }}"
           echo "test-shard-mq:         ${{ needs.test-shard-mq.result }}"
+          echo "coverage-gate:         ${{ needs.coverage-gate.result }}"
+          echo "dependency-review:     ${{ needs.dependency-review.result }}"
+
+          if [ "${{ github.event_name }}" = "pull_request" ] && \
+             [ "${{ needs.dependency-review.result }}" != "success" ]; then
+            echo "::error::Dependency Review did not succeed on this pull request."
+            exit 1
+          fi
+          if [ "${{ github.event_name }}" != "pull_request" ] && \
+             [ "${{ needs.dependency-review.result }}" != "skipped" ]; then
+            echo "::error::Dependency Review ran unexpectedly outside a pull request."
+            exit 1
+          fi
 
       - name: Fail unless every gate job succeeded
         run: |
@@ -339,7 +420,8 @@ jobs:
           if [ "${{ needs.load-environment.outputs.docs_only }}" = "true" ] && \
              [ "${{ needs.fast-gates.result }}" = "success" ] && \
              [ "${{ needs.test-shard-pr.result }}" = "skipped" ] && \
-             [ "${{ needs.test-shard-mq.result }}" = "skipped" ]; then
+             [ "${{ needs.test-shard-mq.result }}" = "skipped" ] && \
+             [ "${{ needs.coverage-gate.result }}" = "skipped" ]; then
             echo "Docs-only fast path verified (Fast gates including pin suites passed). All gates passed."
             exit 0
           fi
@@ -347,7 +429,8 @@ jobs:
              [ "${{ needs.load-environment.outputs.docs_only }}" != "true" ] && \
              [ "${{ needs.fast-gates.result }}" = "skipped" ] && \
              [ "${{ needs.test-shard-pr.result }}" = "skipped" ] && \
-             [ "${{ needs.test-shard-mq.result }}" = "skipped" ]; then
+             [ "${{ needs.test-shard-mq.result }}" = "skipped" ] && \
+             [ "${{ needs.coverage-gate.result }}" = "success" ]; then
             RUN_ID="${{ needs.load-environment.outputs.verified_by_run_id }}"
             if [ "$RUN_ID" = "docs-only" ]; then
               echo "Docs-only fast path verified. All gates passed."
@@ -361,15 +444,17 @@ jobs:
           fi
           if [ "${{ needs.fast-gates.result }}" = "success" ] && \
              [ "${{ needs.test-shard-pr.result }}" = "success" ] && \
-             [ "${{ needs.test-shard-mq.result }}" = "skipped" ]; then
+             [ "${{ needs.test-shard-mq.result }}" = "skipped" ] && \
+             [ "${{ needs.coverage-gate.result }}" = "success" ]; then
             echo "PR event: fast-gates and test-shard-pr passed; test-shard-mq skipped as expected."
             exit 0
           fi
           if [ "${{ needs.fast-gates.result }}" = "success" ] && \
              [ "${{ needs.test-shard-mq.result }}" = "success" ] && \
-             [ "${{ needs.test-shard-pr.result }}" = "skipped" ]; then
+             [ "${{ needs.test-shard-pr.result }}" = "skipped" ] && \
+             [ "${{ needs.coverage-gate.result }}" = "success" ]; then
             echo "merge_group event: fast-gates and test-shard-mq passed; test-shard-pr skipped as expected."
             exit 0
           fi
-          echo "::error::Unexpected gate results: fast-gates=${{ needs.fast-gates.result }}, test-shard-pr=${{ needs.test-shard-pr.result }}, test-shard-mq=${{ needs.test-shard-mq.result }}; the required check stays red."
+          echo "::error::Unexpected gate results: fast-gates=${{ needs.fast-gates.result }}, test-shard-pr=${{ needs.test-shard-pr.result }}, test-shard-mq=${{ needs.test-shard-mq.result }}, coverage-gate=${{ needs.coverage-gate.result }}; the required check stays red."
           exit 1

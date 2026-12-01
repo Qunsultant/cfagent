@@ -22,9 +22,17 @@ updates:
     labels:
       - "dependencies"
     groups:
-      npm-dependencies:
+      npm-major-updates:
         patterns:
           - "*"
+        update-types:
+          - "major"
+      npm-minor-patch-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

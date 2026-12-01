@@ -91,6 +91,13 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-24.04
     steps:
+      - name: Checkout trusted path guard
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          sparse-checkout: scripts/ci/check-auto-merge-paths.mjs
+          sparse-checkout-cone-mode: false
+
       - name: Create short-lived GitHub App token (flip scope)
         id: app-token
         continue-on-error: true
@@ -125,6 +132,7 @@ jobs:
             echo "limit=$(jq -r '.sweepLimit' <<<"$config")"
             echo "gating=$(jq -c '.gatingWorkflows' <<<"$config")"
             echo "excluded=$(jq -c '.excludedAuthors // []' <<<"$config")"
+            echo "excluded_paths=$(jq -c '.excludedPaths // []' <<<"$config")"
           } >> "$GITHUB_OUTPUT"
 
       - name: Mark eligible drafts ready when all checks are green
@@ -137,6 +145,7 @@ jobs:
           SWEEP_LIMIT: ${{ steps.config.outputs.limit }}
           GATING: ${{ steps.config.outputs.gating }}
           EXCLUDED: ${{ steps.config.outputs.excluded }}
+          EXCLUDED_PATHS: ${{ steps.config.outputs.excluded_paths }}
         run: |
           set -euo pipefail
           if [ "$APP_TOKEN_READY" != "true" ]; then
@@ -162,6 +171,18 @@ jobs:
 
           while IFS=$'\t' read -r PR PR_ID HEAD_SHA; do
             [ -n "$PR" ] || continue
+
+            if node scripts/ci/check-auto-merge-paths.mjs "$GITHUB_REPOSITORY" "$PR"; then
+              :
+            else
+              PATH_STATUS=$?
+              if [ "$PATH_STATUS" = "1" ]; then
+                continue
+              fi
+              echo "::error::Could not verify changed paths for PR #$PR."
+              FAILED=1
+              continue
+            fi
 
             # Full required set green on this head? (watcher verdict logic:
             # latest run per workflow name, cancelled/skipped never decides a

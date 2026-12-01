@@ -1,0 +1,5 @@
+{
+  "_comment": "CI quality thresholds; the coverage floor is a ratchet and may only increase relative to main.",
+  "coverageShardCount": 4,
+  "minimumStatementCoveragePercent": 0
+}
