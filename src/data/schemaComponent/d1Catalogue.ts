@@ -4160,12 +4160,37 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     form: "literal",
   },
   {
+    // Issue #6734 — the hunt run record's rule references + bars
+    // provenance: the rules JSON the run executed (null until the
+    // catalog lands, #6605 step 5) and the bars' asOf + staleness
+    // at read time. Nullable additive, NULL for pre-#6734 rows,
+    // never backfilled (the #5102 precedent). HAND-ADDED like the
+    // 0093 entries; the sha256 pin is updated deliberately.
+    // Numbered 0098 on rebase: main claimed 0097 for the workflow
+    // claims/quota family (#6699) while this slice was in flight
+    // (0096 was the Sessions family, #6837, at the first rebase).
+    code: "schema.d1.job_run_records.alter_table_add_column_rules_json",
+    plane: "d1",
+    table: "job_run_records",
+    statement: `ALTER TABLE job_run_records ADD COLUMN rules_json TEXT`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
     code: "schema.d1.iaaa_sessions.create_index_iaaa_sessions_internal_user_id_idx",
     plane: "d1",
     table: "iaaa_sessions",
     index: "iaaa_sessions_internal_user_id_idx",
     statement: `CREATE INDEX IF NOT EXISTS iaaa_sessions_internal_user_id_idx
   ON iaaa_sessions (internal_user_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.job_run_records.alter_table_add_column_bars_as_of",
+    plane: "d1",
+    table: "job_run_records",
+    statement: `ALTER TABLE job_run_records ADD COLUMN bars_as_of TEXT`,
     kind: "schema",
     form: "literal",
   },
@@ -4440,6 +4465,30 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   claimed_at_ms INTEGER NOT NULL,
   PRIMARY KEY (tenant_id, internal_user_id)
 )`,
+   kind: "schema",
+   form: "literal",
+ },
+ {
+   code: "schema.d1.job_run_records.alter_table_add_column_rules_json",
+   plane: "d1",
+   table: "job_run_records",
+   statement: `ALTER TABLE job_run_records ADD COLUMN rules_json TEXT`,
+   kind: "schema",
+   form: "literal",
+ },
+ {
+   code: "schema.d1.job_run_records.alter_table_add_column_bars_as_of",
+   plane: "d1",
+   table: "job_run_records",
+   statement: `ALTER TABLE job_run_records ADD COLUMN bars_as_of TEXT`,
+   kind: "schema",
+   form: "literal",
+ },
+ {
+    code: "schema.d1.job_run_records.alter_table_add_column_bars_stale",
+    plane: "d1",
+    table: "job_run_records",
+    statement: `ALTER TABLE job_run_records ADD COLUMN bars_stale INTEGER`,
     kind: "schema",
     form: "literal",
   },
@@ -4967,6 +5016,12 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.iaaa_memberships.create_index_iaaa_memberships_internal_user_id_idx",
     "schema.d1.iaaa_memberships.create_index_iaaa_memberships_tenant_id_idx",
     "schema.d1.iaaa_genesis_markers.create_table",
+  ],
+  // Issue #6734 — hunt run record rule references + bar provenance.
+  102: [
+    "schema.d1.job_run_records.alter_table_add_column_rules_json",
+    "schema.d1.job_run_records.alter_table_add_column_bars_as_of",
+    "schema.d1.job_run_records.alter_table_add_column_bars_stale",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

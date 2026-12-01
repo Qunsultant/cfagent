@@ -33,6 +33,11 @@ import {
   readPersistedTechnicalsBars,
   YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
 } from "./feedJobs";
+import type {
+  JobRunRecord,
+  JobRunTrigger,
+} from "../data/jobRunRecordPorts";
+import type { StructuredLogger } from "../observability/structuredLogger";
 
 /** The catalog operation this module implements (issue #3652). */
 export const OPPORTUNITY_HUNT_OPERATION = "search.opportunity_hunt";
@@ -226,6 +231,34 @@ export function runOpportunityHunt(input: OpportunityHuntInput): OpportunityHunt
 }
 
 /**
+ * The bars a hunt ran on: the universe + asOf the loader read, and
+ * whether the artifact was stale. Issue #6734 — the run record
+ * carries "bars asOf + staleness", and the loader is the only place
+ * that knows them, so it returns them alongside the closes instead
+ * of dropping them. `universe`/`asOf`/`ageSeconds` are null when no
+ * artifact was readable at all (missing, empty, or wrong-universe);
+ * `stale` is false then — there is nothing to be stale about, and
+ * the failure code (`opportunity_hunt_no_bars`) names the miss.
+ * A stale artifact returns its asOf + age with empty closes, so the
+ * failure record still carries what was stale.
+ */
+export interface HuntBarsMeta {
+  /** The stored-list universe index the artifact names (e.g. "nasdaq100"). */
+  universe: string | null;
+  /** The artifact's asOf (the bars' timestamp), ISO. */
+  asOf: string | null;
+  /** True when the artifact's age exceeds the technicals job's max age. */
+  stale: boolean;
+  /** Seconds between the artifact's asOf and the read, or null when unreadable. */
+  ageSeconds: number | null;
+}
+
+/** The loader's return: the closes plus the bars metadata (#6734). */
+export interface HuntBars extends HuntBarsMeta {
+  closes: ReadonlyMap<string, readonly number[]>;
+}
+
+/**
  * Load the hunt's closes from the persisted technicals bars — the ONE
  * bar loader (issue #6733). Every consumer uses this function: the
  * Worker route, the (deprecated) DO route, and the scheduled handler.
@@ -241,7 +274,7 @@ export function runOpportunityHunt(input: OpportunityHuntInput): OpportunityHunt
 export async function loadHuntCloses(
   env: unknown,
   now: Date,
-): Promise<ReadonlyMap<string, readonly number[]>> {
+): Promise<HuntBars> {
   const envStrings: Record<string, string> = {};
   for (const [key, value] of Object.entries(
     env as unknown as Record<string, unknown>,
@@ -264,14 +297,43 @@ export async function loadHuntCloses(
     nowMs: now.getTime(),
   });
   const closes = new Map<string, number[]>();
-  if (!persisted || persisted.stale) return closes;
+  // Issue #6734 — the metadata rides out even when the closes do
+  // not: a stale artifact's asOf + age name what was stale on the
+  // failure record, and a missing artifact reads nulls (never an
+  // invented asOf). The empty-closes contract is unchanged: a
+  // missing or stale artifact yields no closes, and the execute
+  // step names that failure (opportunity_hunt_no_bars).
+  if (!persisted) {
+    return {
+      closes,
+      universe: null,
+      asOf: null,
+      stale: false,
+      ageSeconds: null,
+    };
+  }
+  if (persisted.stale) {
+    return {
+      closes,
+      universe: persisted.universeIndex,
+      asOf: persisted.asOf,
+      stale: true,
+      ageSeconds: persisted.ageSeconds,
+    };
+  }
   for (const [symbol, bars] of persisted.barsBySymbol) {
     const series = bars
       .map((bar) => bar.close)
       .filter((close) => Number.isFinite(close));
     if (series.length > 0) closes.set(symbol, series);
   }
-  return closes;
+  return {
+    closes,
+    universe: persisted.universeIndex,
+    asOf: persisted.asOf,
+    stale: false,
+    ageSeconds: persisted.ageSeconds,
+  };
 }
 
 /**
@@ -285,35 +347,172 @@ export async function loadHuntCloses(
  * "holdings_not_loaded" }` so the panel states it instead of silently
  * showing entries only. The API paths pass the tenant's holdings
  * (loaded by loadHuntHoldings), so exit signals can fire there.
+ *
+ * Issue #6734 — the service emits the structured logs (start, finish,
+ * failure with the named failure code) through the caller's logger
+ * and returns the bars metadata alongside the result, so each caller
+ * can write the one run record from the same shape. The service never
+ * writes the record itself: the callers' writers differ (the Worker
+ * route writes D1 directly; the scheduled handler posts through the
+ * ledger post) and their failure semantics differ (fail-closed vs
+ * tick error), so the write rides each caller's existing writer and
+ * the record SHAPE lives in one pure helper here (`buildHuntRunRecordInput`).
+ * The logger is a port: a caller that passes none gets no logs from
+ * the service (the pin tests assert both live callers pass one).
  */
 export async function executeOpportunityHunt(input: {
-  loadCloses: () => Promise<ReadonlyMap<string, readonly number[]>>;
+  loadCloses: () => Promise<HuntBars>;
+  /** What dispatched this run — required, never invented: the route passes "manual", the scheduled handler "scheduled". */
+  trigger: JobRunTrigger;
   strategies?: readonly SandboxStrategyId[];
   now?: () => Date;
   /** Held positions, symbol → entry price (issue 6406). */
   holdings?: ReadonlyMap<string, number>;
   holdingsStatus?: OpportunityHuntHoldingsStatus;
-}): Promise<OpportunityHuntResult> {
-  let closes: ReadonlyMap<string, readonly number[]>;
-  try {
-    closes = await input.loadCloses();
-  } catch (err) {
-    throw new Error(
-      `opportunity_hunt_bar_source_failed: ${
-        err instanceof Error ? err.message : String(err)
-      }`,
-    );
-  }
-  if (!closes || closes.size === 0) {
-    throw new Error(
-      "opportunity_hunt_no_bars: no live persisted technicals bars are available for the universe",
-    );
-  }
-  return runOpportunityHunt({
-    closesBySymbol: closes,
-    ...(input.strategies ? { strategies: input.strategies } : {}),
-    ...(input.now ? { now: input.now } : {}),
-    ...(input.holdings ? { holdings: input.holdings } : {}),
-    ...(input.holdingsStatus ? { holdingsStatus: input.holdingsStatus } : {}),
+  /** The caller's structured logger (component "opportunity-hunt"); absent = no service logs. */
+  logger?: StructuredLogger;
+}): Promise<{ result: OpportunityHuntResult; bars: HuntBarsMeta }> {
+  const startedMs = Date.now();
+  const trigger = input.trigger;
+  input.logger?.info("opportunity_hunt.run_started", {
+    trigger,
+    strategies: input.strategies ?? SANDBOX_STRATEGY_IDS,
   });
+  // Issue #6734 — the bars metadata survives a failure: the loader
+  // returns it before the execute step can throw (a stale artifact
+  // still names its asOf + age), and the callers' failure records
+  // carry it. It rides the thrown error as `bars` so the callers
+  // do not need a second load.
+  let bars: HuntBarsMeta | null = null;
+  try {
+    const { closes, ...loaded } = await input.loadCloses();
+    bars = loaded;
+    if (!closes || closes.size === 0) {
+      throw new Error(
+        "opportunity_hunt_no_bars: no live persisted technicals bars are available for the universe",
+      );
+    }
+    const result = runOpportunityHunt({
+      closesBySymbol: closes,
+      ...(input.strategies ? { strategies: input.strategies } : {}),
+      ...(input.now ? { now: input.now } : {}),
+      ...(input.holdings ? { holdings: input.holdings } : {}),
+      ...(input.holdingsStatus ? { holdingsStatus: input.holdingsStatus } : {}),
+    });
+    const entries = result.setups.filter((s) => s.direction === "entry").length;
+    input.logger?.info("opportunity_hunt.run_finished", {
+      trigger,
+      universe: bars.universe,
+      scanned: result.scanned,
+      skipped: result.skipped,
+      setups: result.setups.length,
+      entries,
+      exits: result.setups.length - entries,
+      durationMs: Date.now() - startedMs,
+      barsAsOf: bars.asOf,
+      barsStale: bars.stale,
+      barsAgeSeconds: bars.ageSeconds,
+    });
+    return { result, bars };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const code = message.split(":")[0] || "opportunity_hunt_failed";
+    input.logger?.error(
+      "opportunity_hunt.run_failed",
+      { trigger, durationMs: Date.now() - startedMs, error: message },
+      { errorCode: code },
+    );
+    // The bar-source wrapper names the failure the same way as
+    // before; the log above is the only addition on this path.
+    const error =
+      message.startsWith("opportunity_hunt_no_bars") ||
+      message.startsWith("opportunity_hunt_bar_source_failed")
+        ? err instanceof Error
+          ? err
+          : new Error(message)
+        : new Error(`opportunity_hunt_bar_source_failed: ${message}`);
+    if (bars !== null) {
+      (error as Error & { bars?: HuntBarsMeta }).bars = bars;
+    }
+    throw error;
+  }
+}
+
+/**
+ * The one run-record shape for a hunt run (issue #6734). Pure: the
+ * callers build the record input from the run's result + bars meta
+ * and write it through their own writer — the route through the D1
+ * recorder, the scheduled handler through the ledger post — so the
+ * shape cannot drift between the two write sites.
+ *
+ * - `jobId` is the one hunt job ("opportunity-hunt") on every
+ *   trigger; the trigger says what dispatched THIS execution.
+ * - `scanned`/`matched` are the run's counts (scanned symbols, setups
+ *   found); `descriptor` is the hunt summary on success.
+ * - `rules` is null until the catalog lands (#6605 step 5) — the
+ *   field exists on the record now, values-preserving, never an
+ *   invented rule id or version.
+ * - `barsAsOf`/`barsStale` ride the loader's metadata: a failed run
+ *   still names what was stale (the loader returns the meta with
+ *   empty closes), a run with no artifact at all reads nulls.
+ * - Broker/data-provider provenance reads null here: the hunt has no
+ *   firing-payload provenance (the scheduled goal carries none, the
+ *   API call carries none) — never backfilled from the currently
+ *   selected broker.
+ */
+export function buildHuntRunRecordInput(input: {
+  /**
+   * The hunt's result on success; null on failure — a failed run
+   * scanned nothing, so scanned/matched read 0 and the error
+   * carries the failure (never a fabricated summary).
+   */
+  result: OpportunityHuntResult | null;
+  /**
+   * The bars metadata; null when the loader never returned it
+   * (the store was unbound) — barsAsOf/barsStale read null,
+   * never an invented asOf.
+   */
+  bars: HuntBarsMeta | null;
+  started: string;
+  finished: string;
+  triggeredBy: JobRunTrigger;
+  scheduleId?: string | null;
+  userId?: string | null;
+  sessionId?: string | null;
+  correlationId?: string | null;
+  traceId?: string | null;
+  /** Failure error text (coded "code: message"); absent = success. */
+  error?: string;
+}): Omit<JobRunRecord, "system"> {
+  const codedError = input.error
+    ? (input.error.split(":")[0] || "opportunity_hunt_failed")
+    : undefined;
+  return {
+    jobId: "opportunity-hunt",
+    operation: OPPORTUNITY_HUNT_OPERATION,
+    started: input.started,
+    finished: input.finished,
+    outcome: input.error ? "failure" : "success",
+    triggeredBy: input.triggeredBy,
+    ...(input.scheduleId !== undefined
+      ? { scheduleId: input.scheduleId }
+      : {}),
+    ...(input.userId !== undefined ? { userId: input.userId } : {}),
+    ...(input.sessionId !== undefined ? { sessionId: input.sessionId } : {}),
+    ...(input.correlationId !== undefined
+      ? { correlationId: input.correlationId }
+      : {}),
+    ...(input.traceId !== undefined ? { traceId: input.traceId } : {}),
+    ...(input.error !== undefined
+      ? { error: input.error, codedError }
+      : {}),
+    ...(input.error === undefined && input.result !== null
+      ? { descriptor: input.result.summary }
+      : {}),
+    scanned: input.result?.scanned ?? 0,
+    matched: input.result?.setups.length ?? 0,
+    rules: null,
+    barsAsOf: input.bars?.asOf ?? null,
+    barsStale: input.bars?.stale ?? null,
+  };
 }

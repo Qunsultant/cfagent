@@ -149,7 +149,9 @@ describe("4204 migration 0073 — D1 job_run_records recent-read index", () => {
     // Issue #6101 adds migration 0093 (the job_run_records identity
     // columns: platform_id, user_id, session_id, correlation_id,
     // trace_id) to the same store.
-    expect(applied).toEqual([47, 72, 73, 76, 81, 84, 86, 91, 93]);
+    // Issue #6734 adds migration 0099 (the hunt run record rules +
+    // bars columns: rules_json, bars_as_of, bars_stale) to the same store.
+    expect(applied).toEqual([47, 72, 73, 76, 81, 84, 86, 91, 93, 99]);
     const indexes = mock.sqlite
       .prepare(
         "SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'job_run_records'",

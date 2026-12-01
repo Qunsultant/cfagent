@@ -1893,6 +1893,14 @@ export const MIGRATION_0101_IAAA_MEMBERSHIPS: DataMigration = {
   sql: d1MigrationSql(101),
 };
 
+/**
+ * Migration 0102 — hunt run rules + bars provenance (#6734).
+ */
+export const MIGRATION_0102_HUNT_RUN_RECORD_RULES_BARS: DataMigration = {
+  version: 102,
+  name: "0102_hunt_run_record_rules_bars",
+  sql: d1MigrationSql(102),
+};
 
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
@@ -1995,6 +2003,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0099_OPPORTUNITY_SCANS,
   MIGRATION_0100_DISCOVERY_RUNS,
   MIGRATION_0101_IAAA_MEMBERSHIPS,
+  MIGRATION_0102_HUNT_RUN_RECORD_RULES_BARS,
 ];
 
 function splitStatements(sqlText: string): string[] {

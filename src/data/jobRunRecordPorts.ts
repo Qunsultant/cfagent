@@ -56,6 +56,7 @@ export type JobRunSystem =
   | "orchestrator-schedule"
   | "job-pipeline"
   | "worker-cron"
+  | "worker-api"
   | "job-outcome";
 
 /** success | failure | skipped — see the header note on skipped. */
@@ -301,6 +302,33 @@ export interface JobRunRecord {
   xlsxKey?: string | null;
   csvKey?: string | null;
   reportUrl?: string | null;
+  /**
+   * Issue #6734 — the rule references a run executed (rule id +
+   * version, parameters when the rule is parameterized) and the
+   * bars it read. Null means the run recorded before the catalog
+   * named its rules: the hunt's rules live in code until the
+   * catalog lands (#6605 step 5) — the field exists now,
+   * values-preserving, never an invented rule id or version.
+   * `barsAsOf` is the bars' timestamp (the artifact's asOf, not the
+   * run time); `barsStale` is the loader's staleness at read time.
+   * Optional so rows recorded before #6734 still parse; absent
+   * reads as null, never backfilled.
+   */
+  rules?: HuntRuleReference[] | null;
+  barsAsOf?: string | null;
+  barsStale?: boolean | null;
+}
+
+/**
+ * Issue #6734 — one rule a run executed: the rule's stable id, the
+ * version that produced this run's outcome (null while the rule is
+ * unversioned code), and the parameters the run actually used when
+ * the rule is parameterized (null when the rule takes none).
+ */
+export interface HuntRuleReference {
+  ruleId: string;
+  ruleVersion: string | null;
+  parameters?: Record<string, unknown> | null;
 }
 
 /** The per-run record store surface (synchronous: the in-memory store and the retired DO adapter; the D1 writer is async — see createJobRunRecordPorts.ts). */
