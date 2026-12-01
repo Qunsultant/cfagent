@@ -41,7 +41,9 @@ import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import type { KvLike } from "../src/security/kvResilience";
 import type { Env } from "../src/types";
+import { listSessionFamilyEntries } from "../src/security/session";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
 
 const GITHUB_ISSUER = "https://github.com";
 const GOOGLE_ISSUER = "https://accounts.google.com";
@@ -325,14 +327,21 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
     const { namespace, store } = makeFakeSessionStore();
     const env = {
       SESSION_STORE: namespace,
+      // #6989: completeWiredLogin mints the session on D1 now —
+      // the env binds a working AGENT_DB (the DO fake stays for
+      // the not-yet-moved families: memberships, audit).
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
       SESSION_SECRET: "test-secret",
       APP_BASE_URL: "https://agent.test",
     } as unknown as Env;
     return { env, store };
   }
 
-  function sessionEntries(store: Map<string, string>) {
-    return [...store.entries()].filter(([k]) => /^sessions:[0-9a-f-]{36}$/.test(k));
+  // #6989: sessions live on D1 now — read them from the D1
+  // family listing (same [key, value] tuple shape as before).
+  async function sessionEntries(env: Env) {
+    const entries = await listSessionFamilyEntries(env, "");
+    return (entries ?? []).map((e) => [e.key, e.value] as [string, string]);
   }
 
   it("migrates a minted Google binding and the session carries the derived id", async () => {
@@ -359,7 +368,7 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
       },
     );
     expect(res.status).toBe(302);
-    const sessions = sessionEntries(store);
+    const sessions = await sessionEntries(env);
     expect(sessions).toHaveLength(1);
     const session = JSON.parse(sessions[0][1]);
     expect(session.internalUserId).toBe(DERIVED_GOOGLE_SUB_1);
@@ -399,7 +408,7 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
       { bindingStore, nowMs: 6_000_000 },
     );
     expect(second.status).toBe(302);
-    const sessions = sessionEntries(store).map(([, v]) => JSON.parse(v));
+    const sessions = (await sessionEntries(env)).map(([, v]) => JSON.parse(v));
     expect(sessions).toHaveLength(2);
     expect(sessions[0].internalUserId).toBe(DERIVED_GOOGLE_SUB_1);
     expect(sessions[1].internalUserId).toBe(DERIVED_GOOGLE_SUB_1);
@@ -429,7 +438,7 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
       },
     );
     expect(res.status).toBe(302);
-    const sessions = sessionEntries(store).map(([, v]) => JSON.parse(v));
+    const sessions = (await sessionEntries(env)).map(([, v]) => JSON.parse(v));
     expect(sessions).toHaveLength(1);
     expect(sessions[0].internalUserId).toBe(DERIVED_GOOGLE_SUB_1);
     // Bootstrap resolved the issuer:subject entry through the
