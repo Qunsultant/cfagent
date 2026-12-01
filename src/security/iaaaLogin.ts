@@ -133,16 +133,12 @@ import {
   setSessionCookie,
 } from "./session";
 import {
+  sessionStore,
+  wiredMembershipStore,
   d1SessionFamilyPorts,
   recordLoginCount,
-  wiredMembershipStore,
 } from "./session";
-import { createD1AliasKv } from "./d1AliasKv";
-import {
-  createD1FamilyKv,
-  createD1GenesisMarkerKv,
-} from "./d1GenesisMarkerKv";
-import { createD1MembershipKv } from "../data/d1MembershipAdapter";
+import { createAliasRoutingKv, createD1AliasKv } from "./d1AliasKv";
 import { setCsrfCookie } from "./csrf";
 import { invalidatePlatformContextSession } from "./platformContext";
 import {
@@ -725,8 +721,8 @@ export async function completeWiredLogin(
   // work use in production). The session below carries the
   // migrated (derived) id, and post-login bootstrap matching
   // sees it too — migration precedes provisioning by construction.
-  // #7036: memberships live on D1 now, so the membership
-  // store here is the D1 store (wiredMembershipStore).
+  // Memberships still live on the DO (their slice follows), so
+  // the membership store stays DO-backed here.
   const migrationDeps: MigrationDeps = options?.migration ?? {
     membershipStore: wiredMembershipStore(env),
     aliasKv: createD1AliasKv(d1SessionFamilyPorts(env).aliases),
@@ -924,18 +920,11 @@ export async function completeWiredLogin(
   // belt-and-braces for store construction.
   if (options?.postLoginEnabled) {
     try {
-      // #7036: alias keys route to the D1 alias store,
-      // genesis-marker keys route to the D1 genesis-marker
-      // store, and membership keys route to the D1 membership
-      // kv (the same stores the migration deps above use);
-      // there is no DO fallback left — a key outside the D1
-      // key spaces fails closed instead of reading the DO.
-      const familyPorts = d1SessionFamilyPorts(env);
-      const kv = createD1FamilyKv(
-        migrationDeps.aliasKv,
-        createD1GenesisMarkerKv(familyPorts.genesisMarkers),
-        createD1MembershipKv(familyPorts.memberships),
-      );
+      // #6989: alias keys route to the D1 alias store (the same
+      // kv the migration deps above use); every other key
+      // (genesis markers) still routes to the DO handle until
+      // the Memberships slice moves them.
+      const kv = createAliasRoutingKv(migrationDeps.aliasKv, sessionStore(env));
       await runWiredPostLogin(
         {
           kv,
