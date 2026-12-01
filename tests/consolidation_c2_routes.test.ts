@@ -15,8 +15,8 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   handleScreenerResearchRoutes,
-  type ScreenerResearchRouteContext,
-} from "../src/server/routes/handlers/screenerResearch";
+  type ScreenerResearchRouteDeps,
+} from "../src/agents/routes/screenerResearch";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import {
@@ -48,7 +48,7 @@ function routeCtx() {
     readSettingRaw: vi.fn((key: string) => settings.get(key) ?? null),
     writeSetting: vi.fn((key: string, value: string) => void settings.set(key, value)),
     env: {},
-  } as unknown as ScreenerResearchRouteContext;
+  } as unknown as ScreenerResearchRouteDeps;
   return { ctx, orm, sql };
 }
 
@@ -64,19 +64,13 @@ function req(method: string, path: string, body?: unknown, headers?: Record<stri
 }
 
 async function call(
-  ctx: ScreenerResearchRouteContext,
+  ctx: ScreenerResearchRouteDeps,
   method: string,
   path: string,
   body?: unknown,
   headers?: Record<string, string>,
 ) {
-  const res = await handleScreenerResearchRoutes(
-    req(method, path, body, headers),
-    new URL(`https://agent.internal${path}`),
-    path.split("?")[0],
-    "s1",
-    ctx,
-  );
+  const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req(method, path, body, headers), new URL(`https://agent.internal${path}`), path.split("?")[0], "s1");
   expect(res, `${method} ${path} should be handled by screenerResearch routes`).not.toBeNull();
   return res!;
 }

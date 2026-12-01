@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { handleCatalogRoutes, type CatalogRouteContext } from "../src/server/routes/handlers/catalog";
+import { handleCatalogRoutes, type CatalogRouteDeps } from "../src/agents/routes/catalog";
 import {
   getFileDefinition,
   type CatalogFileDefinition,
@@ -68,7 +68,7 @@ function routeCtx(overrides: Partial<{
   db: MockD1Database;
   userLogin: string | undefined;
   catalogEnabled: string | undefined;
-}> = {}): { ctx: CatalogRouteContext; db: MockD1Database } {
+}> = {}): { ctx: CatalogRouteDeps; db: MockD1Database } {
   const db = overrides.db ?? new MockD1Database();
   const env: Record<string, unknown> = { AGENT_DB: db };
   if (overrides.catalogEnabled !== undefined) {
@@ -80,7 +80,7 @@ function routeCtx(overrides: Partial<{
     env,
     getScreenerExecutionContext: async () =>
       login === null ? undefined : { userLogin: login },
-  } as unknown as CatalogRouteContext;
+  } as unknown as CatalogRouteDeps;
   return { ctx, db };
 }
 
@@ -94,10 +94,10 @@ function req(method: string, path: string, body?: unknown): { request: Request; 
   return { request, url };
 }
 
-async function seedAll(ctx: CatalogRouteContext): Promise<void> {
+async function seedAll(ctx: CatalogRouteDeps): Promise<void> {
   for (const entry of P0_SEED_ENTRIES) {
     const { request, url } = req("POST", "/api/catalog/entries", entry);
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     expect(res?.status).toBe(201);
   }
 }
@@ -106,7 +106,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
   it("GET list on an empty catalog returns []", async () => {
     const { ctx } = routeCtx();
     const { request, url } = req("GET", "/api/catalog/entries?kind=stock");
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     expect(res?.status).toBe(200);
     expect(await res?.json()).toEqual({ entries: [] });
   });
@@ -115,7 +115,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
     const { ctx } = routeCtx();
     await seedAll(ctx);
     const { request, url } = req("GET", "/api/catalog/entries?kind=stock");
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     const body = (await res?.json()) as { entries: Array<{ id: string }> };
     expect(body.entries.map((e) => e.id)).toEqual([
       "baseBreakout",
@@ -125,7 +125,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
       "trend_breakout",
     ]);
     const one = req("GET", "/api/catalog/entries/mean_reversion");
-    const oneRes = await handleCatalogRoutes(one.request, one.url, one.url.pathname, "sess", ctx);
+    const oneRes = await handleCatalogRoutes(undefined, undefined, ctx, one.request, one.url, one.url.pathname, "sess");
     const oneBody = (await oneRes?.json()) as {
       entry: { id: string; version: number; definition: { parameters: unknown[] } };
     };
@@ -138,7 +138,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
     const { ctx } = routeCtx();
     await seedAll(ctx);
     const { request, url } = req("POST", "/api/catalog/entries", P0_SEED_ENTRIES[0]);
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     expect(res?.status).toBe(409);
     expect(await res?.json()).toMatchObject({ error: "catalog_duplicate_id" });
   });
@@ -150,7 +150,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
       definition: { parameters: [], dataRequirements: {}, outputContract: {} },
     };
     const { request, url } = req("POST", "/api/catalog/entries", bad);
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     expect(res?.status).toBe(400);
     expect(await res?.json()).toMatchObject({ error: "catalog_invalid_definition" });
   });
@@ -160,7 +160,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
     await seedAll(ctx);
     for (const id of ["no_such_id", "rsi_reversal", "breakout"]) {
       const { request, url } = req("GET", `/api/catalog/entries/${id}`);
-      const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+      const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
       expect(res?.status).toBe(404);
       expect(await res?.json()).toMatchObject({ error: "catalog_unknown_id" });
     }
@@ -172,7 +172,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
     const { request, url } = req("POST", "/api/catalog/entries/mean_reversion/status", {
       status: "active",
     });
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as { entry: { status: string; version: number } };
     expect(body.entry.status).toBe("active");
@@ -185,14 +185,14 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
     const { request, url } = req("POST", "/api/catalog/entries/mean_reversion/status", {
       status: "live",
     });
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     expect(res?.status).toBe(400);
   });
 
   it("no verified login answers 401 fail-closed", async () => {
     const { ctx } = routeCtx({ userLogin: null as unknown as string });
     const { request, url } = req("GET", "/api/catalog/entries");
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     expect(res?.status).toBe(401);
   });
 
@@ -200,9 +200,9 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
     const ctx = {
       env: {},
       getScreenerExecutionContext: async () => ({ userLogin: "alice" }),
-    } as unknown as CatalogRouteContext;
+    } as unknown as CatalogRouteDeps;
     const { request, url } = req("GET", "/api/catalog/entries");
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     expect(res?.status).toBe(503);
     expect(await res?.json()).toMatchObject({ error: "catalog_unavailable" });
   });
@@ -210,7 +210,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
   it("lever off answers 503", async () => {
     const { ctx } = routeCtx({ catalogEnabled: "false" });
     const { request, url } = req("GET", "/api/catalog/entries");
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     expect(res?.status).toBe(503);
     expect(await res?.json()).toMatchObject({ error: "catalog_unavailable" });
   });
@@ -218,13 +218,13 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
   it("a non-matching path returns null", async () => {
     const { ctx } = routeCtx();
     const { request, url } = req("GET", "/api/catalog/other");
-    expect(await handleCatalogRoutes(request, url, url.pathname, "sess", ctx)).toBeNull();
+    expect(await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess")).toBeNull();
   });
 
   it("GET /catalog/definitions lists the 35 file definitions with sync state", async () => {
     const { ctx } = routeCtx();
     const { request, url } = req("GET", "/catalog/definitions");
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as {
       definitions: Array<{
@@ -251,7 +251,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
     await seedAll(ctx);
     const read = async () => {
       const { request, url } = req("GET", "/catalog/definitions");
-      const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+      const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
       return (await res?.json()) as {
         definitions: Array<{
           id: string;
@@ -274,7 +274,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
       gates: file.gates,
       changeReason: "test edit",
     });
-    const putRes = await handleCatalogRoutes(put.request, put.url, put.url.pathname, "sess", ctx);
+    const putRes = await handleCatalogRoutes(undefined, undefined, ctx, put.request, put.url, put.url.pathname, "sess");
     expect(putRes?.status).toBe(200);
     const after = await read();
     const trendAfter = after.definitions.find((d) => d.id === "trend_breakout");
@@ -290,7 +290,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
       gates: file.gates,
       changeReason: "same definition, new version",
     });
-    const res = await handleCatalogRoutes(put.request, put.url, put.url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, put.request, put.url, put.url.pathname, "sess");
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as { entry: { version: number; status: string; fileBacked: boolean } };
     expect(body.entry.version).toBe(2);
@@ -300,10 +300,10 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
       definition: file.definition,
       gates: {},
     });
-    const missingRes = await handleCatalogRoutes(missing.request, missing.url, missing.url.pathname, "sess", ctx);
+    const missingRes = await handleCatalogRoutes(undefined, undefined, ctx, missing.request, missing.url, missing.url.pathname, "sess");
     expect(missingRes?.status).toBe(404);
     const bad = req("PUT", "/catalog/entries/mean_reversion", { definition: null, gates: {} });
-    const badRes = await handleCatalogRoutes(bad.request, bad.url, bad.url.pathname, "sess", ctx);
+    const badRes = await handleCatalogRoutes(undefined, undefined, ctx, bad.request, bad.url, bad.url.pathname, "sess");
     expect(badRes?.status).toBe(400);
   });
 
@@ -315,12 +315,12 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
       id: "ui_test_pattern",
       name: "UI Test Pattern",
     });
-    const created = await handleCatalogRoutes(uiOnly.request, uiOnly.url, uiOnly.url.pathname, "sess", ctx);
+    const created = await handleCatalogRoutes(undefined, undefined, ctx, uiOnly.request, uiOnly.url, uiOnly.url.pathname, "sess");
     expect(created?.status).toBe(201);
     const createdBody = (await created?.json()) as { entry: { fileBacked: boolean } };
     expect(createdBody.entry.fileBacked).toBe(false);
     const { request, url } = req("GET", "/catalog/entries?kind=stock");
-    const res = await handleCatalogRoutes(request, url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
     const body = (await res?.json()) as { entries: Array<{ id: string; fileBacked: boolean }> };
     expect(body.entries.find((e) => e.id === "trend_breakout")?.fileBacked).toBe(true);
     expect(body.entries.find((e) => e.id === "ui_test_pattern")?.fileBacked).toBe(false);

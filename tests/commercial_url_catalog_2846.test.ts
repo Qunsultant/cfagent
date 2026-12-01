@@ -42,8 +42,8 @@ import { codedMessage, resolveOutcome } from "../src/outcomes/outcomeAspects";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,
@@ -75,7 +75,7 @@ import {
 import type { DatabaseORM } from "../src/orm";
 import { DatabaseORM as ReceiptORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
+import { handlePaymentsRoutes } from "../src/agents/routes/payments";
 import { ensureSharedTable } from "../src/data/ormSchema";
 import { createCanonicalReportStorePorts } from "../src/data/createCanonicalReportStorePorts";
 import { ensureMasRetentionIndexes } from "../src/data/masRetentionIndexSchema";
@@ -213,7 +213,7 @@ describe("commercial URL catalog (#2846 §1)", () => {
     // route (productBulkMoveDetail, #5610) — the includes strings.
     const matchKey = (r: (typeof COMMERCIAL_ROUTES)[number]): string =>
       r.matchSuffix.length > 0 ? r.matchSuffix : `includes:${(r.matchIncludes ?? []).join("+")}`;
-    const handler = readSrc("src/server/routes/handlers/agenticPayments.ts");
+    const handler = readSrc("src/agents/routes/agenticPayments.ts");
     const fromHandler = new Set<string>();
     for (const line of handler.split("\n")) {
       // The handler must match through the catalog, never a literal path:
@@ -404,12 +404,12 @@ describe("commercial defaults (#2846 §2)", () => {
     const callReceipts = async (query = "") => {
       const url = new URL(`https://worker.test/api/payments/receipts${query}`);
       const req = new Request(url, { headers: { "x-user-login": OWNER } });
-      return handlePaymentsRoutes(req, url, url.pathname, "session-1", {
+      return handlePaymentsRoutes(undefined, undefined, {
         env: {},
         ensureTables: () => sql,
         getOrm: () => orm,
         audit: () => {},
-      } as any);
+      } as any, req, url, url.pathname, "session-1");
     };
     const def = (await (await callReceipts("?kind=meter"))!.json()) as any;
     expect(def.receipts.length).toBe(COMMERCIAL_DEFAULTS.receiptsDefaultLimit);
@@ -458,7 +458,7 @@ describe("commercial outcome codes (#2846 §3)", () => {
     // `const message = err.message` indirection evaded. The pin now
     // also flags the indirection itself and any regex classification
     // over message text — both are gone from this file.
-    const handler = readSrc("src/server/routes/handlers/agenticPayments.ts");
+    const handler = readSrc("src/agents/routes/agenticPayments.ts");
     const bad: string[] = [];
     handler.split("\n").forEach((line, idx) => {
       if (
@@ -488,7 +488,7 @@ describe("commercial outcome codes (#2846 §3)", () => {
     // topUpCodedResponse, quotaErrorBody, channelErrorResponse,
     // referralCodeErrorResponse) are coded by construction and need
     // no literal here.
-    const handler = readSrc("src/server/routes/handlers/agenticPayments.ts");
+    const handler = readSrc("src/agents/routes/agenticPayments.ts");
     const missing: string[] = [];
     const catchRe = /\} catch[^{]*\{/g;
     let cm: RegExpExecArray | null;
@@ -590,12 +590,12 @@ async function setupCommercial(opts: { withDb?: boolean; throwOnSelect?: boolean
     env,
     getOrm: () => ({}) as DatabaseORM,
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   return { ctx, mock };
 }
 
 const commercialCall = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
@@ -610,7 +610,7 @@ const commercialCall = (
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
-  return handleAgenticPaymentsRoutes(req, url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req, url, url.pathname, "sess-1");
 };
 
 describe("commercial routes carry coded outcomes (behavioral, #2846 §3)", () => {
@@ -716,12 +716,12 @@ describe("commercial routes carry coded outcomes (behavioral, #2846 §3)", () =>
     const callReceipts = async (headers: Record<string, string>, query = "") => {
       const url = new URL(`https://worker.test/api/payments/receipts${query}`);
       const req = new Request(url, { headers });
-      return handlePaymentsRoutes(req, url, url.pathname, "session-1", {
+      return handlePaymentsRoutes(undefined, undefined, {
         env: {},
         ensureTables: () => sql,
         getOrm: () => orm,
         audit: () => {},
-      } as any);
+      } as any, req, url, url.pathname, "session-1");
     };
     const noLogin = (await (await callReceipts({}))!.json()) as any;
     expect(noLogin.error).toBe("ReceiptsLoginRequired");

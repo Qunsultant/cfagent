@@ -88,8 +88,8 @@ import { ensureAuditReportSchema } from "../src/data/d1AuditReportAdapter";
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
 import {
   handleScreenerResearchRoutes,
-  type ScreenerResearchRouteContext,
-} from "../src/server/routes/handlers/screenerResearch";
+  type ScreenerResearchRouteDeps,
+} from "../src/agents/routes/screenerResearch";
 import { buildScreeningActivityFeed } from "../src/services/screeningActivity";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 
@@ -615,7 +615,7 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
       // environment.config.json; these route tests pin the 202
       // submission, not the paid gate, so it stays off.
       env: { MONETIZATION_ENABLED: "false" },
-    } as unknown as ScreenerResearchRouteContext;
+    } as unknown as ScreenerResearchRouteDeps;
     return { ctx, orm, sql };
   }
 
@@ -629,13 +629,7 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
       })),
     };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(202);
     expect(mockedStart).toHaveBeenCalledTimes(1);
@@ -651,13 +645,7 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
   it("POST /screening/goal-screen rejects an unknown goal kind with 400 and runs nothing", async () => {
     const agent = { runGoalScreen: vi.fn() };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "moonshot" }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "moonshot" }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res!.status).toBe(400);
     expect(agent.runGoalScreen).not.toHaveBeenCalled();
   });
@@ -665,13 +653,7 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
   it("POST /screening/goal-screen 404s a stored scenario the tenant cannot see", async () => {
     const agent = { runGoalScreen: vi.fn() };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { scenarioId: "does-not-exist" }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { scenarioId: "does-not-exist" }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res!.status).toBe(404);
     expect(agent.runGoalScreen).not.toHaveBeenCalled();
   });
@@ -691,13 +673,7 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
       })),
     };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res!.status).toBe(202);
     // The failed-result agent is never consulted: the route submits
     // and the engine job owns the outcome.
@@ -842,13 +818,7 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
 
     it("returns a walk-forward result with provenance + limitations", async () => {
       const { ctx } = routeCtx({});
-      const res = await handleScreenerResearchRoutes(
-        req("POST", "/screening/backtest", { symbols: ["ZZC1"], folds: 2, holdingBars: 5 }, { "x-user-login": "alice" }),
-        urlOf("/screening/backtest"),
-        "/screening/backtest",
-        "s1",
-        ctx
-      );
+      const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/backtest", { symbols: ["ZZC1"], folds: 2, holdingBars: 5 }, { "x-user-login": "alice" }), urlOf("/screening/backtest"), "/screening/backtest", "s1");
       expect(res).not.toBeNull();
       expect(res!.status).toBe(200);
       const body = (await res!.json()) as any;
@@ -860,13 +830,7 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
 
     it("rejects an empty symbol list with 400", async () => {
       const { ctx } = routeCtx({});
-      const res = await handleScreenerResearchRoutes(
-        req("POST", "/screening/backtest", { symbols: [] }, { "x-user-login": "alice" }),
-        urlOf("/screening/backtest"),
-        "/screening/backtest",
-        "s1",
-        ctx
-      );
+      const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/backtest", { symbols: [] }, { "x-user-login": "alice" }), urlOf("/screening/backtest"), "/screening/backtest", "s1");
       expect(res!.status).toBe(400);
     });
   });
@@ -891,13 +855,13 @@ describe("C1: production callers exist (source pins)", () => {
     // the engine-routed dispatch of the same pipeline (runOptionsScreenViaEngine
     // drives the composer through the engine step), so this pin now proves
     // the route runs the pipeline via its ports through the engine.
-    const src = readSrc("server/routes/handlers/etradeOptionsScreen.ts");
+    const src = readSrc("agents/routes/etradeOptionsScreen.ts");
     expect(src).toContain("runOptionsScreenViaEngine");
     expect(src).toContain("createOptionsScreenPorts");
   });
 
   it("the strategy-recommendation path still executes through the Phase 0 options provider", () => {
-    const src = readSrc("server/routes/handlers/etradeOptions.ts");
+    const src = readSrc("agents/routes/etradeOptions.ts");
     expect(src).toContain("createOptionsScreeningProvider");
     expect(src).toContain("OPTIONS_SCREENING_PROVIDER_ID");
   });

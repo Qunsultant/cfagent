@@ -12,8 +12,8 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,
@@ -272,13 +272,13 @@ describe("coded errors #5606: routes answer coded bodies", () => {
       env,
       getOrm: () => ({}) as DatabaseORM,
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const subs = new D1SubscriptionAdapter(subsDb);
     const commercial = new D1CommercialAdapter(createD1CommercialDb(mock as unknown as D1Database));
     return { ctx, subs, commercial };
   }
 
-  const call = (ctx: AgenticPaymentsRouteContext, method: string, path: string, login: string | null, body?: unknown) => {
+  const call = (ctx: AgenticPaymentsRouteDeps, method: string, path: string, login: string | null, body?: unknown) => {
     const url = new URL(`https://agent.internal${path}`);
     const req = new Request(url, {
       method,
@@ -288,7 +288,7 @@ describe("coded errors #5606: routes answer coded bodies", () => {
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
-    return handleAgenticPaymentsRoutes(req, url, url.pathname, "sess-1", ctx);
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req, url, url.pathname, "sess-1");
   };
 
   it("a credit adjustment for a missing account is 400 REQUEST_INVALID with the catalog message", async () => {
@@ -342,22 +342,23 @@ describe("coded errors #5606: grep pins on the other converted route files", () 
 
   it("no raw error text reaches a client from the other converted route files", () => {
     const bad: string[] = [];
-    // v5: payments.ts:998 is the slice's DOCUMENTED exception
-    // (comment at :995–997: MCP command throw, route answers a
+    // v5: payments.ts:1008 is the slice's DOCUMENTED exception
+    // (comment at :1005–1007: MCP command throw, route answers a
     // coded 404) — the sibling pin counts it as the exactly-one
     // regex site, so it is excluded here, nowhere else.
     // (#6102 shifted the line from :995: the branch added 3 lines
-    // above it in payments.ts; the line itself is unchanged.)
-    const documentedExceptions = new Set(["src/server/routes/handlers/payments.ts:999"]);
+    // above it in payments.ts; the line itself is unchanged.
+    // #6983 batch 4 shifted it :999 → :1008 for the same reason.)
+    const documentedExceptions = new Set(["src/agents/routes/payments.ts:1008"]);
     for (const file of [
-      "src/server/routes/handlers/platformTenants.ts",
-      "src/server/routes/handlers/platformAccounts.ts",
-      "src/server/routes/handlers/platformChannels.ts",
-      "src/server/routes/handlers/payments.ts",
-      "src/server/routes/handlers/premium.ts",
-      "src/server/routes/handlers/meter.ts",
-      "src/server/routes/handlers/adsRevenueReferrals.ts",
-      "src/server/routes/handlers/audit.ts",
+      "src/agents/routes/platformTenants.ts",
+      "src/agents/routes/platformAccounts.ts",
+      "src/agents/routes/platformChannels.ts",
+      "src/agents/routes/payments.ts",
+      "src/agents/routes/premium.ts",
+      "src/agents/routes/meter.ts",
+      "src/agents/routes/adsRevenueReferrals.ts",
+      "src/agents/routes/audit.ts",
     ]) {
       readSrc(file).split("\n").forEach((line, idx) => {
         if (documentedExceptions.has(`${file}:${idx + 1}`)) return;
@@ -376,7 +377,7 @@ describe("coded errors #5606: grep pins on the other converted route files", () 
   });
 
   it("meter.ts classifies duplicates by type, never by storage-dialect text", () => {
-    const src = readSrc("src/server/routes/handlers/meter.ts");
+    const src = readSrc("src/agents/routes/meter.ts");
     // v5: the dialect strings appear in the file's header COMMENT
     // (prose about the table's UNIQUE/PRIMARY KEY shape), not in
     // code — strip comments before matching, code only.
@@ -392,7 +393,7 @@ describe("coded errors #5606: grep pins on the other converted route files", () 
     // src/mcps/openaimp/commands.ts:810, which FS-5 (no MCP) leaves
     // unconverted; the route keeps the regex but answers a coded
     // 404 with a generic message. Any second site is a regression.
-    const src = readSrc("src/server/routes/handlers/payments.ts");
+    const src = readSrc("src/agents/routes/payments.ts");
     const hits = src.split("\n").filter((l) => /\.test\((message|err\.message)/.test(l));
     expect(hits).toHaveLength(1);
     expect(hits[0]).toContain("not found");

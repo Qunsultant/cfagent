@@ -52,7 +52,7 @@ import {
   recoverQueuedAsyncJobs,
   retryAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { buildStageChainView } from "../src/services/stageChain";
 import { listScreeningActivity } from "../src/services/screeningActivity";
@@ -153,12 +153,12 @@ interface ScheduleCall {
   options: unknown;
 }
 
-function makeCtx(sql: C3FakeSql, overrides?: Partial<AsyncJobsContext>): {
-  ctx: AsyncJobsContext;
+function makeCtx(sql: C3FakeSql, overrides?: Partial<AsyncJobsDeps>): {
+  ctx: AsyncJobsDeps;
   scheduleCalls: ScheduleCall[];
 } {
   const scheduleCalls: ScheduleCall[] = [];
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   const ctx = {
     // #6102: a successful followup.deliver audits followup.delivered
     // through the blocking helper, resolved from env.AGENT_DB — a
@@ -193,7 +193,7 @@ function makeCtx(sql: C3FakeSql, overrides?: Partial<AsyncJobsContext>): {
     reportDispatchHitlEnabled: () => false,
     createScreenerConfirmation: () => "rc_unused",
     ...overrides,
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { ctx, scheduleCalls };
 }
 
@@ -350,7 +350,7 @@ describe("async-job not-before substrate", () => {
     const sql = new C3FakeSql();
     const { ctx, scheduleCalls } = makeCtx(sql);
     const runAt = new Date(Date.now() + 3600_000).toISOString();
-    const { jobId } = await submitAsyncJob(ctx, {
+    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "followup.deliver",
       payload: { outcome: plainOutcome, userLogin: "alice", channel: "slack", artifacts: [] },
       parentJobId: "main-1",
@@ -365,7 +365,7 @@ describe("async-job not-before substrate", () => {
     expect(typeof scheduleCalls[0].when).toBe("number");
     expect(scheduleCalls[0].when as number).toBeGreaterThan(3500);
     expect(scheduleCalls[0].when as number).toBeLessThanOrEqual(3600);
-    const record = getAsyncJob(ctx, jobId);
+    const record = getAsyncJob(undefined, undefined, ctx, jobId);
     expect(record?.stage).toBe("deliver");
     expect(record?.chainId).toBe("chain-1");
     expect(record?.notBefore).toBe(runAt);
@@ -376,7 +376,7 @@ describe("async-job not-before substrate", () => {
     const sql = new C3FakeSql();
     const { ctx, scheduleCalls } = makeCtx(sql);
     const runAt = new Date(Date.now() + 3600_000).toISOString();
-    const { jobId } = await submitAsyncJob(ctx, {
+    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "followup.deliver",
       payload: { outcome: plainOutcome, userLogin: "alice", channel: "slack", artifacts: [{ key: "k1", fileName: "screen.pdf" }] },
       stage: "deliver",
@@ -384,8 +384,8 @@ describe("async-job not-before substrate", () => {
       runAt,
     });
     scheduleCalls.length = 0;
-    await executeAsyncJob(ctx, { jobId });
-    expect(getAsyncJob(ctx, jobId)?.status).toBe("queued");
+    await executeAsyncJob(undefined, undefined, ctx, { jobId });
+    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.status).toBe("queued");
     // Re-armed for the remainder — not dropped, not run early.
     expect(scheduleCalls).toHaveLength(1);
     expect(scheduleCalls[0].when as number).toBeGreaterThan(3500);
@@ -393,15 +393,15 @@ describe("async-job not-before substrate", () => {
     // Time passes: the same job now executes.
     const row = sql.rows("mas_async_jobs").find((r) => r.job_id === jobId)!;
     row.not_before = new Date(Date.now() - 1000).toISOString();
-    await executeAsyncJob(ctx, { jobId });
-    expect(getAsyncJob(ctx, jobId)?.status).toBe("completed");
+    await executeAsyncJob(undefined, undefined, ctx, { jobId });
+    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.status).toBe("completed");
   });
 
   it("recovery re-arms a deferred queued job at its remaining delay, not immediately", async () => {
     const sql = new C3FakeSql();
     const { ctx, scheduleCalls } = makeCtx(sql);
     const runAt = new Date(Date.now() + 1800_000).toISOString();
-    await submitAsyncJob(ctx, {
+    await submitAsyncJob(undefined, undefined, ctx, {
       capability: "followup.deliver",
       payload: { outcome: plainOutcome, userLogin: "alice", channel: "slack", artifacts: [] },
       stage: "deliver",
@@ -409,7 +409,7 @@ describe("async-job not-before substrate", () => {
       runAt,
     });
     scheduleCalls.length = 0;
-    await recoverQueuedAsyncJobs(ctx);
+    await recoverQueuedAsyncJobs(undefined, undefined, ctx);
     expect(scheduleCalls).toHaveLength(1);
     expect(scheduleCalls[0].when as number).toBeGreaterThan(1700);
     expect(scheduleCalls[0].when as number).toBeLessThanOrEqual(1800);
@@ -424,9 +424,9 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
   it("chains with per-stage delays, exactly-once successors, and visible stage rows", async () => {
     const sql = new C3FakeSql();
     const { ctx } = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(ctx, chainedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, chainedOutcome, "alice");
 
-    const main = getAsyncJob(ctx, mainJobId);
+    const main = getAsyncJob(undefined, undefined, ctx, mainJobId);
     expect(main?.stage).toBe("generate");
     expect(main?.chainId).toBeTruthy();
     const chainId = main!.chainId!;
@@ -441,8 +441,8 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
     // Serve executes once its time arrives; a duplicate completion
     // event cannot plan the deliveries twice.
     (serveRow as Row).not_before = new Date(Date.now() - 1000).toISOString();
-    await executeAsyncJob(ctx, { jobId: String(serveRow!.job_id) });
-    await executeAsyncJob(ctx, { jobId: String(serveRow!.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(serveRow!.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(serveRow!.job_id) });
     const deliveries = sql.rows("mas_async_jobs").filter((r) => r.capability === "followup.deliver");
     expect(deliveries.map((d) => d.channel).sort()).toEqual(["email", "slack"]);
     for (const d of deliveries) {
@@ -453,7 +453,7 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
     }
 
     // The projected chain view: ordered stages with statuses.
-    const view = buildStageChainView(listAsyncJobs(ctx, 100));
+    const view = buildStageChainView(listAsyncJobs(undefined, undefined, ctx, 100));
     expect(view).toHaveLength(1);
     expect(view[0].chainId).toBe(chainId);
     expect(view[0].stages.map((s) => s.stage)).toEqual(["generate", "serve", "deliver", "deliver"]);
@@ -476,15 +476,15 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
         getStockPdf: async () => null,
         getOptionsPdf: async () => null,
       }),
-    } as Partial<AsyncJobsContext>);
-    const mainJobId = await recordScreenerRunMainJob(ctx, chainedOutcome, "alice");
+    } as Partial<AsyncJobsDeps>);
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, chainedOutcome, "alice");
     const serveRow = sql.rows("mas_async_jobs").find((r) => r.capability === "followup.report")!;
     (serveRow as Row).not_before = new Date(Date.now() - 1000).toISOString();
-    await executeAsyncJob(ctx, { jobId: String(serveRow.job_id) });
-    expect(getAsyncJob(ctx, String(serveRow.job_id))?.status).toBe("failed");
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(serveRow.job_id) });
+    expect(getAsyncJob(undefined, undefined, ctx, String(serveRow.job_id))?.status).toBe("failed");
     expect(sql.rows("mas_async_jobs").filter((r) => r.capability === "followup.deliver")).toHaveLength(0);
 
-    const view = buildStageChainView(listAsyncJobs(ctx, 100));
+    const view = buildStageChainView(listAsyncJobs(undefined, undefined, ctx, 100));
     expect(view).toHaveLength(1);
     expect(view[0].stoppedAt).toBe("serve");
     const serveStage = view[0].stages.find((s) => s.stage === "serve");
@@ -502,11 +502,11 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
       pdfStatus: "failed",
       pdfError: "PDF generation exploded",
     };
-    await recordScreenerRunMainJob(ctx, failedPdfOutcome, "alice");
+    await recordScreenerRunMainJob(undefined, undefined, ctx, failedPdfOutcome, "alice");
     const serveRow = sql.rows("mas_async_jobs").find((r) => r.capability === "followup.report")!;
     (serveRow as Row).not_before = new Date(Date.now() - 1000).toISOString();
-    await executeAsyncJob(ctx, { jobId: String(serveRow.job_id) });
-    const serve = getAsyncJob(ctx, String(serveRow.job_id));
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(serveRow.job_id) });
+    const serve = getAsyncJob(undefined, undefined, ctx, String(serveRow.job_id));
     expect(serve?.status).toBe("completed");
     expect((serve?.result as { status?: string })?.status).toBe("skipped");
     const deliveries = sql.rows("mas_async_jobs").filter((r) => r.capability === "followup.deliver");
@@ -515,7 +515,7 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
       const payload = JSON.parse(String(d.payload_json)) as { skipReason?: string };
       expect(payload.skipReason).toContain("PDF generation exploded");
     }
-    const view = buildStageChainView(listAsyncJobs(ctx, 100));
+    const view = buildStageChainView(listAsyncJobs(undefined, undefined, ctx, 100));
     const serveStage = view[0].stages.find((s) => s.stage === "serve");
     expect(serveStage?.status).toBe("skipped");
     expect(serveStage?.reason).toContain("PDF generation exploded");
@@ -524,14 +524,14 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
   it("the degenerate bridged run (no stageChain) records no stage metadata and plans no runAt", async () => {
     const sql = new C3FakeSql();
     const { ctx } = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(ctx, plainOutcome, "alice");
-    const main = getAsyncJob(ctx, mainJobId);
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, plainOutcome, "alice");
+    const main = getAsyncJob(undefined, undefined, ctx, mainJobId);
     expect(main?.stage).toBeUndefined();
     expect(main?.chainId).toBeUndefined();
     const serveRow = sql.rows("mas_async_jobs").find((r) => r.capability === "followup.report");
     expect(serveRow?.stage ?? null).toBeNull();
     expect(serveRow?.not_before ?? null).toBeNull();
-    expect(buildStageChainView(listAsyncJobs(ctx, 100))).toEqual([]);
+    expect(buildStageChainView(listAsyncJobs(undefined, undefined, ctx, 100))).toEqual([]);
   });
 });
 
@@ -551,17 +551,17 @@ describe("per-stage retry", () => {
         },
         notify: async () => ({ ok: true }),
       }),
-    } as Partial<AsyncJobsContext>);
-    const mainJobId = await recordScreenerRunMainJob(ctx, chainedOutcome, "alice");
+    } as Partial<AsyncJobsDeps>);
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, chainedOutcome, "alice");
     const serveRow = sql.rows("mas_async_jobs").find((r) => r.capability === "followup.report")!;
     (serveRow as Row).not_before = new Date(Date.now() - 1000).toISOString();
-    await executeAsyncJob(ctx, { jobId: String(serveRow.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(serveRow.job_id) });
     const slackDeliver = sql
       .rows("mas_async_jobs")
       .find((r) => r.capability === "followup.deliver" && r.channel === "slack")!;
     (slackDeliver as Row).not_before = new Date(Date.now() - 1000).toISOString();
-    await executeAsyncJob(ctx, { jobId: String(slackDeliver.job_id) });
-    expect(getAsyncJob(ctx, String(slackDeliver.job_id))?.status).toBe("failed");
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(slackDeliver.job_id) });
+    expect(getAsyncJob(undefined, undefined, ctx, String(slackDeliver.job_id))?.status).toBe("failed");
     return { sql, ctx, mainJobId, failedId: String(slackDeliver.job_id) };
   }
 
@@ -570,7 +570,7 @@ describe("per-stage retry", () => {
     const jobCountBefore = sql.rows("mas_async_jobs").length;
     const serveCountBefore = sql.rows("mas_async_jobs").filter((r) => r.capability === "followup.report").length;
 
-    const { jobId: retryId } = await retryAsyncJob(ctx, failedId);
+    const { jobId: retryId } = await retryAsyncJob(undefined, undefined, ctx, failedId);
     expect(retryId).not.toBe(failedId);
     // No upstream re-execution: exactly one new job, and it is the
     // retried deliver stage itself.
@@ -585,10 +585,10 @@ describe("per-stage retry", () => {
     expect(retryPayload.retryOf).toBe(failedId);
     expect(retryPayload.channel).toBe("slack");
     // The failed row stays failed (the record of the failure is kept).
-    expect(getAsyncJob(ctx, failedId)?.status).toBe("failed");
+    expect(getAsyncJob(undefined, undefined, ctx, failedId)?.status).toBe("failed");
 
-    await executeAsyncJob(ctx, { jobId: retryId });
-    expect(getAsyncJob(ctx, retryId)?.status).toBe("completed");
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: retryId });
+    expect(getAsyncJob(undefined, undefined, ctx, retryId)?.status).toBe("completed");
     // The chain resumed: a 'delivered' notification was planned.
     const notes = sql
       .rows("mas_async_jobs")
@@ -599,10 +599,10 @@ describe("per-stage retry", () => {
 
   it("refuses a duplicate retry while one is active, and refuses non-failed jobs", async () => {
     const { ctx, failedId, mainJobId } = await failedDeliverChain();
-    await retryAsyncJob(ctx, failedId);
-    await expect(retryAsyncJob(ctx, failedId)).rejects.toThrow(/already/i);
-    await expect(retryAsyncJob(ctx, mainJobId)).rejects.toThrow(/failed/i);
-    await expect(retryAsyncJob(ctx, "00000000-0000-4000-8000-000000000000")).rejects.toThrow(/not found/i);
+    await retryAsyncJob(undefined, undefined, ctx, failedId);
+    await expect(retryAsyncJob(undefined, undefined, ctx, failedId)).rejects.toThrow(/already/i);
+    await expect(retryAsyncJob(undefined, undefined, ctx, mainJobId)).rejects.toThrow(/failed/i);
+    await expect(retryAsyncJob(undefined, undefined, ctx, "00000000-0000-4000-8000-000000000000")).rejects.toThrow(/not found/i);
   });
 });
 

@@ -31,7 +31,7 @@ import {
   pipelineChainStageNodePath,
   recordPipelineCompletion,
   type PipelineCompletionNote,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import {
   createD1JobRunRecordDb,
@@ -68,8 +68,8 @@ function makeHostContext(env: Partial<Env> = {}) {
   };
   const ctx = {
     env: { AGENT_DB: d1 as unknown as Env["AGENT_DB"], ...env } as Env,
-    agentCtx: agentCtx as unknown as ScheduledTasksPipelineContext["agentCtx"],
-  } satisfies ScheduledTasksPipelineContext;
+    agentCtx: agentCtx as unknown as ScheduledTasksPipelineDeps["agentCtx"],
+  } satisfies ScheduledTasksPipelineDeps;
   return { ctx, sql, d1 };
 }
 
@@ -115,9 +115,9 @@ describe("the composed chains on the host (#3540)", () => {
 
   it("the surface view over the host plane answers a never-run chain", async () => {
     const { ctx } = makeHostContext();
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const view = await buildScheduledAgentChainSurfaceView(ctx, control, CHAIN_ID);
+    const control = createScheduledAgentPipelineControl(undefined, undefined, ctx);
+    await ensureScheduledAgentPipelineJobs(undefined, undefined, ctx, control);
+    const view = await buildScheduledAgentChainSurfaceView(undefined, undefined, ctx, control, CHAIN_ID);
     expect(view.jobId).toBe(CHAIN_ID);
     expect(view.pipeline?.state).toBe("idle");
     expect(view.frontier).toBe("feed");
@@ -136,17 +136,17 @@ describe("the composed chains on the host (#3540)", () => {
 
   it("stage addressing resolves node paths and refuses by name", () => {
     const { ctx } = makeHostContext();
-    expect(pipelineChainStageNodePath(ctx, CHAIN_ID, "feed")).toBe("");
-    expect(pipelineChainStageNodePath(ctx, CHAIN_ID, "enrich")).toBe("0/0/0/0");
-    expect(pipelineChainStageNodePath(ctx, CHAIN_ID, "deliver")).toBe("0/0/0/0/0/0/0");
+    expect(pipelineChainStageNodePath(undefined, undefined, ctx, CHAIN_ID, "feed")).toBe("");
+    expect(pipelineChainStageNodePath(undefined, undefined, ctx, CHAIN_ID, "enrich")).toBe("0/0/0/0");
+    expect(pipelineChainStageNodePath(undefined, undefined, ctx, CHAIN_ID, "deliver")).toBe("0/0/0/0/0/0/0");
     // #3930/#3931/#3932: the alpaca chain folds the fundamentals,
     // technicals, and sentiment nodes in, so its deliver stage
     // sits three levels deeper than the five-node chain.
-    expect(pipelineChainStageNodePath(ctx, "pipe:alpaca-nasdaq100-quotes", "deliver")).toBe("0/0/0/0/0/0/0");
-    expect(() => pipelineChainStageNodePath(ctx, CHAIN_ID, "publish")).toThrow(
+    expect(pipelineChainStageNodePath(undefined, undefined, ctx, "pipe:alpaca-nasdaq100-quotes", "deliver")).toBe("0/0/0/0/0/0/0");
+    expect(() => pipelineChainStageNodePath(undefined, undefined, ctx, CHAIN_ID, "publish")).toThrow(
       /PIPELINE_CHAIN_STAGE_UNKNOWN/,
     );
-    expect(() => pipelineChainStageNodePath(ctx, "nope-pipeline", "feed")).toThrow(
+    expect(() => pipelineChainStageNodePath(undefined, undefined, ctx, "nope-pipeline", "feed")).toThrow(
       /PIPELINE_CHAIN_NOT_FOUND/,
     );
   });
@@ -156,7 +156,7 @@ describe("the composed chains on the host (#3540)", () => {
     // residency by default — this host-plane assertion opts the
     // context into PIPELINE_JOB_RESIDENCY=host.
     const { ctx, d1 } = makeHostContext({ PIPELINE_JOB_RESIDENCY: "host" });
-    const dispatch = await dispatchScheduledPipelineJob(ctx, CHAIN_ID, "");
+    const dispatch = await dispatchScheduledPipelineJob(undefined, undefined, ctx, CHAIN_ID, "");
     expect(dispatch?.jobId).toBe(CHAIN_ID);
     const records = await pollRecords(d1, CHAIN_ID);
     expect(records).toHaveLength(1);
@@ -167,9 +167,9 @@ describe("the composed chains on the host (#3540)", () => {
     // frontier, it does not silently succeed.
     expect(records[0].outcome).toBe("failure");
     expect(records[0].error ?? "").toContain("FEED_JOB_NOT_CONFIGURED");
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
-    const view = await buildScheduledAgentChainSurfaceView(ctx, control, CHAIN_ID);
+    const control = createScheduledAgentPipelineControl(undefined, undefined, ctx);
+    await ensureScheduledAgentPipelineJobs(undefined, undefined, ctx, control);
+    const view = await buildScheduledAgentChainSurfaceView(undefined, undefined, ctx, control, CHAIN_ID);
     expect(view.frontier).toBe("feed");
     expect(view.stages[0]?.status).toBe("failed");
     expect(view.pipeline?.lastRunStatus).toBe("failure");
@@ -184,8 +184,8 @@ describe("the composed chains on the host (#3540)", () => {
       artifactKeys: [],
       at: "2026-11-07T12:00:00.000Z",
     };
-    await expect(recordPipelineCompletion(ctx, note)).resolves.toBeUndefined();
-    const recorded = await listPipelineCompletions(ctx, CHAIN_ID);
+    await expect(recordPipelineCompletion(undefined, undefined, ctx, note)).resolves.toBeUndefined();
+    const recorded = await listPipelineCompletions(undefined, undefined, ctx, CHAIN_ID);
     expect(recorded).toHaveLength(1);
     // No stage job was dispatched by the chain's completion:
     // no run records for any stage job on this host.

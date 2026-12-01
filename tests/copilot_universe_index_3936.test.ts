@@ -256,14 +256,14 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
       },
     };
 
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect(status.universeSource).toBe("stored-index");
     expect(status.universePreset).toBe("SP500");
     expect(status.universe).toHaveLength(100);
     expect(status.universeSnapshotDate).toBe(snapshotDate);
     expect(status.universeFallbackReason).toBeNull();
 
-    const control = await controlStockCopilotViaDoor(ctx, "owner", {});
+    const control = await controlStockCopilotViaDoor(undefined, undefined, ctx, "owner", {});
     expect(control.universeSource).toBe("stored-index");
     expect(control.universePreset).toBe("SP500");
     expect(control.universe).toHaveLength(100);
@@ -281,7 +281,7 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
       },
     };
 
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect(status.universeSource).toBe("preset-fallback");
     expect(status.universePreset).toBe("DOW");
     expect(status.universe).toEqual([...INDEX_PRESET_FALLBACKS.DOW]);

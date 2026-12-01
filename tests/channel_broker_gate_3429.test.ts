@@ -83,13 +83,7 @@ describe("channel desk broker gate (#3429)", () => {
   it("refuses every channel path for an Alpaca tenant, before any service is built", async () => {
     state.broker = "alpaca";
     for (const path of CHANNEL_DESK_PATHS) {
-      const response = await handleTradingIntegrationsRoutes(
-        requestFor(path),
-        new URL(`https://example.test${path}`),
-        path,
-        "session-1",
-        STUB_CTX,
-      );
+      const response = await handleTradingIntegrationsRoutes(undefined, undefined, STUB_CTX, requestFor(path), new URL(`https://example.test${path}`), path, "session-1");
       expect(response, path).not.toBeNull();
       expect(response!.status, path).toBe(501);
       const body = (await response!.json()) as Record<string, unknown>;
@@ -104,13 +98,7 @@ describe("channel desk broker gate (#3429)", () => {
     // what matters is that the response is not the refusal.
     let refused = false;
     try {
-      const response = await handleTradingIntegrationsRoutes(
-        requestFor("/trading/email/inbound"),
-        new URL("https://example.test/trading/email/inbound"),
-        "/trading/email/inbound",
-        "session-1",
-        STUB_CTX,
-      );
+      const response = await handleTradingIntegrationsRoutes(undefined, undefined, STUB_CTX, requestFor("/trading/email/inbound"), new URL("https://example.test/trading/email/inbound"), "/trading/email/inbound", "session-1");
       if (response && response.status === 501) {
         const body = (await response.json()) as Record<string, unknown>;
         refused = body.code === CHANNEL_BROKER_UNAVAILABLE;

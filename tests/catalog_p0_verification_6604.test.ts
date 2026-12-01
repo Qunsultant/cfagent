@@ -29,7 +29,7 @@ import {
 } from "../src/data/d1CatalogAdapter";
 import { CatalogService } from "../src/services/catalogService";
 import { CatalogUnknownIdError } from "../src/data/catalogPorts";
-import { handleCatalogRoutes, type CatalogRouteContext } from "../src/server/routes/handlers/catalog";
+import { handleCatalogRoutes, type CatalogRouteDeps } from "../src/agents/routes/catalog";
 import { P0_SEED_ENTRIES } from "./fixtures/catalog-p0-seed-entries";
 
 /** Minimal in-memory D1 stand-in (the d1_unified_schedule_6503.test.ts shape). */
@@ -114,9 +114,9 @@ describe("P0 §4 exit criteria", () => {
     const ctx = {
       env: { AGENT_DB: db },
       getScreenerExecutionContext: async () => ({ userLogin: "alice" }),
-    } as unknown as CatalogRouteContext;
+    } as unknown as CatalogRouteDeps;
     const url = new URL("http://localhost/api/catalog/entries?kind=stock");
-    const res = await handleCatalogRoutes(new Request(url, { method: "GET" }), url, url.pathname, "sess", ctx);
+    const res = await handleCatalogRoutes(undefined, undefined, ctx, new Request(url, { method: "GET" }), url, url.pathname, "sess");
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as { entries: Array<{ id: string }> };
     expect(body.entries).toHaveLength(5);

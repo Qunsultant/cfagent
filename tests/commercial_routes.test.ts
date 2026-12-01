@@ -11,8 +11,8 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,
@@ -84,7 +84,7 @@ async function setup() {
     env,
     getOrm: () => ({}) as DatabaseORM,
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   return { ctx, env, binding, screenerBinding, db, mock };
 }
 
@@ -99,14 +99,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 };
 
 const screenerCommand = {
@@ -209,7 +209,7 @@ describe("commercial store endpoints (#2015)", () => {
     const noDbCtx = {
       ...ctx,
       env: { ...(ctx.env as Record<string, unknown>), AGENT_DB: undefined },
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const res = await call(noDbCtx, "GET", "/payments/agentic/commercial/account?userId=u1", "u1");
     expect(res?.status).toBe(503);
   });
@@ -291,13 +291,13 @@ describe("dedicated paid-submission route (#2015)", () => {
     const noDbCtx = {
       ...ctx,
       env: { ...(ctx.env as Record<string, unknown>), AGENT_DB: undefined },
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const noStore = await call(noDbCtx, "POST", "/payments/agentic/commercial/submit", "u1", submitBody);
     expect(noStore?.status).toBe(503);
     const noBindingCtx = {
       ...ctx,
       env: { ...(ctx.env as Record<string, unknown>), PAYMENT_WORKFLOW: undefined },
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const noBinding = await call(noBindingCtx, "POST", "/payments/agentic/commercial/submit", "u1", submitBody);
     expect(noBinding?.status).toBe(503);
   });
@@ -327,7 +327,7 @@ describe("dedicated paid-submission route (#2015)", () => {
     const noPortCtx = {
       ...ctx,
       env: { ...(ctx.env as Record<string, unknown>), JOB_PIPELINE_WORKFLOW: undefined },
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const res = await call(noPortCtx, "POST", "/payments/agentic/commercial/submit", "u1", submitBody);
     expect(res?.status).toBe(503);
     expect(await store.findUnredeemedCredit("u1", "goal")).toEqual({ creditRunId: "run-9", amountUSD: 0.1, productId: null, versionId: null, priceUSD: null });
@@ -342,7 +342,7 @@ describe("dedicated paid-submission route (#2015)", () => {
     const flagCtx = {
       ...ctx,
       env: { ...(ctx.env as Record<string, unknown>), MONETIZATION_ENABLED: "1" },
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const { ensurePriceCatalogueSchema } = await import("../src/data/d1PriceCatalogueAdapter");
     await ensurePriceCatalogueSchema(db);
     const { createD1LifecycleDb, D1LifecycleAdapter, ensureLifecycleSchema } = await import("../src/data/d1LifecycleAdapter");
@@ -379,7 +379,7 @@ describe("dedicated paid-submission route (#2015)", () => {
     const flagCtx = {
       ...ctx,
       env: { ...(ctx.env as Record<string, unknown>), MONETIZATION_ENABLED: "1" },
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const { ensurePriceCatalogueSchema } = await import("../src/data/d1PriceCatalogueAdapter");
     await ensurePriceCatalogueSchema(db);
     await call(ctx, "POST", "/payments/agentic/commercial/account", "op1", {

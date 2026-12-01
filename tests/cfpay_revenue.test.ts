@@ -15,8 +15,8 @@ import {
 } from "../src/services/cfpayLedger";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -153,14 +153,8 @@ describe("cfpay revenue endpoint (#2022)", () => {
         transactions: { findMany: vi.fn(() => txRows) },
       }),
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
-    const res = await handleAgenticPaymentsRoutes(
-      new Request("https://agent.internal/payments/agentic/ledger/cfpay-revenue", { method: "GET" }),
-      new URL("https://agent.internal/payments/agentic/ledger/cfpay-revenue"),
-      "/payments/agentic/ledger/cfpay-revenue",
-      "sess-1",
-      ctx,
-    );
+    } as unknown as AgenticPaymentsRouteDeps;
+    const res = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request("https://agent.internal/payments/agentic/ledger/cfpay-revenue", { method: "GET" }), new URL("https://agent.internal/payments/agentic/ledger/cfpay-revenue"), "/payments/agentic/ledger/cfpay-revenue", "sess-1");
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as ReturnType<typeof aggregateCfpayRevenue>;
     expect(body.charges).toEqual({ count: 2, totalUSD: 0.15 });

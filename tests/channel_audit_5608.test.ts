@@ -69,20 +69,14 @@ async function call(
   body?: unknown,
   audit?: unknown,
 ) {
-  const res = await handlePlatformChannelRoutes(
-    req(path, method, OPERATOR, body),
-    new URL(`https://worker.test${path}`),
-    path,
-    "session-1",
-    {
+  const res = await handlePlatformChannelRoutes(undefined, undefined, {
       env: { COMMERCIAL_STORE_OPERATORS: "" },
       audit: audit === undefined ? w.audit : (audit as never),
       auditStore: w.auditStore,
       channels: w.channels,
       directory: w.directory,
       operators: w.operators,
-    } as never,
-  );
+    } as never, req(path, method, OPERATOR, body), new URL(`https://worker.test${path}`), path, "session-1");
   return { res, body: (await res?.json().catch(() => ({}))) as Record<string, unknown> };
 }
 
