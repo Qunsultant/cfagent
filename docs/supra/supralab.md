@@ -211,6 +211,32 @@ decides or executes a W whose owner is another capability.
 | SupraLin | How well; Whence; What (trace) | Legitimate | Observer spans lineage source, trace content, and observability quality over SupraRec records |
 | SupraSec | Who; Whether; Whose | Legitimate | Guard spans identity, access decision, and ownership scope as one trust fact |
 | SupraExp | Who; Whom; How | Legitimate | Human surface spans actor, recipient, and interaction method; run-output publication is SupraPub's |
+| SupraSku | What (products/features); Which (product codes) | Legitimate | Product master spans product content and product-code identity; execution remains with the owning capabilities |
+
+#### W-to-capability index
+
+Reverse index derived from the Capability × W matrix above: every capability/W pair in that table appears here under its W, and no pair appears here that is not in that table.
+
+| W | Capabilities |
+|---|---|
+| Who | SupraWho; SupraSec; SupraExp |
+| By whom | SupraWho |
+| Whom | SupraWho; SupraPub; SupraPay; SupraExp |
+| Whose | SupraWho; SupraSec |
+| What | SupraTap; SupraBox; SupraKno; SupraSyn; SupraRec; SupraReg (catalogue entries); SupraLin (trace); SupraSku (products/features) |
+| Which | SupraKno (search selection); SupraSyn (registered tool identity, Should-split to SupraReg); SupraSet (effective value); SupraReg; SupraSku (product codes) |
+| Where | SupraFlo (residency); SupraVia |
+| Whence | SupraQue; SupraTap; SupraKno (provenance refs); SupraRec; SupraVia; SupraLin |
+| Whither | SupraQue; SupraExe; SupraRec; SupraPub; SupraPay |
+| When | SupraTik; SupraQue (event arrival); SupraRec |
+| How often | SupraTik; SupraSet |
+| How long | SupraFlo (lifecycle); SupraRec; SupraSet |
+| Why | SupraBox |
+| Whether | SupraAud (verdict); SupraCap (allocate within mandate); SupraPre; SupraSet (toggles); SupraPub (delivered/skipped outcome); SupraPay; SupraSec |
+| How | SupraFlo; SupraBox; SupraSim; SupraSyn; SupraExe; SupraWay; SupraExp |
+| How much | SupraSim (simulated outcome); SupraExe (order terms); SupraCap; SupraPre (limits); SupraSet; SupraPay |
+| How many | SupraTap (data counts); SupraCap (positions); SupraRec |
+| How well | SupraSim; SupraAud; SupraLin |
 
 ### Cloudflare-stack mapping
 
