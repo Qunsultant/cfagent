@@ -316,6 +316,72 @@ export const iaaaUserLoginCounts = sqliteTable("iaaa_user_login_counts", {
 });
 
 /**
+ * Issue #7036 (#6803 Memberships family) — memberships on D1.
+ * Grain: one row per membership (id is the membershipId minted
+ * by createMembership). internal_user_id is indexed (the
+ * per-user read: getMembershipsByUser); tenant_id is indexed
+ * (the tenant listing). role is the queryable projection — the
+ * first binding's role (the common case is a single binding);
+ * status is the revocation state only (active/revoked — a
+ * membership whose bindings all expired is still "active"
+ * here; liveness is decided by the binding expiry, as before).
+ * granted_by is the first binding's granter (createdBy when the
+ * record has no binding granter); granted_at_ms is createdAtMs;
+ * expires_at_ms is the earliest binding expiry, null when no
+ * binding expires. membership_json holds the full Membership
+ * record (the typed columns are the queryable projection);
+ * without it, multi-binding records, workspaceId, and the
+ * grantee email would be lost — the Phase 0 §3.2 column list
+ * is the queryable set, and membership_json is the lossless
+ * record alongside it (same shape as session_json on
+ * iaaa_sessions, #6837). The per-user index is a secondary
+ * index on internal_user_id, not a separate KV key — the
+ * #6238 repair problem (index drift) disappears by
+ * construction, so there is no index-repair pass on D1.
+ */
+export const iaaaMemberships = sqliteTable("iaaa_memberships", {
+  id: text("id").primaryKey(),
+  internalUserId: text("internal_user_id").notNull(),
+  tenantId: text("tenant_id").notNull(),
+  role: text("role").notNull(),
+  status: text("status").notNull(),
+  grantedBy: text("granted_by"),
+  grantedAtMs: integer("granted_at_ms").notNull(),
+  expiresAtMs: integer("expires_at_ms"),
+  revokedAtMs: integer("revoked_at_ms"),
+  revokedReason: text("revoked_reason"),
+  membershipJson: text("membership_json").notNull(),
+});
+
+/**
+ * Issue #7036 (#6803 Memberships family) — genesis markers on
+ * D1. Grain: one row per (tenant, identity) claim (composite
+ * PK). roles is the JSON array of roles genesis minted for
+ * that identity (always ["platform-admin"] today — the marker
+ * value itself carries no roles, only grantedTo/tenantId/atMs,
+ * so the row records what the claim minted). claimed_at_ms is
+ * the claim time. The legacy global-once marker (config
+ * genesis.oneTime) has no identity of its own: it is stored
+ * under the "__global__" sentinel internal_user_id, with the
+ * claiming identity in granted_to — the sentinel can never
+ * collide with a real id (UUID or v1: hex). granted_to is the
+ * claiming identity for both shapes (for a per-identity row
+ * it duplicates internal_user_id, so the marker value can be
+ * reconstructed from either shape without a second read).
+ */
+export const iaaaGenesisMarkers = sqliteTable(
+  "iaaa_genesis_markers",
+  {
+    tenantId: text("tenant_id").notNull(),
+    internalUserId: text("internal_user_id").notNull(),
+    grantedTo: text("granted_to").notNull(),
+    roles: text("roles").notNull(),
+    claimedAtMs: integer("claimed_at_ms").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.internalUserId] })],
+);
+
+/**
  * Issue #1688: agent_reports projection table. Grain: one row
  * per (tenant, report, version). Canonical rows are written
  * only by the projection path; deletion happens only via

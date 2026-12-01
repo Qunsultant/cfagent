@@ -43,10 +43,9 @@
  *   agent grant backs an invocation through that gate.
  */
 
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
 import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
 import { isLoginShaped } from "../../security/serviceIdentity";
-import { sessionStore } from "../../security/session";
+import { sessionStore, wiredMembershipStore } from "../../security/session";
 import {
   createDelegation,
   revokeDelegation,
@@ -132,7 +131,7 @@ export async function resolveDelegationCaller(
   return {
     login,
     internalUserId,
-    membershipStore: ctx.membershipStore ?? createKvMembershipStore(sessionStore(ctx.env)),
+    membershipStore: ctx.membershipStore ?? wiredMembershipStore(ctx.env),
     delegationStore: ctx.delegationStore ?? createKvDelegationStore(sessionStore(ctx.env)),
     grantStore: ctx.grantStore ?? createKvAgentGrantStore(sessionStore(ctx.env)),
   };

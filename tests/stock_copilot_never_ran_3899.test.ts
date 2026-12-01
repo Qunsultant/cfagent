@@ -206,6 +206,11 @@ class SqliteTestStorage {
 }
 
 function makeAgent(env: Record<string, unknown> = { AI: {} }) {
+  // #7036: the turn's asyncJobsContext() constructs the D1
+  // membership store eagerly via wiredMembershipStore — that throws
+  // on an unbound AGENT_DB (#6989). Bind the file's local D1
+  // double (the store is constructed, never queried, on this path).
+  if (env.AGENT_DB === undefined) env.AGENT_DB = new MockD1Database();
   const sql = new MockSqlStorage();
   const kv = new Map<string, unknown>();
   const ctx = {

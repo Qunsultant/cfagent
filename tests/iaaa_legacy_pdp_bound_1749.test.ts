@@ -156,7 +156,7 @@ describe("server.ts gate wiring (#1749)", () => {
     expect(gates.length).toBe(4);
     // Each of the four gateway calls carries its own explicit clock.
     const clocked = server.match(
-      /evaluateRoutePep\(\{\s*env,\s*session,\s*tenantId: resolveIaaaTenant\(env\),\s*permission: "integration:connect",\s*membershipStore: createKvMembershipStore\(sessionStore\(env\)\),\s*permissionDenialStore: createKvPermissionDenialStore\(sessionStore\(env\)\),\s*nowMs: Date\.now\(\),/g,
+      /evaluateRoutePep\(\{\s*env,\s*session,\s*tenantId: resolveIaaaTenant\(env\),\s*permission: "integration:connect",\s*membershipStore: wiredMembershipStore\(env\),\s*permissionDenialStore: createKvPermissionDenialStore\(sessionStore\(env\)\),\s*nowMs: Date\.now\(\),/g,
     ) ?? [];
     expect(clocked.length).toBe(4);
     const denials = server.match(/legacy_pdp_grace_expired/g) ?? [];

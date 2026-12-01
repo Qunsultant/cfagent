@@ -19,7 +19,6 @@ import {
 } from "../data/d1SessionAdapter";
 import type { MembershipStore } from "./authorization";
 import type { AccessRequestStore } from "./iaaaAccessRequests";
-import { createKvMembershipStore } from "./iaaaMembershipStore";
 import { createAccessRequestStore } from "./iaaaAccessRequests";
 
 import type {
@@ -116,14 +115,16 @@ export function clearSessionCookie(): string {
 
 /**
  * The SessionStore Durable Object handle for the families
- * that have NOT moved to D1 yet (memberships, access
- * requests, delegations, proposals, and the other
+ * that have NOT moved to D1 yet (access requests, delegations,
+ * proposals, audit, credentials, quotas, and the other
  * not-yet-moved stores). Sessions themselves NO LONGER live
- * here (#6989, #6803): the session factories below read and
- * write D1 unconditionally, and an unbound AGENT_DB is a
- * configuration error, not a fallback to this handle. This
- * export stays until the last family leaves the DO; its
- * callers are other families' stores, never session records.
+ * here (#6989, #6803), and memberships NO LONGER live here
+ * either (#7036): the session and membership factories below
+ * read and write D1 unconditionally, and an unbound AGENT_DB
+ * is a configuration error, not a fallback to this handle.
+ * This export stays until the last family leaves the DO; its
+ * callers are other families' stores, never session or
+ * membership records.
  *
  * KV's free tier caps reads at 100k/day and throws once exhausted — that throw
  * was the 1101. CORRECTION (issue #1819): the DO is NOT uncapped either
@@ -206,27 +207,36 @@ export async function recordLoginCount(
  * (historical totals + live active count), or null when the
  * user has never logged in. Used by the logged-in users UI
  * to surface the lifetime counts alongside the
- * retained-events loginCount.
+ * retained-events loginCount. nowMs defaults to Date.now()
+ * (the live count as of now); callers that compare the
+ * count with a row listing evaluated at a controlled time
+ * pass that time, so the count and the rows agree (#7036).
  */
 export async function getUserLoginCounts(
   env: Env,
   internalUserId: string,
+  nowMs: number = Date.now(),
+  idleTimeoutMs?: number,
 ): Promise<UserLoginCounts | null> {
   const d1 = d1SessionFamilyPorts(env);
-  return d1.loginCounts.get(internalUserId);
+  return d1.loginCounts.get(
+    internalUserId,
+    nowMs,
+    idleTimeoutMs ?? SESSION_LIMITS.idleTimeoutMs,
+  );
 }
 
-/** Membership store for this env: port-composed when the flag is on.
- *  NOTE (#2433): the four evaluateRoutePep gateway sites in
- *  server.ts deliberately keep the literal
- *  createKvMembershipStore(sessionStore(env)) shape — it is
- *  pinned verbatim by tests/iaaa_legacy_pdp_bound_1749.test.ts
- *  (#1755), and sessionStore(env) is itself flag-aware, so
- *  those sites still run over the port's sessions KvLike
- *  when the flag is on, just not via the port object. */
+/** Membership store for this env: D1, unconditionally.
+ *  #7036 (#6803 Memberships family): memberships live on D1
+ *  only — no DO fallback, and an unbound AGENT_DB throws (a
+ *  configuration error, never a silent DO fallback). The four
+ *  evaluateRoutePep gateway sites in server.ts / auth.ts call
+ *  this factory (the #1755 pin in
+ *  tests/iaaa_legacy_pdp_bound_1749.test.ts names the shape);
+ *  the DO-backed createKvMembershipStore(sessionStore(env))
+ *  shape is gone with the DO membership store. */
 export function wiredMembershipStore(env: Env): MembershipStore {
-  if (isSessionPortsEnabled(env)) return sessionFamilyPorts(env).memberships;
-  return createKvMembershipStore(sessionStore(env));
+  return d1SessionFamilyPorts(env).memberships;
 }
 
 /** Access-request store for this env: port-composed when the flag is on. */
@@ -245,11 +255,16 @@ export function wiredAccessRequestStore(env: Env): AccessRequestStore {
  * #6837 — prefix-aware: only the bare sessions listing
  * (prefix "") reads D1. #6989: the bare listing reads D1
  * unconditionally (an unbound AGENT_DB throws — no DO
- * fallback for sessions). The "iaaa-*" prefixes
- * (memberships, aliases, bindings, access-requests) have NOT
- * moved — they stay on the DO listing in both compositions,
- * because D1 holds no rows for them and a D1 listing would
- * return an empty list standing in for "no memberships".
+ * fallback for sessions). #7036: the memberships listing
+ * (prefix "iaaa-membership:") reads D1 unconditionally too —
+ * the D1 membership store returns the same {key, value}
+ * shape (key `iaaa-membership:<id>`, value the membership
+ * JSON), so every listMembershipsFromEntries consumer keeps
+ * working unchanged. The remaining "iaaa-*" prefixes
+ * (bindings, aliases, access-requests) stay on the DO listing
+ * in both compositions, because D1 holds no rows for them
+ * and a D1 listing would return an empty list standing in
+ * for "no memberships".
  */
 export async function listSessionFamilyEntries(
   env: Env,
@@ -257,6 +272,9 @@ export async function listSessionFamilyEntries(
 ): Promise<Array<{ key: string; value: string }> | null> {
   if (prefix === "") {
     return d1SessionFamilyPorts(env).sessions.listRawEntries("");
+  }
+  if (prefix === "iaaa-membership:") {
+    return d1SessionFamilyPorts(env).memberships.listRawEntries();
   }
   if (isSessionPortsEnabled(env)) {
     return sessionFamilyPorts(env).sessions.listRawEntries(prefix);

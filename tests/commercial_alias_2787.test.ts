@@ -19,6 +19,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -61,6 +62,9 @@ function makeEnv() {
   seedSession("sessions", SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
   const env: any = {
     SESSION_STORE: sessionStoreNs,
+    // #7036: the auth path constructs the D1 membership store via
+    // resolveApiCaller, which throws on an unbound AGENT_DB (#6989).
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
       get: (id: string) => ({

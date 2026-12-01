@@ -74,7 +74,7 @@
  *   privilege survives offboarding.
  */
 
-import { createKvMembershipStore, grantMembership } from "../../security/iaaaMembershipStore";
+import { grantMembership } from "../../security/iaaaMembershipStore";
 import { resolveGrantDefaultExpiryDays } from "../../security/grantRules";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import {
@@ -96,7 +96,7 @@ import {
   serviceUserInternalUserId,
 } from "../../security/serviceIdentity";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { getSession, getSessionId, sessionStore } from "../../security/session";
+import { getSession, getSessionId, sessionStore, wiredMembershipStore } from "../../security/session";
 import {
   listServiceTokens,
   mintServiceToken,
@@ -207,7 +207,7 @@ export async function resolveCaller(
       403,
     );
   }
-  const store = ctx.membershipStore ?? createKvMembershipStore(sessionStore(ctx.env));
+  const store = ctx.membershipStore ?? wiredMembershipStore(ctx.env);
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,

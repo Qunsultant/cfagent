@@ -54,9 +54,8 @@ import {
 } from "../security/authorization";
 import { isPdpEnabled, resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import { lookupInternalUserIdByLogin } from "../security/iaaaMigration";
-import { createKvMembershipStore } from "../security/iaaaMembershipStore";
 import { createKvPermissionDenialStore } from "../security/iaaaPermissionDenialStore";
-import { sessionStore } from "../security/session";
+import { sessionStore, wiredMembershipStore } from "../security/session";
 import { buildJobRunRecord, type JobRunRecord } from "./jobRunRecords";
 import {
   createJobRunRecordAdapter,
@@ -476,7 +475,7 @@ export async function evaluateAgentSchedulePdp(
   };
 }
 
-/** Production PDP deps from the Worker env (alias record + KV membership store). */
+/** Production PDP deps from the Worker env (alias record + D1 membership store). */
 export function createAgentSchedulePdpDeps(env: Env): AgentSchedulePdpDeps {
   const store = sessionStore(env);
   return {
@@ -484,7 +483,7 @@ export function createAgentSchedulePdpDeps(env: Env): AgentSchedulePdpDeps {
     isPdpEnabled,
     resolvePrincipalInternalUserId: (login: string) => lookupInternalUserIdByLogin(store, login),
     authorize: async (input) => {
-      const membershipStore = createKvMembershipStore(store);
+      const membershipStore = wiredMembershipStore(env);
       const denialStore = createKvPermissionDenialStore(store);
       return authorize(
         membershipStore,

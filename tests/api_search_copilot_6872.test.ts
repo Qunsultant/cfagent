@@ -3,6 +3,7 @@ import {
   handleSearchCopilotWorkerRoutes,
   isSearchCopilotWorkerApiPath,
 } from "../src/server/routes/searchCopilotWorkerApi";
+import { MockD1Database } from "./mock-d1";
 
 describe("#6872 API Slice 4D: SearchHub Worker routes", () => {
   it("recognizes /api/search/agent, /api/search/knowledge, and /api/search/ai-agent", () => {
@@ -19,7 +20,10 @@ describe("#6872 API Slice 4D: SearchHub Worker routes", () => {
     });
     const res = await handleSearchCopilotWorkerRoutes(
       req,
-      {} as any,
+      // #7036: the auth path constructs the D1 membership store via
+      // resolveApiCaller, which throws on an unbound AGENT_DB
+      // (#6989) — bind a mock D1 (no DO is touched).
+      { AGENT_DB: new MockD1Database() } as any,
       new URL(req.url),
       "/api/search/knowledge",
     );

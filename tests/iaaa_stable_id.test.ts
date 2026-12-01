@@ -41,7 +41,7 @@ import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import type { KvLike } from "../src/security/kvResilience";
 import type { Env } from "../src/types";
-import { listSessionFamilyEntries } from "../src/security/session";
+import { listSessionFamilyEntries, wiredMembershipStore } from "../src/security/session";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 
@@ -443,20 +443,19 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
     expect(sessions[0].internalUserId).toBe(DERIVED_GOOGLE_SUB_1);
     // Bootstrap resolved the issuer:subject entry through the
     // (migrated) binding and provisioned under the derived id —
-    // proving migration ran before bootstrap matching. The
-    // membership store here is the env-derived (fake-DO) store.
-    const membershipRecords = [...store.entries()]
-      .filter(([k]) => k.startsWith("sessions:iaaa-membership:") && !k.includes(":user:"))
-      .map(([, v]) => JSON.parse(v));
-    const derivedAdmin = membershipRecords.find(
-      (m) =>
-        m.internalUserId === DERIVED_GOOGLE_SUB_1 &&
-        m.roleBindings?.some((b: { role: string }) => b.role === "tenant-admin"),
+    // proving migration ran before bootstrap matching. #7036:
+    // memberships live on D1 now, so read the provisioned grants
+    // from the D1 store (the fake-DO store holds none).
+    const derivedMemberships = await wiredMembershipStore(env).getMembershipsByUser(
+      DERIVED_GOOGLE_SUB_1,
+    );
+    const derivedAdmin = derivedMemberships.find((m) =>
+      m.roleBindings?.some((b: { role: string }) => b.role === "tenant-admin"),
     );
     expect(derivedAdmin).toBeDefined();
     expect(
-      membershipRecords.some((m) => m.internalUserId === MINTED_ID),
-    ).toBe(false);
+      await wiredMembershipStore(env).getMembershipsByUser(MINTED_ID),
+    ).toHaveLength(0);
   });
 });
 

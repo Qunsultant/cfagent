@@ -35,10 +35,9 @@ import { consumeAnalysisDoneMessage } from "../../workflows/stageReportProductio
 import { refreshCanonicalReportPdfFields } from "../../services/scheduledReports";
 import { ScheduledTasksService } from "../../services/scheduledTasks";
 import { buildSchedulePayload } from "../../trading";
-import { sessionStore } from "../../security/session";
+import { sessionStore, wiredMembershipStore } from "../../security/session";
 import type { DoStubLike } from "../../data/durableKv";
 import { isPlatformServiceProvisioned } from "../../security/serviceDispatch";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
 import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueueMessagingAdapter";
 import { createMessagingPorts } from "../../messaging/createMessagingPorts";
 import { createJobPipelineEventsHandler } from "../../messaging/jobPipelineEventsConsumer";
@@ -368,7 +367,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
     const userLogin = getServiceUserLogin(env);
     const serviceProvisioned = userLogin
       ? await isPlatformServiceProvisioned(
-          createKvMembershipStore(sessionStore(env)),
+          wiredMembershipStore(env),
           userLogin,
           Date.now(),
         )
@@ -720,7 +719,7 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
       const getServiceProvisioned = async (): Promise<boolean> => {
         if (serviceProvisioned === null) {
           serviceProvisioned = await isPlatformServiceProvisioned(
-            createKvMembershipStore(sessionStore(env)),
+            wiredMembershipStore(env),
             serviceUserLogin,
             Date.now(),
           );
@@ -914,7 +913,7 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
               getServiceProvisioned: async () => {
                 if (serviceProvisioned === null) {
                   serviceProvisioned = await isPlatformServiceProvisioned(
-                    createKvMembershipStore(sessionStore(env)),
+                    wiredMembershipStore(env),
                     serviceUserLogin,
                     Date.now(),
                   );

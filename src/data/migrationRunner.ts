@@ -1874,6 +1874,26 @@ export const MIGRATION_0100_DISCOVERY_RUNS: DataMigration = {
   sql: d1MigrationSql(100),
 };
 
+/**
+ * Migration 0101 — memberships + genesis markers on D1 (#7036,
+ * #6803 Memberships family). Clean-slate cutover with zero
+ * historical data migration: the tables start empty; memberships
+ * are re-created through bootstrap (genesis re-provisions the
+ * listed identities on first login) and the IAAA Admin grant
+ * form. Two tables: `iaaa_memberships` (one row per membership,
+ * membership_json the lossless record) and
+ * `iaaa_genesis_markers` (one row per (tenant, identity) genesis
+ * claim, composite PK). The per-user membership index is a
+ * secondary index on internal_user_id, not a separate KV key —
+ * the #6238 repair problem disappears by construction.
+ */
+export const MIGRATION_0101_IAAA_MEMBERSHIPS: DataMigration = {
+  version: 101,
+  name: "0101_iaaa_memberships",
+  sql: d1MigrationSql(101),
+};
+
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -1974,6 +1994,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0098_ACCOUNT_BINDINGS_D1,
   MIGRATION_0099_OPPORTUNITY_SCANS,
   MIGRATION_0100_DISCOVERY_RUNS,
+  MIGRATION_0101_IAAA_MEMBERSHIPS,
 ];
 
 function splitStatements(sqlText: string): string[] {

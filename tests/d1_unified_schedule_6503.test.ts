@@ -295,7 +295,9 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     // #6699 adds migration 0097 (delivery claims + quota): 96 → 97.
     // #6874 adds migration 0098 (account bindings + broker registry): 97 → 98.
     // #6926 adds migrations 0099/0100 (options-discovery stores): 98 → 100.
-    expect(rows[0].n).toBe(100);
+    // #7036 adds migration 0101 (Memberships family): 100 → 101.
+    expect(rows[0].n).toBe(101);
+
   });
 
   it("ensureUnifiedScheduleSchema applies all pending migrations", async () => {
@@ -311,7 +313,9 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     // #6699 adds migration 0097 (delivery claims + quota): 96 → 97.
     // #6874 adds migration 0098 (account bindings + broker registry): 97 → 98.
     // #6926 adds migrations 0099/0100 (options-discovery stores): 98 → 100.
-    expect(applied).toHaveLength(100);
+    // #7036 adds migration 0101 (Memberships family): 100 → 101.
+    expect(applied).toHaveLength(101);
+
     const again = await ensureUnifiedScheduleSchema(db);
     expect(again).toEqual([]);
   });

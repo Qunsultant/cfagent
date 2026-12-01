@@ -1083,11 +1083,35 @@ function step5bPortSites(): Array<[string, string, number]> {
 }
 
 const STEP5B_PORT_SITES: Array<[string, string, number]> = [
+  // #7036 (#6803 Memberships family): every
+  // createKvMembershipStore(sessionStore(...)) call site is
+  // re-pointed at the D1 membership factory
+  // wiredMembershipStore, so each of those files gains a
+  // wiredMembershipStore composition site — the same
+  // composition point, now through the D1 factory, no new
+  // funnel and no bypass. auth.ts gains 4 (the four PDP
+  // gateway sites); session.ts drops one sessionFamilyPorts
+  // site (5 -> 4: wiredMembershipStore no longer composes
+  // the DO ports, it composes the D1 family ports).
+  ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
+  ["src/agents/routes/adminTenantQueues.ts", "wiredMembershipStore", 1],
   // Added for issue #6180: the /operators list route and the
   // /operators/remove guard each list the sessions-bucket membership
   // keys via the same listSessionFamilyEntries factory — no new
   // funnel, no bypass (both reuse the existing family listing).
   ["src/agents/routes/agenticPayments.ts", "listSessionFamilyEntries", 2],
+  ["src/agents/routes/agenticPayments.ts", "wiredMembershipStore", 7],
+  ["src/agents/routes/dataLifecycle.ts", "wiredMembershipStore", 1],
+  ["src/agents/routes/delegations.ts", "wiredMembershipStore", 1],
+  ["src/agents/routes/dlq.ts", "wiredMembershipStore", 1],
+  ["src/agents/routes/kvWipe.ts", "wiredMembershipStore", 1],
+  ["src/agents/routes/orchestratorMigration.ts", "wiredMembershipStore", 1],
+  ["src/agents/routes/platformChannels.ts", "wiredMembershipStore", 1],
+  ["src/agents/routes/platformTenants.ts", "wiredMembershipStore", 1],
+  ["src/agents/routes/platformUsers.ts", "wiredMembershipStore", 2],
+  ["src/agents/routes/schedules.ts", "wiredMembershipStore", 3],
+  ["src/agents/routes/serviceUser.ts", "wiredMembershipStore", 1],
+  ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 1],
   ["src/data/createSessionPorts.ts", "createSessionPorts", 1],
   // Added for issue #6837 (#6803 Sessions family): the D1
   // Sessions-family composition root composes the DO-backed
@@ -1120,7 +1144,9 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // fallbacks + the non-"" family listing). iaaaLogin.ts drops
   // its single sessionFamilyPorts site the same way (it composes
   // the D1 family ports + the D1 alias kv now).
-  ["src/security/session.ts", "sessionFamilyPorts", 5],
+  // #7036: 5 -> 4 (wiredMembershipStore composes the D1 family
+  // ports now, not the DO ports).
+  ["src/security/session.ts", "sessionFamilyPorts", 4],
   ["src/security/session.ts", "wiredAccessRequestStore", 1],
   ["src/security/session.ts", "wiredMembershipStore", 1],
   // Added for issue #3113 (#945 Q5): the rotation env adapter lists
@@ -1128,6 +1154,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // factory — no new funnel, no bypass (rotation reuses the
   // existing family listing).
   ["src/security/sessionRotation.ts", "listSessionFamilyEntries", 1],
+  ["src/server/resolveApiCaller.ts", "wiredMembershipStore", 1],
   // Bumped 3 -> 5 for issue #2688: the role-grants list route adds
   // two list sites in server.ts (membership listing for the grant
   // rows, binding listing for issuer:subject enrichment), using
@@ -1185,12 +1212,18 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // "src/server/routes/privacy.ts".)
   ["src/server/routes/auth.ts", "listSessionFamilyEntries", 24],
   ["src/server/routes/auth.ts", "wiredAccessRequestStore", 1],
-  ["src/server/routes/auth.ts", "wiredMembershipStore", 4],
+  // #7036: 4 -> 8 (the four PDP gateway sites re-point from
+  // createKvMembershipStore(sessionStore(env)) to
+  // wiredMembershipStore(env)).
+  ["src/server/routes/auth.ts", "wiredMembershipStore", 8],
   // #6151 S4 (2026-11-23): the nav-admin config read composes
   // listSessionFamilyEntries once (membership listing for the
   // allow-list target picker, same factory as auth.ts's
   // membership-listing site — no new funnel, no bypass).
   ["src/server/routes/nav.ts", "listSessionFamilyEntries", 1],
+  // #7036: the nav membership-store site re-points to
+  // wiredMembershipStore(env).
+  ["src/server/routes/nav.ts", "wiredMembershipStore", 1],
   // #5169 (2026-11-17): the OTel archive routes compose
   // wiredMembershipStore once, following the IAAA admin pattern.
   ["src/server/routes/otelArchive.ts", "wiredMembershipStore", 1],
@@ -1202,6 +1235,14 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // #6101 (step 5, 2026-11-26): the run-ledger-reconcile route died
   // with the projector — its site goes with it; 6 -> 5.
   ["src/server/routes/privacy.ts", "wiredMembershipStore", 5],
+  // #7036: the queue (3), trading (1), agent-schedule-capability
+  // (1), ledger (1), and provider-connections (1)
+  // membership-store sites re-point to wiredMembershipStore.
+  ["src/server/routes/queue.ts", "wiredMembershipStore", 3],
+  ["src/server/routes/trading.ts", "wiredMembershipStore", 1],
+  ["src/services/agentScheduleCapability.ts", "wiredMembershipStore", 1],
+  ["src/services/cfpayLedger.ts", "wiredMembershipStore", 1],
+  ["src/services/providerConnections.ts", "wiredMembershipStore", 1],
 ];
 
 describe("global D-D census: step 5b — session family port composition sites (#2433)", () => {

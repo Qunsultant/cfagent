@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import {
   createMembership,
   createMemoryMembershipStore,
@@ -268,9 +269,13 @@ describe("resolveScreenSelection — fail closed, no defaults", () => {
 });
 
 describe("createScreenConnectionAuthority — the §8 binding authority", () => {
+  // #7036: the authority composes the D1 membership store by
+  // default, which throws on an unbound AGENT_DB (#6989) — each
+  // case below binds a mock D1 (isConnectionBound never reads
+  // memberships; the store is only carried on the authority).
   it("binds a connection whose credential exists for the principal's login", async () => {
     const authority = createScreenConnectionAuthority({
-      env: {},
+      env: { AGENT_DB: new MockD1Database() as unknown as D1Database },
       hasCredentials: async () => true,
       loginForPrincipal: async (principalId) =>
         principalId === "user-1" ? "alice" : undefined,
@@ -286,7 +291,7 @@ describe("createScreenConnectionAuthority — the §8 binding authority", () => 
 
   it("does not bind when no credential exists", async () => {
     const authority = createScreenConnectionAuthority({
-      env: {},
+      env: { AGENT_DB: new MockD1Database() as unknown as D1Database },
       hasCredentials: async () => false,
       loginForPrincipal: async () => "alice",
     });
@@ -301,7 +306,7 @@ describe("createScreenConnectionAuthority — the §8 binding authority", () => 
 
   it("does not bind when the connection's login is not the principal's login", async () => {
     const authority = createScreenConnectionAuthority({
-      env: {},
+      env: { AGENT_DB: new MockD1Database() as unknown as D1Database },
       hasCredentials: async () => true,
       loginForPrincipal: async () => "mallory",
     });
@@ -316,7 +321,7 @@ describe("createScreenConnectionAuthority — the §8 binding authority", () => 
 
   it("does not bind a malformed connection id", async () => {
     const authority = createScreenConnectionAuthority({
-      env: {},
+      env: { AGENT_DB: new MockD1Database() as unknown as D1Database },
       hasCredentials: async () => true,
       loginForPrincipal: async () => "alice",
     });

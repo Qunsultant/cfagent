@@ -3,6 +3,7 @@ import {
   handleOpsDataWorkerRoutes,
   isOpsDataWorkerApiPath,
 } from "../src/server/routes/opsDataApi";
+import { MockD1Database } from "./mock-d1";
 
 describe("#6870 API Slice 4B: Catalog, Broker Limits & Data Providers Worker routes", () => {
   it("recognizes /api/catalog/*, /api/broker/limits, and /api/data-providers* paths", () => {
@@ -19,7 +20,10 @@ describe("#6870 API Slice 4B: Catalog, Broker Limits & Data Providers Worker rou
     });
     const res = await handleOpsDataWorkerRoutes(
       req,
-      {} as any,
+      // #7036: the auth path constructs the D1 membership store via
+      // resolveApiCaller, which throws on an unbound AGENT_DB
+      // (#6989) — bind a mock D1 (no DO is touched).
+      { AGENT_DB: new MockD1Database() } as any,
       new URL(req.url),
       "/api/data-providers",
     );

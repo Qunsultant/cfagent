@@ -41,9 +41,8 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { createMembership } from "../src/security/authorization";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
 import { createKvPermissionDenialStore } from "../src/security/iaaaPermissionDenialStore";
-import { sessionStore } from "../src/security/session";
+import { sessionStore, wiredMembershipStore } from "../src/security/session";
 import type { Env } from "../src/types";
 
 const PLATFORM_SESSION = "0d9a3120-1c2b-4e3f-8a5b-3120000000f1";
@@ -68,8 +67,8 @@ async function makeEnv(extra: Record<string, string> = {}) {
   });
   // #6989: sessions live on D1 now — seed the session rows
   // there and bind AGENT_DB (the DO fake's session rows are never
-  // read). Memberships stay in the DO fake: that family has not
-  // moved yet.
+  // read). #7036: memberships live on D1 too — seed the D1 store.
+  // Denials stay in the DO fake: that family has not moved yet.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, PLATFORM_SESSION, session("platform-user", PLATFORM_ID));
   await seedD1Session(d1 as unknown as D1Database, MEMBER_SESSION, session("member-user", MEMBER_ID));
@@ -87,7 +86,7 @@ async function makeEnv(extra: Record<string, string> = {}) {
     SESSION_STORE: namespace,
     ...extra,
   } as unknown as Env;
-  const membershipStore = createKvMembershipStore(sessionStore(env));
+  const membershipStore = wiredMembershipStore(env);
   for (const [id, role, scope] of [
     [PLATFORM_ID, "platform-admin", "platform"],
     [MEMBER_ID, "member", "tenant"],

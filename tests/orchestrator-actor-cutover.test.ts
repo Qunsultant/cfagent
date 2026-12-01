@@ -667,7 +667,16 @@ describe("#686 R2/R3/R4 — the production turn, through runAgenticChatTurn", ()
     // Phase 3 (#6550): MAS_MAX_STEPS lives in
     // environment.config.json (2 in production); this turn pins the
     // 6-step shape, so it is set explicitly.
-    const { agent, sql } = makeAgent({ AI: {}, MAS_MAX_STEPS: "6" });
+    const { agent, sql } = makeAgent(
+      { AI: {}, MAS_MAX_STEPS: "6" },
+      // #7036: the turn builds asyncJobsContext(), which constructs
+      // the D1 membership store eagerly via wiredMembershipStore —
+      // that throws on an unbound AGENT_DB (#6989). Bind the mock
+      // D1 through the file's auditDb opt-in (one turn only, so the
+      // golden-corpus cost the makeAgent comment warns about does
+      // not apply).
+      { auditDb: true },
+    );
     // The facet applies what the domain hook returns but stores
     // nothing on the agent; capture the applied TurnConfig by
     // wrapping the hook on the instance (the config object itself

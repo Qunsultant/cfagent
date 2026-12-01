@@ -30,9 +30,8 @@ import type { SlackDeliveryEnv } from "../social/delivery";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { resolveStoreOperatorAccess } from "../../security/storeOperatorGate";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { sessionStore } from "../../security/session";
+import { sessionStore, wiredMembershipStore } from "../../security/session";
 import type { MembershipStore } from "../../security/authorization";
 import type { KvLike } from "../../security/kvResilience";
 import type { Env } from "../../types";
@@ -70,7 +69,7 @@ async function isDlqOperator(env: unknown, login: string | null): Promise<boolea
   let membershipStore: MembershipStore | undefined;
   try {
     kv = sessionStore(env as Env);
-    membershipStore = createKvMembershipStore(kv);
+    membershipStore = wiredMembershipStore(env as Env);
   } catch {
     kv = undefined;
     membershipStore = undefined;
