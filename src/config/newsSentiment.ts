@@ -13,7 +13,7 @@
  * Workers AI neuron quota is exhausted), not as an opt-in.
  */
 
-import environmentConfig from "../../environment.config.json";
+import environmentConfig from "./environment.config.json";
 
 export function isNewsSentimentEnabled(): boolean {
   const raw = typeof process !== "undefined" ? process.env?.CFAGENT_NEWS_SENTIMENT : undefined;

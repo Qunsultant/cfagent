@@ -1,4 +1,4 @@
-import defaultConfig from "../../environment.config.json";
+import defaultConfig from "./environment.config.json";
 import type { Env } from "../types";
 import { resolvePlatformId } from "../security/attributionEnvelope";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "./tenantDefaults";
