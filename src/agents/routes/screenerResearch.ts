@@ -47,6 +47,7 @@ import { resolveResearchJobConfig } from "../../config/researchJobConfig";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import { describeResearchExecution } from "../../services/researchExecutionView";
 import { researchUniverseIds } from "../../trading";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
 import type {
   ResearchStageModes,
   ResearchStageRetryBuckets,
@@ -86,10 +87,6 @@ import {
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/screenerResearch",
 });
-
-/** Structural mirror of OrchestratorAgent's private ScreenerExecutionContext
- * (src/agents/orchestrator.ts) - the module reads only `userLogin` from it. */
-type ScreenerExecutionContext = { userLogin: string; environment?: "TEST" | "PROD" };
 
 /** The subset of OrchestratorAgent surface the screener/research handlers need. */
 /**

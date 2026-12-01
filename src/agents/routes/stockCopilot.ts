@@ -46,6 +46,7 @@ import {
   resolveCopilotTradingSelection,
 } from "../copilotTradingMode";
 import { resolveStockCopilotActiveBinding } from "../orchestrator/meshStockCopilotDoor";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
 import type { CommercialStore } from "../../data/commercialPorts";
 import { SqlIndexListStore } from "../../data/doSqliteIndexListAdapter";
 import {
@@ -119,13 +120,6 @@ import {
   projectCopilotChannelStatuses,
   projectCopilotVoiceBackend,
 } from "./copilotChannelProjection";
-
-/** Structural mirror of OrchestratorAgent's ScreenerExecutionContext
- *  (the schedules.ts idiom — routes do not import the orchestrator). */
-type ScreenerExecutionContext = {
-  userLogin: string;
-  environment?: "TEST" | "PROD";
-};
 
 /** The subset of OrchestratorAgent surface these handlers need. */
 export interface StockCopilotRouteContext {

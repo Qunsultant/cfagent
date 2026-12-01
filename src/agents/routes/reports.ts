@@ -23,6 +23,7 @@ import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import type { SqlStorage } from "../../orm";
 import type { ScreenerAgent } from "../screener-agent";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
 import type { RunSummary } from "../../services/runSummaries";
 import type { JobRunRecord } from "../../services/jobRunRecords";
 import {
@@ -133,9 +134,7 @@ export interface ReportsRouteContext {
    *  the #1057 Runs merge reads the agent's latest/history feed via it. */
   getScreenerAgent(userLogin?: string): ScreenerAgent;
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext). */
-  getScreenerExecutionContext(): Promise<
-    { userLogin: string; environment?: "TEST" | "PROD" } | undefined
-  >;
+  getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined>;
   getReportDispatchHitl(): boolean;
   setReportDispatchHitl(enabled: boolean): void;
   getReportConfirmation(id: string): any | null;

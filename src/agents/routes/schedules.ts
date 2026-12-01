@@ -47,6 +47,7 @@
 import type { AgentContext, Schedule, ScheduleCriteria } from "agents";
 import { defaultAccountTypeForCallback } from "../../config/accountBindings";
 import { resolveEnvironmentConfig } from "../../config/environment";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
 import { getStoredTokens, isTokenExpiredEt, etradeIdentityFromLogin } from "../../security/etradeOAuth";
 import {
   BROKER_DISPLAY_NAMES,
@@ -271,10 +272,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 /** Structural mirror of OrchestratorAgent's private ETradeEnvironment
  * (src/agents/orchestrator.ts). */
 type ETradeEnvironment = "TEST" | "PROD";
-
-/** Structural mirror of OrchestratorAgent's private ScreenerExecutionContext
- * (src/agents/orchestrator.ts). */
-type ScreenerExecutionContext = { userLogin: string; environment?: ETradeEnvironment };
 
 /** The subset of OrchestratorAgent surface the schedules handlers need. */
 export interface SchedulesRouteContext {
