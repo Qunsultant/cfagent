@@ -2924,6 +2924,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "alpaca", 1],
   ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "thinkorswim", 1],
   ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "yahoo", 1],
+  // #7019: product master names two provider doors by their code
+  // identifiers (alpaca_get_option_chain, etrade_market_scan) as product
+  // evidence — INTEGRATION, identifier inventory; prose enumerations
+  // neutralized instead.
+  ["docs/supra/product-master.md", "alpaca", 1],
+  ["docs/supra/product-master.md", "etrade", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
