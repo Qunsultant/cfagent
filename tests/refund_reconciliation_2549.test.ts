@@ -56,8 +56,8 @@ import {
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,
@@ -405,9 +405,9 @@ describe("refund routes: operator gate + XOR wiring (#2549)", () => {
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
 
-  const call = (ctx: AgenticPaymentsRouteContext, path: string, login: string | null, body?: unknown) => {
+  const call = (ctx: AgenticPaymentsRouteDeps, path: string, login: string | null, body?: unknown) => {
     const url = new URL(`https://agent.internal${path}`);
-    return handleAgenticPaymentsRoutes(req("POST", path, login, body), url, url.pathname, "sess-1", ctx);
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req("POST", path, login, body), url, url.pathname, "sess-1");
   };
 
   const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -515,7 +515,7 @@ describe("refund routes: operator gate + XOR wiring (#2549)", () => {
       env,
       getOrm: () => ({ transactions: { findMany: () => ormRows } }),
       audit,
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     return { ctx, audit, seedApprovedPayPerRun };
   }
 

@@ -2,7 +2,7 @@
  * Issue #359-01: characterization for the reports + HITL route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handlers in
- * src/server/routes/handlers/reports.ts — the matching order in routeRequest is
+ * src/agents/routes/reports.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the same 7 (path, method) pairs in
  * the same sequence as the original inline blocks; and (b) the extracted
  * entry point's behavior with a mock context: each moved path responds as
@@ -12,7 +12,7 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-import { handleReportsRoutes, type ReportsRouteContext } from "../src/server/routes/handlers/reports";
+import { handleReportsRoutes, type ReportsRouteDeps } from "../src/agents/routes/reports";
 import { MockD1Database as SharedMockD1Database } from "./mock-d1";
 import { storeReportAtGeneration } from "../src/services/scheduledReports";
 
@@ -28,7 +28,7 @@ const makeSql = (tables: Record<string, any[]>) =>
     },
   }) as any;
 
-const baseCtx = (overrides: Partial<ReportsRouteContext> = {}): ReportsRouteContext =>
+const baseCtx = (overrides: Partial<ReportsRouteDeps> = {}): ReportsRouteDeps =>
   ({
     ensureTables: () => makeSql({}),
     // Issue #1057 (S5): the Runs merge reads the ScreenerAgent feed
@@ -56,7 +56,7 @@ const baseCtx = (overrides: Partial<ReportsRouteContext> = {}): ReportsRouteCont
     audit: vi.fn(),
     reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
     ...overrides,
-  }) as ReportsRouteContext;
+  }) as ReportsRouteDeps;
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
@@ -70,7 +70,7 @@ const xlsxB64 = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x05]).toString("base64");
 
 describe("reports/HITL route inventory (extraction #363)", () => {
   it("the 7 route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/reports.ts");
+    const moduleSrc = src("agents/routes/reports.ts");
     const markers = [
       'path.endsWith("/trading/reports/pending") && request.method === "GET"',
       'path.endsWith("/trading/settings/report-dispatch-hitl") && request.method === "GET"',
@@ -93,12 +93,12 @@ describe("reports/HITL route inventory (extraction #363)", () => {
   it("the original inline blocks are gone from orchestrator.ts; the delegation stands in their place", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    expect(dispatchSrc).toContain("handleReportsRoutes(request, url, path, sessionId,");
+    expect(dispatchSrc).toContain("handleReportsRoutes(execution, universal, ");
     // Distinctive comment that headed the first inline block before extraction.
     expect(orchSrc).not.toContain("// Issue #277: list pending report-dispatch confirmations");
     expect(orchSrc).not.toContain("// List persisted reports (issue #309).");
     // The extracted module is the sole owner of these conditions now.
-    const moduleSrc = src("server/routes/handlers/reports.ts");
+    const moduleSrc = src("agents/routes/reports.ts");
     expect(moduleSrc).toContain("// Issue #277: list pending report-dispatch confirmations");
   });
 });
@@ -107,9 +107,9 @@ describe("handleReportsRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     const ctx = baseCtx();
     const url = new URL("https://agent.internal/trading/options/scan");
-    expect(await handleReportsRoutes(req("POST", "/trading/options/scan"), url, "/trading/options/scan", "sess", ctx)).toBeNull();
+    expect(await handleReportsRoutes(undefined, undefined, ctx, req("POST", "/trading/options/scan"), url, "/trading/options/scan", "sess")).toBeNull();
     const url2 = new URL("https://agent.internal/trading/reports/email");
-    expect(await handleReportsRoutes(req("GET", "/trading/reports/email"), url2, "/trading/reports/email", "sess", ctx)).toBeNull();
+    expect(await handleReportsRoutes(undefined, undefined, ctx, req("GET", "/trading/reports/email"), url2, "/trading/reports/email", "sess")).toBeNull();
   });
 
   it("GET /trading/reports/pending lists pending confirmations", async () => {
@@ -129,7 +129,7 @@ describe("handleReportsRoutes behavior", () => {
         }),
     });
     const url = new URL("https://agent.internal/trading/reports/pending");
-    const res = await handleReportsRoutes(req("GET", "/trading/reports/pending"), url, "/trading/reports/pending", "sess", ctx);
+    const res = await handleReportsRoutes(undefined, undefined, ctx, req("GET", "/trading/reports/pending"), url, "/trading/reports/pending", "sess");
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.pending).toHaveLength(1);
@@ -140,7 +140,7 @@ describe("handleReportsRoutes behavior", () => {
   it("GET /trading/settings/report-dispatch-hitl returns the setting", async () => {
     const ctx = baseCtx({ getReportDispatchHitl: () => true });
     const url = new URL("https://agent.internal/trading/settings/report-dispatch-hitl");
-    const res = await handleReportsRoutes(req("GET", "/trading/settings/report-dispatch-hitl"), url, "/trading/settings/report-dispatch-hitl", "sess", ctx);
+    const res = await handleReportsRoutes(undefined, undefined, ctx, req("GET", "/trading/settings/report-dispatch-hitl"), url, "/trading/settings/report-dispatch-hitl", "sess");
     expect((await res!.json()) as any).toEqual({ enabled: true });
   });
 
@@ -149,9 +149,9 @@ describe("handleReportsRoutes behavior", () => {
     const ctx = baseCtx({ setReportDispatchHitl: setHitl });
     const url = new URL("https://agent.internal/trading/settings/report-dispatch-hitl");
     const path = "/trading/settings/report-dispatch-hitl";
-    const bad = await handleReportsRoutes(req("POST", path, { enabled: "yes" }), url, path, "sess", ctx);
+    const bad = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { enabled: "yes" }), url, path, "sess");
     expect(bad!.status).toBe(400);
-    const ok = await handleReportsRoutes(req("POST", path, { enabled: true }), url, path, "sess", ctx);
+    const ok = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { enabled: true }), url, path, "sess");
     expect((await ok!.json()) as any).toEqual({ enabled: true });
     expect(setHitl).toHaveBeenCalledWith(true);
   });
@@ -175,15 +175,9 @@ describe("handleReportsRoutes behavior", () => {
     });
     const url = new URL("https://agent.internal/trading/reports/confirm");
     const path = "/trading/reports/confirm";
-    const missing = await handleReportsRoutes(req("POST", path, {}), url, path, "sess", ctx);
+    const missing = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, {}), url, path, "sess");
     expect(missing!.status).toBe(400);
-    const res = await handleReportsRoutes(
-      req("POST", path, { confirmationId: "c1", decision: "approved" }),
-      url,
-      path,
-      "sess",
-      ctx
-    );
+    const res = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { confirmationId: "c1", decision: "approved" }), url, path, "sess");
     expect((await res!.json()) as any).toEqual({ success: true, status: "dispatched", confirmationId: "c1" });
     expect(deliver).toHaveBeenCalledWith("r1", "a@b.com", "sess");
     expect(decide).toHaveBeenCalledWith("c1", "approved", "sess");
@@ -205,13 +199,7 @@ describe("handleReportsRoutes behavior", () => {
     });
     const url = new URL("https://agent.internal/trading/reports/confirm");
     const path = "/trading/reports/confirm";
-    const res = await handleReportsRoutes(
-      req("POST", path, { confirmationId: "c1", decision: "rejected", note: "n/a" }),
-      url,
-      path,
-      "sess",
-      ctx
-    );
+    const res = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { confirmationId: "c1", decision: "rejected", note: "n/a" }), url, path, "sess");
     expect((await res!.json()) as any).toEqual({ success: true, status: "rejected", confirmationId: "c1" });
     expect(decide).toHaveBeenCalledWith("c1", "rejected", "sess");
   });
@@ -220,7 +208,7 @@ describe("handleReportsRoutes behavior", () => {
     const url = new URL("https://agent.internal/trading/reports/confirm");
     const path = "/trading/reports/confirm";
     const ctxUnknown = baseCtx({ getReportConfirmation: vi.fn(() => null) });
-    const r404 = await handleReportsRoutes(req("POST", path, { confirmationId: "zz" }), url, path, "sess", ctxUnknown);
+    const r404 = await handleReportsRoutes(undefined, undefined, ctxUnknown, req("POST", path, { confirmationId: "zz" }), url, path, "sess");
     expect(r404!.status).toBe(404);
     const ctxExpired = baseCtx({
       getReportConfirmation: vi.fn(() => ({
@@ -233,7 +221,7 @@ describe("handleReportsRoutes behavior", () => {
         payload_json: "{}",
       })),
     });
-    const r410 = await handleReportsRoutes(req("POST", path, { confirmationId: "c1" }), url, path, "sess", ctxExpired);
+    const r410 = await handleReportsRoutes(undefined, undefined, ctxExpired, req("POST", path, { confirmationId: "c1" }), url, path, "sess");
     expect(r410!.status).toBe(410);
   });
 
@@ -241,15 +229,9 @@ describe("handleReportsRoutes behavior", () => {
     const url = new URL("https://agent.internal/trading/reports/email");
     const path = "/trading/reports/email";
     const ctx = baseCtx();
-    const bad = await handleReportsRoutes(req("POST", path, { to: "not-an-email" }), url, path, "sess", ctx);
+    const bad = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { to: "not-an-email" }), url, path, "sess");
     expect(bad!.status).toBe(400);
-    const res = await handleReportsRoutes(
-      req("POST", path, { to: "a@b.com", fileName: "report.xlsx", attachmentBase64: xlsxB64, title: "Q" }),
-      url,
-      path,
-      "sess",
-      ctx
-    );
+    const res = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { to: "a@b.com", fileName: "report.xlsx", attachmentBase64: xlsxB64, title: "Q" }), url, path, "sess");
     expect((await res!.json()) as any).toEqual({ success: true });
     expect(ctx.storeResearchReportCanonicalAsync).toHaveBeenCalled();
     expect(ctx.deliverStoredReportEmail).toHaveBeenCalledWith("r1", "a@b.com", "sess");
@@ -259,13 +241,7 @@ describe("handleReportsRoutes behavior", () => {
     const ctx = baseCtx({ getReportDispatchHitl: () => true });
     const url = new URL("https://agent.internal/trading/reports/email");
     const path = "/trading/reports/email";
-    const res = await handleReportsRoutes(
-      req("POST", path, { to: "a@b.com", fileName: "report.xlsx", attachmentBase64: xlsxB64 }),
-      url,
-      path,
-      "sess",
-      ctx
-    );
+    const res = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { to: "a@b.com", fileName: "report.xlsx", attachmentBase64: xlsxB64 }), url, path, "sess");
     expect((await res!.json()) as any).toEqual({ success: true, status: "pending_confirmation", confirmationId: "conf-1" });
     expect(ctx.createReportConfirmation).toHaveBeenCalled();
   });
@@ -274,15 +250,9 @@ describe("handleReportsRoutes behavior", () => {
     const url = new URL("https://agent.internal/trading/reports/webhook");
     const path = "/trading/reports/webhook";
     const ctx = baseCtx();
-    const bad = await handleReportsRoutes(req("POST", path, { sheets: [] }), url, path, "sess", ctx);
+    const bad = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { sheets: [] }), url, path, "sess");
     expect(bad!.status).toBe(400);
-    const res = await handleReportsRoutes(
-      req("POST", path, { title: "T", sheets: [{ name: "s1", rows: [{ a: 1 }] }] }),
-      url,
-      path,
-      "sess",
-      ctx
-    );
+    const res = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { title: "T", sheets: [{ name: "s1", rows: [{ a: 1 }] }] }), url, path, "sess");
     expect((await res!.json()) as any).toEqual({ success: true, status: 200 });
     expect(ctx.deliverStoredReportWebhook).toHaveBeenCalledWith("r1", "sess");
   });
@@ -326,15 +296,15 @@ describe("handleReportsRoutes behavior", () => {
     const ctx = baseCtx({ env: { AGENT_DB: mock as unknown as D1Database } });
     const path = "/tenant/settings/auto-refresh";
     const url = new URL(`https://agent.internal${path}`);
-    const get = await handleReportsRoutes(req("GET", path), url, path, "sess", ctx);
+    const get = await handleReportsRoutes(undefined, undefined, ctx, req("GET", path), url, path, "sess");
     expect((await get!.json()) as any).toEqual({ tenantId: "primary", enabled: false, intervalS: 15 });
-    const bad = await handleReportsRoutes(req("POST", path, { enabled: "yes" }), url, path, "sess", ctx);
+    const bad = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { enabled: "yes" }), url, path, "sess");
     expect(bad!.status).toBe(400);
-    const ok = await handleReportsRoutes(req("POST", path, { enabled: true, intervalS: 60 }), url, path, "sess", ctx);
+    const ok = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { enabled: true, intervalS: 60 }), url, path, "sess");
     const saved = (await ok!.json()) as any;
     expect(saved.enabled).toBe(true);
     expect(saved.intervalS).toBe(60);
-    const reread = await handleReportsRoutes(req("GET", path), url, path, "sess", ctx);
+    const reread = await handleReportsRoutes(undefined, undefined, ctx, req("GET", path), url, path, "sess");
     expect((await reread!.json()) as any).toEqual({ tenantId: "primary", enabled: true, intervalS: 60 });
     expect(ctx.audit).toHaveBeenCalledWith(
       "tenant_auto_refresh.changed",
@@ -347,7 +317,7 @@ describe("handleReportsRoutes behavior", () => {
     const ctx = baseCtx();
     const path = "/tenant/settings/auto-refresh";
     const url = new URL(`https://agent.internal${path}`);
-    const res = await handleReportsRoutes(req("GET", path), url, path, "sess", ctx);
+    const res = await handleReportsRoutes(undefined, undefined, ctx, req("GET", path), url, path, "sess");
     expect(res!.status).toBe(503);
   });
 
@@ -372,7 +342,7 @@ describe("handleReportsRoutes behavior", () => {
       ensureTables: () => makeSql({}),
     });
     const url = new URL("https://agent.internal/api/reports");
-    const res = await handleReportsRoutes(req("GET", "/api/reports"), url, "/api/reports", "sess", ctx);
+    const res = await handleReportsRoutes(undefined, undefined, ctx, req("GET", "/api/reports"), url, "/api/reports", "sess");
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.count).toBe(1);

@@ -321,7 +321,7 @@ describe("Issue #277 — source pins (no fabricated surfaces)", () => {
     const routesSrc = () => src("server/routes/handlers/reports.ts");
     expect(routesSrc()).toContain("/trading/settings/report-dispatch-hitl");
     expect(routesSrc()).toContain("/trading/reports/confirm");
-    expect(src("agents/orchestrator/routeRequest.ts")).toContain("handleReportsRoutes(request, url, path, sessionId");
+    expect(src("agents/orchestrator/routeRequest.ts")).toContain("handleReportsRoutes(execution, universal,");
     // #2359 (#1976 step 4d) pin update: the confirmations DDL
     // moved behind the orchestrator-table ports — the class
     // now wires the table through the composition root

@@ -18,7 +18,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 
-import { handleReportsRoutes, type ReportsRouteContext } from "../src/server/routes/handlers/reports";
+import { handleReportsRoutes, type ReportsRouteDeps } from "../src/agents/routes/reports";
 import { MockD1Database } from "./mock-d1";
 import { storeReportAtGeneration } from "../src/services/scheduledReports";
 
@@ -32,7 +32,7 @@ const makeSql = (tables: Record<string, any[]>) =>
     },
   }) as any;
 
-const baseCtx = (overrides: Partial<ReportsRouteContext> = {}): ReportsRouteContext =>
+const baseCtx = (overrides: Partial<ReportsRouteDeps> = {}): ReportsRouteDeps =>
   ({
     ensureTables: () => makeSql({}),
     getScreenerAgent: () => ({ getHistory: async () => [] }) as any,
@@ -51,21 +51,15 @@ const baseCtx = (overrides: Partial<ReportsRouteContext> = {}): ReportsRouteCont
     audit: vi.fn(),
     reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
     ...overrides,
-  }) as ReportsRouteContext;
+  }) as ReportsRouteDeps;
 
 const req = (method: string, path: string) =>
   new Request(`https://agent.internal${path}`, { method });
 
 // routeRequest passes the bare path separately from the URL (which
 // carries the query string); endsWith matching depends on that split.
-const call = (ctx: ReportsRouteContext, path: string, query = "") =>
-  handleReportsRoutes(
-    req("GET", path + query),
-    new URL(`https://agent.internal${path}${query}`),
-    path,
-    "sess",
-    ctx
-  );
+const call = (ctx: ReportsRouteDeps, path: string, query = "") =>
+  handleReportsRoutes(undefined, undefined, ctx, req("GET", path + query), new URL(`https://agent.internal${path}${query}`), path, "sess");
 
 describe("Issue #1326 — GET /trading/reports/confirmations", () => {
   it("returns the run's confirmations joined via its canonical row", async () => {

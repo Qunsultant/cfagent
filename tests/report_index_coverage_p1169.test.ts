@@ -81,7 +81,7 @@ describe("#1169 S4-1 report index coverage", () => {
     const upserts: Upserted[] = [];
     const env = makeEnv(upserts);
     await persistScreenerReportCanonical(
-      { ensureTables: () => sql, env } as any,
+      undefined, undefined, { ensureTables: () => sql, env } as any,
       {
         timestamp: "2026-10-28T00:00:00Z",
         success: true,
@@ -106,7 +106,7 @@ describe("#1169 S4-1 report index coverage", () => {
     const upserts: Upserted[] = [];
     const env = makeEnv(upserts);
     const stored = await storeResearchReportCanonicalAsync(
-      { ensureTables: () => sql, env } as any,
+      undefined, undefined, { ensureTables: () => sql, env } as any,
       JSON.stringify({ symbol: "AAPL", sections: [{ heading: "Thesis", text: "Strong demand." }] }),
       { title: "Market research — AAPL", summary: "Equity research report for AAPL.", userLogin: "tester" }
     );
@@ -296,17 +296,11 @@ describe("#1169 S4-1 report index coverage", () => {
     const env = { ...makeEnv(upserts), AGENT_DB: d1 };
     const ctx = { ensureTables: () => sql, env } as any;
     const callBackfill = (login: string | null) =>
-      handleReportsRoutes(
-        new Request("https://agent.internal/trading/reports/index-backfill", {
+      handleReportsRoutes(undefined, undefined, ctx, new Request("https://agent.internal/trading/reports/index-backfill", {
           method: "POST",
           headers: login ? { "x-user-login": login, "Content-Type": "application/json" } : {},
           body: JSON.stringify({ limit: 100, offset: 0 }),
-        }),
-        new URL("https://agent.internal/trading/reports/index-backfill"),
-        "/trading/reports/index-backfill",
-        "sess",
-        ctx
-      );
+        }), new URL("https://agent.internal/trading/reports/index-backfill"), "/trading/reports/index-backfill", "sess");
     // 401 without a login.
     const denied = await callBackfill(null);
     expect(denied).not.toBeNull();

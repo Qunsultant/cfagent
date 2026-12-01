@@ -166,17 +166,11 @@ describe("Issue #6040 — the MCP path and the manual route agree on the job id"
       writeSetting: vi.fn(),
     } as any;
 
-    const response = await handleScreenerResearchRoutes(
-      new Request("https://agent.internal/research/run", {
+    const response = await handleScreenerResearchRoutes(undefined, undefined, ctx, new Request("https://agent.internal/research/run", {
         method: "POST",
         headers: { "content-type": "application/json", "x-user-login": "trader@example.com" },
         body: JSON.stringify({}),
-      }),
-      new URL("https://agent.internal/research/run"),
-      "/research/run",
-      "s-6040",
-      ctx,
-    );
+      }), new URL("https://agent.internal/research/run"), "/research/run", "s-6040");
     const route = (await (response as Response).json()) as Record<string, unknown>;
 
     expect(typeof route.runId).toBe("string");

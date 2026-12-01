@@ -415,7 +415,7 @@ describe("4237 list route appends the ticker row (best-effort)", () => {
 
   async function list() {
     const req = new Request("https://example.test/api/schedules", { method: "GET" });
-    const res = await handleSchedulesRoutes(req, new URL(req.url), "/api/schedules", "sess", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/schedules", "sess");
     expect(res?.status).toBe(200);
     return (await res!.json()) as { schedules: Array<Record<string, unknown>> };
   }

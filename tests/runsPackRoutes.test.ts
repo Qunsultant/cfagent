@@ -25,8 +25,8 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,
@@ -154,7 +154,7 @@ async function setup(opts: { monetization?: boolean; stripe?: boolean; x402?: bo
     env,
     getOrm: () => ({}),
     audit,
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   return { ctx, env, mock, audit };
 }
 
@@ -169,14 +169,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -237,7 +237,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function createAccount(ctx: AgenticPaymentsRouteContext, userId: string, tenantId = "t1") {
+async function createAccount(ctx: AgenticPaymentsRouteDeps, userId: string, tenantId = "t1") {
   const res = await call(ctx, "POST", "/payments/agentic/commercial/account", "op1", {
     userId,
     tenantId,
@@ -287,7 +287,7 @@ async function journalEntries(mock: MockD1Database, ref: string, tenantId = "t1"
 }
 
 async function mintCard(
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   versionId: string,
   login = "u1",
   extra: Record<string, unknown> = {},
@@ -301,7 +301,7 @@ async function mintCard(
 }
 
 async function confirmCard(
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   packRequestId: string,
   checkoutSessionId: string,
   login = "u1",

@@ -301,7 +301,7 @@ describe("3310-D4 a scoped firing threads the schedule id into the terminal run 
 
 import {
   runWorkflowStage,
-  type ScheduledCallbacksContext,
+  type ScheduledCallbacksDeps,
 } from "../src/agents/orchestrator/scheduledCallbacks";
 
 describe("3310-D3 the firing callback dispatches the scoped run through the dispatcher", () => {
@@ -324,7 +324,7 @@ describe("3310-D3 the firing callback dispatches the scoped run through the disp
     };
   }
 
-  function makeCallbackCtx(dispatcher: FakeDispatcher): ScheduledCallbacksContext {
+  function makeCallbackCtx(dispatcher: FakeDispatcher): ScheduledCallbacksDeps {
     const env = {
       // #6796 pin update (§7): the stage firing dispatches through
       // the Worker-side dispatcher now — the fake plane is installed
@@ -336,13 +336,13 @@ describe("3310-D3 the firing callback dispatches the scoped run through the disp
       env,
       getScreenerExecutionContext: async () => undefined,
       audit: () => {},
-    } as unknown as ScheduledCallbacksContext;
+    } as unknown as ScheduledCallbacksDeps;
   }
 
   it("dispatches the scoped run and reports the run id as the descriptor", async () => {
     const dispatcher = makeDispatcher();
     const ctx = makeCallbackCtx(dispatcher);
-    const outcome = await runWorkflowStage(ctx, {
+    const outcome = await runWorkflowStage(undefined, undefined, ctx, {
       jobId: "two-child",
       nodePath: "0",
       stageId: "job:0",
@@ -361,7 +361,7 @@ describe("3310-D3 the firing callback dispatches the scoped run through the disp
   it("a manual trigger fires with trigger manual, not scheduled", async () => {
     const dispatcher = makeDispatcher();
     const ctx = makeCallbackCtx(dispatcher);
-    await runWorkflowStage(ctx, {
+    await runWorkflowStage(undefined, undefined, ctx, {
       jobId: "two-child",
       nodePath: "0",
       stageId: "job:0",
@@ -378,7 +378,7 @@ describe("3310-D3 the firing callback dispatches the scoped run through the disp
       throw new Error('Stage "job:0" of job "two-child" is retired; a retired stage never runs again.');
     };
     const ctx = makeCallbackCtx(dispatcher);
-    const outcome = await runWorkflowStage(ctx, {
+    const outcome = await runWorkflowStage(undefined, undefined, ctx, {
       jobId: "two-child",
       nodePath: "0",
       stageId: "job:0",
@@ -392,7 +392,7 @@ describe("3310-D3 the firing callback dispatches the scoped run through the disp
   it("a firing with no identity is skipped, never run", async () => {
     const dispatcher = makeDispatcher();
     const ctx = makeCallbackCtx(dispatcher);
-    const outcome = await runWorkflowStage(ctx, {
+    const outcome = await runWorkflowStage(undefined, undefined, ctx, {
       jobId: "two-child",
       nodePath: "0",
       stageId: "job:0",
@@ -406,7 +406,7 @@ describe("3310-D3 the firing callback dispatches the scoped run through the disp
   it("a payload with no stage address fails closed, never dispatches", async () => {
     const dispatcher = makeDispatcher();
     const ctx = makeCallbackCtx(dispatcher);
-    const outcome = await runWorkflowStage(ctx, {
+    const outcome = await runWorkflowStage(undefined, undefined, ctx, {
       jobId: "",
       nodePath: "0",
       stageId: "job:0",

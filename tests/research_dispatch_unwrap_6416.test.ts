@@ -327,9 +327,8 @@ describe("6416-U06 the deliver leg returns the full delivery outcome", () => {
       }),
       getReportDispatchHitl: () => false,
       createReportConfirmation: () => "rc_test",
-      RESEARCH_TASK_HEARTBEAT_MS: 1000,
     } as never;
-    const result = await runResearchAndPublish(ctx, "manual", USER, {
+    const result = await runResearchAndPublish(undefined, undefined, ctx, 1000, "manual", USER, {
       stage: "deliver",
       report: rep as never,
       publication: {
@@ -372,9 +371,8 @@ describe("6416-U06 the deliver leg returns the full delivery outcome", () => {
       }),
       getReportDispatchHitl: () => true,
       createReportConfirmation: () => "rc_hold1",
-      RESEARCH_TASK_HEARTBEAT_MS: 1000,
     } as never;
-    const result = await runResearchAndPublish(ctx, "manual", USER, {
+    const result = await runResearchAndPublish(undefined, undefined, ctx, 1000, "manual", USER, {
       stage: "deliver",
       report: rep as never,
       publication: {

@@ -26,15 +26,7 @@ describe("Issue #5737 / #5597 — OODA research runs on J-stack with durable SQL
   });
 
   it("POST /research/run returns engineJobId, 6 stages, cutoverMode, storageMode, and guards throwing getOrm (#5597)", async () => {
-    const res = await handleScreenerResearchRoutes(
-      new Request("https://agent.internal/research/run", {
-        method: "POST",
-        headers: { "x-user-login": "OpenAIMP" },
-      }),
-      new URL("https://agent.internal/research/run"),
-      "/research/run",
-      "OpenAIMP",
-      {
+    const res = await handleScreenerResearchRoutes(undefined, undefined, {
         getScreenerAgent: () => ({} as any),
         getScreenerExecutionContext: async () => undefined,
         // Issue #6355 — the feed/enrich stages now run for real (their
@@ -73,8 +65,10 @@ describe("Issue #5737 / #5597 — OODA research runs on J-stack with durable SQL
         readSettingRaw: () => null,
         writeSetting: () => {},
         env: {},
-      },
-    );
+      }, new Request("https://agent.internal/research/run", {
+        method: "POST",
+        headers: { "x-user-login": "OpenAIMP" },
+      }), new URL("https://agent.internal/research/run"), "/research/run", "OpenAIMP");
 
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);

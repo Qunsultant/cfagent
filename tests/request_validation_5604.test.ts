@@ -55,11 +55,11 @@ import { validateStrictAuditWrite } from "../src/config/restTwinsModes";
 import {
   handlePlatformAccountRoutes,
   type PlatformAccountPorts,
-  type PlatformAccountRouteContext,
-} from "../src/server/routes/handlers/platformAccounts";
-import { handlePlatformTenantRoutes } from "../src/server/routes/handlers/platformTenants";
-import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platformChannels";
-import { handleAuditRoutes } from "../src/server/routes/handlers/audit";
+  type PlatformAccountRouteDeps,
+} from "../src/agents/routes/platformAccounts";
+import { handlePlatformTenantRoutes } from "../src/agents/routes/platformTenants";
+import { handlePlatformChannelRoutes } from "../src/agents/routes/platformChannels";
+import { handleAuditRoutes } from "../src/agents/routes/audit";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
@@ -175,10 +175,10 @@ describe("shared shape predicates (#5604)", () => {
 describe("no second catalog (#5604)", () => {
   const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
   const sliceFiles = [
-    "server/routes/handlers/platformAccounts.ts",
-    "server/routes/handlers/platformTenants.ts",
-    "server/routes/handlers/platformChannels.ts",
-    "server/routes/handlers/audit.ts",
+    "agents/routes/platformAccounts.ts",
+    "agents/routes/platformTenants.ts",
+    "agents/routes/platformChannels.ts",
+    "agents/routes/audit.ts",
     "services/userProfile.ts",
     "config/restTwinsModes.ts",
   ];
@@ -314,13 +314,13 @@ function accountPorts(overrides: Partial<PlatformAccountPorts> = {}): PlatformAc
 function accountCtx(
   ports: PlatformAccountPorts,
   env: Record<string, unknown> = { COMMERCIAL_STORE_OPERATORS: "op" },
-): PlatformAccountRouteContext {
-  return { env: env as never, audit: vi.fn(), ports } as PlatformAccountRouteContext;
+): PlatformAccountRouteDeps {
+  return { env: env as never, audit: vi.fn(), ports } as PlatformAccountRouteDeps;
 }
 
-async function callAccounts(ctx: PlatformAccountRouteContext, request: Request) {
+async function callAccounts(ctx: PlatformAccountRouteDeps, request: Request) {
   const url = new URL(request.url);
-  const res = await handlePlatformAccountRoutes(request, url, url.pathname, "session-1", ctx);
+  const res = await handlePlatformAccountRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1");
   if (!res) return null;
   return { status: res.status, body: await jsonBody(res) };
 }
@@ -461,18 +461,12 @@ async function callTenants(
   method: string,
   body?: unknown,
 ) {
-  const res = await handlePlatformTenantRoutes(
-    jsonReq(path, method, "op", body),
-    new URL(`https://worker.test${path}`),
-    path,
-    "session-1",
-    {
+  const res = await handlePlatformTenantRoutes(undefined, undefined, {
       env: { COMMERCIAL_STORE_OPERATORS: "" } as never,
       commercial: c.commercial as never,
       directory: c.directory as never,
       operators: c.operators as never,
-    },
-  );
+    }, jsonReq(path, method, "op", body), new URL(`https://worker.test${path}`), path, "session-1");
   if (!res) return null;
   return { status: res.status, body: await jsonBody(res) };
 }
@@ -556,13 +550,7 @@ async function callChannels(
   method: string,
   body?: unknown,
 ) {
-  const res = await handlePlatformChannelRoutes(
-    jsonReq(path, method, "op", body),
-    new URL(`https://worker.test${path}`),
-    path,
-    "session-1",
-    { env: { COMMERCIAL_STORE_OPERATORS: "" }, ...c } as never,
-  );
+  const res = await handlePlatformChannelRoutes(undefined, undefined, { env: { COMMERCIAL_STORE_OPERATORS: "" }, ...c } as never, jsonReq(path, method, "op", body), new URL(`https://worker.test${path}`), path, "session-1");
   if (!res) return null;
   return { status: res.status, body: await jsonBody(res) };
 }
@@ -668,17 +656,11 @@ async function callAudit(
   path: string,
   rawBody: string,
 ) {
-  const res = await handleAuditRoutes(
-    new Request(`https://worker.test${path}`, {
+  const res = await handleAuditRoutes(undefined, undefined, ctx as never, new Request(`https://worker.test${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: rawBody,
-    }),
-    new URL(`https://worker.test${path}`),
-    path,
-    "session-1",
-    ctx as never,
-  );
+    }), new URL(`https://worker.test${path}`), path, "session-1");
   if (!res) return null;
   return { status: res.status, body: await jsonBody(res) };
 }

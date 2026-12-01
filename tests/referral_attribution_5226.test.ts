@@ -37,8 +37,8 @@ import {
 import {
   handlePlatformAccountRoutes,
   type PlatformAccountPorts,
-  type PlatformAccountRouteContext,
-} from "../src/server/routes/handlers/platformAccounts";
+  type PlatformAccountRouteDeps,
+} from "../src/agents/routes/platformAccounts";
 import { referralCodeFromSearch, setupAccount } from "../src/client/firstRunApi";
 
 const realFetch = globalThis.fetch;
@@ -372,8 +372,8 @@ function makePorts(overrides: Partial<PlatformAccountPorts> = {}): PlatformAccou
 
 function makeCtx(
   ports: PlatformAccountPorts,
-): PlatformAccountRouteContext & { audit: ReturnType<typeof vi.fn> } {
-  return { env: {} as never, audit: vi.fn(), ports } as PlatformAccountRouteContext & {
+): PlatformAccountRouteDeps & { audit: ReturnType<typeof vi.fn> } {
+  return { env: {} as never, audit: vi.fn(), ports } as PlatformAccountRouteDeps & {
     audit: ReturnType<typeof vi.fn>;
   };
 }
@@ -391,13 +391,7 @@ async function callSetup(
   login: string,
   body?: unknown,
 ): Promise<{ status: number; json: Record<string, unknown> }> {
-  const res = await handlePlatformAccountRoutes(
-    req("POST", "/platform/accounts/setup", login, body),
-    new URL("https://agent.openaimp.com/platform/accounts/setup"),
-    "/platform/accounts/setup",
-    "sess-1",
-    makeCtx(ports),
-  );
+  const res = await handlePlatformAccountRoutes(undefined, undefined, makeCtx(ports), req("POST", "/platform/accounts/setup", login, body), new URL("https://agent.openaimp.com/platform/accounts/setup"), "/platform/accounts/setup", "sess-1");
   expect(res).not.toBeNull();
   return { status: res!.status, json: (await res!.json()) as Record<string, unknown> };
 }
