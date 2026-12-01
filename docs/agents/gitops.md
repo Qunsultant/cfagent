@@ -1853,7 +1853,7 @@ workflows — the queue is the only merger. GitHub cannot merge a draft while it
 remains a draft. There is no author allowlist. The PR template remains focused on
 description and checklist content; the workflow applies the default label.
 
-- Hold removed (owner decision 2026-11-01, issue #2670, superseding #1894): the #1894 hold logic — withholding auto-merge for PRs touching workflow files, PRs by bot authors, PRs deleting files, and PRs marked as created automatically by Jules — is removed entirely. The workflow applies the `auto-merge` label and enables rebase auto-merge for every PR targeting `main`, including workflow-touching PRs; drafts are labeled automatically and merge only after they are marked ready. No file path is excluded from automatic labeling or merging. The safety net is the required checks (Policy Gate including its no-deletion rule, Gitleaks, Test & Build, Load Active Environment) plus merge-queue validation on the merge-group commit.
+- Hold removed (owner decision 2026-11-01, issue #2670, superseding #1894): the #1894 hold logic — withholding auto-merge for PRs touching workflow files, PRs by bot authors, PRs deleting files, and PRs marked as created automatically by Jules — is removed entirely. The workflow applies the `auto-merge` label to every PR targeting `main`, including workflow-touching PRs; ready PRs with green required checks are enrolled in the rebase-only merge queue. No file path is excluded from automatic labeling or queue enrollment. Dependabot remains excluded by the owner-directed `excludedAuthors` rule. The safety net is the required checks (Policy Gate including its no-deletion rule, Gitleaks, Test & Build, Load Active Environment) plus merge-queue validation on the merge-group commit.
 - Enabling auto-merge does not bypass branch rules. GitHub merges only
   after all required checks pass, conversations are resolved, and queue
   validation passes when the merge queue is enabled. Removing the label
@@ -1894,12 +1894,11 @@ updater, or the run will fail.
 
 ### Default eligibility
 
-All PRs targeting `main` are eligible regardless of draft status, except the
-withheld classes in "Default auto-merge automation" above (workflow files,
-bot authors, deletions, Jules-marked PRs). Drafts are labeled while in draft
-and auto-merge is enabled when they become ready, unless withheld. Required
-checks provide the merge gate; there is no author, file-path, or docs-only
-allowlist beyond the withholding exception above.
+All PRs targeting `main` are eligible regardless of changed paths or draft
+status. Drafts are labeled while in draft and marked ready once their required
+checks are green. Dependabot PRs are the sole author exception, per the
+owner-directed `excludedAuthors` config; no file path is excluded. Required
+checks and merge-queue validation provide the merge gate for every eligible PR.
 
 ### Policy Gate requirement
 

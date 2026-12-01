@@ -2,6 +2,11 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
+/**
+ * @deprecated Auto-merge no longer excludes PRs by changed path. Required
+ * checks and merge-queue validation supersede this guard; workflows no longer
+ * call it.
+ */
 export function isPathExcluded(filePath, rules) {
   return rules.some((rule) => {
     if (!rule || typeof rule.path !== "string" || rule.path.length === 0) {

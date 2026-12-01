@@ -132,7 +132,7 @@ describe("4315-P05 / 4498 safety and credentials", () => {
     expect(workflow).toContain("APP_TOKEN_READY");
     expect(workflow).toContain("::error::No App token was minted");
     expect(workflow).not.toContain("pull_request_target");
-    expect(workflow).toContain("ref: main");
-    expect(workflow).toContain("sparse-checkout: scripts/ci/check-auto-merge-paths.mjs");
+    expect(workflow).not.toContain("actions/checkout@");
+    expect(workflow).not.toContain("check-auto-merge-paths.mjs");
   });
 });

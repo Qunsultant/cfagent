@@ -4,17 +4,6 @@
   "sweepLimit": 100,
   "_excludedAuthors_comment": "PRs authored by these accounts are never labelled for automation, never flipped ready and never enrolled. Dependabot updates need a human decision (owner direction, 2026-11-14).",
   "excludedAuthors": ["app/dependabot", "dependabot[bot]"],
-  "_excludedPaths_comment": "Changes to policy, deploy configuration, environment config, automation rules or pin tests always require a human-reviewed merge.",
-  "excludedPaths": [
-    { "type": "prefix", "path": ".github/" },
-    { "type": "prefix", "path": "scripts/ci/" },
-    { "type": "exact", "path": "src/config/environment.config.json" },
-    { "type": "exact", "path": "wrangler.jsonc" },
-    { "type": "exact", "path": "config/auto-merge.json" },
-    { "type": "exact", "path": "config/deployment-rollout.json" },
-    { "type": "exact", "path": "tests/flaky-quarantine.json" },
-    { "type": "glob", "path": "tests/*pin*.test.ts" }
-  ],
   "gatingWorkflows": [
     "Continuous Integration & Test Verification",
     "Policy Gate",

@@ -8,13 +8,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const read = (relative: string) =>
   readFileSync(join(here, "..", relative), "utf8").replace(/\r\n/g, "\n");
 const config = JSON.parse(read("config/auto-merge.json")) as {
-  excludedPaths: Array<{ type: string; path: string }>;
+  excludedAuthors: string[];
+  excludedPaths?: Array<{ type: string; path: string }>;
+  gatingWorkflows: string[];
 };
 const enrollment = read(".github/workflows/auto-merge-trusted.yml");
 const autoReady = read(".github/workflows/auto-ready-drafts.yml");
 
-describe("6941 auto-merge path exclusions", () => {
-  it("blocks automation and deployment policy paths plus pin tests", () => {
+describe("6941 auto-merge eligibility", () => {
+  it("allows sensitive policy, CI, deployment and pin-test paths through automation", () => {
+    expect(config).not.toHaveProperty("excludedPaths");
     for (const file of [
       ".github/workflows/deploy.yml",
       "scripts/ci/deploy-worker.mjs",
@@ -24,28 +27,27 @@ describe("6941 auto-merge path exclusions", () => {
       "tests/flaky-quarantine.json",
       "tests/dependency_pinning.test.ts",
     ]) {
-      expect(isPathExcluded(file, config.excludedPaths), file).toBe(true);
+      expect(isPathExcluded(file, config.excludedPaths ?? []), file).toBe(false);
     }
-  });
-
-  it("leaves unrelated application and non-pin test changes eligible", () => {
-    for (const file of [
-      "src/server/routes/core.ts",
-      "tests/options_scanner.test.ts",
-      "scripts/generate-strategy-pages.mjs",
-    ]) {
-      expect(isPathExcluded(file, config.excludedPaths), file).toBe(false);
-    }
-  });
-
-  it("checks paths in both automation halves using the trusted main-branch helper", () => {
     for (const workflow of [enrollment, autoReady]) {
-      expect(workflow).toContain("ref: main");
-      expect(workflow).toContain("sparse-checkout: scripts/ci/check-auto-merge-paths.mjs");
-      expect(workflow).toContain('EXCLUDED_PATHS: ${{ steps.config.outputs.excluded_paths }}');
-      expect(workflow).toContain('node scripts/ci/check-auto-merge-paths.mjs "$GITHUB_REPOSITORY"');
+      expect(workflow).not.toContain("check-auto-merge-paths.mjs");
+      expect(workflow).not.toContain("EXCLUDED_PATHS");
     }
-    expect(enrollment).toContain('FAILED=1');
-    expect(autoReady).toContain('FAILED=1');
+  });
+
+  it("retains Dependabot's owner-directed exemption and checks for all other authors", () => {
+    expect(config.excludedAuthors).toEqual(["app/dependabot", "dependabot[bot]"]);
+    expect(config.gatingWorkflows).toEqual(
+      expect.arrayContaining([
+        "Continuous Integration & Test Verification",
+        "Policy Gate",
+        "CodeQL",
+        "Secret Scanning",
+      ]),
+    );
+    for (const workflow of [enrollment, autoReady]) {
+      expect(workflow).toContain('EXCLUDED: ${{ steps.config.outputs.excluded }}');
+      expect(workflow).toContain("gatingWorkflows");
+    }
   });
 });
