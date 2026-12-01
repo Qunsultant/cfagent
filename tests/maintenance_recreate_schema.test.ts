@@ -28,8 +28,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import {
   handleMaintenanceRoutes,
-  type MaintenanceRouteContext,
-} from "../src/server/routes/handlers/maintenance";
+  type MaintenanceRouteDeps,
+} from "../src/agents/routes/maintenance";
 import type { SqlStorage } from "../src/orm";
 import {
   planForLeg,
@@ -62,7 +62,7 @@ function makeCtx(db: DatabaseSync) {
   const ctx = {
     agentCtx: { storage: { sql: makeSql(db) } },
     audit: vi.fn(),
-  } as unknown as MaintenanceRouteContext;
+  } as unknown as MaintenanceRouteDeps;
   return ctx;
 }
 
@@ -72,7 +72,7 @@ function doPlaneCodes(): string[] {
 }
 
 async function postRecreate(
-  ctx: MaintenanceRouteContext,
+  ctx: MaintenanceRouteDeps,
   body: Record<string, unknown>,
 ) {
   const req = new Request(`https://agent.test${PATH}`, {
@@ -80,13 +80,7 @@ async function postRecreate(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  const res = await handleMaintenanceRoutes(
-    req,
-    new URL(`https://agent.test${PATH}`),
-    PATH,
-    "sess-1",
-    ctx,
-  );
+  const res = await handleMaintenanceRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${PATH}`), PATH, "sess-1");
   return { status: res!.status, body: (await res!.json()) as any };
 }
 

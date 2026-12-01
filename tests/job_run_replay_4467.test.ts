@@ -139,12 +139,7 @@ describe("4467-P05 a stamped version that cannot be resolved refuses by name", (
 
 describe("4467-P06 the route maps refusals onto 404/409 and needs a door", () => {
   const call = (path: string, ctx: Parameters<typeof handleJobStatusRoutes>[3]) =>
-    handleJobStatusRoutes(
-      new Request(`https://example.test${path}`, { method: "POST" }),
-      new URL(`https://example.test${path}`),
-      path,
-      ctx,
-    );
+    handleJobStatusRoutes(undefined, undefined, ctx, new Request(`https://example.test${path}`, { method: "POST" }), new URL(`https://example.test${path}`), path);
 
   it("answers 200 with the new run id", async () => {
     const res = await call("/api/jobs/replay-job/runs/run-1/replay", {

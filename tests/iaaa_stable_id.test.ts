@@ -35,15 +35,13 @@ import { runWiredPostLogin } from "../src/security/iaaaGithubEndToEnd";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import {
   handlePlatformUsersRoutes,
-  type PlatformUsersRouteContext,
-} from "../src/server/routes/handlers/platformUsers";
+  type PlatformUsersRouteDeps,
+} from "../src/agents/routes/platformUsers";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import type { KvLike } from "../src/security/kvResilience";
 import type { Env } from "../src/types";
-import { listSessionFamilyEntries, wiredMembershipStore } from "../src/security/session";
 import { makeFakeSessionStore } from "./fake-session-store";
-import { MockD1Database } from "./mock-d1";
 
 const GITHUB_ISSUER = "https://github.com";
 const GOOGLE_ISSUER = "https://accounts.google.com";
@@ -327,21 +325,14 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
     const { namespace, store } = makeFakeSessionStore();
     const env = {
       SESSION_STORE: namespace,
-      // #6989: completeWiredLogin mints the session on D1 now —
-      // the env binds a working AGENT_DB (the DO fake stays for
-      // the not-yet-moved families: memberships, audit).
-      AGENT_DB: new MockD1Database() as unknown as D1Database,
       SESSION_SECRET: "test-secret",
       APP_BASE_URL: "https://agent.test",
     } as unknown as Env;
     return { env, store };
   }
 
-  // #6989: sessions live on D1 now — read them from the D1
-  // family listing (same [key, value] tuple shape as before).
-  async function sessionEntries(env: Env) {
-    const entries = await listSessionFamilyEntries(env, "");
-    return (entries ?? []).map((e) => [e.key, e.value] as [string, string]);
+  function sessionEntries(store: Map<string, string>) {
+    return [...store.entries()].filter(([k]) => /^sessions:[0-9a-f-]{36}$/.test(k));
   }
 
   it("migrates a minted Google binding and the session carries the derived id", async () => {
@@ -368,7 +359,7 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
       },
     );
     expect(res.status).toBe(302);
-    const sessions = await sessionEntries(env);
+    const sessions = sessionEntries(store);
     expect(sessions).toHaveLength(1);
     const session = JSON.parse(sessions[0][1]);
     expect(session.internalUserId).toBe(DERIVED_GOOGLE_SUB_1);
@@ -408,7 +399,7 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
       { bindingStore, nowMs: 6_000_000 },
     );
     expect(second.status).toBe(302);
-    const sessions = (await sessionEntries(env)).map(([, v]) => JSON.parse(v));
+    const sessions = sessionEntries(store).map(([, v]) => JSON.parse(v));
     expect(sessions).toHaveLength(2);
     expect(sessions[0].internalUserId).toBe(DERIVED_GOOGLE_SUB_1);
     expect(sessions[1].internalUserId).toBe(DERIVED_GOOGLE_SUB_1);
@@ -438,24 +429,25 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
       },
     );
     expect(res.status).toBe(302);
-    const sessions = (await sessionEntries(env)).map(([, v]) => JSON.parse(v));
+    const sessions = sessionEntries(store).map(([, v]) => JSON.parse(v));
     expect(sessions).toHaveLength(1);
     expect(sessions[0].internalUserId).toBe(DERIVED_GOOGLE_SUB_1);
     // Bootstrap resolved the issuer:subject entry through the
     // (migrated) binding and provisioned under the derived id —
-    // proving migration ran before bootstrap matching. #7036:
-    // memberships live on D1 now, so read the provisioned grants
-    // from the D1 store (the fake-DO store holds none).
-    const derivedMemberships = await wiredMembershipStore(env).getMembershipsByUser(
-      DERIVED_GOOGLE_SUB_1,
-    );
-    const derivedAdmin = derivedMemberships.find((m) =>
-      m.roleBindings?.some((b: { role: string }) => b.role === "tenant-admin"),
+    // proving migration ran before bootstrap matching. The
+    // membership store here is the env-derived (fake-DO) store.
+    const membershipRecords = [...store.entries()]
+      .filter(([k]) => k.startsWith("sessions:iaaa-membership:") && !k.includes(":user:"))
+      .map(([, v]) => JSON.parse(v));
+    const derivedAdmin = membershipRecords.find(
+      (m) =>
+        m.internalUserId === DERIVED_GOOGLE_SUB_1 &&
+        m.roleBindings?.some((b: { role: string }) => b.role === "tenant-admin"),
     );
     expect(derivedAdmin).toBeDefined();
     expect(
-      await wiredMembershipStore(env).getMembershipsByUser(MINTED_ID),
-    ).toHaveLength(0);
+      membershipRecords.some((m) => m.internalUserId === MINTED_ID),
+    ).toBe(false);
   });
 });
 
@@ -680,7 +672,7 @@ describe("post-login alias conflict records the id-migration (#6258)", () => {
   function makeUserCtx(
     kv: KvLike,
     memberships: MembershipStore,
-  ): PlatformUsersRouteContext {
+  ): PlatformUsersRouteDeps {
     return {
       env: {},
       audit: vi.fn(),
@@ -688,20 +680,14 @@ describe("post-login alias conflict records the id-migration (#6258)", () => {
       aliasKv: kv,
       commercial: memoryCommercial(),
       subscriptions: memorySubscriptions(),
-    } as unknown as PlatformUsersRouteContext;
+    } as unknown as PlatformUsersRouteDeps;
   }
 
-  async function callUserMe(ctx: PlatformUsersRouteContext, login: string) {
+  async function callUserMe(ctx: PlatformUsersRouteDeps, login: string) {
     const req = new Request("https://agent.test/admin/platform-users/me", {
       headers: { "x-user-login": login },
     });
-    const res = await handlePlatformUsersRoutes(
-      req,
-      new URL(req.url),
-      new URL(req.url).pathname,
-      "session-1",
-      ctx,
-    );
+    const res = await handlePlatformUsersRoutes(undefined, undefined, ctx, req, new URL(req.url), new URL(req.url).pathname, "session-1");
     expect(res).not.toBeNull();
     return (await res!.json()) as {
       membershipSource: string;

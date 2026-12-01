@@ -67,10 +67,9 @@
  * #1906: canonical order-mode value is "market-data"; the legacy
  * "foss" value is accepted as a deprecated alias input (same
  * normalization + audit). Canonical env vars are MARKET_DATA_*_MODE
- * / ALPACA_*_MODE; a legacy FOSS_*_MODE var is honored only when
- * the canonical var is unset or empty, and a non-blank canonical
- * value always wins (even when invalid, so misconfiguration still
- * fails closed). Alias removal is a follow-up slice.
+ * / ALPACA_*_MODE. Phase 5 (#6983) retires the FOSS_*_MODE legacy
+ * env-var aliases: only the canonical var resolves now (a stored
+ * FOSS_* value no longer takes effect).
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
@@ -208,13 +207,13 @@ import {
 } from "../src/mcps/openaimp/marketDataCommands";
 import {
   handleMarketDataQuoteResearchRoutes,
-  type MarketDataResearchRouteContext,
-} from "../src/server/routes/handlers/marketDataResearch";
+  type MarketDataResearchRouteDeps,
+} from "../src/agents/routes/marketDataResearch";
 import {
   handleAlpacaMarketDataRoutes,
   handleAlpacaTradingRoutes,
-  type AlpacaRouteContext,
-} from "../src/server/routes/handlers/alpaca";
+  type AlpacaRouteDeps,
+} from "../src/agents/routes/alpaca";
 import * as marketDataMod from "../src/services/marketDataResearch";
 
 const marketDataMocks = (marketDataMod as any).__mockMarketData as { fns: any; seen: any[] };
@@ -237,7 +236,7 @@ function auditNames(ctx: any): string[] {
   return auditEvents(ctx).map((c) => c[0]);
 }
 
-function restCtx(overrides: any = {}): MarketDataResearchRouteContext & AlpacaRouteContext {
+function restCtx(overrides: any = {}): MarketDataResearchRouteDeps & AlpacaRouteDeps {
   return {
     env: {},
     audit: vi.fn(),
@@ -277,17 +276,17 @@ describe("marketDataModes resolver", () => {
     const r = resolveMarketDataQuoteMode({ run: undefined, session: "", user: "  ", env: undefined }, "mcp");
     expect(r.mode).toBe("mcp");
     expect(r.invalid).toBe(false);
-    expect(r.level).toBe("builtin");
+    expect(r.source).toBe("builtin");
   });
 
   it("resolves run > session > user > env", () => {
     const base = { run: "rest", session: "mcp", user: "mcp", env: "mcp" };
     expect(resolveMarketDataQuoteMode(base, "mcp").mode).toBe("rest");
-    expect(resolveMarketDataQuoteMode(base, "mcp").level).toBe("run");
+    expect(resolveMarketDataQuoteMode(base, "mcp").source).toBe("run");
     expect(resolveMarketDataQuoteMode({ ...base, run: undefined }, "mcp").mode).toBe("mcp");
-    expect(resolveMarketDataQuoteMode({ ...base, run: undefined }, "mcp").level).toBe("session");
-    expect(resolveMarketDataQuoteMode({ run: undefined, session: undefined, user: "rest", env: "mcp" }, "mcp").level).toBe("user");
-    expect(resolveMarketDataQuoteMode({ run: undefined, session: undefined, user: undefined, env: "rest" }, "mcp").level).toBe("env");
+    expect(resolveMarketDataQuoteMode({ ...base, run: undefined }, "mcp").source).toBe("session");
+    expect(resolveMarketDataQuoteMode({ run: undefined, session: undefined, user: "rest", env: "mcp" }, "mcp").source).toBe("user");
+    expect(resolveMarketDataQuoteMode({ run: undefined, session: undefined, user: undefined, env: "rest" }, "mcp").source).toBe("env");
   });
 
   it("normalizes case + whitespace", () => {
@@ -302,13 +301,13 @@ describe("marketDataModes resolver", () => {
     expect(r.mode).toBe("mcp");
     expect(r.invalid).toBe(true);
     expect(r.raw).toBe("bogus");
-    expect(r.level).toBe("run");
+    expect(r.source).toBe("run");
   });
 
-  it("env fallback honors legacy vars only when canonical is unset or empty (#1906)", () => {
+  it("env lookup reads only the canonical var (Phase 5 #6983: FOSS_* aliases retired)", () => {
     expect(envValueForSwitch({ [MARKET_DATA_QUOTE_MODE_SWITCH]: "rest" }, MARKET_DATA_QUOTE_MODE_SWITCH)).toBe("rest");
-    expect(envValueForSwitch({ FOSS_QUOTE_MODE: "rest" }, MARKET_DATA_QUOTE_MODE_SWITCH)).toBe("rest");
-    expect(envValueForSwitch({ [MARKET_DATA_QUOTE_MODE_SWITCH]: "", FOSS_QUOTE_MODE: "rest" }, MARKET_DATA_QUOTE_MODE_SWITCH)).toBe("rest");
+    expect(envValueForSwitch({ FOSS_QUOTE_MODE: "rest" }, MARKET_DATA_QUOTE_MODE_SWITCH)).toBe(undefined);
+    expect(envValueForSwitch({ [MARKET_DATA_QUOTE_MODE_SWITCH]: "", FOSS_QUOTE_MODE: "rest" }, MARKET_DATA_QUOTE_MODE_SWITCH)).toBe("");
     expect(envValueForSwitch({ [MARKET_DATA_QUOTE_MODE_SWITCH]: "mcp", FOSS_QUOTE_MODE: "rest" }, MARKET_DATA_QUOTE_MODE_SWITCH)).toBe("mcp");
     expect(envValueForSwitch({ [MARKET_DATA_QUOTE_MODE_SWITCH]: "bogus", FOSS_QUOTE_MODE: "rest" }, MARKET_DATA_QUOTE_MODE_SWITCH)).toBe("bogus");
   });
@@ -541,49 +540,49 @@ describe("MCP market-data commands", () => {
 describe("REST market-data routes", () => {
   it("F01 /market-data/quote default: NVDA, no audit; ?mode=mcp: required 400 + market_data.quote.fetched", async () => {
     const ctx = restCtx();
-    const res = await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/quote"), new URL("https://x/api/market-data/quote"), "/api/market-data/quote", "s", ctx);
+    const res = await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/quote"), new URL("https://x/api/market-data/quote"), "/api/market-data/quote", "s");
     const body = await getBody(res);
     expect(body.symbol).toBe("NVDA");
     expect(ctx.audit).not.toHaveBeenCalled();
     const ctxMcp = restCtx();
-    const missing = await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/quote?mode=mcp"), new URL("https://x/api/market-data/quote?mode=mcp"), "/api/market-data/quote", "s", ctxMcp);
+    const missing = await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctxMcp, new Request("https://x/api/market-data/quote?mode=mcp"), new URL("https://x/api/market-data/quote?mode=mcp"), "/api/market-data/quote", "s");
     expect(missing!.status).toBe(400);
     expect(await missing!.json()).toEqual({ error: "symbol is required" });
-    await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/quote?symbol=AAPL&mode=mcp"), new URL("https://x/api/market-data/quote?symbol=AAPL&mode=mcp"), "/api/market-data/quote", "s", ctxMcp);
+    await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctxMcp, new Request("https://x/api/market-data/quote?symbol=AAPL&mode=mcp"), new URL("https://x/api/market-data/quote?symbol=AAPL&mode=mcp"), "/api/market-data/quote", "s");
     expect((ctxMcp.audit as any).mock.calls.map((c: any) => c[0])).toContain("market_data.quote.fetched");
   });
 
   it("F01 /market-data/quote invalid mode fails closed to rest + audits market_data.config_error", async () => {
     const ctx = restCtx();
-    const res = await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/quote?mode=bogus"), new URL("https://x/api/market-data/quote?mode=bogus"), "/api/market-data/quote", "s", ctx);
+    const res = await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/quote?mode=bogus"), new URL("https://x/api/market-data/quote?mode=bogus"), "/api/market-data/quote", "s");
     expect((await getBody(res)).symbol).toBe("NVDA");
     expect((ctx.audit as any).mock.calls.map((c: any) => c[0])).toContain("market_data.config_error");
   });
 
   it("F01 /market-data/fundamentals default: NVDA, no audit; mcp mode audits market_data.fundamentals.fetched", async () => {
     const ctx = restCtx();
-    const res = await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/fundamentals"), new URL("https://x/api/market-data/fundamentals"), "/api/market-data/fundamentals", "s", ctx);
+    const res = await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/fundamentals"), new URL("https://x/api/market-data/fundamentals"), "/api/market-data/fundamentals", "s");
     expect((await getBody(res)).symbol).toBe("NVDA");
     expect(ctx.audit).not.toHaveBeenCalled();
     const ctxMcp = restCtx();
-    await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/fundamentals?symbol=MSFT&mode=mcp"), new URL("https://x/api/market-data/fundamentals?symbol=MSFT&mode=mcp"), "/api/market-data/fundamentals", "s", ctxMcp);
+    await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctxMcp, new Request("https://x/api/market-data/fundamentals?symbol=MSFT&mode=mcp"), new URL("https://x/api/market-data/fundamentals?symbol=MSFT&mode=mcp"), "/api/market-data/fundamentals", "s");
     expect((ctxMcp.audit as any).mock.calls.map((c: any) => c[0])).toContain("market_data.fundamentals.fetched");
   });
 
   it("F01 /market-data/research default audits market_data.research_generated; mcp mode audits market_data.research.generated", async () => {
     const ctx = restCtx();
-    await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/research"), new URL("https://x/api/market-data/research"), "/api/market-data/research", "s", ctx);
+    await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/research"), new URL("https://x/api/market-data/research"), "/api/market-data/research", "s");
     expect((ctx.audit as any).mock.calls.map((c: any) => c[0])).toContain("market_data.research_generated");
     const ctxMcp = restCtx();
-    await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/research?symbol=NVDA&mode=mcp"), new URL("https://x/api/market-data/research?symbol=NVDA&mode=mcp"), "/api/market-data/research", "s", ctxMcp);
+    await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctxMcp, new Request("https://x/api/market-data/research?symbol=NVDA&mode=mcp"), new URL("https://x/api/market-data/research?symbol=NVDA&mode=mcp"), "/api/market-data/research", "s");
     expect((ctxMcp.audit as any).mock.calls.map((c: any) => c[0])).toContain("market_data.research.generated");
-    const missing = await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/research?mode=mcp&symbol="), new URL("https://x/api/market-data/research?mode=mcp&symbol="), "/api/market-data/research", "s", restCtx());
+    const missing = await handleMarketDataQuoteResearchRoutes(undefined, undefined, restCtx(), new Request("https://x/api/market-data/research?mode=mcp&symbol="), new URL("https://x/api/market-data/research?mode=mcp&symbol="), "/api/market-data/research", "s");
     expect(missing!.status).toBe(400);
   });
 
   it("F02 /market-data/bars default: fuller envelope + provider yfinance, no audit; mcp mode: small envelope + market_data.bars.fetched", async () => {
     const ctx = restCtx();
-    const res = await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/bars"), new URL("https://x/api/market-data/bars"), "/api/market-data/bars", "s", ctx);
+    const res = await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/bars"), new URL("https://x/api/market-data/bars"), "/api/market-data/bars", "s");
     const body = await getBody(res);
     expect(body).toMatchObject({ symbol: "NVDA", provider: "yfinance", timeframe: "1D", count: 1, provenance: "live" });
     expect(body).toHaveProperty("bars");
@@ -591,7 +590,7 @@ describe("REST market-data routes", () => {
     expect(body).toHaveProperty("timestamp");
     expect(ctx.audit).not.toHaveBeenCalled();
     const ctxMcp = restCtx();
-    const resMcp = await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/bars?symbol=NVDA&mode=mcp"), new URL("https://x/api/market-data/bars?symbol=NVDA&mode=mcp"), "/api/market-data/bars", "s", ctxMcp);
+    const resMcp = await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctxMcp, new Request("https://x/api/market-data/bars?symbol=NVDA&mode=mcp"), new URL("https://x/api/market-data/bars?symbol=NVDA&mode=mcp"), "/api/market-data/bars", "s");
     const bodyMcp = await getBody(resMcp);
     expect(bodyMcp).toEqual({ symbol: "NVDA", count: 1, provenance: "live", bars: expect.any(Array) });
     expect((ctxMcp.audit as any).mock.calls.map((c: any) => c[0])).toContain("market_data.bars.fetched");
@@ -600,80 +599,68 @@ describe("REST market-data routes", () => {
 
   it("F02 /market-data/bars rest mode honors an explicit provider", async () => {
     const ctx = restCtx();
-    const res = await handleMarketDataQuoteResearchRoutes(new Request("https://x/api/market-data/bars?symbol=NVDA&provider=alpaca"), new URL("https://x/api/market-data/bars?symbol=NVDA&provider=alpaca"), "/api/market-data/bars", "s", ctx);
+    const res = await handleMarketDataQuoteResearchRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/bars?symbol=NVDA&provider=alpaca"), new URL("https://x/api/market-data/bars?symbol=NVDA&provider=alpaca"), "/api/market-data/bars", "s");
     expect((await getBody(res)).provider).toBe("alpaca");
     expect(marketDataMocks.fns.__lastBarsArgs[3]).toBe("alpaca");
   });
 
   it("F03 /market-data/snapshot default: NVDA + alpaca.snapshot_queried; mcp mode: required 400 + alpaca.snapshot", async () => {
     const ctx = restCtx();
-    await handleAlpacaMarketDataRoutes(new Request("https://x/api/market-data/snapshot"), new URL("https://x/api/market-data/snapshot"), "/api/market-data/snapshot", "s", ctx);
+    await handleAlpacaMarketDataRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/snapshot"), new URL("https://x/api/market-data/snapshot"), "/api/market-data/snapshot", "s");
     expect((ctx.audit as any).mock.calls.map((c: any) => c[0])).toContain("alpaca.snapshot_queried");
     const ctxMcp = restCtx();
-    const missing = await handleAlpacaMarketDataRoutes(new Request("https://x/api/market-data/snapshot?mode=mcp"), new URL("https://x/api/market-data/snapshot?mode=mcp"), "/api/market-data/snapshot", "s", ctxMcp);
+    const missing = await handleAlpacaMarketDataRoutes(undefined, undefined, ctxMcp, new Request("https://x/api/market-data/snapshot?mode=mcp"), new URL("https://x/api/market-data/snapshot?mode=mcp"), "/api/market-data/snapshot", "s");
     expect(missing!.status).toBe(400);
-    await handleAlpacaMarketDataRoutes(new Request("https://x/api/market-data/snapshot?symbol=AAPL&mode=mcp"), new URL("https://x/api/market-data/snapshot?symbol=AAPL&mode=mcp"), "/api/market-data/snapshot", "s", ctxMcp);
+    await handleAlpacaMarketDataRoutes(undefined, undefined, ctxMcp, new Request("https://x/api/market-data/snapshot?symbol=AAPL&mode=mcp"), new URL("https://x/api/market-data/snapshot?symbol=AAPL&mode=mcp"), "/api/market-data/snapshot", "s");
     expect((ctxMcp.audit as any).mock.calls.map((c: any) => c[0])).toContain("alpaca.snapshot");
   });
 
   it("F04 /market-data/alpaca reads default *_queried; mcp mode *.query; none mode silent; env none silences", async () => {
     const ctx = restCtx();
-    await handleAlpacaMarketDataRoutes(new Request("https://x/api/market-data/alpaca/account"), new URL("https://x/api/market-data/alpaca/account"), "/api/market-data/alpaca/account", "s", ctx);
-    await handleAlpacaMarketDataRoutes(new Request("https://x/api/market-data/alpaca/positions"), new URL("https://x/api/market-data/alpaca/positions"), "/api/market-data/alpaca/positions", "s", ctx);
-    await handleAlpacaMarketDataRoutes(new Request("https://x/api/market-data/alpaca/orders?status=closed"), new URL("https://x/api/market-data/alpaca/orders?status=closed"), "/api/market-data/alpaca/orders", "s", ctx);
+    await handleAlpacaMarketDataRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/alpaca/account"), new URL("https://x/api/market-data/alpaca/account"), "/api/market-data/alpaca/account", "s");
+    await handleAlpacaMarketDataRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/alpaca/positions"), new URL("https://x/api/market-data/alpaca/positions"), "/api/market-data/alpaca/positions", "s");
+    await handleAlpacaMarketDataRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/alpaca/orders?status=closed"), new URL("https://x/api/market-data/alpaca/orders?status=closed"), "/api/market-data/alpaca/orders", "s");
     const names = (ctx.audit as any).mock.calls.map((c: any) => c[0]);
     expect(names).toEqual(expect.arrayContaining(["alpaca.account_queried", "alpaca.positions_queried", "alpaca.orders_queried"]));
     expect(marketDataMocks.fns.__lastOrdersStatus).toBe("closed");
     const ctxMcp = restCtx();
-    await handleAlpacaMarketDataRoutes(new Request("https://x/api/market-data/alpaca/account?mode=mcp"), new URL("https://x/api/market-data/alpaca/account?mode=mcp"), "/api/market-data/alpaca/account", "s", ctxMcp);
+    await handleAlpacaMarketDataRoutes(undefined, undefined, ctxMcp, new Request("https://x/api/market-data/alpaca/account?mode=mcp"), new URL("https://x/api/market-data/alpaca/account?mode=mcp"), "/api/market-data/alpaca/account", "s");
     expect((ctxMcp.audit as any).mock.calls.map((c: any) => c[0])).toContain("alpaca.account.query");
     const ctxNone = restCtx();
-    await handleAlpacaMarketDataRoutes(new Request("https://x/api/market-data/alpaca/account?mode=none"), new URL("https://x/api/market-data/alpaca/account?mode=none"), "/api/market-data/alpaca/account", "s", ctxNone);
+    await handleAlpacaMarketDataRoutes(undefined, undefined, ctxNone, new Request("https://x/api/market-data/alpaca/account?mode=none"), new URL("https://x/api/market-data/alpaca/account?mode=none"), "/api/market-data/alpaca/account", "s");
     expect(ctxNone.audit).not.toHaveBeenCalled();
     const ctxEnv = restCtx({ env: { ALPACA_READS_MODE: "none" } });
-    await handleAlpacaMarketDataRoutes(new Request("https://x/api/market-data/alpaca/account"), new URL("https://x/api/market-data/alpaca/account"), "/api/market-data/alpaca/account", "s", ctxEnv);
+    await handleAlpacaMarketDataRoutes(undefined, undefined, ctxEnv, new Request("https://x/api/market-data/alpaca/account"), new URL("https://x/api/market-data/alpaca/account"), "/api/market-data/alpaca/account", "s");
     expect(ctxEnv.audit).not.toHaveBeenCalled();
     // #1906: deprecated legacy path routes to the same handler + audit.
     const ctxLegacy = restCtx();
-    await handleAlpacaMarketDataRoutes(new Request("https://x/api/foss/alpaca/account"), new URL("https://x/api/foss/alpaca/account"), "/api/foss/alpaca/account", "s", ctxLegacy);
+    await handleAlpacaMarketDataRoutes(undefined, undefined, ctxLegacy, new Request("https://x/api/foss/alpaca/account"), new URL("https://x/api/foss/alpaca/account"), "/api/foss/alpaca/account", "s");
     expect((ctxLegacy.audit as any).mock.calls.map((c: any) => c[0])).toContain("alpaca.account_queried");
   });
 
   it("F04 /trading/alpaca reads default: NO audit (legacy, #1733 ground preserved); mode selects query/queried", async () => {
     const ctx = restCtx();
-    await handleAlpacaTradingRoutes(new Request("https://x/api/trading/alpaca/account"), new URL("https://x/api/trading/alpaca/account"), "/api/trading/alpaca/account", "s", ctx);
-    await handleAlpacaTradingRoutes(new Request("https://x/api/trading/alpaca/orders"), new URL("https://x/api/trading/alpaca/orders"), "/api/trading/alpaca/orders", "s", ctx);
+    await handleAlpacaTradingRoutes(undefined, undefined, ctx, new Request("https://x/api/trading/alpaca/account"), new URL("https://x/api/trading/alpaca/account"), "/api/trading/alpaca/account", "s");
+    await handleAlpacaTradingRoutes(undefined, undefined, ctx, new Request("https://x/api/trading/alpaca/orders"), new URL("https://x/api/trading/alpaca/orders"), "/api/trading/alpaca/orders", "s");
     expect(ctx.audit).not.toHaveBeenCalled();
     expect(marketDataMocks.fns.__lastOrdersStatus).toBe("open");
     const ctxRest = restCtx();
-    await handleAlpacaTradingRoutes(new Request("https://x/api/trading/alpaca/account?mode=rest"), new URL("https://x/api/trading/alpaca/account?mode=rest"), "/api/trading/alpaca/account", "s", ctxRest);
+    await handleAlpacaTradingRoutes(undefined, undefined, ctxRest, new Request("https://x/api/trading/alpaca/account?mode=rest"), new URL("https://x/api/trading/alpaca/account?mode=rest"), "/api/trading/alpaca/account", "s");
     expect((ctxRest.audit as any).mock.calls.map((c: any) => c[0])).toContain("alpaca.account_queried");
     const ctxMcp = restCtx();
-    await handleAlpacaTradingRoutes(new Request("https://x/api/trading/alpaca/account?mode=mcp"), new URL("https://x/api/trading/alpaca/account?mode=mcp"), "/api/trading/alpaca/account", "s", ctxMcp);
+    await handleAlpacaTradingRoutes(undefined, undefined, ctxMcp, new Request("https://x/api/trading/alpaca/account?mode=mcp"), new URL("https://x/api/trading/alpaca/account?mode=mcp"), "/api/trading/alpaca/account", "s");
     expect((ctxMcp.audit as any).mock.calls.map((c: any) => c[0])).toContain("alpaca.account.query");
   });
 
   it("F05 /market-data/alpaca/order default: market-data normalization + full audit; trading/mcp modes select their contracts", async () => {
     const ctx = restCtx();
-    const res = await handleAlpacaMarketDataRoutes(
-      new Request("https://x/api/market-data/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: "nvda", quantity: 3, orderAction: "BUY", orderType: "LIMIT", limitPrice: 101 }) }),
-      new URL("https://x/api/market-data/alpaca/order"),
-      "/api/market-data/alpaca/order",
-      "s",
-      ctx
-    );
+    const res = await handleAlpacaMarketDataRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: "nvda", quantity: 3, orderAction: "BUY", orderType: "LIMIT", limitPrice: 101 }) }), new URL("https://x/api/market-data/alpaca/order"), "/api/market-data/alpaca/order", "s");
     expect((await getBody(res)).success).toBe(true);
     expect(marketDataMocks.fns.__lastOrderParams).toMatchObject({ symbol: "NVDA", qty: 3, side: "buy", type: "limit", limit_price: 101 });
     const payload = (ctx.audit as any).mock.calls.find((c: any) => c[0] === "alpaca.order_placed")![2];
     expect(payload).toMatchObject({ symbol: "NVDA", qty: 3, side: "buy", type: "limit", limitPrice: 101, orderId: "ord1", success: true });
     const ctxTrading = restCtx();
-    await handleAlpacaMarketDataRoutes(
-      new Request("https://x/api/market-data/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: " nvda ", mode: "trading" }) }),
-      new URL("https://x/api/market-data/alpaca/order"),
-      "/api/market-data/alpaca/order",
-      "s",
-      ctxTrading
-    );
+    await handleAlpacaMarketDataRoutes(undefined, undefined, ctxTrading, new Request("https://x/api/market-data/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: " nvda ", mode: "trading" }) }), new URL("https://x/api/market-data/alpaca/order"), "/api/market-data/alpaca/order", "s");
     expect(marketDataMocks.fns.__lastOrderParams).toMatchObject({ symbol: "nvda", qty: 1 });
     expect((ctxTrading.audit as any).mock.calls.find((c: any) => c[0] === "alpaca.order_placed")![2]).toEqual({
       symbol: "nvda",
@@ -682,26 +669,14 @@ describe("REST market-data routes", () => {
       status: "accepted",
     });
     const ctxMcp = restCtx();
-    await handleAlpacaMarketDataRoutes(
-      new Request("https://x/api/market-data/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: "nvda", qty: 2, side: "buy", mode: "mcp" }) }),
-      new URL("https://x/api/market-data/alpaca/order"),
-      "/api/market-data/alpaca/order",
-      "s",
-      ctxMcp
-    );
+    await handleAlpacaMarketDataRoutes(undefined, undefined, ctxMcp, new Request("https://x/api/market-data/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: "nvda", qty: 2, side: "buy", mode: "mcp" }) }), new URL("https://x/api/market-data/alpaca/order"), "/api/market-data/alpaca/order", "s");
     expect(marketDataMocks.fns.__lastOrderParams).toMatchObject({ symbol: "nvda", qty: 2 });
     expect((ctxMcp.audit as any).mock.calls.map((c: any) => c[0])).toContain("alpaca.order.place");
   });
 
   it("F05 /trading/alpaca/order default: trading normalization + minimal audit; market-data mode selects market-data contract", async () => {
     const ctx = restCtx();
-    await handleAlpacaTradingRoutes(
-      new Request("https://x/api/trading/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: " nvda " }) }),
-      new URL("https://x/api/trading/alpaca/order"),
-      "/api/trading/alpaca/order",
-      "s",
-      ctx
-    );
+    await handleAlpacaTradingRoutes(undefined, undefined, ctx, new Request("https://x/api/trading/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: " nvda " }) }), new URL("https://x/api/trading/alpaca/order"), "/api/trading/alpaca/order", "s");
     expect(marketDataMocks.fns.__lastOrderParams).toMatchObject({ symbol: "nvda", qty: 1, side: "buy" });
     expect((ctx.audit as any).mock.calls.find((c: any) => c[0] === "alpaca.order_placed")![2]).toEqual({
       symbol: "nvda",
@@ -710,13 +685,7 @@ describe("REST market-data routes", () => {
       status: "accepted",
     });
     const ctxMarketData = restCtx();
-    await handleAlpacaTradingRoutes(
-      new Request("https://x/api/trading/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: "nvda", quantity: 4, orderAction: "SELL", orderType: "LIMIT", limitPrice: 99, mode: "market-data" }) }),
-      new URL("https://x/api/trading/alpaca/order"),
-      "/api/trading/alpaca/order",
-      "s",
-      ctxMarketData
-    );
+    await handleAlpacaTradingRoutes(undefined, undefined, ctxMarketData, new Request("https://x/api/trading/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: "nvda", quantity: 4, orderAction: "SELL", orderType: "LIMIT", limitPrice: 99, mode: "market-data" }) }), new URL("https://x/api/trading/alpaca/order"), "/api/trading/alpaca/order", "s");
     expect(marketDataMocks.fns.__lastOrderParams).toMatchObject({ symbol: "NVDA", qty: 4, side: "sell", type: "limit", limit_price: 99 });
     expect((ctxMarketData.audit as any).mock.calls.find((c: any) => c[0] === "alpaca.order_placed")![2]).toMatchObject({
       symbol: "NVDA",
@@ -729,13 +698,7 @@ describe("REST market-data routes", () => {
 
   it("F05 trading-order legacy foss mode value is a deprecated alias for market-data (#1906)", async () => {
     const ctxAlias = restCtx();
-    await handleAlpacaTradingRoutes(
-      new Request("https://x/api/trading/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: "nvda", quantity: 4, orderAction: "SELL", orderType: "LIMIT", limitPrice: 99, mode: "foss" }) }),
-      new URL("https://x/api/trading/alpaca/order"),
-      "/api/trading/alpaca/order",
-      "s",
-      ctxAlias
-    );
+    await handleAlpacaTradingRoutes(undefined, undefined, ctxAlias, new Request("https://x/api/trading/alpaca/order", { method: "POST", body: JSON.stringify({ symbol: "nvda", quantity: 4, orderAction: "SELL", orderType: "LIMIT", limitPrice: 99, mode: "foss" }) }), new URL("https://x/api/trading/alpaca/order"), "/api/trading/alpaca/order", "s");
     expect(marketDataMocks.fns.__lastOrderParams).toMatchObject({ symbol: "NVDA", qty: 4, side: "sell", type: "limit", limit_price: 99 });
     expect((ctxAlias.audit as any).mock.calls.find((c: any) => c[0] === "alpaca.order_placed")![2]).toMatchObject({
       symbol: "NVDA",
@@ -748,22 +711,10 @@ describe("REST market-data routes", () => {
 
   it("F05 order routes keep their missing-symbol 400s in every mode", async () => {
     const ctx = restCtx();
-    const res = await handleAlpacaMarketDataRoutes(
-      new Request("https://x/api/market-data/alpaca/order", { method: "POST", body: JSON.stringify({ qty: 1 }) }),
-      new URL("https://x/api/market-data/alpaca/order"),
-      "/api/market-data/alpaca/order",
-      "s",
-      ctx
-    );
+    const res = await handleAlpacaMarketDataRoutes(undefined, undefined, ctx, new Request("https://x/api/market-data/alpaca/order", { method: "POST", body: JSON.stringify({ qty: 1 }) }), new URL("https://x/api/market-data/alpaca/order"), "/api/market-data/alpaca/order", "s");
     expect(res!.status).toBe(400);
     const ctxT = restCtx();
-    const resT = await handleAlpacaTradingRoutes(
-      new Request("https://x/api/trading/alpaca/order", { method: "POST", body: JSON.stringify({}) }),
-      new URL("https://x/api/trading/alpaca/order"),
-      "/api/trading/alpaca/order",
-      "s",
-      ctxT
-    );
+    const resT = await handleAlpacaTradingRoutes(undefined, undefined, ctxT, new Request("https://x/api/trading/alpaca/order", { method: "POST", body: JSON.stringify({}) }), new URL("https://x/api/trading/alpaca/order"), "/api/trading/alpaca/order", "s");
     expect(resT!.status).toBe(400);
   });
 });

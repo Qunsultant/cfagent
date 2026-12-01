@@ -38,13 +38,13 @@ import { DynamicMarketScreener } from "../src/trading/screener";
 import { buildSchedulePayload } from "../src/trading/screeningSchemas";
 import {
   handleMarketDataCompareScreenRoutes,
-  type MarketDataResearchRouteContext,
-} from "../src/server/routes/handlers/marketDataResearch";
+  type MarketDataResearchRouteDeps,
+} from "../src/agents/routes/marketDataResearch";
 import { persistScreenerReportCanonical } from "../src/agents/orchestrator/reportDispatch";
 import {
   handlePremiumRoutes,
-  type PremiumRouteContext,
-} from "../src/server/routes/handlers/premium";
+  type PremiumRouteDeps,
+} from "../src/agents/routes/premium";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -274,13 +274,13 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       getScreenerAgent: vi.fn(() => ({ runScreen })),
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
-    } as unknown as MarketDataResearchRouteContext;
+    } as unknown as MarketDataResearchRouteDeps;
     const req = new Request("https://agent.internal/api/market-data/screen", {
       method: "POST",
       headers: { "content-type": "application/json", "x-user-login": "octocat-s3" },
       body: JSON.stringify({ sector: "Technology", maxRsi: 65 }),
     });
-    const res = await handleMarketDataCompareScreenRoutes(req, new URL(req.url), "/api/market-data/screen", "sess-s3", ctx);
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/market-data/screen", "sess-s3");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -324,7 +324,7 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       env,
       ensureTables: () => sql,
     } as any;
-    await persistScreenerReportCanonical(ctx, marketDataResult() as any);
+    await persistScreenerReportCanonical(undefined, undefined, ctx, marketDataResult() as any);
     const { listScheduledReports } = await import("../src/services/scheduledReports");
     let hits = await listScheduledReports(env, {});
     expect(hits).toHaveLength(1);
@@ -338,7 +338,7 @@ describe("S3 (b) — market-data route persists a canonical report with provider
     const { provider: _drop, ...etradeResult } = marketDataResult({
       timestamp: "2026-10-22T12:05:00.000Z",
     }) as any;
-    await persistScreenerReportCanonical(ctx, etradeResult);
+    await persistScreenerReportCanonical(undefined, undefined, ctx, etradeResult);
     hits = await listScheduledReports(env, {});
     expect(hits).toHaveLength(2);
     const etradeHit = hits.find((h) => h.runId === "screener:2026-10-22T12:05:00.000Z");
@@ -364,13 +364,13 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       getScreenerAgent: vi.fn(() => ({ runScreen })),
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
-    } as unknown as MarketDataResearchRouteContext;
+    } as unknown as MarketDataResearchRouteDeps;
     const req = new Request("https://agent.internal/api/market-data/screen", {
       method: "POST",
       headers: { "content-type": "application/json", "x-user-login": "octocat-s3" },
       body: JSON.stringify({}),
     });
-    const res = await handleMarketDataCompareScreenRoutes(req, new URL(req.url), "/api/market-data/screen", "sess-s3", ctx);
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/market-data/screen", "sess-s3");
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
     expect(body.error).toContain("Yahoo Finance unavailable");
@@ -384,7 +384,7 @@ describe("S3 (b) — market-data route persists a canonical report with provider
 
 describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-derived values", () => {
   it("source pins: the 0.88 constant and the retired engine are gone from premium.ts", () => {
-    const src = readFileSync("src/server/routes/handlers/premium.ts", "utf8");
+    const src = readFileSync("src/agents/routes/premium.ts", "utf8");
     expect(src).not.toContain("0.88");
     expect(src).not.toContain("YFinanceMarketScreener");
     expect(src).not.toContain("confidence: 0.");
@@ -425,13 +425,11 @@ describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-der
       getScreenerAgent: vi.fn(() => ({ runScreen })),
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
-    } as unknown as PremiumRouteContext;
+    } as unknown as PremiumRouteDeps;
 
     const url = new URL("https://agent.internal/premium/stock-signals");
     // Unpaid call → challenge nonce.
-    const challengeRes = await handlePremiumRoutes(
-      new Request(url, { method: "GET" }), url, "/premium/stock-signals", "gateway-s3", ctx
-    );
+    const challengeRes = await handlePremiumRoutes(undefined, undefined, ctx, new Request(url, { method: "GET" }), url, "/premium/stock-signals", "gateway-s3");
     expect(challengeRes!.status).toBe(402);
     const challengeBody = (await challengeRes!.json()) as any;
     const nonce = challengeBody.protocols.x402.challenge.nonce as string;
@@ -443,13 +441,10 @@ describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-der
       nonce,
       timestamp: Date.now(),
     } as X402PaymentProof;
-    const res = await handlePremiumRoutes(
-      new Request(url, {
+    const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request(url, {
         method: "GET",
         headers: { "PAYMENT-SIGNATURE": Buffer.from(JSON.stringify(proof)).toString("base64") },
-      }),
-      url, "/premium/stock-signals", "gateway-s3", ctx
-    );
+      }), url, "/premium/stock-signals", "gateway-s3");
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.success).toBe(true);
@@ -501,7 +496,7 @@ describe("S3 (d) — no production caller executes the retired engine path", () 
     // The two former caller routes must not call ANY screenMarkets
     // engine entry point (screenMarkets is also a generic platform
     // method name elsewhere — the retired path is scoped to these).
-    for (const route of ["src/server/routes/handlers/marketDataResearch.ts", "src/server/routes/handlers/premium.ts"]) {
+    for (const route of ["src/agents/routes/marketDataResearch.ts", "src/agents/routes/premium.ts"]) {
       expect(readFileSync(route, "utf8")).not.toContain("screenMarkets");
     }
   });

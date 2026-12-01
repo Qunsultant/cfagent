@@ -46,8 +46,8 @@ import {
 } from "../src/services/lifecycleDigestPass";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 
 /** Minimal D1Database stand-in over node:sqlite (mirrors lifecycle_ports). */
 class MockD1Database {
@@ -314,7 +314,7 @@ describe("digest run-due trigger route (#2659)", () => {
       env,
       getOrm: () => ({}),
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const store = new D1LifecycleAdapter(db);
     return { ctx, emailSend, mock, store, started };
   }
@@ -330,14 +330,14 @@ describe("digest run-due trigger route (#2659)", () => {
     });
 
   const call = (
-    ctx: AgenticPaymentsRouteContext,
+    ctx: AgenticPaymentsRouteDeps,
     method: string,
     path: string,
     login: string | null,
     body?: unknown,
   ) => {
     const url = new URL(`https://agent.internal${path}`);
-    return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
   };
 
   const RUN_DUE = "/payments/agentic/commercial/lifecycle/digest/run-due";
@@ -480,7 +480,7 @@ describe("preferences/opt-out E2E verification (#2659)", () => {
       env,
       getOrm: () => ({}),
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     return { ctx, emailSend };
   }
 
@@ -495,19 +495,19 @@ describe("preferences/opt-out E2E verification (#2659)", () => {
     });
 
   const call = (
-    ctx: AgenticPaymentsRouteContext,
+    ctx: AgenticPaymentsRouteDeps,
     method: string,
     path: string,
     login: string | null,
     body?: unknown,
   ) => {
     const url = new URL(`https://agent.internal${path}`);
-    return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
   };
 
-  const prefs = (ctx: AgenticPaymentsRouteContext, body: unknown) =>
+  const prefs = (ctx: AgenticPaymentsRouteDeps, body: unknown) =>
     call(ctx, "POST", "/payments/agentic/commercial/lifecycle/preferences", "u1", body);
-  const digestSend = (ctx: AgenticPaymentsRouteContext, items: string[]) =>
+  const digestSend = (ctx: AgenticPaymentsRouteDeps, items: string[]) =>
     call(ctx, "POST", "/payments/agentic/commercial/lifecycle/digest/send", "u1", {
       userId: "u1",
       tenantId: "t1",

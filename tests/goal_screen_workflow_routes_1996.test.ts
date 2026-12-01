@@ -18,8 +18,8 @@ import {
 import { WorkflowError } from "../src/workflows/workflowPorts";
 import {
   handleScreenerResearchRoutes,
-  type ScreenerResearchRouteContext,
-} from "../src/server/routes/handlers/screenerResearch";
+  type ScreenerResearchRouteDeps,
+} from "../src/agents/routes/screenerResearch";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -120,7 +120,7 @@ describe("POST /screening/goal-screen async flag (#1996)", () => {
       // environment.config.json; these route tests pin the 202
       // submission, not the paid gate, so it stays off.
       env: { FEATURE_FLAGS: JSON.stringify({ goal_workflow: true }), MONETIZATION_ENABLED: "false", AGENT_DB: d1Mock },
-    } as unknown as ScreenerResearchRouteContext;
+    } as unknown as ScreenerResearchRouteDeps;
     return { ctx, orm, d1Store };
   }
 
@@ -128,13 +128,7 @@ describe("POST /screening/goal-screen async flag (#1996)", () => {
     mockedStart.mockResolvedValue(HANDLE as never);
     const agent = { runGoalScreen: vi.fn() };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -161,13 +155,7 @@ describe("POST /screening/goal-screen async flag (#1996)", () => {
       })),
     };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(500);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -179,13 +167,7 @@ describe("POST /screening/goal-screen async flag (#1996)", () => {
   it("validates before submitting: an unknown goal kind 400s and never starts a workflow", async () => {
     const agent = { runGoalScreen: vi.fn() };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "moonshot", async: true }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "moonshot", async: true }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     expect(mockedBuild).not.toHaveBeenCalled();
@@ -197,13 +179,7 @@ describe("POST /screening/goal-screen async flag (#1996)", () => {
     mockedStart.mockResolvedValue(HANDLE as never);
     const agent = { runGoalScreen: vi.fn() };
     const { ctx, d1Store } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res!.status).toBe(202);
     // #6102: the route awaits the D1 port.create — direct read.
     const rows = await d1Store.findMany({ where: { type: "goal_screen.workflow_submitted" } });
@@ -223,13 +199,7 @@ describe("POST /screening/goal-screen async flag (#1996)", () => {
     mockedStart.mockRejectedValue(new WorkflowError("start_failed", "binding boom"));
     const agent = { runGoalScreen: vi.fn() };
     const { ctx, d1Store } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res!.status).toBe(500);
     // #6102: the route awaits the D1 port.create — direct read.
     const rows = await d1Store.findMany({ where: { type: "goal_screen.run_failed" } });
@@ -251,13 +221,7 @@ describe("POST /screening/goal-screen async flag (#1996)", () => {
       })),
     };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(202);
     expect(mockedStart).toHaveBeenCalledTimes(1);

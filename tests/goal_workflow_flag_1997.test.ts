@@ -29,8 +29,8 @@ import {
 import { WorkflowError } from "../src/workflows/workflowPorts";
 import {
   handleScreenerResearchRoutes,
-  type ScreenerResearchRouteContext,
-} from "../src/server/routes/handlers/screenerResearch";
+  type ScreenerResearchRouteDeps,
+} from "../src/agents/routes/screenerResearch";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -122,6 +122,8 @@ describe("goal door report id (#1997)", () => {
 
   it("returns the canonical report id on a stored run", async () => {
     const id = await persistWorkflowGoalScreenReport(
+      undefined,
+      undefined,
       { env: {}, getOrm: () => fakeOrm({ reportId: "rep-9", created: true }) as never },
       envelope,
       "alice",
@@ -131,6 +133,8 @@ describe("goal door report id (#1997)", () => {
 
   it("returns the existing id on an idempotent re-store (created: false)", async () => {
     const id = await persistWorkflowGoalScreenReport(
+      undefined,
+      undefined,
       { env: {}, getOrm: () => fakeOrm({ reportId: "rep-9", created: false }) as never },
       envelope,
       "alice",
@@ -141,6 +145,8 @@ describe("goal door report id (#1997)", () => {
   it("throws when the canonical store returns null (flow records storeError)", async () => {
     await expect(
       persistWorkflowGoalScreenReport(
+        undefined,
+        undefined,
         { env: {}, getOrm: () => fakeOrm(null) as never },
         envelope,
         "alice",
@@ -178,7 +184,7 @@ describe("POST /screening/goal-screen flag gate (#1997, retired by #4279)", () =
       readSettingRaw: vi.fn((key: string) => settings.get(key) ?? null),
       writeSetting: vi.fn((key: string, value: string) => void settings.set(key, value)),
       env,
-    } as unknown as ScreenerResearchRouteContext;
+    } as unknown as ScreenerResearchRouteDeps;
     return { ctx, orm };
   }
 
@@ -196,13 +202,7 @@ describe("POST /screening/goal-screen flag gate (#1997, retired by #4279)", () =
     mockedStart.mockResolvedValue(HANDLE as never);
     const agent = { runGoalScreen: vi.fn() };
     const { ctx } = routeCtx(agent, FLAG_ON_ENV as unknown as Record<string, unknown>);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(202);
     expect(agent.runGoalScreen).not.toHaveBeenCalled();
@@ -213,13 +213,7 @@ describe("POST /screening/goal-screen flag gate (#1997, retired by #4279)", () =
     mockedStart.mockRejectedValue(new WorkflowError("start_failed", "binding boom"));
     const agent = { runGoalScreen: vi.fn() };
     const { ctx } = routeCtx(agent, FLAG_ON_ENV as unknown as Record<string, unknown>);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(500);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -235,13 +229,7 @@ describe("POST /screening/goal-screen flag gate (#1997, retired by #4279)", () =
     mockedStart.mockResolvedValue(HANDLE as never);
     const agent = directAgent();
     const { ctx } = routeCtx(agent, FLAG_OFF_ENV as unknown as Record<string, unknown>);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income", async: true }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(202);
     expect(mockedStart).toHaveBeenCalledTimes(1);
@@ -252,13 +240,7 @@ describe("POST /screening/goal-screen flag gate (#1997, retired by #4279)", () =
     mockedStart.mockResolvedValue(HANDLE as never);
     const agent = directAgent();
     const { ctx } = routeCtx(agent, FLAG_OFF_ENV as unknown as Record<string, unknown>);
-    const res = await handleScreenerResearchRoutes(
-      req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }),
-      urlOf("/screening/goal-screen"),
-      "/screening/goal-screen",
-      "s1",
-      ctx,
-    );
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(202);
     expect(mockedStart).toHaveBeenCalledTimes(1);

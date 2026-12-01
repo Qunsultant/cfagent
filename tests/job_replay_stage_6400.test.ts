@@ -243,12 +243,7 @@ describe("6400-P08 the replay route carries the stage selector", () => {
     search: string,
     ctx: Parameters<typeof handleJobStatusRoutes>[3],
   ) =>
-    handleJobStatusRoutes(
-      new Request(`https://example.test${path}${search}`, { method: "POST" }),
-      new URL(`https://example.test${path}${search}`),
-      path,
-      ctx,
-    );
+    handleJobStatusRoutes(undefined, undefined, ctx, new Request(`https://example.test${path}${search}`, { method: "POST" }), new URL(`https://example.test${path}${search}`), path);
 
   it("passes ?stage through to the one replay seam", async () => {
     const seen: Array<string | undefined> = [];

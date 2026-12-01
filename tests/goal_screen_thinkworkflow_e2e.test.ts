@@ -220,6 +220,8 @@ describe("Goal Screen ThinkWorkflow & Reports End-to-End (#2625)", () => {
       shardStore,
       storeReport: async (payload, userLogin) => {
         const id = await persistWorkflowGoalScreenReport(
+          undefined,
+          undefined,
           { env, getOrm: () => orm },
           payload as any,
           userLogin,
@@ -369,13 +371,7 @@ describe("Goal Screen ThinkWorkflow & Reports End-to-End (#2625)", () => {
       method: "GET",
       headers: { "x-user-login": "alice" },
     });
-    const pdfResp = await handleScreenerResearchRoutes(
-      pdfReq,
-      new URL(pdfUrlStr),
-      pdfPath,
-      "session-1",
-      ctx as any,
-    );
+    const pdfResp = await handleScreenerResearchRoutes(undefined, undefined, ctx as any, pdfReq, new URL(pdfUrlStr), pdfPath, "session-1");
     expect(pdfResp).not.toBeNull();
     expect(pdfResp!.status).toBe(200);
     expect(pdfResp!.headers.get("Content-Type")).toBe("application/pdf");
@@ -388,13 +384,7 @@ describe("Goal Screen ThinkWorkflow & Reports End-to-End (#2625)", () => {
       method: "GET",
       headers: { "x-user-login": "alice" },
     });
-    const xlsxResp = await handleScreenerResearchRoutes(
-      xlsxReq,
-      new URL(xlsxUrlStr),
-      xlsxPath,
-      "session-1",
-      ctx as any,
-    );
+    const xlsxResp = await handleScreenerResearchRoutes(undefined, undefined, ctx as any, xlsxReq, new URL(xlsxUrlStr), xlsxPath, "session-1");
     expect(xlsxResp).not.toBeNull();
     expect(xlsxResp!.status).toBe(200);
     expect(xlsxResp!.headers.get("Content-Type")).toBe(
@@ -409,13 +399,7 @@ describe("Goal Screen ThinkWorkflow & Reports End-to-End (#2625)", () => {
       method: "GET",
       headers: { "x-user-login": "alice" },
     });
-    const csvResp = await handleScreenerResearchRoutes(
-      csvReq,
-      new URL(csvUrlStr),
-      csvPath,
-      "session-1",
-      ctx as any,
-    );
+    const csvResp = await handleScreenerResearchRoutes(undefined, undefined, ctx as any, csvReq, new URL(csvUrlStr), csvPath, "session-1");
     expect(csvResp).not.toBeNull();
     expect(csvResp!.status).toBe(200);
     expect(csvResp!.headers.get("Content-Type")).toBe("text/csv");
@@ -428,13 +412,7 @@ describe("Goal Screen ThinkWorkflow & Reports End-to-End (#2625)", () => {
       method: "GET",
       headers: { "x-user-login": "alice" },
     });
-    const foreignResp = await handleScreenerResearchRoutes(
-      foreignReq,
-      new URL(foreignUrlStr),
-      foreignPath,
-      "session-1",
-      ctx as any,
-    );
+    const foreignResp = await handleScreenerResearchRoutes(undefined, undefined, ctx as any, foreignReq, new URL(foreignUrlStr), foreignPath, "session-1");
     expect(foreignResp!.status).toBe(404);
   });
 
@@ -484,13 +462,7 @@ describe("Goal Screen ThinkWorkflow & Reports End-to-End (#2625)", () => {
       body: JSON.stringify({ goalKind: "income", async: false }),
     });
 
-    const resp = await handleScreenerResearchRoutes(
-      req,
-      new URL(urlStr),
-      path,
-      "session-1",
-      ctx as any,
-    );
+    const resp = await handleScreenerResearchRoutes(undefined, undefined, ctx as any, req, new URL(urlStr), path, "session-1");
 
     expect(resp).not.toBeNull();
     expect(resp!.status).toBe(202);

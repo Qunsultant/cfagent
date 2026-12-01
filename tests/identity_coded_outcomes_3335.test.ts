@@ -21,8 +21,8 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,
@@ -108,12 +108,12 @@ async function setup(opts: { throwOnCommercialSelect?: boolean; throwOnSchemaEns
     env,
     getOrm: () => ({}) as DatabaseORM,
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   return { ctx, mock };
 }
 
 const callIdentity = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   login: string | null,
   opts: { unbound?: boolean } = {},
 ) => {
@@ -121,14 +121,14 @@ const callIdentity = (
     ? { ...((ctx.env as unknown as Record<string, unknown>) ?? {}), AGENT_DB: undefined }
     : ctx.env;
   const useCtx = opts.unbound
-    ? ({ ...ctx, env } as unknown as AgenticPaymentsRouteContext)
+    ? ({ ...ctx, env } as unknown as AgenticPaymentsRouteDeps)
     : ctx;
   const url = new URL("https://agent.internal/api/payments/agentic/commercial/identity");
   const req = new Request(url, {
     method: "GET",
     headers: login ? { "x-user-login": login } : {},
   });
-  return handleAgenticPaymentsRoutes(req, url, url.pathname, "sess-1", useCtx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, useCtx, req, url, url.pathname, "sess-1");
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;

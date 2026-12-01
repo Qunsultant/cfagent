@@ -29,7 +29,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   createScheduledAgentPipelineControl,
   optionsStepDepsForScheduledAgent,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import {
@@ -91,8 +91,8 @@ function makeHostContext(env: Partial<Env> = {}) {
   };
   const ctx = {
     env: { AGENT_DB: d1 as unknown as Env["AGENT_DB"], ...env } as Env,
-    agentCtx: agentCtx as unknown as ScheduledTasksPipelineContext["agentCtx"],
-  } satisfies ScheduledTasksPipelineContext;
+    agentCtx: agentCtx as unknown as ScheduledTasksPipelineDeps["agentCtx"],
+  } satisfies ScheduledTasksPipelineDeps;
   return { ctx, d1, kv };
 }
 
@@ -187,7 +187,7 @@ describe("options steps in the ScheduledAgent host registry (#4452)", () => {
   it("optionsStepDepsForScheduledAgent binds the host stores, env, chain source, and queue — and no scan-run store", async () => {
     const { queue } = recordingQueue();
     const { ctx } = makeHostContext({ SCREENER_EVENTS: queue } as unknown as Partial<Env>);
-    const deps = optionsStepDepsForScheduledAgent(ctx);
+    const deps = optionsStepDepsForScheduledAgent(undefined, undefined, ctx);
     expect(deps.env).toBe(ctx.env);
     expect(deps.queue).toBe(queue);
     // The store leg's decided-not-to (#4453), pinned for the host
@@ -199,7 +199,7 @@ describe("options steps in the ScheduledAgent host registry (#4452)", () => {
     // The stores are the host's own: a job defined on the host
     // control reads back through the builder's definition store,
     // and the artifact store round-trips over the same storage.
-    const control = createScheduledAgentPipelineControl(ctx, "tester");
+    const control = createScheduledAgentPipelineControl(undefined, undefined, ctx, "tester");
     const jobId = strategyScreenJobId("host-4452:deps:1");
     await control.defineJob(strategyScreenJobDefinition(jobId, SCAN_REQUEST, "tester"));
     expect((await deps.definitions.getDefinition(jobId))?.jobId).toBe(jobId);
@@ -209,7 +209,7 @@ describe("options steps in the ScheduledAgent host registry (#4452)", () => {
 
   it("optionsStepDepsForScheduledAgent binds a null queue when the binding is absent", () => {
     const { ctx } = makeHostContext();
-    const deps = optionsStepDepsForScheduledAgent(ctx);
+    const deps = optionsStepDepsForScheduledAgent(undefined, undefined, ctx);
     expect(deps.queue).toBeNull();
     expect(deps.scanRunStore).toBeUndefined();
   });
@@ -234,11 +234,11 @@ describe("options steps in the ScheduledAgent host registry (#4452)", () => {
     // Host side: the definition lives in the host D1 store, the
     // registration is fed the host builder's deps.
     const { ctx } = makeHostContext();
-    const hostControl = createScheduledAgentPipelineControl(ctx, "tester");
+    const hostControl = createScheduledAgentPipelineControl(undefined, undefined, ctx, "tester");
     await hostControl.defineJob(strategyScreenJobDefinition(jobId, COMPARISON_REQUEST, "tester"));
     const hostRegistry = registerOptionsWorkflowSteps(
       createBuiltinStepRegistry(),
-      optionsStepDepsForScheduledAgent(ctx),
+      optionsStepDepsForScheduledAgent(undefined, undefined, ctx),
     );
     const hostFailure = await hostRegistry.resolve(OPTIONS_SCREEN_STEP)(stepCtx).then(
       () => null,
@@ -278,7 +278,7 @@ describe("options steps in the ScheduledAgent host registry (#4452)", () => {
     try {
       const { sent, queue } = recordingQueue();
       const { ctx, d1 } = makeHostContext({ SCREENER_EVENTS: queue } as unknown as Partial<Env>);
-      const control = createScheduledAgentPipelineControl(ctx, "tester");
+      const control = createScheduledAgentPipelineControl(undefined, undefined, ctx, "tester");
       const runId = "host-4452:scan:1";
       const jobId = strategyScreenJobId(runId);
       await control.defineJob(strategyScreenJobDefinition(jobId, SCAN_REQUEST, "tester"));
@@ -324,7 +324,7 @@ describe("options steps in the ScheduledAgent host registry (#4452)", () => {
 
   it("a host-dispatched comparison-shape job refuses by name, as in the workflow residency", async () => {
     const { ctx, d1 } = makeHostContext();
-    const control = createScheduledAgentPipelineControl(ctx, "tester");
+    const control = createScheduledAgentPipelineControl(undefined, undefined, ctx, "tester");
     const runId = "host-4452:comparison:1";
     const jobId = strategyScreenJobId(runId);
     await control.defineJob(strategyScreenJobDefinition(jobId, COMPARISON_REQUEST, "tester"));

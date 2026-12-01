@@ -219,6 +219,8 @@ describe("persistWorkflowGoalScreenReport (#1996)", () => {
     const orm = { storeCanonicalReport } as never;
     const result = fakeGoalResult({ pdfKey: "pdf-1", xlsxKey: "xlsx-1" } as Partial<GoalDrivenScreenResult>);
     await persistWorkflowGoalScreenReport(
+      undefined,
+      undefined,
       { env: {}, getOrm: () => orm },
       { taskId: "task-1", scenarioSource: "stored", trigger: "scheduled", result },
       "alice",
@@ -250,6 +252,8 @@ describe("persistWorkflowGoalScreenReport (#1996)", () => {
     const result = fakeGoalResult();
     expect(result.yahooDataMode).toBeUndefined();
     await persistWorkflowGoalScreenReport(
+      undefined,
+      undefined,
       { env: {}, getOrm: () => orm },
       {
         taskId: "task-1",
@@ -278,6 +282,8 @@ describe("deliverWorkflowGoalScreenOutcome (#1996)", () => {
     const orm = {} as never;
     const result = fakeGoalResult();
     await deliverWorkflowGoalScreenOutcome(
+      undefined,
+      undefined,
       { env: {}, getOrm: () => orm },
       { taskId: "task-1", scenarioSource: "built", trigger: "manual", result },
       "alice",

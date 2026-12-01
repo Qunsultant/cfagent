@@ -77,8 +77,8 @@ import {
 } from "../src/services/referralCredits";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
@@ -681,7 +681,7 @@ describe("lifecycle routes (#2208)", () => {
       env,
       getOrm: () => ({}),
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     return { ctx, emailSend };
   }
 
@@ -696,14 +696,14 @@ describe("lifecycle routes (#2208)", () => {
     });
 
   const call = (
-    ctx: AgenticPaymentsRouteContext,
+    ctx: AgenticPaymentsRouteDeps,
     method: string,
     path: string,
     login: string | null,
     body?: unknown,
   ) => {
     const url = new URL(`https://agent.internal${path}`);
-    return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
   };
 
   it("record-earn is operator-only; balance reflects vesting; preferences round-trip", async () => {

@@ -22,7 +22,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
+  type DataProviderRoutesDeps,
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
 import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
@@ -260,12 +260,12 @@ async function makeHarness() {
   return { door, datasetStore, enrichedStore, analyzedStore, generatedStore };
 }
 
-async function makeCtx(overrides?: Partial<DataProviderRoutesContext>) {
+async function makeCtx(overrides?: Partial<DataProviderRoutesDeps>) {
   const { door } = await makeHarness();
   const sql = new MockSqlStorage();
   seedProviderConfigs(sql);
   const auditRows: Array<{ type: string; payload: Record<string, unknown> }> = [];
-  const ctx: DataProviderRoutesContext = {
+  const ctx: DataProviderRoutesDeps = {
     env: {} as Env,
     sql,
     userLogin: ACTOR,
@@ -280,7 +280,7 @@ async function makeCtx(overrides?: Partial<DataProviderRoutesContext>) {
 }
 
 function callRoute(
-  ctx: DataProviderRoutesContext,
+  ctx: DataProviderRoutesDeps,
   method: string,
   path: string,
   body?: unknown,
@@ -291,7 +291,7 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(request, url, url.pathname, "session-1", ctx) as Promise<Response>;
+  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1") as Promise<Response>;
 }
 
 describe("pipeline generate-jobs routes (#3538)", () => {
