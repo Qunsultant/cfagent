@@ -72,6 +72,7 @@ import {
   resolveUniversalContext,
   type UniversalEnvContext,
 } from "../config/environment";
+import { resolveUniversalModes } from "../config/universalModes";
 import type { CommercialStore, StoreTier } from "../data/commercialPorts";
 import type { SubscriptionStore } from "../data/subscriptionPorts";
 import {
@@ -453,6 +454,17 @@ export async function resolvePlatformContext(
       executionContext: resolution.context,
       overrideEnv: input.runEnvironment,
     },
+  );
+  // Phase 5 (#6983) — the mode sections join the composed pair here, so
+  // every boundary that resolves through this one resolver (API, MCP,
+  // DO route shell) carries them. No scoped carriers and no registry
+  // identity at this boundary: the carriers are per-route (plumbed by
+  // the orchestrator's RouteRequestDeps) and are unpopulated in
+  // production today; the registry families resolve from env + file.
+  // The run-environment override names the environment only; it does
+  // not touch mode vars, so the sections resolve from sources.env.
+  env.modes = resolveUniversalModes(
+    sources.env as Record<string, unknown> | undefined,
   );
   return {
     ok: true,
