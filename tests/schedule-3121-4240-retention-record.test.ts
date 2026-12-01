@@ -57,8 +57,8 @@ import {
 } from "../src/services/consolidatedCronEntries";
 import {
   handleSchedulesRoutes,
-  type SchedulesRouteContext,
-} from "../src/server/routes/handlers/schedules";
+  type SchedulesRouteDeps,
+} from "../src/agents/routes/schedules";
 
 function source(rel: string): string {
   return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
@@ -521,10 +521,10 @@ function ledgerDownD1(d1: MockD1Database) {
 
 describe("4240 list route reads the stored retention row (no synthesis)", () => {
   let sql: SqliteTestStorage;
-  let ctx: SchedulesRouteContext;
+  let ctx: SchedulesRouteDeps;
   let d1: MockD1Database;
 
-  function baseCtx(overrides: Partial<SchedulesRouteContext> = {}): SchedulesRouteContext {
+  function baseCtx(overrides: Partial<SchedulesRouteDeps> = {}): SchedulesRouteDeps {
     return {
       env: { AGENT_DB: d1 },
       agentCtx: { storage: { sql: sql.sql as never } } as never,
@@ -542,7 +542,7 @@ describe("4240 list route reads the stored retention row (no synthesis)", () => 
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
       ...overrides,
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
   async function seedRetentionRun() {
@@ -583,7 +583,7 @@ describe("4240 list route reads the stored retention row (no synthesis)", () => 
 
   async function list() {
     const req = new Request("https://example.test/api/schedules", { method: "GET" });
-    const res = await handleSchedulesRoutes(req, new URL(req.url), "/api/schedules", "sess", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/schedules", "sess");
     expect(res?.status).toBe(200);
     return (await res!.json()) as { schedules: Array<Record<string, unknown>> };
   }
@@ -620,7 +620,7 @@ describe("4240 list route reads the stored retention row (no synthesis)", () => 
       env: { AGENT_DB: ledgerDownD1(d1) as never },
     });
     const req = new Request("https://example.test/api/schedules", { method: "GET" });
-    const res = await handleSchedulesRoutes(req, new URL(req.url), "/api/schedules", "sess", throwing);
+    const res = await handleSchedulesRoutes(undefined, undefined, throwing, req, new URL(req.url), "/api/schedules", "sess");
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as { schedules: Array<Record<string, unknown>> };
     const row = body.schedules.find((s) => s.id === "retention");
@@ -631,10 +631,10 @@ describe("4240 list route reads the stored retention row (no synthesis)", () => 
 
 describe("4240 runs routes join the retention record to its ledger rows", () => {
   let sql: SqliteTestStorage;
-  let ctx: SchedulesRouteContext;
+  let ctx: SchedulesRouteDeps;
   let d1: MockD1Database;
 
-  function baseCtx(): SchedulesRouteContext {
+  function baseCtx(): SchedulesRouteDeps {
     return {
       // Issue #6101 — the runs routes read the D1 ledger.
       env: { AGENT_DB: d1 },
@@ -652,7 +652,7 @@ describe("4240 runs routes join the retention record to its ledger rows", () => 
       creatableScheduleCallbacks: [],
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
   beforeEach(async () => {
@@ -676,13 +676,7 @@ describe("4240 runs routes join the retention record to its ledger rows", () => 
   });
 
   async function call(path: string, url = `https://agent.internal${path}`) {
-    return handleSchedulesRoutes(
-      new Request(url, { method: "GET" }),
-      new URL(url),
-      path,
-      "session-1",
-      ctx,
-    );
+    return handleSchedulesRoutes(undefined, undefined, ctx, new Request(url, { method: "GET" }), new URL(url), path, "session-1");
   }
 
   it("GET /schedules/retention/runs returns the retention ledger rows", async () => {
@@ -724,15 +718,9 @@ describe("4240 detail route answers the stored retention record", () => {
       creatableScheduleCallbacks: [],
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
     const path = "/api/schedules/retention";
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, { method: "GET" }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "GET" }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res?.status).toBe(200);
     const data = (await res?.json()) as any;
     const detail = data.schedule ?? data;

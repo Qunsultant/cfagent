@@ -19,7 +19,7 @@ import {
   executeAsyncJob,
   getAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -201,8 +201,8 @@ function makeCtx(
   env: Record<string, unknown>,
   delivered: Array<{ channel: string; artifacts: unknown }>,
   notified: Array<{ channel: string; text: string }> = [],
-): AsyncJobsContext {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+): AsyncJobsDeps {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   // #6102: the delivery claim audits through the blocking D1 helper
   // now — bind a fresh mock per ctx (a null port fails the job) and
   // expose the store so the blocking-audit tests can read the rows.
@@ -239,24 +239,24 @@ function makeCtx(
     }),
     reportDispatchHitlEnabled: () => false,
     createScreenerConfirmation: () => "rc_unused",
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   (ctx as unknown as { auditStore: D1AuditEventStore }).auditStore = auditStore;
   return ctx;
 }
 
-function auditStoreOf(ctx: AsyncJobsContext): D1AuditEventStore {
+function auditStoreOf(ctx: AsyncJobsDeps): D1AuditEventStore {
   return (ctx as unknown as { auditStore: D1AuditEventStore }).auditStore;
 }
 
-async function runChain(ctx: AsyncJobsContext, sql: StatefulAsyncSql): Promise<void> {
-  const main = await submitAsyncJob(ctx, {
+async function runChain(ctx: AsyncJobsDeps, sql: StatefulAsyncSql): Promise<void> {
+  const main = await submitAsyncJob(undefined, undefined, ctx, {
     capability: "http.request",
     payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
   });
-  await executeAsyncJob(ctx, { jobId: main.jobId });
+  await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
   const reportRow = sql.rows.find((r) => r.capability === "followup.report");
   expect(reportRow).toBeTruthy();
-  await executeAsyncJob(ctx, { jobId: String(reportRow?.job_id) });
+  await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
 }
 
 describe("delivery chaining (executor)", () => {
@@ -271,8 +271,8 @@ describe("delivery chaining (executor)", () => {
     for (const d of deliveries) {
       expect(d.parent_job_id).toBe(mainRow?.job_id);
       expect(d.job_kind).toBe("delivery");
-      await executeAsyncJob(ctx, { jobId: String(d.job_id) });
-      const rec = getAsyncJob(ctx, String(d.job_id));
+      await executeAsyncJob(undefined, undefined, ctx, { jobId: String(d.job_id) });
+      const rec = getAsyncJob(undefined, undefined, ctx, String(d.job_id));
       expect(rec?.status).toBe("completed");
       expect(rec?.result).toMatchObject({ status: "sent", channel: d.channel });
     }
@@ -291,8 +291,8 @@ describe("delivery chaining (executor)", () => {
     await runChain(ctx, sql);
     const emailRow = sql.rows.find((r) => r.capability === "followup.deliver" && r.channel === "email");
     expect(emailRow).toBeTruthy();
-    await executeAsyncJob(ctx, { jobId: String(emailRow?.job_id) });
-    const rec = getAsyncJob(ctx, String(emailRow?.job_id));
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(emailRow?.job_id) });
+    const rec = getAsyncJob(undefined, undefined, ctx, String(emailRow?.job_id));
     expect(rec?.status).toBe("failed");
     expect(rec?.error).toContain("allowlist");
     expect(delivered.filter((d) => d.channel === "email")).toHaveLength(0);
@@ -308,8 +308,8 @@ describe("delivery chaining (executor)", () => {
     await runChain(ctx, sql);
     const deliveryRow = sql.rows.find((r) => r.capability === "followup.deliver");
     expect(deliveryRow).toBeTruthy();
-    await executeAsyncJob(ctx, { jobId: String(deliveryRow?.job_id) });
-    const rec = getAsyncJob(ctx, String(deliveryRow?.job_id));
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveryRow?.job_id) });
+    const rec = getAsyncJob(undefined, undefined, ctx, String(deliveryRow?.job_id));
     expect(rec?.status).toBe("completed");
     expect(rec?.result).toMatchObject({ status: "skipped", noticeSent: true });
     expect((rec?.result as { reason?: string }).reason).toContain("[FAILURE_REPORT_PDF_GENERATION]");
@@ -356,8 +356,8 @@ describe("delivery blocking audit (#2178 S2)", () => {
     const deliveries = sql.rows.filter((r) => r.capability === "followup.deliver");
     expect(deliveries).toHaveLength(2);
     for (const d of deliveries) {
-      await executeAsyncJob(ctx, { jobId: String(d.job_id) });
-      expect(getAsyncJob(ctx, String(d.job_id))?.status).toBe("completed");
+      await executeAsyncJob(undefined, undefined, ctx, { jobId: String(d.job_id) });
+      expect(getAsyncJob(undefined, undefined, ctx, String(d.job_id))?.status).toBe("completed");
     }
     // #6102: the blocking claim writes to D1 now — read the rows
     // from the store (payload reads back as JSON text).
@@ -386,10 +386,10 @@ describe("delivery blocking audit (#2178 S2)", () => {
       ...(ctx as unknown as { env: Record<string, unknown> }).env,
       AGENT_DB: throwingD1("audit store unavailable"),
     };
-    await executeAsyncJob(ctx, { jobId: String(delivery!.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(delivery!.job_id) });
     // The port still ran (the recipient may already have the
     // artifact) — but the job must NOT read as a successful sent.
     expect(delivered).toHaveLength(1);
-    expect(getAsyncJob(ctx, String(delivery!.job_id))?.status).toBe("failed");
+    expect(getAsyncJob(undefined, undefined, ctx, String(delivery!.job_id))?.status).toBe("failed");
   });
 });

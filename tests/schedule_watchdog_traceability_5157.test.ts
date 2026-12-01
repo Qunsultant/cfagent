@@ -43,7 +43,7 @@ describe("Issue #5157 (Sub-issue 3 of #5154) — Schedule Watchdog Owner Traceab
 
     const nowMs = Date.parse("2026-11-17T08:00:00.000Z");
     const res = await watchdogMissedSchedules(
-      {
+      undefined, undefined, {
         env: { AGENT_DB: d1 } as any,
         sql: sql as never,
         storage: {

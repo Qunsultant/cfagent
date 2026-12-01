@@ -744,13 +744,7 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
     // the list renders paused stored rows — so the inventory is the
     // five seeds, not empty. Goals are not inventory rows.
     await seedSystemRows(mockD1, schedules);
-    const res = await handleSchedulesRoutes(
-      controlsRequest("GET"),
-      new URL("https://agent.test/api/schedules/controls"),
-      "/api/schedules/controls",
-      "s",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("GET"), new URL("https://agent.test/api/schedules/controls"), "/api/schedules/controls", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -786,7 +780,7 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
   it("POST as admin sets the floor and the kill-switch; a later GET shows the managed effective values", async () => {
     const { ctx, audit } = makeCtx();
     const url = new URL("https://agent.test/api/schedules/controls");
-    const res = await handleSchedulesRoutes(controlsRequest("POST", { minIntervalSeconds: 7_200, firingEnabled: false }, ADMIN_LOGIN), url, "/api/schedules/controls", "s", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("POST", { minIntervalSeconds: 7_200, firingEnabled: false }, ADMIN_LOGIN), url, "/api/schedules/controls", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -799,7 +793,7 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
       "orchestrator",
       expect.objectContaining({ minIntervalSeconds: 7_200, firingEnabled: false, changedBy: ADMIN_LOGIN }),
     );
-    const again = await handleSchedulesRoutes(controlsRequest("GET"), url, "/api/schedules/controls", "s", ctx);
+    const again = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("GET"), url, "/api/schedules/controls", "s");
     const againBody = (await again!.json()) as Record<string, unknown>;
     expect(againBody.minIntervalSeconds).toBe(7_200);
     expect(againBody.managedMinIntervalSeconds).toBe(7_200);
@@ -809,8 +803,8 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
   it("POST as admin can clear the managed floor (null) back to the env/default value", async () => {
     const { ctx } = makeCtx();
     const url = new URL("https://agent.test/api/schedules/controls");
-    await handleSchedulesRoutes(controlsRequest("POST", { minIntervalSeconds: 7_200 }, ADMIN_LOGIN), url, "/api/schedules/controls", "s", ctx);
-    const cleared = await handleSchedulesRoutes(controlsRequest("POST", { minIntervalSeconds: null }, ADMIN_LOGIN), url, "/api/schedules/controls", "s", ctx);
+    await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("POST", { minIntervalSeconds: 7_200 }, ADMIN_LOGIN), url, "/api/schedules/controls", "s");
+    const cleared = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("POST", { minIntervalSeconds: null }, ADMIN_LOGIN), url, "/api/schedules/controls", "s");
     expect(cleared!.status).toBe(200);
     const clearedBody = (await cleared!.json()) as Record<string, unknown>;
     expect(clearedBody.minIntervalSeconds).toBe(2_592_000);
@@ -821,10 +815,10 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
     const { ctx } = makeCtx();
     const url = new URL("https://agent.test/api/schedules/controls");
     for (const bad of [0, -5, 61.5, "fast"]) {
-      const res = await handleSchedulesRoutes(controlsRequest("POST", { minIntervalSeconds: bad }, ADMIN_LOGIN), url, "/api/schedules/controls", "s", ctx);
+      const res = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("POST", { minIntervalSeconds: bad }, ADMIN_LOGIN), url, "/api/schedules/controls", "s");
       expect(res!.status).toBe(400);
     }
-    const body = (await (await handleSchedulesRoutes(controlsRequest("GET"), url, "/api/schedules/controls", "s", ctx))!.json()) as Record<string, unknown>;
+    const body = (await (await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("GET"), url, "/api/schedules/controls", "s"))!.json()) as Record<string, unknown>;
     expect(body.minIntervalSeconds).toBe(2_592_000);
     expect(body.minIntervalSource).toBe("default");
   });
@@ -832,9 +826,9 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
   it("POST refuses a non-admin (403) and an unauthenticated caller (401)", async () => {
     const { ctx } = makeCtx();
     const url = new URL("https://agent.test/api/schedules/controls");
-    const plain = await handleSchedulesRoutes(controlsRequest("POST", { minIntervalSeconds: 7_200 }, PLAIN_LOGIN), url, "/api/schedules/controls", "s", ctx);
+    const plain = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("POST", { minIntervalSeconds: 7_200 }, PLAIN_LOGIN), url, "/api/schedules/controls", "s");
     expect(plain!.status).toBe(403);
-    const anon = await handleSchedulesRoutes(controlsRequest("POST", { minIntervalSeconds: 7_200 }), url, "/api/schedules/controls", "s", ctx);
+    const anon = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("POST", { minIntervalSeconds: 7_200 }), url, "/api/schedules/controls", "s");
     expect(anon!.status).toBe(401);
   });
 
@@ -853,13 +847,7 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
     // onStart reconcile now, not the migration; they render in the
     // inventory alongside the armed row.
     await seedSystemRows(mockD1, schedules);
-    const res = await handleSchedulesRoutes(
-      controlsRequest("GET"),
-      new URL("https://agent.test/api/schedules/controls"),
-      "/api/schedules/controls",
-      "s",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("GET"), new URL("https://agent.test/api/schedules/controls"), "/api/schedules/controls", "s");
     const body = (await res!.json()) as Record<string, unknown>;
     const inventory = body.inventory as Array<Record<string, unknown>>;
     expect(inventory).toHaveLength(6);
@@ -874,13 +862,7 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
 
   it("GET returns the step-13 defaults for every externalized value (behavior unchanged)", async () => {
     const { ctx } = makeCtx();
-    const res = await handleSchedulesRoutes(
-      controlsRequest("GET"),
-      new URL("https://agent.test/api/schedules/controls"),
-      "/api/schedules/controls",
-      "s",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("GET"), new URL("https://agent.test/api/schedules/controls"), "/api/schedules/controls", "s");
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.heartbeatIntervalSeconds).toBe(1_800);
     expect(body.heartbeatIntervalSource).toBe("default");
@@ -905,8 +887,7 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
   it("POST as admin sets the step-13 values; a later GET shows the managed effective values", async () => {
     const { ctx, audit } = makeCtx();
     const url = new URL("https://agent.test/api/schedules/controls");
-    const res = await handleSchedulesRoutes(
-      controlsRequest(
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest(
         "POST",
         {
           heartbeatIntervalSeconds: 900,
@@ -920,12 +901,7 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
           tickHistoryCap: 25,
         },
         ADMIN_LOGIN,
-      ),
-      url,
-      "/api/schedules/controls",
-      "s",
-      ctx,
-    );
+      ), url, "/api/schedules/controls", "s");
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.heartbeatIntervalSeconds).toBe(900);
@@ -951,7 +927,7 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
       "orchestrator",
       expect.objectContaining({ missedScheduleGraceMinutes: 5, dueGuardMs: 3_600_000, changedBy: ADMIN_LOGIN }),
     );
-    const again = await handleSchedulesRoutes(controlsRequest("GET"), url, "/api/schedules/controls", "s", ctx);
+    const again = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("GET"), url, "/api/schedules/controls", "s");
     const againBody = (await again!.json()) as Record<string, unknown>;
     expect(againBody.missedScheduleGraceMinutes).toBe(5);
     expect(againBody.managedMissedScheduleGraceMinutes).toBe(5);
@@ -962,24 +938,12 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
   it("POST as admin can set the grace to 0 (disabled) and clear it back to the default", async () => {
     const { ctx } = makeCtx();
     const url = new URL("https://agent.test/api/schedules/controls");
-    const disabled = await handleSchedulesRoutes(
-      controlsRequest("POST", { missedScheduleGraceMinutes: 0 }, ADMIN_LOGIN),
-      url,
-      "/api/schedules/controls",
-      "s",
-      ctx,
-    );
+    const disabled = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("POST", { missedScheduleGraceMinutes: 0 }, ADMIN_LOGIN), url, "/api/schedules/controls", "s");
     expect(disabled!.status).toBe(200);
     const disabledBody = (await disabled!.json()) as Record<string, unknown>;
     expect(disabledBody.missedScheduleGraceMinutes).toBe(0);
     expect(disabledBody.missedScheduleGraceSource).toBe("managed");
-    const cleared = await handleSchedulesRoutes(
-      controlsRequest("POST", { missedScheduleGraceMinutes: null }, ADMIN_LOGIN),
-      url,
-      "/api/schedules/controls",
-      "s",
-      ctx,
-    );
+    const cleared = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("POST", { missedScheduleGraceMinutes: null }, ADMIN_LOGIN), url, "/api/schedules/controls", "s");
     const clearedBody = (await cleared!.json()) as Record<string, unknown>;
     expect(clearedBody.missedScheduleGraceMinutes).toBe(60);
     expect(clearedBody.missedScheduleGraceSource).toBe("default");
@@ -1001,10 +965,10 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
       { jobRunRecordCap: 0 },
       { tickHistoryCap: "many" },
     ]) {
-      const res = await handleSchedulesRoutes(controlsRequest("POST", bad, ADMIN_LOGIN), url, "/api/schedules/controls", "s", ctx);
+      const res = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("POST", bad, ADMIN_LOGIN), url, "/api/schedules/controls", "s");
       expect(res!.status).toBe(400);
     }
-    const body = (await (await handleSchedulesRoutes(controlsRequest("GET"), url, "/api/schedules/controls", "s", ctx))!.json()) as Record<string, unknown>;
+    const body = (await (await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("GET"), url, "/api/schedules/controls", "s"))!.json()) as Record<string, unknown>;
     expect(body.missedScheduleGraceMinutes).toBe(60);
     expect(body.dueGuardMs).toBe(82_800_000);
     expect(body.researchScheduleUtcHour).toBe(21);
@@ -1250,17 +1214,11 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
   }
 
   async function postCreate(ctx: never, body: Record<string, unknown>) {
-    const res = await handleSchedulesRoutes(
-      new Request("https://agent.test/api/schedules/create", {
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request("https://agent.test/api/schedules/create", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-login": "venus" },
         body: JSON.stringify(body),
-      }),
-      new URL("https://agent.test/api/schedules/create"),
-      "/api/schedules/create",
-      "s",
-      ctx,
-    );
+      }), new URL("https://agent.test/api/schedules/create"), "/api/schedules/create", "s");
     return { status: res!.status, body: (await res!.json()) as Record<string, unknown> };
   }
 
@@ -1675,12 +1633,12 @@ describe("6503-S13 the remaining hardcoded scheduling values are externalized (m
         key === "asyncJob.staleRunningReapMs" ? "60000" : key === "asyncJob.staleSweepBatchLimit" ? "7" : null,
       env: {},
     };
-    expect(resolveStaleReapPolicy(ctx as never)).toEqual({ reapMs: 60_000, batchLimit: 7 });
-    expect(resolveStaleReapPolicy({ env: { ASYNC_JOB_STALE_RUNNING_REAP_MS: "300000" } } as never)).toEqual({
+    expect(resolveStaleReapPolicy(undefined, undefined, ctx as never)).toEqual({ reapMs: 60_000, batchLimit: 7 });
+    expect(resolveStaleReapPolicy(undefined, undefined, { env: { ASYNC_JOB_STALE_RUNNING_REAP_MS: "300000" } } as never)).toEqual({
       reapMs: 300_000,
       batchLimit: 100,
     });
-    expect(resolveStaleReapPolicy({ env: {} } as never)).toEqual({ reapMs: 7_200_000, batchLimit: 100 });
+    expect(resolveStaleReapPolicy(undefined, undefined, { env: {} } as never)).toEqual({ reapMs: 7_200_000, batchLimit: 100 });
   });
 
   it("reap: isHeartbeatStale honors a custom backstop for pre-heartbeat rows and keeps the default", () => {

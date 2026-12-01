@@ -76,7 +76,7 @@ describe("#1767 SCHEMA_MIGRATION_MODE resolution", () => {
     const r = resolveSchemaMigrationMode({});
     expect(r.mode).toBe("legacy");
     expect(r.invalid).toBe(false);
-    expect(r.level).toBe("builtin");
+    expect(r.source).toBe("builtin");
   });
 
   it("resolves run > session > user > env, case-insensitive, trimmed", () => {
@@ -113,7 +113,7 @@ describe("#1767 SCHEMA_MIGRATION_MODE resolution", () => {
     });
     expect(r.mode).toBe("legacy");
     expect(r.invalid).toBe(true);
-    expect(r.level).toBe("session");
+    expect(r.source).toBe("session");
     expect(r.raw).toBe("bogus");
   });
 

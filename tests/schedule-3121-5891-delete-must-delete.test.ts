@@ -312,7 +312,7 @@ describe("5891 deletable rows still delete", () => {
  * Route: DELETE /api/schedules/:id (and POST /api/schedules/cancel,
  * the same handler) — the silent 200 + cancelled:false must end.
  * Harness follows tests/schedules_manage_routes.test.ts: a stub
- * SchedulesRouteContext backed by an in-memory schedule map and a
+ * SchedulesRouteDeps backed by an in-memory schedule map and a
  * MockSqlStorage unified store.
  * ================================================================= */
 
@@ -400,7 +400,7 @@ async function call(method: string, path: string, body?: unknown, login?: string
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const url = new URL(request.url);
-  return handleSchedulesRoutes(request, url, url.pathname, "sess", ctx);
+  return handleSchedulesRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
 }
 
 describe("5891 DELETE route deletes honestly and audits truthfully", () => {

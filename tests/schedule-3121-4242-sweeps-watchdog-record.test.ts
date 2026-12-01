@@ -70,13 +70,13 @@ import { scheduleTitle } from "../src/client/scheduledOptionsManager/scheduleDet
 import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
 import {
   watchdogMissedSchedules,
-  type ScheduleWatchdogContext,
+  type ScheduleWatchdogDeps,
 } from "../src/agents/orchestrator/scheduleWatchdog";
 import { RECORDED_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator/scheduleCallbacks";
 import {
   handleSchedulesRoutes,
-  type SchedulesRouteContext,
-} from "../src/server/routes/handlers/schedules";
+  type SchedulesRouteDeps,
+} from "../src/agents/routes/schedules";
 
 function source(rel: string): string {
   return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
@@ -619,7 +619,7 @@ describe("4242 the watchdog heartbeat IS its run row (no second recorder)", () =
   it("writes exactly one heartbeat row per sweep with examined/missed/skipped counts", async () => {
     const sql = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
-    const ctx: ScheduleWatchdogContext = {
+    const ctx: ScheduleWatchdogDeps = {
       // Issue #6101 — the heartbeat lands in D1 via ctx.env.AGENT_DB.
       env: { AGENT_DB: d1 },
       sql: sql.sql as never,
@@ -630,7 +630,7 @@ describe("4242 the watchdog heartbeat IS its run row (no second recorder)", () =
       listSchedules: async () => [],
       audit: () => {},
     };
-    const result = await watchdogMissedSchedules(ctx, {
+    const result = await watchdogMissedSchedules(undefined, undefined, ctx, {
       recordedCallbacks: RECORDED_SCHEDULE_CALLBACKS,
     });
     expect(result).toEqual({ examined: 0, alerted: 0, missed: 0, skippedUnrecorded: 0 });
@@ -688,13 +688,13 @@ describe("4242 orchestrator methods record through the #3394 wrapper (source pin
     const orch = source("src/agents/orchestrator.ts");
     const start = orch.indexOf("async executeScheduleCallback(");
     expect(start).toBeGreaterThanOrEqual(0);
-    expect(orch.slice(start)).toContain("sweepStaleAsyncJobs(this.asyncJobsContext())");
+    expect(orch.slice(start)).toContain("sweepStaleAsyncJobs(undefined, undefined, this.asyncJobsContext())");
   });
 
   it("watchdogMissedSchedules is NOT wrapped — its heartbeat is its run row", () => {
     const cb = region("async watchdogMissedSchedules(");
     expect(cb).not.toContain("recordScheduleCallbackRun(");
-    expect(cb).toContain("watchdogMissedSchedules(await this.scheduleWatchdogContext()");
+    expect(cb).toContain("watchdogMissedSchedules(undefined, undefined, await this.scheduleWatchdogContext()");
   });
 
   it("the three duties fire from their stored schedules, not SDK arms", () => {
@@ -714,10 +714,10 @@ describe("4242 orchestrator methods record through the #3394 wrapper (source pin
 
 describe("4242 list route reads the three stored rows (no synthesis)", () => {
   let sql: SqliteTestStorage;
-  let ctx: SchedulesRouteContext;
+  let ctx: SchedulesRouteDeps;
   let d1: MockD1Database;
 
-  function baseCtx(overrides: Partial<SchedulesRouteContext> = {}): SchedulesRouteContext {
+  function baseCtx(overrides: Partial<SchedulesRouteDeps> = {}): SchedulesRouteDeps {
     return {
       env: { AGENT_DB: d1 },
       agentCtx: { storage: { sql: sql.sql as never } } as never,
@@ -735,7 +735,7 @@ describe("4242 list route reads the three stored rows (no synthesis)", () => {
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
       ...overrides,
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
   async function seedRuns() {
@@ -762,7 +762,7 @@ describe("4242 list route reads the three stored rows (no synthesis)", () => {
 
   async function list() {
     const req = new Request("https://example.test/api/schedules", { method: "GET" });
-    const res = await handleSchedulesRoutes(req, new URL(req.url), "/api/schedules", "sess", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/schedules", "sess");
     expect(res?.status).toBe(200);
     return (await res!.json()) as { schedules: Array<Record<string, unknown>> };
   }
@@ -811,7 +811,7 @@ describe("4242 list route reads the three stored rows (no synthesis)", () => {
       env: { AGENT_DB: ledgerDownD1(d1) as never },
     });
     const req = new Request("https://example.test/api/schedules", { method: "GET" });
-    const res = await handleSchedulesRoutes(req, new URL(req.url), "/api/schedules", "sess", throwing);
+    const res = await handleSchedulesRoutes(undefined, undefined, throwing, req, new URL(req.url), "/api/schedules", "sess");
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as { schedules: Array<Record<string, unknown>> };
     for (const id of STORED_IDS) {
@@ -824,10 +824,10 @@ describe("4242 list route reads the three stored rows (no synthesis)", () => {
 
 describe("4242 runs routes join the three records to their ledger rows", () => {
   let sql: SqliteTestStorage;
-  let ctx: SchedulesRouteContext;
+  let ctx: SchedulesRouteDeps;
   let d1: MockD1Database;
 
-  function baseCtx(): SchedulesRouteContext {
+  function baseCtx(): SchedulesRouteDeps {
     return {
       // Issue #6101 — the runs routes read the D1 ledger.
       env: { AGENT_DB: d1 },
@@ -845,7 +845,7 @@ describe("4242 runs routes join the three records to their ledger rows", () => {
       creatableScheduleCallbacks: [],
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
   beforeEach(async () => {
@@ -858,13 +858,7 @@ describe("4242 runs routes join the three records to their ledger rows", () => {
   });
 
   async function call(path: string, url = `https://agent.internal${path}`) {
-    return handleSchedulesRoutes(
-      new Request(url, { method: "GET" }),
-      new URL(url),
-      path,
-      "session-1",
-      ctx,
-    );
+    return handleSchedulesRoutes(undefined, undefined, ctx, new Request(url, { method: "GET" }), new URL(url), path, "session-1");
   }
 
   it("GET /schedules/sweep-stale-ledger-tasks/runs returns the sweep ledger rows", async () => {
@@ -917,15 +911,9 @@ describe("4242 detail route answers the three stored records", () => {
       creatableScheduleCallbacks: [],
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
     const path = `/api/schedules/${id}`;
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, { method: "GET" }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "GET" }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res?.status).toBe(200);
     const data = (await res?.json()) as any;
     const detail = data.schedule ?? data;

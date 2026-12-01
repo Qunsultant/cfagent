@@ -2,7 +2,7 @@
  * Issue #359-16: characterization for the schedules route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler
- * in src/server/routes/handlers/schedules.ts - the matching order in routeRequest
+ * in src/agents/routes/schedules.ts - the matching order in routeRequest
  * is load-bearing, so the module must match the (path, method) pairs in
  * the same sequence as the original inline block; (b) the single
  * delegation call site in orchestrator.ts, at the exact original position
@@ -78,8 +78,8 @@ import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import {
   handleSchedulesRoutes,
-  type SchedulesRouteContext,
-} from "../src/server/routes/handlers/schedules";
+  type SchedulesRouteDeps,
+} from "../src/agents/routes/schedules";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -103,8 +103,8 @@ class SqliteTestStorage {
 }
 
 const baseCtx = (
-  overrides: Partial<SchedulesRouteContext> = {}
-): SchedulesRouteContext => {
+  overrides: Partial<SchedulesRouteDeps> = {}
+): SchedulesRouteDeps => {
   // Issue #6503 — the unified store is D1 only (fail-closed): the
   // context carries a MockD1 AGENT_DB, stashed as __d1 so a test
   // can seed stored rows into the same store the route reads.
@@ -129,13 +129,13 @@ const baseCtx = (
     creatableScheduleCallbacks: ["autonomousOptionsAnalysis", "autonomousMarketScreen"],
     accountScopedScheduleCallbacks: new Set(["autonomousOptionsAnalysis", "autonomousMarketScreen"]),
     ...overrides,
-  } as unknown as SchedulesRouteContext;
+  } as unknown as SchedulesRouteDeps;
   (ctx as any).__d1 = d1;
   return ctx;
 };
 
 /** The D1 store a baseCtx carries, for seeding stored rows in a test. */
-const d1Of = (ctx: SchedulesRouteContext): MockD1Database => (ctx as any).__d1;
+const d1Of = (ctx: SchedulesRouteDeps): MockD1Database => (ctx as any).__d1;
 
 /** Minimal D1Database stand-in over node:sqlite (same as the #6503 repro). */
 class MockD1Database {
@@ -270,7 +270,7 @@ beforeEach(() => {
 
 describe("schedules route inventory (extraction #379)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/schedules.ts");
+    const moduleSrc = src("agents/routes/schedules.ts");
     const markers = [
       'path.endsWith("/schedules")',
       'path.endsWith("/api/schedules")',
@@ -300,7 +300,7 @@ describe("schedules route inventory (extraction #379)", () => {
   it("the original inline block is gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    expect(dispatchSrc).toContain("handleSchedulesRoutes(request, url, path, sessionId,");
+    expect(dispatchSrc).toContain("handleSchedulesRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [
       'path.endsWith("/schedules/cancel")',
@@ -330,8 +330,8 @@ describe("schedules route inventory (extraction #379)", () => {
     // The delegation is invoked after the screener + research delegation
     // (slice #359-15's reciprocal note: anchor to the delegation call) and
     // before routeRequest's Not-found fallthrough.
-    const prevIdx = dispatchSrc.indexOf("handleScreenerResearchRoutes(request, url, path, sessionId,");
-    const mineIdx = dispatchSrc.indexOf("handleSchedulesRoutes(request, url, path, sessionId,");
+    const prevIdx = dispatchSrc.indexOf("handleScreenerResearchRoutes(execution, universal, ");
+    const mineIdx = dispatchSrc.indexOf("handleSchedulesRoutes(execution, universal, ");
     const fallIdx = dispatchSrc.indexOf('return new Response("Not found", { status: 404 });');
     expect(prevIdx, "screener/research delegation must exist").toBeGreaterThan(-1);
     expect(mineIdx, "schedules delegation must exist").toBeGreaterThan(-1);
@@ -345,16 +345,16 @@ describe("schedules route inventory (extraction #379)", () => {
   });
 
   it("the module ends its handler with an explicit return null for non-owned paths", () => {
-    const moduleSrc = src("server/routes/handlers/schedules.ts");
+    const moduleSrc = src("agents/routes/schedules.ts");
     expect(moduleSrc).toContain("return null;");
   });
 });
 
 describe("schedules behavior (extraction #379)", () => {
   it("returns null for paths it does not own", async () => {
-    const res = await handleSchedulesRoutes(req("GET", "/nope"), urlOf("/nope"), "/nope", "s1", baseCtx());
+    const res = await handleSchedulesRoutes(undefined, undefined, baseCtx(), req("GET", "/nope"), urlOf("/nope"), "/nope", "s1");
     expect(res).toBeNull();
-    const res2 = await handleSchedulesRoutes(req("DELETE", "/schedules"), urlOf("/schedules"), "/schedules", "s1", baseCtx());
+    const res2 = await handleSchedulesRoutes(undefined, undefined, baseCtx(), req("DELETE", "/schedules"), urlOf("/schedules"), "/schedules", "s1");
     expect(res2).toBeNull(); // DELETE without an id segment -> not owned
   });
 
@@ -369,7 +369,7 @@ describe("schedules behavior (extraction #379)", () => {
     const listSchedules = vi.fn(async () => rows);
     const ctx = baseCtx({ listSchedules: listSchedules as any });
     await seedStoredSystemRows(d1Of(ctx));
-    const res = await handleSchedulesRoutes(req("GET", "/schedules?type=cron"), urlOf("/schedules?type=cron"), "/schedules", "s1", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("GET", "/schedules?type=cron"), urlOf("/schedules?type=cron"), "/schedules", "s1");
     expect((res as Response).status).toBe(200);
     // The alarms port lists all; the type filter is applied by the
     // unified list (it must cover records too, which the SDK port
@@ -383,7 +383,7 @@ describe("schedules behavior (extraction #379)", () => {
     expect(body.schedules.map((s: any) => s.id)).toEqual(["a", "b"]);
     expect(body.schedules.every((s: any) => s.type === "cron")).toBe(true);
     // Unfiltered, the stored six list after the SDK rows, in id order.
-    const all = await (await handleSchedulesRoutes(req("GET", "/schedules"), urlOf("/schedules"), "/schedules", "s1", ctx)).json();
+    const all = await (await handleSchedulesRoutes(undefined, undefined, ctx, req("GET", "/schedules"), urlOf("/schedules"), "/schedules", "s1")).json();
     expect(all.count).toBe(8);
     expect(all.schedules.map((s: any) => s.id)).toEqual([
       "a",
@@ -399,7 +399,7 @@ describe("schedules behavior (extraction #379)", () => {
 
   it("GET /schedules surfaces a listing failure as a 500, never an empty 200 (#108)", async () => {
     const ctx = baseCtx({ listSchedules: vi.fn(async () => { throw new Error("binding down"); }) as any });
-    const res = await handleSchedulesRoutes(req("GET", "/schedules"), urlOf("/schedules"), "/schedules", "s1", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("GET", "/schedules"), urlOf("/schedules"), "/schedules", "s1");
     expect((res as Response).status).toBe(500);
     const body = await (res as Response).json();
     expect(body.error).toBe("binding down");
@@ -413,7 +413,7 @@ describe("schedules behavior (extraction #379)", () => {
     // Issue #6503 step 8 (G1) — cancel is a control op, so the
     // fixture supplies a caller (no stored row exists for sch-9,
     // so the gate abstains and the route answers its own 200).
-    const res = await handleSchedulesRoutes(req("POST", "/schedules/cancel", { scheduleId: "sch-9" }, { "x-user-login": "trader1" }), urlOf("/schedules/cancel"), "/schedules/cancel", "s1", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/cancel", { scheduleId: "sch-9" }, { "x-user-login": "trader1" }), urlOf("/schedules/cancel"), "/schedules/cancel", "s1");
     expect((res as Response).status).toBe(200);
     expect(cancelSchedule).toHaveBeenCalledWith("sch-9");
     // Issue #6503 step 9 (G2) — the funnel event names the caller
@@ -428,7 +428,7 @@ describe("schedules behavior (extraction #379)", () => {
     // Issue #6503 step 8 (G1) — cancel is a control op, so the
     // fixture supplies a caller (no stored row exists for sch-7,
     // so the gate abstains and the route answers its own 404).
-    const res = await handleSchedulesRoutes(req("DELETE", "/schedules/sch-7", undefined, { "x-user-login": "trader1" }), urlOf("/schedules/sch-7"), "/schedules/sch-7", "s1", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("DELETE", "/schedules/sch-7", undefined, { "x-user-login": "trader1" }), urlOf("/schedules/sch-7"), "/schedules/sch-7", "s1");
     // Issue #5891 — nothing is there to delete (no record, alarm
     // cancel false), so the route answers 404 naming the id, never
     // the silent 200 + cancelled:false.
@@ -441,30 +441,24 @@ describe("schedules behavior (extraction #379)", () => {
     // of the original code, pinned as-is). The fallback id names
     // nothing, so #5891 answers 404 for it too.
     cancelSchedule.mockClear();
-    const noId = await handleSchedulesRoutes(req("POST", "/schedules/cancel", {}, { "x-user-login": "trader1" }), urlOf("/schedules/cancel"), "/schedules/cancel", "s1", ctx);
+    const noId = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/cancel", {}, { "x-user-login": "trader1" }), urlOf("/schedules/cancel"), "/schedules/cancel", "s1");
     expect((noId as Response).status).toBe(404);
     expect(cancelSchedule).toHaveBeenCalledWith("cancel");
   });
 
   it("GET /schedules/:id returns the schedule or a 404", async () => {
     const found = baseCtx({ getScheduleById: vi.fn(async () => ({ id: "sch-3" })) as any });
-    const res = await handleSchedulesRoutes(req("GET", "/schedules/sch-3"), urlOf("/schedules/sch-3"), "/schedules/sch-3", "s1", found);
+    const res = await handleSchedulesRoutes(undefined, undefined, found, req("GET", "/schedules/sch-3"), urlOf("/schedules/sch-3"), "/schedules/sch-3", "s1");
     expect((res as Response).status).toBe(200);
     expect(await (res as Response).json()).toEqual({ id: "sch-3" });
-    const missing = await handleSchedulesRoutes(req("GET", "/schedules/nope"), urlOf("/schedules/nope"), "/schedules/nope", "s1", baseCtx());
+    const missing = await handleSchedulesRoutes(undefined, undefined, baseCtx(), req("GET", "/schedules/nope"), urlOf("/schedules/nope"), "/schedules/nope", "s1");
     expect((missing as Response).status).toBe(404);
   });
 
   it("POST /schedules/create rejects callbacks outside the #111 allow-list", async () => {
     const scheduleEvery = vi.fn();
     const ctx = baseCtx({ scheduleEvery: scheduleEvery as any });
-    const res = await handleSchedulesRoutes(
-      req("POST", "/schedules/create", { callback: "executeAsyncJob", scheduleType: "interval", intervalSeconds: 60 }),
-      urlOf("/schedules/create"),
-      "/schedules/create",
-      "s1",
-      ctx
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/create", { callback: "executeAsyncJob", scheduleType: "interval", intervalSeconds: 60 }), urlOf("/schedules/create"), "/schedules/create", "s1");
     expect((res as Response).status).toBe(400);
     expect(scheduleEvery).not.toHaveBeenCalled();
   });
@@ -476,16 +470,10 @@ describe("schedules behavior (extraction #379)", () => {
       scheduleEvery: scheduleEvery as any,
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "PROD" as const })),
     });
-    const res = await handleSchedulesRoutes(
-      // Issue #6482 — a monthly cadence (2,592,000s): the credential
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, // Issue #6482 — a monthly cadence (2,592,000s): the credential
       // preflight these tests pin runs after the floor, so the
       // fixture must pass it first.
-      req("POST", "/schedules/create", { callback: "autonomousMarketScreen", scheduleType: "interval", intervalSeconds: 2_592_000, payload: { universe: "NASDAQ100" } }),
-      urlOf("/schedules/create"),
-      "/schedules/create",
-      "s1",
-      ctx
-    );
+      req("POST", "/schedules/create", { callback: "autonomousMarketScreen", scheduleType: "interval", intervalSeconds: 2_592_000, payload: { universe: "NASDAQ100" } }), urlOf("/schedules/create"), "/schedules/create", "s1");
     expect((res as Response).status).toBe(409);
     expect(scheduleEvery).not.toHaveBeenCalled();
   });
@@ -502,13 +490,7 @@ describe("schedules behavior (extraction #379)", () => {
       scheduleEvery: scheduleEvery as any,
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "PROD" as const })),
     });
-    const res = await handleSchedulesRoutes(
-      req("POST", "/schedules/create", { callback: "autonomousMarketScreen", scheduleType: "interval", intervalSeconds: 2_592_000, payload: { universe: "NASDAQ100" } }),
-      urlOf("/schedules/create"),
-      "/schedules/create",
-      "s1",
-      ctx
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/create", { callback: "autonomousMarketScreen", scheduleType: "interval", intervalSeconds: 2_592_000, payload: { universe: "NASDAQ100" } }), urlOf("/schedules/create"), "/schedules/create", "s1");
     expect((res as Response).status).toBe(200);
     const body = await (res as Response).json();
     expect(body.success).toBe(true);
@@ -527,16 +509,10 @@ describe("schedules behavior (extraction #379)", () => {
       audit: audit as any,
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "PROD" as const })),
     });
-    const res = await handleSchedulesRoutes(
-      // Issue #6482 — a monthly cadence (2,592,000s): creation lands
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, // Issue #6482 — a monthly cadence (2,592,000s): creation lands
       // PAUSED and never arms the SDK, so the SDK is never called
       // and the audited scheduleId is the paused record's id.
-      req("POST", "/schedules/create", { callback: "autonomousMarketScreen", scheduleType: "interval", intervalSeconds: 2_592_000, payload: { universe: "NASDAQ100" } }),
-      urlOf("/schedules/create"),
-      "/schedules/create",
-      "s1",
-      ctx
-    );
+      req("POST", "/schedules/create", { callback: "autonomousMarketScreen", scheduleType: "interval", intervalSeconds: 2_592_000, payload: { universe: "NASDAQ100" } }), urlOf("/schedules/create"), "/schedules/create", "s1");
     expect((res as Response).status).toBe(200);
     expect(scheduleEvery).not.toHaveBeenCalled();
     expect(audit).toHaveBeenCalledWith("schedule.created", "orchestrator", expect.objectContaining({ scheduleId: expect.any(String), callback: "autonomousMarketScreen", state: "paused" }));
@@ -561,16 +537,10 @@ describe("schedules behavior (extraction #379)", () => {
       scheduleEvery: scheduleEvery as any,
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "PROD" as const })),
     });
-    const res = await handleSchedulesRoutes(
-      // Issue #6482 — a monthly cadence (2,592,000s): the binding
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, // Issue #6482 — a monthly cadence (2,592,000s): the binding
       // refusal these tests pin runs after the floor, so the fixture
       // must pass it first.
-      req("POST", "/schedules/create", { callback: "autonomousMarketScreen", scheduleType: "interval", intervalSeconds: 2_592_000, payload: { universe: "NASDAQ100" } }),
-      urlOf("/schedules/create"),
-      "/schedules/create",
-      "s1",
-      ctx
-    );
+      req("POST", "/schedules/create", { callback: "autonomousMarketScreen", scheduleType: "interval", intervalSeconds: 2_592_000, payload: { universe: "NASDAQ100" } }), urlOf("/schedules/create"), "/schedules/create", "s1");
     expect((res as Response).status).toBe(404);
     const body = await (res as Response).json();
     expect(body.code).toBe("FAILURE_ACCOUNT_BINDING_MISSING");
@@ -580,29 +550,17 @@ describe("schedules behavior (extraction #379)", () => {
   it("POST /schedules/trigger-screen runs the manual screen with the triggered trigger stamp", async () => {
     const autonomousMarketScreen = vi.fn(async () => undefined);
     const ctx = baseCtx({ autonomousMarketScreen: autonomousMarketScreen as any });
-    const res = await handleSchedulesRoutes(
-      req("POST", "/schedules/trigger-screen", { universe: "SP500" }, { "x-user-login": "trader1", "x-environment": "TEST" }),
-      urlOf("/schedules/trigger-screen"),
-      "/schedules/trigger-screen",
-      "s1",
-      ctx
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-screen", { universe: "SP500" }, { "x-user-login": "trader1", "x-environment": "TEST" }), urlOf("/schedules/trigger-screen"), "/schedules/trigger-screen", "s1");
     expect((res as Response).status).toBe(200);
     expect(autonomousMarketScreen).toHaveBeenCalledWith({ universe: "SP500", userLogin: "trader1", environment: "TEST", trigger: "triggered" });
   });
 
   it("POST /schedules/trigger-renew requires an authenticated account (401) and otherwise renews", async () => {
-    const denied = await handleSchedulesRoutes(req("POST", "/schedules/trigger-renew"), urlOf("/schedules/trigger-renew"), "/schedules/trigger-renew", "s1", baseCtx());
+    const denied = await handleSchedulesRoutes(undefined, undefined, baseCtx(), req("POST", "/schedules/trigger-renew"), urlOf("/schedules/trigger-renew"), "/schedules/trigger-renew", "s1");
     expect((denied as Response).status).toBe(401);
     const autoRenewETradeTokens = vi.fn(async () => undefined);
     const ctx = baseCtx({ autoRenewETradeTokens: autoRenewETradeTokens as any });
-    const res = await handleSchedulesRoutes(
-      req("POST", "/schedules/trigger-renew", undefined, { "x-user-login": "trader1" }),
-      urlOf("/schedules/trigger-renew"),
-      "/schedules/trigger-renew",
-      "s1",
-      ctx
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-renew", undefined, { "x-user-login": "trader1" }), urlOf("/schedules/trigger-renew"), "/schedules/trigger-renew", "s1");
     expect((res as Response).status).toBe(200);
     expect(autoRenewETradeTokens).toHaveBeenCalledWith({ userLogin: "trader1", env: undefined });
   });
@@ -611,7 +569,7 @@ describe("schedules behavior (extraction #379)", () => {
     const autonomousOptionsAnalysis = vi.fn(async () => ({ success: true, runs: 1 }));
     (ScheduledTasksService as any).mockImplementation(function () { return { autonomousOptionsAnalysis }; });
     const ctx = baseCtx({ getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "TEST" as const })) });
-    const res = await handleSchedulesRoutes(req("POST", "/schedules/trigger-options-analysis", { maxItems: 5 }), urlOf("/schedules/trigger-options-analysis"), "/schedules/trigger-options-analysis", "s1", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-options-analysis", { maxItems: 5 }), urlOf("/schedules/trigger-options-analysis"), "/schedules/trigger-options-analysis", "s1");
     expect((res as Response).status).toBe(200);
     expect(await (res as Response).json()).toEqual({ success: true, runs: 1 });
     expect(autonomousOptionsAnalysis).toHaveBeenCalledWith({ maxItems: 5, userLogin: "trader1", environment: "TEST", trigger: "triggered" });
@@ -648,7 +606,7 @@ describe("schedules behavior (extraction #379)", () => {
       agentCtx: { storage: { sql } } as any,
       env: { AGENT_DB: d1.mock } as any,
     });
-    const res = await handleSchedulesRoutes(req("POST", "/schedules/trigger-retention"), urlOf("/schedules/trigger-retention"), "/schedules/trigger-retention", "s1", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-retention"), urlOf("/schedules/trigger-retention"), "/schedules/trigger-retention", "s1");
     expect((res as Response).status).toBe(200);
     const body = (await (res as Response).json()) as Record<string, unknown>;
     // #2294: the pass also reports the outcome-feed prune (0 on an empty table).
@@ -675,7 +633,7 @@ describe("schedules behavior (extraction #379)", () => {
       agentCtx: { storage: { sql } } as any,
       env: { AGENT_DB: d1.mock } as any,
     });
-    const res = await handleSchedulesRoutes(req("POST", "/schedules/trigger-retention"), urlOf("/schedules/trigger-retention"), "/schedules/trigger-retention", "s1", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-retention"), urlOf("/schedules/trigger-retention"), "/schedules/trigger-retention", "s1");
     expect((res as Response).status).toBe(200);
     const body = (await (res as Response).json()) as Record<string, unknown>;
     expect(body.auditChainPruneSkipped).toBe(false);
@@ -709,7 +667,7 @@ describe("schedules behavior (extraction #379)", () => {
       agentCtx: { storage: { sql } } as any,
       env: { AGENT_DB: d1.mock } as any,
     });
-    const res = await handleSchedulesRoutes(req("POST", "/schedules/trigger-retention"), urlOf("/schedules/trigger-retention"), "/schedules/trigger-retention", "s1", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-retention"), urlOf("/schedules/trigger-retention"), "/schedules/trigger-retention", "s1");
     expect((res as Response).status).toBe(200);
     const body = (await (res as Response).json()) as Record<string, unknown>;
     // The run completes (sweep/snapshot still report), but the
@@ -748,7 +706,7 @@ describe("schedules behavior (extraction #379)", () => {
       env: { AGENT_DB: d1.mock } as any,
     });
     const trigger = () =>
-      handleSchedulesRoutes(req("POST", "/schedules/trigger-retention"), urlOf("/schedules/trigger-retention"), "/schedules/trigger-retention", "s1", ctx);
+      handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-retention"), urlOf("/schedules/trigger-retention"), "/schedules/trigger-retention", "s1");
     const first = (await (await trigger()).json()) as Record<string, any>;
     expect(first.auditChainVerification).toMatchObject({ valid: true, windowed: false });
     await seedD1Event(d1.store, "a3", "followup.schedule_failed");
@@ -762,12 +720,12 @@ describe("schedules behavior (extraction #379)", () => {
   });
 
   it("POST /schedules/trigger-iv-collection requires auth (401) and otherwise collects via the service", async () => {
-    const denied = await handleSchedulesRoutes(req("POST", "/schedules/trigger-iv-collection", {}), urlOf("/schedules/trigger-iv-collection"), "/schedules/trigger-iv-collection", "s1", baseCtx());
+    const denied = await handleSchedulesRoutes(undefined, undefined, baseCtx(), req("POST", "/schedules/trigger-iv-collection", {}), urlOf("/schedules/trigger-iv-collection"), "/schedules/trigger-iv-collection", "s1");
     expect((denied as Response).status).toBe(401);
     const collectDailyIvHistory = vi.fn(async () => ({ success: true, symbols: 3 }));
     (ScheduledTasksService as any).mockImplementation(function () { return { collectDailyIvHistory }; });
     const ctx = baseCtx({ getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "PROD" as const })) });
-    const res = await handleSchedulesRoutes(req("POST", "/schedules/trigger-iv-collection", { symbols: ["SPY"] }), urlOf("/schedules/trigger-iv-collection"), "/schedules/trigger-iv-collection", "s1", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-iv-collection", { symbols: ["SPY"] }), urlOf("/schedules/trigger-iv-collection"), "/schedules/trigger-iv-collection", "s1");
     expect((res as Response).status).toBe(200);
     expect(await (res as Response).json()).toEqual({ success: true, symbols: 3 });
     expect(collectDailyIvHistory).toHaveBeenCalledWith({ symbols: ["SPY"], userLogin: "trader1", environment: "PROD" });

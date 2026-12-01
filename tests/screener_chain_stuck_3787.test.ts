@@ -32,7 +32,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ensureAsyncJobGraphColumns,
   sweepStaleAsyncJobs,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
   type StuckRunAlertInfo,
 } from "../src/agents/orchestrator/asyncJobs";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
@@ -43,7 +43,7 @@ import {
 } from "../src/agents/orchestrator/runBridge";
 import {
   runStockScreenViaDoor,
-  type MeshScreenDoorContext,
+  type MeshScreenDoorDeps,
 } from "../src/agents/orchestrator/meshScreenDoor";
 import type { WorkflowPort } from "../src/workflows/workflowPorts";
 import type { Env } from "../src/types";
@@ -103,7 +103,7 @@ function makeSweepCtx(
   sql: ReturnType<typeof makeSql>,
   sessionId: string,
   alerts: StuckRunAlertInfo[],
-): AsyncJobsContext {
+): AsyncJobsDeps {
   return {
     env: {},
     agentCtx: { storage: { sql } },
@@ -117,7 +117,7 @@ function makeSweepCtx(
     notifyStuckRun: async (info: StuckRunAlertInfo) => {
       alerts.push(info);
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
 /* ------------------------------------------------------------------ */
@@ -263,7 +263,7 @@ describe("stalled JobPipelineWorkflow run (#3787a)", () => {
     sql: ReturnType<typeof makeSql>,
     port: WorkflowPort,
     opts: { deadlineMs?: number } = {},
-  ): MeshScreenDoorContext {
+  ): MeshScreenDoorDeps {
     return {
       // Phase 3 (#6550): monetization is ON via
       // environment.config.json; the door would fail closed on the
@@ -271,7 +271,6 @@ describe("stalled JobPipelineWorkflow run (#3787a)", () => {
       // These tests pin bridge-row settlement, not payment.
       env: { MONETIZATION_ENABLED: "false" } as Env,
       ensureTables: () => sql as never,
-      asyncJobSessionId: "owner-login-1",
       workflowPort: port,
       readWorkflowJobHistory: async () => [],
       workflowPollIntervalMs: 1,
@@ -298,9 +297,9 @@ describe("stalled JobPipelineWorkflow run (#3787a)", () => {
       }),
     };
     const result = await runStockScreenViaDoor(
-      makeDoorCtx(sql, neverSettling),
+      undefined, undefined, makeDoorCtx(sql, neverSettling),
       "owner",
-      { universe: "NASDAQ100" },
+      { universe: "NASDAQ100" }, "owner-login-1",
     );
     expect(result.success).toBe(false);
     expect(result.error ?? "").toContain("did not complete within the chat await window");
@@ -316,13 +315,13 @@ describe("stalled JobPipelineWorkflow run (#3787a)", () => {
 
     const alerts: StuckRunAlertInfo[] = [];
     const sweepCtx = makeSweepCtx(sql, sessionId, alerts);
-    const at45 = await sweepStaleAsyncJobs(sweepCtx, Date.now() + 45 * MIN);
+    const at45 = await sweepStaleAsyncJobs(undefined, undefined, sweepCtx, Date.now() + 45 * MIN);
     expect(at45).toEqual({ examined: 1, alerted: 1, reaped: 0 });
     await vi.waitFor(() => expect(alerts).toHaveLength(1));
     expect(alerts[0].jobId).toBe(bridgeId);
     expect(bridgeRow(db, bridgeId)?.status).toBe("running");
 
-    const at2h05 = await sweepStaleAsyncJobs(sweepCtx, Date.now() + (2 * 60 + 5) * MIN);
+    const at2h05 = await sweepStaleAsyncJobs(undefined, undefined, sweepCtx, Date.now() + (2 * 60 + 5) * MIN);
     expect(at2h05).toEqual({ examined: 1, alerted: 0, reaped: 1 });
     const reaped = bridgeRow(db, bridgeId);
     expect(reaped?.status).toBe("failed");
@@ -345,9 +344,9 @@ describe("stalled JobPipelineWorkflow run (#3787a)", () => {
       }),
     };
     const result = await runStockScreenViaDoor(
-      makeDoorCtx(sql, erroring, { deadlineMs: 60_000 }),
+      undefined, undefined, makeDoorCtx(sql, erroring, { deadlineMs: 60_000 }),
       "owner",
-      { universe: "NASDAQ100" },
+      { universe: "NASDAQ100" }, "owner-login-1",
     );
     expect(result.success).toBe(false);
     const rows = db
@@ -443,8 +442,10 @@ describe("completed JobPipelineWorkflow run (#3787a)", () => {
       shardStore,
       storeReport: async (payload: unknown) => {
         await persistScreenerReportCanonical(
+          undefined,
+          undefined,
           reportCtx,
-          payload as Parameters<typeof persistScreenerReportCanonical>[1],
+          payload as Parameters<typeof persistScreenerReportCanonical>[3],
         );
       },
       deliverOutcome: async () => {},
@@ -464,14 +465,13 @@ describe("completed JobPipelineWorkflow run (#3787a)", () => {
       },
       status: (workflowId) => adapter.status(workflowId),
     };
-    const ctx: MeshScreenDoorContext = {
+    const ctx: MeshScreenDoorDeps = {
       // Phase 3 (#6550): see makeDoorCtx above — same paid-gate
       // pin for this test's own door context.
       // #6101: shares the d1 the workflow's storeReport writes to,
       // so the door's read-back finds the canonical row.
       env: { MONETIZATION_ENABLED: "false", AGENT_DB: d1 } as Env,
       ensureTables: () => sql as never,
-      asyncJobSessionId: "owner-login-1",
       workflowPort: port,
       readWorkflowJobHistory: (tenantId, chainId) =>
         shardStore.listJobsForChain(tenantId, chainId),
@@ -482,7 +482,7 @@ describe("completed JobPipelineWorkflow run (#3787a)", () => {
       traceStore,
       traceparent: () => formatTraceparent(trace),
     };
-    const result = await runStockScreenViaDoor(ctx, "owner", { universe: "NASDAQ100" });
+    const result = await runStockScreenViaDoor(undefined, undefined, ctx, "owner", { universe: "NASDAQ100" }, "owner-login-1");
     expect(result.success).toBe(true);
     expect(result.matchedCount).toBe(2);
     const rows = db
@@ -778,7 +778,7 @@ describe("stalled J1–J7 pipeline-chain run (#3787b)", () => {
 
     const alerts: StuckRunAlertInfo[] = [];
     const sweepCtx = makeSweepCtx(sql, sessionId, alerts);
-    const at45 = await sweepStaleAsyncJobs(sweepCtx, Date.now() + 45 * MIN);
+    const at45 = await sweepStaleAsyncJobs(undefined, undefined, sweepCtx, Date.now() + 45 * MIN);
     expect(at45).toEqual({ examined: 1, alerted: 1, reaped: 0 });
     await vi.waitFor(() => expect(alerts).toHaveLength(1));
     expect(alerts[0].jobId).toBe(String(rows[0].job_id));

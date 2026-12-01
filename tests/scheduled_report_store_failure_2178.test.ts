@@ -76,7 +76,7 @@ describe("scheduled report store failure (#2178 S2)", () => {
     const orm = {
       storeCanonicalReport: () => null,
     };
-    await autonomousMarketScreen(makeCtx(orm, d1Mock), { trigger: "manual", userLogin: "alice", universe: "NASDAQ100" });
+    await autonomousMarketScreen(undefined, undefined, makeCtx(orm, d1Mock), { trigger: "manual", userLogin: "alice", universe: "NASDAQ100" });
     // #6102: the failure record writes to D1 now (payload is JSON text).
     const failures = await d1Store.findMany({ where: { type: "screener.report_store_failed" } });
     expect(failures).toHaveLength(1);
@@ -91,7 +91,7 @@ describe("scheduled report store failure (#2178 S2)", () => {
     const orm = {
       storeCanonicalReport: () => ({ reportId: "r1", created: true }),
     };
-    await autonomousMarketScreen(makeCtx(orm, d1Mock), { trigger: "manual", userLogin: "alice", universe: "NASDAQ100" });
+    await autonomousMarketScreen(undefined, undefined, makeCtx(orm, d1Mock), { trigger: "manual", userLogin: "alice", universe: "NASDAQ100" });
     expect(await d1Store.findMany({ where: { type: "screener.report_store_failed" } })).toHaveLength(0);
   });
 
@@ -110,7 +110,7 @@ describe("scheduled report store failure (#2178 S2)", () => {
       // still resolves, and the audit failure still surfaces via the
       // error path rather than a throw.
       // #6102: the failing audit store is a throwing D1 now.
-      const outcome = await autonomousMarketScreen(makeCtx(orm, throwingD1("audit store unavailable")), { trigger: "manual", userLogin: "alice", universe: "NASDAQ100" });
+      const outcome = await autonomousMarketScreen(undefined, undefined, makeCtx(orm, throwingD1("audit store unavailable")), { trigger: "manual", userLogin: "alice", universe: "NASDAQ100" });
       expect(outcome.outcome).toBe("success");
       const events = info.mock.calls
         .flatMap((args) => args.map(String))

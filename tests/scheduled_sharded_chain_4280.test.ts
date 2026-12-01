@@ -58,7 +58,7 @@ import {
 } from "../src/services/screenerFollowups";
 import {
   recordScreenerRunMainJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { buildGoalScreenCommand } from "../src/services/goalScreenWorkflowSubmission";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
@@ -542,8 +542,8 @@ class FakeSql4280 {
   }
 }
 
-function makeBridgeCtx(sql: FakeSql4280): AsyncJobsContext {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+function makeBridgeCtx(sql: FakeSql4280): AsyncJobsDeps {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
     env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" },
     agentCtx: { storage: { sql: storage } },
@@ -570,7 +570,7 @@ function makeBridgeCtx(sql: FakeSql4280): AsyncJobsContext {
     }),
     reportDispatchHitlEnabled: () => false,
     createScreenerConfirmation: () => "rc_unused",
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
 describe("recordScreenerRunMainJob chain id (#4280)", () => {
@@ -578,7 +578,7 @@ describe("recordScreenerRunMainJob chain id (#4280)", () => {
     const sql = new FakeSql4280();
     const ctx = makeBridgeCtx(sql);
     const before = Date.now();
-    await recordScreenerRunMainJob(ctx, chainedOutcome, "alice", { chainId: "chain-9" });
+    await recordScreenerRunMainJob(undefined, undefined, ctx, chainedOutcome, "alice", { chainId: "chain-9" });
     const jobs = sql.rows("mas_async_jobs");
     const main = jobs.find((r) => r.capability === "screener.run");
     expect(main).toBeDefined();
@@ -596,7 +596,7 @@ describe("recordScreenerRunMainJob chain id (#4280)", () => {
   it("mints a fresh chain id when none is supplied (existing behavior preserved)", async () => {
     const sql = new FakeSql4280();
     const ctx = makeBridgeCtx(sql);
-    await recordScreenerRunMainJob(ctx, chainedOutcome, "alice");
+    await recordScreenerRunMainJob(undefined, undefined, ctx, chainedOutcome, "alice");
     const jobs = sql.rows("mas_async_jobs");
     const main = jobs.find((r) => r.capability === "screener.run");
     const report = jobs.find((r) => r.capability === "followup.report");
@@ -608,7 +608,7 @@ describe("recordScreenerRunMainJob chain id (#4280)", () => {
   it("stamps no chain id when the outcome carries no stageChain", async () => {
     const sql = new FakeSql4280();
     const ctx = makeBridgeCtx(sql);
-    await recordScreenerRunMainJob(ctx, plainOutcome, "alice", { chainId: "chain-9" });
+    await recordScreenerRunMainJob(undefined, undefined, ctx, plainOutcome, "alice", { chainId: "chain-9" });
     const jobs = sql.rows("mas_async_jobs");
     const main = jobs.find((r) => r.capability === "screener.run");
     expect(main!.chain_id).toBeNull();

@@ -52,7 +52,7 @@ import {
   recoverQueuedAsyncJobs,
   retryAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import {
   restampLedgerLinkageAsyncJobId,
@@ -172,8 +172,8 @@ const STOCK_BODY = JSON.stringify({
 function makeCtx(
   sql: StatefulAsyncSql,
   scheduleCalls: Array<{ delaySeconds: number; payload: unknown }> = [],
-): AsyncJobsContext {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+): AsyncJobsDeps {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
     // #6102: the followup.deliver blocking audit writes to D1 now —
     // bind a fresh mock per ctx (a null port fails the job).
@@ -202,7 +202,7 @@ function makeCtx(
       deliver: async () => ({ ok: true, detail: "sent-1" }),
       notify: async () => ({ ok: true }),
     }),
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
 const linkedOutcome = {
@@ -329,7 +329,7 @@ describe("S4-P02 submitAsyncJob restamps the follow-up row's own id (#3121)", ()
     const [spec] = planInitialFollowups(linkedOutcome, config, "main-job-1", "alice");
     // The planner stamps the parent id (S1-P13 — still true at plan time).
     expect((spec.payload as { ledgerLinkage: { asyncJobId: string } }).ledgerLinkage.asyncJobId).toBe("main-job-1");
-    const submitted = await submitAsyncJob(ctx, spec);
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, spec);
     const row = sql.rows.find((r) => r.job_id === submitted.jobId)!;
     expect(linkageOf(row)).toEqual({
       trigger: "async-chain",
@@ -352,7 +352,7 @@ describe("S4-P02 submitAsyncJob restamps the follow-up row's own id (#3121)", ()
       chainId: "chain-1",
       nowIso: "2026-11-06T12:00:00.000Z",
     });
-    const submitted = await submitAsyncJob(ctx, spec);
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, spec);
     const row = sql.rows.find((r) => r.job_id === submitted.jobId)!;
     expect(row.stage).toBe("serve");
     expect(row.chain_id).toBe("chain-1");
@@ -364,7 +364,7 @@ describe("S4-P02 submitAsyncJob restamps the follow-up row's own id (#3121)", ()
   it("a non-chain submission gains no ledgerLinkage key", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
     });
@@ -377,7 +377,7 @@ describe("S4-P03 the bridge stamps the main job and every minted follow-up row (
   it("the main job row carries its own id in the payload linkage and flat in the result", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(ctx, linkedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, linkedOutcome, "alice");
     const mainRow = sql.rows.find((r) => r.job_id === mainJobId)!;
     // S4: the payload linkage — the run's trigger (not async-chain:
     // the main job is the chain root, not a chain step), the run's
@@ -410,7 +410,7 @@ describe("S4-P03 the bridge stamps the main job and every minted follow-up row (
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
     const mainJobId = await recordScreenerRunMainJob(
-      ctx,
+      undefined, undefined, ctx,
       { kind: "options", trigger: "scheduled", success: false, pdfKeys: [], error: "chain fetch failed", thesis: "vol", scheduleId: "sched-9", workflowId: "wf-9" },
       "bob",
     );
@@ -430,7 +430,7 @@ describe("S4-P03 the bridge stamps the main job and every minted follow-up row (
   it("an outcome with no schedule/workflow records explicit nulls everywhere", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(ctx, unlinkedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, unlinkedOutcome, "alice");
     const mainRow = sql.rows.find((r) => r.job_id === mainJobId)!;
     expect(linkageOf(mainRow)).toEqual({
       trigger: "manual",
@@ -453,9 +453,9 @@ describe("S4-P04 end-to-end chain parity — same graph, same channels, plus lin
   it("bridge → report → deliveries → delivered notice, with own-id linkage on every row", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(ctx, linkedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, linkedOutcome, "alice");
     const reportRow = sql.rows.find((r) => r.capability === "followup.report")!;
-    await executeAsyncJob(ctx, { jobId: String(reportRow.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow.job_id) });
     // Same delivery channels as pre-S4, parented to the MAIN job.
     const deliveries = sql.rows.filter((r) => r.capability === "followup.deliver");
     expect(deliveries.map((d) => d.channel)).toEqual(["slack", "email"]);
@@ -466,7 +466,7 @@ describe("S4-P04 end-to-end chain parity — same graph, same channels, plus lin
       expect(linkageOf(d).scheduleId).toBe("sched-1");
     }
     // Executing a delivery sends it and plans the 'delivered' notice.
-    await executeAsyncJob(ctx, { jobId: String(deliveries[0].job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveries[0].job_id) });
     const deliveredRow = sql.rows.find((r) => r.job_id === deliveries[0].job_id)!;
     expect(deliveredRow.status).toBe("completed");
     const notices = sql.rows.filter(
@@ -487,11 +487,11 @@ describe("S4-P05 retry preserves the original's linkage, restamping only the id 
     const ctx = makeCtx(sql);
     const config = followupConfig();
     const [spec] = planInitialFollowups(linkedOutcome, config, "main-job-1", "alice");
-    const first = await submitAsyncJob(ctx, spec);
+    const first = await submitAsyncJob(undefined, undefined, ctx, spec);
     const row = sql.rows.find((r) => r.job_id === first.jobId)!;
     row.status = "failed";
     row.error = "render blew up";
-    const retried = await retryAsyncJob(ctx, first.jobId);
+    const retried = await retryAsyncJob(undefined, undefined, ctx, first.jobId);
     expect(retried.jobId).not.toBe(first.jobId);
     const retryRow = sql.rows.find((r) => r.job_id === retried.jobId)!;
     const retryPayload = payloadOf(retryRow);
@@ -508,18 +508,18 @@ describe("S4-P05 retry preserves the original's linkage, restamping only the id 
     // The failed row stays failed: the failure record is kept.
     expect(row.status).toBe("failed");
     // A second retry while the first retry is queued is refused.
-    await expect(retryAsyncJob(ctx, first.jobId)).rejects.toThrow("already retried");
+    await expect(retryAsyncJob(undefined, undefined, ctx, first.jobId)).rejects.toThrow("already retried");
   });
 
   it("a retried job without linkage resubmits without inventing any", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const first = await submitAsyncJob(ctx, {
+    const first = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
     });
     sql.rows.find((r) => r.job_id === first.jobId)!.status = "failed";
-    const retried = await retryAsyncJob(ctx, first.jobId);
+    const retried = await retryAsyncJob(undefined, undefined, ctx, first.jobId);
     const retryRow = sql.rows.find((r) => r.job_id === retried.jobId)!;
     expect("ledgerLinkage" in payloadOf(retryRow)).toBe(false);
     expect(payloadOf(retryRow).retryOf).toBe(first.jobId);
@@ -537,11 +537,11 @@ describe("S4-P06 recovery re-arms at the remaining delay and leaves the payload 
       chainId: "chain-1",
       nowIso: new Date().toISOString(),
     });
-    const submitted = await submitAsyncJob(ctx, spec);
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, spec);
     const row = sql.rows.find((r) => r.job_id === submitted.jobId)!;
     const payloadBefore = String(row.payload_json);
     scheduleCalls.length = 0;
-    await recoverQueuedAsyncJobs(ctx);
+    await recoverQueuedAsyncJobs(undefined, undefined, ctx);
     // One re-arm, at (approximately) the remaining delay — the
     // deferred stage must not fire early because the DO restarted.
     expect(scheduleCalls).toHaveLength(1);
@@ -561,9 +561,9 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
   it("a completed report step's result carries trigger/schedule/own-id/workflow", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const mainJobId = await recordScreenerRunMainJob(ctx, linkedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, linkedOutcome, "alice");
     const reportRow = sql.rows.find((r) => r.capability === "followup.report")!;
-    await executeAsyncJob(ctx, { jobId: String(reportRow.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow.job_id) });
     const completed = sql.rows.find((r) => r.job_id === reportRow.job_id)!;
     expect(completed.status).toBe("completed");
     expect(resultOf(completed)).toMatchObject({
@@ -573,7 +573,7 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
       asyncJobId: String(reportRow.job_id),
       workflowId: "wf-1",
     });
-    expect(getAsyncJob(ctx, String(reportRow.job_id))?.result).toMatchObject({
+    expect(getAsyncJob(undefined, undefined, ctx, String(reportRow.job_id))?.result).toMatchObject({
       trigger: "async-chain",
       asyncJobId: String(reportRow.job_id),
     });
@@ -585,11 +585,11 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
     const ctx = makeCtx(sql);
     const config = followupConfig();
     // Delivery: planned by the report completion, then executed.
-    const mainJobId = await recordScreenerRunMainJob(ctx, linkedOutcome, "alice");
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, linkedOutcome, "alice");
     const reportRow = sql.rows.find((r) => r.capability === "followup.report")!;
-    await executeAsyncJob(ctx, { jobId: String(reportRow.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow.job_id) });
     const deliveryRow = sql.rows.find((r) => r.capability === "followup.deliver" && r.channel === "slack")!;
-    await executeAsyncJob(ctx, { jobId: String(deliveryRow.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveryRow.job_id) });
     expect(resultOf(deliveryRow)).toMatchObject({
       status: "sent",
       channel: "slack",
@@ -600,9 +600,9 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
     });
     // Notification: planned directly, then executed.
     const [notifySpec] = planLifecycleNotifications("failed", linkedOutcome, config, mainJobId, "alice");
-    const notify = await submitAsyncJob(ctx, notifySpec);
+    const notify = await submitAsyncJob(undefined, undefined, ctx, notifySpec);
     const notifyRow = sql.rows.find((r) => r.job_id === notify.jobId)!;
-    await executeAsyncJob(ctx, { jobId: notify.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: notify.jobId });
     expect(resultOf(notifyRow)).toMatchObject({
       status: "notified",
       event: "failed",
@@ -616,11 +616,11 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
   it("a non-chain job's result is untouched (no linkage invented)", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    const main = await submitAsyncJob(ctx, {
+    const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
     });
-    await executeAsyncJob(ctx, { jobId: main.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
     const row = sql.rows.find((r) => r.job_id === main.jobId)!;
     expect(row.status).toBe("completed");
     const result = resultOf(row);
@@ -662,11 +662,11 @@ describe("S4-P09 explicit nulls on a chain with no originating schedule/workflow
     // The http completion hook stamps from what the outcome carries —
     // the screen response names no schedule or workflow (#3313 owns
     // threading those ids into the outcome; S4 stamps the nulls).
-    const main = await submitAsyncJob(ctx, {
+    const main = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
     });
-    await executeAsyncJob(ctx, { jobId: main.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
     const reportRow = sql.rows.find((r) => r.capability === "followup.report")!;
     expect(linkageOf(reportRow)).toEqual({
       trigger: "async-chain",
@@ -674,11 +674,11 @@ describe("S4-P09 explicit nulls on a chain with no originating schedule/workflow
       asyncJobId: String(reportRow.job_id),
       workflowId: null,
     });
-    await executeAsyncJob(ctx, { jobId: String(reportRow.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow.job_id) });
     const deliveryRow = sql.rows.find((r) => r.capability === "followup.deliver")!;
     expect(linkageOf(deliveryRow).scheduleId).toBeNull();
     expect(linkageOf(deliveryRow).workflowId).toBeNull();
-    await executeAsyncJob(ctx, { jobId: String(deliveryRow.job_id) });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveryRow.job_id) });
     expect(deliveryRow.status).toBe("completed");
     expect(resultOf(deliveryRow)).toMatchObject({ scheduleId: null, workflowId: null });
   });
@@ -686,7 +686,7 @@ describe("S4-P09 explicit nulls on a chain with no originating schedule/workflow
   it("an unchained run's notifications still carry explicit nulls (chainReport:false)", async () => {
     const sql = new StatefulAsyncSql();
     const ctx = makeCtx(sql);
-    await recordScreenerRunMainJob(ctx, unlinkedOutcome, "alice", { chainReport: false });
+    await recordScreenerRunMainJob(undefined, undefined, ctx, unlinkedOutcome, "alice", { chainReport: false });
     const notes = sql.rows.filter((r) => r.capability === "followup.notify");
     // chainReport:false records + notifies without the report chain,
     // so there is no delivery to be the completion message and no

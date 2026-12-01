@@ -58,11 +58,11 @@ import { nightlyResearchDispatchCron } from "../src/services/researchScheduleGua
 import { DEFAULT_RESEARCH_JOB_CONFIG } from "../src/config/researchJobConfig";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
 import { scheduleTitle } from "../src/client/scheduledOptionsManager/scheduleDetail";
-import { recordNightlyResearchLedgerRun } from "../src/server/routes/handlers/screenerResearch";
+import { recordNightlyResearchLedgerRun } from "../src/agents/routes/screenerResearch";
 import {
   handleSchedulesRoutes,
-  type SchedulesRouteContext,
-} from "../src/server/routes/handlers/schedules";
+  type SchedulesRouteDeps,
+} from "../src/agents/routes/schedules";
 
 function source(rel: string): string {
   return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
@@ -430,10 +430,10 @@ describe("4241 fired run writes one ledger row (jobId = record id)", () => {
 
 describe("4241 list route reads the stored nightly research row (no synthesis)", () => {
   let sql: SqliteTestStorage;
-  let ctx: SchedulesRouteContext;
+  let ctx: SchedulesRouteDeps;
   let d1: MockD1Database;
 
-  function baseCtx(overrides: Partial<SchedulesRouteContext> = {}): SchedulesRouteContext {
+  function baseCtx(overrides: Partial<SchedulesRouteDeps> = {}): SchedulesRouteDeps {
     return {
       env: { AGENT_DB: d1 },
       agentCtx: { storage: { sql: sql.sql as never } } as never,
@@ -451,7 +451,7 @@ describe("4241 list route reads the stored nightly research row (no synthesis)",
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
       ...overrides,
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
   async function seedNightlyResearchRun() {
@@ -478,7 +478,7 @@ describe("4241 list route reads the stored nightly research row (no synthesis)",
 
   async function list() {
     const req = new Request("https://example.test/api/schedules", { method: "GET" });
-    const res = await handleSchedulesRoutes(req, new URL(req.url), "/api/schedules", "sess", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/schedules", "sess");
     expect(res?.status).toBe(200);
     return (await res!.json()) as { schedules: Array<Record<string, unknown>> };
   }
@@ -521,7 +521,7 @@ describe("4241 list route reads the stored nightly research row (no synthesis)",
       env: { AGENT_DB: throwingD1 },
     });
     const req = new Request("https://example.test/api/schedules", { method: "GET" });
-    const res = await handleSchedulesRoutes(req, new URL(req.url), "/api/schedules", "sess", throwing);
+    const res = await handleSchedulesRoutes(undefined, undefined, throwing, req, new URL(req.url), "/api/schedules", "sess");
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as { schedules: Array<Record<string, unknown>> };
     const row = body.schedules.find((s) => s.id === "nightly-research");
@@ -532,10 +532,10 @@ describe("4241 list route reads the stored nightly research row (no synthesis)",
 
 describe("4241 runs routes join the nightly research record to its ledger rows", () => {
   let sql: SqliteTestStorage;
-  let ctx: SchedulesRouteContext;
+  let ctx: SchedulesRouteDeps;
   let d1: MockD1Database;
 
-  function baseCtx(): SchedulesRouteContext {
+  function baseCtx(): SchedulesRouteDeps {
     return {
       // Issue #6101 — the runs routes read the D1 ledger.
       env: { AGENT_DB: d1 },
@@ -553,7 +553,7 @@ describe("4241 runs routes join the nightly research record to its ledger rows",
       creatableScheduleCallbacks: [],
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
   beforeEach(async () => {
@@ -565,13 +565,7 @@ describe("4241 runs routes join the nightly research record to its ledger rows",
   });
 
   async function call(path: string, url = `https://agent.internal${path}`) {
-    return handleSchedulesRoutes(
-      new Request(url, { method: "GET" }),
-      new URL(url),
-      path,
-      "session-1",
-      ctx,
-    );
+    return handleSchedulesRoutes(undefined, undefined, ctx, new Request(url, { method: "GET" }), new URL(url), path, "session-1");
   }
 
   it("GET /schedules/nightly-research/runs returns the nightly research ledger rows", async () => {
@@ -613,15 +607,9 @@ describe("4241 detail route answers the stored nightly research record", () => {
       creatableScheduleCallbacks: [],
       accountScopedScheduleCallbacks: new Set(),
       runScheduleCallback: vi.fn(async () => undefined),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
     const path = "/api/schedules/nightly-research";
-    const res = await handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, { method: "GET" }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "GET" }), new URL(`https://agent.internal${path}`), path, "session-1");
     expect(res?.status).toBe(200);
     const data = (await res?.json()) as any;
     const detail = data.schedule ?? data;
@@ -655,7 +643,7 @@ describe("4241 Schedules home renders the nightly research row (source pins)", (
     expect(guard).not.toContain("NIGHTLY_RESEARCH_DISPATCH_CRON =");
     // The fired run is recorded in the ledger from the scheduled-tick
     // handler, after the durable marker write.
-    const route = source("src/server/routes/handlers/screenerResearch.ts");
+    const route = source("src/agents/routes/screenerResearch.ts");
     expect(route).toContain("recordNightlyResearchLedgerRun");
   });
 });

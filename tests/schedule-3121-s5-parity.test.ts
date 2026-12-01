@@ -664,22 +664,16 @@ describe("S5-P07 payload validation and the record route", () => {
   it("non-background caller → 401", async () => {
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
-    const noHeaders = await handleCronDispatchRecordRoute(
-      routeRequest(validTick),
-      routeCtx(storage, d1),
-    );
+    const noHeaders = await handleCronDispatchRecordRoute(undefined, undefined, routeCtx(storage, d1), routeRequest(validTick));
     expect(noHeaders.status).toBe(401);
     expect(await noHeaders.json()).toMatchObject({
       success: false,
       error: "Background service dispatch required.",
     });
-    const wrongLogin = await handleCronDispatchRecordRoute(
-      routeRequest(validTick, {
+    const wrongLogin = await handleCronDispatchRecordRoute(undefined, undefined, routeCtx(storage, d1), routeRequest(validTick, {
         "x-user-login": "someone-else",
         "x-actor-kind": "background",
-      }),
-      routeCtx(storage, d1),
-    );
+      }));
     expect(wrongLogin.status).toBe(401);
     expect(await store.listByJob(TICK_CRON)).toHaveLength(0);
   });
@@ -687,10 +681,7 @@ describe("S5-P07 payload validation and the record route", () => {
   it("background caller + invalid payload → 400", async () => {
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
-    const res = await handleCronDispatchRecordRoute(
-      routeRequest({ ...validTick, entryPoint: "retention" }, backgroundHeaders),
-      routeCtx(storage, d1),
-    );
+    const res = await handleCronDispatchRecordRoute(undefined, undefined, routeCtx(storage, d1), routeRequest({ ...validTick, entryPoint: "retention" }, backgroundHeaders));
     expect(res.status).toBe(400);
     expect(await store.listByJob(TICK_CRON)).toHaveLength(0);
   });
@@ -698,10 +689,7 @@ describe("S5-P07 payload validation and the record route", () => {
   it("background caller + valid payload → 200 and the row is stored", async () => {
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
-    const res = await handleCronDispatchRecordRoute(
-      routeRequest(validTick, backgroundHeaders),
-      routeCtx(storage, d1),
-    );
+    const res = await handleCronDispatchRecordRoute(undefined, undefined, routeCtx(storage, d1), routeRequest(validTick, backgroundHeaders));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
       success: true,

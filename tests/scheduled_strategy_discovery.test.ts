@@ -46,8 +46,8 @@ vi.mock("agents", () => {
 });
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { handleSchedulesRoutes, type SchedulesRouteContext } from "../src/server/routes/handlers/schedules";
-import { handleEtradeOptionsRoutes } from "../src/server/routes/handlers/etradeOptions";
+import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/agents/routes/schedules";
+import { handleEtradeOptionsRoutes } from "../src/agents/routes/etradeOptions";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -64,10 +64,6 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
-import {
-  createD1DiscoveryRunDb,
-  D1DiscoveryRunStore,
-} from "../src/data/d1DiscoveryRunAdapter";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import type { Env, ETradeOptionChain } from "../src/types";
 import type { StrategyRequest } from "../src/trading/options/strategyEngine";
@@ -620,9 +616,9 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery (#126)", () => {
 // 3. Read routes serve what the service persisted (shared SQL backend)
 // ---------------------------------------------------------------------
 describe("discovery run read routes (#126)", () => {
-  function optionsCtx(sql: FakeDiscoverySql, orm: any, env: Env = makeEnv()) {
+  function optionsCtx(sql: FakeDiscoverySql, orm: any) {
     return {
-      env,
+      env: makeEnv(),
       getOrm: () => orm,
       agentCtx: { storage: { sql } } as any,
       ensureTables: () => sql as any,
@@ -633,18 +629,13 @@ describe("discovery run read routes (#126)", () => {
   async function callRoute(ctx: any, path: string, userLogin: string) {
     const url = new URL(`https://agent.test${path}`);
     const req = new Request(url, { method: "GET", headers: { "x-user-login": userLogin } });
-    return handleEtradeOptionsRoutes(req, url, path, "session-1", ctx);
+    return handleEtradeOptionsRoutes(undefined, undefined, ctx, req, url, path, "session-1");
   }
 
   it("lists and fetches the persisted run for its owner; hides it from others", async () => {
     const sql = new FakeDiscoverySql();
-    // Issue #6926 (migration 0099) — the service and the read
-    // routes share ONE env: the service writes discovery runs to
-    // D1 and the routes read D1, so two fresh makeEnv() mocks
-    // would never see each other's rows.
-    const env = makeEnv();
-    const store = new D1DiscoveryRunStore(createD1DiscoveryRunDb(env.AGENT_DB as never), { idFactory: () => "run-routes" });
-    const service = new ScheduledTasksService(env, makeOrm(), USER, undefined, undefined, store);
+    const store = new SqlDiscoveryRunStore(sql, { idFactory: () => "run-routes" });
+    const service = new ScheduledTasksService(makeEnv(), makeOrm(), USER, undefined, undefined, store);
     const result = await service.autonomousStrategyDiscovery({
       requests: [VALID_REQUEST],
       trigger: "scheduled",
@@ -658,7 +649,7 @@ describe("discovery run read routes (#126)", () => {
     expect(result.success).toBe(false);
     expect(result.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
 
-    const ctx = optionsCtx(sql, makeOrm(), env);
+    const ctx = optionsCtx(sql, makeOrm());
 
     const listRes = await callRoute(ctx, "/api/etrade/options/discovery-runs", USER);
     expect(listRes!.status).toBe(200);
@@ -711,7 +702,7 @@ describe("POST /schedules/trigger-discovery (#126)", () => {
       autoRenewETradeTokens: vi.fn(async () => undefined),
       creatableScheduleCallbacks: [...CREATABLE_SCHEDULE_CALLBACKS],
       accountScopedScheduleCallbacks: new Set<string>(CREATABLE_SCHEDULE_CALLBACKS),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
 
     const path = "/api/schedules/trigger-discovery";
     const req = new Request(`https://agent.test${path}`, {
@@ -719,7 +710,7 @@ describe("POST /schedules/trigger-discovery (#126)", () => {
       headers: { "Content-Type": "application/json", "x-user-login": USER },
       body: JSON.stringify({ requests: [VALID_REQUEST] }),
     });
-    const res = await handleSchedulesRoutes(req, new URL(`https://agent.test${path}`), path, "session-1", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${path}`), path, "session-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -729,10 +720,7 @@ describe("POST /schedules/trigger-discovery (#126)", () => {
     expect(body.taskType).toBe("strategy_discovery");
     expect(body.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
 
-    // Issue #6926 (migration 0099) — the trigger writes discovery
-    // runs to D1 (AGENT_DB bound), so the read-back goes through
-    // the D1 store over the same mock, not the DO store.
-    const store = new D1DiscoveryRunStore(createD1DiscoveryRunDb(ctx.env.AGENT_DB as never));
+    const store = new SqlDiscoveryRunStore(sql);
     const runs = await store.list({ userLogin: USER });
     expect(runs).toHaveLength(1);
     expect(runs[0].trigger).toBe("manual-trigger");
@@ -754,7 +742,7 @@ describe("POST /schedules/trigger-discovery (#126)", () => {
       autoRenewETradeTokens: vi.fn(async () => undefined),
       creatableScheduleCallbacks: [...CREATABLE_SCHEDULE_CALLBACKS],
       accountScopedScheduleCallbacks: new Set<string>(CREATABLE_SCHEDULE_CALLBACKS),
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
 
     const path = "/api/schedules/trigger-discovery";
     const req = new Request(`https://agent.test${path}`, {
@@ -762,7 +750,7 @@ describe("POST /schedules/trigger-discovery (#126)", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ requests: [VALID_REQUEST] }),
     });
-    const res = await handleSchedulesRoutes(req, new URL(`https://agent.test${path}`), path, "session-1", ctx);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${path}`), path, "session-1");
     expect(res!.status).toBe(401);
     expect(((await res!.json()) as any).success).toBe(false);
   });
