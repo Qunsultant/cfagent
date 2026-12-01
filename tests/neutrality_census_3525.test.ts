@@ -1293,7 +1293,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/platformKnowledge.ts", "etrade", 51],
   ["src/services/platformKnowledge.ts", "yahoo", 12],
   ["src/trading/interfaces.ts", "etrade", 2],
-  // ---- INTEGRATION (711 rows / 7521 lines) ----
+  // ---- INTEGRATION (713 rows / 7523 lines) ----
   ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "etrade", 12],
   ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "yahoo", 1],
   ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "alpaca", 3],
@@ -2930,6 +2930,13 @@ const BASELINE: Array<[string, string, number]> = [
   // neutralized instead.
   ["docs/supra/product-master.md", "alpaca", 1],
   ["docs/supra/product-master.md", "etrade", 1],
+  // #7007 INTEGRATION: the Worker schedules context implements the
+  // SchedulesRouteContext token-renewal method, whose own name is the
+  // provider brand — the method name is required by the interface and
+  // cannot be neutralized without renaming the callback (out of scope,
+  // behavioral; same shape as the #3788 scheduleCallbacks.ts row).
+  // 1 new row (workerSchedulesContext.ts/etrade 1).
+  ["src/server/routes/workerSchedulesContext.ts", "etrade", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
