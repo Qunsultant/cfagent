@@ -16,7 +16,7 @@ not per rendered element; rendered colours other than the token pairs
 need a browser runner and are out of scope here.
 
 The auditor is deterministic and re-runnable; the machine-readable
-baseline is `tests/wcag_baseline_3830.json` (127 findings) and the gate
+baseline is `tests/wcag_baseline_3830.json` (126 findings) and the gate
 is `tests/wcag_gate_3830.test.ts`, which fails on NEW violations against
 the baseline — never on the recorded baseline itself. Fixing a finding
 removes it from the baseline in the fixing PR.
