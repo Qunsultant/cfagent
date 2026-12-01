@@ -67,73 +67,37 @@ export async function handleBrokerScreenerWorkerRoutes(
     envParam === "TEST" || envParam === "PROD" ? envParam : undefined;
 
   if (subPath === "/watchlists" || subPath.startsWith("/watchlists/")) {
-    const res = await handleWatchlistsRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      {
+    const res = await handleWatchlistsRoutes(undefined, undefined, {
         env,
         requestedEnv,
-      },
-    );
+      }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
   if (subPath === "/screener/presets" || subPath.startsWith("/screener/presets/")) {
-    const res = await handleScreenerPresetRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      {
+    const res = await handleScreenerPresetRoutes(undefined, undefined, {
         db: (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB,
-      },
-    );
+      }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
   if (subPath === "/screener" || subPath.startsWith("/screener/")) {
-    const res = await handleScreenerResearchRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      {
+    const res = await handleScreenerResearchRoutes(undefined, undefined, {
         env,
         audit: auditFn,
-      } as never,
-    );
+      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
   if (subPath === "/market-data" || subPath.startsWith("/market-data/")) {
-    const quoteRes = await handleMarketDataQuoteResearchRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      { env, audit: auditFn },
-    );
+    const quoteRes = await handleMarketDataQuoteResearchRoutes(undefined, undefined, { env, audit: auditFn }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (quoteRes) return quoteRes;
-    const compareRes = await handleMarketDataCompareScreenRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      { env, audit: auditFn },
-    );
+    const compareRes = await handleMarketDataCompareScreenRoutes(undefined, undefined, { env, audit: auditFn }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (compareRes) return compareRes;
   }
 
   if (subPath === "/integrations" || subPath.startsWith("/integrations/")) {
-    const res = await handleTradingIntegrationsRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      { env, audit: auditFn },
-    );
+    const res = await handleTradingIntegrationsRoutes(undefined, undefined, { env, audit: auditFn }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
@@ -149,13 +113,7 @@ export async function handleBrokerScreenerWorkerRoutes(
   }
 
   if (subPath === "/broker/screen") {
-    const res = await handleBrokerScreenRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      { env },
-    );
+    const res = await handleBrokerScreenRoutes(undefined, undefined, { env }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
@@ -166,31 +124,13 @@ export async function handleBrokerScreenerWorkerRoutes(
     subPath === "/environment" ||
     subPath.startsWith("/environment/")
   ) {
-    const optRes = await handleEtradeOptionsRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      { env, requestedEnv, audit: auditFn } as never,
-    );
+    const optRes = await handleEtradeOptionsRoutes(undefined, undefined, { env, requestedEnv, audit: auditFn } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (optRes) return optRes;
 
-    const brokerRes = await handleEtradeBrokerRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      { env, requestedEnv, audit: auditFn } as never,
-    );
+    const brokerRes = await handleEtradeBrokerRoutes(undefined, undefined, { env, requestedEnv, audit: auditFn } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (brokerRes) return brokerRes;
 
-    const actRes = await handleEtradeBrokerActivityRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      { env, requestedEnv, audit: auditFn } as never,
-    );
+    const actRes = await handleEtradeBrokerActivityRoutes(undefined, undefined, { env, requestedEnv, audit: auditFn } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (actRes) return actRes;
   }
 

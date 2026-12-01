@@ -139,13 +139,7 @@ export async function handleScheduleWebhookRequest(
   const dispatch =
     deps.dispatch ??
     (async (login: string, req: Request) =>
-      (await handleSchedulesRoutes(
-        req,
-        target,
-        "/schedules/webhook/followup",
-        login,
-        { env, audit: createWorkerAuditFn(env, login) } as never,
-      )) ?? Response.json({ error: "Schedule webhook handler unavailable" }, { status: 500 }));
+      (await handleSchedulesRoutes(undefined, undefined, { env, audit: createWorkerAuditFn(env, login) } as never, req, target, "/schedules/webhook/followup", login)) ?? Response.json({ error: "Schedule webhook handler unavailable" }, { status: 500 }));
   return dispatch(userLogin, forwarded);
 }
 

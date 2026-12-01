@@ -37,9 +37,9 @@ export async function handleSearchCopilotWorkerRoutes(
   const audit = createWorkerAuditFn(env, userLogin, executionWaiter);
   const subUrl = new URL(normalizedRequest.url);
 
-  return handleSearchHubRoutes(normalizedRequest, subUrl, subPath, userLogin, {
+  return handleSearchHubRoutes(undefined, undefined, {
     env,
     userLogin,
     audit,
-  });
+  }, normalizedRequest, subUrl, subPath, userLogin);
 }

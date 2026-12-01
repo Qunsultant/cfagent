@@ -43,22 +43,10 @@ export async function handleCommercialWorkerRoutes(
   const audit = createWorkerAuditFn(env, userLogin, executionWaiter);
   const subUrl = new URL(normalizedRequest.url);
 
-  const inventoryRes = await handleAdsRevenueReferralsRoutes(
-    normalizedRequest,
-    subUrl,
-    subPath,
-    userLogin,
-    { env, audit },
-  );
+  const inventoryRes = await handleAdsRevenueReferralsRoutes(undefined, undefined, { env, audit }, normalizedRequest, subUrl, subPath, userLogin);
   if (inventoryRes) return inventoryRes;
 
-  const communityRes = await handleReferralsAdsRoutes(
-    normalizedRequest,
-    subUrl,
-    subPath,
-    userLogin,
-    { env, audit },
-  );
+  const communityRes = await handleReferralsAdsRoutes(undefined, undefined, { env, audit }, normalizedRequest, subUrl, subPath, userLogin);
   if (communityRes) return communityRes;
 
   return null;

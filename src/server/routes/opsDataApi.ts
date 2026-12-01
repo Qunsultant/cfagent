@@ -64,42 +64,26 @@ export async function handleOpsDataWorkerRoutes(
   const subUrl = new URL(normalizedRequest.url);
 
   if (path.startsWith("/api/catalog/")) {
-    const res = await handleCatalogRoutes(
-      normalizedRequest,
-      subUrl,
-      subPath,
-      userLogin,
-      {
+    const res = await handleCatalogRoutes(undefined, undefined, {
         env,
         getScreenerExecutionContext: async () => ({ userLogin }),
-      },
-    );
+      }, normalizedRequest, subUrl, subPath, userLogin);
     if (res) return res;
   }
 
   if (path === "/api/broker/limits") {
     const settingsMap = await loadWorkerSettingsMap(env, userLogin);
-    const res = await handleBrokerLimitRoutes(
-      normalizedRequest,
-      subUrl,
-      subPath,
-      {
+    const res = await handleBrokerLimitRoutes(undefined, undefined, {
         env,
         readSettingRaw: (key) => settingsMap.get(key) ?? null,
         audit,
-      },
-    );
+      }, normalizedRequest, subUrl, subPath);
     if (res) return res;
   }
 
   if (path === "/api/data-providers" || path.startsWith("/api/data-providers/")) {
     const ports = await buildDataProviderPorts(env);
-    const res = await handleDataProviderRoutes(
-      normalizedRequest,
-      subUrl,
-      subPath,
-      userLogin,
-      {
+    const res = await handleDataProviderRoutes(undefined, undefined, {
         env,
         configPort: ports.config,
         capturePort: ports.captures,
@@ -107,8 +91,7 @@ export async function handleOpsDataWorkerRoutes(
         recordAudit: async (type, agent, payload) => {
           audit(type, agent, payload);
         },
-      },
-    );
+      }, normalizedRequest, subUrl, subPath, userLogin);
     if (res) return res;
   }
 

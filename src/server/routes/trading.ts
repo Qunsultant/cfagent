@@ -379,13 +379,7 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const forwardReq = new Request(targetUrl, request);
       forwardReq.headers.set("x-user-login", userLogin);
       return (
-        (await handleTradingIntegrationsRoutes(
-          forwardReq,
-          targetUrl,
-          "/trading/email/inbound",
-          userLogin,
-          { env, audit: createWorkerAuditFn(env, userLogin) } as never,
-        )) ?? Response.json({ error: "Inbound email handler unavailable" }, { status: 500 })
+        (await handleTradingIntegrationsRoutes(undefined, undefined, { env, audit: createWorkerAuditFn(env, userLogin) } as never, forwardReq, targetUrl, "/trading/email/inbound", userLogin)) ?? Response.json({ error: "Inbound email handler unavailable" }, { status: 500 })
       );
     }
 
@@ -422,16 +416,10 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
         body: JSON.stringify({ token }),
       });
       const forwardRes =
-        (await handleTradingIntegrationsRoutes(
-          approveReq,
-          targetUrl,
-          "/trading/email/approve-link",
-          INBOUND_EMAIL_ORCHESTRATOR_INSTANCE,
-          {
+        (await handleTradingIntegrationsRoutes(undefined, undefined, {
             env,
             audit: createWorkerAuditFn(env, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE),
-          } as never,
-        )) ?? Response.json({ success: false, message: "Approval handler unavailable" }, { status: 500 });
+          } as never, approveReq, targetUrl, "/trading/email/approve-link", INBOUND_EMAIL_ORCHESTRATOR_INSTANCE)) ?? Response.json({ success: false, message: "Approval handler unavailable" }, { status: 500 });
       const result = (await forwardRes.json().catch(() => ({}))) as any;
       if (result.success) {
         return renderPage(
@@ -658,16 +646,10 @@ export async function handleTradingApproveRoutes(request: Request, env: Env, url
         body: JSON.stringify({ orderId, decision: "approved" }),
       });
       const res =
-        (await handleEtradeBrokerRoutes(
-          forwardReq,
-          targetUrl,
-          "/etrade/order/execute",
-          userLogin,
-          {
+        (await handleEtradeBrokerRoutes(undefined, undefined, {
             env,
             audit: createWorkerAuditFn(env, userLogin),
-          } as never,
-        )) ?? Response.json({ success: false, error: "Execution handler unavailable" }, { status: 500 });
+          } as never, forwardReq, targetUrl, "/etrade/order/execute", userLogin)) ?? Response.json({ success: false, error: "Execution handler unavailable" }, { status: 500 });
       const json = (await res.json().catch(() => ({}))) as any;
 
       if (json.success) {

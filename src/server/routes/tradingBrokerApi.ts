@@ -84,56 +84,38 @@ export async function handleTradingBrokerWorkerRoutes(
 
   const handlers: Array<() => Promise<Response | null>> = [
     () =>
-      handleBrokerGateRoutes(normalizedRequest, subUrl, subPath, userLogin, {
+      handleBrokerGateRoutes(undefined, undefined, {
         env,
-      }),
+      }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handleOptionsProviderGateRoutes(
-        normalizedRequest,
-        subUrl,
-        subPath,
-        userLogin,
-        { env },
-      ),
+      handleOptionsProviderGateRoutes(undefined, undefined, { env }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handleAlpacaTradingRoutes(normalizedRequest, subUrl, subPath, userLogin, {
+      handleAlpacaTradingRoutes(undefined, undefined, {
         env,
         audit,
-      }),
+      }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handleAlpacaMarketDataRoutes(
-        normalizedRequest,
-        subUrl,
-        subPath,
-        userLogin,
-        { env, audit },
-      ),
+      handleAlpacaMarketDataRoutes(undefined, undefined, { env, audit }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handleBrokerOptionsRoutes(
-        normalizedRequest,
-        subUrl,
-        subPath,
-        userLogin,
-        { env, getOrm: () => undefined, readSettingRaw },
-      ),
+      handleBrokerOptionsRoutes(undefined, undefined, { env, getOrm: () => undefined, readSettingRaw }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handleBrokerReadsRoutes(normalizedRequest, subUrl, subPath, userLogin, {
+      handleBrokerReadsRoutes(undefined, undefined, {
         env,
         getOrm: () => undefined,
         readSettingRaw,
-      }),
+      }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handleBrokerRiskRoutes(normalizedRequest, subUrl, subPath, userLogin, {
+      handleBrokerRiskRoutes(undefined, undefined, {
         env,
         getOrm: () => undefined,
         readSettingRaw,
-      }),
+      }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handleBrokerConnectRoutes(normalizedRequest, subUrl, subPath, userLogin, {
+      handleBrokerConnectRoutes(undefined, undefined, {
         env,
         getOrm: () => undefined,
         readSettingRaw,
-      }),
+      }, normalizedRequest, subUrl, subPath, userLogin),
   ];
 
   for (const run of handlers) {

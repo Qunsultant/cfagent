@@ -562,7 +562,7 @@ export async function handlePlatformPaymentsRoutes(request: Request, env: Env, u
         instanceName = PREMIUM_GATEWAY_INSTANCE;
       }
       const resp =
-        (await handlePremiumRoutes(forwardReq, new URL(forwardReq.url), subPath, instanceName, { env })) ??
+        (await handlePremiumRoutes(undefined, undefined, { env }, forwardReq, new URL(forwardReq.url), subPath, instanceName)) ??
         Response.json({ error: "Not found" }, { status: 404 });
       const headers = new Headers(resp.headers);
       headers.set("Access-Control-Allow-Origin", "*");
@@ -576,17 +576,11 @@ export async function handlePlatformPaymentsRoutes(request: Request, env: Env, u
     if (path.startsWith("/api/payments/webhook") || path === "/payments/webhook") {
       const targetUrl = new URL("/payments/webhook" + url.search, "https://worker.internal");
       const webhookReq = new Request(targetUrl, request);
-      const resp = await handleAgenticPaymentsRoutes(
-        webhookReq,
-        new URL(webhookReq.url),
-        "/payments/webhook",
-        "system_webhook_receiver",
-        {
+      const resp = await handleAgenticPaymentsRoutes(undefined, undefined, {
           env,
           audit: createWorkerAuditFn(env, "system_webhook_receiver"),
           getAuditPolicyPort: () => createEnsuredAuditPolicyAdapter(env as { AGENT_DB?: unknown }),
-        } as never,
-      );
+        } as never, webhookReq, new URL(webhookReq.url), "/payments/webhook", "system_webhook_receiver");
       if (resp) return resp;
       return Response.json({ error: "Not found" }, { status: 404 });
     }
@@ -651,13 +645,7 @@ export async function handlePlatformBrowserRoutes(request: Request, env: Env, ur
           body: JSON.stringify(body),
         });
         return (
-          (await handleTradingIntegrationsRoutes(
-            forwardReq,
-            targetUrl,
-            "/trading/browser/transaction-snap",
-            userLogin,
-            { env, audit: createWorkerAuditFn(env, userLogin) } as never,
-          )) ?? Response.json({ success: false, error: "Transaction snap handler unavailable" }, { status: 500 })
+          (await handleTradingIntegrationsRoutes(undefined, undefined, { env, audit: createWorkerAuditFn(env, userLogin) } as never, forwardReq, targetUrl, "/trading/browser/transaction-snap", userLogin)) ?? Response.json({ success: false, error: "Transaction snap handler unavailable" }, { status: 500 })
         );
       } catch (err: any) {
         return Response.json({ success: false, error: err.message }, { status: 500 });

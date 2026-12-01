@@ -1,5 +1,5 @@
 /**
- * Issue #7007 — the D1-backed SchedulesRouteContext for the Worker
+ * Issue #7007 — the D1-backed SchedulesRouteDeps for the Worker
  * schedules handler (`handleCopilotSchedulesWorkerRoutes`).
  *
  * The defect: the handler called handleSchedulesRoutes with
@@ -35,7 +35,7 @@
  */
 import type { AgentContext, Schedule, ScheduleCriteria } from "agents";
 import type { Env } from "../../types";
-import type { SchedulesRouteContext } from "./handlers/schedules";
+import type { SchedulesRouteDeps } from "../../agents/routes/schedules";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import { unifiedRecordToAgentSdkScheduleItem } from "../../services/agentScheduleCapability";
 import {
@@ -56,7 +56,7 @@ function workerHostUnavailable(method: string): never {
 
 /**
  * The one remaining cast in this factory, and why it is not
- * `as never`: SchedulesRouteContext requires agentCtx (29 use
+ * `as never`: SchedulesRouteDeps requires agentCtx (29 use
  * sites in the routes, all outside the list/detail reads), and the
  * Worker host has no agent object. The value is typed as
  * AgentContext, and any route that touches it throws the named
@@ -131,8 +131,8 @@ async function getWorkerSchedule(
 export function createWorkerSchedulesRouteContext(input: {
   env: Env;
   userLogin: string;
-  audit: SchedulesRouteContext["audit"];
-}): SchedulesRouteContext {
+  audit: SchedulesRouteDeps["audit"];
+}): SchedulesRouteDeps {
   const { env, userLogin, audit } = input;
   return {
     env,
