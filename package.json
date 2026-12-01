@@ -19,6 +19,7 @@
     "test:quarantine": "node scripts/run-quarantined.mjs",
     "test:workers": "vitest run --config vitest.workers.config.mts",
     "test:watch": "vitest",
+    "preflight": "node scripts/ci/preflight.mjs",
     "check": "node scripts/gen-design-tokens.mjs --check && npm run typecheck && npm run test:ci && npm run build",
     "tokens:gen": "node scripts/gen-design-tokens.mjs",
     "parity": "node scripts/parity.mjs",

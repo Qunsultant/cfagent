@@ -280,9 +280,26 @@ jobs:
       - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4 with coverage
         run: |
           npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
+            --reporter=json --outputFile.json=vitest-results.json \
             --coverage --coverage.provider=v8 \
             --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
             --coverage.reportsDirectory=coverage
+
+      - name: Summarize Vitest results
+        if: always()
+        env:
+          VITEST_REPORT_PATH: vitest-results.json
+          VITEST_REPORT_TITLE: Tests PR shard ${{ matrix.shard }}/4
+        run: node scripts/ci/summarize-vitest.mjs
+
+      - name: Upload Vitest result report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vitest-results-pr-shard-${{ matrix.shard }}
+          path: vitest-results.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: 📤 Upload PR shard coverage
         if: always()
@@ -324,9 +341,26 @@ jobs:
       - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4
         run: |
           npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
+            --reporter=json --outputFile.json=vitest-results.json \
             --coverage --coverage.provider=v8 \
             --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
             --coverage.reportsDirectory=coverage
+
+      - name: Summarize Vitest results
+        if: always()
+        env:
+          VITEST_REPORT_PATH: vitest-results.json
+          VITEST_REPORT_TITLE: Tests MQ shard ${{ matrix.shard }}/4
+        run: node scripts/ci/summarize-vitest.mjs
+
+      - name: Upload Vitest result report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vitest-results-mq-shard-${{ matrix.shard }}
+          path: vitest-results.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: 📤 Upload merge-group shard coverage
         if: always()
@@ -340,13 +374,18 @@ jobs:
     name: Aggregated coverage ratchet
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    needs: [load-environment, test-shard-pr, test-shard-mq]
+    needs: [load-environment, fast-gates, test-shard-pr, test-shard-mq]
     if: >-
       always() &&
       needs.load-environment.result == 'success' &&
       needs.load-environment.outputs.docs_only != 'true' &&
-      (needs.load-environment.outputs.tree_already_verified != 'true' ||
-       needs.load-environment.outputs.verified_by_run_id != '')
+      (
+        (needs.load-environment.outputs.tree_already_verified == 'true' &&
+         needs.load-environment.outputs.verified_by_run_id != '') ||
+        (needs.fast-gates.result == 'success' &&
+         ((needs.test-shard-pr.result == 'success' && needs.test-shard-mq.result == 'skipped') ||
+          (needs.test-shard-mq.result == 'success' && needs.test-shard-pr.result == 'skipped')))
+      )
     permissions:
       actions: read
       contents: read
@@ -399,6 +438,25 @@ jobs:
           echo "test-shard-mq:         ${{ needs.test-shard-mq.result }}"
           echo "coverage-gate:         ${{ needs.coverage-gate.result }}"
           echo "dependency-review:     ${{ needs.dependency-review.result }}"
+          {
+            echo "## Required CI gate results"
+            echo
+            echo "| Gate | Result |"
+            echo "| --- | --- |"
+            echo "| Load Active Environment | ${{ needs.load-environment.result }} |"
+            echo "| Fast gates (typecheck, lint, pins, build) | ${{ needs.fast-gates.result }} |"
+            echo "| PR test shards | ${{ needs.test-shard-pr.result }} |"
+            echo "| Merge-queue test shards | ${{ needs.test-shard-mq.result }} |"
+            echo "| Aggregated coverage ratchet | ${{ needs.coverage-gate.result }} |"
+            echo "| Dependency Review | ${{ needs.dependency-review.result }} |"
+            echo
+            echo "Commit: \`$GITHUB_SHA\`; workflow run attempt: \`$GITHUB_RUN_ATTEMPT\`."
+            echo "See [this workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for shard summaries and attached Vitest reports."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if { [ "${{ needs.fast-gates.result }}" = "failure" ] || [ "${{ needs.test-shard-pr.result }}" = "failure" ] || [ "${{ needs.test-shard-mq.result }}" = "failure" ]; } && \
+             [ "${{ needs.coverage-gate.result }}" = "skipped" ]; then
+            echo "Coverage aggregation was skipped because a fast gate or test shard failed; this avoids a secondary missing-report failure. The failed gate is the primary diagnosis." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
           if [ "${{ github.event_name }}" = "pull_request" ] && \
              [ "${{ needs.dependency-review.result }}" != "success" ]; then

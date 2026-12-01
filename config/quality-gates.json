@@ -1,5 +1,7 @@
 {
-  "_comment": "CI quality thresholds; the coverage floor is a ratchet and may only increase relative to main.",
+  "_comment": "CI quality thresholds and bounded test-failure summary limits; the coverage floor is a ratchet and may only increase relative to main.",
   "coverageShardCount": 4,
+  "vitestFailureSummaryMaxTests": 30,
+  "vitestFailureSummaryMaxMessageChars": 1200,
   "minimumStatementCoveragePercent": 0
 }
