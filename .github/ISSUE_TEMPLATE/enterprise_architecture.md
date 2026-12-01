@@ -1,7 +1,7 @@
 ---
 name: Enterprise Architecture (gitops §5)
-about: Cross-cutting architecture decision, standard, pattern, or governance item — title "[Enterprise Architecture] - <title>", labels "ent-arch" + "architecture"
-title: "[Enterprise Architecture] - "
+about: Cross-cutting architecture decision, standard, pattern, or governance item — SupraHub title grammar, labels "ent-arch" + "architecture"
+title: "[SupraHub: ][Product: ][Feature: ] Optimize "
 labels: [architecture]
 assignees: []
 ---
@@ -9,8 +9,15 @@ assignees: []
 ## Agent
 #<agent-hashtag>
 
+## SupraHub title fields
+Issue title grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`
+SupraHub capability:
+Product:
+Feature:
+Verb:
+
 ## Type
-- [x] `[Enterprise Architecture] - <title>` + `ent-arch` (+ `architecture`)
+- [x] Enterprise Architecture + `ent-arch` (+ `architecture`)
 - NOTE: add the `ent-arch` label at creation once it exists (owner web-UI step, issue #1873); `architecture` is applied by this template.
 
 ## Size
@@ -43,6 +50,8 @@ Enterprise layers touched (business / data / application / technology — or not
 Patterns used (GoF / GRASP / architecture / analysis) and anti-patterns avoided:
 
 ## User journey
+Use-case:
+User-journey:
 Journey:
 User:
 How value surfaces in UX:
@@ -51,6 +60,13 @@ Journey impact — REQUIRED before/after statement (an issue without it is incom
 - Journey today (how it works now, before this change):
 - Journey after this change (how it works once this lands):
 - What the user sees/does differently (be specific; where the change touches navigation, name the nav/preset states — which items appear/disappear, which preset is active, what an empty selection shows):
+
+### SupraStack capabilities for this use-case and user-journey
+List every SupraStack capability built/optimized/retired for this use-case and user-journey. Each capability carries its own verb.
+
+| Capability | Verb | Role in this use-case / user-journey |
+|---|---|---|
+|  | Build / Optimize / Retire |  |
 
 ## Existing / similar issues (required — search BEFORE creating)
 - [ ] I searched existing issues (open and closed) for the same or similar work before creating this issue.
@@ -70,6 +86,26 @@ Supersedes:
 Included:
 Excluded:
 Scope discipline: every item excluded from this issue gets its own sub-issue under this issue, created at the time it is identified and linked under Related issues — never left as a follow-up note, TODO, or 'future work' line. An excluded item with no sub-issue is a review finding. Title it `[Out-of-Scope] <thing>` (issue #4099): anything this work identifies as out of scope, or as not considered, gets its own sub-issue under the relevant parent with that title, a one-line reason it is out of scope, and a link to the work that surfaced it.
+
+## Surface checklist (REQUIRED — every line answered)
+Mark every surface Touched with evidence or Not-applicable with a reason. An unanswered surface makes the issue incomplete.
+
+| Surface | Touched / not-applicable | Evidence or reason |
+|---|---|---|
+| UX |  |  |
+| API |  |  |
+| MCP |  |  |
+| Chat |  |  |
+| Schedule |  |  |
+| Residencies |  |  |
+| Doors |  |  |
+
+## Systemic check (REQUIRED)
+Existing machinery reused/enhanced:
+Census/pin (the census or pin that keeps this change converged, or the new pin added in this PR):
+
+## Loose-ends register (REQUIRED)
+List every out-of-scope or not-considered item with its filed `[Out-of-Scope]` sub-issue link, or write None. §15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link.
 
 ## Acceptance criteria
 - [ ] Decision recorded (ADR or governance doc) with trade-offs and gaps addressed
@@ -112,6 +148,11 @@ For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
 Allocation (or none — architecture decisions are human judgment; agents draft, owners decide):
 
 ## Completion report (gitops §15 — fill on close)
+- Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
+- Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
+- Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
+- Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
+- Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
 - Process docs updated (file + commit, or none with reason):
 - Follow-ups ledger (G2 rule — every follow-up IS a sub-issue under this issue; list its sub-issue number here, or an explicit owner deferral with date and reason):
 - Remaining work (gitops §15 — handoff-ready completion): next sub-issues with numbers and state (open / in progress / blocked + reason); branch/PR state (merged / closed / open, with numbers); where the evidence lives (logs, comments, files). A completed issue with no remaining-work statement is incomplete.
