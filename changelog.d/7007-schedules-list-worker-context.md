@@ -1,0 +1,3 @@
+### Fixed
+
+- **Schedules list loads again through the Worker handler (Qunsultant/cfagent#7007):** `GET /api/schedules` failed live with `e.listSchedules is not a function` because the Worker schedules handler called the routes with an `{ env, audit } as never` stub that has no Agents SDK schedule methods. The handler now builds a typed, D1-backed schedules context (`createWorkerSchedulesRouteContext`): the list and detail reads come from the unified schedule store, and the `as never` cast on the schedules branch is gone, so the compiler checks the context. Live-alarm arming and cancellation still belong to the agent host and fail closed with a named error — no route back to the Durable Object.

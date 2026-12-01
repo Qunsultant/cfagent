@@ -16,6 +16,7 @@ import { handleAutopilotRoutes } from "../../agents/routes/autopilot";
 import { handleMcpChatNlqRoutes } from "../../agents/routes/mcpChatNlq";
 import { handleSearchHubRoutes } from "../../agents/routes/searchHub";
 import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
+import { createWorkerSchedulesRouteContext } from "./workerSchedulesContext";
 
 const COPILOT_SCHEDULES_PREFIXES = [
   "/api/reports",
@@ -80,15 +81,19 @@ export async function handleCopilotSchedulesWorkerRoutes(
   }
 
   if (subPath === "/schedules" || subPath.startsWith("/schedules/")) {
+    // Issue #7007 — the schedules context is D1-backed (reads from
+    // the unified store) and fully typed: the previous
+    // `{ env, audit } as never` stub had no SDK schedule methods,
+    // so the list path threw "listSchedules is not a function"
+    // live. Live-alarm arming/cancellation still belongs to the
+    // agent host (SupraTik on DO) and fails closed with a named
+    // error from the factory — never a route back to the DO.
     const res = await handleSchedulesRoutes(
       normalizedRequest,
       normalizedUrl,
       subPath,
       sessionId,
-      {
-        env,
-        audit: auditFn,
-      } as never,
+      createWorkerSchedulesRouteContext({ env, userLogin, audit: auditFn }),
     );
     if (res) return res;
   }
