@@ -19,7 +19,7 @@ describe("#5042 options strategy screen durable run record", () => {
     });
 
     const result = await runOptionsStrategyScreenViaDoor(
-      {
+      undefined, undefined, {
         orm: {} as never,
         env: fakeEnv as never,
         storage: fakeStorage as never,

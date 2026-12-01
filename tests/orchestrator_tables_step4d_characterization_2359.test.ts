@@ -87,7 +87,7 @@ import {
   getAutopilotState,
   readAutopilotStateRaw,
   writeAutopilotState,
-  type AutopilotContext,
+  type AutopilotDeps,
 } from "../src/agents/orchestrator/autopilot";
 import {
   createReportConfirmation,
@@ -95,12 +95,12 @@ import {
   getReportConfirmation,
   getReportDispatchHitl,
   setReportDispatchHitl,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
-import { assembleGrounding, type ChatTurnHelpersContext } from "../src/agents/orchestrator/chatTurnHelpers";
-import { handleAutopilotRoutes, type AutopilotRouteContext } from "../src/server/routes/handlers/autopilot";
-import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
-import { handleScreenerPresetRoutes } from "../src/server/routes/handlers/screenerPresets";
+import { assembleGrounding, type ChatTurnHelpersDeps } from "../src/agents/orchestrator/chatTurnHelpers";
+import { handleAutopilotRoutes, type AutopilotRouteDeps } from "../src/agents/routes/autopilot";
+import { handleReportsRoutes } from "../src/agents/routes/reports";
+import { handleScreenerPresetRoutes } from "../src/agents/routes/screenerPresets";
 import { resolvePresetFilter } from "../src/services/screenerPresetResolution";
 import {
   deleteCanonicalReport,
@@ -273,7 +273,7 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
 // Module level: autopilot state + verdict ledger.
 // ---------------------------------------------------------------------
 
-function autopilotCtx(agent: any, sql: SqliteTestStorage, audit?: AutopilotContext["audit"]): AutopilotContext {
+function autopilotCtx(agent: any, sql: SqliteTestStorage, audit?: AutopilotDeps["audit"]): AutopilotDeps {
   return {
     env: { SESSION_SECRET: "step4d-test-secret" } as never,
     ensureTables: () => agent.ensureTables(),
@@ -281,22 +281,21 @@ function autopilotCtx(agent: any, sql: SqliteTestStorage, audit?: AutopilotConte
       throw new Error("getOrm not used by these pins");
     },
     audit: audit ?? (() => {}),
-    autopilotStateKey: "autopilot_state_v1",
-  } as AutopilotContext;
+  } as AutopilotDeps;
 }
 
 describe("characterization 4d [module]: autopilot state + verdicts", () => {
   it("state round-trips through write/get; raw is {} before any write", () => {
     const { agent, sql } = makeAgent();
     const ctx = autopilotCtx(agent, sql);
-    expect(readAutopilotStateRaw(ctx)).toEqual({});
-    const next = writeAutopilotState(ctx, { running: true });
+    expect(readAutopilotStateRaw(undefined, undefined, ctx, "autopilot_state_v1")).toEqual({});
+    const next = writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", { running: true });
     expect(next.running).toBe(true);
     expect(next.killSwitch).toBe(false);
-    const again = writeAutopilotState(ctx, { killSwitch: true, killSwitchReason: "test halt" });
+    const again = writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", { killSwitch: true, killSwitchReason: "test halt" });
     expect(again.running).toBe(true);
     expect(again.killSwitchReason).toBe("test halt");
-    expect(getAutopilotState(ctx).running).toBe(true);
+    expect(getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1").running).toBe(true);
   });
 
   it("ordersToday rolls to 0 when the stored date is not today", () => {
@@ -309,7 +308,7 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
       JSON.stringify({ running: true, ordersToday: 7, ordersDate: "2000-01-01" }),
       "2000-01-01T00:00:00.000Z"
     );
-    const state = getAutopilotState(ctx);
+    const state = getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1");
     expect(state.ordersToday).toBe(0);
     expect(state.ordersDate).toBe(new Date().toISOString().slice(0, 10));
     expect(state.running).toBe(true);
@@ -319,7 +318,7 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
     const { agent, sql } = makeAgent();
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const ctx = autopilotCtx(agent, sql, (type, _agent, payload) => audits.push({ type, payload }));
-    const { verdict, attestation } = await evaluateAndRecordAutopilotVerdict(ctx, {
+    const { verdict, attestation } = await evaluateAndRecordAutopilotVerdict(undefined, undefined, ctx, "autopilot_state_v1", {
       userLogin: "alice",
       requestedEnv: undefined,
       sessionId: SESSION,
@@ -340,27 +339,21 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
   it("GET /autopilot serves state + the newest verdicts in the route projection", async () => {
     const { agent, sql } = makeAgent();
     const ctx = autopilotCtx(agent, sql);
-    await evaluateAndRecordAutopilotVerdict(ctx, {
+    await evaluateAndRecordAutopilotVerdict(undefined, undefined, ctx, "autopilot_state_v1", {
       userLogin: "alice",
       requestedEnv: undefined,
       sessionId: SESSION,
       intent: { symbol: "MSFT", action: "BUY", quantity: 1, orderType: "MARKET", estimatedPrice: 10, estimatedTotal: 10 },
       dryRun: true,
     });
-    const routeCtx: AutopilotRouteContext = {
+    const routeCtx: AutopilotRouteDeps = {
       ensureTables: () => agent.ensureTables(),
       audit: () => {},
-      getAutopilotState: () => getAutopilotState(ctx) as never,
-      writeAutopilotState: (patch) => writeAutopilotState(ctx, patch) as never,
-      evaluateAndRecordAutopilotVerdict: (params) => evaluateAndRecordAutopilotVerdict(ctx, params),
+      getAutopilotState: () => getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1") as never,
+      writeAutopilotState: (patch) => writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", patch) as never,
+      evaluateAndRecordAutopilotVerdict: (params) => evaluateAndRecordAutopilotVerdict(undefined, undefined, ctx, "autopilot_state_v1", params),
     };
-    const res = await handleAutopilotRoutes(
-      new Request("http://x/autopilot", { method: "GET" }),
-      new URL("http://x/autopilot"),
-      "/autopilot",
-      SESSION,
-      routeCtx
-    );
+    const res = await handleAutopilotRoutes(undefined, undefined, routeCtx, new Request("http://x/autopilot", { method: "GET" }), new URL("http://x/autopilot"), "/autopilot", SESSION);
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.engine).toBe("riskPolicyEngine");
@@ -375,36 +368,34 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
 // pair, pinned as found — it does NOT move in this slice).
 // ---------------------------------------------------------------------
 
-function dispatchCtx(agent: any): ReportDispatchContext {
+function dispatchCtx(agent: any): ReportDispatchDeps {
   return {
     env: {} as never,
     ensureTables: () => agent.ensureTables(),
     getOrm: () => {
       throw new Error("getOrm not used by these pins");
     },
-    reportDispatchHitlKey: "report_dispatch_hitl",
-    reportConfirmationTtlMs: 24 * 60 * 60 * 1000,
     sendReportEmail: async () => true,
     sendReportWebhook: async () => ({ success: true }),
-  } as ReportDispatchContext;
+  } as ReportDispatchDeps;
 }
 
 describe("characterization 4d [module]: report confirmations + settings pair", () => {
   it("create/get/decide round-trips a confirmation with its report link", () => {
     const { agent } = makeAgent();
     const ctx = dispatchCtx(agent);
-    const id = createReportConfirmation(ctx, "email", JSON.stringify({ recipient: "a@b.c" }), "rep_1");
+    const id = createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "email", JSON.stringify({ recipient: "a@b.c" }), "rep_1");
     expect(id).toMatch(/^rc_/);
-    const row = getReportConfirmation(ctx, id);
+    const row = getReportConfirmation(undefined, undefined, ctx, id);
     expect(row.status).toBe("pending");
     expect(row.kind).toBe("email");
     expect(row.report_id).toBe("rep_1");
-    decideReportConfirmation(ctx, id, "approved", "alice");
-    const decided = getReportConfirmation(ctx, id);
+    decideReportConfirmation(undefined, undefined, ctx, id, "approved", "alice");
+    const decided = getReportConfirmation(undefined, undefined, ctx, id);
     expect(decided.status).toBe("approved");
     expect(decided.decided_by).toBe("alice");
     expect(decided.decided_at).toBeTruthy();
-    expect(getReportConfirmation(ctx, "rc_missing")).toBeNull();
+    expect(getReportConfirmation(undefined, undefined, ctx, "rc_missing")).toBeNull();
   });
 
   it("create sweeps pending confirmations older than the TTL, keeps fresh ones", () => {
@@ -420,19 +411,19 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
       new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
       null
     );
-    const fresh = createReportConfirmation(ctx, "webhook", "{}", null);
-    expect(getReportConfirmation(ctx, "rc_old")).toBeNull();
-    expect(getReportConfirmation(ctx, fresh)).not.toBeNull();
+    const fresh = createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "webhook", "{}", null);
+    expect(getReportConfirmation(undefined, undefined, ctx, "rc_old")).toBeNull();
+    expect(getReportConfirmation(undefined, undefined, ctx, fresh)).not.toBeNull();
   });
 
   it("the settings pair round-trips and HITL defaults ON (only explicit 0 opts out)", () => {
     const { agent } = makeAgent();
     const ctx = dispatchCtx(agent);
-    expect(getReportDispatchHitl(ctx)).toBe(true);
-    setReportDispatchHitl(ctx, false);
-    expect(getReportDispatchHitl(ctx)).toBe(false);
-    setReportDispatchHitl(ctx, true);
-    expect(getReportDispatchHitl(ctx)).toBe(true);
+    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(true);
+    setReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl", false);
+    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(false);
+    setReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl", true);
+    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(true);
   });
 
   it("GET /trading/reports/pending lists live confirmations and expires stale ones with an audit", async () => {
@@ -441,7 +432,7 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
     // The live row is created FIRST (creation itself sweeps expired
     // pendings); the stale row is inserted afterwards so the ROUTE's
     // expiry path — not the create sweep — is what this pin drives.
-    const live = createReportConfirmation(ctx, "email", JSON.stringify({ recipient: "a@b.c", fileName: "r.xlsx" }), null);
+    const live = createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "email", JSON.stringify({ recipient: "a@b.c", fileName: "r.xlsx" }), null);
     sql.exec(
       "INSERT INTO mas_report_confirmations (id, kind, payload_json, status, created_at, report_id) VALUES (?, ?, ?, ?, ?, ?)",
       "rc_stale",
@@ -452,23 +443,17 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
       null
     );
     const audits: string[] = [];
-    const res = await handleReportsRoutes(
-      new Request("http://x/trading/reports/pending", { method: "GET" }),
-      new URL("http://x/trading/reports/pending"),
-      "/trading/reports/pending",
-      SESSION,
-      {
+    const res = await handleReportsRoutes(undefined, undefined, {
         ensureTables: () => agent.ensureTables(),
         reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
         decideReportConfirmation: (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-          decideReportConfirmation(ctx, id, status, by),
+          decideReportConfirmation(undefined, undefined, ctx, id, status, by),
         audit: (type: string) => audits.push(type),
-      } as never
-    );
+      } as never, new Request("http://x/trading/reports/pending", { method: "GET" }), new URL("http://x/trading/reports/pending"), "/trading/reports/pending", SESSION);
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.pending.map((p: any) => p.confirmationId)).toEqual([live]);
-    expect(getReportConfirmation(ctx, "rc_stale")?.status).toBe("expired");
+    expect(getReportConfirmation(undefined, undefined, ctx, "rc_stale")?.status).toBe("expired");
     expect(audits).toContain("research_report.confirmation_expired");
   });
 
@@ -494,37 +479,25 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
       env,
     );
     expect(stored).not.toBeNull();
-    const cid = createReportConfirmation(ctx, "screener", JSON.stringify({ delivery: { channel: "email" } }), stored!.reportId);
-    const res = await handleReportsRoutes(
-      new Request("http://x/trading/reports/confirmations?runId=screener:2026-10-29T10:00:00.000Z", { method: "GET" }),
-      new URL("http://x/trading/reports/confirmations?runId=screener:2026-10-29T10:00:00.000Z"),
-      "/trading/reports/confirmations",
-      SESSION,
-      {
+    const cid = createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "screener", JSON.stringify({ delivery: { channel: "email" } }), stored!.reportId);
+    const res = await handleReportsRoutes(undefined, undefined, {
         ensureTables: () => agent.ensureTables(),
         env,
         reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
         decideReportConfirmation: (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-          decideReportConfirmation(ctx, id, status, by),
+          decideReportConfirmation(undefined, undefined, ctx, id, status, by),
         audit: () => {},
-      } as never
-    );
+      } as never, new Request("http://x/trading/reports/confirmations?runId=screener:2026-10-29T10:00:00.000Z", { method: "GET" }), new URL("http://x/trading/reports/confirmations?runId=screener:2026-10-29T10:00:00.000Z"), "/trading/reports/confirmations", SESSION);
     const body = (await res!.json()) as any;
     expect(body.confirmations.map((c: any) => c.confirmationId)).toEqual([cid]);
-    const empty = await handleReportsRoutes(
-      new Request("http://x/trading/reports/confirmations?runId=nope", { method: "GET" }),
-      new URL("http://x/trading/reports/confirmations?runId=nope"),
-      "/trading/reports/confirmations",
-      SESSION,
-      {
+    const empty = await handleReportsRoutes(undefined, undefined, {
         ensureTables: () => agent.ensureTables(),
         env,
         reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
         decideReportConfirmation: (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-          decideReportConfirmation(ctx, id, status, by),
+          decideReportConfirmation(undefined, undefined, ctx, id, status, by),
         audit: () => {},
-      } as never
-    );
+      } as never, new Request("http://x/trading/reports/confirmations?runId=nope", { method: "GET" }), new URL("http://x/trading/reports/confirmations?runId=nope"), "/trading/reports/confirmations", SESSION);
     expect(((await empty!.json()) as any).confirmations).toEqual([]);
   });
 });
@@ -538,17 +511,11 @@ describe("characterization 4d [module]: screener presets", () => {
     return { ensureTables: () => agent.ensureTables() };
   }
   async function req(agent: any, method: string, path: string, login: string, body?: unknown) {
-    return handleScreenerPresetRoutes(
-      new Request(`http://x${path}`, {
+    return handleScreenerPresetRoutes(undefined, undefined, presetCtx(agent), new Request(`http://x${path}`, {
         method,
         headers: { "x-user-login": login, "content-type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
-      }),
-      new URL(`http://x${path}`),
-      path,
-      SESSION,
-      presetCtx(agent)
-    );
+      }), new URL(`http://x${path}`), path, SESSION);
   }
 
   it("create/list/delete round-trips, scoped per user with no existence oracle", async () => {
@@ -627,13 +594,12 @@ describe("characterization 4d [module]: assembleGrounding memory read", () => {
       getAsyncJob: () => undefined,
       listAsyncJobs: () => [],
       getMessages: async () => [],
-      activeTurnMetadata: undefined,
-    } as unknown as ChatTurnHelpersContext;
-    const empty = await assembleGrounding(ctx, "");
+    } as unknown as ChatTurnHelpersDeps;
+    const empty = await assembleGrounding(undefined, undefined, ctx, "");
     expect(empty.memoryContext).toBe("");
     sql.exec("INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?)", "k1", "v1", "2026-10-29T10:00:00.000Z");
     sql.exec("INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?)", "k2", "v2", "2026-10-29T10:01:00.000Z");
-    const grounded = await assembleGrounding(ctx, "");
+    const grounded = await assembleGrounding(undefined, undefined, ctx, "");
     expect(grounded.memoryContext).toBe(
       `\nActive Persistent Memory (SQLite Session Facts):\n- k2: "v2"\n- k1: "v1"`
     );

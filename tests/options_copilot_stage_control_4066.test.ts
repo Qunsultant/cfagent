@@ -727,7 +727,7 @@ describe("options copilot stage control (#4066)", () => {
       const { sql, storage } = makeDoStorage();
       const d1 = new MockD1Database();
       const result = await runOptionsStrategyScreenViaDoor(
-        {
+        undefined, undefined, {
           env: { AGENT_DB: d1 } as never,
           orm: {} as never,
           storage: storage as never,

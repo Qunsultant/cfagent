@@ -3,7 +3,7 @@
  * stacked on #2195): live assurance routes read NATIVE state.
  *
  * The route's checkout ports are injected through the handler
- * context (see PaymentAssuranceLiveContext.checkoutPorts), so
+ * context (see PaymentAssuranceLiveDeps.checkoutPorts), so
  * these tests exercise the route logic — flag source, native
  * configuration gate, session-retrieve fulfilled test — against
  * a fake card port, with no Stripe network and no cfpay call.
@@ -127,10 +127,10 @@ async function call(
   checkoutPorts?: CheckoutPorts | null,
 ) {
   const url = new URL(req.url);
-  return handlePaymentAssuranceLiveRoutes(req, url, url.pathname, undefined, {
+  return handlePaymentAssuranceLiveRoutes(undefined, undefined, {
     env,
     ...(checkoutPorts !== undefined ? { checkoutPorts } : {}),
-  });
+  }, req, url, url.pathname, undefined);
 }
 
 describe("payment assurance live routes, native rework (issue #2197)", () => {

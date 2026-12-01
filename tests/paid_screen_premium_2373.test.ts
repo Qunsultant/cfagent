@@ -2,7 +2,7 @@
  * #2373 Slice B (verification, NOT re-routing): premium stock-signals is
  * ALREADY paid on both branches in ALL monetization-flag states.
  *
- * The stock-signals handler (src/server/routes/handlers/premium.ts) returns
+ * The stock-signals handler (src/agents/routes/premium.ts) returns
  * ETradeAgenticPaymentService.handleGatedEndpoint directly, and BOTH the
  * async branch (tryStartScreenerWorkflow) and the sync branch
  * (the engine seam) run INSIDE its fulfill callback — behind verified
@@ -38,8 +38,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   handlePremiumRoutes,
-  type PremiumRouteContext,
-} from "../src/server/routes/handlers/premium";
+  type PremiumRouteDeps,
+} from "../src/agents/routes/premium";
 import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
@@ -192,7 +192,7 @@ const syncScreenResult = () => ({
 });
 
 interface Harness {
-  ctx: PremiumRouteContext;
+  ctx: PremiumRouteDeps;
   runStockScreenViaEngine: ReturnType<typeof vi.fn>;
   persist: ReturnType<typeof vi.fn>;
   meterSql: MockSqlStorage;
@@ -236,7 +236,7 @@ function makeHarness(flagOn: boolean, opts: { tenantDataProviderId?: string } = 
     getScreenerAgent: () => ({}) as any,
     persistScreenerReportCanonical: persist,
     runStockScreenViaEngine,
-  } as unknown as PremiumRouteContext;
+  } as unknown as PremiumRouteDeps;
   return {
     ctx,
     runStockScreenViaEngine,
@@ -283,7 +283,7 @@ async function callStockSignals(
   sessionId: string,
 ): Promise<Response | null> {
   const path = new URL(req.url).pathname;
-  return handlePremiumRoutes(req, urlOf(path + new URL(req.url).search), path, sessionId, h.ctx);
+  return handlePremiumRoutes(undefined, undefined, h.ctx, req, urlOf(path + new URL(req.url).search), path, sessionId);
 }
 
 beforeEach(() => {
@@ -297,7 +297,7 @@ beforeEach(() => {
 // Source pins: the paid shape itself
 // ---------------------------------------------------------------------------
 describe("stock-signals paid shape on current main (#2373 Slice B)", () => {
-  const premiumSrc = readFileSync("src/server/routes/handlers/premium.ts", "utf8");
+  const premiumSrc = readFileSync("src/agents/routes/premium.ts", "utf8");
   const gateSrc = readFileSync("src/services/agenticPayments.ts", "utf8");
 
   it("the gate reads no monetization flag — it is flag-independent", () => {
@@ -330,7 +330,7 @@ describe("stock-signals paid shape on current main (#2373 Slice B)", () => {
   it("the only route entry is the orchestrator delegation; the worker forwards /api/premium/* with session identity stripped for anonymous traffic", () => {
     // #2942: the delegation moved with routeRequest into orchestrator/routeRequest.ts.
     const orchSrc = readFileSync("src/agents/orchestrator/routeRequest.ts", "utf8");
-    expect(orchSrc.match(/handlePremiumRoutes\(request, url, path, sessionId,/g)).toHaveLength(1);
+    expect(orchSrc.match(/handlePremiumRoutes\(execution, universal, /g)).toHaveLength(1);
     // Slice 7 of Qunsultant/cfagent#2902 (2026-11-05): the /api/premium/*
     // forward moved from src/server.ts to src/server/routes/platform.ts;
     // the entry surface is server.ts + routes/*.ts, so the pin reads

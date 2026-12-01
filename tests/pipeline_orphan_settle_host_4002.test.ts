@@ -19,7 +19,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createScheduledAgentPipelineControl,
   settleOrphanedPipelineRuns,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import type { Env } from "../src/types";
@@ -53,8 +53,8 @@ function makeHostContext(env: Partial<Env> = {}) {
   };
   const ctx = {
     env: { AGENT_DB: d1 as unknown as Env["AGENT_DB"], ...env } as Env,
-    agentCtx: agentCtx as unknown as ScheduledTasksPipelineContext["agentCtx"],
-  } satisfies ScheduledTasksPipelineContext;
+    agentCtx: agentCtx as unknown as ScheduledTasksPipelineDeps["agentCtx"],
+  } satisfies ScheduledTasksPipelineDeps;
   return { ctx, sql, d1 };
 }
 
@@ -71,7 +71,7 @@ const DUMMY = {
 describe("settleOrphanedPipelineRuns on the host (#4002)", () => {
   it("settles a running instance as failed and the job dispatches again", async () => {
     const { ctx, d1 } = makeHostContext();
-    const control = createScheduledAgentPipelineControl(ctx);
+    const control = createScheduledAgentPipelineControl(undefined, undefined, ctx);
     await control.defineJob(DUMMY);
     const stores = createJobPipelineStoresFromD1(d1 as never);
     const instance = await stores.instances.getInstance("dummy");
@@ -84,7 +84,7 @@ describe("settleOrphanedPipelineRuns on the host (#4002)", () => {
       runTrigger: "manual",
     });
 
-    const result = await settleOrphanedPipelineRuns(ctx);
+    const result = await settleOrphanedPipelineRuns(undefined, undefined, ctx);
     expect(result).toEqual({ settled: ["dummy"] });
 
     const settled = await stores.instances.getInstance("dummy");
@@ -97,10 +97,10 @@ describe("settleOrphanedPipelineRuns on the host (#4002)", () => {
 
   it("leaves an idle instance untouched", async () => {
     const { ctx } = makeHostContext();
-    const control = createScheduledAgentPipelineControl(ctx);
+    const control = createScheduledAgentPipelineControl(undefined, undefined, ctx);
     await control.defineJob(DUMMY);
 
-    const result = await settleOrphanedPipelineRuns(ctx);
+    const result = await settleOrphanedPipelineRuns(undefined, undefined, ctx);
     expect(result).toEqual({ settled: [] });
   });
 });

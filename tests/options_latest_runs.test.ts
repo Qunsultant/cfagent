@@ -18,8 +18,8 @@ import {
 } from "../src/agents/optionsRuns";
 import {
   handleEtradeOptionsRoutes,
-  type EtradeOptionsRouteContext,
-} from "../src/server/routes/handlers/etradeOptions";
+  type EtradeOptionsRouteDeps,
+} from "../src/agents/routes/etradeOptions";
 
 function makeRun(overrides: Partial<OptionsRunRecord> = {}): OptionsRunRecord {
   return {
@@ -46,7 +46,7 @@ function memoryStorage(initial: Record<string, unknown> = {}) {
   };
 }
 
-function routeContext(storage: unknown): EtradeOptionsRouteContext {
+function routeContext(storage: unknown): EtradeOptionsRouteDeps {
   return {
     env: {} as any,
     getOrm: () => ({}) as any,
@@ -54,18 +54,12 @@ function routeContext(storage: unknown): EtradeOptionsRouteContext {
     ensureTables: () => ({}) as any,
     requestedEnv: undefined,
     getScreenerAgent: vi.fn() as any,
-  } as unknown as EtradeOptionsRouteContext;
+  } as unknown as EtradeOptionsRouteDeps;
 }
 
 async function callLatest(storage: unknown, method = "GET") {
   const url = new URL("https://agent.internal/options/latest");
-  return handleEtradeOptionsRoutes(
-    new Request(url, { method }),
-    url,
-    "/options/latest",
-    "session-1",
-    routeContext(storage)
-  );
+  return handleEtradeOptionsRoutes(undefined, undefined, routeContext(storage), new Request(url, { method }), url, "/options/latest", "session-1");
 }
 
 describe("options run history (#223)", () => {

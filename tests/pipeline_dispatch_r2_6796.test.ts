@@ -16,7 +16,7 @@ import {
   dispatchEnrichAfterFeedCompletion,
   dispatchPipelineJob,
   dispatchScheduledPipelineJob,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
@@ -38,14 +38,14 @@ function makeCtx(env: Partial<Env> = {}) {
       status: "complete",
       output: { runId: "run-1", state: "completed" },
     }),
-  } as unknown as ScheduledTasksPipelineContext;
+  } as unknown as ScheduledTasksPipelineDeps;
   return { ctx, starts, d1 };
 }
 
 describe("scheduled-pipeline dispatch widening (#6796)", () => {
   it("a scheduled chain firing starts a workflow instance and returns null (R2 default)", async () => {
     const { ctx, starts } = makeCtx();
-    const result = await dispatchScheduledPipelineJob(ctx, CHAIN_ID, "");
+    const result = await dispatchScheduledPipelineJob(undefined, undefined, ctx, CHAIN_ID, "");
     expect(result).toBeNull();
     expect(starts).toHaveLength(1);
     expect(starts[0]?.jobId).toBe(CHAIN_ID);
@@ -54,7 +54,7 @@ describe("scheduled-pipeline dispatch widening (#6796)", () => {
 
   it("a scheduled enrich firing starts a workflow instance (R2 default)", async () => {
     const { ctx, starts } = makeCtx();
-    const result = await dispatchScheduledPipelineJob(ctx, ENRICH_ID, "");
+    const result = await dispatchScheduledPipelineJob(undefined, undefined, ctx, ENRICH_ID, "");
     expect(result).toBeNull();
     expect(starts).toHaveLength(1);
     expect(starts[0]?.jobId).toBe(ENRICH_ID);
@@ -62,7 +62,7 @@ describe("scheduled-pipeline dispatch widening (#6796)", () => {
 
   it("a scheduled feed firing is unchanged (workflow start, null)", async () => {
     const { ctx, starts } = makeCtx();
-    const result = await dispatchScheduledPipelineJob(ctx, FEED_ID, "");
+    const result = await dispatchScheduledPipelineJob(undefined, undefined, ctx, FEED_ID, "");
     expect(result).toBeNull();
     expect(starts).toHaveLength(1);
     expect(starts[0]?.jobId).toBe(FEED_ID);
@@ -70,21 +70,21 @@ describe("scheduled-pipeline dispatch widening (#6796)", () => {
 
   it("PIPELINE_JOB_RESIDENCY=host keeps the host dispatch (dispatch object, no workflow start)", async () => {
     const { ctx, starts } = makeCtx({ PIPELINE_JOB_RESIDENCY: "host" } as Partial<Env>);
-    const dispatch = await dispatchScheduledPipelineJob(ctx, CHAIN_ID, "");
+    const dispatch = await dispatchScheduledPipelineJob(undefined, undefined, ctx, CHAIN_ID, "");
     expect(dispatch?.jobId).toBe(CHAIN_ID);
     expect(starts).toHaveLength(0);
   });
 
   it("PIPELINE_JOB_RESIDENCY=in-memory without a composed control refuses by name", async () => {
     const { ctx } = makeCtx({ PIPELINE_JOB_RESIDENCY: "in-memory" } as Partial<Env>);
-    await expect(dispatchScheduledPipelineJob(ctx, CHAIN_ID, "")).rejects.toThrow(
+    await expect(dispatchScheduledPipelineJob(undefined, undefined, ctx, CHAIN_ID, "")).rejects.toThrow(
       /pipeline_job_in_memory_residency_unavailable/,
     );
   });
 
   it("dispatchPipelineJob awaits a non-feed workflow instance's outcome", async () => {
     const { ctx, starts } = makeCtx();
-    const outcome = await dispatchPipelineJob(ctx, CHAIN_ID, { trigger: "scheduled" });
+    const outcome = await dispatchPipelineJob(undefined, undefined, ctx, CHAIN_ID, { trigger: "scheduled" });
     expect(outcome).toMatchObject({ jobId: CHAIN_ID, runId: "run-1", state: "completed" });
     expect(starts).toHaveLength(1);
     expect(starts[0]?.jobId).toBe(CHAIN_ID);
@@ -92,14 +92,14 @@ describe("scheduled-pipeline dispatch widening (#6796)", () => {
 
   it("dispatchPipelineJob routes a feed job through the feed dispatch (unchanged)", async () => {
     const { ctx, starts } = makeCtx();
-    const outcome = await dispatchPipelineJob(ctx, FEED_ID, { trigger: "scheduled" });
+    const outcome = await dispatchPipelineJob(undefined, undefined, ctx, FEED_ID, { trigger: "scheduled" });
     expect(outcome).toMatchObject({ jobId: FEED_ID, runId: "run-1", state: "completed" });
     expect(starts).toHaveLength(1);
   });
 
   it("dispatchPipelineJob on host residency awaits the host run", async () => {
     const { ctx, starts } = makeCtx({ PIPELINE_JOB_RESIDENCY: "host" } as Partial<Env>);
-    const outcome = await dispatchPipelineJob(ctx, CHAIN_ID, { trigger: "scheduled" });
+    const outcome = await dispatchPipelineJob(undefined, undefined, ctx, CHAIN_ID, { trigger: "scheduled" });
     // D1 is bound but no R2 capture bucket is, so the chain's feed stage
     // refuses BY NAME — the host run still settles with that outcome.
     expect(outcome.jobId).toBe(CHAIN_ID);
@@ -110,7 +110,7 @@ describe("scheduled-pipeline dispatch widening (#6796)", () => {
 
   it("the feed → enrich hand-off dispatches the enrich job on R2", async () => {
     const { ctx, starts } = makeCtx();
-    await dispatchEnrichAfterFeedCompletion(ctx, {
+    await dispatchEnrichAfterFeedCompletion(undefined, undefined, ctx, {
       jobId: FEED_ID,
       runId: "run-feed",
       state: "completed",
@@ -123,9 +123,9 @@ describe("scheduled-pipeline dispatch widening (#6796)", () => {
 
   it("a Worker-side context (env only, no agentCtx) dispatches", async () => {
     const { ctx, starts } = makeCtx();
-    const workerCtx = { env: ctx.env, startWorkflow: ctx.startWorkflow } as unknown as ScheduledTasksPipelineContext;
+    const workerCtx = { env: ctx.env, startWorkflow: ctx.startWorkflow } as unknown as ScheduledTasksPipelineDeps;
     expect("agentCtx" in workerCtx).toBe(false);
-    const result = await dispatchScheduledPipelineJob(workerCtx, CHAIN_ID, "");
+    const result = await dispatchScheduledPipelineJob(undefined, undefined, workerCtx, CHAIN_ID, "");
     expect(result).toBeNull();
     expect(starts).toHaveLength(1);
   });

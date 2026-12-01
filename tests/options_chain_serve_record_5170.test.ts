@@ -15,13 +15,11 @@ describe("#5170 — engine options chain writes the serve-record summary row", (
     const orm = { reports: {} } as never;
     const storage = { get: vi.fn(), put: vi.fn() } as never;
     const ok = await persistOptionsServeReport(
-      {
+      undefined, undefined, {
         env: {} as never,
         ensureTables: vi.fn() as never,
         getOrm: () => orm,
         storage,
-        reportDispatchHitlKey: "hitl",
-        reportConfirmationTtlMs: 1000,
         sendReportEmail: vi.fn(),
         sendReportWebhook: vi.fn(),
       },

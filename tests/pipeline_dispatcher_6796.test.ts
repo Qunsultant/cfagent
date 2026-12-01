@@ -23,7 +23,7 @@ import {
   handlePipelineCompletion,
   runPipelineJob,
   type PipelineCompletionNote,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import { getPipelineDispatcher } from "../src/agents/pipelineDispatcher";
 import type { Env } from "../src/types";
@@ -123,7 +123,7 @@ describe("the Worker-side pipeline dispatcher (#6796)", () => {
 
   it("the Worker-side completion intake fires the enrich hand-off without the DO log", async () => {
     const starts: string[] = [];
-    const ctx: ScheduledTasksPipelineContext = {
+    const ctx: ScheduledTasksPipelineDeps = {
       env: workerEnv(),
       startWorkflow: async (jobId) => {
         starts.push(jobId);
@@ -133,13 +133,13 @@ describe("the Worker-side pipeline dispatcher (#6796)", () => {
     // No agentCtx: a Worker-side context has no DO storage, so
     // the intake skips the DO completion log and still fires
     // the hand-offs.
-    await handlePipelineCompletion(ctx, feedCompletion());
+    await handlePipelineCompletion(undefined, undefined, ctx, feedCompletion());
     expect(starts).toEqual([ENRICH_ID]);
   });
 
   it("runPipelineJob dispatches a non-feed job to workflow residency by default", async () => {
     const starts: string[] = [];
-    const ctx: ScheduledTasksPipelineContext = {
+    const ctx: ScheduledTasksPipelineDeps = {
       env: workerEnv(),
       startWorkflow: async (jobId) => {
         starts.push(jobId);
@@ -150,7 +150,7 @@ describe("the Worker-side pipeline dispatcher (#6796)", () => {
         output: { runId: "run-3", state: "completed" },
       }),
     };
-    const outcome = await runPipelineJob(ctx, CHAIN_ID, { trigger: "manual" });
+    const outcome = await runPipelineJob(undefined, undefined, ctx, CHAIN_ID, { trigger: "manual" });
     expect(outcome).toEqual({ jobId: CHAIN_ID, runId: "run-3", state: "completed" });
     expect(starts).toEqual([CHAIN_ID]);
   });

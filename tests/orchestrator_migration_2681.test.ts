@@ -16,7 +16,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   handleOrchestratorMigrationRoutes,
-  type OrchestratorMigrationContext,
+  type OrchestratorMigrationDeps,
   type MigrationSchedule,
 } from "../src/server/routes/handlers/orchestratorMigration";
 import {
@@ -150,9 +150,9 @@ function makeCtx(
   opts: {
     callerMemberships?: Membership[];
     aliasLogin?: string | null;
-    fetchInstance?: OrchestratorMigrationContext["fetchInstance"];
+    fetchInstance?: OrchestratorMigrationDeps["fetchInstance"];
   } = {},
-): { ctx: OrchestratorMigrationContext; audit: ReturnType<typeof vi.fn> } {
+): { ctx: OrchestratorMigrationDeps; audit: ReturnType<typeof vi.fn> } {
   const store = createMemoryMembershipStore();
   for (const m of opts.callerMemberships ?? [platformAdminMembership(ADMIN_ID)]) {
     void store.put(m);
@@ -199,12 +199,12 @@ function makeCtx(
       return created;
     },
     fetchInstance: opts.fetchInstance,
-  } as unknown as OrchestratorMigrationContext;
+  } as unknown as OrchestratorMigrationDeps;
   return { ctx, audit };
 }
 
 async function call(
-  ctx: OrchestratorMigrationContext,
+  ctx: OrchestratorMigrationDeps,
   path: string,
   login: string | null,
   body?: Record<string, unknown>,
@@ -217,13 +217,7 @@ async function call(
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const res = await handleOrchestratorMigrationRoutes(
-    req,
-    new URL(`https://agent.test${path}`),
-    path,
-    "session-1",
-    ctx,
-  );
+  const res = await handleOrchestratorMigrationRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${path}`), path, "session-1");
   if (res === null) return { status: null, body: null as Record<string, unknown> | null };
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 }
@@ -321,13 +315,7 @@ describe("issue #2681: migration export/import", () => {
       fetch: async (req: Request) => {
         expect(address).toBe("default_trader");
         const url = new URL(req.url);
-        const res = await handleOrchestratorMigrationRoutes(
-          req,
-          url,
-          url.pathname,
-          "session-1",
-          srcCtx,
-        );
+        const res = await handleOrchestratorMigrationRoutes(undefined, undefined, srcCtx, req, url, url.pathname, "session-1");
         return res ?? new Response("Not found", { status: 404 });
       },
     });

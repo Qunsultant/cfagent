@@ -109,13 +109,7 @@ function makeLedgerEnv(): any {
       get: (_id: unknown) => ({
         fetch: async (req: Request) => {
           const url = new URL(req.url);
-          const res = await handleAgenticPaymentsRoutes(
-            req,
-            url,
-            url.pathname,
-            "default_trader",
-            routeCtx as any
-          );
+          const res = await handleAgenticPaymentsRoutes(undefined, undefined, routeCtx as any, req, url, url.pathname, "default_trader");
           return res ?? Response.json({ error: "no such route" }, { status: 404 });
         },
       }),

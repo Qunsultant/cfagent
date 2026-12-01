@@ -73,7 +73,7 @@ describe("options feed gate handler", () => {
   it("returns null for non-gated paths and wrong methods without a store read", async () => {
     for (const [method, path] of notGated) {
       const req = new Request(`https://agent.internal${path}`, { method });
-      const res = await handleOptionsProviderGateRoutes(req, new URL(req.url), path, "s", ctx);
+      const res = await handleOptionsProviderGateRoutes(undefined, undefined, ctx, req, new URL(req.url), path, "s");
       expect(res, `${method} ${path}`).toBeNull();
     }
   });
@@ -84,7 +84,7 @@ describe("options feed gate handler", () => {
         method,
         headers: { "x-user-login": "alice" },
       });
-      const res = await handleOptionsProviderGateRoutes(req, new URL(req.url), path, "s", ctx);
+      const res = await handleOptionsProviderGateRoutes(undefined, undefined, ctx, req, new URL(req.url), path, "s");
       expect(res, `${method} ${path}`).toBeNull();
     }
   });

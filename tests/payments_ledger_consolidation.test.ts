@@ -105,13 +105,7 @@ function makeLedger() {
     get: (_id: unknown) => ({
       fetch: async (req: Request) => {
         const url = new URL(req.url);
-        const res = await handleAgenticPaymentsRoutes(
-          req,
-          url,
-          url.pathname,
-          "default_trader",
-          routeCtx as any
-        );
+        const res = await handleAgenticPaymentsRoutes(undefined, undefined, routeCtx as any, req, url, url.pathname, "default_trader");
         return res ?? Response.json({ error: "no such route" }, { status: 404 });
       },
     }),
@@ -162,13 +156,7 @@ describe("PaymentsAgent records into mas_transactions (#896)", () => {
     expect(Number(rows[0].amount)).toBeCloseTo(2.5);
 
     // The UX ledger route reads the same mas_transactions store.
-    const res = await handlePaymentsRoutes(
-      new Request("https://agent.internal/payments/transactions"),
-      new URL("https://agent.internal/payments/transactions"),
-      "/payments/transactions",
-      "default_trader",
-      { env: {} as any, ensureTables: () => ledger.sql as any, audit: () => {} } as any
-    );
+    const res = await handlePaymentsRoutes(undefined, undefined, { env: {} as any, ensureTables: () => ledger.sql as any, audit: () => {} } as any, new Request("https://agent.internal/payments/transactions"), new URL("https://agent.internal/payments/transactions"), "/payments/transactions", "default_trader");
     expect(res).not.toBeNull();
     const body = await res!.json();
     expect(body.transactions.some((t: any) => t.gatewayRef === "key-visible")).toBe(true);
