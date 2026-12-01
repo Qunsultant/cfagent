@@ -334,12 +334,12 @@ async function callTenantRoute(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const response = await handlePlatformTenantRoutes(request, url, url.pathname, "bizcopilot-chat", {
+  const response = await handlePlatformTenantRoutes(undefined, undefined, {
     env: deps.env,
     commercial: deps.commercial,
     directory: deps.directory,
     operators: deps.operators,
-  });
+  }, request, url, url.pathname, "bizcopilot-chat");
   if (!response) {
     return { ok: false, status: 500, body: { error: "Tenant administration did not match a route." } };
   }

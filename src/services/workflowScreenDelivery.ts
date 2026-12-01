@@ -232,7 +232,7 @@ export function createWorkflowScreenStoreService(env: Env): WorkflowScreenStoreS
   return {
     storeReport: (payload) => persistScreenerReportCanonicalFromEnv(env, payload),
     storeGoalReport: (envelope, userLogin) =>
-      persistWorkflowGoalScreenReport(goalDispatchContext(env), envelope, userLogin),
+      persistWorkflowGoalScreenReport(undefined, undefined, goalDispatchContext(env), envelope, userLogin),
   };
 }
 
@@ -244,7 +244,7 @@ export function createWorkflowScreenDeliverService(env: Env): WorkflowScreenDeli
           "[workflowScreenDelivery] screening activity record skipped in workflow residency (mas_screening_activity is DO-resident until #6008)",
         userLogin,
       });
-      return deliverWorkflowGoalScreenOutcome(goalDispatchContext(env), envelope, userLogin, channels, emailTo);
+      return deliverWorkflowGoalScreenOutcome(undefined, undefined, goalDispatchContext(env), envelope, userLogin, channels, emailTo);
     },
     deliverOutcome: async (outcome, userLogin, deliveryId, chainId) => {
       const effectiveOutcome = deliveryId ? { ...outcome, deliveryId } : outcome;
