@@ -2,7 +2,7 @@
  * Brand manifest reader + BrandPort (issue #6709).
  *
  * The SupraLab/SupraHub brand lives in `config/brand.json` — the single
- * source of truth for the company, platform, and twenty-nine capabilities.
+ * source of truth for the company, platform, and fifteen capabilities.
  * App code reads it ONLY through the `BrandPort` interface below; the
  * default adapter reads the JSON file. A D1 adapter can replace the JSON
  * adapter later with zero app change (the port contract is fixed here).
@@ -48,7 +48,7 @@ export interface BrandStack {
   note?: string;
 }
 
-/** One of the twenty-nine SupraHub capabilities. */
+/** One of the fifteen SupraHub capabilities. */
 export interface BrandCapability {
   /** Stable key, lowercase, e.g. `supraflo`. Never renamed. */
   key: string;
@@ -60,7 +60,7 @@ export interface BrandCapability {
   tagline: string;
   /** One-line definition, from the #6709 capability-map draft. */
   description: string;
-  /** Group from the draft: Orchestration Core, Data, Research, RSI, Live, Safety, Experience, Platform Core, Product Management. */
+  /** Group from the draft: Orchestration Core, Data, Research, RSI, Live, Safety, Experience. */
   group: string;
   /** Icon name from the nav-config icon set (judgment call; data for now). */
   icon: string;
