@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  # ── Job 1: read environment.config.json, check docs-only fast path & non-transitive 24h tree dedup (#2497, #2499) ──
+  # ── Job 1: read src/config/environment.config.json, check docs-only fast path & non-transitive 24h tree dedup (#2497, #2499) ──
   load-environment:
     name: Load Active Environment
     runs-on: ubuntu-24.04
@@ -39,12 +39,12 @@ jobs:
         with:
           fetch-depth: 50
           sparse-checkout: |
-            environment.config.json
+            src/config/environment.config.json
 
       - name: 🌐 Read Active Environment from Config
         id: read-env
         run: |
-          TARGET_ENV=$(jq -r '.environment' environment.config.json)
+          TARGET_ENV=$(jq -r '.environment' src/config/environment.config.json)
           echo "Active environment: $TARGET_ENV"
           echo "target_env=$TARGET_ENV" >> $GITHUB_OUTPUT
 
