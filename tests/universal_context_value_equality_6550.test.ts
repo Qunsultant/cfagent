@@ -132,7 +132,7 @@ describe("Phase 3 value equality — the 50 moved vars (#6550)", () => {
   });
 
   it("WORKSPACE_ROOT is reserved for a future PortThink agent capability (file comment)", () => {
-    const text = readFileSync("environment.config.json", "utf-8");
+    const text = readFileSync("src/config/environment.config.json", "utf-8");
     expect(text).toContain("reserved for a future PortThink agent capability");
     expect(resolveEnvironmentConfig({}).workerSettings.workspace.root).toBe("/workspace");
   });
