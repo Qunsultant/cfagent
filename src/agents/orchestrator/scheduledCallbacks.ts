@@ -44,6 +44,7 @@ import { normalizeJobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { EffectiveModeSource } from "../../services/scheduledEffectiveMode";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -175,11 +176,18 @@ type CallbackDispatch =
   | { denied: true; reason: DispatchDenialReason; detail?: string };
 
 async function resolveCallbackDispatch(
-  ctx: ScheduledCallbacksContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledCallbacksDeps,
   candidate: string | undefined,
   needsBroker: boolean,
 ): Promise<CallbackDispatch> {
-  const serviceLogin = getServiceUserLogin(ctx.env);
+  void execution;
+  void universal;
+  const serviceLogin = getServiceUserLogin(deps.env);
   const identity = resolveDispatchCandidate(candidate, serviceLogin);
   if ("denied" in identity) return identity;
   const broker = enforceBrokerDispatch(identity.kind, needsBroker);
@@ -195,10 +203,10 @@ async function resolveCallbackDispatch(
     // runRevocationGate.ts. A denial audits via auditCallbackDenial
     // at the call sites and preserves the schedule.
     const owner = await enforceOwnerDispatch({
-      store: ctx.serviceMembershipStore,
+      store: deps.serviceMembershipStore,
       resolveInternalUserId:
-        ctx.resolveOwnerInternalUserId ??
-        ((login) => lookupInternalUserIdByLogin(sessionStore(ctx.env), login)),
+        deps.resolveOwnerInternalUserId ??
+        ((login) => lookupInternalUserIdByLogin(sessionStore(deps.env), login)),
       login: identity.login,
       nowMs: Date.now(),
     });
@@ -209,7 +217,7 @@ async function resolveCallbackDispatch(
     }
     return { allowed: true, kind: "owner", login: identity.login };
   }
-  const store = ctx.serviceMembershipStore;
+  const store = deps.serviceMembershipStore;
   const decision = store
     ? await enforceServiceDispatch(store, {
         serviceLogin: serviceLogin ?? identity.login,
@@ -226,10 +234,15 @@ async function resolveCallbackDispatch(
 }
 
 function auditCallbackDenial(
-  ctx: ScheduledCallbacksContext,
+  // #6983: the composed pair leads every handler signature (see resolveCallbackDispatch).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledCallbacksDeps,
   callback: string,
   decision: { reason: DispatchDenialReason; detail?: string },
 ): void {
+  void execution;
+  void universal;
   // A denial that names only its code is not diagnosable from the audit
   // trail: the operator sees "schedule.dispatch_denied" with nothing to act
   // on. Each reason carries the action that clears it, recorded here and
@@ -254,7 +267,7 @@ function auditCallbackDenial(
     PDP_DENIED:
       "The owner lacks task:create in this tenant. Grant the permission, then resume the schedule.",
   };
-  ctx.audit?.("schedule.dispatch_denied", "orchestrator", {
+  deps.audit?.("schedule.dispatch_denied", "orchestrator", {
     callback,
     reason: decision.reason,
     action: action[decision.reason],
@@ -268,7 +281,7 @@ function auditCallbackDenial(
  * reference so the re-entrancy guards keep working); storage and
  * lifecycle ownership stay in OrchestratorAgent.
  */
-export interface ScheduledCallbacksContext {
+export interface ScheduledCallbacksDeps {
   env: Env;
   agentCtx: AgentContext;
   /** The agent instance, for the (this as any) SDK escape hatches the bodies already used. */
@@ -352,22 +365,30 @@ export async function recordReportStoreFailure(
 /**
  * Cloudflare Agents Scheduled Callback: Proactively renews E*TRADE tokens before midnight ET
  */
-export async function autoRenewETradeTokens(ctx: ScheduledCallbacksContext, payload?: { userLogin?: string; env?: string }): Promise<void> {
+export async function autoRenewETradeTokens(
+  // #6983: the composed pair leads every handler signature (see resolveCallbackDispatch).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledCallbacksDeps,
+  payload?: { userLogin?: string; env?: string },
+): Promise<void> {
+  void execution;
+  void universal;
   try {
-    await ctx.waitUntilStable({ timeout: 30_000 });
+    await deps.waitUntilStable({ timeout: 30_000 });
   } catch {
     // Continue if timeout or unhandled
   }
-  const context = await ctx.getScreenerExecutionContext();
+  const context = await deps.getScreenerExecutionContext();
   const user = context?.userLogin || payload?.userLogin;
   // #2331 slice 2: dispatch enforcement. Token renewal is brokerage
   // work: a service identity never renews, and an unresolvable
   // identity keeps the existing skip-and-remove behavior, now audited.
-  const dispatch = await resolveCallbackDispatch(ctx, user, true);
+  const dispatch = await resolveCallbackDispatch(execution, universal, deps, user, true);
   if ("denied" in dispatch) {
-    auditCallbackDenial(ctx, "autoRenewETradeTokens", dispatch);
+    auditCallbackDenial(execution, universal, deps, "autoRenewETradeTokens", dispatch);
     if (dispatch.reason === "NO_IDENTITY") {
-      await ctx.removeUnownedBaselineSchedules();
+      await deps.removeUnownedBaselineSchedules();
       structuredLog.warn("scheduledCallbacks.token_renewal_skipped_no_owner", {
         message: "[OrchestratorAgent] Skipping token renewal without an authenticated account owner.",
       });
@@ -376,7 +397,7 @@ export async function autoRenewETradeTokens(ctx: ScheduledCallbacksContext, payl
   }
   const userLogin = dispatch.login;
   const environment = context?.environment || payload?.env;
-  const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), userLogin, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, undefined, undefined, ctx.env.SCREENER_EVENTS ?? null);
+  const service = new ScheduledTasksService(deps.env, deps.getOrm(), userLogin, createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, undefined, undefined, deps.env.SCREENER_EVENTS ?? null);
   const res = await service.autoRenewETradeTokens(userLogin, environment);
   if (!res.success) {
     structuredLog.warn("scheduledCallbacks.token_renewal_failed", {
@@ -389,13 +410,13 @@ export async function autoRenewETradeTokens(ctx: ScheduledCallbacksContext, payl
     // a log line nobody reads until six runs have failed.
     const { etradeAuthEpisodeKey, fireAuthEpisodeAlertOnce } = await import("../../services/etradeAuthPreflight");
     await fireAuthEpisodeAlertOnce(
-      ctx.agentCtx.storage as any,
+      deps.agentCtx.storage as any,
       etradeAuthEpisodeKey(userLogin, Date.now()),
       async () => {
         // #3177: system auth alert — ungated (no login passed, the gate
         // is never consulted), but master-routed so the alert no longer
         // depends on cfpay being configured. Exact text and dedupe kept.
-        await deliverGatedSlack(ctx.env, {
+        await deliverGatedSlack(deps.env, {
           text: "⚠️ E*TRADE connection expired — automatic token renewal failed. Reconnect your account in Settings to keep scheduled runs working. Runs stay blocked (quietly) until you reconnect.",
         });
       }
@@ -412,7 +433,7 @@ export async function autoRenewETradeTokens(ctx: ScheduledCallbacksContext, payl
   // #6102: the blocking claim writes to D1 now; a null port
   // (AGENT_DB unbound) throws — the renewal surfaces as an error,
   // never as a success with no record.
-  await recordBlockingAuditAsync(await auditEventPort(ctx.env as unknown as { AGENT_DB?: unknown }), {
+  await recordBlockingAuditAsync(await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown }), {
     id: crypto.randomUUID(),
     sessionId: userLogin,
     type: "etrade.token_renewal_claim",
@@ -432,7 +453,12 @@ export async function autoRenewETradeTokens(ctx: ScheduledCallbacksContext, payl
  * Cloudflare Agents Scheduled Callback: Runs periodic market screening
  * Protected with keepAliveWhile to avoid DO inactivity eviction
  */
-export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, payload?: {
+export async function autonomousMarketScreen(
+  // #6983: the composed pair leads every handler signature (see resolveCallbackDispatch).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledCallbacksDeps,
+  payload?: {
   sector?: string;
   universe?: string;
   maxItems?: number;
@@ -475,9 +501,12 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
    *  closed to recurring at the tick. */
   scheduleKind?: "one_off" | "recurring";
   authorizedAtSubmission?: boolean;
-}): Promise<ScheduledCallbackOutcome> {
+},
+): Promise<ScheduledCallbackOutcome> {
+  void execution;
+  void universal;
   try {
-    await ctx.waitUntilStable({ timeout: 30_000 });
+    await deps.waitUntilStable({ timeout: 30_000 });
   } catch {
     // Continue if timeout or unhandled
   }
@@ -489,7 +518,7 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
   const runScreen = async (): Promise<ScheduledCallbackOutcome> => {
     const trigger = payload?.trigger || "scheduled";
     const universe = payload?.universe || defaultUniverseId();
-    const savedContext = await ctx.getScreenerExecutionContext();
+    const savedContext = await deps.getScreenerExecutionContext();
     const userLogin = resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin);
     const environment = payload?.environment || savedContext?.environment;
     // #2331 slice 2: dispatch enforcement, before the slot logic. A
@@ -497,13 +526,13 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
     // is preserved (unlike the unowned case) so a provisioned-later
     // retry still fires. The resolved login replaces the old ""
     // fallback below.
-    const dispatch = await resolveCallbackDispatch(ctx, userLogin, false);
+    const dispatch = await resolveCallbackDispatch(execution, universal, deps, userLogin, false);
     if ("denied" in dispatch) {
-      auditCallbackDenial(ctx, "autonomousMarketScreen", dispatch);
+      auditCallbackDenial(execution, universal, deps, "autonomousMarketScreen", dispatch);
       if (trigger === "scheduled" && dispatch.reason === "NO_IDENTITY") {
         // A pre-auth startup schedule has no safe account mapping.
         // Remove it before it can emit the same Slack failure every hour.
-        await ctx.removeUnownedBaselineSchedules();
+        await deps.removeUnownedBaselineSchedules();
         structuredLog.warn("scheduledCallbacks.market_screen_skipped_no_owner", {
           message: "[OrchestratorAgent] Skipping unowned scheduled market screen.",
         });
@@ -517,14 +546,14 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
       // universe in DO storage so only one run publishes to Slack.
       const slot = new Date().toISOString().slice(0, 16);
       const slotKey = `${universe}:${slot}`;
-      ctx.scheduledScreenerSlots ??= new Set<string>();
-      if (ctx.scheduledScreenerSlots.has(slotKey)) {
+      deps.scheduledScreenerSlots ??= new Set<string>();
+      if (deps.scheduledScreenerSlots.has(slotKey)) {
         return (outcome = { outcome: "skipped", detail: `duplicate minute slot for ${universe} (in-memory)` });
       }
-      if (ctx.scheduledScreenerSlots.size > 32) ctx.scheduledScreenerSlots.clear();
-      ctx.scheduledScreenerSlots.add(slotKey);
+      if (deps.scheduledScreenerSlots.size > 32) deps.scheduledScreenerSlots.clear();
+      deps.scheduledScreenerSlots.add(slotKey);
       const key = `screener:scheduled:last-slot:${universe}`;
-      const last = await ctx.agentCtx.storage.get<{ slot: string }>(key);
+      const last = await deps.agentCtx.storage.get<{ slot: string }>(key);
       if (last?.slot === slot) {
         structuredLog.warn("scheduledCallbacks.market_screen_duplicate_suppressed", {
           message: `[OrchestratorAgent] Suppressing duplicate scheduled screen for ${universe} in ${slot}Z`,
@@ -533,13 +562,13 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
         });
         return (outcome = { outcome: "skipped", detail: `duplicate minute slot for ${universe} (persistent)` });
       }
-      await ctx.agentCtx.storage.put(key, { slot });
+      await deps.agentCtx.storage.put(key, { slot });
     }
-    const orm = ctx.getOrm();
+    const orm = deps.getOrm();
     // Scheduled callbacks have no authenticated HTTP headers. Use the
     // identity and environment saved from the user's schedules requests.
-    const service = new ScheduledTasksService(ctx.env, orm, resolvedLogin, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage as any, env: ctx.env },
-      undefined, ctx.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) });
+    const service = new ScheduledTasksService(deps.env, orm, resolvedLogin, createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage as any, env: deps.env },
+      undefined, deps.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) });
     const res = await service.autonomousMarketScreen({ ...payload, userLogin: resolvedLogin, environment, trigger });
     if ((res as any).skipped) {
       return (outcome = { outcome: "skipped", detail: "service skipped" });
@@ -547,7 +576,7 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
     // Issue #212: persist the run for the "last results" UX endpoint.
     try {
       const key = "screener:last_runs";
-      const existing = ((await ctx.agentCtx.storage.get(key)) as any[]) || [];
+      const existing = ((await deps.agentCtx.storage.get(key)) as any[]) || [];
       const run = {
         timestamp: res.timestamp,
         // Issue #2062: the scheduled callback records its own trigger so
@@ -612,7 +641,7 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
         chainId: res.data?.chainId,
         error: res.success ? undefined : res.error,
       };
-      await ctx.agentCtx.storage.put(key, [run, ...existing].slice(0, 20));
+      await deps.agentCtx.storage.put(key, [run, ...existing].slice(0, 20));
       // Issue #278: persist the scheduled run's report durably
       // (mas_reports) so the NextGenTP agent can surface it later.
       // Issue #308: through the single generate→store seam — one
@@ -632,7 +661,7 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
           pdfKey: run.pdfKey,
           runSource: "stock",
           reportUrl: run.pdfKey
-            ? `${ctx.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/screener/report.pdf?key=${encodeURIComponent(String(run.pdfKey))}`
+            ? `${deps.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/screener/report.pdf?key=${encodeURIComponent(String(run.pdfKey))}`
             : undefined,
         },
         createdAt: res.timestamp,
@@ -640,23 +669,23 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
       },
       // Issue #1169 S4-1: thread ctx.env so the seam indexes this
       // screener row at write time.
-      ctx.env);
+      deps.env);
       // Issue #2178 (Q7 S2): the canonical store never throws — null
       // IS its failure signal. Ignoring it (the old behavior) made a
       // run with no stored report read exactly like a stored one.
       // Record the failure visibly instead; no throw, preserving
       // this callback's deliberate no-throw contract.
       if (!stored) {
-        await recordReportStoreFailure(ctx.env as unknown as { AGENT_DB?: unknown }, { runId: `screener:${res.timestamp}`, userLogin });
+        await recordReportStoreFailure(deps.env as unknown as { AGENT_DB?: unknown }, { runId: `screener:${res.timestamp}`, userLogin });
       }
       }
     } catch {
       // Non-critical: persistence failure must not break the screen.
     }
     if (res.success && res.data?.opportunities && res.data.opportunities.length > 0) {
-      if (typeof (ctx.self as any).broadcast === "function") {
+      if (typeof (deps.self as any).broadcast === "function") {
         try {
-          (ctx.self as any).broadcast(
+          (deps.self as any).broadcast(
             JSON.stringify({
               type: "market_alert",
               title: "Autonomous Screener Alert",
@@ -676,9 +705,9 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
       // Deliberately no throw: platform callback retry is not used
       // for scheduled jobs — see the failure contract on
       // ScheduledTasksService.
-      if (typeof (ctx.self as any).broadcast === "function") {
+      if (typeof (deps.self as any).broadcast === "function") {
         try {
-          (ctx.self as any).broadcast(
+          (deps.self as any).broadcast(
             JSON.stringify({
               type: "market_alert",
               title: "Autonomous Screener Failed",
@@ -705,8 +734,8 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
       : { outcome: "failure", error: res.error ?? "scheduled screen failed" });
   };
 
-  if (typeof (ctx.self as any).keepAliveWhile === "function") {
-    await (ctx.self as any).keepAliveWhile(runScreen);
+  if (typeof (deps.self as any).keepAliveWhile === "function") {
+    await (deps.self as any).keepAliveWhile(runScreen);
   } else {
     await runScreen();
   }
@@ -727,7 +756,12 @@ export async function autonomousMarketScreen(ctx: ScheduledCallbacksContext, pay
  * asks. Deliberately no throw: see the failure contract on
  * ScheduledTasksService.
  */
-export async function autonomousGoalScreen(ctx: ScheduledCallbacksContext, payload?: {
+export async function autonomousGoalScreen(
+  // #6983: the composed pair leads every handler signature (see resolveCallbackDispatch).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledCallbacksDeps,
+  payload?: {
   goalKind?: string;
   direction?: string;
   scenarioId?: string;
@@ -750,9 +784,12 @@ export async function autonomousGoalScreen(ctx: ScheduledCallbacksContext, paylo
    *  fails closed to recurring at the tick. */
   scheduleKind?: "one_off" | "recurring";
   authorizedAtSubmission?: boolean;
-}): Promise<ScheduledCallbackOutcome> {
+},
+): Promise<ScheduledCallbackOutcome> {
+  void execution;
+  void universal;
   try {
-    await ctx.waitUntilStable({ timeout: 30_000 });
+    await deps.waitUntilStable({ timeout: 30_000 });
   } catch {
     // Continue if timeout or unhandled
   }
@@ -760,17 +797,17 @@ export async function autonomousGoalScreen(ctx: ScheduledCallbacksContext, paylo
   let outcome: ScheduledCallbackOutcome = { outcome: "skipped", detail: "callback did not run" };
   const runGoalScreen = async (): Promise<ScheduledCallbackOutcome> => {
     const trigger = payload?.trigger || "scheduled";
-    const savedContext = await ctx.getScreenerExecutionContext();
+    const savedContext = await deps.getScreenerExecutionContext();
     const userLogin = resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin);
     const environment = payload?.environment || savedContext?.environment;
     // #2331 slice 2: dispatch enforcement, before the service. A
     // denied dispatch audits and returns; the unowned scheduled case
     // keeps its existing remove-the-schedule behavior, now audited.
-    const dispatch = await resolveCallbackDispatch(ctx, userLogin, false);
+    const dispatch = await resolveCallbackDispatch(execution, universal, deps, userLogin, false);
     if ("denied" in dispatch) {
-      auditCallbackDenial(ctx, "autonomousGoalScreen", dispatch);
+      auditCallbackDenial(execution, universal, deps, "autonomousGoalScreen", dispatch);
       if (trigger === "scheduled" && dispatch.reason === "NO_IDENTITY") {
-        await ctx.removeUnownedBaselineSchedules();
+        await deps.removeUnownedBaselineSchedules();
         structuredLog.warn("scheduledCallbacks.goal_screen_skipped_no_owner", {
           message: "[OrchestratorAgent] Skipping unowned scheduled goal screen.",
         });
@@ -778,14 +815,14 @@ export async function autonomousGoalScreen(ctx: ScheduledCallbacksContext, paylo
       return (outcome = { outcome: "skipped", detail: `dispatch denied (${dispatch.reason})` });
     }
     const resolvedLogin = dispatch.login;
-    const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), resolvedLogin, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage as any, env: ctx.env }, undefined, ctx.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) });
+    const service = new ScheduledTasksService(deps.env, deps.getOrm(), resolvedLogin, createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage as any, env: deps.env }, undefined, deps.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) });
     const res = await service.autonomousGoalScreen({ ...payload, userLogin: resolvedLogin, environment, trigger });
     if ((res as any).skipped) {
       return (outcome = { outcome: "skipped", detail: "service skipped" });
     }
-    if (typeof (ctx.self as any).broadcast === "function") {
+    if (typeof (deps.self as any).broadcast === "function") {
       try {
-        (ctx.self as any).broadcast(
+        (deps.self as any).broadcast(
           JSON.stringify(
             res.success
               ? {
@@ -821,8 +858,8 @@ export async function autonomousGoalScreen(ctx: ScheduledCallbacksContext, paylo
       : { outcome: "failure", error: res.error ?? "goal screen failed" });
   };
 
-  if (typeof (ctx.self as any).keepAliveWhile === "function") {
-    await (ctx.self as any).keepAliveWhile(runGoalScreen);
+  if (typeof (deps.self as any).keepAliveWhile === "function") {
+    await (deps.self as any).keepAliveWhile(runGoalScreen);
   } else {
     await runGoalScreen();
   }
@@ -843,27 +880,35 @@ export async function autonomousGoalScreen(ctx: ScheduledCallbacksContext, paylo
  * itself audits and records the session message. Deliberately no
  * throw: see the failure contract on ScheduledTasksService.
  */
-export async function autonomousStrategyDiscovery(ctx: ScheduledCallbacksContext, payload?: AutonomousStrategyDiscoveryOptions): Promise<ScheduledCallbackOutcome> {
+export async function autonomousStrategyDiscovery(
+  // #6983: the composed pair leads every handler signature (see resolveCallbackDispatch).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledCallbacksDeps,
+  payload?: AutonomousStrategyDiscoveryOptions,
+): Promise<ScheduledCallbackOutcome> {
+  void execution;
+  void universal;
   try {
-    await ctx.waitUntilStable({ timeout: 30_000 });
+    await deps.waitUntilStable({ timeout: 30_000 });
   } catch {
     // Continue if timeout or unhandled
   }
   // Issue #2964: outcome stash, same pattern as autonomousMarketScreen.
   let outcome: ScheduledCallbackOutcome = { outcome: "skipped", detail: "callback did not run" };
   const runDiscovery = async (): Promise<ScheduledCallbackOutcome> => {
-    const savedContext = await ctx.getScreenerExecutionContext();
+    const savedContext = await deps.getScreenerExecutionContext();
     const userLogin = resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin);
     const environment = payload?.environment || savedContext?.environment;
     // #2331 slice 2: dispatch enforcement, before the slot logic, so a
     // denied dispatch writes no slot keys and constructs no service.
     // The unowned non-manual case keeps its existing remove behavior,
     // now audited; a denied service dispatch preserves the schedule.
-    const dispatch = await resolveCallbackDispatch(ctx, userLogin, false);
+    const dispatch = await resolveCallbackDispatch(execution, universal, deps, userLogin, false);
     if ("denied" in dispatch) {
-      auditCallbackDenial(ctx, "autonomousStrategyDiscovery", dispatch);
+      auditCallbackDenial(execution, universal, deps, "autonomousStrategyDiscovery", dispatch);
       if (payload?.trigger !== "manual" && dispatch.reason === "NO_IDENTITY") {
-        await ctx.removeUnownedBaselineSchedules();
+        await deps.removeUnownedBaselineSchedules();
         structuredLog.warn("scheduledCallbacks.strategy_discovery_skipped_no_owner", {
           message: "[OrchestratorAgent] Skipping unowned scheduled strategy discovery.",
         });
@@ -900,14 +945,14 @@ export async function autonomousStrategyDiscovery(ctx: ScheduledCallbacksContext
         hash = ((hash << 5) - hash + requestsJson.charCodeAt(i)) | 0;
       }
       const slotKey = `${resolvedLogin}:${slot}:${(hash >>> 0).toString(36)}`;
-      ctx.scheduledDiscoverySlots ??= new Set<string>();
-      if (ctx.scheduledDiscoverySlots.has(slotKey)) {
+      deps.scheduledDiscoverySlots ??= new Set<string>();
+      if (deps.scheduledDiscoverySlots.has(slotKey)) {
         return (outcome = { outcome: "skipped", detail: "duplicate minute slot (in-memory)" });
       }
-      if (ctx.scheduledDiscoverySlots.size > 32) ctx.scheduledDiscoverySlots.clear();
-      ctx.scheduledDiscoverySlots.add(slotKey);
+      if (deps.scheduledDiscoverySlots.size > 32) deps.scheduledDiscoverySlots.clear();
+      deps.scheduledDiscoverySlots.add(slotKey);
       const key = `discovery:scheduled:last-slot:${(hash >>> 0).toString(36)}`;
-      const last = await ctx.agentCtx.storage.get<{ slot: string; userLogin: string }>(key);
+      const last = await deps.agentCtx.storage.get<{ slot: string; userLogin: string }>(key);
       if (last?.slot === slot && last?.userLogin === resolvedLogin) {
         structuredLog.warn("scheduledCallbacks.strategy_discovery_duplicate_suppressed", {
           message: `[OrchestratorAgent] Suppressing duplicate scheduled strategy discovery in ${slot}Z`,
@@ -915,7 +960,7 @@ export async function autonomousStrategyDiscovery(ctx: ScheduledCallbacksContext
         });
         return (outcome = { outcome: "skipped", detail: "duplicate minute slot (persistent)" });
       }
-      await ctx.agentCtx.storage.put(key, { slot, userLogin: resolvedLogin });
+      await deps.agentCtx.storage.put(key, { slot, userLogin: resolvedLogin });
     }
     // Issue #1661: platformDeps threads the DO storage handle so scheduled
     // discovery listings fetch live + capture (behavior change from the
@@ -929,29 +974,29 @@ export async function autonomousStrategyDiscovery(ctx: ScheduledCallbacksContext
       storage: ctx.agentCtx.storage,
     });
     const service = new ScheduledTasksService(
-      ctx.env,
-      ctx.getOrm(),
+      deps.env,
+      deps.getOrm(),
       resolvedLogin,
-      discoveryPorts.scanRuns,
+      createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns,
       undefined,
-      discoveryPorts.discoveryRuns,
-      createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).strategyProfiles,
-      ctx.scheduleScreenerFollowups,
-      { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage as any, env: ctx.env },
-      createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).feedSnapshots, ctx.env.SCREENER_EVENTS ?? null,
+      createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).discoveryRuns,
+      createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).strategyProfiles,
+      deps.scheduleScreenerFollowups,
+      { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage as any, env: deps.env },
+      createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).feedSnapshots, deps.env.SCREENER_EVENTS ?? null,
       // Issue #4275: the firer's engine run record is durable in
       // the host DO (runStockScreenViaEngine seam: none).
-      undefined, ctx.agentCtx.storage.sql,
-      undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) },
+      undefined, deps.agentCtx.storage.sql,
+      undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) },
     );
     const res = await service.autonomousStrategyDiscovery({ ...payload, userLogin: resolvedLogin, environment });
     if ((res as any).skipped) {
       return (outcome = { outcome: "skipped", detail: "service skipped" });
     }
-    if (typeof (ctx.self as any).broadcast === "function") {
+    if (typeof (deps.self as any).broadcast === "function") {
       try {
         if (res.success && res.data) {
-          (ctx.self as any).broadcast(
+          (deps.self as any).broadcast(
             JSON.stringify({
               type: "discovery_alert",
               title: "Scheduled Strategy Discovery",
@@ -966,7 +1011,7 @@ export async function autonomousStrategyDiscovery(ctx: ScheduledCallbacksContext
             })
           );
         } else if (!res.success) {
-          (ctx.self as any).broadcast(
+          (deps.self as any).broadcast(
             JSON.stringify({
               type: "discovery_alert",
               title: "Scheduled Strategy Discovery Failed",
@@ -992,8 +1037,8 @@ export async function autonomousStrategyDiscovery(ctx: ScheduledCallbacksContext
       : { outcome: "failure", error: res.error ?? "strategy discovery failed" });
   };
 
-  if (typeof (ctx.self as any).keepAliveWhile === "function") {
-    await (ctx.self as any).keepAliveWhile(runDiscovery);
+  if (typeof (deps.self as any).keepAliveWhile === "function") {
+    await (deps.self as any).keepAliveWhile(runDiscovery);
   } else {
     await runDiscovery();
   }
@@ -1006,24 +1051,32 @@ export async function autonomousStrategyDiscovery(ctx: ScheduledCallbacksContext
  * names whose chains fail are reported failed in the run's audit —
  * no record is ever fabricated for a missing day.
  */
-export async function collectIvHistory(ctx: ScheduledCallbacksContext, payload?: { symbols?: string[]; environment?: string; userLogin?: string }): Promise<void> {
+export async function collectIvHistory(
+  // #6983: the composed pair leads every handler signature (see resolveCallbackDispatch).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledCallbacksDeps,
+  payload?: { symbols?: string[]; environment?: string; userLogin?: string },
+): Promise<void> {
+  void execution;
+  void universal;
   try {
-    await ctx.waitUntilStable({ timeout: 30_000 });
+    await deps.waitUntilStable({ timeout: 30_000 });
   } catch {
     // Continue if timeout or unhandled
   }
   const runCollection = async () => {
-    const context = await ctx.getScreenerExecutionContext();
+    const context = await deps.getScreenerExecutionContext();
     const userLogin = context?.userLogin || payload?.userLogin;
     // #2331 slice 2: IV history is options-chain work, so a service
     // identity never collects it (broker legs fail closed downstream,
     // but denial at dispatch is explicit and audited). The unowned
     // case keeps its existing remove behavior, now audited.
-    const dispatch = await resolveCallbackDispatch(ctx, userLogin, true);
+    const dispatch = await resolveCallbackDispatch(execution, universal, deps, userLogin, true);
     if ("denied" in dispatch) {
-      auditCallbackDenial(ctx, "collectIvHistory", dispatch);
+      auditCallbackDenial(execution, universal, deps, "collectIvHistory", dispatch);
       if (dispatch.reason === "NO_IDENTITY") {
-        await ctx.removeUnownedBaselineSchedules();
+        await deps.removeUnownedBaselineSchedules();
         structuredLog.warn("scheduledCallbacks.iv_collection_skipped_no_owner", {
           message: "[OrchestratorAgent] Skipping IV collection without an authenticated account owner.",
         });
@@ -1037,14 +1090,14 @@ export async function collectIvHistory(ctx: ScheduledCallbacksContext, payload?:
     // bound — so collected days land in the post-cutover
     // store the read paths serve.
     const service = new ScheduledTasksService(
-      ctx.env,
-      ctx.getOrm(),
+      deps.env,
+      deps.getOrm(),
       resolvedLogin,
-      (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns,
-      (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).ivHistory,
+      createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns,
+      (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage })).ivHistory,
       undefined,
       undefined,
-      ctx.scheduleScreenerFollowups, undefined, undefined, ctx.env.SCREENER_EVENTS ?? null
+      deps.scheduleScreenerFollowups, undefined, undefined, deps.env.SCREENER_EVENTS ?? null
     );
     const res = await service.collectDailyIvHistory({ symbols: payload?.symbols, environment });
     if (!res.success) {
@@ -1052,9 +1105,9 @@ export async function collectIvHistory(ctx: ScheduledCallbacksContext, payload?:
         message: "[OrchestratorAgent] collectIvHistory error:",
         error: res.error,
       });
-    } else if (typeof (ctx.self as any).broadcast === "function") {
+    } else if (typeof (deps.self as any).broadcast === "function") {
       try {
-        (ctx.self as any).broadcast(
+        (deps.self as any).broadcast(
           JSON.stringify({
             type: "iv_collection",
             title: "Daily IV History Collection",
@@ -1072,8 +1125,8 @@ export async function collectIvHistory(ctx: ScheduledCallbacksContext, payload?:
     }
   };
 
-  if (typeof (ctx.self as any).keepAliveWhile === "function") {
-    await (ctx.self as any).keepAliveWhile(runCollection);
+  if (typeof (deps.self as any).keepAliveWhile === "function") {
+    await (deps.self as any).keepAliveWhile(runCollection);
   } else {
     await runCollection();
   }
@@ -1082,42 +1135,58 @@ export async function collectIvHistory(ctx: ScheduledCallbacksContext, payload?:
 /**
  * Cloudflare Agents Scheduled Callback: Auto-expires a stale unconfirmed order draft
  */
-export async function expireStaleOrderDraft(ctx: ScheduledCallbacksContext, payload: { orderId: string; userLogin?: string }): Promise<void> {
+export async function expireStaleOrderDraft(
+  // #6983: the composed pair leads every handler signature (see resolveCallbackDispatch).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledCallbacksDeps,
+  payload: { orderId: string; userLogin?: string },
+): Promise<void> {
+  void execution;
+  void universal;
   if (!payload?.orderId) return;
   // #2331 slice 2: dispatch enforcement, before construction. Order
   // state is owner-attached: a service identity never expires drafts,
   // and the shared address is never an identity.
-  const dispatch = await resolveCallbackDispatch(ctx, payload.userLogin || ctx.sessionKey(), true);
+  const dispatch = await resolveCallbackDispatch(execution, universal, deps, payload.userLogin || deps.sessionKey(), true);
   if ("denied" in dispatch) {
-    auditCallbackDenial(ctx, "expireStaleOrderDraft", dispatch);
+    auditCallbackDenial(execution, universal, deps, "expireStaleOrderDraft", dispatch);
     return;
   }
-  const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), dispatch.login, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, undefined, undefined, ctx.env.SCREENER_EVENTS ?? null);
+  const service = new ScheduledTasksService(deps.env, deps.getOrm(), dispatch.login, createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, undefined, undefined, deps.env.SCREENER_EVENTS ?? null);
   await service.expireStaleOrderDraft(payload.orderId);
 }
 
 /**
  * Cloudflare Agents Scheduled Callback: Dispatches a user reminder
  */
-export async function sendScheduledReminder(ctx: ScheduledCallbacksContext, payload: { reminderId: string; message: string; userLogin?: string }): Promise<void> {
+export async function sendScheduledReminder(
+  // #6983: the composed pair leads every handler signature (see resolveCallbackDispatch).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledCallbacksDeps,
+  payload: { reminderId: string; message: string; userLogin?: string },
+): Promise<void> {
+  void execution;
+  void universal;
   if (!payload?.reminderId) return;
   // #2331 slice 2: dispatch enforcement, before construction. Chat
   // delivery is not brokerage, so a provisioned service identity may
   // deliver; an unprovisioned one and the shared address may not.
-  const dispatch = await resolveCallbackDispatch(ctx, payload.userLogin || ctx.sessionKey(), false);
+  const dispatch = await resolveCallbackDispatch(execution, universal, deps, payload.userLogin || deps.sessionKey(), false);
   if ("denied" in dispatch) {
-    auditCallbackDenial(ctx, "sendScheduledReminder", dispatch);
+    auditCallbackDenial(execution, universal, deps, "sendScheduledReminder", dispatch);
     return;
   }
-  const service = new ScheduledTasksService(ctx.env, ctx.getOrm(), dispatch.login, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, undefined, undefined, ctx.env.SCREENER_EVENTS ?? null);
+  const service = new ScheduledTasksService(deps.env, deps.getOrm(), dispatch.login, createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, undefined, undefined, deps.env.SCREENER_EVENTS ?? null);
   const res = await service.dispatchReminder(payload.reminderId, payload.message);
-  if (typeof (ctx.self as any).broadcast === "function") {
+  if (typeof (deps.self as any).broadcast === "function") {
     try {
       // Issue #123 (F19): the broadcast mirrors the dispatch result —
       // a reminder whose chat-history delivery failed is broadcast in
       // the same message family with success: false + the error (the
       // #112 failure-surfacing pattern), never as a fired reminder.
-      (ctx.self as any).broadcast(
+      (deps.self as any).broadcast(
         JSON.stringify(
           res.success
             ? {
@@ -1160,7 +1229,10 @@ export async function sendScheduledReminder(ctx: ScheduledCallbacksContext, payl
  * scheduled jobs).
  */
 export async function runWorkflowStage(
-  ctx: ScheduledCallbacksContext,
+  // #6983: the composed pair leads every handler signature (see resolveCallbackDispatch).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledCallbacksDeps,
   payload?: {
     jobId?: string;
     nodePath?: string;
@@ -1171,6 +1243,8 @@ export async function runWorkflowStage(
   },
   schedule?: { id?: unknown },
 ): Promise<ScheduledCallbackOutcome> {
+  void execution;
+  void universal;
   const jobId = typeof payload?.jobId === "string" ? payload.jobId.trim() : "";
   const nodePath = typeof payload?.nodePath === "string" ? payload.nodePath : "";
   if (!jobId) {
@@ -1183,11 +1257,11 @@ export async function runWorkflowStage(
   // an absent trigger means the schedule fired it ("scheduled"
   // is the default caller), never a silent "manual".
   const trigger = normalizeJobRunTrigger(payload?.trigger ?? "scheduled");
-  const savedContext = await ctx.getScreenerExecutionContext();
+  const savedContext = await deps.getScreenerExecutionContext();
   const userLogin = resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin);
-  const dispatch = await resolveCallbackDispatch(ctx, userLogin, false);
+  const dispatch = await resolveCallbackDispatch(execution, universal, deps, userLogin, false);
   if ("denied" in dispatch) {
-    auditCallbackDenial(ctx, "runWorkflowStage", dispatch);
+    auditCallbackDenial(execution, universal, deps, "runWorkflowStage", dispatch);
     return { outcome: "skipped", detail: `dispatch denied (${dispatch.reason})` };
   }
   const scheduleId =
@@ -1198,7 +1272,7 @@ export async function runWorkflowStage(
       ? payload.stageId
       : workflowStageId(nodePath);
   try {
-    const dispatcher = getPipelineDispatcher(ctx.env);
+    const dispatcher = getPipelineDispatcher(deps.env);
     const result = await dispatcher.runPipelineStage(jobId, {
       nodePath,
       userLogin: dispatch.login,

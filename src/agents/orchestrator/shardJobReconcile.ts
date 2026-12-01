@@ -26,6 +26,8 @@ import {
   type RailsJobState,
   type ReconcileShardJobsReport,
 } from "../../data/shardJobProjection";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 export type { ReconcileShardJobsReport };
 
@@ -41,24 +43,34 @@ export interface RailsJobInput {
   updatedAt: string;
 }
 
-export interface ShardJobReconcileContext {
+/** #6983: the subset of OrchestratorAgent surface the shard-job reconcile needs. */
+export interface ShardJobReconcileDeps {
+  /** #6983: raw Worker env, the boundary raw-env seam — the AGENT_DB binding has no UniversalEnvContext field. */
   env: { AGENT_DB?: unknown };
   listRailsJobs: () => RailsJobInput[];
-  tenantId: string;
-  nowMs: number;
 }
 
 export async function runShardJobReconcile(
-  ctx: ShardJobReconcileContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here; the caller passes no pair (env-only fallback).
+  // tenantId and nowMs are per-call values, now explicit args.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ShardJobReconcileDeps,
+  tenantId: string,
+  nowMs: number,
 ): Promise<ReconcileShardJobsReport> {
-  const adapter = createShardJobAdapter(ctx.env);
+  void execution;
+  void universal;
+  const adapter = createShardJobAdapter(deps.env);
   if (!adapter) {
     throw new Error(
       "[data-foundation] AGENT_DB is not bound; cannot reconcile shard jobs",
     );
   }
   await ensureShardJobSchema(adapter.db);
-  const railsStates: RailsJobState[] = ctx
+  const railsStates: RailsJobState[] = deps
     .listRailsJobs()
     .filter(
       (job) =>
@@ -74,35 +86,35 @@ export async function runShardJobReconcile(
       detail:
         job.error ?? `Rails job ${job.jobId} ${job.status}.`,
       createdAtMs: Number.isNaN(Date.parse(job.createdAt))
-        ? ctx.nowMs
+        ? nowMs
         : Date.parse(job.createdAt),
       updatedAtMs: Number.isNaN(Date.parse(job.updatedAt))
-        ? ctx.nowMs
+        ? nowMs
         : Date.parse(job.updatedAt),
     }));
   const report = await reconcileShardJobs({
     store: adapter,
-    tenantId: ctx.tenantId,
+    tenantId,
     workspaceId: "primary",
-    nowMs: ctx.nowMs,
+    nowMs,
     railsStates,
   });
   // Issue #1688 (slice 3, R5): a reconcile pass writes one
   // tenant-wide audit event carrying its report counts.
   // Best-effort and never blocking: the helper never throws.
-  await recordAuditEventBestEffort(ctx.env, {
-    tenantId: ctx.tenantId,
+  await recordAuditEventBestEffort(deps.env, {
+    tenantId,
     workspaceId: "primary",
     chainId: null,
     eventKind: "reconcile",
     subjectType: "job",
-    subjectId: ctx.tenantId,
+    subjectId: tenantId,
     actor: "system",
     detailJson: JSON.stringify(report),
-    occurredAtMs: ctx.nowMs,
+    occurredAtMs: nowMs,
     provenanceWriter: "orchestrator:reconcileShardJobProjection",
     provenanceSourceDo: "Orchestrator",
     provenanceSourceVersion: "1",
-  }, ctx.nowMs);
+  }, nowMs);
   return report;
 }

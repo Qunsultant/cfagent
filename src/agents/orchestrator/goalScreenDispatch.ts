@@ -30,10 +30,13 @@ import {
   formatGoalScreenDelivery,
   type ScreeningChannel,
 } from "../../services/screeningDelivery";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 import { resolveTenantChannelGate } from "../../services/tenantChannelGate";
 
-/** The orchestrator-owned context the goal doors need. */
-export interface GoalScreenDispatchContext {
+/** #6983: the orchestrator-owned deps the goal doors need. Raw env stays
+ * in Deps (a passthrough to downstream seams; no Universal field covers it). */
+export interface GoalScreenDispatchDeps {
   env: unknown;
   getOrm: () => DatabaseORM;
   /**
@@ -86,10 +89,15 @@ export interface WorkflowGoalScreenEnvelope {
  * never null, so a retried store still surfaces the id.
  */
 export async function persistWorkflowGoalScreenReport(
-  ctx: GoalScreenDispatchContext,
+  // #6983: the composed pair leads every handler signature; unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: GoalScreenDispatchDeps,
   envelope: WorkflowGoalScreenEnvelope,
   userLogin: string,
 ): Promise<string> {
+  void execution;
+  void universal;
   // Issue #5269 — a result-less envelope refuses by name: the
   // canonical row embeds the result, so storing without one is
   // never acceptable. The store stage records the refusal as
@@ -122,7 +130,7 @@ export async function persistWorkflowGoalScreenReport(
     // the same way the record and the PDF do — delayed quotes,
     // stocks only, testing framing for full-dataset.
     (result.yahooDataMode ? ` ${yahooDataModeLabel(result.yahooDataMode)}.` : "");
-  const orm = ctx.getOrm();
+  const orm = deps.getOrm();
   const stored = await orm.storeCanonicalReport({
     runId: `goal-screen:${envelope.taskId}`,
     generationId: `goal-screen:${envelope.taskId}`,
@@ -155,8 +163,8 @@ export async function persistWorkflowGoalScreenReport(
     userLogin,
   },
   // Issue #1169 S4-1: thread the dispatch env so the seam indexes this
-  // goal_screen row at write time (ctx.env is unknown-typed here).
-  ctx.env as { AI?: any; VECTOR_MEMORY?: any });
+  // goal_screen row at write time (deps.env is unknown-typed here).
+  deps.env as { AI?: any; VECTOR_MEMORY?: any });
   if (!stored) {
     throw new Error(
       `Goal screen report could not be stored for run goal-screen:${envelope.taskId} (canonical store returned null).`,
@@ -182,10 +190,10 @@ export async function persistWorkflowGoalScreenReport(
       createdAt: result.completedAt,
     },
     // Issue #6006 — fold the outcome facts into the one run source
-    // (ctx.env is unknown-typed here; the mount passes the full env).
-    { env: ctx.env as unknown as Partial<Env>, userLogin },
+    // (deps.env is unknown-typed here; the mount passes the full env).
+    { env: deps.env as unknown as Partial<Env>, userLogin },
   );
-  (ctx.recordActivity ?? recordScreeningActivity)(orm as any, {
+  (deps.recordActivity ?? recordScreeningActivity)(orm as any, {
     userLogin,
     kind: "screen_run",
     summary: `Goal screen ${result.goalKind} (${result.outlook}) — ${result.status}, ${result.counts.hits} hit(s).`,
@@ -211,18 +219,23 @@ export async function persistWorkflowGoalScreenReport(
  * seam itself throws).
  */
 export async function deliverWorkflowGoalScreenOutcome(
-  ctx: GoalScreenDispatchContext,
+  // #6983: the composed pair leads every handler signature; unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: GoalScreenDispatchDeps,
   envelope: WorkflowGoalScreenEnvelope,
   userLogin: string,
   channels: ScreeningChannel[],
   emailTo?: string,
 ): Promise<void> {
+  void execution;
+  void universal;
   const result = envelope.result;
   const formatted = formatGoalScreenDelivery(result);
-  const orm = ctx.getOrm();
+  const orm = deps.getOrm();
   // Issue #3169: the tenant channel gate, resolved best-effort
   // (null = ungated, prior behavior — see tenantChannelGate).
-  const channelGate = await resolveTenantChannelGate(ctx.env, userLogin);
+  const channelGate = await resolveTenantChannelGate(deps.env, userLogin);
   await deliverScreeningContent({
     channels,
     subject: formatted.subject,
@@ -236,8 +249,8 @@ export async function deliverWorkflowGoalScreenOutcome(
       hits: result.counts.hits,
     },
     ...(emailTo ? { emailTo } : {}),
-    senders: createScreeningDeliverySenders(ctx.env, orm, userLogin),
-    sql: (ctx.activitySql === undefined ? orm : ctx.activitySql) as any,
+    senders: createScreeningDeliverySenders(deps.env, orm, userLogin),
+    sql: (deps.activitySql === undefined ? orm : deps.activitySql) as any,
     userLogin,
     ...(channelGate ? { channelGate } : {}),
   });

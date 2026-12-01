@@ -83,6 +83,7 @@ import {
   seedDeclaredTaskRecords,
 } from "../../services/unifiedScheduleManagement";
 import { TradingPlatformRegistry } from "../../trading";
+import type { UniversalEnvContext } from "../../config/environment";
 
 /** The one code-declared task this slice arms. */
 export const STOCK_COPILOT_TASK_ID = "stock-copilot-paper-cycle";
@@ -208,12 +209,19 @@ function readNotDeclaredState(
 }
 
 async function emitCopilotNotDeclared(
-  ctx: ScheduledTasksCopilotContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledTasksCopilotDeps,
   cause: CopilotNonDeclarationCause,
   nowMs: number = Date.now(),
 ): Promise<void> {
+  void execution;
+  void universal;
   const storage = (
-    ctx.agentCtx as unknown as
+    deps.agentCtx as unknown as
       | { storage?: { get: (key: string) => Promise<unknown>; put: (key: string, value: unknown) => Promise<void> } }
       | undefined
   )?.storage;
@@ -238,7 +246,7 @@ async function emitCopilotNotDeclared(
   } catch {
     // Dedup is best-effort; the audit below is the signal.
   }
-  ctx.audit("stock_copilot.not_declared", "orchestrator", {
+  deps.audit("stock_copilot.not_declared", "orchestrator", {
     code: cause,
     taskId: STOCK_COPILOT_TASK_ID,
   });
@@ -263,7 +271,7 @@ export interface OrchestratorCopilotExecutionStub {
  * and audit ownership stay in OrchestratorAgent; these are bound
  * views of the class's own members.
  */
-export interface ScheduledTasksCopilotContext {
+export interface ScheduledTasksCopilotDeps {
   env: Env;
   agentCtx: AgentContext;
   getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
@@ -299,14 +307,19 @@ export interface ScheduledTasksCopilotContext {
  * per-symbol failures into its result instead of throwing.
  */
 export async function runStockCopilotCycleCore(
-  ctx: ScheduledTasksCopilotContext,
+  // #6983: the composed pair leads every handler signature (see emitCopilotNotDeclared).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledTasksCopilotDeps,
   executionContext: ScreenerExecutionContext,
   taskCtx: ThinkScheduledTaskContext,
 ): Promise<ScheduledCallbackOutcome> {
+  void execution;
+  void universal;
   // The entry point guards the no-sql case before calling here; this
   // throw is the defensive backstop — the core's ports all read the
   // sql of the ctx it runs against, so a missing handle cannot run.
-  const sql = (ctx.agentCtx?.storage as unknown as { sql?: SqlStorage } | undefined)?.sql;
+  const sql = (deps.agentCtx?.storage as unknown as { sql?: SqlStorage } | undefined)?.sql;
   if (!sql) {
     throw new Error("Stock Copilot cycle execution has no SQL storage");
   }
@@ -317,9 +330,9 @@ export async function runStockCopilotCycleCore(
       // URL follow the mode; an unresolved selection constructs it
       // unselected and the cycle refuses before touching it.
       const selection = await resolveCopilotTradingSelection({
-        env: ctx.env,
-        readSettingRaw: ctx.readSettingRaw,
-        commercial: ctx.commercial,
+        env: deps.env,
+        readSettingRaw: deps.readSettingRaw,
+        commercial: deps.commercial,
       });
       // Issue #3839: the platform follows the SELECTED broker; the catalog's
       // copilot capability supplies the bars provider. No broker is hardcoded.
@@ -330,19 +343,19 @@ export async function runStockCopilotCycleCore(
       const copilotCapability = brokerCopilotCapability(selectedBroker);
       const platform = TradingPlatformRegistry.getPlatform(
         selectedBroker,
-        ctx.env,
-        ctx.getOrm(),
+        deps.env,
+        deps.getOrm(),
         userLogin,
         selection.resolved ? selection.selection.environment : undefined,
       );
-      const marketData = new MarketDataResearchService(ctx.env);
+      const marketData = new MarketDataResearchService(deps.env);
       // #3398: the user's enabled trading sessions, resolved at firing
       // time from the same settings the status route reports — the
       // per-login stored choice wins, the deployment env is the
       // default, regular-only when neither speaks.
       const enabledSessions = resolveCopilotSessions({
-        readSettingRaw: ctx.readSettingRaw,
-        env: ctx.env,
+        readSettingRaw: deps.readSettingRaw,
+        env: deps.env,
       });
       // Issue #3899 (RC4): the cycle runs the FULL universe — when the
       // configured preset is NASDAQ100 the member list resolves from
@@ -351,12 +364,12 @@ export async function runStockCopilotCycleCore(
       // (source, symbol count, fallback reason) rides the cycle audit
       // below, so every firing names the universe it actually ran.
       const universeResolution = await resolveCopilotUniverseFull({
-        readSettingRaw: ctx.readSettingRaw,
-        env: ctx.env,
+        readSettingRaw: deps.readSettingRaw,
+        env: deps.env,
         indexListStore: new SqlIndexListStore(sql),
       });
       const result = await runStockCopilotCycle({
-        env: ctx.env,
+        env: deps.env,
         positions: createStockCopilotPositionPort(sql),
         // #3422: the chat-tab surface's ports over the same storage —
         // the pause control the cycle reads at firing, and the
@@ -371,17 +384,17 @@ export async function runStockCopilotCycleCore(
         selection,
         enabledSessions,
         aroundTheClock: isAroundTheClock({
-          readSettingRaw: ctx.readSettingRaw,
-          env: ctx.env,
+          readSettingRaw: deps.readSettingRaw,
+          env: deps.env,
         }),
         universe: universeResolution.symbols,
         strategies: resolveCopilotStrategies({
-          readSettingRaw: ctx.readSettingRaw,
-          env: ctx.env,
+          readSettingRaw: deps.readSettingRaw,
+          env: deps.env,
         }),
         executionMode: resolveCopilotExecutionMode({
-          readSettingRaw: ctx.readSettingRaw,
-          env: ctx.env,
+          readSettingRaw: deps.readSettingRaw,
+          env: deps.env,
         }),
         memory: createStockCopilotMemoryPort(sql),
         loadBars: async (symbol: string) => {
@@ -396,7 +409,7 @@ export async function runStockCopilotCycleCore(
             .filter((c) => Number.isFinite(c) && c > 0);
         },
       });
-      ctx.audit("stock_copilot.cycle", "orchestrator", {
+      deps.audit("stock_copilot.cycle", "orchestrator", {
         taskId: taskCtx.taskId,
         userLogin,
         // Issue #5191: the broker context this firing executed under, recorded
@@ -441,16 +454,21 @@ export async function runStockCopilotCycleCore(
  * it does not (direct callers and the module tests).
  */
 export async function runStockCopilotCycleForInstance(
-  ctx: ScheduledTasksCopilotContext,
+  // #6983: the composed pair leads every handler signature (see emitCopilotNotDeclared).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledTasksCopilotDeps,
   executionContext: ScreenerExecutionContext,
   taskCtx: ThinkScheduledTaskContext,
 ): Promise<void> {
-  const sql = (ctx.agentCtx?.storage as unknown as { sql?: SqlStorage } | undefined)?.sql;
+  void execution;
+  void universal;
+  const sql = (deps.agentCtx?.storage as unknown as { sql?: SqlStorage } | undefined)?.sql;
   if (!sql) {
     // Issue #3788: the silent early return is now an auditable signal
     // with a cause code, so "copilot never ran" is distinguishable
     // from "copilot ran and did nothing".
-    ctx.audit("stock_copilot.no_sql_storage", "orchestrator", {
+    deps.audit("stock_copilot.no_sql_storage", "orchestrator", {
       code: "no_sql_storage",
       taskId: taskCtx.taskId,
       userLogin: executionContext.userLogin,
@@ -477,8 +495,8 @@ export async function runStockCopilotCycleForInstance(
     { scheduleId: STOCK_COPILOT_TASK_ID, trigger: "scheduled" },
     { id: taskCtx.taskId },
     async () => {
-      if (ctx.executeCopilotCycle) {
-        return ctx.executeCopilotCycle({
+      if (deps.executeCopilotCycle) {
+        return deps.executeCopilotCycle({
           userLogin,
           taskId: taskCtx.taskId,
           scheduledFor: taskCtx.scheduledFor,
@@ -486,7 +504,7 @@ export async function runStockCopilotCycleForInstance(
           idempotencyKey: taskCtx.idempotencyKey,
         });
       }
-      return runStockCopilotCycleCore(ctx, executionContext, taskCtx);
+      return runStockCopilotCycleCore(execution, universal, deps, executionContext, taskCtx);
     },
     {
       // Issue #4001 (follow-up): the 13:05/14:05 firings ran cleanly
@@ -498,13 +516,13 @@ export async function runStockCopilotCycleForInstance(
       // audit-only hook — same event name and payload shape (taskId
       // included), plus the coded OBS-1020 log line.
       onRecordFailure: nameLedgerWriteFailure(
-        ctx.audit,
+        deps.audit,
         "stock_copilot.ledger_write_failed",
         { taskId: taskCtx.taskId },
       ),
       // Issue #6482 — the Worker env for the kill-switch + firing-rate
       // resolution at the one choke point.
-      env: ctx.env,
+      env: deps.env,
     },
   );
 }
@@ -516,21 +534,26 @@ export async function runStockCopilotCycleForInstance(
  * reconciles by task id + schedule hash).
  */
 export async function declareStockCopilotTasks(
-  ctx: ScheduledTasksCopilotContext,
+  // #6983: the composed pair leads every handler signature (see emitCopilotNotDeclared).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledTasksCopilotDeps,
 ): Promise<ThinkScheduledTasks> {
+  void execution;
+  void universal;
   // Issue #3788: every non-declaration path emits an auditable signal
   // with its cause class, so "copilot never ran" is distinguishable
   // from "copilot ran and did nothing". The signal is deduped on
   // change of cause class (or 24h) so declaration reconciliation
   // never spams audit.
-  if (!isStockCopilotPaperEnabled(ctx.env)) {
-    await emitCopilotNotDeclared(ctx, "flag_off");
+  if (!isStockCopilotPaperEnabled(deps.env)) {
+    await emitCopilotNotDeclared(execution, universal, deps, "flag_off");
     return {};
   }
   let executionContext: ScreenerExecutionContext | undefined;
   let contextError = false;
   try {
-    executionContext = await ctx.getScreenerExecutionContext();
+    executionContext = await deps.getScreenerExecutionContext();
   } catch {
     contextError = true;
   }
@@ -540,7 +563,7 @@ export async function declareStockCopilotTasks(
     hasLogin: Boolean(executionContext?.userLogin),
   });
   if (cause) {
-    await emitCopilotNotDeclared(ctx, cause);
+    await emitCopilotNotDeclared(execution, universal, deps, cause);
     return {};
   }
   if (!executionContext?.userLogin) {
@@ -551,8 +574,8 @@ export async function declareStockCopilotTasks(
     return {};
   }
   const cadence = resolveCopilotCadence({
-    env: ctx.env,
-    readSettingRaw: ctx.readSettingRaw,
+    env: deps.env,
+    readSettingRaw: deps.readSettingRaw,
   });
   const tasks: ThinkScheduledTasks = {
     [STOCK_COPILOT_TASK_ID]: {
@@ -567,7 +590,7 @@ export async function declareStockCopilotTasks(
         // declaration/dispatch path. Best-effort: the write never
         // throws, so it cannot break the cycle.
         await recordCopilotCycleFiringAttempt(
-          ctx.agentCtx?.storage as unknown as CopilotProbeStorage | undefined,
+          deps.agentCtx?.storage as unknown as CopilotProbeStorage | undefined,
           {
             taskId: taskCtx.taskId,
             scheduledFor: taskCtx.scheduledFor,
@@ -575,12 +598,12 @@ export async function declareStockCopilotTasks(
             receivedAt: new Date().toISOString(),
           },
         );
-        await runStockCopilotCycleForInstance(ctx, executionContext, taskCtx).catch(
+        await runStockCopilotCycleForInstance(execution, universal, deps, executionContext, taskCtx).catch(
           (err: unknown) => {
             // Issue #3788: best-effort still — a throw here would invite
             // a retry double-fire — but no longer silent: the failure
             // is audited with an error CODE, never a swallowed message.
-            ctx.audit("stock_copilot.cycle_failed", "orchestrator", {
+            deps.audit("stock_copilot.cycle_failed", "orchestrator", {
               code: copilotCycleErrorCode(err),
               taskId: taskCtx.taskId,
               userLogin: executionContext!.userLogin,
@@ -599,7 +622,7 @@ export async function declareStockCopilotTasks(
   // (AGENT_DB unbound) declares as before. Flag-off instances never
   // reach here, so no row is seeded while the flag is off; the row
   // seeds on the first reconcile after the flag flips on.
-  const d1 = ctx.env?.AGENT_DB;
+  const d1 = deps.env?.AGENT_DB;
   if (!d1) return tasks;
   const { unifiedSchedules } = createD1UnifiedSchedulePorts({ d1 });
   await seedDeclaredTaskRecords(

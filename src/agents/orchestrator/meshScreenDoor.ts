@@ -170,6 +170,8 @@ import {
   createRunBridgePorts,
 } from "./runBridge";
 import type { AsyncJobPorts } from "../../data/createAsyncJobPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -342,27 +344,9 @@ export interface MeshScreenDoorSeams {
 }
 
 /** Everything runStockScreenViaDoor receives from its context owner. */
-export interface MeshScreenDoorContext extends MeshScreenDoorSeams {
+export interface MeshScreenDoorDeps extends MeshScreenDoorSeams {
   /** The worker env — workflow composition, tenant resolution, canonical-body R2 resolution. */
   env: Env;
-  /**
-   * Issue #3787: the mas_async_jobs session this door's screen
-   * runs bridge into (the orchestrator instance id — the same
-   * session key the #3784 sweep reads, so a stalled run's
-   * bridge row is alerted/reaped by that sweep). Absent → no
-   * bridge row: the run still executes, only its stuck
-   * coverage is off. Never a login: the session key is the
-   * instance, not the user.
-   */
-  asyncJobSessionId?: string;
-  /**
-   * Issue #4357: the async job id executing this door's call (the
-   * wrapper row's id, carried on the tool context). Forwarded as
-   * the bridge row's parentJobId, so the wrapper and bridge rows
-   * group as one run. Absent → the bridge row is unlinked (today's
-   * behavior for sync/direct calls).
-   */
-  asyncJobId?: string;
   /**
    * The executing instance's SQL storage — the mas_reports
    * read-back (the canonical copies live in the orchestrator
@@ -396,21 +380,17 @@ export interface MeshScreenDoorContext extends MeshScreenDoorSeams {
  * carrier, and whatever binding seams the context carries
  * (production contexts carry none).
  */
-export function meshScreenDoorContextFromMcp(context: McpToolContext): MeshScreenDoorContext {
+export function meshScreenDoorContextFromMcp(context: McpToolContext): MeshScreenDoorDeps {
   const storage = context.storage as unknown as
     | { sql?: AgentContext["storage"]["sql"] }
     | undefined;
   return {
     env: context.env,
-    // Issue #3787: the tool context's session id IS the
-    // orchestrator instance id (the async-job executor builds
-    // it as sessionKey(), and the turn route carries the same
-    // instance id) — the bridge row's session, so the #3784
-    // sweep reads it.
-    asyncJobSessionId: context.sessionId,
-    // Issue #4357 — forward the executing async job id so the
-    // bridge row links to its wrapper row.
-    asyncJobId: context.asyncJobId,
+    // #6983: asyncJobSessionId / asyncJobId are no longer on the
+    // bag — they ride as explicit args on runStockScreenViaDoor
+    // (Issue #3787: the tool context's session id IS the
+    // orchestrator instance id, the bridge row's session; Issue
+    // #4357: the executing async job id links the wrapper row).
     ensureTables: () => {
       const sql = storage?.sql;
       if (!sql) {
@@ -462,15 +442,24 @@ const SCREEN_DOOR_BUDGET_OPERATION = "nlq.execute";
  * outcome returns as a result.
  */
 export async function runStockScreenViaDoor(
-  ctx: MeshScreenDoorContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
   actingLogin: string | undefined | null,
   input: MeshScreenDoorInput,
+  asyncJobSessionId?: string | undefined,
+  asyncJobId?: string | undefined,
 ): Promise<MeshScreenRunResult> {
+  void execution;
+  void universal;
   const login = requireActingLogin(actingLogin);
   // The read-back is this door's result path; a context that
   // cannot supply the instance store fails here, before any
   // start, not after a run nobody can read.
-  const sql = ctx.ensureTables();
+  const sql = deps.ensureTables();
 
   // Issue #2530 — mode selection at the seam, before any
   // start. An ND request is admissible only with the gate
@@ -497,7 +486,7 @@ export async function runStockScreenViaDoor(
   }
   let screenIntent: string | undefined;
   if (ndRequested) {
-    const gate = resolveScreenerNdGateForHost({ env: ctx.env, readSettingRaw: ctx.readSettingRaw });
+    const gate = resolveScreenerNdGateForHost({ env: deps.env, readSettingRaw: deps.readSettingRaw });
     if (gate.invalid) {
       structuredLog.warn("meshScreenDoor.nd_mode_invalid_value", {
         message: `[mesh-screen-door] ${screenerNdConfigErrorEvent()}: SCREENER_ND_MODE value ${JSON.stringify(gate.raw)} is not "on"/"off" — failing closed to off.`,
@@ -566,7 +555,7 @@ export async function runStockScreenViaDoor(
     presetCriteria = resolved.criteria as StockScreenerFilter;
     presetRef = {
       presetId,
-      resolvedAt: new Date((ctx.nowMs ?? Date.now)()).toISOString(),
+      resolvedAt: new Date((deps.nowMs ?? Date.now)()).toISOString(),
     };
   }
 
@@ -601,7 +590,7 @@ export async function runStockScreenViaDoor(
     // configuration (a malformed knob fails closed, never a silent value).
     try {
       executionMode = resolveScreenerDefaultExecutionMode(
-        ctx.env as unknown as { SCREENER_DEFAULT_EXECUTION_MODE?: string },
+        deps.env as unknown as { SCREENER_DEFAULT_EXECUTION_MODE?: string },
       );
     } catch (err) {
       throw new MeshDoorError(
@@ -627,10 +616,10 @@ export async function runStockScreenViaDoor(
   // Issue #4435 — the in-turn receipt email rides only the
   // paid path (the free path never reads it).
   const receiptFields = input.receiptEmail !== undefined ? { receiptEmail: input.receiptEmail } : {};
-  if (await screenMonetizationOn(ctx)) {
-    return runPaidScreen(ctx, { filters, userLogin: login, universeId, ...modeFields, ...execFields, ...presetFields, ...receiptFields, ...dispatchFields });
+  if (await screenMonetizationOn(execution, universal, deps)) {
+    return runPaidScreen(execution, universal, deps, { filters, userLogin: login, universeId, ...modeFields, ...execFields, ...presetFields, ...receiptFields, ...dispatchFields }, asyncJobSessionId, asyncJobId);
   }
-  return runFreeScreen(ctx, { filters, userLogin: login, universeId, ...modeFields, ...execFields, ...presetFields, ...dispatchFields });
+  return runFreeScreen(execution, universal, deps, { filters, userLogin: login, universeId, ...modeFields, ...execFields, ...presetFields, ...dispatchFields }, asyncJobSessionId, asyncJobId);
 }
 
 /** The pieces of one door screen run, shared by the free and paid paths. */
@@ -651,7 +640,10 @@ interface ScreenCommandParts {
  * other's run.
  */
 async function buildScreenCommand(
-  ctx: MeshScreenDoorContext,
+  // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
   req: {
     filters: StockScreenerFilter;
     userLogin: string;
@@ -665,13 +657,15 @@ async function buildScreenCommand(
     presetRef?: StockScreenPresetRef;
   },
 ): Promise<ScreenCommandParts> {
+  void execution;
+  void universal;
   // Issue #2867: shard derivation is the broker's one policy.
   const shards: WorkflowJobCommand["shards"] = shardsForUniverse(req.universeId);
-  const nowMs = ctx.nowMs ?? (() => Date.now());
+  const nowMs = deps.nowMs ?? (() => Date.now());
   const startedAtIso = new Date(nowMs()).toISOString();
   const jobId = `screener:chat:${req.universeId}:${startedAtIso}:${crypto.randomUUID().slice(0, 8)}`;
-  const tenantId = workflowTenantId(ctx.env);
-  const traceparent = ctx.traceparent?.();
+  const tenantId = workflowTenantId(deps.env);
+  const traceparent = deps.traceparent?.();
   // Issue #2914 (G7): the command comes from the broker's
   // one builder — the literal lived here before, now shared.
   // Issue #2908 (G1): the mesh trigger rides the command
@@ -689,7 +683,7 @@ async function buildScreenCommand(
   // "ended before its outcome was projected" fallback when no
   // collation projects. The planner keeps refusing direct
   // starts; this is the chat path's surfacing, not a second fill.
-  const provider = await resolveScreenProviderForRun(ctx.env);
+  const provider = await resolveScreenProviderForRun(deps.env);
   if (provider === null) {
     throw new MeshDoorError(
       "door_unavailable",
@@ -710,10 +704,10 @@ async function buildScreenCommand(
     filters: req.filters as unknown as Record<string, unknown>,
     maxItems: 10,
     pollIntervalMs: resolvePollingConfigFromEnv(
-      ctx.env,
+      deps.env,
       // Phase 3 (#6550): the moved polling cadences resolve from
       // environment.config.json; this key itself is env-only.
-      resolveEnvironmentConfig(ctx.env).workerSettings.polling,
+      resolveEnvironmentConfig(deps.env).workerSettings.polling,
     ).screenDoorParentPollMs,
     ...(req.screenMode
       ? { screenMode: req.screenMode, screenIntent: req.screenIntent }
@@ -737,10 +731,15 @@ async function buildScreenCommand(
  * traceparent → no hop, the recorded break).
  */
 async function recordScreenStartHop(
-  ctx: MeshScreenDoorContext,
+  // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
   parts: ScreenCommandParts,
   operation: string,
 ): Promise<void> {
+  void execution;
+  void universal;
   const child = childContextOfTraceparent(parts.command.traceparent);
   if (!child) return;
   const hop: import("../../data/meshTracePorts").MeshTraceHop = {
@@ -749,17 +748,17 @@ async function recordScreenStartHop(
     parentSpanId: child.parentSpanId,
     kind: "workflow-start",
     operation,
-    timestampMs: (ctx.nowMs ?? Date.now)(),
+    timestampMs: (deps.nowMs ?? Date.now)(),
     tenantId: parts.tenantId,
     caller: parts.command.userLogin,
     agent: "JobPipelineWorkflow",
     jobId: parts.jobId,
   };
   try {
-    if (ctx.traceStore !== undefined) {
-      if (ctx.traceStore) await ctx.traceStore.record(hop);
+    if (deps.traceStore !== undefined) {
+      if (deps.traceStore) await deps.traceStore.record(hop);
     } else {
-      await meshTraceStoreForEnv(ctx.env).record(hop);
+      await meshTraceStoreForEnv(deps.env).record(hop);
     }
   } catch {
     // Best-effort by design (the #1743 degradation rule).
@@ -784,7 +783,10 @@ interface ScreenBridge {
  * the screen.
  */
 function startScreenBridge(
-  ctx: MeshScreenDoorContext,
+  // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
   input: {
     jobId: string;
     displayName: string;
@@ -792,11 +794,15 @@ function startScreenBridge(
     userLogin: string;
     nowIso: string;
   },
+  asyncJobSessionId?: string | undefined,
+  asyncJobId?: string | undefined,
 ): ScreenBridge | null {
-  const sessionId = ctx.asyncJobSessionId;
+  void execution;
+  void universal;
+  const sessionId = asyncJobSessionId;
   if (!sessionId) return null;
   try {
-    const ports = createRunBridgePorts(ctx.ensureTables());
+    const ports = createRunBridgePorts(deps.ensureTables());
     const started = bridgeRunStart(ports, {
       jobId: input.jobId,
       sessionId,
@@ -810,7 +816,7 @@ function startScreenBridge(
       workflowId: input.workflowId,
       // Issue #4357 — the join key: the wrapper row that dispatched
       // this screen. Null for sync/direct calls (no wrapper).
-      parentJobId: ctx.asyncJobId ?? null,
+      parentJobId: asyncJobId ?? null,
       nowIso: input.nowIso,
     });
     return started ? { ports, jobId: input.jobId } : null;
@@ -897,7 +903,10 @@ function asyncDispatchReceipt(args: {
  * anything else would run the screen twice.
  */
 async function runFreeScreen(
-  ctx: MeshScreenDoorContext,
+  // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
   req: {
     filters: StockScreenerFilter;
     userLogin: string;
@@ -911,14 +920,18 @@ async function runFreeScreen(
     /** Issue #5921 — caller-explicit async dispatch (see runStockScreenViaDoor). */
     asyncDispatch?: boolean;
   },
+  asyncJobSessionId?: string | undefined,
+  asyncJobId?: string | undefined,
 ): Promise<MeshScreenRunResult> {
+  void execution;
+  void universal;
   const ports: WorkflowPort | null =
-    ctx.workflowPort !== undefined ? ctx.workflowPort : createWorkflowPorts(ctx.env);
+    deps.workflowPort !== undefined ? deps.workflowPort : createWorkflowPorts(deps.env);
   if (!ports) {
     const reason =
-      ctx.workflowPort === null
+      deps.workflowPort === null
         ? "the workflow port was explicitly unavailable in this context"
-        : `the workflow composition root returned no port (${workflowPortsUnavailableReason(ctx.env) ?? "unavailable"})`;
+        : `the workflow composition root returned no port (${workflowPortsUnavailableReason(deps.env) ?? "unavailable"})`;
     throw new MeshDoorError(
       "door_unavailable",
       `run_stock_screen refused: ${reason}. A mesh screen is a JobPipelineWorkflow run, and this door has ` +
@@ -926,7 +939,7 @@ async function runFreeScreen(
     );
   }
 
-  const parts = await buildScreenCommand(ctx, req);
+  const parts = await buildScreenCommand(execution, universal, deps, req);
   let handle;
   try {
     handle = await ports.start(assertWorkflowJobCommand(parts.command));
@@ -938,17 +951,17 @@ async function runFreeScreen(
     );
   }
 
-  await recordScreenStartHop(ctx, parts, "screener.start");
+  await recordScreenStartHop(execution, universal, deps, parts, "screener.start");
   // Issue #3787: bridge the run into mas_async_jobs BEFORE
   // awaiting it — a run that stalls mid-await must already
   // have its `running` row when the sweep next ticks.
-  const bridge = startScreenBridge(ctx, {
+  const bridge = startScreenBridge(execution, universal, deps, {
     jobId: parts.jobId,
     displayName: `Stock screen — ${req.universeId}`,
     workflowId: handle.workflowId,
     userLogin: req.userLogin,
     nowIso: parts.startedAtIso,
-  });
+  }, asyncJobSessionId, asyncJobId);
   // Issue #5921 — explicit async dispatch returns early with
   // the run id instead of awaiting. The bridge row was started
   // BEFORE this return, and is deliberately NEVER settled here
@@ -961,7 +974,7 @@ async function runFreeScreen(
       startedAtIso: parts.startedAtIso,
     });
   }
-  return awaitScreenOutcome(ctx, {
+  return awaitScreenOutcome(execution, universal, deps, {
     shards: parts.shards,
     userLogin: req.userLogin,
     startedAtIso: parts.startedAtIso,
@@ -982,7 +995,10 @@ async function runFreeScreen(
  * its own await below, as in the port).
  */
 async function awaitScreenOutcome(
-  ctx: MeshScreenDoorContext,
+  // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
   args: {
     shards: WorkflowJobCommand["shards"];
     userLogin: string;
@@ -994,13 +1010,15 @@ async function awaitScreenOutcome(
     statusOf: () => Promise<string | null>;
   },
 ): Promise<MeshScreenRunResult> {
+  void execution;
+  void universal;
   const readHistory =
-    ctx.readWorkflowJobHistory ?? ((t: string, c: string) => readJobHistory(ctx.env, t, c));
+    deps.readWorkflowJobHistory ?? ((t: string, c: string) => readJobHistory(deps.env, t, c));
   const sleep =
-    ctx.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  const nowMs = ctx.nowMs ?? (() => Date.now());
-  const pollIntervalMs = ctx.workflowPollIntervalMs ?? resolveChatAwaitPollMs(ctx.env);
-  const deadline = nowMs() + (ctx.workflowAwaitDeadlineMs ?? resolveChatAwaitDeadlineMs(ctx.env));
+    deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const nowMs = deps.nowMs ?? (() => Date.now());
+  const pollIntervalMs = deps.workflowPollIntervalMs ?? resolveChatAwaitPollMs(deps.env);
+  const deadline = nowMs() + (deps.workflowAwaitDeadlineMs ?? resolveChatAwaitDeadlineMs(deps.env));
   // A terminal instance whose collation has not projected yet
   // gets a few extra polls — projection lag is not a failure.
   let terminalPolls = 0;
@@ -1013,7 +1031,7 @@ async function awaitScreenOutcome(
     rows: ShardJobRow[] | null;
     terminalNote: string;
   }): Promise<MeshScreenRunResult> => {
-    const result = await assembleScreenResult(ctx, {
+    const result = await assembleScreenResult(execution, universal, deps, {
       shards: args.shards,
       userLogin: args.userLogin,
       startedAtIso: args.startedAtIso,
@@ -1050,7 +1068,7 @@ async function awaitScreenOutcome(
       }
     }
     if (nowMs() >= deadline) {
-      return assembleScreenResult(ctx, {
+      return assembleScreenResult(execution, universal, deps, {
         shards: args.shards,
         userLogin: args.userLogin,
         startedAtIso: args.startedAtIso,
@@ -1084,9 +1102,16 @@ async function awaitScreenOutcome(
 /* ------------------------------------------------------------------ */
 
 /** The monetization flag read for the paid branch (the routes' composition). */
-async function screenMonetizationOn(ctx: MeshScreenDoorContext): Promise<boolean> {
-  if (ctx.monetizationOn) return ctx.monetizationOn();
-  return createFeatureFlagPort(ctx.env).isEnabled("monetization");
+async function screenMonetizationOn(
+  // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
+): Promise<boolean> {
+  void execution;
+  void universal;
+  if (deps.monetizationOn) return deps.monetizationOn();
+  return createFeatureFlagPort(deps.env).isEnabled("monetization");
 }
 
 /** Production price source: the operator price catalogue (schema ensured, as the routes ensure). */
@@ -1099,11 +1124,16 @@ async function defaultPaidScreenPriceUSD(env: Env): Promise<number | null> {
 
 /** Production budget check: the S5 door (check_payment_budget's machinery, in-process). */
 async function defaultPaidBudgetCheck(
-  ctx: MeshScreenDoorContext,
+  // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
   actingLogin: string,
   input: { operation: string; amountCents: number },
 ): Promise<{ allowed: boolean; reason?: string }> {
-  const verdict = await checkPaymentBudgetViaDoor(ctx.env, actingLogin, input);
+  void execution;
+  void universal;
+  const verdict = await checkPaymentBudgetViaDoor(deps.env, actingLogin, input);
   return {
     allowed: verdict.allowed,
     ...(verdict.reason !== undefined ? { reason: verdict.reason } : {}),
@@ -1153,7 +1183,10 @@ async function defaultPaymentWorkflowStatus(
  * every outcome returns as an honest result.
  */
 async function runPaidScreen(
-  ctx: MeshScreenDoorContext,
+  // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
   req: {
     filters: StockScreenerFilter;
     userLogin: string;
@@ -1168,15 +1201,19 @@ async function runPaidScreen(
     /** Issue #5921 — caller-explicit async dispatch (see runStockScreenViaDoor). */
     asyncDispatch?: boolean;
   },
+  asyncJobSessionId?: string | undefined,
+  asyncJobId?: string | undefined,
 ): Promise<MeshScreenRunResult> {
-  const parts = await buildScreenCommand(ctx, req);
+  void execution;
+  void universal;
+  const parts = await buildScreenCommand(execution, universal, deps, req);
   const { jobId, tenantId, shards, startedAtIso } = parts;
 
   // 1. Price from the operator catalogue — fail closed before
   // the budget check when no valid stored price exists.
-  const priceUSD = await (ctx.paidScreenPriceUSD
-    ? ctx.paidScreenPriceUSD()
-    : defaultPaidScreenPriceUSD(ctx.env));
+  const priceUSD = await (deps.paidScreenPriceUSD
+    ? deps.paidScreenPriceUSD()
+    : defaultPaidScreenPriceUSD(deps.env));
   if (typeof priceUSD !== "number" || !Number.isFinite(priceUSD) || priceUSD <= 0) {
     throw new MeshDoorError(
       "price_unavailable",
@@ -1191,9 +1228,9 @@ async function runPaidScreen(
   // for free.
   const amountCents = Math.round(priceUSD * 100);
   const budgetInput = { operation: SCREEN_DOOR_BUDGET_OPERATION, amountCents };
-  const verdict = await (ctx.paidBudgetCheck
-    ? ctx.paidBudgetCheck(req.userLogin, budgetInput)
-    : defaultPaidBudgetCheck(ctx, req.userLogin, budgetInput));
+  const verdict = await (deps.paidBudgetCheck
+    ? deps.paidBudgetCheck(req.userLogin, budgetInput)
+    : defaultPaidBudgetCheck(execution, universal, deps, req.userLogin, budgetInput));
   if (!verdict.allowed) {
     throw new MeshDoorError(
       "budget_denied",
@@ -1227,7 +1264,7 @@ async function runPaidScreen(
     email = inTurnEmail;
     receiptEmailSource = "in-turn";
   } else {
-    email = ((await ctx.checkoutEmail?.()) ?? "").trim();
+    email = ((await deps.checkoutEmail?.()) ?? "").trim();
     if (email) {
       if (!isValidEmailFormat(email)) {
         throw new MeshDoorError(
@@ -1250,12 +1287,12 @@ async function runPaidScreen(
 
   // 4. Fail-closed account resolution (tenant-checked).
   const stores =
-    ctx.paidScreenStores !== undefined
-      ? ctx.paidScreenStores
-      : await defaultPaidScreenStores(ctx.env);
+    deps.paidScreenStores !== undefined
+      ? deps.paidScreenStores
+      : await defaultPaidScreenStores(deps.env);
   const { account } = await resolvePaidScreenAccount(
     stores ?? { commercial: null, subscriptions: null },
-    { userId: req.userLogin, email, tenantId, nowMs: (ctx.nowMs ?? Date.now)() },
+    { userId: req.userLogin, email, tenantId, nowMs: (deps.nowMs ?? Date.now)() },
   );
 
   // 5. Submit through the fail-closed caller seam: one
@@ -1272,24 +1309,24 @@ async function runPaidScreen(
     screenerCommand: parts.command,
   });
   const binding =
-    ctx.paymentWorkflowBinding !== undefined
-      ? (ctx.paymentWorkflowBinding ?? undefined)
-      : (ctx.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined);
+    deps.paymentWorkflowBinding !== undefined
+      ? (deps.paymentWorkflowBinding ?? undefined)
+      : (deps.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined);
   const started = await startPaymentWorkflowViaBinding(binding, params);
 
-  await recordScreenStartHop(ctx, parts, "payment.start");
+  await recordScreenStartHop(execution, universal, deps, parts, "payment.start");
 
   // 6. Await: the payment run starts the screener under the
   // same job id once coverage/payment lands. Issue #3787: the
   // bridge row tracks the awaited payment run (its workflow
   // id), so a payment run that stalls is sweep-visible too.
-  const bridge = startScreenBridge(ctx, {
+  const bridge = startScreenBridge(execution, universal, deps, {
     jobId,
     displayName: `Stock screen — ${req.universeId}`,
     workflowId: started.workflowId,
     userLogin: req.userLogin,
     nowIso: startedAtIso,
-  });
+  }, asyncJobSessionId, asyncJobId);
   // Issue #5921 — same early return as the free path: the
   // payment run was submitted and the bridge row started; the
   // receipt carries the receipt-email source like every paid
@@ -1303,7 +1340,7 @@ async function runPaidScreen(
       receiptEmailSource,
     });
   }
-  return awaitPaidScreenOutcome(ctx, {
+  return awaitPaidScreenOutcome(execution, universal, deps, {
     shards,
     userLogin: req.userLogin,
     startedAtIso,
@@ -1362,7 +1399,10 @@ function paymentTerminalNote(outcome: string | null, instanceStatus: string, run
  * the screen runs under its own workflow from there.
  */
 async function awaitPaidScreenOutcome(
-  ctx: MeshScreenDoorContext,
+  // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
   args: {
     shards: WorkflowJobCommand["shards"];
     userLogin: string;
@@ -1376,16 +1416,18 @@ async function awaitPaidScreenOutcome(
     receiptEmailSource?: "in-turn" | "seam";
   },
 ): Promise<MeshScreenRunResult> {
+  void execution;
+  void universal;
   const readHistory =
-    ctx.readWorkflowJobHistory ?? ((t: string, c: string) => readJobHistory(ctx.env, t, c));
+    deps.readWorkflowJobHistory ?? ((t: string, c: string) => readJobHistory(deps.env, t, c));
   const sleep =
-    ctx.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  const nowMs = ctx.nowMs ?? (() => Date.now());
-  const pollIntervalMs = ctx.workflowPollIntervalMs ?? resolveChatAwaitPollMs(ctx.env);
-  const deadline = nowMs() + (ctx.workflowAwaitDeadlineMs ?? resolveChatAwaitDeadlineMs(ctx.env));
+    deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const nowMs = deps.nowMs ?? (() => Date.now());
+  const pollIntervalMs = deps.workflowPollIntervalMs ?? resolveChatAwaitPollMs(deps.env);
+  const deadline = nowMs() + (deps.workflowAwaitDeadlineMs ?? resolveChatAwaitDeadlineMs(deps.env));
   const readPaymentStatus =
-    ctx.paymentWorkflowStatus ??
-    ((id: string) => defaultPaymentWorkflowStatus(ctx.env, id));
+    deps.paymentWorkflowStatus ??
+    ((id: string) => defaultPaymentWorkflowStatus(deps.env, id));
   // Issue #3787: same settle rule as the free path — the
   // deadline return below does NOT settle the bridge row.
   // Issue #4435: every outcome carries the receipt-email
@@ -1398,7 +1440,7 @@ async function awaitPaidScreenOutcome(
     terminalNote: string;
   }): Promise<MeshScreenRunResult> => {
     const result = withSource(
-      await assembleScreenResult(ctx, {
+      await assembleScreenResult(execution, universal, deps, {
         shards: args.shards,
         userLogin: args.userLogin,
         startedAtIso: args.startedAtIso,
@@ -1440,7 +1482,7 @@ async function awaitPaidScreenOutcome(
     }
     if (nowMs() >= deadline) {
       return withSource(
-        await assembleScreenResult(ctx, {
+        await assembleScreenResult(execution, universal, deps, {
           shards: args.shards,
           userLogin: args.userLogin,
           startedAtIso: args.startedAtIso,
@@ -1543,13 +1585,18 @@ function parseStoredScreenBody(text: string): StoredScreenBody | null {
  * through R2.
  */
 async function readStoredScreenBodies(
-  ctx: MeshScreenDoorContext,
+  // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
   userLogin: string,
   startedAtIso: string,
 ): Promise<StoredScreenBody[]> {
+  void execution;
+  void universal;
   let hits: ScheduledReportHit[];
   try {
-    hits = await listScheduledReports(ctx.env, {
+    hits = await listScheduledReports(deps.env, {
       userLogin,
       sourceFilter: "screener",
       limit: 100,
@@ -1560,7 +1607,7 @@ async function readStoredScreenBodies(
   const bodies: StoredScreenBody[] = [];
   for (const hit of hits) {
     if (hit.createdAt < startedAtIso) continue;
-    const text = await resolveCanonicalReportBody(ctx.env, hit);
+    const text = await resolveCanonicalReportBody(deps.env, hit);
     if (!text) continue;
     const body = parseStoredScreenBody(text);
     if (body) bodies.push(body);
@@ -1598,7 +1645,10 @@ function resultFromStoredBody(body: StoredScreenBody): MeshScreenRunResult {
  * success.
  */
 async function assembleScreenResult(
-  ctx: MeshScreenDoorContext,
+  // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshScreenDoorDeps,
   args: {
     shards: WorkflowJobCommand["shards"];
     userLogin: string;
@@ -1609,8 +1659,10 @@ async function assembleScreenResult(
     terminalNote: string;
   },
 ): Promise<MeshScreenRunResult> {
+  void execution;
+  void universal;
   const { shards, collation, rows, jobId } = args;
-  const bodies = await readStoredScreenBodies(ctx, args.userLogin, args.startedAtIso);
+  const bodies = await readStoredScreenBodies(execution, universal, deps, args.userLogin, args.startedAtIso);
 
   // Match bodies to shards: by the collation's pdfKey first
   // (unique per run), then by universe, then — when exactly

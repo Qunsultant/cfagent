@@ -100,8 +100,10 @@ import {
   type StockCopilotIntrospectionResult,
 } from "../../services/stockCopilotIntrospection";
 import { MeshDoorError, requireActingLogin } from "./meshDoors";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface StockCopilotDoorContext {
+export interface StockCopilotDoorDeps {
   env: Env;
   sql: StockCopilotStoreSqlExecutor;
   readSettingRaw: (key: string) => string | null;
@@ -457,54 +459,61 @@ export async function resolveStockCopilotActiveBinding(
  * Reads Stock Copilot status and loop telemetry for the acting user via the data layer ports.
  */
 export async function getStockCopilotStatusViaDoor(
-  ctx: StockCopilotDoorContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: StockCopilotDoorDeps,
   actingLogin?: string | null,
 ): Promise<StockCopilotStatusResult> {
+  void execution;
+  void universal;
   const login = requireActingLogin(actingLogin);
 
-  const positions = createStockCopilotPositionPort(ctx.sql);
-  const activity = createStockCopilotActivityPort(ctx.sql);
-  const control = createStockCopilotControlPort(ctx.sql);
+  const positions = createStockCopilotPositionPort(deps.sql);
+  const activity = createStockCopilotActivityPort(deps.sql);
+  const control = createStockCopilotControlPort(deps.sql);
 
   positions.ensureSchema();
   activity.ensureSchema();
   control.ensureSchema();
 
-  const flagEnabled = isStockCopilotPaperEnabled(ctx.env);
+  const flagEnabled = isStockCopilotPaperEnabled(deps.env);
   const controlRecord = control.getControl(login);
   const paused = controlRecord?.paused === true;
   const now = new Date();
   const marketOpen = isUsMarketOpen(now);
   const enabledSessions = resolveCopilotSessions({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
   const aroundTheClock = isAroundTheClock({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
   const currentSession = copilotSessionAt(now, aroundTheClock);
   // Issue #3899 (RC3): no fake broker default — the resolver composes
   // the real commercial store from env when no store was injected
   // (ctx.commercial undefined), so the status reports the real stored
   // selection; an unbound store reads as unresolved, never a default broker.
-  const commercial = ctx.commercial;
+  const commercial = deps.commercial;
 
   const selection = await resolveCopilotTradingSelection({
-    env: ctx.env,
-    readSettingRaw: ctx.readSettingRaw,
+    env: deps.env,
+    readSettingRaw: deps.readSettingRaw,
     commercial,
   });
 
   // Issue #5100 (F3 of #5094): the bound account for the resolved selection.
-  const activeBinding = await resolveStockCopilotActiveBinding(ctx.env, login, selection);
+  const activeBinding = await resolveStockCopilotActiveBinding(deps.env, login, selection);
 
   const rawActivity = activity.listActivity(login, 20);
   // Issue #5085 (S6): the runs ledger is the source of truth for
   // "did the run happen" — lastCycle is a projection of the newest
   // copilot cycle ledger row, never the activity table. The activity
   // list stays as the "Cycle activity" detail feed.
-  const ledgerRow = await latestCopilotCycleLedgerRow(createJobRunRecordAdapter(ctx.env));
+  const ledgerRow = await latestCopilotCycleLedgerRow(createJobRunRecordAdapter(deps.env));
   const lastCycle = ledgerRow
     ? (projectCopilotLedgerRowToLastCycle(ledgerRow) as unknown as Record<string, unknown>)
     : null;
@@ -530,38 +539,38 @@ export async function getStockCopilotStatusViaDoor(
               : "live";
 
   const cadence = resolveCopilotCadence({
-    env: ctx.env,
-    readSettingRaw: ctx.readSettingRaw,
+    env: deps.env,
+    readSettingRaw: deps.readSettingRaw,
   });
 
   const executionMode = resolveCopilotExecutionMode({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
 
   // Issue #3936: report the resolution the cycle runs, not the sync preset.
   const universeResolution = await resolveCopilotUniverseFull({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
-    indexListStore: new SqlIndexListStore(ctx.sql as never),
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
+    indexListStore: new SqlIndexListStore(deps.sql as never),
   });
   const universe = universeResolution.symbols;
   const strategies = resolveCopilotStrategies({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
   // #5056: the status reports the mode in effect and, when the operator asked
   // for the specified-only `self` pipeline, the one notice explaining the gate.
   const rsiModeState = resolveStockCopilotRsiModeState({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
   const rsiMode = rsiModeState.effective;
-  const autopilot = readDoorAutopilotSnapshot(ctx.sql);
+  const autopilot = readDoorAutopilotSnapshot(deps.sql);
   const copilotExecutionMode = resolveCopilotChatExecutionMode({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
-    sql: ctx.sql,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
+    sql: deps.sql,
     autopilotRunning: autopilot.running && !autopilot.killSwitch,
   });
 
@@ -609,13 +618,18 @@ export async function getStockCopilotStatusViaDoor(
  * Updates pause state or enabled sessions for the acting user via the control port and settings.
  */
 export async function controlStockCopilotViaDoor(
-  ctx: StockCopilotDoorContext,
+  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: StockCopilotDoorDeps,
   actingLogin: string | null | undefined,
   input: StockCopilotControlInput,
 ): Promise<StockCopilotControlResult> {
+  void execution;
+  void universal;
   const login = requireActingLogin(actingLogin);
 
-  const control = createStockCopilotControlPort(ctx.sql);
+  const control = createStockCopilotControlPort(deps.sql);
   control.ensureSchema();
 
   let nowIso = new Date().toISOString();
@@ -629,7 +643,7 @@ export async function controlStockCopilotViaDoor(
       updatedAt: nowIso,
       updatedBy: login,
     });
-    ctx.audit?.("stock_copilot.control_paused_via_door", "orchestrator", {
+    deps.audit?.("stock_copilot.control_paused_via_door", "orchestrator", {
       userLogin: login,
       paused: input.paused,
     });
@@ -642,17 +656,17 @@ export async function controlStockCopilotViaDoor(
       updatedAt: nowIso,
       updatedBy: login,
     });
-    if (ctx.writeSetting) {
-      ctx.writeSetting("stock_copilot:pause_until", input.pauseUntil);
+    if (deps.writeSetting) {
+      deps.writeSetting("stock_copilot:pause_until", input.pauseUntil);
     }
-    ctx.audit?.("stock_copilot.control_pause_until_via_door", "orchestrator", {
+    deps.audit?.("stock_copilot.control_pause_until_via_door", "orchestrator", {
       userLogin: login,
       pauseUntil: input.pauseUntil,
     });
   }
 
   if (typeof input.cadence === "string") {
-    if (!ctx.writeSetting) {
+    if (!deps.writeSetting) {
       throw new MeshDoorError(
         "door_unavailable",
         "Cannot update loop cadence: writeSetting is not configured on this door context.",
@@ -666,15 +680,15 @@ export async function controlStockCopilotViaDoor(
       );
     }
     const formatted = formatCadenceString(mins);
-    ctx.writeSetting(COPILOT_CADENCE_SETTING_KEY, formatted);
-    ctx.audit?.("stock_copilot.control_cadence_via_door", "orchestrator", {
+    deps.writeSetting(COPILOT_CADENCE_SETTING_KEY, formatted);
+    deps.audit?.("stock_copilot.control_cadence_via_door", "orchestrator", {
       userLogin: login,
       cadence: formatted,
     });
   }
 
   if (Array.isArray(input.sessions)) {
-    if (!ctx.writeSetting) {
+    if (!deps.writeSetting) {
       throw new MeshDoorError(
         "door_unavailable",
         "Cannot update trading sessions: writeSetting is not configured on this door context.",
@@ -686,55 +700,55 @@ export async function controlStockCopilotViaDoor(
         validatedSessions.push(s);
       }
     }
-    ctx.writeSetting(
+    deps.writeSetting(
       COPILOT_SESSION_SETTING_KEY,
       serializeCopilotSessionList(validatedSessions),
     );
-    ctx.audit?.("stock_copilot.control_sessions_via_door", "orchestrator", {
+    deps.audit?.("stock_copilot.control_sessions_via_door", "orchestrator", {
       userLogin: login,
       sessions: validatedSessions,
     });
   }
 
   if (typeof input.executionMode === "string" && isCopilotExecutionMode(input.executionMode)) {
-    if (!ctx.writeSetting) {
+    if (!deps.writeSetting) {
       throw new MeshDoorError(
         "door_unavailable",
         "Cannot update execution mode: writeSetting is not configured on this door context.",
       );
     }
-    ctx.writeSetting(COPILOT_EXECUTION_MODE_SETTING_KEY, input.executionMode);
-    ctx.audit?.("stock_copilot.control_execution_mode_via_door", "orchestrator", {
+    deps.writeSetting(COPILOT_EXECUTION_MODE_SETTING_KEY, input.executionMode);
+    deps.audit?.("stock_copilot.control_execution_mode_via_door", "orchestrator", {
       userLogin: login,
       executionMode: input.executionMode,
     });
   }
 
   if (input.universe !== undefined) {
-    if (!ctx.writeSetting) {
+    if (!deps.writeSetting) {
       throw new MeshDoorError(
         "door_unavailable",
         "Cannot update universe: writeSetting is not configured on this door context.",
       );
     }
     const parsedUniverse = parseUniverseInput(input.universe);
-    ctx.writeSetting(COPILOT_UNIVERSE_SETTING_KEY, parsedUniverse.join(","));
-    ctx.audit?.("stock_copilot.control_universe_via_door", "orchestrator", {
+    deps.writeSetting(COPILOT_UNIVERSE_SETTING_KEY, parsedUniverse.join(","));
+    deps.audit?.("stock_copilot.control_universe_via_door", "orchestrator", {
       userLogin: login,
       universe: parsedUniverse,
     });
   }
 
   if (input.strategies !== undefined) {
-    if (!ctx.writeSetting) {
+    if (!deps.writeSetting) {
       throw new MeshDoorError(
         "door_unavailable",
         "Cannot update strategies: writeSetting is not configured on this door context.",
       );
     }
     const parsedStrategies = parseStrategiesInput(input.strategies);
-    ctx.writeSetting(COPILOT_STRATEGIES_SETTING_KEY, parsedStrategies.join(","));
-    ctx.audit?.("stock_copilot.control_strategies_via_door", "orchestrator", {
+    deps.writeSetting(COPILOT_STRATEGIES_SETTING_KEY, parsedStrategies.join(","));
+    deps.audit?.("stock_copilot.control_strategies_via_door", "orchestrator", {
       userLogin: login,
       strategies: parsedStrategies,
     });
@@ -746,20 +760,20 @@ export async function controlStockCopilotViaDoor(
       // Refuse the write, keep the current mode, and say why; the audit line
       // records the refusal so the attempt is traceable.
       rsiModeNotice = selfRsiModeNotice();
-      ctx.audit?.("stock_copilot.control_rsi_mode_rejected", "orchestrator", {
+      deps.audit?.("stock_copilot.control_rsi_mode_rejected", "orchestrator", {
         userLogin: login,
         requested: input.rsiMode,
         reason: "self_rsi_pipeline_specified_only",
       });
     } else {
-      if (!ctx.writeSetting) {
+      if (!deps.writeSetting) {
         throw new MeshDoorError(
           "door_unavailable",
           "Cannot update RSI mode: writeSetting is not configured on this door context.",
         );
       }
-      ctx.writeSetting(COPILOT_RSI_MODE_SETTING_KEY, input.rsiMode);
-      ctx.audit?.("stock_copilot.control_rsi_mode_via_door", "orchestrator", {
+      deps.writeSetting(COPILOT_RSI_MODE_SETTING_KEY, input.rsiMode);
+      deps.audit?.("stock_copilot.control_rsi_mode_via_door", "orchestrator", {
         userLogin: login,
         rsiMode: input.rsiMode,
       });
@@ -767,7 +781,7 @@ export async function controlStockCopilotViaDoor(
   }
 
   if (typeof input.autopilotRunning === "boolean") {
-    writeDoorAutopilotState(ctx.sql, { running: input.autopilotRunning });
+    writeDoorAutopilotState(deps.sql, { running: input.autopilotRunning });
     if (typeof input.paused !== "boolean") {
       control.setControl({
         userLogin: login,
@@ -776,7 +790,7 @@ export async function controlStockCopilotViaDoor(
         updatedBy: login,
       });
     }
-    ctx.audit?.("stock_copilot.control_autopilot_running_via_door", "orchestrator", {
+    deps.audit?.("stock_copilot.control_autopilot_running_via_door", "orchestrator", {
       userLogin: login,
       autopilotRunning: input.autopilotRunning,
     });
@@ -786,7 +800,7 @@ export async function controlStockCopilotViaDoor(
     const reason = input.killSwitch
       ? String(input.killSwitchReason || "Emergency stop triggered via Stock Copilot chat").slice(0, 200)
       : null;
-    writeDoorAutopilotState(ctx.sql, {
+    writeDoorAutopilotState(deps.sql, {
       killSwitch: input.killSwitch,
       killSwitchReason: reason,
     });
@@ -798,7 +812,7 @@ export async function controlStockCopilotViaDoor(
         updatedBy: login,
       });
     }
-    ctx.audit?.("stock_copilot.control_kill_switch_via_door", "orchestrator", {
+    deps.audit?.("stock_copilot.control_kill_switch_via_door", "orchestrator", {
       userLogin: login,
       killSwitch: input.killSwitch,
       killSwitchReason: reason,
@@ -806,22 +820,22 @@ export async function controlStockCopilotViaDoor(
   }
 
   if (input.autopilotLimits !== undefined && typeof input.autopilotLimits === "object" && input.autopilotLimits !== null) {
-    const currentSnap = readDoorAutopilotSnapshot(ctx.sql);
+    const currentSnap = readDoorAutopilotSnapshot(deps.sql);
     const mergedLimits = normalizeDoorAutopilotLimits({
       ...currentSnap.limits,
       ...input.autopilotLimits,
     });
-    writeDoorAutopilotState(ctx.sql, { limits: mergedLimits });
-    ctx.audit?.("stock_copilot.control_autopilot_limits_via_door", "orchestrator", {
+    writeDoorAutopilotState(deps.sql, { limits: mergedLimits });
+    deps.audit?.("stock_copilot.control_autopilot_limits_via_door", "orchestrator", {
       userLogin: login,
       limits: mergedLimits,
     });
   }
 
   if (input.copilotExecutionMode === "hitl" || input.copilotExecutionMode === "autonomous") {
-    ctx.writeSetting?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY, input.copilotExecutionMode);
-    writeDoorAutopilotState(ctx.sql, { chatExecutionMode: input.copilotExecutionMode });
-    ctx.audit?.("stock_copilot.control_chat_execution_mode_via_door", "orchestrator", {
+    deps.writeSetting?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY, input.copilotExecutionMode);
+    writeDoorAutopilotState(deps.sql, { chatExecutionMode: input.copilotExecutionMode });
+    deps.audit?.("stock_copilot.control_chat_execution_mode_via_door", "orchestrator", {
       userLogin: login,
       copilotExecutionMode: input.copilotExecutionMode,
     });
@@ -829,39 +843,39 @@ export async function controlStockCopilotViaDoor(
 
   const updatedControl = control.getControl(login);
   const enabledSessions = resolveCopilotSessions({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
   const cadence = resolveCopilotCadence({
-    env: ctx.env,
-    readSettingRaw: ctx.readSettingRaw,
+    env: deps.env,
+    readSettingRaw: deps.readSettingRaw,
   });
   const executionMode = resolveCopilotExecutionMode({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
   const rsiModeState = resolveStockCopilotRsiModeState({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
   const rsiMode = rsiModeState.effective;
   // Issue #3936: report the resolution the cycle runs, not the sync preset.
   const universeResolution = await resolveCopilotUniverseFull({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
-    indexListStore: new SqlIndexListStore(ctx.sql as never),
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
+    indexListStore: new SqlIndexListStore(deps.sql as never),
   });
   const universe = universeResolution.symbols;
   const strategies = resolveCopilotStrategies({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
-  const pauseUntil = ctx.readSettingRaw?.("stock_copilot:pause_until") ?? null;
-  const autopilot = readDoorAutopilotSnapshot(ctx.sql);
+  const pauseUntil = deps.readSettingRaw?.("stock_copilot:pause_until") ?? null;
+  const autopilot = readDoorAutopilotSnapshot(deps.sql);
   const copilotExecutionMode = resolveCopilotChatExecutionMode({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
-    sql: ctx.sql,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
+    sql: deps.sql,
     autopilotRunning: autopilot.running && !autopilot.killSwitch,
   });
 
@@ -893,18 +907,23 @@ export async function controlStockCopilotViaDoor(
 }
 
 export async function getLearningsViaDoor(
-  ctx: StockCopilotDoorContext,
+  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: StockCopilotDoorDeps,
   actingLogin?: string | null,
   limit?: number,
 ): Promise<StockCopilotLearningsResult> {
+  void execution;
+  void universal;
   const login = requireActingLogin(actingLogin);
-  const memory = createStockCopilotMemoryPort(ctx.sql);
+  const memory = createStockCopilotMemoryPort(deps.sql);
   memory.ensureSchema();
 
   const learnings = memory.listLearnings(login, limit ?? 20);
   const summary = summarizeLearnings(learnings);
 
-  ctx.audit?.("stock_copilot.learnings_via_door", "orchestrator", {
+  deps.audit?.("stock_copilot.learnings_via_door", "orchestrator", {
     userLogin: login,
     count: learnings.length,
   });
@@ -916,26 +935,31 @@ export async function getLearningsViaDoor(
 }
 
 export async function introspectStockCopilotViaDoor(
-  ctx: StockCopilotDoorContext,
+  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: StockCopilotDoorDeps,
   actingLogin?: string | null,
 ): Promise<StockCopilotIntrospectionResult> {
+  void execution;
+  void universal;
   const login = requireActingLogin(actingLogin);
-  const positions = createStockCopilotPositionPort(ctx.sql);
-  const activity = createStockCopilotActivityPort(ctx.sql);
-  const control = createStockCopilotControlPort(ctx.sql);
+  const positions = createStockCopilotPositionPort(deps.sql);
+  const activity = createStockCopilotActivityPort(deps.sql);
+  const control = createStockCopilotControlPort(deps.sql);
 
   const result = await introspectStockCopilot({
-    env: ctx.env,
+    env: deps.env,
     userLogin: login,
-    readSettingRaw: ctx.readSettingRaw,
+    readSettingRaw: deps.readSettingRaw,
     positionPort: positions,
     activityPort: activity,
     controlPort: control,
-    commercial: ctx.commercial,
-    sql: ctx.sql,
+    commercial: deps.commercial,
+    sql: deps.sql,
   });
 
-  ctx.audit?.("stock_copilot.introspect_via_door", "orchestrator", {
+  deps.audit?.("stock_copilot.introspect_via_door", "orchestrator", {
     userLogin: login,
     broker: result.configuration.broker,
     mode: result.configuration.mode,
@@ -952,11 +976,16 @@ export async function introspectStockCopilotViaDoor(
  * Refusals are coded and happen before any network call.
  */
 export async function fileStockCopilotProposalViaDoor(
-  ctx: StockCopilotDoorContext,
+  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: StockCopilotDoorDeps,
   actingLogin: string | null | undefined,
   input: { gapId: string; approve: boolean },
   proposals?: readonly CapabilityImprovementProposal[],
 ): Promise<{ gapId: string; number: number; url: string }> {
+  void execution;
+  void universal;
   const login = requireActingLogin(actingLogin);
   if (input.approve !== true) {
     throw new MeshDoorError(
@@ -965,7 +994,7 @@ export async function fileStockCopilotProposalViaDoor(
     );
   }
   const available =
-    proposals ?? (await introspectStockCopilotViaDoor(ctx, login)).reflection.capabilityProposals;
+    proposals ?? (await introspectStockCopilotViaDoor(execution, universal, deps, login)).reflection.capabilityProposals;
   const proposal = available.find((p) => p.gapId === input.gapId);
   if (!proposal) {
     throw new MeshDoorError(
@@ -974,15 +1003,15 @@ export async function fileStockCopilotProposalViaDoor(
     );
   }
   const filer =
-    ctx.proposalFiler === undefined
-      ? resolveCopilotProposalFiler(ctx.env)
-      : ctx.proposalFiler;
+    deps.proposalFiler === undefined
+      ? resolveCopilotProposalFiler(deps.env)
+      : deps.proposalFiler;
   try {
     const filed = await fileGovernedProposal({
       proposal,
       approvedBy: login,
       filer,
-      audit: ctx.audit,
+      audit: deps.audit,
     });
     return { gapId: proposal.gapId, ...filed };
   } catch (err) {
@@ -999,26 +1028,31 @@ export async function fileStockCopilotProposalViaDoor(
 }
 
 export async function evaluateStockCopilotViaDoor(
-  ctx: StockCopilotDoorContext,
+  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: StockCopilotDoorDeps,
   actingLogin?: string | null,
   symbol?: string,
   strategies?: string | readonly string[],
 ): Promise<StockCopilotEvaluationResult> {
+  void execution;
+  void universal;
   const login = requireActingLogin(actingLogin);
   if (!symbol || symbol.trim().length === 0) {
     throw new MeshDoorError("door_unavailable", "symbol is required for evaluation");
   }
 
   const loadBars =
-    ctx.loadBars ??
+    deps.loadBars ??
     (async (sym: string) => {
       // Return placeholder bars if no live feed provided in context
       return [100, 102, 101, 103, 105, 104, 106];
     });
 
   const resolvedStrategies = strategies ?? resolveCopilotStrategies({
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
 
   const result = await evaluateStockCopilotStrategy(
@@ -1027,7 +1061,7 @@ export async function evaluateStockCopilotViaDoor(
     resolvedStrategies,
   );
 
-  ctx.audit?.("stock_copilot.evaluate_via_door", "orchestrator", {
+  deps.audit?.("stock_copilot.evaluate_via_door", "orchestrator", {
     userLogin: login,
     symbol: result.symbol,
     barsCount: result.barsCount,

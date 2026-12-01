@@ -35,6 +35,8 @@ import { createObservabilitySink } from "../../observability/createObservability
 import { recordOptionsServeReport } from "../../services/optionsServeRecord";
 import { storeParentScreenReportCanonical } from "../../services/parentScreenReportStore";
 import type { ScreenerRunOutcome } from "../../services/screenerFollowups";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -48,13 +50,11 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * (REPORT_CONFIRMATION_TTL_MS), passed by value so stored keys and
  * expiry math are unchanged.
  */
-export interface ReportDispatchContext {
+export interface ReportDispatchDeps {
   env: Env;
   ensureTables: () => AgentContext["storage"]["sql"];
   getOrm: () => DatabaseORM;
   storage?: AgentContext["storage"];
-  reportDispatchHitlKey: string;
-  reportConfirmationTtlMs: number;
   /**
    * The two delivery legs stay class-boundary calls: the class's
    * sendReportEmail is the observed #308 delivery seam (tests spy on
@@ -75,31 +75,74 @@ export interface ReportDispatchContext {
  * façade the routes consume. ctx.ensureTables() still runs
  * first, exactly as before.
  */
-function settingsPort(ctx: ReportDispatchContext): SettingsPort {
-  return createSettingsPort(ctx.ensureTables() as never);
+function settingsPort(
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
+): SettingsPort {
+  void execution;
+  void universal;
+  return createSettingsPort(deps.ensureTables() as never);
 }
 
-export function readSettingRaw(ctx: ReportDispatchContext, key: string): string | null {
+export function readSettingRaw(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
+  key: string,
+): string | null {
+  void execution;
+  void universal;
   try {
-    return settingsPort(ctx).get(key);
+    return settingsPort(execution, universal, deps).get(key);
   } catch {
     return null;
   }
 }
 
-export function writeSetting(ctx: ReportDispatchContext, key: string, value: string): void {
-  settingsPort(ctx).set(key, value);
+export function writeSetting(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
+  key: string,
+  value: string,
+): void {
+  void execution;
+  void universal;
+  settingsPort(execution, universal, deps).set(key, value);
 }
 
 /** Issue #277: true when report dispatch requires human confirmation.
  *  Default ON (owner decision 2026-10-23, #1144): an unset setting
  *  means enabled; only an explicit "0" (the settings toggle) opts out. */
-export function getReportDispatchHitl(ctx: ReportDispatchContext): boolean {
-  return readSettingRaw(ctx, ctx.reportDispatchHitlKey) !== "0";
+export function getReportDispatchHitl(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
+  reportDispatchHitlKey: string,
+): boolean {
+  void execution;
+  void universal;
+  return readSettingRaw(execution, universal, deps, reportDispatchHitlKey) !== "0";
 }
 
-export function setReportDispatchHitl(ctx: ReportDispatchContext, enabled: boolean): void {
-  writeSetting(ctx, ctx.reportDispatchHitlKey, enabled ? "1" : "0");
+export function setReportDispatchHitl(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
+  reportDispatchHitlKey: string,
+  enabled: boolean,
+): void {
+  void execution;
+  void universal;
+  writeSetting(execution, universal, deps, reportDispatchHitlKey, enabled ? "1" : "0");
 }
 
 /**
@@ -111,22 +154,36 @@ export function setReportDispatchHitl(ctx: ReportDispatchContext, enabled: boole
 /** The family's ports over the context's sql handle (#2359).
  *  Only the confirmations port is used here; the settings pair
  *  above composes the settings port (#2390, gate G-7 ruled). */
-function ports(ctx: ReportDispatchContext): OrchestratorTablePorts {
-  return createOrchestratorTablePorts(ctx.ensureTables() as never);
+function ports(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
+): OrchestratorTablePorts {
+  void execution;
+  void universal;
+  return createOrchestratorTablePorts(deps.ensureTables() as never);
 }
 
-export function createReportConfirmation(ctx: ReportDispatchContext,
+export function createReportConfirmation(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
+  reportConfirmationTtlMs: number,
   kind: "email" | "webhook" | "screener",
   payloadJson: string,
   reportId?: string | null,
   /** Issue #2664: the login creating the hold; null for legacy callers. */
-  createdBy?: string | null
+  createdBy?: string | null,
 ): string {
-  const confirmations = ports(ctx).confirmations;
+  void execution;
+  void universal;
+  const confirmations = ports(execution, universal, deps).confirmations;
   const now = new Date().toISOString();
   // Lazy sweep: drop confirmations that expired unconfirmed.
   confirmations.sweepExpiredPending(
-    new Date(Date.now() - ctx.reportConfirmationTtlMs).toISOString()
+    new Date(Date.now() - reportConfirmationTtlMs).toISOString()
   );
   const id = `rc_${crypto.randomUUID().slice(0, 8)}`;
   confirmations.insertConfirmation({
@@ -141,17 +198,35 @@ export function createReportConfirmation(ctx: ReportDispatchContext,
   return id;
 }
 
-export function getReportConfirmation(ctx: ReportDispatchContext, id: string): any | null {
+export function getReportConfirmation(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
+  id: string,
+): any | null {
+  void execution;
+  void universal;
   try {
-    return ports(ctx).confirmations.getById(id);
+    return ports(execution, universal, deps).confirmations.getById(id);
   } catch {
     return null;
   }
 }
 
-export function decideReportConfirmation(ctx: ReportDispatchContext, id: string, status: "approved" | "rejected" | "expired", decidedBy: string | null): void {
+export function decideReportConfirmation(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
+  id: string,
+  status: "approved" | "rejected" | "expired",
+  decidedBy: string | null,
+): void {
+  void execution;
+  void universal;
   try {
-    ports(ctx).confirmations.decide(
+    ports(execution, universal, deps).confirmations.decide(
       id,
       status,
       new Date().toISOString(),
@@ -172,10 +247,16 @@ export function decideReportConfirmation(ctx: ReportDispatchContext, id: string,
  * mas_reports row id, or null when the store failed (dispatch routes
  * fail closed in that case — no copy is sent that search cannot see).
  */
-export async function storeResearchReportCanonicalAsync(ctx: ReportDispatchContext, 
+export async function storeResearchReportCanonicalAsync(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
   bodyJson: string,
-  meta: { title: string; summary: string; userLogin?: string }
+  meta: { title: string; summary: string; userLogin?: string },
 ): Promise<{ reportId: string; generationId: string } | null> {
+  void execution;
+  void universal;
   if (!meta.userLogin) {
     structuredLog.error("reportDispatch.research_report_store_refused", {
       message: `[reportDispatch] Research report store refused: no owning userLogin (title: ${meta.title}).`,
@@ -187,7 +268,7 @@ export async function storeResearchReportCanonicalAsync(ctx: ReportDispatchConte
   // Issue #338 S2: the canonical body goes to R2 (pointer in the row)
   // when REPORTS_BUCKET is bound; the store falls back to the legacy
   // inline shape when it is not, so the seam's contract is unchanged.
-  const stored = await storeReportAtGenerationWithR2(ctx.env, {
+  const stored = await storeReportAtGenerationWithR2(deps.env, {
     runId: generationId,
     generationId,
     title: meta.title,
@@ -224,27 +305,33 @@ export function confirmationDeliveryMeta(row: any): { recipient?: string } {
  * Issue #308: deliver the STORED canonical copy by email. Returns
  * "sent" | "missing" (stored row gone) | "failed" (email service).
  */
-export async function deliverStoredReportEmail(ctx: ReportDispatchContext, 
+export async function deliverStoredReportEmail(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
   reportId: string,
   recipient: string,
-  userLogin: string
+  userLogin: string,
 ): Promise<"sent" | "missing" | "failed"> {
-  const stored = await getCanonicalReport(ctx.env, reportId);
+  void execution;
+  void universal;
+  const stored = await getCanonicalReport(deps.env, reportId);
   if (!stored) return "missing";
   // Issue #2664: the stored row's owner must equal the calling login;
   // a mismatch returns "missing" (never the row, never a leak signal —
   // the route layer refuses cross-user delivery attempts with a typed
   // 403 before this seam). Resolved through the read port, never a
   // raw storage query.
-  if (!(await isCanonicalReportOwnedBy(ctx.env, reportId, userLogin))) return "missing";
+  if (!(await isCanonicalReportOwnedBy(deps.env, reportId, userLogin))) return "missing";
   // Issue #338 S2+S4: resolve the body through the pointer (inline rows
   // resolve to themselves and backfill to R2 on this read; a lost R2
   // object resolves to null = missing).
-  const body = await resolveCanonicalReportBodyWithBackfill(ctx.env, stored);
+  const body = await resolveCanonicalReportBodyWithBackfill(deps.env, stored);
   if (body === null) return "missing";
   const delivery = parseResearchReportBody(body);
   if (!delivery || !delivery.attachmentBase64) return "missing";
-  const sent = await ctx.sendReportEmail(
+  const sent = await deps.sendReportEmail(
     recipient,
     delivery.title,
     delivery.fileName,
@@ -258,22 +345,28 @@ export async function deliverStoredReportEmail(ctx: ReportDispatchContext,
  * Issue #308: deliver the STORED canonical copy by webhook. Returns
  * "sent" | "missing" (stored row gone) | "failed" (dispatch failed).
  */
-export async function deliverStoredReportWebhook(ctx: ReportDispatchContext, 
+export async function deliverStoredReportWebhook(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
   reportId: string,
-  userLogin: string
+  userLogin: string,
 ): Promise<{ outcome: "sent" | "missing" | "failed"; result?: { success: boolean; status?: number; error?: string; notConfigured?: boolean } }> {
-  const stored = await getCanonicalReport(ctx.env, reportId);
+  void execution;
+  void universal;
+  const stored = await getCanonicalReport(deps.env, reportId);
   if (!stored) return { outcome: "missing" };
   // Issue #2664: same owner rule as the email leg (see above).
-  if (!(await isCanonicalReportOwnedBy(ctx.env, reportId, userLogin))) return { outcome: "missing" };
+  if (!(await isCanonicalReportOwnedBy(deps.env, reportId, userLogin))) return { outcome: "missing" };
   // Issue #338 S2+S4: resolve the body through the pointer (see email leg).
-  const body = await resolveCanonicalReportBodyWithBackfill(ctx.env, stored);
+  const body = await resolveCanonicalReportBodyWithBackfill(deps.env, stored);
   if (body === null) return { outcome: "missing" };
   const delivery = parseResearchReportBody(body);
   if (!delivery || !Array.isArray(delivery.sheets) || delivery.sheets.length === 0) {
     return { outcome: "missing" };
   }
-  const result = await ctx.sendReportWebhook(
+  const result = await deps.sendReportWebhook(
     delivery.title,
     delivery.query,
     delivery.sheets,
@@ -291,7 +384,12 @@ export async function deliverStoredReportWebhook(ctx: ReportDispatchContext,
  * keyed by generationId `screener:<timestamp>`, so the scheduled
  * wrapper and manual runs cannot create duplicate rows for one run.
  */
-export async function persistScreenerReportCanonical(ctx: ReportDispatchContext, result: {
+export async function persistScreenerReportCanonical(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
+  result: {
   timestamp: string;
   universe?: unknown;
   sector?: unknown;
@@ -345,7 +443,10 @@ export async function persistScreenerReportCanonical(ctx: ReportDispatchContext,
   captureIds?: unknown;
   /** Issue #6762: caller-built resolved context; merged over the writer-built one. */
   resolvedRunContext?: ResolvedRunContext;
-}): Promise<void> {
+},
+): Promise<void> {
+  void execution;
+  void universal;
   if (!result.userLogin) {
     structuredLog.error("reportDispatch.screen_report_store_refused", {
       message: `[reportDispatch] Screen report store refused: no owning userLogin (run: ${result.timestamp}).`,
@@ -434,7 +535,7 @@ export async function persistScreenerReportCanonical(ctx: ReportDispatchContext,
     // Issue #338 S2b: store through the R2 seam (pointer row when
     // REPORTS_BUCKET is bound, inline fallback otherwise) — the same
     // flip the research path took in S2.
-    const stored = await storeReportAtGenerationWithR2(ctx.env, {
+    const stored = await storeReportAtGenerationWithR2(deps.env, {
       resolvedRunContext,
       runId: generationId,
       generationId,
@@ -485,7 +586,7 @@ export async function persistScreenerReportCanonical(ctx: ReportDispatchContext,
         // Issue #2773: Pareto evaluation rides the body when present.
         ...(result.pareto !== undefined ? { pareto: result.pareto } : {}),
         reportUrl: result.pdfKey
-          ? `${ctx.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/screener/report.pdf?key=${encodeURIComponent(result.pdfKey)}`
+          ? `${deps.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/screener/report.pdf?key=${encodeURIComponent(result.pdfKey)}`
           : undefined,
         error: result.error,
       },
@@ -511,7 +612,7 @@ export async function persistScreenerReportCanonical(ctx: ReportDispatchContext,
     ) {
       const { publishAnalysisDone } = await import("../../workflows/stageQueueTransport");
       await publishAnalysisDone({
-        queue: ctx.env.SCREENER_EVENTS as never,
+        queue: deps.env.SCREENER_EVENTS as never,
         timestamp: result.timestamp,
         userLogin: result.userLogin,
       });
@@ -534,9 +635,14 @@ export async function persistScreenerReportCanonical(ctx: ReportDispatchContext,
  * filed under a default tenant.
  */
 export async function persistPipelineGenerateReportCanonical(
-  ctx: ReportDispatchContext,
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
   input: ScheduledReportInput,
 ): Promise<CanonicalStoreResult | null> {
+  void execution;
+  void universal;
   if (!input?.userLogin) {
     structuredLog.error("reportDispatch.pipeline_generate_report_store_refused", {
       message:
@@ -544,7 +650,7 @@ export async function persistPipelineGenerateReportCanonical(
     });
     return null;
   }
-  const stored = await storeReportAtGenerationWithR2(ctx.env, input);
+  const stored = await storeReportAtGenerationWithR2(deps.env, input);
   return stored;
 }
 
@@ -554,9 +660,14 @@ export async function persistPipelineGenerateReportCanonical(
  * and `storage`. Never throws (`recordOptionsServeReport` warns and continues).
  */
 export async function persistOptionsServeReport(
-  ctx: ReportDispatchContext,
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
   outcome: ScreenerRunOutcome & { userLogin?: string },
 ): Promise<boolean> {
+  void execution;
+  void universal;
   if (!outcome?.userLogin) {
     structuredLog.warn("reportDispatch.options_serve_report_skipped_no_login", {
       message: "[reportDispatch] Options serve summary skipped: no owning userLogin.",
@@ -564,7 +675,7 @@ export async function persistOptionsServeReport(
     return false;
   }
   return recordOptionsServeReport(
-    { orm: ctx.getOrm() as never, storage: ctx.storage, env: ctx.env },
+    { orm: deps.getOrm() as never, storage: deps.storage, env: deps.env },
     outcome,
   );
 }
@@ -576,7 +687,7 @@ export async function persistOptionsServeReport(
  * through the Orchestrator door. DO-bound members refuse by
  * name if a future persist reaches for one.
  */
-export function envOnlyReportDispatchContext(env: Env): ReportDispatchContext {
+export function envOnlyReportDispatchContext(env: Env): ReportDispatchDeps {
   const refuse = (): never => {
     throw new Error(
       "REPORT_DISPATCH_ENV_ONLY: this report-dispatch leg needs DO state and cannot run in workflow residency",
@@ -587,8 +698,6 @@ export function envOnlyReportDispatchContext(env: Env): ReportDispatchContext {
     ensureTables: refuse,
     getOrm: refuse,
     storage: undefined,
-    reportDispatchHitlKey: "",
-    reportConfirmationTtlMs: 0,
     sendReportEmail: refuse,
     sendReportWebhook: refuse,
   };
@@ -599,15 +708,15 @@ export async function recordPipelineGenerateReportFromEnv(
   env: Env,
   input: ScheduledReportInput,
 ): Promise<CanonicalStoreResult | null> {
-  return persistPipelineGenerateReportCanonical(envOnlyReportDispatchContext(env), input);
+  return persistPipelineGenerateReportCanonical(undefined, undefined, envOnlyReportDispatchContext(env), input);
 }
 
 /** Issue #6699 — recordWorkflowScreenReport without the door. */
 export async function persistScreenerReportCanonicalFromEnv(
   env: Env,
-  result: Parameters<typeof persistScreenerReportCanonical>[1],
+  result: Parameters<typeof persistScreenerReportCanonical>[3],
 ): Promise<void> {
-  return persistScreenerReportCanonical(envOnlyReportDispatchContext(env), result);
+  return persistScreenerReportCanonical(undefined, undefined, envOnlyReportDispatchContext(env), result);
 }
 
 /**
@@ -686,7 +795,10 @@ export async function persistOptionsServeReportFromEnv(
  * keeps zero canonical-store references.
  */
 export async function refreshCanonicalPdfFields(
-  ctx: ReportDispatchContext,
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
   input: {
     generationId: string;
     userLogin: string;
@@ -695,29 +807,42 @@ export async function refreshCanonicalPdfFields(
     pdfError?: string;
   },
 ): Promise<RefreshCanonicalPdfFieldsResult> {
-  return refreshCanonicalReportPdfFields(ctx.env, input);
+  void execution;
+  void universal;
+  return refreshCanonicalReportPdfFields(deps.env, input);
 }
 
 export async function persistParentScreenReportCanonical(
-  ctx: ReportDispatchContext,
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
   input: ParentScreenReportInput,
 ): Promise<{ reportId: string } | null> {
+  void execution;
+  void universal;
   // Issue #6835: the implementation lives in the D1 service
   // seam (services/parentScreenReportStore); this door-facing
   // wrapper keeps the ctx-shaped signature for the
   // Orchestrator surface.
-  return storeParentScreenReportCanonical(ctx.env, input);
+  return storeParentScreenReportCanonical(deps.env, input);
 }
 
 /** Shared send leg for POST /trading/reports/email (immediate + confirmed paths). */
-export async function sendReportEmail(ctx: ReportDispatchContext, 
+export async function sendReportEmail(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
   recipient: string,
   title: string,
   fileName: string,
   attachmentBase64: string,
-  userLogin: string
+  userLogin: string,
 ): Promise<boolean> {
-  const emailService = new ETradeEmailTradingService(ctx.env, ctx.getOrm(), userLogin);
+  void execution;
+  void universal;
+  const emailService = new ETradeEmailTradingService(deps.env, deps.getOrm(), userLogin);
   return emailService.sendOutboundEmail(
     recipient,
     `Research report: ${title}`,
@@ -732,23 +857,29 @@ export async function sendReportEmail(ctx: ReportDispatchContext,
 }
 
 /** Shared send leg for POST /trading/reports/webhook (immediate + confirmed paths). */
-export async function sendReportWebhook(ctx: ReportDispatchContext, 
+export async function sendReportWebhook(
+  // #6983: the composed pair leads every handler signature (see settingsPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportDispatchDeps,
   title: string,
   query: string,
   sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>,
-  userLogin: string
+  userLogin: string,
 ): Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }> {
+  void execution;
+  void universal;
   const reportData = JSON.stringify({ title: title || "Research report", query: query || "", sheets });
   if (reportData.length > 512_000) {
     return { success: false, error: "The recommendation report exceeds the 512 KB webhook limit." };
   }
-  if (!ctx.env.OUTBOUND_WEBHOOK_URL || !ctx.env.OUTBOUND_WEBHOOK_SECRET) {
+  if (!deps.env.OUTBOUND_WEBHOOK_URL || !deps.env.OUTBOUND_WEBHOOK_SECRET) {
     return {
       success: false,
       notConfigured: true,
       error: "Configure OUTBOUND_WEBHOOK_URL and OUTBOUND_WEBHOOK_SECRET to publish recommendations.",
     };
   }
-  const webhook = new ETradeWebhookService(ctx.getOrm(), ctx.env, userLogin);
+  const webhook = new ETradeWebhookService(deps.getOrm(), deps.env, userLogin);
   return webhook.dispatchOutboundWebhook("research.recommendations", JSON.parse(reportData));
 }

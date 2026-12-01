@@ -160,6 +160,8 @@ import {
 } from "../../services/followupChainServices";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -172,7 +174,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * class's own); executeAsyncJob re-enters the class's routeRequest for
  * queued HTTP jobs exactly as before.
  */
-export interface AsyncJobsContext {
+export interface AsyncJobsDeps {
   env: Env;
   agentCtx: AgentContext;
   /**
@@ -277,8 +279,17 @@ const ASYNC_JOB_CHANNELS: readonly AsyncJobChannel[] = ["email", "slack", "webho
 const PIPELINE_STAGES: readonly PipelineStage[] = ["feed", "generate", "store", "serve", "deliver"];
 
 /** The family's ports over the context's sql handle (#2358). */
-function ports(ctx: AsyncJobsContext): AsyncJobPorts {
-  return createAsyncJobPorts(ctx.agentCtx.storage.sql as never);
+function ports(
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
+): AsyncJobPorts {
+  void execution;
+  void universal;
+  return createAsyncJobPorts(deps.agentCtx.storage.sql as never);
 }
 
 /**
@@ -412,7 +423,10 @@ function delaySecondsUntil(iso: string | undefined, nowMs: number): number {
  *  — never invisible (the #1209 anti-pattern). Recording follows the
  *  activity log's own contract: it never throws. */
 function recordStageTransition(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   input: {
     userLogin?: string;
     stage: PipelineStage;
@@ -422,9 +436,11 @@ function recordStageTransition(
     reason?: string;
   },
 ): void {
-  const userLogin = input.userLogin || ctx.sessionKey();
+  void execution;
+  void universal;
+  const userLogin = input.userLogin || deps.sessionKey();
   const reasonText = input.reason ? `: ${input.reason}` : "";
-  recordScreeningActivity(ctx.agentCtx.storage.sql, {
+  recordScreeningActivity(deps.agentCtx.storage.sql, {
     userLogin,
     kind: "stage",
     summary: `Stage ${input.stage} ${input.status}${reasonText}`,
@@ -485,11 +501,17 @@ export class AsyncJobTenantUnresolvedError extends Error {
   }
 }
 
-export async function submitAsyncJob(ctx: AsyncJobsContext,
+export async function submitAsyncJob(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   job: AsyncJobSubmission,
 ): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
-  ctx.ensureTables();
-  const queue = ports(ctx).queue;
+  void execution;
+  void universal;
+  deps.ensureTables();
+  const queue = ports(execution, universal, deps).queue;
   // Issue #5175 slice 3: the async-job id mints through the one leaf
   // minter (`job:<uuid>`) — the §4 rule (asyncJobId IS the row's own
   // job_id) is unchanged, only the mint site moves.
@@ -508,8 +530,8 @@ export async function submitAsyncJob(ctx: AsyncJobsContext,
     throw new Error("Async job payload exceeds the 17 MB serialized storage limit.");
   }
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  queue.pruneTerminalBefore(ctx.sessionKey(), cutoff);
-  queue.pruneTerminalToCap(ctx.sessionKey(), 500);
+  queue.pruneTerminalBefore(deps.sessionKey(), cutoff);
+  queue.pruneTerminalToCap(deps.sessionKey(), 500);
   const now = new Date().toISOString();
   // Consolidation C4 (#1329): a generic http.request job whose payload
   // carries stageChain is submitted as its chain's generate stage —
@@ -549,29 +571,29 @@ export async function submitAsyncJob(ctx: AsyncJobsContext,
   // store records null honestly and audits it.
   const explicitTenant = (job as { tenantId?: string | null }).tenantId ?? null;
   const tenantId =
-    explicitTenant ?? (await resolveSubmissionTenant(ctx.env, ctx.sessionKey()));
+    explicitTenant ?? (await resolveSubmissionTenant(deps.env, deps.sessionKey()));
   if (!tenantId) {
-    if (ctx.env && (ctx.env as { AGENT_DB?: unknown }).AGENT_DB) {
-      throw new AsyncJobTenantUnresolvedError(ctx.sessionKey());
+    if (deps.env && (deps.env as { AGENT_DB?: unknown }).AGENT_DB) {
+      throw new AsyncJobTenantUnresolvedError(deps.sessionKey());
     }
     // Issue #6100: the envelope carries what this path knows — the
     // submitting login as principal (this module's sessionKey-as-login
     // convention) and the job id as correlation. The tenant is null
     // by definition here: that IS the event.
-    ctx.audit(
+    deps.audit(
       "async_job.tenant_unresolved",
       "orchestrator",
       {
         jobId,
         capability: job.capability,
-        userLogin: ctx.sessionKey(),
+        userLogin: deps.sessionKey(),
       },
-      { principalId: ctx.sessionKey(), correlationId: jobId },
+      { principalId: deps.sessionKey(), correlationId: jobId },
     );
   }
   queue.insertQueued({
     jobId,
-    sessionId: ctx.sessionKey(),
+    sessionId: deps.sessionKey(),
     capability: job.capability,
     displayName,
     payloadJson,
@@ -596,7 +618,7 @@ export async function submitAsyncJob(ctx: AsyncJobsContext,
     // Issue #3121 S1 — the executeAsyncJob arming is framework
     // machinery, not a user schedule: it carries origin system /
     // async-job-arm provenance in its payload.
-    await ctx.schedule(delaySecondsUntil(job.runAt, Date.now()), "executeAsyncJob", { jobId, provenance: systemProvenance("async-job-arm") } satisfies AsyncJobPayload, {
+    await deps.schedule(delaySecondsUntil(job.runAt, Date.now()), "executeAsyncJob", { jobId, provenance: systemProvenance("async-job-arm") } satisfies AsyncJobPayload, {
       idempotent: true,
       retry: { maxAttempts: 1 },
     });
@@ -617,18 +639,25 @@ export async function submitAsyncJob(ctx: AsyncJobsContext,
   // the tenant (explicit or resolved above), the submitting login as
   // principal (this module's sessionKey-as-login convention), the job
   // id as correlation.
-  ctx.audit(
+  deps.audit(
     "async_job.queued",
     "orchestrator",
     { jobId, capability: job.capability },
-    { tenantId, principalId: ctx.sessionKey(), correlationId: jobId },
+    { tenantId, principalId: deps.sessionKey(), correlationId: jobId },
   );
   return { jobId, status: "queued", statusUrl: `/api/jobs/${jobId}` };
 }
 
-export async function recoverQueuedAsyncJobs(ctx: AsyncJobsContext): Promise<void> {
-  ctx.ensureTables();
-  const pending = ports(ctx).read.listQueued(ctx.sessionKey());
+export async function recoverQueuedAsyncJobs(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
+): Promise<void> {
+  void execution;
+  void universal;
+  deps.ensureTables();
+  const pending = ports(execution, universal, deps).read.listQueued(deps.sessionKey());
   for (const row of pending) {
     const jobId = row.job_id;
     try {
@@ -636,7 +665,7 @@ export async function recoverQueuedAsyncJobs(ctx: AsyncJobsContext): Promise<voi
       // deferred stage must not fire early just because the DO
       // restarted and recovered its queue. Issue #3121 S1 — a
       // recovery re-arm carries origin system / recovery provenance.
-      await ctx.schedule(
+      await deps.schedule(
         delaySecondsUntil(typeof row.not_before === "string" ? row.not_before : undefined, Date.now()),
         "executeAsyncJob",
         { jobId, provenance: recoveryProvenance() } satisfies AsyncJobPayload,
@@ -872,7 +901,10 @@ function orphanedReapMessage(
  * telemetry, not the settlement.
  */
 export async function emitOrphanRunSettled(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   info: {
     jobId: string;
     runId: string;
@@ -880,8 +912,10 @@ export async function emitOrphanRunSettled(
     error: string;
   },
 ): Promise<void> {
+  void execution;
+  void universal;
   try {
-    await getOtelJobPipelineObservers(ctx.env).runSettledObserver({
+    await getOtelJobPipelineObservers(deps.env).runSettledObserver({
       jobId: info.jobId,
       runId: info.runId,
       trigger: normalizeJobRunTrigger(info.trigger),
@@ -977,8 +1011,16 @@ async function resolveFeedDispatchPipelineRunId(
  *  retryAsyncJob's duplicate-retry scan (a sibling in queued /
  *  running / completed whose payload carries recoveryRearmOf for
  *  this row). Unparseable siblings cannot be re-arms. */
-function countRecoveryRearms(ctx: AsyncJobsContext, jobId: string): number {
-  const prior = ports(ctx).read.listSessionPayloads(ctx.sessionKey()) as unknown as Array<
+function countRecoveryRearms(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
+  jobId: string,
+): number {
+  void execution;
+  void universal;
+  const prior = ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<
     Record<string, unknown>
   >;
   let count = 0;
@@ -1014,13 +1056,18 @@ function countRecoveryRearms(ctx: AsyncJobsContext, jobId: string): number {
  *  message/code as the reap); per-row try/catch so one bad row
  *  never fails startup. */
 export async function recoverStaleRunningAsyncJobs(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
 ): Promise<{ examined: number; failed: number; rearmed: number }> {
-  ctx.ensureTables();
+  void execution;
+  void universal;
+  deps.ensureTables();
   // Issue #6503 step 13 — the batch cap is the managed
   // `asyncJob.staleSweepBatchLimit` (default 100 rows per tick).
-  const reapPolicy = resolveStaleReapPolicy(ctx);
-  const rows = ports(ctx).read.listRunning(ctx.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
+  const reapPolicy = resolveStaleReapPolicy(execution, universal, deps);
+  const rows = ports(execution, universal, deps).read.listRunning(deps.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
   const nowMs = Date.now();
   let failed = 0;
   let rearmed = 0;
@@ -1041,7 +1088,7 @@ export async function recoverStaleRunningAsyncJobs(
       // decision is computed once: the restart class names the
       // reap for every orphan; the re-arm refusal applies only
       // inside the resumable branch below.
-      const hostId = hostVersionFromEnv(ctx.env);
+      const hostId = hostVersionFromEnv(deps.env);
       const rearmDecision = shouldRearmOrphanedRow(
         row as { started_at: string | null; last_activity_at: string | null; host_version?: string | null },
         hostId,
@@ -1075,7 +1122,7 @@ export async function recoverStaleRunningAsyncJobs(
         // message so the failure is named.
         if (!rearmDecision.rearm) {
           notRearmedReason = rearmDecision.notRearmedReason;
-        } else if (ownRearmCount + countRecoveryRearms(ctx, jobId) < RECOVERY_REARM_CAP) {
+        } else if (ownRearmCount + countRecoveryRearms(execution, universal, deps, jobId) < RECOVERY_REARM_CAP) {
           try {
             const graph = jobGraphFields(row);
             const submission = {
@@ -1099,7 +1146,7 @@ export async function recoverStaleRunningAsyncJobs(
               triggeredBy: graph.triggeredBy ?? undefined,
               scheduleId: graph.scheduleId ?? undefined,
             } as unknown as AsyncJobSubmission;
-            const submitted = await submitAsyncJob(ctx, submission);
+            const submitted = await submitAsyncJob(execution, universal, deps, submission);
             rearmedJobId = submitted.jobId;
             rearmCount = ownRearmCount + 1;
           } catch (error) {
@@ -1120,10 +1167,10 @@ export async function recoverStaleRunningAsyncJobs(
       let feedJobId: string | null = null;
       let pipelineRunId: string | null = null;
       if (isFeedDispatch && payload) {
-        feedJobId = resolveFeedDispatchJobId(ctx.env, String(row.capability), payload);
+        feedJobId = resolveFeedDispatchJobId(deps.env, String(row.capability), payload);
         if (feedJobId) {
           pipelineRunId = await resolveFeedDispatchPipelineRunId(
-            ctx.env,
+            deps.env,
             feedJobId,
             lastActivityAt,
           );
@@ -1142,7 +1189,7 @@ export async function recoverStaleRunningAsyncJobs(
         restartClass: rearmDecision.restartClass,
         notRearmedReason,
       });
-      const written = ports(ctx).queue.reapStaleRunning(
+      const written = ports(execution, universal, deps).queue.reapStaleRunning(
         jobId,
         message,
         completedAt,
@@ -1150,7 +1197,7 @@ export async function recoverStaleRunningAsyncJobs(
       );
       if (written === 1) {
         const toolName = toolNameFromRow(row);
-        ctx.audit("async_job.failed", "orchestrator", {
+        deps.audit("async_job.failed", "orchestrator", {
           jobId,
           capability: String(row.capability),
           ...(toolName ? { tool: toolName } : {}),
@@ -1171,14 +1218,14 @@ export async function recoverStaleRunningAsyncJobs(
         // (same event, same shape as the engine's recordTerminal):
         // the feed job id when this row was dispatching one, else the
         // row id; the pipeline run id when the door resolved one.
-        await emitOrphanRunSettled(ctx, {
+        await emitOrphanRunSettled(execution, universal, deps, {
           jobId: feedJobId ?? jobId,
           runId: pipelineRunId ?? jobId,
           trigger: jobGraphFields(row).trigger,
           error: message,
         });
         if (rearmedJobId) {
-          ctx.audit("async_job.retried", "orchestrator", {
+          deps.audit("async_job.retried", "orchestrator", {
             jobId,
             retryJobId: rearmedJobId,
             capability: String(row.capability),
@@ -1239,18 +1286,23 @@ export interface StuckRunAlertInfo {
  * implementation and the runbook covers the case.
  */
 export function maybeAlertStuckRunning(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   row: Record<string, unknown>,
   nowMs: number = Date.now(),
 ): boolean {
+  void execution;
+  void universal;
   if (row.status !== "running" || typeof row.started_at !== "string") return false;
   if (typeof row.stuck_alerted_at === "string" && row.stuck_alerted_at !== "") return false;
-  const thresholdMs = resolveStuckRunAlertThresholdMs(ctx.env);
+  const thresholdMs = resolveStuckRunAlertThresholdMs(deps.env);
   if (thresholdMs <= 0) return false;
   const ageMs = nowMs - Date.parse(row.started_at);
   if (!(ageMs > thresholdMs)) return false;
   const jobId = String(row.job_id);
-  const claimed = ports(ctx).queue.markStuckAlerted(jobId, new Date(nowMs).toISOString());
+  const claimed = ports(execution, universal, deps).queue.markStuckAlerted(jobId, new Date(nowMs).toISOString());
   if (claimed !== 1) return false;
   // Issue #3811: the stall evidence rides the alert — the executor's
   // last recorded activity (heartbeat, falling back to the claim
@@ -1278,7 +1330,7 @@ export function maybeAlertStuckRunning(
     lastActivityAt,
     heartbeatAgeMs,
   };
-  ctx.audit("async_job.stuck_detected", "orchestrator", {
+  deps.audit("async_job.stuck_detected", "orchestrator", {
     jobId: info.jobId,
     capability: info.capability,
     ownerLogin: info.ownerLogin,
@@ -1287,9 +1339,9 @@ export function maybeAlertStuckRunning(
     lastActivityAt: info.lastActivityAt,
     heartbeatAgeMs: info.heartbeatAgeMs,
   });
-  if (typeof ctx.notifyStuckRun === "function") {
+  if (typeof deps.notifyStuckRun === "function") {
     void Promise.resolve()
-      .then(() => ctx.notifyStuckRun!(info))
+      .then(() => deps.notifyStuckRun!(info))
       .catch(() => {
         // Delivery failures are audited by the hook itself; a
         // throwing hook must never surface on the read path.
@@ -1298,9 +1350,17 @@ export function maybeAlertStuckRunning(
   return true;
 }
 
-export function getAsyncJob(ctx: AsyncJobsContext, jobId: string): AsyncJobRecord | undefined {
-  ctx.ensureTables();
-  const row = ports(ctx).read.getRow(jobId, ctx.sessionKey()) as Record<string, unknown> | undefined;
+export function getAsyncJob(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
+  jobId: string,
+): AsyncJobRecord | undefined {
+  void execution;
+  void universal;
+  deps.ensureTables();
+  const row = ports(execution, universal, deps).read.getRow(jobId, deps.sessionKey()) as Record<string, unknown> | undefined;
   if (!row) return undefined;
   // Issue #3784: a stale running job is failed on READ (the
   // requester path cannot wait for the 15-minute sweep; the
@@ -1310,12 +1370,12 @@ export function getAsyncJob(ctx: AsyncJobsContext, jobId: string): AsyncJobRecor
   // age; only a stale heartbeat (or a pre-heartbeat row past the
   // reap backstop) is failed. Issue #6503 step 13 — the backstop
   // is the managed `asyncJob.staleRunningReapMs` (default 2h).
-  const reapPolicy = resolveStaleReapPolicy(ctx);
+  const reapPolicy = resolveStaleReapPolicy(execution, universal, deps);
   if (row.status === "running" && typeof row.started_at === "string" &&
     Date.now() - Date.parse(row.started_at) > reapPolicy.reapMs &&
     isHeartbeatStale(row, Date.now(), reapPolicy.reapMs)) {
     const completedAt = new Date().toISOString();
-    ports(ctx).queue.reapStaleRunning(
+    ports(execution, universal, deps).queue.reapStaleRunning(
       jobId,
       STALE_RUNNING_REAP_MESSAGE,
       completedAt,
@@ -1323,12 +1383,12 @@ export function getAsyncJob(ctx: AsyncJobsContext, jobId: string): AsyncJobRecor
       // the execution stopped before a result was recorded.
       FAILURE_ASYNC_JOB_FAILED_CODE,
     );
-    return getAsyncJob(ctx, jobId);
+    return getAsyncJob(execution, universal, deps, jobId);
   }
   // Issue #2567: stuck-running alert — after the reap check, so
   // an already-reaped row is never alerted; before the reap's 2h
   // by configuration (default threshold 30 min).
-  maybeAlertStuckRunning(ctx, row);
+  maybeAlertStuckRunning(execution, universal, deps, row);
   let result: unknown;
   if (typeof row.result_json === "string") {
     try {
@@ -1384,15 +1444,22 @@ const STALE_RUNNING_REAP_MESSAGE =
  * 100 rows). A context without the reader (tests, bare contexts)
  * falls back to env/default, so existing behavior is unchanged.
  */
-export function resolveStaleReapPolicy(ctx: Pick<AsyncJobsContext, "readSettingRaw" | "env">): {
+export function resolveStaleReapPolicy(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
+): {
   reapMs: number;
   batchLimit: number;
 } {
-  const envRecord = ctx.env as unknown as Record<string, unknown> | undefined;
+  void execution;
+  void universal;
+  const envRecord = deps.env as unknown as Record<string, unknown> | undefined;
   return resolveStaleAsyncJobReapPolicy({
-    managedReapMs: ctx.readSettingRaw?.(STALE_RUNNING_REAP_SETTING_KEY) ?? undefined,
+    managedReapMs: deps.readSettingRaw?.(STALE_RUNNING_REAP_SETTING_KEY) ?? undefined,
     envReapMs: envRecord?.[STALE_RUNNING_REAP_ENV_VAR],
-    managedBatchLimit: ctx.readSettingRaw?.(STALE_SWEEP_BATCH_LIMIT_SETTING_KEY) ?? undefined,
+    managedBatchLimit: deps.readSettingRaw?.(STALE_SWEEP_BATCH_LIMIT_SETTING_KEY) ?? undefined,
     envBatchLimit: envRecord?.[STALE_SWEEP_BATCH_LIMIT_ENV_VAR],
   });
 }
@@ -1560,9 +1627,18 @@ export function resolveJobFailureCode(error: unknown): string {
 /** Issue #3811: stamp the executor's heartbeat for a running job.
  *  Best-effort by contract: a heartbeat failure is logged and
  *  returns false — it must never fail the job it observes. */
-export function heartbeatAsyncJob(ctx: AsyncJobsContext, jobId: string, nowMs: number = Date.now()): boolean {
+export function heartbeatAsyncJob(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
+  jobId: string,
+  nowMs: number = Date.now(),
+): boolean {
+  void execution;
+  void universal;
   try {
-    return ports(ctx).queue.heartbeat(jobId, new Date(nowMs).toISOString()) === 1;
+    return ports(execution, universal, deps).queue.heartbeat(jobId, new Date(nowMs).toISOString()) === 1;
   } catch (error) {
     structuredLog.warn("asyncJobs.heartbeat_failed", {
       message: `[OrchestratorAgent] Async job heartbeat failed for job ${jobId}:`,
@@ -1620,10 +1696,15 @@ export interface StaleAsyncJobSweepResult {
  * and the message builder — so the two settle paths cannot drift apart.
  */
 async function settleStaleFeedDispatch(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   row: Record<string, unknown>,
   nowMs: number,
 ): Promise<boolean> {
+  void execution;
+  void universal;
   const jobId = String(row.job_id);
   const payload = parseRowPayload(row);
   if (!payload || !isFeedDispatchShape(String(row.capability), payload)) return false;
@@ -1641,7 +1722,7 @@ async function settleStaleFeedDispatch(
   // two settle paths cannot drift). A stillborn orphan is not
   // re-armed unless a deploy is evidenced (#6216: same-version
   // OR unknown).
-  const hostId = hostVersionFromEnv(ctx.env);
+  const hostId = hostVersionFromEnv(deps.env);
   const rearmDecision = shouldRearmOrphanedRow(
     row as { started_at: string | null; last_activity_at: string | null; host_version?: string | null },
     hostId,
@@ -1651,10 +1732,10 @@ async function settleStaleFeedDispatch(
       typeof payload.recoveryRearmCount === "number" ? payload.recoveryRearmCount : 0;
     if (!rearmDecision.rearm) {
       notRearmedReason = rearmDecision.notRearmedReason;
-    } else if (ownRearmCount + countRecoveryRearms(ctx, jobId) < RECOVERY_REARM_CAP) {
+    } else if (ownRearmCount + countRecoveryRearms(execution, universal, deps, jobId) < RECOVERY_REARM_CAP) {
       try {
         const graph = jobGraphFields(row);
-        const submitted = await submitAsyncJob(ctx, {
+        const submitted = await submitAsyncJob(execution, universal, deps, {
           capability: String(row.capability),
           payload: {
             ...payload,
@@ -1683,9 +1764,9 @@ async function settleStaleFeedDispatch(
       }
     }
   }
-  const feedJobId = resolveFeedDispatchJobId(ctx.env, String(row.capability), payload);
+  const feedJobId = resolveFeedDispatchJobId(deps.env, String(row.capability), payload);
   const pipelineRunId = feedJobId
-    ? await resolveFeedDispatchPipelineRunId(ctx.env, feedJobId, lastActivityAt)
+    ? await resolveFeedDispatchPipelineRunId(deps.env, feedJobId, lastActivityAt)
     : null;
   const message = orphanedReapMessage(lastActivityAt, rearmedJobId, {
     feedJobId,
@@ -1698,7 +1779,7 @@ async function settleStaleFeedDispatch(
     restartClass: rearmDecision.restartClass,
     notRearmedReason,
   });
-  const written = ports(ctx).queue.reapStaleRunning(
+  const written = ports(execution, universal, deps).queue.reapStaleRunning(
     jobId,
     message,
     new Date(nowMs).toISOString(),
@@ -1706,7 +1787,7 @@ async function settleStaleFeedDispatch(
   );
   if (written !== 1) return true;
   const toolName = toolNameFromRow(row);
-  ctx.audit("async_job.failed", "orchestrator", {
+  deps.audit("async_job.failed", "orchestrator", {
     jobId,
     capability: String(row.capability),
     ...(toolName ? { tool: toolName } : {}),
@@ -1725,14 +1806,14 @@ async function settleStaleFeedDispatch(
   });
   // Issue #6250 item 4 — as in the onStart recovery: the reaped feed
   // orphan emits job.run.settled.
-  await emitOrphanRunSettled(ctx, {
+  await emitOrphanRunSettled(execution, universal, deps, {
     jobId: feedJobId ?? jobId,
     runId: pipelineRunId ?? jobId,
     trigger: jobGraphFields(row).trigger,
     error: message,
   });
   if (rearmedJobId) {
-    ctx.audit("async_job.retried", "orchestrator", {
+    deps.audit("async_job.retried", "orchestrator", {
       jobId,
       retryJobId: rearmedJobId,
       capability: String(row.capability),
@@ -1746,15 +1827,20 @@ async function settleStaleFeedDispatch(
 }
 
 export async function sweepStaleAsyncJobs(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   nowMs: number = Date.now(),
 ): Promise<StaleAsyncJobSweepResult> {
-  ctx.ensureTables();
+  void execution;
+  void universal;
+  deps.ensureTables();
   // Issue #6503 step 13 — the batch cap and the reap backstop are
   // the managed `asyncJob.staleSweepBatchLimit` /
   // `asyncJob.staleRunningReapMs` (defaults 100 rows / 2h).
-  const reapPolicy = resolveStaleReapPolicy(ctx);
-  const rows = ports(ctx).read.listRunning(ctx.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
+  const reapPolicy = resolveStaleReapPolicy(execution, universal, deps);
+  const rows = ports(execution, universal, deps).read.listRunning(deps.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
   let alerted = 0;
   let reaped = 0;
   for (const row of rows) {
@@ -1771,12 +1857,12 @@ export async function sweepStaleAsyncJobs(
         // running for 14/23 minutes, settled in one 15-minute pass at the
         // same second), and the generic code is what made it unreadable.
         // Every other row keeps today's reap and code.
-        if (await settleStaleFeedDispatch(ctx, row, nowMs)) {
+        if (await settleStaleFeedDispatch(execution, universal, deps, row, nowMs)) {
           reaped++;
           continue;
         }
         const completedAt = new Date(nowMs).toISOString();
-        const written = ports(ctx).queue.reapStaleRunning(
+        const written = ports(execution, universal, deps).queue.reapStaleRunning(
           jobId,
           STALE_RUNNING_REAP_MESSAGE,
           completedAt,
@@ -1786,7 +1872,7 @@ export async function sweepStaleAsyncJobs(
         );
         if (written === 1) {
           const toolName = toolNameFromRow(row);
-          ctx.audit("async_job.failed", "orchestrator", {
+          deps.audit("async_job.failed", "orchestrator", {
             jobId,
             capability: String(row.capability),
             // Issue #3907: the tool name, so a reaped paid MCP job
@@ -1809,7 +1895,7 @@ export async function sweepStaleAsyncJobs(
           // Issue #6250 item 4 — the generic reap emits job.run.settled
           // too: the row id is both the job and the run id (no feed
           // job or pipeline run was resolved for this row).
-          await emitOrphanRunSettled(ctx, {
+          await emitOrphanRunSettled(execution, universal, deps, {
             jobId,
             runId: jobId,
             trigger: jobGraphFields(row).trigger,
@@ -1818,7 +1904,7 @@ export async function sweepStaleAsyncJobs(
         }
         continue;
       }
-      if (maybeAlertStuckRunning(ctx, row, nowMs)) alerted++;
+      if (maybeAlertStuckRunning(execution, universal, deps, row, nowMs)) alerted++;
     } catch (error) {
       structuredLog.error("asyncJobs.sweep_stale_async_job_failed", {
         message: `[OrchestratorAgent] Stale async-job sweep failed for job ${jobId}:`,
@@ -1830,15 +1916,23 @@ export async function sweepStaleAsyncJobs(
   return { examined: rows.length, alerted, reaped };
 }
 
-export function listAsyncJobs(ctx: AsyncJobsContext, limit = 50): AsyncJobRecord[] {
-  ctx.ensureTables();
-  const rows = ports(ctx).read.listRows(
-    ctx.sessionKey(),
+export function listAsyncJobs(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
+  limit = 50,
+): AsyncJobRecord[] {
+  void execution;
+  void universal;
+  deps.ensureTables();
+  const rows = ports(execution, universal, deps).read.listRows(
+    deps.sessionKey(),
     Math.max(1, Math.min(100, Math.floor(limit))),
   ) as unknown as Array<Record<string, unknown>>;
   return rows.map((row) => {
     if (row.status === "running") {
-      const updated = getAsyncJob(ctx, String(row.job_id));
+      const updated = getAsyncJob(execution, universal, deps, String(row.job_id));
       if (updated?.status === "failed") return updated;
     }
     // Consolidation C3 (#1277): the parsed result rides the list
@@ -1879,7 +1973,10 @@ export function listAsyncJobs(ctx: AsyncJobsContext, limit = 50): AsyncJobRecord
  *  transition. Callers wrap this so notification scheduling can never
  *  fail the job that triggered it. */
 async function submitLifecycleNotifications(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   event: FollowupLifecycleEvent,
   outcome: ScreenerRunOutcome,
   mainJobId: string,
@@ -1887,9 +1984,11 @@ async function submitLifecycleNotifications(
   detail?: string,
   suppressChannels?: readonly AsyncJobChannel[],
 ): Promise<void> {
-  const config = resolveScreenerFollowupConfig(ctx.env as unknown as Record<string, unknown>);
+  void execution;
+  void universal;
+  const config = resolveScreenerFollowupConfig(deps.env as unknown as Record<string, unknown>);
   for (const spec of planLifecycleNotifications(event, outcome, config, mainJobId, userLogin, detail, { suppressChannels })) {
-    await submitAsyncJob(ctx, spec);
+    await submitAsyncJob(execution, universal, deps, spec);
   }
 }
 
@@ -1903,7 +2002,10 @@ async function submitLifecycleNotifications(
  * 'started' notifications are not emitted retroactively.
  */
 export async function recordScreenerRunMainJob(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   outcome: ScreenerRunOutcome,
   userLogin: string,
   options?: {
@@ -1917,7 +2019,9 @@ export async function recordScreenerRunMainJob(
     chainId?: string;
   },
 ): Promise<string> {
-  ctx.ensureTables();
+  void execution;
+  void universal;
+  deps.ensureTables();
   // Issue #5175 slice 3: see submitAsyncJob above — the bridge's main
   // job id mints through the one leaf minter too.
   const jobId = newAsyncJobId();
@@ -1948,9 +2052,9 @@ export async function recordScreenerRunMainJob(
       workflowId: outcome.workflowId ?? null,
     },
   });
-  ports(ctx).queue.insertTerminal({
+  ports(execution, universal, deps).queue.insertTerminal({
     jobId,
-    sessionId: ctx.sessionKey(),
+    sessionId: deps.sessionKey(),
     capability: "screener.run",
     displayName,
     status: outcome.success ? "completed" : "failed",
@@ -1987,7 +2091,7 @@ export async function recordScreenerRunMainJob(
     trigger: outcome.trigger,
     scheduleId: outcome.scheduleId ?? null,
   });
-  ctx.audit("screener.run_bridged", "orchestrator", { jobId, kind: outcome.kind, success: outcome.success });
+  deps.audit("screener.run_bridged", "orchestrator", { jobId, kind: outcome.kind, success: outcome.success });
   // Issue #1333: every bridged run lands in the job-outcome sink
   // Autopilot Control renders as its job feed. The id is the run's
   // deliveryId when one exists (shared with any bus re-record, so a
@@ -1997,7 +2101,7 @@ export async function recordScreenerRunMainJob(
     // Issue #6101 — the outcome folds directly onto D1 (no DO row,
     // no projection). Best-effort, never fails the run; an unbound
     // ledger is the named error, logged by the catch below.
-    const ledgerStore = createJobRunRecordAdapter(ctx.env);
+    const ledgerStore = createJobRunRecordAdapter(deps.env);
     if (!ledgerStore) {
       throw new Error("[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
     }
@@ -2017,7 +2121,7 @@ export async function recordScreenerRunMainJob(
         origin: "job-tree",
         createdAt: now,
       },
-      resolveIaaaTenant(ctx.env),
+      resolveIaaaTenant(deps.env),
       Date.now(),
     );
   } catch (err) {
@@ -2027,7 +2131,7 @@ export async function recordScreenerRunMainJob(
     });
   }
   if (chainId) {
-    recordStageTransition(ctx, {
+    recordStageTransition(execution, universal, deps, {
       userLogin,
       stage: "generate",
       chainId,
@@ -2036,7 +2140,7 @@ export async function recordScreenerRunMainJob(
       reason: outcome.success ? undefined : outcome.error,
     });
   }
-  const config = resolveScreenerFollowupConfig(ctx.env as unknown as Record<string, unknown>);
+  const config = resolveScreenerFollowupConfig(deps.env as unknown as Record<string, unknown>);
   // chainReport=false covers sources whose report delivery lives on
   // another sanctioned path (scheduled options, #223): the run is
   // recorded + notified, never double-delivered.
@@ -2051,7 +2155,7 @@ export async function recordScreenerRunMainJob(
     );
     reportChained = initialSpecs.length > 0;
     for (const spec of initialSpecs) {
-      await submitAsyncJob(ctx, spec);
+      await submitAsyncJob(execution, universal, deps, spec);
     }
   }
   // Issue #1228 (#1209 F2): when the report chain will run, the
@@ -2059,7 +2163,7 @@ export async function recordScreenerRunMainJob(
   // 'completed' notify on the delivery channels. Unchained runs
   // (scheduled options) keep theirs: it is their only notice.
   const suppressChannels = reportChained ? plannedDeliveryChannels(outcome, config) : undefined;
-  await submitLifecycleNotifications(ctx, outcome.success ? "completed" : "failed", outcome, jobId, userLogin, undefined, suppressChannels);
+  await submitLifecycleNotifications(execution, universal, deps, outcome.success ? "completed" : "failed", outcome, jobId, userLogin, undefined, suppressChannels);
   return jobId;
 }
 
@@ -2067,7 +2171,10 @@ export async function recordScreenerRunMainJob(
  *  chainReport=false records + notifies without the report chain
  *  (sources whose delivery lives on another sanctioned path). */
 export async function scheduleScreenerFollowups(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   outcome: ScreenerRunOutcome,
   userLogin: string,
   chainReport?: boolean,
@@ -2079,7 +2186,9 @@ export async function scheduleScreenerFollowups(
    */
   chainId?: string,
 ): Promise<void> {
-  await recordScreenerRunMainJob(ctx, outcome, userLogin, {
+  void execution;
+  void universal;
+  await recordScreenerRunMainJob(execution, universal, deps, outcome, userLogin, {
     chainReport: chainReport !== false,
     ...(chainId ? { chainId } : {}),
   });
@@ -2105,7 +2214,10 @@ export async function scheduleScreenerFollowups(
  * first attempt would (no fresh chain, no lost identity).
  */
 export async function retryFailedChainJobs(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   chainId: string,
 ): Promise<{
   chainId: string;
@@ -2113,8 +2225,10 @@ export async function retryFailedChainJobs(
   untouched: number;
   failures: Array<{ jobId: string; error: string }>;
 }> {
-  ctx.ensureTables();
-  const rows = ports(ctx).read.listSessionPayloads(ctx.sessionKey()) as unknown as Array<Record<string, unknown>>;
+  void execution;
+  void universal;
+  deps.ensureTables();
+  const rows = ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<Record<string, unknown>>;
   const chainOf = (row: Record<string, unknown>): string => {
     try {
       const payload = JSON.parse(String(row.payload_json ?? "{}")) as { chain?: { chainId?: unknown } };
@@ -2134,7 +2248,7 @@ export async function retryFailedChainJobs(
     const jobId = String(row.job_id ?? "");
     if (!jobId) continue;
     try {
-      const next = await retryAsyncJob(ctx, jobId);
+      const next = await retryAsyncJob(execution, universal, deps, jobId);
       retried.push(next.jobId);
     } catch (err) {
       failures.push({ jobId, error: err instanceof Error ? err.message : String(err) });
@@ -2149,9 +2263,14 @@ export async function retryFailedChainJobs(
  * claim cannot lose the start.
  */
 async function startFeedDispatchForHttpRetry(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   payload: Record<string, unknown>,
 ): Promise<{ dispatchId: string; residency?: string }> {
+  void execution;
+  void universal;
   const pathAndQuery = String(payload.pathAndQuery || "");
   const headers = new Headers(payload.headers as HeadersInit);
   headers.delete("x-feed-dispatch-id");
@@ -2159,7 +2278,7 @@ async function startFeedDispatchForHttpRetry(
   headers.delete("x-feed-workflow-instance-id");
   headers.set("x-feed-dispatch-start-only", "1");
   const body = typeof payload.body === "string" ? payload.body : undefined;
-  const response = await ctx.routeRequest(
+  const response = await deps.routeRequest(
     new Request(new URL(pathAndQuery, "https://agent.internal"), {
       method: "POST",
       headers,
@@ -2189,11 +2308,16 @@ async function startFeedDispatchForHttpRetry(
 }
 
 export async function retryAsyncJob(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   jobId: string,
 ): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
-  ctx.ensureTables();
-  const row = ports(ctx).read.getRetrySource(jobId, ctx.sessionKey()) as unknown as
+  void execution;
+  void universal;
+  deps.ensureTables();
+  const row = ports(execution, universal, deps).read.getRetrySource(jobId, deps.sessionKey()) as unknown as
     | Record<string, unknown>
     | undefined;
   if (!row) {
@@ -2202,7 +2326,7 @@ export async function retryAsyncJob(
   if (row.status !== "failed") {
     throw new Error(`Only a failed job can be retried; job ${jobId} is ${String(row.status)}.`);
   }
-  const prior = ports(ctx).read.listSessionPayloads(ctx.sessionKey()) as unknown as Array<Record<string, unknown>>;
+  const prior = ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<Record<string, unknown>>;
   for (const candidate of prior) {
     if (candidate.job_id === jobId) continue;
     if (!["queued", "running", "completed"].includes(String(candidate.status))) continue;
@@ -2249,7 +2373,7 @@ export async function retryAsyncJob(
     String(row.capability) === "http.request" &&
     isFeedDispatchShape(String(row.capability), payload)
   ) {
-    const started = await startFeedDispatchForHttpRetry(ctx, payload);
+    const started = await startFeedDispatchForHttpRetry(execution, universal, deps, payload);
     payload.feedDispatchId = started.dispatchId;
     if (started.residency) payload.feedResidency = started.residency;
     delete payload.feedWorkflowInstanceId;
@@ -2270,8 +2394,8 @@ export async function retryAsyncJob(
     triggeredBy: graph.triggeredBy ?? undefined,
     scheduleId: graph.scheduleId ?? undefined,
   } as unknown as AsyncJobSubmission;
-  const submitted = await submitAsyncJob(ctx, submission);
-  ctx.audit("async_job.retried", "orchestrator", { jobId, retryJobId: submitted.jobId, capability: String(row.capability) });
+  const submitted = await submitAsyncJob(execution, universal, deps, submission);
+  deps.audit("async_job.retried", "orchestrator", { jobId, retryJobId: submitted.jobId, capability: String(row.capability) });
   return submitted;
 }
 
@@ -2289,15 +2413,20 @@ export async function retryAsyncJob(
  * Never throws — recordOptionsServeReport warns and continues.
  */
 async function recordKeylessOptionsServe(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   outcome: import("../../services/screenerFollowups").ScreenerRunOutcome,
   reason: string,
 ): Promise<void> {
+  void execution;
+  void universal;
   const { recordOptionsServeReport } = await import("../../services/optionsServeRecord");
   await recordKeylessOptionsServeWith(
     (record) =>
       recordOptionsServeReport(
-        { orm: ctx.getOrm() as never, storage: ctx.agentCtx.storage, env: ctx.env },
+        { orm: deps.getOrm() as never, storage: deps.agentCtx.storage, env: deps.env },
         record,
       ),
     outcome,
@@ -2332,7 +2461,7 @@ if (job.capability === "http.request") {
       const startHeaders = (payload.headers ?? {}) as Record<string, unknown>;
       const startUserLogin = typeof startHeaders["x-user-login"] === "string" ? startHeaders["x-user-login"] : ctx.sessionKey();
       await submitLifecycleNotifications(
-        ctx,
+        undefined, undefined, ctx,
         "started",
         { kind, trigger: "manual", success: true, pdfKeys: [] },
         jobId,
@@ -2498,16 +2627,21 @@ async function executeTaskDraftCapability(
  * workflow-resident chain run one implementation.
  */
 function followupChainPortsFor(
-  ctx: AsyncJobsContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
   deadline: AsyncCapabilityExecution["deadline"],
 ): FollowupChainPorts {
+  void execution;
+  void universal;
   const suppressor =
-    ctx.deliverySuppressor ?? (ctx.deliverySuppressor = createDeliverySuppressor());
+    deps.deliverySuppressor ?? (deps.deliverySuppressor = createDeliverySuppressor());
   return {
-    env: ctx.env,
-    sessionKey: () => ctx.sessionKey(),
-    ...(ctx.readSettingRaw ? { readSettingRaw: ctx.readSettingRaw } : {}),
-    audit: (type, payload) => ctx.audit(type, "orchestrator", payload),
+    env: deps.env,
+    sessionKey: () => deps.sessionKey(),
+    ...(deps.readSettingRaw ? { readSettingRaw: deps.readSettingRaw } : {}),
+    audit: (type, payload) => deps.audit(type, "orchestrator", payload),
     suppressor: {
       tryClaim: async (runId, destination) => suppressor.tryClaim(runId, destination),
       release: async (runId, destination) => {
@@ -2518,20 +2652,20 @@ function followupChainPortsFor(
     // delivery port (and vice versa), matching the pre-extraction
     // capability bodies.
     get reportPort() {
-      return ctx.followupReportPort();
+      return deps.followupReportPort();
     },
     get deliveryPort() {
-      return ctx.followupDeliveryPort();
+      return deps.followupDeliveryPort();
     },
-    findCanonicalReport: async (id: string) => ctx.getOrm().reports.findById(id),
+    findCanonicalReport: async (id: string) => deps.getOrm().reports.findById(id),
     recordOptionsServeReport: async (outcome) => {
       const { recordOptionsServeReport } = await import("../../services/optionsServeRecord");
       return recordOptionsServeReport(
-        { orm: ctx.getOrm() as never, storage: ctx.agentCtx.storage },
+        { orm: deps.getOrm() as never, storage: deps.agentCtx.storage },
         outcome,
       );
     },
-    recordKeylessOptionsServe: (outcome, reason) => recordKeylessOptionsServe(ctx, outcome, reason),
+    recordKeylessOptionsServe: (outcome, reason) => recordKeylessOptionsServe(execution, universal, deps, outcome, reason),
     deadline,
   };
 }
@@ -2540,7 +2674,7 @@ async function executeFollowupReportCapability(
   execution: AsyncCapabilityExecution,
 ): Promise<AsyncCapabilityStepResult> {
   const { ctx, jobId, payload } = execution;
-  const result = await runFollowupReport(followupChainPortsFor(ctx, execution.deadline), {
+  const result = await runFollowupReport(followupChainPortsFor(undefined, undefined, ctx, execution.deadline), {
     outcome: payload.outcome as ScreenerRunOutcome,
     userLogin: typeof payload.userLogin === "string" ? payload.userLogin : undefined,
     jobId,
@@ -2552,7 +2686,7 @@ async function executeFollowupDeliverCapability(
   execution: AsyncCapabilityExecution,
 ): Promise<AsyncCapabilityStepResult> {
   const { ctx, job, jobId, payload } = execution;
-  const result = await runFollowupDeliver(followupChainPortsFor(ctx, execution.deadline), {
+  const result = await runFollowupDeliver(followupChainPortsFor(undefined, undefined, ctx, execution.deadline), {
     channel: payload.channel as AsyncJobChannel,
     outcome: payload.outcome as ScreenerRunOutcome,
     artifacts: (payload.artifacts ?? []) as Array<{ key: string; fileName: string; kind?: "pdf" | "xlsx" | "csv" }>,
@@ -2570,7 +2704,7 @@ async function executeFollowupNotifyCapability(
   execution: AsyncCapabilityExecution,
 ): Promise<AsyncCapabilityStepResult> {
   const { ctx, job, jobId, payload } = execution;
-  const result = await runFollowupNotify(followupChainPortsFor(ctx, execution.deadline), {
+  const result = await runFollowupNotify(followupChainPortsFor(undefined, undefined, ctx, execution.deadline), {
     channel: payload.channel as AsyncJobChannel,
     event: payload.event as FollowupLifecycleEvent,
     outcome: payload.outcome as ScreenerRunOutcome,
@@ -2839,20 +2973,28 @@ export function createAsyncCapabilityEngine(): {
 }
 
 
-export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJobPayload): Promise<void> {
-  ctx.ensureTables();
-  const family = ports(ctx);
+export async function executeAsyncJob(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AsyncJobsDeps,
+  { jobId }: AsyncJobPayload,
+): Promise<void> {
+  void execution;
+  void universal;
+  deps.ensureTables();
+  const family = ports(execution, universal, deps);
   // Consolidation C3 (#1277): the not-before guard — a deferred stage
   // job whose alarm fired early (recovery re-arm, duplicate fire) is
   // re-armed for the remainder instead of being claimed early. A
   // stage never runs before its time.
-  const preRow = family.read.getExecutionState(jobId, ctx.sessionKey());
+  const preRow = family.read.getExecutionState(jobId, deps.sessionKey());
   if (preRow?.status === "queued" && typeof preRow.not_before === "string") {
     const remainingSeconds = delaySecondsUntil(preRow.not_before, Date.now());
     if (remainingSeconds > 0) {
       // Issue #3121 S1 — an early-fire re-arm is framework machinery:
       // origin system / recovery provenance, as on the recovery path.
-      await ctx.schedule(remainingSeconds, "executeAsyncJob", { jobId, provenance: recoveryProvenance() } satisfies AsyncJobPayload, {
+      await deps.schedule(remainingSeconds, "executeAsyncJob", { jobId, provenance: recoveryProvenance() } satisfies AsyncJobPayload, {
         idempotent: true,
         retry: { maxAttempts: 1 },
       });
@@ -2870,10 +3012,10 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
   // CF_VERSION_METADATA.id where the deploy var was never
   // injected), so a later reap can name the restart class
   // (deploy vs same-version) and gate a stillborn re-arm.
-  const hostVersion = hostVersionFromEnv(ctx.env);
-  if (!family.queue.claim(jobId, ctx.sessionKey(), now, hostVersion)) return;
+  const hostVersion = hostVersionFromEnv(deps.env);
+  if (!family.queue.claim(jobId, deps.sessionKey(), now, hostVersion)) return;
 
-  const job = family.read.getClaimed(jobId, ctx.sessionKey());
+  const job = family.read.getClaimed(jobId, deps.sessionKey());
   if (!job) throw new Error(`Async job ${jobId} disappeared after it was claimed.`);
   // #3309 (15-factor F14 Telemetry): the claim is the point the live
   // job's trail went dark — queued was audited at submit, completed /
@@ -2887,7 +3029,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
   // Issue #6167: the started audit carries the host version the
   // claim stamped, so the trail names the host the executor died
   // on even when the row is later read from another host.
-  ctx.audit("async_job.started", "orchestrator", {
+  deps.audit("async_job.started", "orchestrator", {
     jobId,
     capability: job.capability,
     tenantId: job.tenant_id ?? null,
@@ -2907,7 +3049,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
     }
   };
   heartbeatTimer = setInterval(() => {
-    heartbeatAsyncJob(ctx, jobId);
+    heartbeatAsyncJob(execution, universal, deps, jobId);
   }, ASYNC_JOB_HEARTBEAT_MS);
   // Issue #3907: the execution deadline — a race against the
   // capability legs below (maxRuntime default 90 min, env
@@ -2918,7 +3060,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
   // also aborts its signal on fire, and every leg below
   // receives it — a leg that observes the signal stops instead
   // of running on after the row is terminal.
-  const executionDeadline = createExecutionDeadline(resolveAsyncJobMaxRuntimeMs(ctx.env as unknown as Record<string, unknown>));
+  const executionDeadline = createExecutionDeadline(resolveAsyncJobMaxRuntimeMs(deps.env as unknown as Record<string, unknown>));
   // Consolidation C3 (#1277): stage identity for transition recording
   // (in scope for both the completion and failure paths below).
   const jobStage = PIPELINE_STAGES.find((s) => s === job.stage);
@@ -2946,15 +3088,15 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
     // so broker-attached service work is denied at the callback seams
     // (where needsBroker is known) and service-tier jobs never carry a
     // token (none exists), so broker legs fail closed downstream.
-    const serviceLogin = getServiceUserLogin(ctx.env);
+    const serviceLogin = getServiceUserLogin(deps.env);
     const identity = resolveAsyncJobIdentity(
       payload,
       (payload.headers ?? null) as Record<string, string> | null,
-      ctx.sessionKey(),
+      deps.sessionKey(),
       serviceLogin,
     );
     if ("denied" in identity) {
-      ctx.audit("async_job.dispatch_denied", "orchestrator", {
+      deps.audit("async_job.dispatch_denied", "orchestrator", {
         jobId,
         capability: job.capability,
         reason: identity.reason,
@@ -2962,7 +3104,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
       throw new Error(`Async job dispatch denied: ${identity.reason}`);
     }
     if (identity.kind === "service") {
-      const store = ctx.serviceMembershipStore;
+      const store = deps.serviceMembershipStore;
       const decision = store
         ? await enforceServiceDispatch(store, {
             serviceLogin: serviceLogin ?? identity.login,
@@ -2975,7 +3117,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
             detail: "no membership store on the execution context",
           };
       if ("denied" in decision) {
-        ctx.audit("async_job.dispatch_denied", "orchestrator", {
+        deps.audit("async_job.dispatch_denied", "orchestrator", {
           jobId,
           capability: job.capability,
           reason: decision.reason,
@@ -2998,15 +3140,15 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
     // inside enforceOwnerDispatch) — see runRevocationGate.ts.
     if (identity.kind === "owner") {
       const owner = await enforceOwnerDispatch({
-        store: ctx.serviceMembershipStore,
+        store: deps.serviceMembershipStore,
         resolveInternalUserId:
-          ctx.resolveOwnerInternalUserId ??
-          ((login) => lookupInternalUserIdByLogin(sessionStore(ctx.env), login)),
+          deps.resolveOwnerInternalUserId ??
+          ((login) => lookupInternalUserIdByLogin(sessionStore(deps.env), login)),
         login: identity.login,
         nowMs: Date.now(),
       });
       if ("denied" in owner) {
-        ctx.audit("async_job.dispatch_denied", "orchestrator", {
+        deps.audit("async_job.dispatch_denied", "orchestrator", {
           jobId,
           capability: job.capability,
           // Issue #6160 — the reason comes from the gate: REVOKED only
@@ -3027,11 +3169,11 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
     // run record. A host that never wired an engine falls back to
     // an in-process control — the queue row stays the durable truth
     // until the F5 ledger unification (#6101).
-    const engine = ctx.engine ?? createAsyncCapabilityEngine().control;
+    const engine = deps.engine ?? createAsyncCapabilityEngine().control;
     const unit = await engine.runAsyncUnit({
       capability: job.capability,
       input: {
-        ctx,
+        ctx: deps,
         job,
         jobId,
         payload,
@@ -3043,7 +3185,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
       // engine unit: a capability step observing the step
       // context's signal stops when the deadline fires.
       signal: executionDeadline.signal,
-      trigger: asyncJobTriggerToRunTrigger(getAsyncJob(ctx, jobId)?.trigger),
+      trigger: asyncJobTriggerToRunTrigger(getAsyncJob(execution, universal, deps, jobId)?.trigger),
     });
     if (unit.state === "failed") {
       // Issue #6558 — render the unit's cataloged code into the
@@ -3081,7 +3223,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
     }
     const completedAt = new Date().toISOString();
     family.queue.complete(jobId, serializedResult, responseStatus ?? null, completedAt);
-    ctx.audit("async_job.completed", "orchestrator", { jobId, capability: job.capability });
+    deps.audit("async_job.completed", "orchestrator", { jobId, capability: job.capability });
     // Consolidation C3 (#1277): a stage job's terminal state is
     // recorded per stage — a skipped or held stage says so, with its
     // reason, instead of reading as a plain completion.
@@ -3089,7 +3231,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
       const stageResult = (result ?? {}) as { status?: unknown; reason?: unknown };
       const stageStatus =
         stageResult.status === "skipped" ? "skipped" : stageResult.status === "held" ? "held" : "completed";
-      recordStageTransition(ctx, {
+      recordStageTransition(execution, universal, deps, {
         userLogin: jobUserLogin,
         stage: jobStage,
         chainId: jobChainId,
@@ -3109,7 +3251,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
         const { planShardAdvance, chainRowsFromSql } = await import("../../services/shardJobs");
         const shardPayload = payload as unknown as import("../../services/shardJobs").ShardPayload;
         if (shardPayload?.chain) {
-          const rows = chainRowsFromSql(ctx.agentCtx.storage.sql as never, jobChainId, ctx.sessionKey());
+          const rows = chainRowsFromSql(deps.agentCtx.storage.sql as never, jobChainId, deps.sessionKey());
           const completed = rows.find((r) => r.jobId === jobId);
           const specs = planShardAdvance({
             chain: shardPayload.chain,
@@ -3124,11 +3266,11 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
             nowIso: completedAt,
           });
           for (const spec of specs) {
-            await submitAsyncJob(ctx, spec);
+            await submitAsyncJob(execution, universal, deps, spec);
           }
         }
       } catch (hookError) {
-        ctx.audit("shard.advance_failed", "orchestrator", {
+        deps.audit("shard.advance_failed", "orchestrator", {
           jobId,
           chainId: jobChainId,
           error: hookError instanceof Error ? hookError.message : String(hookError),
@@ -3161,15 +3303,15 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
         const specs = planFeedGenerateJobs({
           feedJobId: jobId,
           chainId: jobChainId,
-          userLogin: typeof feedPayload?.userLogin === "string" ? feedPayload.userLogin : (jobUserLogin ?? ctx.sessionKey()),
+          userLogin: typeof feedPayload?.userLogin === "string" ? feedPayload.userLogin : (jobUserLogin ?? deps.sessionKey()),
           environment: feedPayload?.environment,
           result: feedResult,
         });
         for (const spec of specs) {
-          await submitAsyncJob(ctx, spec);
+          await submitAsyncJob(execution, universal, deps, spec);
         }
       } catch (hookError) {
-        ctx.audit("feed.generate_schedule_failed", "orchestrator", {
+        deps.audit("feed.generate_schedule_failed", "orchestrator", {
           jobId,
           chainId: jobChainId,
           error: hookError instanceof Error ? hookError.message : String(hookError),
@@ -3194,9 +3336,9 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
           typeof httpResult?.body === "string" ? httpResult.body : "",
         );
         if (outcome) {
-          const config = resolveScreenerFollowupConfig(ctx.env as unknown as Record<string, unknown>);
+          const config = resolveScreenerFollowupConfig(deps.env as unknown as Record<string, unknown>);
           const headers = (payload.headers || {}) as Record<string, string>;
-          const userLogin = typeof headers["x-user-login"] === "string" ? headers["x-user-login"] : ctx.sessionKey();
+          const userLogin = typeof headers["x-user-login"] === "string" ? headers["x-user-login"] : deps.sessionKey();
           // Consolidation C4 (#1329): a staged http.request job plans
           // its serve/deliver stages with per-stage delays instead of
           // the legacy immediate chain. The job row carries the stage
@@ -3216,15 +3358,15 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
             httpChain ? { chainId: httpChain.chainId, nowIso: new Date().toISOString() } : undefined,
           );
           for (const spec of initialSpecs) {
-            await submitAsyncJob(ctx, spec);
+            await submitAsyncJob(execution, universal, deps, spec);
           }
           // S4: completion (or run-level failure) notifications ride
           // the same completion point — Slack + email, tracked.
           // Issue #1228: with the report chain planned, the delivery
           // is the completion message on its channels (see bridge).
           const suppressChannels = initialSpecs.length > 0 ? plannedDeliveryChannels(outcome, config) : undefined;
-          await submitLifecycleNotifications(
-            ctx,
+          await submitLifecycleNotifications(execution, universal, 
+            deps,
             outcome.success ? "completed" : "failed",
             outcome,
             jobId,
@@ -3234,7 +3376,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
           );
         }
       } catch (followupError) {
-        ctx.audit("followup.schedule_failed", "orchestrator", {
+        deps.audit("followup.schedule_failed", "orchestrator", {
           jobId,
           error: followupError instanceof Error ? followupError.message : String(followupError),
         });
@@ -3250,13 +3392,13 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
     // (parented to the MAIN job, not the report). Same never-fail rule.
     if (job.capability === "followup.report") {
       try {
-        const config = resolveScreenerFollowupConfig(ctx.env as unknown as Record<string, unknown>);
+        const config = resolveScreenerFollowupConfig(deps.env as unknown as Record<string, unknown>);
         const outcome = (payload as { outcome?: import("../../services/screenerFollowups").ScreenerRunOutcome }).outcome;
         const userLogin = typeof (payload as { userLogin?: unknown }).userLogin === "string"
           ? (payload as { userLogin: string }).userLogin
-          : ctx.sessionKey();
+          : deps.sessionKey();
         if (outcome) {
-          const mainJobId = getAsyncJob(ctx, jobId)?.parentJobId ?? jobId;
+          const mainJobId = getAsyncJob(execution, universal, deps, jobId)?.parentJobId ?? jobId;
           // Consolidation C3 (#1277): in chain mode the completed
           // serve stage's payload carries the chain config + id, so
           // the deliver stages planned here inherit their own delay
@@ -3275,11 +3417,11 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
             chain,
           );
           for (const spec of specs) {
-            await submitAsyncJob(ctx, spec);
+            await submitAsyncJob(execution, universal, deps, spec);
           }
         }
       } catch (followupError) {
-        ctx.audit("followup.schedule_failed", "orchestrator", {
+        deps.audit("followup.schedule_failed", "orchestrator", {
           jobId,
           error: followupError instanceof Error ? followupError.message : String(followupError),
         });
@@ -3297,11 +3439,11 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
       try {
         const outcome = (payload as { outcome?: ScreenerRunOutcome }).outcome;
         const channel = payload.channel as AsyncJobChannel;
-        const userLogin = typeof payload.userLogin === "string" ? payload.userLogin : ctx.sessionKey();
+        const userLogin = typeof payload.userLogin === "string" ? payload.userLogin : deps.sessionKey();
         if (outcome) {
-          const mainJobId = getAsyncJob(ctx, jobId)?.parentJobId ?? jobId;
-          await submitLifecycleNotifications(
-            ctx,
+          const mainJobId = getAsyncJob(execution, universal, deps, jobId)?.parentJobId ?? jobId;
+          await submitLifecycleNotifications(execution, universal, 
+            deps,
             "delivered",
             outcome,
             mainJobId,
@@ -3310,7 +3452,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
           );
         }
       } catch (followupError) {
-        ctx.audit("followup.schedule_failed", "orchestrator", {
+        deps.audit("followup.schedule_failed", "orchestrator", {
           jobId,
           error: followupError instanceof Error ? followupError.message : String(followupError),
         });
@@ -3337,12 +3479,12 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
     // stuck row.
     const errorCode = resolveJobFailureCode(error);
     family.queue.failRunning(jobId, message, completedAt, errorCode);
-    ctx.audit("async_job.failed", "orchestrator", { jobId, capability: job.capability, error: message, errorCode });
+    deps.audit("async_job.failed", "orchestrator", { jobId, capability: job.capability, error: message, errorCode });
     // Consolidation C3 (#1277): a failed stage is the chain's stop
     // point — recorded per stage with its reason; nothing downstream
     // was scheduled (the completion hooks above never ran).
     if (jobStage) {
-      recordStageTransition(ctx, {
+      recordStageTransition(execution, universal, deps, {
         userLogin: jobUserLogin,
         stage: jobStage,
         chainId: jobChainId,
@@ -3374,25 +3516,25 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
           stage: null,
           chainId: null,
           retryOf,
-          userLogin: jobUserLogin ?? ctx.sessionKey(),
+          userLogin: jobUserLogin ?? deps.sessionKey(),
           error: message,
         },
         {
           recordTransition: (t) =>
-            recordStageTransition(ctx, {
+            recordStageTransition(execution, universal, deps, {
               userLogin: t.userLogin,
               stage: t.stage,
               jobId: t.jobId,
               status: t.status,
               reason: t.reason,
             }),
-          audit: (type, _agent, payload) => ctx.audit(type, "orchestrator", payload),
+          audit: (type, _agent, payload) => deps.audit(type, "orchestrator", payload),
           postText: async (text) =>
             // Env carries non-string bindings, so it is not
             // assignable to SlackDeliveryEnv's string index
             // (same cast as server.ts); delivery reads only the
             // string Slack fields at runtime.
-            postSlackText({ post: fetchSlackPost, env: ctx.env as unknown as SlackDeliveryEnv, text }),
+            postSlackText({ post: fetchSlackPost, env: deps.env as unknown as SlackDeliveryEnv, text }),
         },
       ).catch(() => {
         // maybeAlertServeFailure never throws by contract; this
@@ -3412,7 +3554,7 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
       } catch {
         shardKey = "unknown";
       }
-      ctx.audit("shard.blocked", "orchestrator", {
+      deps.audit("shard.blocked", "orchestrator", {
         jobId,
         chainId: jobChainId,
         shardKey,
@@ -3424,17 +3566,17 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
         // when one or more symbols exhausted their retries.
         try {
           const { planShardAdvance, chainRowsFromSql } = await import("../../services/shardJobs");
-          const rows = chainRowsFromSql(ctx.agentCtx.storage.sql as never, jobChainId, ctx.sessionKey());
+          const rows = chainRowsFromSql(deps.agentCtx.storage.sql as never, jobChainId, deps.sessionKey());
           for (const spec of planShardAdvance({
             chain: failedPayload.chain,
             rows,
             completedStage: "feed",
             completedKey: shardKey,
-            rootJobId: getAsyncJob(ctx, jobId)?.parentJobId ?? jobId,
+            rootJobId: getAsyncJob(execution, universal, deps, jobId)?.parentJobId ?? jobId,
             nowIso: completedAt,
-          })) await submitAsyncJob(ctx, spec);
+          })) await submitAsyncJob(execution, universal, deps, spec);
         } catch (hookError) {
-          ctx.audit("shard.advance_failed", "orchestrator", { jobId, chainId: jobChainId, error: hookError instanceof Error ? hookError.message : String(hookError) });
+          deps.audit("shard.advance_failed", "orchestrator", { jobId, chainId: jobChainId, error: hookError instanceof Error ? hookError.message : String(hookError) });
         }
       } else {
         structuredLog.error("asyncJobs.sharded_chain_blocked", {
@@ -3465,9 +3607,9 @@ export async function executeAsyncJob(ctx: AsyncJobsContext, { jobId }: AsyncJob
       if (kind) {
         try {
           const headers = (failurePayload.headers ?? {}) as Record<string, unknown>;
-          const userLogin = typeof headers["x-user-login"] === "string" ? headers["x-user-login"] : ctx.sessionKey();
-          await submitLifecycleNotifications(
-            ctx,
+          const userLogin = typeof headers["x-user-login"] === "string" ? headers["x-user-login"] : deps.sessionKey();
+          await submitLifecycleNotifications(execution, universal, 
+            deps,
             "failed",
             { kind, trigger: "manual", success: false, pdfKeys: [], error: message },
             jobId,

@@ -26,6 +26,8 @@ import {
 } from "../../security/serviceIdentity";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -62,7 +64,7 @@ export const STRATEGY_SCAN_CRON = "35 * * * *";
  * Storage, schedule registry and audit ownership stay in
  * OrchestratorAgent; these are bound views of the class's own members.
  */
-export interface ScheduleMaintenanceContext {
+export interface ScheduleMaintenanceDeps {
   agentCtx: AgentContext;
   /** Issue #5100 (F3 of #5094): the deployment env, so the baseline
    *  arm can resolve the tenant's broker selection + binding. */
@@ -71,9 +73,6 @@ export interface ScheduleMaintenanceContext {
   cancelSchedule: (id: string) => Promise<boolean>;
   schedule: (when: Date | number | string, callback: string, payload?: unknown, options?: ScheduleOptions) => Promise<unknown>;
   audit: (type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>) => void;
-  screenerExecutionContextKey: string;
-  legacyScheduleMigrationKey: string;
-  strategyScanCron: string;
 }
 
 /**
@@ -86,13 +85,23 @@ export interface ScheduledAgentMaintenanceStub {
   ensureStrategyScanSchedule(context: ScreenerExecutionContext): Promise<void>;
 }
 
-export async function getScreenerExecutionContext(ctx: ScheduleMaintenanceContext): Promise<ScreenerExecutionContext | undefined> {
+export async function getScreenerExecutionContext(
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduleMaintenanceDeps,
+  screenerExecutionContextKey: string,
+): Promise<ScreenerExecutionContext | undefined> {
+  void execution;
+  void universal;
   // Some lightweight route harnesses omit Durable Object storage. The
   // authenticated context is best-effort in those environments; real DO
   // instances always provide storage.
-  const storage = ctx.agentCtx?.storage;
+  const storage = deps.agentCtx?.storage;
   if (!storage || typeof storage.get !== "function") return undefined;
-  return storage.get<ScreenerExecutionContext>(ctx.screenerExecutionContextKey);
+  return storage.get<ScreenerExecutionContext>(screenerExecutionContextKey);
 }
 
 /**
@@ -128,13 +137,22 @@ export function resolveScheduledLogin(
 }
 
 /** Retire old internal maintenance jobs while preserving account screening schedules. */
-export async function migrateLegacyScreenSchedules(ctx: ScheduleMaintenanceContext, context: ScreenerExecutionContext): Promise<void> {
-  const storage = ctx.agentCtx?.storage;
+export async function migrateLegacyScreenSchedules(
+  // #6983: the composed pair leads every handler signature (see getScreenerExecutionContext).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduleMaintenanceDeps,
+  legacyScheduleMigrationKey: string,
+  context: ScreenerExecutionContext,
+): Promise<void> {
+  void execution;
+  void universal;
+  const storage = deps.agentCtx?.storage;
   if (!storage || typeof storage.get !== "function" || typeof storage.put !== "function") return;
   const environment = context.environment || "PROD";
-  const migrationKey = `${ctx.legacyScheduleMigrationKey}:${context.userLogin}:${environment}`;
+  const migrationKey = `${legacyScheduleMigrationKey}:${context.userLogin}:${environment}`;
   if (await storage.get(migrationKey)) return;
-  const existing = await ctx.listSchedules();
+  const existing = await deps.listSchedules();
   let cleanupComplete = true;
   for (const schedule of existing) {
     const item = schedule as any;
@@ -150,7 +168,7 @@ export async function migrateLegacyScreenSchedules(ctx: ScheduleMaintenanceConte
         callback,
       });
       try {
-        await ctx.cancelSchedule(item.id);
+        await deps.cancelSchedule(item.id);
       } catch (error) {
         cleanupComplete = false;
         structuredLog.warn("scheduleMaintenance.legacy_schedule_remove_failed", {
@@ -166,8 +184,15 @@ export async function migrateLegacyScreenSchedules(ctx: ScheduleMaintenanceConte
   }
 }
 
-export async function removeUnownedBaselineSchedules(ctx: ScheduleMaintenanceContext): Promise<void> {
-  const schedules = await ctx.listSchedules().catch(() => [] as Schedule<unknown>[]);
+export async function removeUnownedBaselineSchedules(
+  // #6983: the composed pair leads every handler signature (see getScreenerExecutionContext).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduleMaintenanceDeps,
+): Promise<void> {
+  void execution;
+  void universal;
+  const schedules = await deps.listSchedules().catch(() => [] as Schedule<unknown>[]);
   for (const schedule of schedules) {
     const item = schedule as any;
     const payload = item.payload || {};
@@ -180,7 +205,7 @@ export async function removeUnownedBaselineSchedules(ctx: ScheduleMaintenanceCon
         scheduleId: item.id,
         callback,
       });
-      await ctx.cancelSchedule(item.id).catch(() => undefined);
+      await deps.cancelSchedule(item.id).catch(() => undefined);
     }
   }
 }
@@ -195,10 +220,15 @@ export async function removeUnownedBaselineSchedules(ctx: ScheduleMaintenanceCon
  * AGENT_DB, not a host without DO SQLite.
  */
 async function unifiedScheduleStore(
-  ctx: ScheduleMaintenanceContext,
+  // #6983: the composed pair leads every handler signature (see getScreenerExecutionContext).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduleMaintenanceDeps,
 ): Promise<ScheduleStore | null> {
+  void execution;
+  void universal;
   try {
-    return createD1UnifiedSchedulePorts({ d1: ctx.env?.AGENT_DB })
+    return createD1UnifiedSchedulePorts({ d1: deps.env?.AGENT_DB })
       .unifiedSchedules;
   } catch {
     return null;
@@ -211,12 +241,18 @@ async function unifiedScheduleStore(
  * already exists is left untouched (its creation time stands).
  */
 async function adoptStrategyScanBaselineRecord(
-  ctx: ScheduleMaintenanceContext,
+  // #6983: the composed pair leads every handler signature (see getScreenerExecutionContext).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduleMaintenanceDeps,
+  strategyScanCron: string,
   alarm: Schedule<unknown>,
   context: ScreenerExecutionContext,
 ): Promise<void> {
+  void execution;
+  void universal;
   try {
-    const store = await unifiedScheduleStore(ctx);
+    const store = await unifiedScheduleStore(execution, universal, deps);
     if (!store) return;
     const item = alarm as any;
     const alarmId = typeof item.id === "string" && item.id ? item.id : null;
@@ -225,7 +261,7 @@ async function adoptStrategyScanBaselineRecord(
     await store.save(
       strategyScanBaselineToRecord(
         { id: alarmId, callback: "autonomousOptionsAnalysis", payload: item.payload },
-        { userLogin: context.userLogin, cron: ctx.strategyScanCron },
+        { userLogin: context.userLogin, cron: strategyScanCron },
         new Date().toISOString(),
       ),
     );
@@ -246,20 +282,26 @@ async function adoptStrategyScanBaselineRecord(
  * a store failure, only warns — the arm already succeeded.
  */
 async function saveStrategyScanBaselineRecord(
-  ctx: ScheduleMaintenanceContext,
+  // #6983: the composed pair leads every handler signature (see getScreenerExecutionContext).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduleMaintenanceDeps,
+  strategyScanCron: string,
   armed: unknown,
   context: ScreenerExecutionContext,
   payload: unknown,
 ): Promise<void> {
+  void execution;
+  void universal;
   try {
-    const store = await unifiedScheduleStore(ctx);
+    const store = await unifiedScheduleStore(execution, universal, deps);
     if (!store) return;
     let alarmId =
       armed && typeof armed === "object" && typeof (armed as { id?: unknown }).id === "string"
         ? ((armed as { id: string }).id as string)
         : null;
     if (!alarmId) {
-      const relisted = await ctx.listSchedules().catch(() => [] as Schedule<unknown>[]);
+      const relisted = await deps.listSchedules().catch(() => [] as Schedule<unknown>[]);
       const match = relisted.find((s) => {
         const item = s as any;
         return (
@@ -283,7 +325,7 @@ async function saveStrategyScanBaselineRecord(
     await store.save(
       strategyScanBaselineToRecord(
         { id: alarmId, callback: "autonomousOptionsAnalysis", payload },
-        { userLogin: context.userLogin, cron: ctx.strategyScanCron },
+        { userLogin: context.userLogin, cron: strategyScanCron },
         new Date().toISOString(),
       ),
     );
@@ -308,12 +350,17 @@ async function saveStrategyScanBaselineRecord(
  * is not the known IV shape and is left alone.
  */
 async function adoptIvHistoryCollectionRecord(
-  ctx: ScheduleMaintenanceContext,
+  // #6983: the composed pair leads every handler signature (see getScreenerExecutionContext).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduleMaintenanceDeps,
   alarm: Schedule<unknown>,
   context: ScreenerExecutionContext,
 ): Promise<void> {
+  void execution;
+  void universal;
   try {
-    const store = await unifiedScheduleStore(ctx);
+    const store = await unifiedScheduleStore(execution, universal, deps);
     if (!store) return;
     const item = alarm as any;
     const alarmId = typeof item.id === "string" && item.id ? item.id : null;
@@ -350,10 +397,15 @@ async function adoptIvHistoryCollectionRecord(
  * fails maintenance.
  */
 export async function ensureIvHistoryCollectionRecord(
-  ctx: ScheduleMaintenanceContext,
+  // #6983: the composed pair leads every handler signature (see getScreenerExecutionContext).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduleMaintenanceDeps,
   context: ScreenerExecutionContext,
 ): Promise<void> {
-  const existing = await ctx.listSchedules().catch(() => [] as Schedule<unknown>[]);
+  void execution;
+  void universal;
+  const existing = await deps.listSchedules().catch(() => [] as Schedule<unknown>[]);
   const alarm = existing.find((s) => {
     const item = s as any;
     return (
@@ -364,7 +416,7 @@ export async function ensureIvHistoryCollectionRecord(
     );
   });
   if (!alarm) return;
-  await adoptIvHistoryCollectionRecord(ctx, alarm, context);
+  await adoptIvHistoryCollectionRecord(execution, universal, deps, alarm, context);
 }
 
 /**
@@ -405,10 +457,15 @@ export async function ensureIvHistoryCollectionRecord(
  * caller's alreadyAlarm lookup cannot adopt a cancelled alarm).
  */
 export async function repairBlankBrokerSchedules(
-  ctx: ScheduleMaintenanceContext,
+  // #6983: the composed pair leads every handler signature (see getScreenerExecutionContext).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduleMaintenanceDeps,
   context: ScreenerExecutionContext,
   existing: Schedule<unknown>[],
 ): Promise<Schedule<unknown>[]> {
+  void execution;
+  void universal;
   const userLogin = context.userLogin;
   const isBrokerTargeted = (callback: unknown): boolean =>
     callback === "autonomousOptionsAnalysis" ||
@@ -447,7 +504,7 @@ export async function repairBlankBrokerSchedules(
       scheduleId: typeof item.id === "string" ? item.id : undefined,
       callback: typeof item.callback === "string" ? item.callback : undefined,
     });
-    ctx.audit("schedule.blank_broker_found", "orchestrator", {
+    deps.audit("schedule.blank_broker_found", "orchestrator", {
       scheduleId: typeof item.id === "string" ? item.id : undefined,
       callback: typeof item.callback === "string" ? item.callback : undefined,
       note: "blank broker/mode; resolves to the tenant default at fire time; not re-stamped (user-facing id)",
@@ -468,7 +525,7 @@ export async function repairBlankBrokerSchedules(
     const alarmId = typeof item.id === "string" && item.id ? item.id : null;
     const cron = typeof item.cron === "string" && item.cron ? item.cron : null;
     if (!alarmId) continue;
-    const store = await unifiedScheduleStore(ctx);
+    const store = await unifiedScheduleStore(execution, universal, deps);
     const recordState = (await store?.get(alarmId))?.state;
     if (recordState && recordState !== "active") {
       // Paused/disabled/deleted: never silently re-arm; the guard
@@ -477,7 +534,7 @@ export async function repairBlankBrokerSchedules(
         message: `[OrchestratorAgent] Blank-broker baseline ${alarmId} is ${recordState}; left alone (never silently re-armed).`,
         scheduleId: alarmId,
       });
-      ctx.audit("schedule.blank_broker_found", "orchestrator", {
+      deps.audit("schedule.blank_broker_found", "orchestrator", {
         scheduleId: alarmId,
         callback: "autonomousOptionsAnalysis",
         note: `blank broker/mode; record is ${recordState}; not re-stamped`,
@@ -487,9 +544,9 @@ export async function repairBlankBrokerSchedules(
     if (stampedExists) {
       // A stamped baseline already exists: the blank one is redundant.
       try {
-        await ctx.cancelSchedule(alarmId);
+        await deps.cancelSchedule(alarmId);
         store?.remove(alarmId);
-        ctx.audit("schedule.blank_broker_removed", "orchestrator", {
+        deps.audit("schedule.blank_broker_removed", "orchestrator", {
           scheduleId: alarmId,
           callback: "autonomousOptionsAnalysis",
           reason: "redundant blank baseline; a stamped baseline exists",
@@ -509,16 +566,16 @@ export async function repairBlankBrokerSchedules(
         message: `[OrchestratorAgent] Blank-broker baseline ${alarmId} has no cron expression; left alone (cannot re-arm without its cadence).`,
         scheduleId: alarmId,
       });
-      ctx.audit("schedule.blank_broker_found", "orchestrator", {
+      deps.audit("schedule.blank_broker_found", "orchestrator", {
         scheduleId: alarmId,
         callback: "autonomousOptionsAnalysis",
         note: "blank broker/mode; no cron expression; not re-stamped",
       });
       continue;
     }
-    if (!ctx.env || !store) {
+    if (!deps.env || !store) {
       structuredLog.warn("scheduleMaintenance.blank_broker_repair_skipped", {
-        message: `[OrchestratorAgent] Blank-broker baseline ${alarmId} not re-stamped: ${!ctx.env ? "no execution environment" : "no unified schedule store"} (the guard covers its firing).`,
+        message: `[OrchestratorAgent] Blank-broker baseline ${alarmId} not re-stamped: ${!deps.env ? "no execution environment" : "no unified schedule store"} (the guard covers its firing).`,
         scheduleId: alarmId,
       });
       continue;
@@ -526,14 +583,14 @@ export async function repairBlankBrokerSchedules(
     // Resolve the tuple exactly as the arm path does; either failing
     // is a warn + skip, never a half-stamped alarm.
     const { resolveScreenSelection } = await import("../../services/providerConnections");
-    const selection = await resolveScreenSelection({ env: ctx.env, userLogin });
+    const selection = await resolveScreenSelection({ env: deps.env, userLogin });
     if (!selection.resolved) {
       structuredLog.warn("scheduleMaintenance.blank_broker_binding_unresolved", {
         message: `[OrchestratorAgent] Blank-broker baseline ${alarmId} not re-stamped: the tenant's broker selection could not be resolved.`,
         scheduleId: alarmId,
         error: selection.error,
       });
-      ctx.audit("schedule.blank_broker_found", "orchestrator", {
+      deps.audit("schedule.blank_broker_found", "orchestrator", {
         scheduleId: alarmId,
         callback: "autonomousOptionsAnalysis",
         note: "blank broker/mode; selection unresolvable; not re-stamped",
@@ -541,8 +598,8 @@ export async function repairBlankBrokerSchedules(
       continue;
     }
     const { resolveTenantProviders } = await import("../../services/tenantProviders");
-    const tenantProviders = await resolveTenantProviders(ctx.env);
-    const bindingRes = await resolveValidatedExecutionAccountContext(ctx.env, userLogin, {
+    const tenantProviders = await resolveTenantProviders(deps.env);
+    const bindingRes = await resolveValidatedExecutionAccountContext(deps.env, userLogin, {
       broker: selection.selection.brokerId,
       mode: selection.selection.mode,
       accountType: defaultAccountTypeForCallback("autonomousOptionsAnalysis"),
@@ -555,7 +612,7 @@ export async function repairBlankBrokerSchedules(
         code: bindingRes.ok ? undefined : bindingRes.code,
         error: bindingRes.ok ? "no account id resolved" : bindingRes.error,
       });
-      ctx.audit("schedule.blank_broker_found", "orchestrator", {
+      deps.audit("schedule.blank_broker_found", "orchestrator", {
         scheduleId: alarmId,
         callback: "autonomousOptionsAnalysis",
         note: "blank broker/mode; bound account unresolvable; not re-stamped",
@@ -575,7 +632,7 @@ export async function repairBlankBrokerSchedules(
     // and a dedupe by callback would silently return the blank alarm.
     let armed: unknown;
     try {
-      armed = await ctx.schedule(cron, "autonomousOptionsAnalysis", repairedPayload);
+      armed = await deps.schedule(cron, "autonomousOptionsAnalysis", repairedPayload);
     } catch (error) {
       structuredLog.warn("scheduleMaintenance.blank_broker_restamp_failed", {
         message: `[OrchestratorAgent] Blank-broker baseline ${alarmId} not re-stamped: the stamped alarm could not be created (old alarm untouched).`,
@@ -589,7 +646,7 @@ export async function repairBlankBrokerSchedules(
         ? ((armed as { id: string }).id as string)
         : null;
     if (!newId) {
-      const relisted = await ctx.listSchedules().catch(() => [] as Schedule<unknown>[]);
+      const relisted = await deps.listSchedules().catch(() => [] as Schedule<unknown>[]);
       const match = relisted.find((s) => {
         const candidate = s as any;
         return (
@@ -606,7 +663,7 @@ export async function repairBlankBrokerSchedules(
           : null;
     }
     try {
-      await ctx.cancelSchedule(alarmId);
+      await deps.cancelSchedule(alarmId);
     } catch (error) {
       // The stamped alarm exists and the blank one survives: the next
       // tick finds the stamped baseline and cancels the blank one as
@@ -642,7 +699,7 @@ export async function repairBlankBrokerSchedules(
         error: error instanceof Error ? error.message : String(error),
       });
     }
-    ctx.audit("schedule.blank_broker_repaired", "orchestrator", {
+    deps.audit("schedule.blank_broker_repaired", "orchestrator", {
       scheduleId: alarmId,
       newScheduleId: newId ?? undefined,
       callback: "autonomousOptionsAnalysis",
@@ -652,7 +709,7 @@ export async function repairBlankBrokerSchedules(
     changed = true;
     stampedExists = true;
   }
-  return changed ? await ctx.listSchedules().catch(() => existing) : existing;
+  return changed ? await deps.listSchedules().catch(() => existing) : existing;
 }
 
 /**
@@ -664,27 +721,36 @@ export async function repairBlankBrokerSchedules(
  * one addition: a scan the user paused in the Schedules tab (#273's
  * unified store, state paused) is never silently re-armed.
  */
-export async function ensureStrategyScanSchedule(ctx: ScheduleMaintenanceContext, context: ScreenerExecutionContext): Promise<void> {
+export async function ensureStrategyScanSchedule(
+  // #6983: the composed pair leads every handler signature (see getScreenerExecutionContext).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduleMaintenanceDeps,
+  strategyScanCron: string,
+  context: ScreenerExecutionContext,
+): Promise<void> {
+  void execution;
+  void universal;
   const userLogin = context.userLogin;
   const environment = context.environment || "PROD";
-  const existing = await ctx.listSchedules().catch(() => [] as Schedule<unknown>[]);
+  const existing = await deps.listSchedules().catch(() => [] as Schedule<unknown>[]);
   // Issue #6301 — the blank-broker repair sweep runs first, on every
   // maintenance pass, so a pre-F3 blank baseline is re-stamped (and
   // any other blank-broker schedule is found + audited) instead of
   // being adopted as-is forever. The returned list is the
   // post-repair list, so the alreadyAlarm lookup below cannot adopt
   // a cancelled alarm.
-  const current = await repairBlankBrokerSchedules(ctx, context, existing);
+  const current = await repairBlankBrokerSchedules(execution, universal, deps, context, existing);
   const alreadyAlarm = current.find((s) => {
     const item = s as any;
     return item.callback === "autonomousOptionsAnalysis" && item.payload?.userLogin === userLogin;
   });
   if (alreadyAlarm) {
-    await adoptStrategyScanBaselineRecord(ctx, alreadyAlarm, context);
+    await adoptStrategyScanBaselineRecord(execution, universal, deps, strategyScanCron, alreadyAlarm, context);
     return;
   }
   try {
-    const paused = await createD1UnifiedSchedulePorts({ d1: ctx.env?.AGENT_DB }).unifiedSchedules.listByState("paused");
+    const paused = await createD1UnifiedSchedulePorts({ d1: deps.env?.AGENT_DB }).unifiedSchedules.listByState("paused");
     const pausedForUser = paused.some(
       (r) =>
         r.callback === "autonomousOptionsAnalysis" &&
@@ -715,9 +781,9 @@ export async function ensureStrategyScanSchedule(ctx: ScheduleMaintenanceContext
   let baselineMode: "live" | "paper" | undefined;
   let baselineAccountType: string | undefined;
   let baselineAccountId: string | undefined;
-  if (ctx.env) {
+  if (deps.env) {
     const { resolveScreenSelection } = await import("../../services/providerConnections");
-    const selection = await resolveScreenSelection({ env: ctx.env, userLogin });
+    const selection = await resolveScreenSelection({ env: deps.env, userLogin });
     if (!selection.resolved) {
       structuredLog.warn("scheduleMaintenance.strategy_scan_baseline_binding_unresolved", {
         message: "[OrchestratorAgent] Strategy-scan baseline NOT armed: the tenant's broker selection could not be resolved.",
@@ -726,8 +792,8 @@ export async function ensureStrategyScanSchedule(ctx: ScheduleMaintenanceContext
       return;
     }
     const { resolveTenantProviders } = await import("../../services/tenantProviders");
-    const tenantProviders = await resolveTenantProviders(ctx.env);
-    const bindingRes = await resolveValidatedExecutionAccountContext(ctx.env, userLogin, {
+    const tenantProviders = await resolveTenantProviders(deps.env);
+    const bindingRes = await resolveValidatedExecutionAccountContext(deps.env, userLogin, {
       broker: selection.selection.brokerId,
       mode: selection.selection.mode,
       // Issue #6301: the callback's class default lives in the one
@@ -782,17 +848,17 @@ export async function ensureStrategyScanSchedule(ctx: ScheduleMaintenanceContext
     built.value,
     systemProvenance(STRATEGY_SCAN_BASELINE_ORIGIN),
   );
-  const armed = await ctx.schedule(ctx.strategyScanCron, "autonomousOptionsAnalysis", armedPayload, {
+  const armed = await deps.schedule(strategyScanCron, "autonomousOptionsAnalysis", armedPayload, {
     idempotent: true,
   });
-  ctx.audit("schedule.created", "orchestrator", {
+  deps.audit("schedule.created", "orchestrator", {
     callback: "autonomousOptionsAnalysis",
     scheduleType: "cron",
-    cron: ctx.strategyScanCron,
+    cron: strategyScanCron,
     origin: STRATEGY_SCAN_BASELINE_ORIGIN,
   });
   // Issue #3121 #4236 — the arm saves the unified-store record
   // (id = alarm id, the #3123 screen precedent). A store failure
   // never fails the arm.
-  await saveStrategyScanBaselineRecord(ctx, armed, context, armedPayload);
+  await saveStrategyScanBaselineRecord(execution, universal, deps, strategyScanCron, armed, context, armedPayload);
 }

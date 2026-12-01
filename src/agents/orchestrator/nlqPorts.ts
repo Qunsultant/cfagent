@@ -13,7 +13,7 @@ import type { AgentScheduleItem, Env, StockScreenerFilter } from "../../types";
 import type { NLQSchedulingPort, NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../nlq";
 import type { ScreenerAgent, ScreenerRunRequest } from "../screener-agent";
 import type { SocialBriefStore } from "../social/briefStore";
-import type { SchedulesRouteContext } from "../../server/routes/handlers/schedules";
+import type { SchedulesRouteDeps } from "../routes/schedules";
 import {
   buildParentScreenCommand,
   shardsForUniverse,
@@ -70,6 +70,8 @@ import {
 } from "../../data/createSubscriptionPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -88,16 +90,16 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * NLQ scheduling port arms through it (remote arming): NLQ-created
  * schedules land on the scheduler host, where the callbacks resolve
  * (item 2). The five methods are the Agent base-class scheduler
- * surface, already abstracted by SchedulesRouteContext (callback as
+ * surface, already abstracted by SchedulesRouteDeps (callback as
  * a plain string — no `keyof this` cast needed at the call site).
  * Type-only import of the routes context: no runtime cycle.
  */
 export type ScheduledAgentScheduleStub = Pick<
-  SchedulesRouteContext,
+  SchedulesRouteDeps,
   "listSchedules" | "getScheduleById" | "cancelSchedule" | "schedule" | "scheduleEvery"
 >;
 
-export interface NlqPortsContext {
+export interface NlqPortsDeps {
   schedule: (when: Date | number | string, callback: string, payload?: unknown, options?: ScheduleOptions) => Promise<unknown>;
   scheduleEvery: (intervalSeconds: number, callback: string, payload?: unknown) => Promise<unknown>;
   cancelSchedule: (id: string) => Promise<boolean>;
@@ -226,14 +228,23 @@ export interface NlqPortsContext {
  * unknown name makes the SDK call throw, and the NLQ executor
  * converts any throw into an honest failure reply.
  */
-export function nlqSchedulingPort(ctx: NlqPortsContext): NLQSchedulingPort {
+export function nlqSchedulingPort(
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
+): NLQSchedulingPort {
+  void execution;
+  void universal;
   return {
     schedule: async (when, callback, payload, options) =>
-      (await ctx.schedule(when, callback, payload, options)) as AgentScheduleItem,
+      (await deps.schedule(when, callback, payload, options)) as AgentScheduleItem,
     scheduleEvery: async (intervalSeconds, callback, payload) =>
-      (await ctx.scheduleEvery(intervalSeconds, callback, payload)) as AgentScheduleItem,
-    cancelSchedule: async (id) => await ctx.cancelSchedule(id),
-    listSchedules: async () => (await ctx.listSchedules()) as AgentScheduleItem[],
+      (await deps.scheduleEvery(intervalSeconds, callback, payload)) as AgentScheduleItem,
+    cancelSchedule: async (id) => await deps.cancelSchedule(id),
+    listSchedules: async () => (await deps.listSchedules()) as AgentScheduleItem[],
   };
 }
 
@@ -294,7 +305,14 @@ export function nlqSchedulingPort(ctx: NlqPortsContext): NLQSchedulingPort {
  * subscription/credits only, and they do not enter through
  * this port at all).
  */
-export function nlqStockScreenPort(ctx: NlqPortsContext): NLQStockScreenPort {
+export function nlqStockScreenPort(
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
+): NLQStockScreenPort {
+  void execution;
+  void universal;
   return {
     runScreen: async ({ filters, userLogin }) => {
       const login = typeof userLogin === "string" ? userLogin.trim() : "";
@@ -311,8 +329,8 @@ export function nlqStockScreenPort(ctx: NlqPortsContext): NLQStockScreenPort {
       // request — it takes the paid branch (budget check →
       // caller seam → PaymentWorkflow run) and never the free
       // paths below. Flag off → exactly the pre-S10 behavior.
-      if (await chatMonetizationOn(ctx)) {
-        return runChatPaidScreen(ctx, { filters, userLogin: login, universe });
+      if (await chatMonetizationOn(execution, universal, deps)) {
+        return runChatPaidScreen(execution, universal, deps, { filters, userLogin: login, universe });
       }
       // Issue #4278: the direct fallback is gone. A screen is a
       // workflow run or it does not run: runChatScreenViaWorkflow
@@ -322,7 +340,7 @@ export function nlqStockScreenPort(ctx: NlqPortsContext): NLQStockScreenPort {
       // deadline/terminal — never a silent second direct run.
       // (The #2867 planner fallback and the #2914 G7 broker
       // consult lived here only to reach that direct call.)
-      return runChatScreenViaWorkflow(ctx, { filters, userLogin: login, universe });
+      return runChatScreenViaWorkflow(execution, universal, deps, { filters, userLogin: login, universe });
     },
   };
 }
@@ -359,27 +377,32 @@ interface ChatScreenCommandParts {
  * screener under this command's job id once covered/paid.
  */
 async function buildChatScreenCommand(
-  ctx: NlqPortsContext,
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
   req: { filters: StockScreenerFilter; userLogin: string; universe?: string },
 ): Promise<ChatScreenCommandParts> {
+  void execution;
+  void universal;
   const universeId = req.universe ?? defaultUniverseId();
   // Issue #2867: shard derivation is the broker's one policy.
   const shards: WorkflowJobCommand["shards"] = shardsForUniverse(universeId);
-  const nowMs = ctx.nowMs ?? (() => Date.now());
+  const nowMs = deps.nowMs ?? (() => Date.now());
   const startedAtIso = new Date(nowMs()).toISOString();
   // Job id derived from the run (survey §3.4): the manual
   // scheme (screener:<source>:<universe>:<timestamp>) plus a
   // random suffix — two chat screens in one millisecond must
   // never adopt each other's run.
   const jobId = `screener:chat:${universeId}:${startedAtIso}:${crypto.randomUUID().slice(0, 8)}`;
-  const tenantId = workflowTenantId(ctx.env);
+  const tenantId = workflowTenantId(deps.env);
   // Issue #2428 (Agent Mesh S17): stamp the turn's traceparent
   // onto the command (the #1743 field's first producer). The
   // resolver is the turn stash's lazy mint, so the command, the
   // workflow's step hops, and the read-surface assembly all
   // share the turn's ONE trace id. No resolver / no turn → no
   // stamp: an untraced run, honestly.
-  const traceparent = ctx.traceparent?.();
+  const traceparent = deps.traceparent?.();
   // Issue #2914 (G7): the command comes from the broker's
   // one builder — the literal lived here before, now shared.
   // Issue #2908 (G1): the NLQ trigger rides the command
@@ -392,7 +415,7 @@ async function buildChatScreenCommand(
   // command without one, and the planner refuses the run loud
   // and coded. The full door carry (schema, preset, steering)
   // is N5 (#4434); this is only the command's provider fill.
-  const provider = await resolveScreenProviderForRun(ctx.env);
+  const provider = await resolveScreenProviderForRun(deps.env);
   const command: WorkflowJobCommand = buildParentScreenCommand({
     jobId,
     source: "nlq-chat",
@@ -407,10 +430,10 @@ async function buildChatScreenCommand(
     filters: req.filters as unknown as Record<string, unknown>,
     maxItems: 10,
     pollIntervalMs: resolvePollingConfigFromEnv(
-      ctx.env,
+      deps.env,
       // Phase 3 (#6550): the moved polling cadences resolve from
       // environment.config.json; this key itself is env-only.
-      resolveEnvironmentConfig(ctx.env).workerSettings.polling,
+      resolveEnvironmentConfig(deps.env).workerSettings.polling,
     ).chatScreenParentPollMs,
     ...(provider !== null ? { provider } : {}),
     ...(traceparent ? { traceparent } : {}),
@@ -426,10 +449,15 @@ async function buildChatScreenCommand(
  * no hop (the recorded break).
  */
 async function recordChatScreenStartHop(
-  ctx: NlqPortsContext,
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
   parts: ChatScreenCommandParts,
   operation: string,
 ): Promise<void> {
+  void execution;
+  void universal;
   const child = childContextOfTraceparent(parts.command.traceparent);
   if (!child) return;
   const hop: import("../../data/meshTracePorts").MeshTraceHop = {
@@ -438,17 +466,17 @@ async function recordChatScreenStartHop(
     parentSpanId: child.parentSpanId,
     kind: "workflow-start",
     operation,
-    timestampMs: (ctx.nowMs ?? Date.now)(),
+    timestampMs: (deps.nowMs ?? Date.now)(),
     tenantId: parts.tenantId,
     caller: parts.command.userLogin,
     agent: "JobPipelineWorkflow",
     jobId: parts.jobId,
   };
   try {
-    if (ctx.traceStore !== undefined) {
-      if (ctx.traceStore) await ctx.traceStore.record(hop);
+    if (deps.traceStore !== undefined) {
+      if (deps.traceStore) await deps.traceStore.record(hop);
     } else {
-      await meshTraceStoreForEnv(ctx.env).record(hop);
+      await meshTraceStoreForEnv(deps.env).record(hop);
     }
   } catch {
     // Best-effort by design (the #1743 degradation rule).
@@ -465,11 +493,16 @@ async function recordChatScreenStartHop(
  * the screen twice.
  */
 async function runChatScreenViaWorkflow(
-  ctx: NlqPortsContext,
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
   req: { filters: StockScreenerFilter; userLogin: string; universe?: string },
 ): Promise<NLQStockScreenRunResult> {
+  void execution;
+  void universal;
   const ports: WorkflowPort | null =
-    ctx.workflowPort !== undefined ? ctx.workflowPort : createWorkflowPorts(ctx.env);
+    deps.workflowPort !== undefined ? deps.workflowPort : createWorkflowPorts(deps.env);
   // Issue #4278: no port, no run — the legacy direct fallback
   // this null return fed is gone, so the refusal is coded
   // instead of a null the caller would have to interpret.
@@ -480,8 +513,8 @@ async function runChatScreenViaWorkflow(
     );
   }
 
-  const { command, jobId, tenantId, shards, startedAtIso } = await buildChatScreenCommand(ctx, req);
-  const nowMs = ctx.nowMs ?? (() => Date.now());
+  const { command, jobId, tenantId, shards, startedAtIso } = await buildChatScreenCommand(execution, universal, deps, req);
+  const nowMs = deps.nowMs ?? (() => Date.now());
 
   let handle;
   try {
@@ -499,14 +532,14 @@ async function runChatScreenViaWorkflow(
 
   // Issue #2428: the run exists — record its start hop on the
   // turn's trace (best-effort; never blocks the await below).
-  await recordChatScreenStartHop(ctx, { command, jobId, tenantId, shards, startedAtIso }, "screener.start");
+  await recordChatScreenStartHop(execution, universal, deps, { command, jobId, tenantId, shards, startedAtIso }, "screener.start");
 
   const readHistory =
-    ctx.readWorkflowJobHistory ?? ((t: string, c: string) => readJobHistory(ctx.env, t, c));
+    deps.readWorkflowJobHistory ?? ((t: string, c: string) => readJobHistory(deps.env, t, c));
   const sleep =
-    ctx.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  const pollIntervalMs = ctx.workflowPollIntervalMs ?? resolveChatAwaitPollMs(ctx.env);
-  const deadline = nowMs() + (ctx.workflowAwaitDeadlineMs ?? resolveChatAwaitDeadlineMs(ctx.env));
+    deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const pollIntervalMs = deps.workflowPollIntervalMs ?? resolveChatAwaitPollMs(deps.env);
+  const deadline = nowMs() + (deps.workflowAwaitDeadlineMs ?? resolveChatAwaitDeadlineMs(deps.env));
   // A terminal instance whose collation has not projected yet
   // gets a few extra polls — projection lag is not a failure.
   let terminalPolls = 0;
@@ -514,7 +547,7 @@ async function runChatScreenViaWorkflow(
     const rows = await readHistory(tenantId, jobId).catch(() => null);
     const collation = collationFromRows(rows, jobId);
     if (collation) {
-      return assembleChatScreenResult(ctx, {
+      return assembleChatScreenResult(execution, universal, deps, {
         shards,
         userLogin: req.userLogin,
         startedAtIso,
@@ -531,7 +564,7 @@ async function runChatScreenViaWorkflow(
     if (terminal) {
       terminalPolls += 1;
       if (terminalPolls >= 3) {
-        return assembleChatScreenResult(ctx, {
+        return assembleChatScreenResult(execution, universal, deps, {
           shards,
           userLogin: req.userLogin,
           startedAtIso,
@@ -543,7 +576,7 @@ async function runChatScreenViaWorkflow(
       }
     }
     if (nowMs() >= deadline) {
-      return assembleChatScreenResult(ctx, {
+      return assembleChatScreenResult(execution, universal, deps, {
         shards,
         userLogin: req.userLogin,
         startedAtIso,
@@ -589,14 +622,21 @@ async function runChatScreenViaWorkflow(
 const CHAT_PAID_BUDGET_OPERATION = "nlq.execute";
 
 /** The monetization flag read for the paid branch (the routes' composition). */
-async function chatMonetizationOn(ctx: NlqPortsContext): Promise<boolean> {
-  if (ctx.monetizationOn) return ctx.monetizationOn();
-  return createFeatureFlagPort(ctx.env).isEnabled("monetization");
+async function chatMonetizationOn(
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
+): Promise<boolean> {
+  void execution;
+  void universal;
+  if (deps.monetizationOn) return deps.monetizationOn();
+  return createFeatureFlagPort(deps.env).isEnabled("monetization");
 }
 
 /** Production price source: the operator price catalogue (schema ensured, as the routes ensure). */
 async function defaultPaidScreenPriceUSD(
-  env: NlqPortsContext["env"],
+  env: NlqPortsDeps["env"],
 ): Promise<number | null> {
   const adapter = createPriceCatalogueAdapter(env as { AGENT_DB?: unknown });
   if (!adapter) return null;
@@ -606,11 +646,16 @@ async function defaultPaidScreenPriceUSD(
 
 /** Production budget check: the S5 door (check_payment_budget's machinery, in-process). */
 async function defaultPaidBudgetCheck(
-  ctx: NlqPortsContext,
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
   actingLogin: string,
   input: { operation: string; amountCents: number },
 ): Promise<{ allowed: boolean; reason?: string }> {
-  const verdict = await checkPaymentBudgetViaDoor(ctx.env, actingLogin, input);
+  void execution;
+  void universal;
+  const verdict = await checkPaymentBudgetViaDoor(deps.env, actingLogin, input);
   return {
     allowed: verdict.allowed,
     ...(verdict.reason !== undefined ? { reason: verdict.reason } : {}),
@@ -619,7 +664,7 @@ async function defaultPaidBudgetCheck(
 
 /** Production account stores: the env adapters (null when AGENT_DB is unbound). */
 async function defaultPaidScreenStores(
-  env: NlqPortsContext["env"],
+  env: NlqPortsDeps["env"],
 ): Promise<PaidScreenStorePorts | null> {
   const commercial = createCommercialAdapter(env as { AGENT_DB?: unknown });
   const subscriptions = createSubscriptionAdapter(env as { AGENT_DB?: unknown });
@@ -638,7 +683,7 @@ async function defaultPaidScreenStores(
  * plus the deadline.
  */
 async function defaultPaymentWorkflowStatus(
-  env: NlqPortsContext["env"],
+  env: NlqPortsDeps["env"],
   workflowId: string,
 ): Promise<{ status: string; output?: unknown } | null> {
   const binding = env.PAYMENT_WORKFLOW as unknown as
@@ -662,17 +707,22 @@ async function defaultPaymentWorkflowStatus(
  * every outcome returns as an honest result.
  */
 async function runChatPaidScreen(
-  ctx: NlqPortsContext,
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
   req: { filters: StockScreenerFilter; userLogin: string; universe?: string },
 ): Promise<NLQStockScreenRunResult> {
-  const { command, jobId, tenantId, shards, startedAtIso } = await buildChatScreenCommand(ctx, req);
+  void execution;
+  void universal;
+  const { command, jobId, tenantId, shards, startedAtIso } = await buildChatScreenCommand(execution, universal, deps, req);
 
   // 1. Price from the operator catalogue — fail closed
   // before the budget check when no valid stored price
   // exists; no amount is ever invented.
-  const priceUSD = await (ctx.paidScreenPriceUSD
-    ? ctx.paidScreenPriceUSD()
-    : defaultPaidScreenPriceUSD(ctx.env));
+  const priceUSD = await (deps.paidScreenPriceUSD
+    ? deps.paidScreenPriceUSD()
+    : defaultPaidScreenPriceUSD(deps.env));
   if (typeof priceUSD !== "number" || !Number.isFinite(priceUSD) || priceUSD <= 0) {
     throw new Error(
       "Chat paid screen cannot proceed: no valid stored price for family \"stock\" in the operator price catalogue " +
@@ -686,9 +736,9 @@ async function runChatPaidScreen(
   // fallback — monetization on never runs a screen for free.
   const amountCents = Math.round(priceUSD * 100);
   const budgetInput = { operation: CHAT_PAID_BUDGET_OPERATION, amountCents };
-  const verdict = await (ctx.paidBudgetCheck
-    ? ctx.paidBudgetCheck(req.userLogin, budgetInput)
-    : defaultPaidBudgetCheck(ctx, req.userLogin, budgetInput));
+  const verdict = await (deps.paidBudgetCheck
+    ? deps.paidBudgetCheck(req.userLogin, budgetInput)
+    : defaultPaidBudgetCheck(execution, universal, deps, req.userLogin, budgetInput));
   if (!verdict.allowed) {
     throw new Error(
       `Chat paid screen refused by the PaymentsAgent budget check: ${verdict.reason ?? "no reason given"} ` +
@@ -707,7 +757,7 @@ async function runChatPaidScreen(
   // receipt email address for this paid screen in the chat
   // turn) — never a bare refusal, never a screen that
   // silently runs free.
-  const email = ((await ctx.checkoutEmail?.()) ?? "").trim();
+  const email = ((await deps.checkoutEmail?.()) ?? "").trim();
   let receiptEmailSource: "seam" | undefined;
   if (email) {
     if (!isValidEmailFormat(email)) {
@@ -730,12 +780,12 @@ async function runChatPaidScreen(
   // the commercial + subscription stores, exactly as the
   // routes resolve it.
   const stores =
-    ctx.paidScreenStores !== undefined
-      ? ctx.paidScreenStores
-      : await defaultPaidScreenStores(ctx.env);
+    deps.paidScreenStores !== undefined
+      ? deps.paidScreenStores
+      : await defaultPaidScreenStores(deps.env);
   const { account } = await resolvePaidScreenAccount(
     stores ?? { commercial: null, subscriptions: null },
-    { userId: req.userLogin, email, tenantId, nowMs: (ctx.nowMs ?? Date.now)() },
+    { userId: req.userLogin, email, tenantId, nowMs: (deps.nowMs ?? Date.now)() },
   );
 
   // 5. Submit through the fail-closed caller seam: one
@@ -752,20 +802,20 @@ async function runChatPaidScreen(
     screenerCommand: command,
   });
   const binding =
-    ctx.paymentWorkflowBinding !== undefined
-      ? (ctx.paymentWorkflowBinding ?? undefined)
-      : (ctx.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined);
+    deps.paymentWorkflowBinding !== undefined
+      ? (deps.paymentWorkflowBinding ?? undefined)
+      : (deps.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined);
   const started = await startPaymentWorkflowViaBinding(binding, params);
 
   // Issue #2428: the payment run exists — record its start hop
   // on the turn's trace (the screener command it will start
   // carries the same traceparent, stamped in
   // buildChatScreenCommand).
-  await recordChatScreenStartHop(ctx, { command, jobId, tenantId, shards, startedAtIso }, "payment.start");
+  await recordChatScreenStartHop(execution, universal, deps, { command, jobId, tenantId, shards, startedAtIso }, "payment.start");
 
   // 6. Await: the payment run starts the screener under the
   // same job id once coverage/payment lands.
-  return awaitChatPaidScreenOutcome(ctx, {
+  return awaitChatPaidScreenOutcome(execution, universal, deps, {
     shards,
     userLogin: req.userLogin,
     startedAtIso,
@@ -823,7 +873,10 @@ function paymentTerminalNote(outcome: string | null, instanceStatus: string, run
  * the screen runs under its own workflow from there.
  */
 async function awaitChatPaidScreenOutcome(
-  ctx: NlqPortsContext,
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
   args: {
     shards: WorkflowJobCommand["shards"];
     userLogin: string;
@@ -835,16 +888,18 @@ async function awaitChatPaidScreenOutcome(
     receiptEmailSource?: "seam";
   },
 ): Promise<NLQStockScreenRunResult> {
+  void execution;
+  void universal;
   const readHistory =
-    ctx.readWorkflowJobHistory ?? ((t: string, c: string) => readJobHistory(ctx.env, t, c));
+    deps.readWorkflowJobHistory ?? ((t: string, c: string) => readJobHistory(deps.env, t, c));
   const sleep =
-    ctx.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  const nowMs = ctx.nowMs ?? (() => Date.now());
-  const pollIntervalMs = ctx.workflowPollIntervalMs ?? resolveChatAwaitPollMs(ctx.env);
-  const deadline = nowMs() + (ctx.workflowAwaitDeadlineMs ?? resolveChatAwaitDeadlineMs(ctx.env));
+    deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const nowMs = deps.nowMs ?? (() => Date.now());
+  const pollIntervalMs = deps.workflowPollIntervalMs ?? resolveChatAwaitPollMs(deps.env);
+  const deadline = nowMs() + (deps.workflowAwaitDeadlineMs ?? resolveChatAwaitDeadlineMs(deps.env));
   const readPaymentStatus =
-    ctx.paymentWorkflowStatus ??
-    ((id: string) => defaultPaymentWorkflowStatus(ctx.env, id));
+    deps.paymentWorkflowStatus ??
+    ((id: string) => defaultPaymentWorkflowStatus(deps.env, id));
   // Issue #4435: every outcome carries the receipt-email
   // source, so the run record names it even on deadline.
   const withSource = (result: NLQStockScreenRunResult): NLQStockScreenRunResult =>
@@ -854,7 +909,7 @@ async function awaitChatPaidScreenOutcome(
     const collation = collationFromRows(rows, args.jobId);
     if (collation) {
       return withSource(
-        await assembleChatScreenResult(ctx, {
+        await assembleChatScreenResult(execution, universal, deps, {
           shards: args.shards,
           userLogin: args.userLogin,
           startedAtIso: args.startedAtIso,
@@ -873,7 +928,7 @@ async function awaitChatPaidScreenOutcome(
       const outcome = paymentOutcomeStatus(pStatus.output);
       if (outcome !== "started") {
         return withSource(
-          await assembleChatScreenResult(ctx, {
+          await assembleChatScreenResult(execution, universal, deps, {
             shards: args.shards,
             userLogin: args.userLogin,
             startedAtIso: args.startedAtIso,
@@ -890,7 +945,7 @@ async function awaitChatPaidScreenOutcome(
     }
     if (nowMs() >= deadline) {
       return withSource(
-        await assembleChatScreenResult(ctx, {
+        await assembleChatScreenResult(execution, universal, deps, {
           shards: args.shards,
           userLogin: args.userLogin,
           startedAtIso: args.startedAtIso,
@@ -993,13 +1048,18 @@ function parseStoredScreenBody(text: string): StoredScreenBody | null {
  * is here). Bodies stored out-of-line resolve through R2.
  */
 async function readStoredScreenBodies(
-  ctx: NlqPortsContext,
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
   userLogin: string,
   startedAtIso: string,
 ): Promise<StoredScreenBody[]> {
+  void execution;
+  void universal;
   let hits: ScheduledReportHit[];
   try {
-    hits = await listScheduledReports(ctx.env, {
+    hits = await listScheduledReports(deps.env, {
       userLogin,
       sourceFilter: "screener",
       limit: 100,
@@ -1010,7 +1070,7 @@ async function readStoredScreenBodies(
   const bodies: StoredScreenBody[] = [];
   for (const hit of hits) {
     if (hit.createdAt < startedAtIso) continue;
-    const text = await resolveCanonicalReportBody(ctx.env, hit);
+    const text = await resolveCanonicalReportBody(deps.env, hit);
     if (!text) continue;
     const body = parseStoredScreenBody(text);
     if (body) bodies.push(body);
@@ -1047,7 +1107,10 @@ function resultFromStoredBody(body: StoredScreenBody): NLQStockScreenRunResult {
  * in that order — never a fabricated success.
  */
 async function assembleChatScreenResult(
-  ctx: NlqPortsContext,
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
   args: {
     shards: WorkflowJobCommand["shards"];
     userLogin: string;
@@ -1058,8 +1121,10 @@ async function assembleChatScreenResult(
     terminalNote: string;
   },
 ): Promise<NLQStockScreenRunResult> {
+  void execution;
+  void universal;
   const { shards, collation, rows, jobId } = args;
-  const bodies = await readStoredScreenBodies(ctx, args.userLogin, args.startedAtIso);
+  const bodies = await readStoredScreenBodies(execution, universal, deps, args.userLogin, args.startedAtIso);
 
   // Match bodies to shards: by the collation's pdfKey first
   // (unique per run), then by universe, then — when exactly
@@ -1171,8 +1236,15 @@ async function assembleChatScreenResult(
  * available, so callers pass no port and the executor fails honestly
  * instead of writing to nowhere.
  */
-export function nlqSocialBriefPort(ctx: NlqPortsContext): NLQSocialBriefPort | null {
-  const store = ctx.getSocialBriefStore();
+export function nlqSocialBriefPort(
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: NlqPortsDeps,
+): NLQSocialBriefPort | null {
+  void execution;
+  void universal;
+  const store = deps.getSocialBriefStore();
   if (!store) return null;
   return {
     setBrief: async ({ date, text }) => {

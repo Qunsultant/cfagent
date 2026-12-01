@@ -43,10 +43,12 @@ import { optionsWorkflowRunDepsFromEnv } from "../../workflows/optionsWorkflowHo
 import { resolveChainSourceForRequest } from "../../workflows/brokerChainSourceResidency";
 import { MeshDoorError, requireActingLogin } from "./meshDoors";
 import type { McpToolContext } from "../../patterns/interfaces";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 export type OptionsStageControlDoorOperation = OptionsStageControlOperation;
 
-export interface OptionsStageControlDoorContext {
+export interface OptionsStageControlDoorDeps {
   env: Env;
   /** The host DO's raw SQLite handle — required unless d1Stores is bound (no record is addressable without one of the two). */
   sql?: SqlStorage;
@@ -94,10 +96,17 @@ const CONTROL_OPERATIONS: readonly OptionsStageControlDoorOperation[] = [
 ];
 
 function defaultCreateEtradeService(
-  ctx: OptionsStageControlDoorContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: OptionsStageControlDoorDeps,
 ): (actingLogin: string) => ETradeService {
+  void execution;
+  void universal;
   return (actingLogin: string) =>
-    new ETradeService(ctx.orm, ctx.env, actingLogin, undefined, ctx.storage);
+    new ETradeService(deps.orm, deps.env, actingLogin, undefined, deps.storage);
 }
 
 /**
@@ -105,10 +114,15 @@ function defaultCreateEtradeService(
  * The acting login rides the turn, never the arguments.
  */
 export async function controlOptionsStageViaDoor(
-  ctx: OptionsStageControlDoorContext,
+  // #6983: the composed pair leads every handler signature (see defaultCreateEtradeService).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: OptionsStageControlDoorDeps,
   actingLogin: string | undefined | null,
   input: OptionsStageControlDoorInput,
 ): Promise<OptionsStageControlDoorResult> {
+  void execution;
+  void universal;
   const login = requireActingLogin(actingLogin);
   const runId = typeof input.runId === "string" ? input.runId.trim() : "";
   if (!runId) {
@@ -132,7 +146,7 @@ export async function controlOptionsStageViaDoor(
       `options run ${runId}: unknown stage operation ${JSON.stringify(input.operation)} — the operations are ${CONTROL_OPERATIONS.join(", ")}.`,
     );
   }
-  if (!ctx.sql && !ctx.d1Stores) {
+  if (!deps.sql && !deps.d1Stores) {
     throw new MeshDoorError(
       "door_unavailable",
       `options run ${runId}: the stage-control door cannot access SQLite or the D1 residency — the executing context carries neither instance SQL storage nor an AGENT_DB binding, so no engine record can be addressed.`,
@@ -142,16 +156,16 @@ export async function controlOptionsStageViaDoor(
     input.operation === "run" ||
     input.operation === "rerun" ||
     input.operation === "resume";
-  const control = ctx.controlStage ?? controlOptionsStage;
+  const control = deps.controlStage ?? controlOptionsStage;
   const result = await control({
-    ...(ctx.sql ? { sql: ctx.sql } : {}),
-    ...(ctx.d1Stores ? { d1Stores: ctx.d1Stores } : {}),
-    ...(ctx.storage
+    ...(deps.sql ? { sql: deps.sql } : {}),
+    ...(deps.d1Stores ? { d1Stores: deps.d1Stores } : {}),
+    ...(deps.storage
       ? {
-          storage: ctx.storage as unknown as OptionsStageStorage | undefined,
+          storage: deps.storage as unknown as OptionsStageStorage | undefined,
         }
       : {}),
-    env: ctx.env,
+    env: deps.env,
     runId,
     stage,
     operation: input.operation,
@@ -163,14 +177,14 @@ export async function controlOptionsStageViaDoor(
     // it, and the turn's client stands as today.
     ...(needsExecution
       ? {
-          etradeClient: (ctx.createEtradeService ??
-            defaultCreateEtradeService(ctx))(login).client,
+          etradeClient: (deps.createEtradeService ??
+            defaultCreateEtradeService(execution, universal, deps))(login).client,
           chainSourceFor: (
             userLogin: string | undefined,
             request: unknown,
             controlRunId: string,
           ) =>
-            resolveChainSourceForRequest(ctx.env, {
+            resolveChainSourceForRequest(deps.env, {
               userLogin,
               request,
               runId: controlRunId,
@@ -178,7 +192,7 @@ export async function controlOptionsStageViaDoor(
         }
       : {}),
   });
-  ctx.audit?.("options_copilot.stage_control_via_door", "orchestrator", {
+  deps.audit?.("options_copilot.stage_control_via_door", "orchestrator", {
     runId,
     stage,
     operation: input.operation,
@@ -191,7 +205,7 @@ export async function controlOptionsStageViaDoor(
 /** Build the door context from an MCP tool context (the stock-door shape). */
 export function meshOptionsStageControlDoorContextFromMcp(
   context: McpToolContext,
-): OptionsStageControlDoorContext {
+): OptionsStageControlDoorDeps {
   const storage = context.storage as unknown as
     | { sql?: SqlStorage }
     | undefined;
