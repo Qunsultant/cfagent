@@ -24,8 +24,8 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   handlePlatformUsersRoutes,
-  type PlatformUsersRouteContext,
-} from "../src/server/routes/handlers/platformUsers";
+  type PlatformUsersRouteDeps,
+} from "../src/agents/routes/platformUsers";
 import {
   createMemoryMembershipStore,
   type Membership,
@@ -142,7 +142,7 @@ async function makeCtx(opts: {
   subscriptions?: SubscriptionStore | null;
   /** #6238/#6259 — verified-session seam: when present, the session id is authoritative. */
   session?: SessionData | null;
-}): Promise<{ ctx: PlatformUsersRouteContext; audit: ReturnType<typeof vi.fn>; store: MembershipStore }> {
+}): Promise<{ ctx: PlatformUsersRouteDeps; audit: ReturnType<typeof vi.fn>; store: MembershipStore }> {
   const store = createMemoryMembershipStore();
   for (const m of opts.callerMemberships ?? []) await store.put(m);
   for (const m of opts.targetMemberships ?? []) await store.put(m);
@@ -169,12 +169,12 @@ async function makeCtx(opts: {
         ? opts.subscriptions
         : memorySubscriptions(opts.subscriptionRows ?? {}),
     ...(opts.session !== undefined ? { session: opts.session } : {}),
-  } as unknown as PlatformUsersRouteContext;
+  } as unknown as PlatformUsersRouteDeps;
   return { ctx, audit, store };
 }
 
 async function call(
-  ctx: PlatformUsersRouteContext,
+  ctx: PlatformUsersRouteDeps,
   path: string,
   login: string | null,
   method = "GET",
@@ -182,13 +182,7 @@ async function call(
   const headers: Record<string, string> = {};
   if (login !== null) headers["x-user-login"] = login;
   const req = new Request(`https://agent.test${path}`, { method, headers });
-  const res = await handlePlatformUsersRoutes(
-    req,
-    new URL(`https://agent.test${path}`),
-    new URL(`https://agent.test${path}`).pathname,
-    "session-1",
-    ctx,
-  );
+  const res = await handlePlatformUsersRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${path}`), new URL(`https://agent.test${path}`).pathname, "session-1");
   if (res === null) return { status: null, body: null as Record<string, unknown> | null };
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   return { status: res.status, body };

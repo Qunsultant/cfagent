@@ -18,8 +18,8 @@ import { ensureSharedTable, ensurePromotionsIndex } from "../src/data/ormSchema"
 import type { SqlStorage } from "../src/data/repositoryPorts";
 import {
   handleScreenerResearchRoutes,
-  type ScreenerResearchRouteContext,
-} from "../src/server/routes/handlers/screenerResearch";
+  type ScreenerResearchRouteDeps,
+} from "../src/agents/routes/screenerResearch";
 
 const PATH = "/adaptation/promotions/active-check";
 
@@ -52,22 +52,16 @@ function stubSql(opts: {
 function routeCtx(sql: { exec: (query: string) => Iterable<unknown> }) {
   return {
     getOrm: () => ({ getSql: () => sql }),
-  } as unknown as ScreenerResearchRouteContext;
+  } as unknown as ScreenerResearchRouteDeps;
 }
 
 async function call(
-  ctx: ScreenerResearchRouteContext,
+  ctx: ScreenerResearchRouteDeps,
   method: string,
   headers: Record<string, string> = {},
   sessionId = ""
 ) {
-  const res = await handleScreenerResearchRoutes(
-    new Request(`https://agent.internal${PATH}`, { method, headers }),
-    new URL(`https://agent.internal${PATH}`),
-    PATH,
-    sessionId,
-    ctx
-  );
+  const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${PATH}`, { method, headers }), new URL(`https://agent.internal${PATH}`), PATH, sessionId);
   return res;
 }
 

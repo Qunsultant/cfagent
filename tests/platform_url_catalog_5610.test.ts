@@ -37,10 +37,10 @@ import { extractCatalogParams, matchCatalogRoute } from "../src/data/commercialU
 import {
   handlePlatformAccountRoutes,
   type PlatformAccountPorts,
-  type PlatformAccountRouteContext,
-} from "../src/server/routes/handlers/platformAccounts";
-import { handlePlatformTenantRoutes } from "../src/server/routes/handlers/platformTenants";
-import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platformChannels";
+  type PlatformAccountRouteDeps,
+} from "../src/agents/routes/platformAccounts";
+import { handlePlatformTenantRoutes } from "../src/agents/routes/platformTenants";
+import { handlePlatformChannelRoutes } from "../src/agents/routes/platformChannels";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
@@ -186,9 +186,9 @@ describe("platform url catalog (#5610)", () => {
     }
     const fromHandlers = new Set<string>();
     for (const rel of [
-      "src/server/routes/handlers/platformAccounts.ts",
-      "src/server/routes/handlers/platformTenants.ts",
-      "src/server/routes/handlers/platformUsers.ts",
+      "src/agents/routes/platformAccounts.ts",
+      "src/agents/routes/platformTenants.ts",
+      "src/agents/routes/platformUsers.ts",
     ]) {
       for (const line of readSrc(rel).split("\n")) {
         const m = line.match(/path\.endsWith\(PLATFORM_ROUTE_SUFFIXES\.([A-Za-z]+)\)/);
@@ -202,7 +202,7 @@ describe("platform url catalog (#5610)", () => {
           // entries' catalog methods are the set, and the 405s are
           // pinned by the users route tests + the tenants routing test.
           expect(
-            ["src/server/routes/handlers/platformUsers.ts", "src/server/routes/handlers/platformTenants.ts"],
+            ["src/agents/routes/platformUsers.ts", "src/agents/routes/platformTenants.ts"],
             `no method on endsWith line: ${line.trim()}`,
           ).toContain(rel);
           const entry = PLATFORM_ROUTES.find((r) => r.id === m[1]);
@@ -217,10 +217,10 @@ describe("platform url catalog (#5610)", () => {
 
   it("every entry is referenced by its handler file", () => {
     const handlerFor = (id: string): string => {
-      if (id.startsWith("account") || id === "onboardingState") return "src/server/routes/handlers/platformAccounts.ts";
-      if (id.startsWith("tenant") || id === "tenants") return "src/server/routes/handlers/platformTenants.ts";
-      if (id.startsWith("channel")) return "src/server/routes/handlers/platformChannels.ts";
-      return "src/server/routes/handlers/platformUsers.ts";
+      if (id.startsWith("account") || id === "onboardingState") return "src/agents/routes/platformAccounts.ts";
+      if (id.startsWith("tenant") || id === "tenants") return "src/agents/routes/platformTenants.ts";
+      if (id.startsWith("channel")) return "src/agents/routes/platformChannels.ts";
+      return "src/agents/routes/platformUsers.ts";
     };
     for (const r of PLATFORM_ROUTES) {
       const src = readSrc(handlerFor(r.id));
@@ -340,8 +340,8 @@ function accountPorts(): PlatformAccountPorts {
   };
 }
 
-function accountCtx(ports: PlatformAccountPorts, env: Record<string, unknown> = {}): PlatformAccountRouteContext {
-  return { env: env as never, audit: vi.fn(), ports } as PlatformAccountRouteContext;
+function accountCtx(ports: PlatformAccountPorts, env: Record<string, unknown> = {}): PlatformAccountRouteDeps {
+  return { env: env as never, audit: vi.fn(), ports } as PlatformAccountRouteDeps;
 }
 
 function accountReq(method: string, path: string, login?: string, body?: unknown): Request {
@@ -356,11 +356,11 @@ function accountReq(method: string, path: string, login?: string, body?: unknown
 }
 
 async function callAccounts(
-  ctx: PlatformAccountRouteContext,
+  ctx: PlatformAccountRouteDeps,
   request: Request,
 ): Promise<{ status: number; body: Record<string, unknown> } | null> {
   const url = new URL(request.url);
-  const res = await handlePlatformAccountRoutes(request, url, url.pathname, "session-1", ctx);
+  const res = await handlePlatformAccountRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1");
   if (!res) return null;
   return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }
@@ -455,13 +455,13 @@ async function callTenants(
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
-  const res = await handlePlatformTenantRoutes(req, new URL(`https://worker.test${path}`), path, "session-1", {
+  const res = await handlePlatformTenantRoutes(undefined, undefined, {
     env: { COMMERCIAL_STORE_OPERATORS: "" },
     audit: vi.fn(),
     commercial: w.commercial,
     directory: w.directory,
     operators: w.operators,
-  } as never);
+  } as never, req, new URL(`https://worker.test${path}`), path, "session-1");
   return { res, body: (await res?.json().catch(() => ({}))) as Record<string, unknown> };
 }
 
@@ -529,14 +529,14 @@ async function callChannels(
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
-  const res = await handlePlatformChannelRoutes(req, new URL(`https://worker.test${path}`), path, "session-1", {
+  const res = await handlePlatformChannelRoutes(undefined, undefined, {
     env: { COMMERCIAL_STORE_OPERATORS: "" },
     audit: w.audit,
     auditStore: w.auditStore,
     channels: w.channels,
     directory: w.directory,
     operators: w.operators,
-  } as never);
+  } as never, req, new URL(`https://worker.test${path}`), path, "session-1");
   return { res, body: (await res?.json().catch(() => ({}))) as Record<string, unknown> };
 }
 

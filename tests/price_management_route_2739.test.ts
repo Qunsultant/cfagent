@@ -9,8 +9,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 
 const mockGetAllPrices = vi.fn();
 const mockCreateAdapter = vi.fn();
@@ -23,12 +23,12 @@ vi.mock("../src/data/createPriceCataloguePorts", () => ({
 
 const PATH = "/payments/agentic/commercial/prices";
 
-function makeCtx(operators: string | undefined): AgenticPaymentsRouteContext {
+function makeCtx(operators: string | undefined): AgenticPaymentsRouteDeps {
   return {
     env: { COMMERCIAL_STORE_OPERATORS: operators } as never,
     getOrm: () => ({}) as never,
     audit: vi.fn(),
-  } as AgenticPaymentsRouteContext;
+  } as AgenticPaymentsRouteDeps;
 }
 
 function getRequest(login: string | null): Request {
@@ -64,25 +64,13 @@ describe("GET /payments/agentic/commercial/prices (issue 2739)", () => {
   });
 
   it("returns 401 without a session login", async () => {
-    const res = await handleAgenticPaymentsRoutes(
-      getRequest(null),
-      new URL(`https://agent.internal${PATH}`),
-      PATH,
-      "sess-1",
-      makeCtx("op1"),
-    );
+    const res = await handleAgenticPaymentsRoutes(undefined, undefined, makeCtx("op1"), getRequest(null), new URL(`https://agent.internal${PATH}`), PATH, "sess-1");
     expect(res?.status).toBe(401);
     expect(mockCreateAdapter).not.toHaveBeenCalled();
   });
 
   it("returns 403 for a verified login that is not a store operator", async () => {
-    const res = await handleAgenticPaymentsRoutes(
-      getRequest("mallory"),
-      new URL(`https://agent.internal${PATH}`),
-      PATH,
-      "sess-1",
-      makeCtx("op1"),
-    );
+    const res = await handleAgenticPaymentsRoutes(undefined, undefined, makeCtx("op1"), getRequest("mallory"), new URL(`https://agent.internal${PATH}`), PATH, "sess-1");
     expect(res?.status).toBe(403);
     expect(((await res!.json()) as any).error).toBe("Forbidden: store operator required.");
     expect(mockCreateAdapter).not.toHaveBeenCalled();
@@ -90,24 +78,12 @@ describe("GET /payments/agentic/commercial/prices (issue 2739)", () => {
 
   it("returns 503 when the catalogue store is unbound, never a silent no-op", async () => {
     mockCreateAdapter.mockReturnValueOnce(null);
-    const res = await handleAgenticPaymentsRoutes(
-      getRequest("op1"),
-      new URL(`https://agent.internal${PATH}`),
-      PATH,
-      "sess-1",
-      makeCtx("op1"),
-    );
+    const res = await handleAgenticPaymentsRoutes(undefined, undefined, makeCtx("op1"), getRequest("op1"), new URL(`https://agent.internal${PATH}`), PATH, "sess-1");
     expect(res?.status).toBe(503);
   });
 
   it("returns the full entries for an operator, without ensuring the schema on the read path", async () => {
-    const res = await handleAgenticPaymentsRoutes(
-      getRequest("op1"),
-      new URL(`https://agent.internal${PATH}`),
-      PATH,
-      "sess-1",
-      makeCtx("op1"),
-    );
+    const res = await handleAgenticPaymentsRoutes(undefined, undefined, makeCtx("op1"), getRequest("op1"), new URL(`https://agent.internal${PATH}`), PATH, "sess-1");
     expect(res?.status).toBe(200);
     expect(await res!.json()).toEqual({ code: "SUCCESS_PRICES_LISTED", entries: ENTRIES });
     expect(mockEnsureSchema).not.toHaveBeenCalled();
@@ -115,13 +91,7 @@ describe("GET /payments/agentic/commercial/prices (issue 2739)", () => {
 
   it("returns an empty entries list when the catalogue holds no rows", async () => {
     mockGetAllPrices.mockResolvedValueOnce([]);
-    const res = await handleAgenticPaymentsRoutes(
-      getRequest("op1"),
-      new URL(`https://agent.internal${PATH}`),
-      PATH,
-      "sess-1",
-      makeCtx("op1"),
-    );
+    const res = await handleAgenticPaymentsRoutes(undefined, undefined, makeCtx("op1"), getRequest("op1"), new URL(`https://agent.internal${PATH}`), PATH, "sess-1");
     expect(res?.status).toBe(200);
     expect(await res!.json()).toEqual({ code: "SUCCESS_PRICES_LISTED", entries: [] });
   });

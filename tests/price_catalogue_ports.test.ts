@@ -64,8 +64,8 @@ import {
 } from "../src/services/cfpayMonetization";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
@@ -391,14 +391,14 @@ describe("operator price upsert route (#2185)", () => {
     });
 
   const call = (
-    ctx: AgenticPaymentsRouteContext,
+    ctx: AgenticPaymentsRouteDeps,
     method: string,
     path: string,
     login: string | null,
     body?: unknown,
   ) => {
     const url = new URL(`https://agent.internal${path}`);
-    return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
   };
 
   function ctxWith(env: Record<string, unknown>) {
@@ -406,7 +406,7 @@ describe("operator price upsert route (#2185)", () => {
       env,
       getOrm: () => ({}) as DatabaseORM,
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
   }
 
   it("operator upserts; the pricing route then reflects the edit; others are refused", async () => {

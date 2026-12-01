@@ -39,7 +39,7 @@ import type { StoreOperators } from "../src/data/storeOperatorsPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import {
   handlePlatformAccountRoutes,
-  type PlatformAccountRouteContext,
+  type PlatformAccountRouteDeps,
   type PlatformAccountPorts,
 } from "../src/server/routes/handlers/platformAccounts";
 
@@ -57,8 +57,8 @@ function makePorts(overrides: Partial<PlatformAccountPorts> = {}): PlatformAccou
 function makeCtx(
   ports: PlatformAccountPorts,
   env: Record<string, unknown> = {},
-): PlatformAccountRouteContext {
-  return { env: env as never, audit: vi.fn(), ports } as PlatformAccountRouteContext;
+): PlatformAccountRouteDeps {
+  return { env: env as never, audit: vi.fn(), ports } as PlatformAccountRouteDeps;
 }
 
 function req(method: string, path: string, login?: string, body?: unknown): Request {
@@ -73,11 +73,11 @@ function req(method: string, path: string, login?: string, body?: unknown): Requ
 }
 
 async function call(
-  ctx: PlatformAccountRouteContext,
+  ctx: PlatformAccountRouteDeps,
   request: Request,
 ): Promise<{ status: number; body: Record<string, unknown> } | null> {
   const url = new URL(request.url);
-  const res = await handlePlatformAccountRoutes(request, url, url.pathname, "session-1", ctx);
+  const res = await handlePlatformAccountRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1");
   if (!res) return null;
   return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }

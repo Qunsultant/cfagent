@@ -146,7 +146,7 @@ describe("the Worker-side pipeline tick (#6796)", () => {
     // Definitions must exist first: a fresh ensure (inside the
     // first collection) defines every job and resets its
     // instance row to idle, so the running row is seeded after.
-    await collectPipelineScheduleSpecs({ env } as never);
+    await collectPipelineScheduleSpecs(undefined, undefined, { env } as never);
     await seedRunningInstance(d1, ENRICH_ID);
     const now = new Date("2026-11-29T12:00:00.000Z");
     const result = await fireDuePipelineSchedules(env, now);

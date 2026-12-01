@@ -57,12 +57,12 @@ describe("Issue #4601 — receipts login-scope decision & boundary", () => {
     const store = makeStore();
     const url = new URL("https://worker.test/api/payments/receipts?tenantId=other-tenant");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handlePaymentsRoutes(req, url, url.pathname, "session-1", {
+    const res = await handlePaymentsRoutes(undefined, undefined, {
       env: {},
       ensureTables: () => store.sql,
       getOrm: () => store.orm,
       audit: () => {},
-    } as never);
+    } as never, req, url, url.pathname, "session-1");
 
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);

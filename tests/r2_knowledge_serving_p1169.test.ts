@@ -362,20 +362,14 @@ describe("#1169 S2 serving route GET /knowledge/file", () => {
   ) => {
     const u = new URL("https://example.com/api/knowledge/file");
     if (key !== null) u.searchParams.set("key", key);
-    return handleKnowledgeCorpusRoutes(
-      new Request(u.toString(), { method: "GET" }),
-      u,
-      "/api/knowledge/file",
-      "sess-1",
-      {
+    return handleKnowledgeCorpusRoutes(undefined, undefined, {
         env: {
           REPORTS_BUCKET: b.bucket,
           ...(opts.flag !== undefined ? { KNOWLEDGE_SERVING_ENABLED: opts.flag } : {}),
         } as any,
         storage,
         userLogin: opts.login ?? LOGIN,
-      }
-    );
+      }, new Request(u.toString(), { method: "GET" }), u, "/api/knowledge/file", "sess-1");
   };
 
   it("flag-OFF falls through (null) — today's behavior, no such route", async () => {
@@ -433,13 +427,7 @@ describe("#1169 S2 serving route GET /knowledge/file", () => {
       contentBase64: btoa(binary),
     };
     const u = new URL("https://example.com/api/knowledge/corpus");
-    const res = await handleKnowledgeCorpusRoutes(
-      new Request(u.toString(), { method: "POST", body: JSON.stringify(body) }),
-      u,
-      "/api/knowledge/corpus",
-      "sess-1",
-      { env: { REPORTS_BUCKET: b.bucket } as any, storage, userLogin: LOGIN }
-    );
+    const res = await handleKnowledgeCorpusRoutes(undefined, undefined, { env: { REPORTS_BUCKET: b.bucket } as any, storage, userLogin: LOGIN }, new Request(u.toString(), { method: "POST", body: JSON.stringify(body) }), u, "/api/knowledge/corpus", "sess-1");
     expect(res!.status).toBe(201);
   });
 });
@@ -617,10 +605,7 @@ describe("#1169 S2 cross-cutting: externalized catalog + route logs", () => {
     const call = async (key: string | null) => {
       const u = new URL("https://example.com/api/knowledge/file");
       if (key !== null) u.searchParams.set("key", key);
-      return handleKnowledgeCorpusRoutes(
-        new Request(u.toString(), { method: "GET" }), u, "/api/knowledge/file", "sess-cat",
-        { env: { REPORTS_BUCKET: bucket, KNOWLEDGE_SERVING_ENABLED: "1" } as any, storage, userLogin: "u" }
-      );
+      return handleKnowledgeCorpusRoutes(undefined, undefined, { env: { REPORTS_BUCKET: bucket, KNOWLEDGE_SERVING_ENABLED: "1" } as any, storage, userLogin: "u" }, new Request(u.toString(), { method: "GET" }), u, "/api/knowledge/file", "sess-cat");
     };
     const missing = await call(null);
     expect(missing!.status).toBe(400);
@@ -648,10 +633,7 @@ describe("#1169 S2 cross-cutting: externalized catalog + route logs", () => {
       r2Key: `knowledge/broker_rules/${"d".repeat(64)}`, contentHash: "d".repeat(64),
       title: "T", category: "broker_rules", sourceUrl: "https://example.com", contentType: "text/html", fileName: "t.html",
     });
-    const res = await handleKnowledgeCorpusRoutes(
-      new Request(u.toString(), { method: "GET" }), u, "/api/knowledge/file", "sess-500",
-      { env: { KNOWLEDGE_SERVING_ENABLED: "1" } as any, storage, userLogin: "u" }
-    );
+    const res = await handleKnowledgeCorpusRoutes(undefined, undefined, { env: { KNOWLEDGE_SERVING_ENABLED: "1" } as any, storage, userLogin: "u" }, new Request(u.toString(), { method: "GET" }), u, "/api/knowledge/file", "sess-500");
     expect(res!.status).toBe(500);
     expect((await res!.json() as any).error).toBe(
       KNOWLEDGE_ERROR_CATALOG[KnowledgeErrorCode.SERVING_FAILED].defaultMessage
@@ -667,10 +649,7 @@ describe("#1169 S2 cross-cutting: externalized catalog + route logs", () => {
       const bucket = makeBucket();
       const storage = makeStorage();
       const u = new URL("https://example.com/api/knowledge/file?key=" + encodeURIComponent("reports/abc123"));
-      await handleKnowledgeCorpusRoutes(
-        new Request(u.toString(), { method: "GET" }), u, "/api/knowledge/file", "sess-log",
-        { env: { REPORTS_BUCKET: bucket, KNOWLEDGE_SERVING_ENABLED: "1" } as any, storage, userLogin: "some-login-value" }
-      );
+      await handleKnowledgeCorpusRoutes(undefined, undefined, { env: { REPORTS_BUCKET: bucket, KNOWLEDGE_SERVING_ENABLED: "1" } as any, storage, userLogin: "some-login-value" }, new Request(u.toString(), { method: "GET" }), u, "/api/knowledge/file", "sess-log");
       const events: Array<{ operation: string; level: string; fields: Record<string, unknown> }> = [];
       for (const call of infoSpy.mock.calls) {
         try {

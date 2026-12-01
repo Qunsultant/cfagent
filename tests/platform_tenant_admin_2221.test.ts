@@ -77,12 +77,12 @@ async function call(
   body?: unknown,
 ) {
   const env = { COMMERCIAL_STORE_OPERATORS: "" };
-  const res = await handlePlatformTenantRoutes(req(path, method, login, body), new URL(`https://worker.test${path}`), path, "session-1", {
+  const res = await handlePlatformTenantRoutes(undefined, undefined, {
     env: env as never,
     commercial: c.commercial as never,
     directory: c.directory as never,
     operators: c.operators as never,
-  });
+  }, req(path, method, login, body), new URL(`https://worker.test${path}`), path, "session-1");
   return res;
 }
 
@@ -96,36 +96,24 @@ describe("tenant admin gate (#2221)", () => {
   });
 
   it("503 when the store is unbound, after an operator passes the gate", async () => {
-    const res = await handlePlatformTenantRoutes(
-      req("/platform-tenants", "GET", "op"),
-      new URL("https://worker.test/platform-tenants"),
-      "/platform-tenants",
-      "session-1",
-      {
+    const res = await handlePlatformTenantRoutes(undefined, undefined, {
         env: {} as never,
         commercial: null,
         directory: null,
         operators: { listOperators: async () => [{ login: "op", addedBy: "seed", addedAtMs: 1 }] } as never,
-      },
-    );
+      }, req("/platform-tenants", "GET", "op"), new URL("https://worker.test/platform-tenants"), "/platform-tenants", "session-1");
     expect(res?.status).toBe(503);
   });
 
   it("env-list operators are admitted when the store list is empty", async () => {
     const c = ctx({ operators: { listOperators: async () => [] } });
     await seed(c);
-    const res = await handlePlatformTenantRoutes(
-      req("/platform-tenants", "GET", "env-op"),
-      new URL("https://worker.test/platform-tenants"),
-      "/platform-tenants",
-      "session-1",
-      {
+    const res = await handlePlatformTenantRoutes(undefined, undefined, {
         env: { COMMERCIAL_STORE_OPERATORS: "env-op" } as never,
         commercial: c.commercial as never,
         directory: c.directory as never,
         operators: c.operators as never,
-      },
-    );
+      }, req("/platform-tenants", "GET", "env-op"), new URL("https://worker.test/platform-tenants"), "/platform-tenants", "session-1");
     expect(res?.status).toBe(200);
   });
 });

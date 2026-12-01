@@ -35,7 +35,7 @@ import { mapAlpacaPosition } from "../src/trading/alpaca/platform";
 import { platformPortfolioRiskSource } from "../src/trading/portfolioRiskSource";
 import { computePortfolioRisk } from "../src/services/portfolioRisk";
 import { BROKER_CATALOG, brokerSupports } from "../src/trading/brokerCatalog";
-import { handleBrokerRiskRoutes, type BrokerRiskRouteContext } from "../src/server/routes/handlers/brokerRisk";
+import { handleBrokerRiskRoutes, type BrokerRiskRouteDeps } from "../src/agents/routes/brokerRisk";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 
 describe("an Alpaca option position carries its contract detail (#3324)", () => {
@@ -181,7 +181,7 @@ describe("/broker/portfolio-risk serves the selected broker (#3324)", () => {
     getQuote: vi.fn(async () => ({ symbol: "SPY", lastPrice: 600 })),
   };
 
-  function ctx(vars: Record<string, string> = { FEATURE_BROKER_PANEL_CONTRACT: "1" }): BrokerRiskRouteContext {
+  function ctx(vars: Record<string, string> = { FEATURE_BROKER_PANEL_CONTRACT: "1" }): BrokerRiskRouteDeps {
     return {
       env: { APP_ENV: "TEST", ...vars } as any,
       getOrm: () => undefined,
@@ -215,12 +215,12 @@ describe("/broker/portfolio-risk serves the selected broker (#3324)", () => {
 
   it("does not capture other paths", async () => {
     const { request, url } = req("/broker/positions");
-    expect(await handleBrokerRiskRoutes(request, url, url.pathname, "sid", ctx())).toBeNull();
+    expect(await handleBrokerRiskRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid")).toBeNull();
   });
 
   it("reports the Alpaca book and names the broker", async () => {
     const { request, url } = req("/broker/portfolio-risk");
-    const res = await handleBrokerRiskRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerRiskRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
@@ -235,7 +235,7 @@ describe("/broker/portfolio-risk serves the selected broker (#3324)", () => {
     try {
       (BROKER_CATALOG.alpaca.supports as { portfolioRisk: boolean }).portfolioRisk = false;
       const { request, url } = req("/broker/portfolio-risk");
-      const res = await handleBrokerRiskRoutes(request, url, url.pathname, "sid", ctx());
+      const res = await handleBrokerRiskRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
       expect(res!.status).toBe(501);
       const body = await res!.json();
       expect(body).toMatchObject({ code: "provider_unsupported", broker: "alpaca" });
@@ -248,14 +248,14 @@ describe("/broker/portfolio-risk serves the selected broker (#3324)", () => {
   it("requires an identity, because the book is per-user", async () => {
     const url = new URL(`${BASE}/broker/portfolio-risk`);
     const request = new Request(url.toString(), { method: "GET" });
-    const res = await handleBrokerRiskRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerRiskRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(401);
     expect(getPlatform).not.toHaveBeenCalled();
   });
 
   it("honours the panel flag before reading anything", async () => {
     const { request, url } = req("/broker/portfolio-risk");
-    const res = await handleBrokerRiskRoutes(request, url, url.pathname, "sid", ctx({ FEATURE_BROKER_PANEL_CONTRACT: "0" }));
+    const res = await handleBrokerRiskRoutes(undefined, undefined, ctx({ FEATURE_BROKER_PANEL_CONTRACT: "0" }), request, url, url.pathname, "sid");
     expect(res!.status).toBe(503);
     expect(platform.getPositions).not.toHaveBeenCalled();
   });
@@ -264,7 +264,7 @@ describe("/broker/portfolio-risk serves the selected broker (#3324)", () => {
     const { request, url } = req("/broker/portfolio-risk/evaluate", "POST", {
       candidate: { deltaShares: 100, deltaDollars: 19000, betaWeightedDeltaDollars: 22800, gammaSharesPerDollar: 0, thetaDollarsPerDay: -5, vegaDollarsPerVolPoint: 2, rhoDollarsPerRatePoint: 0, definedMaxLoss: 500 },
     });
-    const res = await handleBrokerRiskRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerRiskRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
@@ -274,7 +274,7 @@ describe("/broker/portfolio-risk serves the selected broker (#3324)", () => {
 
   it("refuses an evaluate request with no candidate", async () => {
     const { request, url } = req("/broker/portfolio-risk/evaluate", "POST", {});
-    const res = await handleBrokerRiskRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerRiskRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(400);
   });
 });

@@ -90,7 +90,7 @@ describe("privacy mode switch (NEVER-EITHER/OR, scoped, fail-closed)", () => {
     const bad = resolvePrivacyModeScoped({ env: "bogus" });
     expect(bad.mode).toBe("standard");
     expect(bad.invalid).toBe(true);
-    expect(bad.level).toBe("env");
+    expect(bad.source).toBe("env");
   });
 
   it("legacy env-only resolver agrees with the scoped resolver at the env level", () => {

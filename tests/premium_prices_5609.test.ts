@@ -38,8 +38,8 @@ import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 import { TRADING_PAID_SERVICES } from "../src/services/agenticPayments";
 import {
   handlePremiumRoutes,
-  type PremiumRouteContext,
-} from "../src/server/routes/handlers/premium";
+  type PremiumRouteDeps,
+} from "../src/agents/routes/premium";
 import { PaidOptionsScreenerCommand } from "../src/mcps/openaimp/agenticPaymentCommands";
 import { executeNLQQueryAsync } from "../src/agents/nlq";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -164,15 +164,9 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
       getOrm: () => orm,
       getScreenerAgent: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),
-    } as unknown as PremiumRouteContext;
+    } as unknown as PremiumRouteDeps;
     for (const path of ["/premium/options-scan", "/premium/market-research", "/premium/stock-signals"]) {
-      const res = await handlePremiumRoutes(
-        new Request(`https://agent.internal${path}`, { method: "GET" }),
-        new URL(`https://agent.internal${path}`),
-        path,
-        "premium-5609",
-        ctx,
-      );
+      const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "GET" }), new URL(`https://agent.internal${path}`), path, "premium-5609");
       expect(res?.status).toBe(503);
       const body = (await res!.json()) as any;
       expect(body.error).toBe("PriceUnavailable");
@@ -189,14 +183,8 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
       getOrm: () => orm,
       getScreenerAgent: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),
-    } as unknown as PremiumRouteContext;
-    const res = await handlePremiumRoutes(
-      new Request("https://agent.internal/premium/options-scan", { method: "GET" }),
-      new URL("https://agent.internal/premium/options-scan"),
-      "/premium/options-scan",
-      "premium-5609",
-      ctx,
-    );
+    } as unknown as PremiumRouteDeps;
+    const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request("https://agent.internal/premium/options-scan", { method: "GET" }), new URL("https://agent.internal/premium/options-scan"), "/premium/options-scan", "premium-5609");
     expect(res?.status).toBe(402);
     const body = (await res!.json()) as any;
     expect(body.protocols.x402.challenge.amount).toBe(APPROVED_PREMIUM_PRICES["options-scan"]);
@@ -306,7 +294,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
       expect(typeof def.rateLimitPerMin).toBe("number");
     }
     for (const file of [
-      "src/server/routes/handlers/premium.ts",
+      "src/agents/routes/premium.ts",
       "src/mcps/openaimp/agenticPaymentCommands.ts",
       "src/agents/nlq/execution.ts",
       "src/services/agenticPayments.ts",

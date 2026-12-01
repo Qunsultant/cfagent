@@ -142,7 +142,7 @@ import {
 import { buildJobRunRecord } from "../src/services/jobRunRecords";
 import {
   getStockCopilotStatusViaDoor,
-  type StockCopilotDoorContext,
+  type StockCopilotDoorDeps,
 } from "../src/agents/orchestrator/meshStockCopilotDoor";
 import { introspectStockCopilot } from "../src/services/stockCopilotIntrospection";
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
@@ -220,8 +220,8 @@ async function emptyCommercial(): Promise<InMemoryCommercialAdapter> {
 function makeDoorCtx(
   sql: SqliteTestStorage,
   d1: MockD1Database,
-  overrides: Partial<StockCopilotDoorContext> = {},
-): StockCopilotDoorContext {
+  overrides: Partial<StockCopilotDoorDeps> = {},
+): StockCopilotDoorDeps {
   const settings = new Map<string, string>([
     ["stock_copilot:sessions", "pre_market,regular,after_hours,exto"],
   ]);
@@ -320,7 +320,7 @@ describe("Issue #5085 — the Loop status reads the ledger (door)", () => {
     const started = new Date().toISOString();
     await seedLedgerRow(store, started, "success", "cycle complete: no trade");
     const ctx = makeDoorCtx(sql, d1, { commercial: await emptyCommercial() });
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect(status.neverExecuted).toBe(false);
     expect(status.lastCycle).not.toBeNull();
     expect((status.lastCycle as Record<string, unknown>).cycleAt).toBe(started);
@@ -333,7 +333,7 @@ describe("Issue #5085 — the Loop status reads the ledger (door)", () => {
     const { d1 } = ledgerD1();
     seedActivity(sql, new Date().toISOString(), "no_trade");
     const ctx = makeDoorCtx(sql, d1, { commercial: await emptyCommercial() });
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect(status.lastCycle).toBeNull();
     expect(status.neverExecuted).toBe(true);
     expect(status.status).toBe("never_executed");
@@ -350,7 +350,7 @@ describe("Issue #5085 — the Loop status reads the ledger (door)", () => {
     await seedLedgerRow(store, ledgerAt, "success", "cycle complete: traded");
     seedActivity(sql, activityAt, "no_trade");
     const ctx = makeDoorCtx(sql, d1, { commercial: await emptyCommercial() });
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect((status.lastCycle as Record<string, unknown>).cycleAt).toBe(ledgerAt);
     expect((status.lastCycle as Record<string, unknown>).outcome).toBe("traded");
     expect(status.activity.length).toBe(1);
@@ -369,7 +369,7 @@ describe("Issue #5085 — the Loop status reads the ledger (REST route + introsp
     const req = new Request("http://localhost/api/stock-copilot/status", {
       method: "GET",
     });
-    const res = await handleStockCopilotRoutes(req, new URL(req.url), "/api/stock-copilot/status", "session-1", {
+    const res = await handleStockCopilotRoutes(undefined, undefined, {
       env: {
         STOCK_COPILOT_PAPER_ENABLED: "1",
         STOCK_COPILOT_AROUND_THE_CLOCK: "true",
@@ -385,7 +385,7 @@ describe("Issue #5085 — the Loop status reads the ledger (REST route + introsp
         key === BROKER_ENVIRONMENT_SETTING_KEY ? "TEST" : (settings.get(key) ?? null),
       commercial: await emptyCommercial(),
       audit: vi.fn(),
-    });
+    }, req, new URL(req.url), "/api/stock-copilot/status", "session-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
