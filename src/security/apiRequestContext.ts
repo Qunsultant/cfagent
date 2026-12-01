@@ -62,6 +62,7 @@ import {
   type PlatformContextSources,
   type ResolvePlatformContextInput,
 } from "./platformContext";
+import type { UniversalEnvContext } from "../config/environment";
 import type { Env, SessionData } from "../types";
 
 /**
@@ -76,7 +77,12 @@ export type ApiRequestContextDenyCode =
   | "NO_PRINCIPAL";
 
 export type ApiRequestContextOutcome =
-  | { outcome: "resolved"; context: ExecutionContext }
+  | {
+      outcome: "resolved";
+      context: ExecutionContext;
+      /** Phase 4 (#6714) — the composed pair: the universal env context resolved with the identity context. */
+      env: UniversalEnvContext;
+    }
   | {
       outcome: "denied";
       code: ApiRequestContextDenyCode;
@@ -247,6 +253,7 @@ export async function establishApiRequestContext(
   const outcome: ApiRequestContextOutcome = {
     outcome: "resolved",
     context: result.context,
+    env: result.env,
   };
   setRequestExecutionContext(request, outcome);
   return { outcome, refusal: null };
