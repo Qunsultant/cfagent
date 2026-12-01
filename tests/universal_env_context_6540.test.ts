@@ -316,6 +316,7 @@ describe("resolveUniversalContext — per-setting sources (#6540)", () => {
         WORKSPACE_ROOT: "file",
         ADS_GOOGLE_PUBLISHER_ID: "file",
         APS_PUBLISHER_ID: "file",
+        ASSOCIATES_TRACKING_ID: "file",
       },
     });
   });

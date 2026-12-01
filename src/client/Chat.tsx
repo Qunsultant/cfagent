@@ -692,6 +692,10 @@ export function Chat({ user }: { user: User }) {
   const [amazonAdsEnabled] = useState(true);
   const amazonPublisherId = serverAdsConfig?.amazonPublisherId ?? "";
   const amazonSlotId = serverAdsConfig?.amazonAdSlots?.["responsive"] ?? "";
+  // Issue #6976 (S3): the Associates tracking ID rides the banner
+  // config like the AdSense/APS IDs; empty when unconfigured, so no
+  // tag renders anywhere.
+  const associatesTrackingId = serverAdsConfig?.associatesTrackingId ?? "";
 
   // Social sharing state
   const [discordCopied, setDiscordCopied] = useState(false);
@@ -885,7 +889,10 @@ export function Chat({ user }: { user: User }) {
     }
   };
 
-  const handleAdClick = (ad: AdItem) => {
+  // Issue #6976 (S3): the click post, extracted so the Associates
+  // card can track through the same endpoint without opening a
+  // second window — its CTA is a real anchor that navigates itself.
+  const trackAdClick = (ad: AdItem) => {
     try {
       fetch("/api/ads/click", {
         method: "POST",
@@ -898,6 +905,10 @@ export function Chat({ user }: { user: User }) {
     } catch {
       // Ignore
     }
+  };
+
+  const handleAdClick = (ad: AdItem) => {
+    trackAdClick(ad);
     window.open(ad.url, "_blank", "noopener,noreferrer");
   };
 
@@ -1461,6 +1472,8 @@ export function Chat({ user }: { user: User }) {
           newAdTitle,
           newAdUrl,
           savingAd,
+          associatesTrackingId,
+          onTrackAdClick: trackAdClick,
           setNewAdColor,
           setNewAdCta,
           setNewAdSponsor,

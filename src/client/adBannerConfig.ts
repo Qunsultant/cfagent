@@ -45,6 +45,13 @@ export interface ServerAdsConfig {
    */
   amazonPublisherId?: string;
   amazonAdSlots?: Record<string, string>;
+  /**
+   * Issue #6976 (S3): the platform Associates tracking ID, same
+   * shape and same optionality as the AdSense/APS pairs. The client
+   * builds tagged Amazon links from it; empty/absent means no tag
+   * renders anywhere.
+   */
+  associatesTrackingId?: string;
 }
 
 /**
