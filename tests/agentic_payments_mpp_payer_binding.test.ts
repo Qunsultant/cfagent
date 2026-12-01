@@ -191,8 +191,8 @@ import {
 import type { Env } from "../src/types";
 import {
   handlePremiumRoutes,
-  type PremiumRouteContext,
-} from "../src/server/routes/handlers/premium";
+  type PremiumRouteDeps,
+} from "../src/agents/routes/premium";
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -346,10 +346,10 @@ describe("premium fulfillment for MPP-paid requests (#700 point 3)", () => {
     // Issue #2408: the route meters served calls through ctx.sql —
     // the production host always supplies it (makePremiumRouteContext),
     // so this route-level served expectation supplies it too.
-    const ctx = { env: mockEnv, sql: new MockSqlStorage(), getOrm: () => orm } as unknown as PremiumRouteContext;
+    const ctx = { env: mockEnv, sql: new MockSqlStorage(), getOrm: () => orm } as unknown as PremiumRouteDeps;
     const url = new URL("https://agent.internal/premium/options-scan");
 
-    const res = await handlePremiumRoutes(mppRequest(), url, "/premium/options-scan", "gateway-instance-id", ctx);
+    const res = await handlePremiumRoutes(undefined, undefined, ctx, mppRequest(), url, "/premium/options-scan", "gateway-instance-id");
 
     expect(res?.status).toBe(200);
     expect(etradeCapture.logins).toHaveLength(1);

@@ -22,7 +22,7 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-import { handleBrokerReadsRoutes, type BrokerReadsRouteContext } from "../src/server/routes/handlers/brokerReads";
+import { handleBrokerReadsRoutes, type BrokerReadsRouteDeps } from "../src/agents/routes/brokerReads";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG, brokerSupports } from "../src/trading/brokerCatalog";
 import {
@@ -39,7 +39,7 @@ import {
 
 const BASE = "https://example.test/api";
 
-function ctx(vars: Record<string, string> = { FEATURE_BROKER_PANEL_CONTRACT: "1" }): BrokerReadsRouteContext {
+function ctx(vars: Record<string, string> = { FEATURE_BROKER_PANEL_CONTRACT: "1" }): BrokerReadsRouteDeps {
   return {
     env: { APP_ENV: "TEST", ...vars } as any,
     getOrm: () => undefined,
@@ -211,7 +211,7 @@ describe("Alpaca's own vocabulary is mapped totally (#3359)", () => {
 describe("the neutral history reads (#3359)", () => {
   it("serves the broker's own order history and names the broker", async () => {
     const { request, url } = req("/broker/orders/history?status=all");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     const body = await res!.json();
 
     expect(res!.status).toBe(200);
@@ -223,10 +223,10 @@ describe("the neutral history reads (#3359)", () => {
 
   it("defaults to open and refuses an unknown status word instead of passing it on", async () => {
     const fallback = req("/broker/orders/history");
-    await handleBrokerReadsRoutes(fallback.request, fallback.url, fallback.url.pathname, "sid", ctx());
+    await handleBrokerReadsRoutes(undefined, undefined, ctx(), fallback.request, fallback.url, fallback.url.pathname, "sid");
 
     const bogus = req("/broker/orders/history?status=everything");
-    await handleBrokerReadsRoutes(bogus.request, bogus.url, bogus.url.pathname, "sid", ctx());
+    await handleBrokerReadsRoutes(undefined, undefined, ctx(), bogus.request, bogus.url, bogus.url.pathname, "sid");
 
     expect(platform.getOrderHistory).toHaveBeenNthCalledWith(1, "open");
     expect(platform.getOrderHistory).toHaveBeenNthCalledWith(2, "open");
@@ -234,7 +234,7 @@ describe("the neutral history reads (#3359)", () => {
 
   it("serves the broker's own account activity", async () => {
     const { request, url } = req("/broker/activities");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     const body = await res!.json();
 
     expect(res!.status).toBe(200);
@@ -244,7 +244,7 @@ describe("the neutral history reads (#3359)", () => {
 
   it("passes an activity type through when the caller asks for one", async () => {
     const { request, url } = req("/broker/activities?type=div");
-    await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(platform.getAccountActivity).toHaveBeenCalledWith("div");
   });
 
@@ -253,7 +253,7 @@ describe("the neutral history reads (#3359)", () => {
     try {
       (BROKER_CATALOG.alpaca.supports as { orderHistory: boolean }).orderHistory = false;
       const { request, url } = req("/broker/orders/history");
-      const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+      const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
       const body = await res!.json();
 
       expect(res!.status).toBe(501);
@@ -268,7 +268,7 @@ describe("the neutral history reads (#3359)", () => {
   it("answers a failed history read with a coded 502, never an empty list", async () => {
     platform.getOrderHistory.mockRejectedValueOnce(new Error("Alpaca rejected the account request"));
     const { request, url } = req("/broker/orders/history");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     const body = await res!.json();
 
     expect(res!.status).toBe(502);
@@ -278,6 +278,6 @@ describe("the neutral history reads (#3359)", () => {
 
   it("does not capture the stored-draft route", async () => {
     const { request, url } = req("/broker/orders");
-    expect(await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx())).toBeNull();
+    expect(await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid")).toBeNull();
   });
 });

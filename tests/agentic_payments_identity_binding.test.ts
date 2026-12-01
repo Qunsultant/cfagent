@@ -134,7 +134,6 @@ vi.mock("../src/services/marketDataResearch", () => ({
 
 import worker from "../src/server";
 import { PREMIUM_GATEWAY_INSTANCE } from "../src/server";
-import { createSession } from "../src/security/session";
 import type { Env, X402PaymentProof } from "../src/types";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -169,18 +168,19 @@ import {
 import { AGENT_DIDS } from "../src/agents/did";
 import {
   handlePremiumRoutes,
-  type PremiumRouteContext,
-} from "../src/server/routes/handlers/premium";
+  type PremiumRouteDeps,
+} from "../src/agents/routes/premium";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 
 // ===========================================================================
 // Part 1 — worker transport (src/server.ts)
 // ===========================================================================
 
 const LOGIN = "octocat-183";
+const SESSION_ID = "0d9a1830-1c2b-4e3f-8a5b-183000000001";
 
 interface ForwardedCall {
   id: string;
@@ -189,14 +189,11 @@ interface ForwardedCall {
   userId: string | null;
 }
 
-async function makeTransportEnv() {
+function makeTransportEnv() {
   const forwarded: ForwardedCall[] = [];
   const kv = new Map<string, string>();
+  kv.set(`sessions:${SESSION_ID}`, JSON.stringify({ githubLogin: LOGIN, userId: "183", login: LOGIN }));
   const env: any = {
-    // #6989: sessions live on D1 now — the env binds a working AGENT_DB
-    // and the session is minted through the D1 factory (its id is
-    // returned for the cookie); nothing reads sessions from the DO fake.
-    AGENT_DB: new MockD1Database() as unknown as D1Database,
     SESSION_STORE: {
       idFromName: (name: string) => name,
       get: (_id: unknown) => ({
@@ -231,13 +228,7 @@ async function makeTransportEnv() {
       }),
     },
   };
-  const sessionId = await createSession(env as Env, {
-    githubLogin: LOGIN,
-    githubAvatar: "",
-    githubName: LOGIN,
-    createdAt: Date.now(),
-  });
-  return { env: env as Env, forwarded, sessionId };
+  return { env: env as Env, forwarded };
 }
 
 const treq = (
@@ -256,14 +247,14 @@ const treq = (
 
 describe("worker /api/payments/agentic/* — session required (#183)", () => {
   it("GET wallet unauthenticated → 401, agent never invoked", async () => {
-    const { env, forwarded } = await makeTransportEnv();
+    const { env, forwarded } = makeTransportEnv();
     const res = await worker.fetch(treq("/api/payments/agentic/wallet"), env);
     expect(res.status).toBe(401);
     expect(forwarded).toHaveLength(0);
   });
 
   it("GET wallet with only an asserted x-user-id → 401 (header no longer asserts identity)", async () => {
-    const { env, forwarded } = await makeTransportEnv();
+    const { env, forwarded } = makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/payments/agentic/wallet", { headers: { "x-user-id": "victim-user" } }),
       env,
@@ -273,7 +264,7 @@ describe("worker /api/payments/agentic/* — session required (#183)", () => {
   });
 
   it("POST auto-approve-limit unauthenticated → 401, agent never invoked", async () => {
-    const { env, forwarded } = await makeTransportEnv();
+    const { env, forwarded } = makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/payments/agentic/auto-approve-limit", { method: "POST", body: { limitUSD: 9.99 } }),
       env,
@@ -283,10 +274,10 @@ describe("worker /api/payments/agentic/* — session required (#183)", () => {
   });
 
   it("GET wallet with a session → handled in Worker with zero DO forwarding under SESSION user only", async () => {
-    const { env, forwarded, sessionId } = await makeTransportEnv();
+    const { env, forwarded } = makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/payments/agentic/wallet", {
-        cookie: sessionId,
+        cookie: SESSION_ID,
         headers: { "x-user-id": "victim-user" },
       }),
       env,
@@ -298,7 +289,7 @@ describe("worker /api/payments/agentic/* — session required (#183)", () => {
 
 describe("worker /api/premium/* — paid access, no asserted identity (#183)", () => {
   it("anonymous request → handled in Worker with zero DO forwarding and requires x402 payment (402)", async () => {
-    const { env, forwarded } = await makeTransportEnv();
+    const { env, forwarded } = makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/premium/options-scan", {
         headers: { "x-user-id": "victim-user", "x-user-login": "victim-user" },
@@ -310,17 +301,17 @@ describe("worker /api/premium/* — paid access, no asserted identity (#183)", (
   });
 
   it("anonymous request without any identity header → same Worker 402 payment gate", async () => {
-    const { env, forwarded } = await makeTransportEnv();
+    const { env, forwarded } = makeTransportEnv();
     const res = await worker.fetch(treq("/api/premium/stock-signals"), env);
     expect(res.status).toBe(402);
     expect(forwarded).toHaveLength(0);
   });
 
   it("session request → handled in Worker with zero DO forwarding (402 without x402 payment)", async () => {
-    const { env, forwarded, sessionId } = await makeTransportEnv();
+    const { env, forwarded } = makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/premium/options-scan", {
-        cookie: sessionId,
+        cookie: SESSION_ID,
         headers: { "x-user-id": "victim-user", "x-user-login": "victim-user" },
       }),
       env,
@@ -330,7 +321,7 @@ describe("worker /api/premium/* — paid access, no asserted identity (#183)", (
   });
 
   it("OPTIONS preflight for both families still answers without a session and never forwards", async () => {
-    const { env, forwarded } = await makeTransportEnv();
+    const { env, forwarded } = makeTransportEnv();
     for (const path of ["/api/premium/options-scan", "/api/payments/agentic/wallet"]) {
       const res = await worker.fetch(treq(path, { method: "OPTIONS" }), env);
       expect(res.status).toBe(200);
@@ -438,35 +429,29 @@ describe("auto-approve limit persists per identity (#183)", () => {
   it("route-level round-trip: POST then GET persists, per identity, with the audit event intact", async () => {
     const orm = makeOrm();
     const audit = vi.fn();
-    const ctx: AgenticPaymentsRouteContext = {
+    const ctx: AgenticPaymentsRouteDeps = {
       env: mockEnv,
       getOrm: () => orm,
       audit,
-    } as AgenticPaymentsRouteContext;
+    } as AgenticPaymentsRouteDeps;
     const url = new URL("https://agent.internal/payments/agentic/auto-approve-limit");
     const path = "/payments/agentic/auto-approve-limit";
 
-    const postRes = await handleAgenticPaymentsRoutes(
-      new Request(url, {
+    const postRes = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ limitUSD: 0.33 }),
-      }),
-      url,
-      path,
-      "user-a",
-      ctx,
-    );
+      }), url, path, "user-a");
     expect(postRes?.status).toBe(200);
     expect(await postRes!.json()).toEqual({ success: true, autoApproveLimitUSD: 0.33, code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED" });
     expect(audit).toHaveBeenCalledWith("agentic_payment.limit_updated", "payments", { limitUSD: 0.33 });
 
     // A later request (fresh service inside the handler) reads it back.
-    const getRes = await handleAgenticPaymentsRoutes(new Request(url, { method: "GET" }), url, path, "user-a", ctx);
+    const getRes = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request(url, { method: "GET" }), url, path, "user-a");
     expect(((await getRes!.json()) as any).autoApproveLimitUSD).toBe(0.33);
 
     // Another identity still sees the env default.
-    const getB = await handleAgenticPaymentsRoutes(new Request(url, { method: "GET" }), url, path, "user-b", ctx);
+    const getB = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request(url, { method: "GET" }), url, path, "user-b");
     expect(((await getB!.json()) as any).autoApproveLimitUSD).toBe(0.05);
   });
 });
@@ -477,7 +462,7 @@ describe("auto-approve limit persists per identity (#183)", () => {
 
 describe("premium routes bind persisted state to the verified payer (#183)", () => {
   let orm: DatabaseORM;
-  let ctx: PremiumRouteContext;
+  let ctx: PremiumRouteDeps;
   // #6102: the service's audit rows land in D1 now — one fresh mock
   // per test (a shared env would share the memoized port across tests).
   let d1Store: D1AuditEventStore;
@@ -500,20 +485,14 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
       env: { ...mockEnv, AGENT_DB: d1Mock } as unknown as Env,
       sql: new MockSqlStorage(),
       getOrm: () => orm,
-    } as unknown as PremiumRouteContext;
+    } as unknown as PremiumRouteDeps;
   });
 
   const premiumUrl = new URL("https://agent.internal/premium/options-scan");
 
   /** First (unpaid) call → parse the issued challenge nonce. */
   async function issueNonce(headers: Record<string, string> = {}): Promise<string> {
-    const res = await handlePremiumRoutes(
-      new Request(premiumUrl, { method: "GET", headers }),
-      premiumUrl,
-      "/premium/options-scan",
-      "gateway-instance-id",
-      ctx,
-    );
+    const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request(premiumUrl, { method: "GET", headers }), premiumUrl, "/premium/options-scan", "gateway-instance-id");
     expect(res?.status).toBe(402);
     const body = (await res!.json()) as any;
     return body.protocols.x402.challenge.nonce as string;
@@ -535,19 +514,13 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
       timestamp: Date.now(),
     } as X402PaymentProof;
     const scanUrl = opts.url || premiumUrl;
-    const res = await handlePremiumRoutes(
-      new Request(scanUrl, {
+    const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request(scanUrl, {
         method: "GET",
         headers: {
           "PAYMENT-SIGNATURE": Buffer.from(JSON.stringify(proof)).toString("base64"),
           ...(opts.headers || {}),
         },
-      }),
-      scanUrl,
-      "/premium/options-scan",
-      opts.sessionId || "gateway-instance-id",
-      ctx,
-    );
+      }), scanUrl, "/premium/options-scan", opts.sessionId || "gateway-instance-id");
     return res!;
   }
 

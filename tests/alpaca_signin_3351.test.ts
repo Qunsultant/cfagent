@@ -39,7 +39,7 @@ function handleBrokerConnectRoutes(
   path: string,
   ctx: Parameters<typeof handleConnectRoute>[4],
 ): Promise<Response | null> {
-  return handleConnectRoute(request, new URL(`https://app.test/api${path}`), path, "session-test", ctx);
+  return handleConnectRoute(undefined, undefined, ctx, request, new URL(`https://app.test/api${path}`), path, "session-test");
 }
 
 /**

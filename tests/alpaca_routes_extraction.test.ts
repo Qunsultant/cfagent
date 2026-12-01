@@ -2,7 +2,7 @@
  * Issue #359-13: characterization for the alpaca route extraction.
  *
  * Pins (a) the route inventory and relative order of the two extracted
- * handlers in src/server/routes/handlers/alpaca.ts — the matching order in
+ * handlers in src/agents/routes/alpaca.ts — the matching order in
  * routeRequest is load-bearing, so each module handler must match the
  * (path, method) pairs in the same sequence as the original inline blocks;
  * (b) the two delegation call sites in orchestrator.ts, at the exact
@@ -71,8 +71,8 @@ vi.mock("../src/services/marketDataResearch", () => {
 import {
   handleAlpacaTradingRoutes,
   handleAlpacaMarketDataRoutes,
-  type AlpacaRouteContext,
-} from "../src/server/routes/handlers/alpaca";
+  type AlpacaRouteDeps,
+} from "../src/agents/routes/alpaca";
 import * as marketDataMod from "../src/services/marketDataResearch";
 
 const mocks = (marketDataMod as any).__mockMarketData as {
@@ -82,12 +82,12 @@ const mocks = (marketDataMod as any).__mockMarketData as {
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
-const baseCtx = (overrides: Partial<AlpacaRouteContext> = {}): AlpacaRouteContext =>
+const baseCtx = (overrides: Partial<AlpacaRouteDeps> = {}): AlpacaRouteDeps =>
   ({
     env: { MARKER: "env" } as any,
     audit: vi.fn(),
     ...overrides,
-  }) as AlpacaRouteContext;
+  }) as AlpacaRouteDeps;
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
@@ -132,12 +132,12 @@ function assertOrdered(moduleSrc: string, markers: string[]) {
 
 describe("alpaca route inventory (extraction #376)", () => {
   it("the trading route conditions appear in the module in the original relative order", () => {
-    const tradingSrc = src("server/routes/handlers/alpaca.ts").split("handleAlpacaMarketDataRoutes")[0];
+    const tradingSrc = src("agents/routes/alpaca.ts").split("handleAlpacaMarketDataRoutes")[0];
     assertOrdered(tradingSrc, TRADING_MARKERS);
   });
 
   it("the alpaca route conditions appear in the module in the original relative order", () => {
-    const alpacaSrc = src("server/routes/handlers/alpaca.ts").split("handleAlpacaMarketDataRoutes")[1];
+    const alpacaSrc = src("agents/routes/alpaca.ts").split("handleAlpacaMarketDataRoutes")[1];
     assertOrdered(alpacaSrc, ALPACA_MARKERS);
     // The non-alpaca market-data routes are NOT moved (slice #359-14's domain).
     for (const cond of [
@@ -154,10 +154,10 @@ describe("alpaca route inventory (extraction #376)", () => {
   it("the original inline blocks are gone from orchestrator.ts; two delegations stand at the original positions", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const moduleSrc = src("server/routes/handlers/alpaca.ts");
+    const moduleSrc = src("agents/routes/alpaca.ts");
     expect(moduleSrc).toContain("export async function handleAlpacaTradingRoutes");
     expect(moduleSrc).toContain("export async function handleAlpacaMarketDataRoutes");
-    expect(moduleSrc).toContain("export interface AlpacaRouteContext");
+    expect(moduleSrc).toContain("export interface AlpacaRouteDeps");
     for (const cond of [...TRADING_MARKERS, ...ALPACA_MARKERS].map((m) =>
       m.split(" && ")[0]
     )) {
@@ -165,29 +165,29 @@ describe("alpaca route inventory (extraction #376)", () => {
     }
     // Exactly one call site each.
     for (const needle of [
-      "handleAlpacaTradingRoutes(request, url, path, sessionId,",
-      "handleAlpacaMarketDataRoutes(request, url, path, sessionId,",
+      "handleAlpacaTradingRoutes(execution, universal, ",
+      "handleAlpacaMarketDataRoutes(execution, universal, ",
     ]) {
       expect(dispatchSrc.split(needle).length - 1, `expected exactly one call site: ${needle}`).toBe(1);
     }
     // Slice #359-14 (market-data research) legitimately moved this import: no
     // inline market-data blocks remain in orchestrator.ts, so MarketDataResearchService
-    // and marketDataResearchBarsSourceLabel are owned by src/server/routes/handlers/marketDataResearch.ts
+    // and marketDataResearchBarsSourceLabel are owned by src/agents/routes/marketDataResearch.ts
     // now (swap per the #405 landmark rule - the "stays inline" premise was
     // stale after extraction).
-    expect(moduleSrc).toContain('import { MarketDataResearchService } from "../../../services/marketDataResearch"');
+    expect(moduleSrc).toContain('import { MarketDataResearchService } from "../../services/marketDataResearch"');
     expect(orchSrc).not.toContain('import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../services/marketDataResearch"');
-    expect(src("server/routes/handlers/marketDataResearch.ts")).toContain('import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../../../services/marketDataResearch"');
+    expect(src("agents/routes/marketDataResearch.ts")).toContain('import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../../services/marketDataResearch"');
   });
 
   it("the trading delegation sits after the watchlists delegation; the market-data delegation follows it", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const tradingIdx = dispatchSrc.indexOf("handleAlpacaTradingRoutes(request, url, path, sessionId,");
-    const alpacaIdx = dispatchSrc.indexOf("handleAlpacaMarketDataRoutes(request, url, path, sessionId,");
+    const tradingIdx = dispatchSrc.indexOf("handleAlpacaTradingRoutes(execution, universal, ");
+    const alpacaIdx = dispatchSrc.indexOf("handleAlpacaMarketDataRoutes(execution, universal, ");
     // Lower bound: the slice-12 watchlists delegation call (delegation-call
     // anchor per the #405 rule).
-    const watchlistsIdx = dispatchSrc.indexOf("handleWatchlistsRoutes(request, url, path, sessionId,");
+    const watchlistsIdx = dispatchSrc.indexOf("handleWatchlistsRoutes(execution, universal, ");
     expect(watchlistsIdx).toBeGreaterThan(-1);
     expect(tradingIdx, "trading delegation must follow the watchlists delegation").toBeGreaterThan(
       watchlistsIdx
@@ -203,33 +203,21 @@ describe("alpaca route inventory (extraction #376)", () => {
 describe("handleAlpacaTradingRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     expect(
-      await handleAlpacaTradingRoutes(req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s", baseCtx())
+      await handleAlpacaTradingRoutes(undefined, undefined, baseCtx(), req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s")
     ).toBeNull();
     // Wrong method for an owned path is not owned.
     expect(
-      await handleAlpacaTradingRoutes(
-        req("GET", "/api/trading/alpaca/order"),
-        urlOf("/api/trading/alpaca/order"),
-        "/api/trading/alpaca/order",
-        "s",
-        baseCtx()
-      )
+      await handleAlpacaTradingRoutes(undefined, undefined, baseCtx(), req("GET", "/api/trading/alpaca/order"), urlOf("/api/trading/alpaca/order"), "/api/trading/alpaca/order", "s")
     ).toBeNull();
     // Sibling-domain paths are not owned (market-data alpaca belongs to the other handler).
     expect(
-      await handleAlpacaTradingRoutes(
-        req("GET", "/api/market-data/alpaca/account"),
-        urlOf("/api/market-data/alpaca/account"),
-        "/api/market-data/alpaca/account",
-        "s",
-        baseCtx()
-      )
+      await handleAlpacaTradingRoutes(undefined, undefined, baseCtx(), req("GET", "/api/market-data/alpaca/account"), urlOf("/api/market-data/alpaca/account"), "/api/market-data/alpaca/account", "s")
     ).toBeNull();
   });
 
   it("returns an explicit null, never undefined, for non-owned paths", async () => {
     for (const h of [handleAlpacaTradingRoutes, handleAlpacaMarketDataRoutes]) {
-      const res = await h(req("GET", "/api/nothing-here"), urlOf("/api/nothing-here"), "/api/nothing-here", "s", baseCtx());
+      const res = await h(undefined, undefined, baseCtx(), req("GET", "/api/nothing-here"), urlOf("/api/nothing-here"), "/api/nothing-here", "s");
       expect(res).not.toBeUndefined();
       expect(res).toBeNull();
     }
@@ -237,13 +225,7 @@ describe("handleAlpacaTradingRoutes behavior", () => {
 
   it("places an order and audits with the original event name", async () => {
     const ctx = baseCtx();
-    const res = await handleAlpacaTradingRoutes(
-      req("POST", "/api/trading/alpaca/order", { symbol: "NVDA", qty: 2, side: "buy" }),
-      urlOf("/api/trading/alpaca/order"),
-      "/api/trading/alpaca/order",
-      "s",
-      ctx
-    );
+    const res = await handleAlpacaTradingRoutes(undefined, undefined, ctx, req("POST", "/api/trading/alpaca/order", { symbol: "NVDA", qty: 2, side: "buy" }), urlOf("/api/trading/alpaca/order"), "/api/trading/alpaca/order", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(await res!.json()).toMatchObject({ success: true, status: "accepted" });
@@ -261,13 +243,7 @@ describe("handleAlpacaTradingRoutes behavior", () => {
 
   it("rejects an order without a symbol with 400 (no audit, no service call)", async () => {
     const ctx = baseCtx();
-    const res = await handleAlpacaTradingRoutes(
-      req("POST", "/api/trading/alpaca/order", { qty: 1 }),
-      urlOf("/api/trading/alpaca/order"),
-      "/api/trading/alpaca/order",
-      "s",
-      ctx
-    );
+    const res = await handleAlpacaTradingRoutes(undefined, undefined, ctx, req("POST", "/api/trading/alpaca/order", { qty: 1 }), urlOf("/api/trading/alpaca/order"), "/api/trading/alpaca/order", "s");
     expect(res!.status).toBe(400);
     expect(await res!.json()).toEqual({ error: "Stock symbol is required" });
     expect(mocks.fns.placeAlpacaOrder).not.toHaveBeenCalled();
@@ -277,30 +253,18 @@ describe("handleAlpacaTradingRoutes behavior", () => {
   it("serves account, positions, and orders list", async () => {
     const ctx = baseCtx();
     for (const p of ["/api/trading/alpaca/account", "/api/trading/alpaca/positions"]) {
-      const res = await handleAlpacaTradingRoutes(req("GET", p), urlOf(p), p, "s", ctx);
+      const res = await handleAlpacaTradingRoutes(undefined, undefined, ctx, req("GET", p), urlOf(p), p, "s");
       expect(res!.status).toBe(200);
       expect((await res!.json()).success).toBe(true);
     }
-    const res = await handleAlpacaTradingRoutes(
-      req("GET", "/api/trading/alpaca/orders?status=closed"),
-      urlOf("/api/trading/alpaca/orders?status=closed"),
-      "/api/trading/alpaca/orders",
-      "s",
-      ctx
-    );
+    const res = await handleAlpacaTradingRoutes(undefined, undefined, ctx, req("GET", "/api/trading/alpaca/orders?status=closed"), urlOf("/api/trading/alpaca/orders?status=closed"), "/api/trading/alpaca/orders", "s");
     expect(res!.status).toBe(200);
     expect(mocks.fns.getAlpacaOrders).toHaveBeenCalledWith("closed");
   });
 
   it("returns 500 when the service throws", async () => {
     mocks.fns.getAlpacaAccount.mockRejectedValueOnce(new Error("boom"));
-    const res = await handleAlpacaTradingRoutes(
-      req("GET", "/api/trading/alpaca/account"),
-      urlOf("/api/trading/alpaca/account"),
-      "/api/trading/alpaca/account",
-      "s",
-      baseCtx()
-    );
+    const res = await handleAlpacaTradingRoutes(undefined, undefined, baseCtx(), req("GET", "/api/trading/alpaca/account"), urlOf("/api/trading/alpaca/account"), "/api/trading/alpaca/account", "s");
     expect(res!.status).toBe(500);
     // Issue #3197: the raw thrown message is no longer surfaced —
     // the body carries the outcome code + business message instead.
@@ -314,36 +278,24 @@ describe("handleAlpacaTradingRoutes behavior", () => {
 describe("handleAlpacaMarketDataRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     expect(
-      await handleAlpacaMarketDataRoutes(req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s", baseCtx())
+      await handleAlpacaMarketDataRoutes(undefined, undefined, baseCtx(), req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s")
     ).toBeNull();
     // Sibling-domain paths are not owned (slice #359-14's domain stays inline).
     for (const p of ["/api/market-data/quote", "/api/market-data/bars", "/api/market-data/research", "/api/market-data/compare"]) {
       expect(
-        await handleAlpacaMarketDataRoutes(req("GET", p), urlOf(p), p, "s", baseCtx()),
+        await handleAlpacaMarketDataRoutes(undefined, undefined, baseCtx(), req("GET", p), urlOf(p), p, "s"),
         p
       ).toBeNull();
     }
     // Trading-alpaca paths belong to the other handler.
     expect(
-      await handleAlpacaMarketDataRoutes(
-        req("POST", "/api/trading/alpaca/order"),
-        urlOf("/api/trading/alpaca/order"),
-        "/api/trading/alpaca/order",
-        "s",
-        baseCtx()
-      )
+      await handleAlpacaMarketDataRoutes(undefined, undefined, baseCtx(), req("POST", "/api/trading/alpaca/order"), urlOf("/api/trading/alpaca/order"), "/api/trading/alpaca/order", "s")
     ).toBeNull();
   });
 
   it("serves the snapshot and audits with the original event name", async () => {
     const ctx = baseCtx();
-    const res = await handleAlpacaMarketDataRoutes(
-      req("GET", "/api/market-data/snapshot?symbol=NVDA"),
-      urlOf("/api/market-data/snapshot?symbol=NVDA"),
-      "/api/market-data/snapshot",
-      "s",
-      ctx
-    );
+    const res = await handleAlpacaMarketDataRoutes(undefined, undefined, ctx, req("GET", "/api/market-data/snapshot?symbol=NVDA"), urlOf("/api/market-data/snapshot?symbol=NVDA"), "/api/market-data/snapshot", "s");
     expect(res!.status).toBe(200);
     expect(await res!.json()).toMatchObject({ symbol: "NVDA" });
     expect(ctx.audit).toHaveBeenCalledWith(
@@ -360,7 +312,7 @@ describe("handleAlpacaMarketDataRoutes behavior", () => {
       ["/api/market-data/alpaca/positions", "alpaca.positions_queried"],
       ["/api/market-data/alpaca/orders", "alpaca.orders_queried"],
     ] as const) {
-      const res = await handleAlpacaMarketDataRoutes(req("GET", p), urlOf(p), p, "s", ctx);
+      const res = await handleAlpacaMarketDataRoutes(undefined, undefined, ctx, req("GET", p), urlOf(p), p, "s");
       expect(res!.status, p).toBe(200);
       expect((await res!.json()).success, p).toBe(true);
       expect(ctx.audit, event).toHaveBeenCalledWith(event, "trading", expect.anything());
@@ -369,13 +321,7 @@ describe("handleAlpacaMarketDataRoutes behavior", () => {
 
   it("places a market-data alpaca order with the original body aliases and audits", async () => {
     const ctx = baseCtx();
-    const res = await handleAlpacaMarketDataRoutes(
-      req("POST", "/api/market-data/alpaca/order", { symbol: "aapl", quantity: 5, orderAction: "sell" }),
-      urlOf("/api/market-data/alpaca/order"),
-      "/api/market-data/alpaca/order",
-      "s",
-      ctx
-    );
+    const res = await handleAlpacaMarketDataRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/alpaca/order", { symbol: "aapl", quantity: 5, orderAction: "sell" }), urlOf("/api/market-data/alpaca/order"), "/api/market-data/alpaca/order", "s");
     expect(res!.status).toBe(200);
     expect(mocks.fns.placeAlpacaOrder).toHaveBeenCalledWith(
       expect.objectContaining({ symbol: "AAPL", qty: 5, side: "sell" })
@@ -388,13 +334,7 @@ describe("handleAlpacaMarketDataRoutes behavior", () => {
   });
 
   it("rejects a market-data order without a symbol with 400", async () => {
-    const res = await handleAlpacaMarketDataRoutes(
-      req("POST", "/api/market-data/alpaca/order", {}),
-      urlOf("/api/market-data/alpaca/order"),
-      "/api/market-data/alpaca/order",
-      "s",
-      baseCtx()
-    );
+    const res = await handleAlpacaMarketDataRoutes(undefined, undefined, baseCtx(), req("POST", "/api/market-data/alpaca/order", {}), urlOf("/api/market-data/alpaca/order"), "/api/market-data/alpaca/order", "s");
     expect(res!.status).toBe(400);
     expect(await res!.json()).toEqual({ error: "Symbol is required" });
   });

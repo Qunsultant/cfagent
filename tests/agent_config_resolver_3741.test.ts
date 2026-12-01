@@ -45,8 +45,8 @@ import {
 } from "../src/config/chatNlqModes";
 import {
   resolveScreenerNdGate,
-  resolveScreenerNdGateFromEnv,
   resolveScreenerNdGateResolved,
+  SCREENER_ND_MODE_SWITCH,
 } from "../src/config/screenerModes";
 import {
   resolveAgentCapabilityManifest,
@@ -116,9 +116,9 @@ describe("#3741 one resolver — registry and identity", () => {
     expect(screener.value).toBe("on");
     expect(screener.source).toBe("stored");
     expect(orchestrator.value).toBe("off");
-    // Phase 3 (#6550): the file value arrives through the env level
-    // of the chain now, so a bare env reports "env", not "default".
-    expect(orchestrator.source).toBe("env");
+    // Phase 5 (#6983): the file value reports source "file" now,
+    // so a bare env reports "file", not "builtin".
+    expect(orchestrator.source).toBe("file");
   });
 
   it("(a) two registrations resolve the same channel differently from env alone", () => {
@@ -127,7 +127,7 @@ describe("#3741 one resolver — registry and identity", () => {
     expect(stock.value).toBe(true);
     expect(stock.source).toBe("env");
     expect(general.value).toBe(false);
-    expect(general.source).toBe("default");
+    expect(general.source).toBe("builtin");
   });
 
   it("(b) changing externalized config changes the resolution with no code change", () => {
@@ -151,7 +151,7 @@ describe("#3741 production preservation — the defaults register holds (c)", ()
       for (const channel of ["webhooks", "email", "slack"] as const) {
         const r = resolveAgentConfig(`channel:${channel}`, { registrationId }, deps);
         expect(r.value).toBe(false);
-        expect(r.source).toBe("default");
+        expect(r.source).toBe("builtin");
       }
     }
     const stockVoice = resolveAgentConfig("channel:voice", { registrationId: "stock" }, deps);
@@ -160,7 +160,7 @@ describe("#3741 production preservation — the defaults register holds (c)", ()
     for (const registrationId of ["general", "options", "biz"] as const) {
       const r = resolveAgentConfig("channel:voice", { registrationId }, deps);
       expect(r.value).toBe(false);
-      expect(r.source).toBe("default");
+      expect(r.source).toBe("builtin");
     }
     // The delegating family resolver agrees, pair by pair.
     for (const registrationId of ["general", "options", "stock", "biz"] as const) {
@@ -177,10 +177,10 @@ describe("#3741 production preservation — the defaults register holds (c)", ()
     for (const surfaceId of ["general", "options", "stock", "biz", "trading-desk"] as const) {
       const r = resolveAgentConfig("voiceBackend", { surfaceId }, { env: PRODUCTION_ENV });
       expect(r.value).toBe("webspeech");
-      expect(r.source).toBe("default");
+      expect(r.source).toBe("builtin");
       const viaFamily = resolveVoiceBackend({ surfaceId, env: PRODUCTION_ENV });
       expect(viaFamily.backend).toBe("webspeech");
-      expect(viaFamily.source).toBe("default");
+      expect(viaFamily.source).toBe("builtin");
     }
     const viaRegistration = resolveCopilotVoiceBackend({ registrationId: "stock", env: PRODUCTION_ENV });
     expect(viaRegistration.backend).toBe("webspeech");
@@ -192,29 +192,29 @@ describe("#3741 production preservation — the defaults register holds (c)", ()
     expect(r.source).toBe("env");
     const turn = resolveChatNlqTurnMode({ env: PRODUCTION_ENV });
     expect(turn.mode).toBe("off");
-    expect(turn.level).toBe("env");
+    expect(turn.source).toBe("env");
     expect(turn.invalid).toBe(false);
     // Phase 3 (#6550): nothing in the env, but the file carries
     // CHAT_NLQ_MODE "off" — the bare env now reports the file value
-    // at the env level, not the built-in default.
+    // with source "file", not the built-in default.
     const bare = resolveAgentConfig("chatNlqMode", ORCHESTRATOR, { env: {} });
     expect(bare.value).toBe("off");
-    expect(bare.source).toBe("env");
+    expect(bare.source).toBe("file");
     expect(resolveChatNlqMode({}).mode).toBe("off");
-    expect(resolveChatNlqMode({}).level).toBe("env");
+    expect(resolveChatNlqMode({}).source).toBe("file");
   });
 
   it("screener ND resolves on from the production env; the gate resolver agrees", () => {
     const r = resolveAgentConfig("screenerNdMode", SCREENER, { env: PRODUCTION_ENV });
     expect(r.value).toBe("on");
     expect(r.source).toBe("env");
-    const gate = resolveScreenerNdGateFromEnv(PRODUCTION_ENV);
+    const gate = resolveScreenerNdGate(PRODUCTION_ENV[SCREENER_ND_MODE_SWITCH]);
     expect(gate.enabled).toBe(true);
     expect(gate.invalid).toBe(false);
     // Phase 3 (#6550): nothing in the env, but the file carries
     // SCREENER_ND_MODE "on" — the bare env now resolves ON from the
     // file, not the built-in default (off).
-    expect(resolveScreenerNdGate(undefined)).toEqual({ enabled: true, invalid: false, raw: "on" });
+    expect(resolveScreenerNdGate(undefined)).toEqual({ enabled: true, invalid: false, raw: "on", source: "file" });
     expect(resolveAgentConfig("screenerNdMode", SCREENER, { env: {} }).value).toBe("on");
   });
 
@@ -239,7 +239,7 @@ describe("#3741 chat/NLQ composition — carriers, stored, env (migration 1)", (
       readSettingRaw: store.readSettingRaw,
     });
     expect(withUser.mode).toBe("off");
-    expect(withUser.level).toBe("user");
+    expect(withUser.source).toBe("user");
 
     const storedOnly = resolveChatNlqTurnMode({
       env: { CHAT_NLQ_MODE: "off" },
@@ -247,7 +247,7 @@ describe("#3741 chat/NLQ composition — carriers, stored, env (migration 1)", (
       readSettingRaw: store.readSettingRaw,
     });
     expect(storedOnly.mode).toBe("on");
-    expect(storedOnly.level).toBe("stored");
+    expect(storedOnly.source).toBe("stored");
   });
 
   it("an invalid carrier still fails closed — the stored layer never rescues it", () => {
@@ -260,7 +260,7 @@ describe("#3741 chat/NLQ composition — carriers, stored, env (migration 1)", (
     });
     expect(r.mode).toBe("off");
     expect(r.invalid).toBe(true);
-    expect(r.level).toBe("user");
+    expect(r.source).toBe("user");
   });
 
   it("the class-scoped stored key serves a class identity; the bare key is the tenant fallback", () => {
@@ -286,7 +286,7 @@ describe("#3741 screener ND composition (migration 2)", () => {
     expect(resolved.value).toBe("off");
     expect(resolved.source).toBe("stored");
     // The env-only gate (the workflow hosts) still reads env alone.
-    expect(resolveScreenerNdGateFromEnv(PRODUCTION_ENV).enabled).toBe(true);
+    expect(resolveScreenerNdGate(PRODUCTION_ENV[SCREENER_ND_MODE_SWITCH]).enabled).toBe(true);
   });
 
   it("an invalid env value still fails closed with the raw preserved", () => {
@@ -560,7 +560,7 @@ describe("#3741 the write door over HTTP (routes/copilotChannels family)", () =>
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const u = new URL(url);
-    return handleCopilotChannelsRoutes(request, u, u.pathname, "sess", ctx as never);
+    return handleCopilotChannelsRoutes(undefined, undefined, ctx as never, request, u, u.pathname, "sess");
   }
 
   it("POST writes a voice-backend surface key; the surface read then projects it", async () => {
@@ -592,7 +592,7 @@ describe("#3741 the write door over HTTP (routes/copilotChannels family)", () =>
     expect(res?.status).toBe(200);
     const json = (await res!.json()) as { value: string; source: string; pinned: boolean };
     expect(json.value).toBe("webspeech");
-    expect(json.source).toBe("default");
+    expect(json.source).toBe("builtin");
     expect(json.pinned).toBe(false);
   });
 

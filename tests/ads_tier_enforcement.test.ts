@@ -22,8 +22,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   handleAdsRevenueReferralsRoutes,
   handleReferralsAdsRoutes,
-  type AdsRevenueReferralsRouteContext,
-} from "../src/server/routes/handlers/adsRevenueReferrals";
+  type AdsRevenueReferralsRouteDeps,
+} from "../src/agents/routes/adsRevenueReferrals";
 import {
   isAdFreeTier,
   resolveAdsTier,
@@ -117,14 +117,14 @@ const makeOrm = (overrides: Record<string, any> = {}) => {
 };
 
 const baseCtx = (
-  overrides: Partial<AdsRevenueReferralsRouteContext> = {},
-): AdsRevenueReferralsRouteContext =>
+  overrides: Partial<AdsRevenueReferralsRouteDeps> = {},
+): AdsRevenueReferralsRouteDeps =>
   ({
     getOrm: () => makeOrm() as any,
     ensureTables: () => servingSql(),
     audit: vi.fn(),
     ...overrides,
-  }) as AdsRevenueReferralsRouteContext;
+  }) as AdsRevenueReferralsRouteDeps;
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
@@ -134,18 +134,18 @@ const req = (method: string, path: string, body?: unknown) =>
       : {}),
   });
 
-const callA = (method: string, path: string, body?: unknown, ctx?: AdsRevenueReferralsRouteContext) => {
+const callA = (method: string, path: string, body?: unknown, ctx?: AdsRevenueReferralsRouteDeps) => {
   const c = ctx ?? baseCtx();
   const url = new URL(`https://agent.internal${path}`);
-  return handleAdsRevenueReferralsRoutes(req(method, path, body), url, path, "sess-1", c).then(
+  return handleAdsRevenueReferralsRoutes(undefined, undefined, c, req(method, path, body), url, path, "sess-1").then(
     (res) => ({ res, ctx: c }),
   );
 };
 
-const callB = (method: string, path: string, body?: unknown, ctx?: AdsRevenueReferralsRouteContext) => {
+const callB = (method: string, path: string, body?: unknown, ctx?: AdsRevenueReferralsRouteDeps) => {
   const c = ctx ?? baseCtx();
   const url = new URL(`https://agent.internal${path}`);
-  return handleReferralsAdsRoutes(req(method, path, body), url, path, "sess-1", c).then(
+  return handleReferralsAdsRoutes(undefined, undefined, c, req(method, path, body), url, path, "sess-1").then(
     (res) => ({ res, ctx: c }),
   );
 };

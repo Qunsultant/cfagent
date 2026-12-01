@@ -44,7 +44,7 @@ import {
   ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
   sweepStaleAsyncJobs,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 
 /** SqlStorage-shaped executor over node:sqlite (same shim as #2358/#4002). */
@@ -77,7 +77,7 @@ const isoAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
 interface Harness {
   db: DatabaseSync;
   sql: ReturnType<typeof makeSql>;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
 
@@ -101,7 +101,7 @@ function makeHarness(env: Record<string, unknown>): Harness {
     getOrm: () => {
       throw new Error("no orm in 6250 harness");
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   (ctx as unknown as { ensureTables: () => unknown }).ensureTables();
   return { db, sql, ctx, audits };
 }
@@ -159,7 +159,7 @@ describe("orphan reap emits job.run.settled (#6250 item 4)", () => {
       lastActivityAt: new Date(Date.parse(startedAt) + 2000).toISOString(),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     expect(rowStatus(h.db, "job-orphan-generic").status).toBe("failed");
     expect(observed).toHaveLength(1);
@@ -184,7 +184,7 @@ describe("orphan reap emits job.run.settled (#6250 item 4)", () => {
       payloadJson: feedRunPayload(),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     expect(observed).toHaveLength(1);
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
@@ -218,7 +218,7 @@ describe("orphan reap emits job.run.settled (#6250 item 4)", () => {
       lastActivityAt: startedAt,
     });
 
-    const result = await sweepStaleAsyncJobs(h.ctx, Date.now());
+    const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx, Date.now());
     expect(result.reaped).toBe(2);
     expect(observed).toHaveLength(2);
     const byRunId = new Map(observed.map((o) => [o.runId, o]));
@@ -242,7 +242,7 @@ describe("orphan reap emits job.run.settled (#6250 item 4)", () => {
       lastActivityAt: isoAgo(1 * MIN),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result.failed).toBe(0);
     expect(observed).toHaveLength(0);
   });
@@ -259,7 +259,7 @@ describe("orphan reap emits job.run.settled (#6250 item 4)", () => {
         lastActivityAt: new Date(Date.parse(startedAt) + 2000).toISOString(),
       });
 
-      const result = await recoverStaleRunningAsyncJobs(h.ctx);
+      const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
       expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
       expect(rowStatus(h.db, "job-orphan-observer-boom").status).toBe("failed");
       expect(h.audits.filter((a) => a.type === "async_job.failed")).toHaveLength(1);

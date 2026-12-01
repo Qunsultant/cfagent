@@ -199,7 +199,8 @@ describe("#1728 switch resolution (run > session > user > env > built-in)", () =
     const resolved = resolvePaymentsConfirmMode(levelsForPaymentsSwitch(undefined, "confirm", "bogus", "rest"), "mcp");
     expect(resolved.mode).toBe("mcp");
     expect(resolved.invalid).toBe(true);
-    expect(resolved.level).toBe("run");
+    // Phase 5 (#6983): the one generic result standardizes on `source` (`level` retired).
+    expect(resolved.source).toBe("run");
     expect(paymentsConfigErrorEvent()).toBe("payment.config_error");
   });
 
@@ -271,11 +272,7 @@ describe("#1728 P-1 draft_payment: gateway validation + description default", ()
 
   it("route guard is NOT switchable: route create still 400s on an unsupported gateway even in mcp mode", async () => {
     const auditMock = vi.fn();
-    const res = await handlePaymentsRoutes(
-      req("POST", "/payments/create", { amount: 25, customer: "Acme Corp", gateway: "bogus-gateway" }),
-      urlOf("/payments/create"), "/payments/create", "p1-route",
-      { env: { PAYMENTS_CREATE_MODE: "mcp" } as any, ensureTables: () => ({ exec: () => [] }) as any, audit: auditMock },
-    );
+    const res = await handlePaymentsRoutes(undefined, undefined, { env: { PAYMENTS_CREATE_MODE: "mcp" } as any, ensureTables: () => ({ exec: () => [] }) as any, audit: auditMock }, req("POST", "/payments/create", { amount: 25, customer: "Acme Corp", gateway: "bogus-gateway" }), urlOf("/payments/create"), "/payments/create", "p1-route");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     const body: any = await res!.json();
@@ -366,10 +363,7 @@ describe("#1728 P-2 confirm_payment_draft: envelope unification", () => {
     };
     const draftCtx: any = { env: mockEnv, orm, sessionId: "p2-route", audit: vi.fn() };
     const draft = await seedDraft(draftCtx);
-    const resMcp = await handlePaymentsRoutes(
-      req("POST", "/payments/confirm", { draftId: draft.draftId, decision: "approved", mode: "mcp" }),
-      urlOf("/payments/confirm"), "/payments/confirm", "p2-route", routeCtx,
-    );
+    const resMcp = await handlePaymentsRoutes(undefined, undefined, routeCtx, req("POST", "/payments/confirm", { draftId: draft.draftId, decision: "approved", mode: "mcp" }), urlOf("/payments/confirm"), "/payments/confirm", "p2-route");
     const bodyMcp: any = await resMcp!.json();
     expect(bodyMcp.success).toBe(true);
     expect(bodyMcp.decision).toBe("approved");
@@ -377,10 +371,7 @@ describe("#1728 P-2 confirm_payment_draft: envelope unification", () => {
     expect(bodyMcp.transaction).toBeDefined();
 
     const draft2 = await seedDraft(draftCtx);
-    const resRest = await handlePaymentsRoutes(
-      req("POST", "/payments/confirm", { draftId: draft2.draftId, decision: "approved" }),
-      urlOf("/payments/confirm"), "/payments/confirm", "p2-route", routeCtx,
-    );
+    const resRest = await handlePaymentsRoutes(undefined, undefined, routeCtx, req("POST", "/payments/confirm", { draftId: draft2.draftId, decision: "approved" }), urlOf("/payments/confirm"), "/payments/confirm", "p2-route");
     const bodyRest: any = await resRest!.json();
     expect(Object.keys(bodyRest).sort()).toEqual(
       ["authorizerDid", "checkoutUrl", "draftId", "gatewayRef", "status", "success"].sort(),
@@ -388,10 +379,7 @@ describe("#1728 P-2 confirm_payment_draft: envelope unification", () => {
     expect("executorDid" in bodyRest).toBe(false);
 
     const draft3 = await seedDraft(draftCtx);
-    const resBogus = await handlePaymentsRoutes(
-      req("POST", "/payments/confirm", { draftId: draft3.draftId, decision: "approved", mode: "bogus" }),
-      urlOf("/payments/confirm"), "/payments/confirm", "p2-route", routeCtx,
-    );
+    const resBogus = await handlePaymentsRoutes(undefined, undefined, routeCtx, req("POST", "/payments/confirm", { draftId: draft3.draftId, decision: "approved", mode: "bogus" }), urlOf("/payments/confirm"), "/payments/confirm", "p2-route");
     const bodyBogus: any = await resBogus!.json();
     expect("executorDid" in bodyBogus).toBe(false);
     const configErr = auditMock.mock.calls.find((c: any[]) => c[0] === "payment.config_error");
@@ -444,19 +432,12 @@ describe("#1728 P-3 get_transactions: query surface + presentation", () => {
       getOrm: () => orm,
       audit: auditMock,
     };
-    const resMcp = await handlePaymentsRoutes(
-      req("GET", "/payments/transactions?limit=1&status=completed&mode=mcp"),
-      urlOf("/payments/transactions?limit=1&status=completed&mode=mcp"),
-      "/payments/transactions", "p3", routeCtx,
-    );
+    const resMcp = await handlePaymentsRoutes(undefined, undefined, routeCtx, req("GET", "/payments/transactions?limit=1&status=completed&mode=mcp"), urlOf("/payments/transactions?limit=1&status=completed&mode=mcp"), "/payments/transactions", "p3");
     const bodyMcp: any = await resMcp!.json();
     expect(bodyMcp.count).toBe(1);
     expect("summary" in bodyMcp).toBe(false);
 
-    const resRest = await handlePaymentsRoutes(
-      req("GET", "/payments/transactions"),
-      urlOf("/payments/transactions"), "/payments/transactions", "p3", routeCtx,
-    );
+    const resRest = await handlePaymentsRoutes(undefined, undefined, routeCtx, req("GET", "/payments/transactions"), urlOf("/payments/transactions"), "/payments/transactions", "p3");
     const bodyRest: any = await resRest!.json();
     expect(bodyRest.count).toBe(3);
     expect(bodyRest.summary).toMatchObject({ totalVolume: 25, completedCount: 1, pendingCount: 1, verifiedDidCount: 3 });
@@ -479,10 +460,7 @@ describe("#1728 P-4 gateways: IDENTICAL, pin only", () => {
     expect(cmdOut.count).toBe(1);
 
     const auditMock = vi.fn();
-    const res = await handlePaymentsRoutes(
-      req("GET", "/payments/gateways"), urlOf("/payments/gateways"), "/payments/gateways", "p4",
-      { env: mockEnv, ensureTables: () => new MockSqlStorage() as any, getOrm: () => orm, audit: auditMock },
-    );
+    const res = await handlePaymentsRoutes(undefined, undefined, { env: mockEnv, ensureTables: () => new MockSqlStorage() as any, getOrm: () => orm, audit: auditMock }, req("GET", "/payments/gateways"), urlOf("/payments/gateways"), "/payments/gateways", "p4");
     const body: any = await res!.json();
     expect(Object.keys(body).sort()).toEqual(["agentDids", "gateways", "userDid"]);
     expect("count" in body).toBe(false);
@@ -540,9 +518,9 @@ describe("#1728 P-5 agentic wallet: input, validation, audit, shape", () => {
     const auditMock = vi.fn();
     const routeCtx: any = { env: mockEnv, getOrm: () => orm, audit: auditMock };
     const getWallet = (path: string) =>
-      handleAgenticPaymentsRoutes(req("GET", path), urlOf(path), path.split("?")[0], "p5-route", routeCtx);
+      handleAgenticPaymentsRoutes(undefined, undefined, routeCtx, req("GET", path), urlOf(path), path.split("?")[0], "p5-route");
     const postLimit = (body: unknown) =>
-      handleAgenticPaymentsRoutes(req("POST", "/payments/agentic/auto-approve-limit", body), urlOf("/payments/agentic/auto-approve-limit"), "/payments/agentic/auto-approve-limit", "p5-route", routeCtx);
+      handleAgenticPaymentsRoutes(undefined, undefined, routeCtx, req("POST", "/payments/agentic/auto-approve-limit", body), urlOf("/payments/agentic/auto-approve-limit"), "/payments/agentic/auto-approve-limit", "p5-route");
 
     const wrapped: any = await (await getWallet("/payments/agentic/wallet?mode=mcp"))!.json();
     expect(wrapped.success).toBe(true);
@@ -662,10 +640,7 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
     let n = 0;
     const headers = () => ({ "PAYMENT-SIGNATURE": paidProof("n_route", `0xroute${n++}`) });
 
-    const resMcp = await handlePremiumRoutes(
-      req("GET", "/premium/options-scan?mode=mcp&symbol=NVDA", undefined, headers()),
-      urlOf("/premium/options-scan?mode=mcp&symbol=NVDA"), "/premium/options-scan", "p6-route", routeCtx,
-    );
+    const resMcp = await handlePremiumRoutes(undefined, undefined, routeCtx, req("GET", "/premium/options-scan?mode=mcp&symbol=NVDA", undefined, headers()), urlOf("/premium/options-scan?mode=mcp&symbol=NVDA"), "/premium/options-scan", "p6-route");
     const bodyMcp: any = await resMcp!.json();
     expect(bodyMcp.status).toBe(200);
     expect(bodyMcp.paid).toBe(true);
@@ -673,10 +648,7 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
     expect(bodyMcp.contracts).toBeDefined();
     expect("screenResult" in bodyMcp).toBe(false);
 
-    const resRest = await handlePremiumRoutes(
-      req("GET", "/premium/options-scan?symbol=NVDA", undefined, headers()),
-      urlOf("/premium/options-scan?symbol=NVDA"), "/premium/options-scan", "p6-route", routeCtx,
-    );
+    const resRest = await handlePremiumRoutes(undefined, undefined, routeCtx, req("GET", "/premium/options-scan?symbol=NVDA", undefined, headers()), urlOf("/premium/options-scan?symbol=NVDA"), "/premium/options-scan", "p6-route");
     const bodyRest: any = await resRest!.json();
     // Same success-mirrors-screen rule as the command rest envelope
     // (see the command test above): the shape is the pin here.
@@ -685,19 +657,13 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
     expect(bodyRest.screenResult).toBeDefined();
     expect("matchesCount" in bodyRest).toBe(false);
 
-    const resResMcp = await handlePremiumRoutes(
-      req("GET", "/premium/market-research?mode=mcp&symbol=NVDA", undefined, headers()),
-      urlOf("/premium/market-research?mode=mcp&symbol=NVDA"), "/premium/market-research", "p6-route", routeCtx,
-    );
+    const resResMcp = await handlePremiumRoutes(undefined, undefined, routeCtx, req("GET", "/premium/market-research?mode=mcp&symbol=NVDA", undefined, headers()), urlOf("/premium/market-research?mode=mcp&symbol=NVDA"), "/premium/market-research", "p6-route");
     const bodyResMcp: any = await resResMcp!.json();
     expect(bodyResMcp.status).toBe(200);
     expect(bodyResMcp.paid).toBe(true);
     expect(bodyResMcp.report).toMatchObject({ symbol: "NVDA", headline: "canned research" });
 
-    const resResRest = await handlePremiumRoutes(
-      req("GET", "/premium/market-research?symbol=NVDA", undefined, headers()),
-      urlOf("/premium/market-research?symbol=NVDA"), "/premium/market-research", "p6-route", routeCtx,
-    );
+    const resResRest = await handlePremiumRoutes(undefined, undefined, routeCtx, req("GET", "/premium/market-research?symbol=NVDA", undefined, headers()), urlOf("/premium/market-research?symbol=NVDA"), "/premium/market-research", "p6-route");
     const bodyResRest: any = await resResRest!.json();
     expect(bodyResRest.success).toBe(true);
     expect(bodyResRest.service).toBe(TRADING_PAID_SERVICES.MARKET_RESEARCH.name);
