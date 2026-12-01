@@ -218,6 +218,10 @@ describe("F5 missing-coverage publish-nothing gate (#2599)", () => {
     // reachable equivalent is evaluated==0, which takes the same coded
     // gate (:2777). The :2764 missing-coverage branch stays in
     // production as defence-in-depth.
+    //
+    // Issue #6798 (J4): a scheduled run always takes the sharded
+    // branch, which never reaches the gate in this env; the gate is
+    // pinned via the manual/monolithic path (2 symbols).
     const { orm, env } = makeEnv("f5_missing_coverage");
     stubChains({});
     const service = new ScheduledTasksService(
@@ -230,7 +234,7 @@ describe("F5 missing-coverage publish-nothing gate (#2599)", () => {
     const res = await service.autonomousOptionsAnalysis({
       symbols: ["AAPL", "MSFT"],
       thesis: "bullish",
-      trigger: "scheduled",
+      trigger: "manual",
     });
     expect(res.success).toBe(false);
     expect(res.error).toContain("FAILURE_SCREEN_NO_CONTRACTS_EVALUATED");
@@ -241,6 +245,10 @@ describe("F5 missing-coverage publish-nothing gate (#2599)", () => {
     // coverage via the fake; the reachable shape is real chains that
     // produce real opportunities through the pipeline — the run
     // succeeds and carries them.
+    //
+    // Issue #6798 (J4): pinned via the manual/monolithic path — a
+    // scheduled run queues via the sharded branch and carries no
+    // opportunities synchronously.
     const { orm, env } = makeEnv("f5_missing_coverage_proceeds");
     stubChains({ AAPL: 150, MSFT: 250 });
     const service = new ScheduledTasksService(
@@ -253,7 +261,7 @@ describe("F5 missing-coverage publish-nothing gate (#2599)", () => {
     const res = await service.autonomousOptionsAnalysis({
       symbols: ["AAPL", "MSFT"],
       thesis: "bullish",
-      trigger: "scheduled",
+      trigger: "manual",
     });
     expect(res.success).toBe(true);
     expect(((res.data as any)?.opportunities ?? []).length).toBeGreaterThanOrEqual(1);

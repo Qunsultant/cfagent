@@ -692,7 +692,7 @@ describe("scheduled firer wiring (#4854)", () => {
     expect(stored!.outcomes[0].status).toBe("completed");
   });
 
-  it("stays on sync when the residency bindings are unbound — the host seam is never invoked", async () => {
+  it("fails closed when the residency bindings are unbound — the host seam is never invoked and the engine fallback is not taken (#6798 D7)", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
     const env = makeEnv();
     const runStore = new InMemoryDiscoveryRunStore({ idFactory: () => "run-4854-sync" });
@@ -723,11 +723,15 @@ describe("scheduled firer wiring (#4854)", () => {
       environment: "TEST",
     });
 
-    expect(result.success).toBe(true);
-    expect(result.data?.status).toBe("completed");
+    // Issue #6798 (D7) — a non-snapshot run whose host dispatch did
+    // not resolve fails closed with the named error instead of
+    // silently running the in-process engine fallback.
+    expect(result.success).toBe(false);
+    expect(result.data?.status).toBe("failed");
     expect(startWorkflow).not.toHaveBeenCalled();
     const stored = await runStore.get("run-4854-sync", { userLogin: USER });
     expect(stored!.outcomes).toHaveLength(1);
-    expect(stored!.outcomes[0].status).toBe("completed");
+    expect(stored!.outcomes[0].status).toBe("failed");
+    expect(stored!.outcomes[0].error).toMatch(/^FAILURE_DISCOVERY_HOST_UNAVAILABLE:/);
   });
 });

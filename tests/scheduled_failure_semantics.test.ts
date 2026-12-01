@@ -340,6 +340,9 @@ describe("Scheduled job failure semantics (#112)", () => {
         symbols: ["AAPL", "NVDA"],
         thesis: "bullish",
         pushToSlack: false,
+        // Issue #6798 (J4): manual runs the monolithic path; a
+        // scheduled run takes the sharded branch, unbound in this env.
+        trigger: "manual",
       });
 
       expect(res.success).toBe(false);
@@ -451,6 +454,11 @@ describe("Scheduled job failure semantics (#112)", () => {
 
       await agent.autonomousOptionsAnalysis({
         symbols: ["AAPL"],
+        // Issue #6798 (J4): manual runs the monolithic path; the
+        // trigger flows through the callback payload to the service,
+        // while a scheduled run takes the sharded branch, unbound
+        // in this env.
+        trigger: "manual",
         // Issue #5100 (F3 of #5094): the fire-time guard requires the
         // tuple stamped at creation.
         brokerId: "etrade",
@@ -487,6 +495,11 @@ describe("Scheduled job failure semantics (#112)", () => {
 
       await agent.autonomousOptionsAnalysis({
         symbols: ["AAPL", "NVDA"],
+        // Issue #6798 (J4): manual runs the monolithic path; the
+        // trigger flows through the callback payload to the service,
+        // while a scheduled run takes the sharded branch, unbound
+        // in this env.
+        trigger: "manual",
         // Issue #5100 (F3 of #5094): the fire-time guard requires the
         // tuple stamped at creation.
         brokerId: "etrade",

@@ -184,7 +184,10 @@ describe("profile-derived discovery client identity (#672)", () => {
       environment: "TEST",
     });
 
-    expect(result.success).toBe(true);
+    // Issue #6798 (J3) — unbound residency bindings: the run fails
+    // closed (the #4854 pin); the client construction below is what
+    // this file pins, and it still happens first.
+    expect(result.success).toBe(false);
     expect(ctorCalls).toHaveLength(1);
     const [ormArg, , loginArg, environmentArg] = ctorCalls[0];
     expect(ormArg).toBe(orm);

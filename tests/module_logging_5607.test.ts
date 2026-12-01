@@ -143,7 +143,7 @@ describe("module logging #5607: catalog codes", () => {
       expect(entry!.retryable).toBe(false);
       expect(codedMessage(code)).toBe(`[${code}] ${entry!.businessMessage}`);
     }
-    expect(Object.keys(outcomeCatalog.outcomes)).toHaveLength(277); // #5867: +1 FAILURE_COMMERCIAL_AUDIT_REQUIRED; +1 (#3571 residual: SUCCESS_TOP_UP_CLAIMED); +6 (#5098 tuple model: the six FAILURE_TUPLE_* validation codes); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED)
+    expect(Object.keys(outcomeCatalog.outcomes)).toHaveLength(278); // #5867: +1 FAILURE_COMMERCIAL_AUDIT_REQUIRED; +1 (#3571 residual: SUCCESS_TOP_UP_CLAIMED); +6 (#5098 tuple model: the six FAILURE_TUPLE_* validation codes); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED)
   });
 
   it("the reused codes resolve with the correct httpStatus", () => {

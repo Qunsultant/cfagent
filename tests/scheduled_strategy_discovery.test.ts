@@ -464,12 +464,19 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery (#126)", () => {
       environment: "TEST",
     });
 
-    expect(result.success).toBe(true);
+    // Issue #6798 (J3) — unbound residency bindings: the run fails
+    // closed (the #4854 pin) instead of running the engine fallback,
+    // so success is false and the run persists as "failed".
+    expect(result.success).toBe(false);
     expect(result.taskType).toBe("strategy_discovery");
+    expect(result.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
     expect(result.data?.runId).toBe("run-completed");
-    expect(result.data?.status).toBe("completed");
-    expect(result.data?.completedCount).toBe(1);
-    expect(result.data?.failedCount).toBe(0);
+    expect(result.data?.status).toBe("failed");
+    expect(result.data?.completedCount).toBe(0);
+    expect(result.data?.failedCount).toBe(1);
+    expect(result.data?.failures).toEqual([
+      { symbol: "NVDA", error: expect.stringContaining("FAILURE_DISCOVERY_HOST_UNAVAILABLE") },
+    ]);
 
     const runs = await store.list({ userLogin: USER });
     expect(runs).toHaveLength(1);
@@ -479,22 +486,21 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery (#126)", () => {
       trigger: "scheduled",
       scheduleId: "sched-42",
       inputModel: "saved-request",
-      status: "completed",
+      status: "failed",
       symbols: ["NVDA"],
     });
     const stored = await store.get("run-completed", { userLogin: USER });
     expect(stored!.requests).toEqual([VALID_REQUEST]);
     expect(stored!.outcomes).toHaveLength(1);
-    expect(stored!.outcomes[0].status).toBe("completed");
-    expect(Array.isArray(stored!.outcomes[0].ranked)).toBe(true);
-    expect(stored!.outcomes[0].snapshot?.dataSource).toBe("live");
+    expect(stored!.outcomes[0].status).toBe("failed");
+    expect(stored!.outcomes[0].error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
 
-    // #112 surfacing on success: completion audit + session message.
+    // #112 surfacing on failure: failure audit + session message.
     // The audit row lives in D1 now (#6102); the write fire-and-forgets.
-    const completed = await waitForAuditEvents("options.strategy_discovery_completed");
-    expect(completed).toHaveLength(1);
+    const failed = await waitForAuditEvents("options.strategy_discovery_failed");
+    expect(failed).toHaveLength(1);
     expect(orm.messages.create).toHaveBeenCalledWith(
-      expect.objectContaining({ content: expect.stringContaining("Scheduled Strategy Discovery completed") })
+      expect.objectContaining({ content: expect.stringContaining("Scheduled Strategy Discovery failed") })
     );
   });
 
@@ -509,19 +515,23 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery (#126)", () => {
       environment: "TEST",
     });
 
-    expect(result.success).toBe(true);
-    expect(result.data?.status).toBe("partial");
-    expect(result.data?.completedCount).toBe(1);
-    expect(result.data?.failedCount).toBe(1);
+    // Issue #6798 (J3) — unbound residency bindings: the run fails
+    // closed, so ALL symbols fail and the run is "failed", not
+    // partial, and success is false.
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
+    expect(result.data?.status).toBe("failed");
+    expect(result.data?.completedCount).toBe(0);
+    expect(result.data?.failedCount).toBe(2);
     expect(result.data?.failures).toEqual([
-      { symbol: "MSFT", error: expect.any(String) },
+      { symbol: "NVDA", error: expect.stringContaining("FAILURE_DISCOVERY_HOST_UNAVAILABLE") },
+      { symbol: "MSFT", error: expect.stringContaining("FAILURE_DISCOVERY_HOST_UNAVAILABLE") },
     ]);
-    expect(result.data!.failures[0].error.length).toBeGreaterThan(0);
 
     const stored = await store.get("run-partial", { userLogin: USER });
-    expect(stored!.status).toBe("partial");
+    expect(stored!.status).toBe("failed");
     expect(stored!.outcomes.map((o) => [o.symbol, o.status])).toEqual([
-      ["NVDA", "completed"],
+      ["NVDA", "failed"],
       ["MSFT", "failed"],
     ]);
     expect(stored!.outcomes[1].error).toBeTruthy();
@@ -633,7 +643,11 @@ describe("discovery run read routes (#126)", () => {
       userLogin: USER,
       environment: "TEST",
     });
-    expect(result.success).toBe(true);
+    // Issue #6798 (J3) — unbound residency bindings: the run fails
+    // closed, so success is false; the run IS still persisted (as
+    // "failed"), which is what the routes below serve.
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
 
     const ctx = optionsCtx(sql, makeOrm());
 
@@ -646,14 +660,14 @@ describe("discovery run read routes (#126)", () => {
       trigger: "scheduled",
       scheduleId: "sched-7",
       inputModel: "saved-request",
-      status: "completed",
+      status: "failed",
     });
 
     const getRes = await callRoute(ctx, "/api/etrade/options/discovery-runs/run-routes", USER);
     expect(getRes!.status).toBe(200);
     const getBody = (await getRes!.json()) as any;
     expect(getBody.requests).toEqual([VALID_REQUEST]);
-    expect(getBody.outcomes[0].status).toBe("completed");
+    expect(getBody.outcomes[0].status).toBe("failed");
 
     // Another user: empty list, and the by-id read is the same 404 as
     // a missing run (existence never leaks across users, issue #103).
@@ -700,9 +714,11 @@ describe("POST /schedules/trigger-discovery (#126)", () => {
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
-    expect(body.success).toBe(true);
+    // Issue #6798 (J3) — unbound residency bindings: the run fails
+    // closed (the #4854 pin); the run row is still persisted.
+    expect(body.success).toBe(false);
     expect(body.taskType).toBe("strategy_discovery");
-    expect(body.data.status).toBe("completed");
+    expect(body.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
 
     const store = new SqlDiscoveryRunStore(sql);
     const runs = await store.list({ userLogin: USER });

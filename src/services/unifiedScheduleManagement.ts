@@ -1112,6 +1112,43 @@ export function systemScheduleSeedSpecs(userLogin?: string | null): SystemSchedu
   ];
 }
 
+/** Issue #6798 (slice A3, D5) — the nightly-research cadence: NIGHTLY (daily). */
+export const NIGHTLY_RESEARCH_INTERVAL_SECONDS = 86400;
+
+/**
+ * Issue #6798 (slice A3, D5) — one-time reconciliation of the stale
+ * nightly-research seed (the `reconcileStaleOpportunityHuntCron`
+ * precedent, #6293): the shipped seed carried the row paused on the
+ * monthly interval (2592000 s, the schedule floor), while the job's
+ * cadence is nightly (86400 s, active — the name says nightly;
+ * monthly was a placeholder seed, not an operator decision).
+ *
+ * Corrects ONLY the known stale value (paused + monthly interval +
+ * the `runResearchSchedule` callback). Any other stored shape —
+ * including an operator pause at a different interval, or an
+ * operator re-time — is left untouched, so this never clobbers an
+ * operator edit. Once corrected the stored value equals the seed
+ * value and this never fires again: a one-time reconciliation, not
+ * a blanket overwrite-on-load. Mutates the record in place and
+ * returns true when a correction was made; the caller persists it.
+ */
+export function reconcileNightlyResearchSchedule(
+  record: UnifiedScheduleRecord | undefined,
+): boolean {
+  if (!record || record.id !== NIGHTLY_RESEARCH_RECORD_ID) return false;
+  if (record.state !== "paused") return false;
+  if (record.callback !== "runResearchSchedule") return false;
+  const definition = record.definition as { intervalSeconds?: unknown } | null | undefined;
+  if (definition?.intervalSeconds !== DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS) return false;
+  record.state = "active";
+  record.definition = {
+    ...record.definition,
+    intervalSeconds: NIGHTLY_RESEARCH_INTERVAL_SECONDS,
+  };
+  record.pausedAt = null;
+  return true;
+}
+
 /** What one reconcile did (for the onStart log + tests). */
 export interface ReconcileSystemSchedulesResult {
   /** Ids seeded on this run (missing records created paused). */
@@ -1124,6 +1161,8 @@ export interface ReconcileSystemSchedulesResult {
   cancelledStaleAlarms: string[];
   /** True when the ledger-sweep seed was skipped for want of a userLogin. */
   skippedLedgerSweepNoUser: boolean;
+  /** Issue #6798 — true when the legacy nightly-research seed was corrected (D5). */
+  reconciledNightlyResearch: boolean;
 }
 
 /**
@@ -1134,12 +1173,22 @@ export interface ReconcileSystemSchedulesResult {
  * - A missing record is seeded: id = catalogue id, kind
  *   `internal`, state `paused`, monthly interval, no alarm. A
  *   seeded schedule never fires until a platform admin resumes it.
+ *   (Issue #6798 D5: the nightly-research row is the one exception
+ *   — the seed plants the generic paused/monthly shape, and the
+ *   one-time correction below resumes it to active/nightly in the
+ *   same pass, so a fresh store's nightly run is armed, not
+ *   parked.)
  * - An existing record is NEVER overwritten: an operator's pause /
- *   re-time / delete is theirs. An active record whose alarm died
- *   is re-armed at its stored timing (net 1 of the body's "sweeps
- *   when the store is wedged": a restart recovers a dead alarm);
- *   an active record whose live alarm exists but whose alarmId is
- *   stale adopts it (the #4238 adoption precedent).
+ *   re-time / delete is theirs. The one exception is the #6798
+ *   nightly-research correction: a row carrying exactly the shipped
+ *   legacy seed (paused + monthly interval + the
+ *   `runResearchSchedule` callback) is resumed to active/nightly
+ *   once — any other shape, including an operator pause at a
+ *   different interval, is untouched. An active record whose alarm
+ *   died is re-armed at its stored timing (net 1 of the body's
+ *   "sweeps when the store is wedged": a restart recovers a dead
+ *   alarm); an active record whose live alarm exists but whose
+ *   alarmId is stale adopts it (the #4238 adoption precedent).
  * - Stale sub-floor alarms for the six callbacks are cancelled —
  *   the pre-consolidation 6h/15m arms — EXCEPT an alarm a stored
  *   active record claims (a floor raise never retroactively kills
@@ -1169,6 +1218,7 @@ export async function reconcileSystemScheduleRecords(
     adopted: [],
     cancelledStaleAlarms: [],
     skippedLedgerSweepNoUser: false,
+    reconciledNightlyResearch: false,
   };
   const alarms = await deps.alarms.list().catch(() => [] as ScheduleAlarmLike[]);
   const alarmByCallback = new Map<string, ScheduleAlarmLike[]>();
@@ -1186,9 +1236,9 @@ export async function reconcileSystemScheduleRecords(
       result.skippedLedgerSweepNoUser = true;
       continue;
     }
-    const existing = await deps.store.get(spec.id);
+    let existing = await deps.store.get(spec.id);
     if (!existing) {
-      const record: UnifiedScheduleRecord = {
+      const seeded: UnifiedScheduleRecord = {
         id: spec.id,
         kind: "internal",
         state: "paused",
@@ -1205,9 +1255,23 @@ export async function reconcileSystemScheduleRecords(
         createdAt: nowIso,
         updatedAt: nowIso,
       };
-      await deps.store.save(record);
+      await deps.store.save(seeded);
       result.seeded.push(spec.id);
-      continue;
+      existing = seeded;
+    }
+    // Issue #6798 (D5) — one-time correction of the legacy
+    // nightly-research seed (paused/monthly → active/nightly).
+    // Runs for a freshly seeded row AND a pre-existing row: the
+    // seed branch above plants the generic paused/monthly shape,
+    // and this corrects the nightly row in the same pass instead
+    // of waiting for the next start. Any other shape is untouched
+    // (an operator pause at another interval stays paused).
+    if (
+      spec.id === NIGHTLY_RESEARCH_RECORD_ID &&
+      reconcileNightlyResearchSchedule(existing)
+    ) {
+      await deps.store.save({ ...existing, updatedAt: nowIso });
+      result.reconciledNightlyResearch = true;
     }
     if (existing.state !== "active") continue;
     const timing = timingFromRecordDefinition(existing.definition);

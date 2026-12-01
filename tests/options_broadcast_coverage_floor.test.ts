@@ -349,9 +349,12 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
     vi.restoreAllMocks();
   });
 
-  // Issue #1785 routes scheduled runs with more than floor(35/12) = 2
-  // symbols to the sharded branch, so these direct-Slack tests exercise
-  // the monolithic branch with 2 symbols.
+  // Issue #1785 routed scheduled runs with more than floor(35/12) = 2
+  // symbols to the sharded branch; Issue #6798 (J4) routes ALL
+  // scheduled runs there, so these direct-Slack tests exercise the
+  // monolithic branch via trigger "manual" with 2 symbols. The
+  // scheduled queueing itself is pinned in
+  // tests/options_scheduled_scan_sharding.test.ts.
   //
   // #3186 re-pin: the old tests injected arbitrary partials (3/100,
   // 50/100, 75/100) through a fake execute() seam. Through the real
@@ -366,7 +369,7 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
   // rendering stays pinned at the formatter level above.
   const symbolsMonolithic = ["SYM000", "SYM001"];
 
-  async function runScheduled(spots: Record<string, number>) {
+  async function runManual(spots: Record<string, number>) {
     vi.spyOn(ETradeRestClient.prototype, "getOptionExpireDates").mockImplementation(async () => [expiryObj] as never);
     vi.spyOn(ETradeRestClient.prototype, "getOptionChains").mockImplementation(async (args: { symbol: string }) =>
       spots[args.symbol] !== undefined ? chainFor(args.symbol, spots[args.symbol]) : null,
@@ -381,7 +384,7 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
     return service.autonomousOptionsAnalysis({
       symbols: symbolsMonolithic,
       thesis: "bullish",
-      trigger: "scheduled",
+      trigger: "manual",
       pushToSlack: true,
       slackChannel: "stock_screener_channel",
     });
@@ -393,7 +396,7 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
     // pipeline is 1-of-2 evaluated (1/2 = the 0.5 floor exactly).
     // This pin proves the at-floor run takes the success delivery
     // (the shared summary text), not the degraded notice.
-    const res = await runScheduled({ SYM000: 150 });
+    const res = await runManual({ SYM000: 150 });
     expect(res.success).toBe(true);
     expect(mockDeliverGatedSlack).toHaveBeenCalledTimes(1);
     const call = mockDeliverGatedSlack.mock.calls[0][1] as Record<string, unknown>;
@@ -421,7 +424,7 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
     // Old pin asserted a hand-built 75/100 partial via the fake
     // execute() seam; the reachable above-floor shape is 2/2
     // evaluated (complete coverage, no partial stamped).
-    const res = await runScheduled({ SYM000: 150, SYM001: 250 });
+    const res = await runManual({ SYM000: 150, SYM001: 250 });
     expect(res.success).toBe(true);
     expect(mockDeliverGatedSlack).toHaveBeenCalledTimes(1);
     const call = mockDeliverGatedSlack.mock.calls[0][1] as Record<string, unknown>;
@@ -435,7 +438,7 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
     // Old pin injected a hand-built 0/100 scan via the fake; the
     // reachable shape is both chains failing, so the pipeline yields
     // evaluated 0 and the :2777 gate fires with the coded message.
-    const res = await runScheduled({});
+    const res = await runManual({});
     expect(res.success).toBe(false);
     expect(res.error).toContain("FAILURE_SCREEN_NO_CONTRACTS_EVALUATED");
     // The only Slack send is the failure notice, never a degraded or success notice.

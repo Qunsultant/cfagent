@@ -145,6 +145,9 @@ describe("Autonomous Options Screening & Scheduling Pipeline", () => {
         symbols: ["AAPL", "NVDA"],
         thesis: "bullish",
         riskProfile: "balanced",
+        // Issue #6798 (J4): manual runs the monolithic path; a
+        // scheduled run takes the sharded branch, unbound in this env.
+        trigger: "manual",
       });
 
       expect(result.success).toBe(true);
@@ -162,6 +165,9 @@ describe("Autonomous Options Screening & Scheduling Pipeline", () => {
         symbols: ["NVDA"],
         thesis: "bullish",
         riskProfile: "balanced",
+        // Issue #6798 (J4): manual runs the monolithic path; a
+        // scheduled run takes the sharded branch, unbound in this env.
+        trigger: "manual",
       });
 
       expect(result.success).toBe(true);
@@ -195,6 +201,9 @@ describe("Autonomous Options Screening & Scheduling Pipeline", () => {
         symbols: ["AAPL"],
         thesis: "bullish",
         riskProfile: "balanced",
+        // Issue #6798 (J4): manual runs the monolithic path; a
+        // scheduled run takes the sharded branch, unbound in this env.
+        trigger: "manual",
       });
 
       expect(result.success).toBe(true);

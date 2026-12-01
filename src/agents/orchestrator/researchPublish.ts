@@ -29,6 +29,12 @@ import { resolveSharedTradingEnvironment } from "../routes/brokerEnvironment";
 import { tradingTypeFor } from "../../trading";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import {
+  runWithResearchRunId,
+  triggerScheduledResearch,
+  type PublishEntry,
+} from "../../services/researchTriggers";
+import type { ResearchEnrichStageOutput } from "../../services/researchEnrichHandoff";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -548,6 +554,40 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
   } finally {
     if (heartbeatTimer) clearInterval(heartbeatTimer);
   }
+}
+
+/**
+ * Issue #6798 (J1) — the engine execute seam for the scheduled
+ * research dispatch: the analyze stage calls back into this with the
+ * run's feed/enrich outputs, and the scheduled trigger runs the
+ * publish through the same closure the manual route uses. Lives here
+ * (next to runResearchAndPublish) so orchestrator.ts keeps no
+ * research-trigger import — extraction #378.
+ */
+export function createScheduledResearchExecute<R>(
+  publish: PublishEntry<R>,
+  userLogin: string,
+): (
+  runCtx?: {
+    runId: string;
+    engineJobId: string;
+    feed?: ResearchFeedStageOutput;
+    enrich?: ResearchEnrichStageOutput;
+    deferPublication?: boolean;
+  },
+) => Promise<R> {
+  return (runCtx) =>
+    runCtx
+      ? runWithResearchRunId(runCtx.runId, () =>
+          triggerScheduledResearch(
+            publish,
+            userLogin,
+            runCtx.feed,
+            runCtx.enrich,
+            runCtx.deferPublication,
+          ),
+        )
+      : triggerScheduledResearch(publish, userLogin);
 }
 
 /**

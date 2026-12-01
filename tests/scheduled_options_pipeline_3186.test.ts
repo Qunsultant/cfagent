@@ -107,7 +107,9 @@ describe("scheduled monolithic options scan through the pipeline (#3186 step 3e)
       symbols: ["AAPL", "MSFT"],
       thesis: "bullish",
       riskProfile: "balanced",
-      trigger: "scheduled",
+      // Issue #6798 (J4): manual runs the monolithic pipeline; a
+      // scheduled run takes the sharded branch, unbound in this env.
+      trigger: "manual",
     });
 
     expect(result.success).toBe(true);

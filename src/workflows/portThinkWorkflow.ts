@@ -2,8 +2,9 @@
  * Issue #4924 — the workflow-side port: the single seam between the
  * repo's workflow classes and the SDK's ThinkWorkflow base.
  *
- * The four workflow classes (TradingTradeWorkflow,
- * JobPipelineWorkflow, PaymentWorkflow, CrossDomainSagaWorkflow) extend
+ * The five workflow classes (TradingTradeWorkflow,
+ * JobPipelineWorkflow, PaymentWorkflow, CrossDomainSagaWorkflow,
+ * DiscreteJobWorkflow) extend
  * this base, never ThinkWorkflow directly — the workflow-side mirror of
  * the PortThink discipline on the agent side (src/actors/thinkAdapter.ts).
  * This module is the SOLE "@cloudflare/think/workflows" import site in

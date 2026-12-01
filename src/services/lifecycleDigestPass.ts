@@ -41,6 +41,16 @@ import {
 } from "../data/lifecyclePorts";
 import type { StoreTier } from "../data/commercialPorts";
 import {
+  createCommercialAdapter,
+  ensureCommercialSchema,
+} from "../data/createCommercialPorts";
+import {
+  createSubscriptionAdapter,
+  ensureSubscriptionSchema,
+} from "../data/createSubscriptionPorts";
+import { resolveEffectiveTier } from "../data/subscriptionPorts";
+import { cfpaySendEmail, getCfpayConfig } from "./cfpayA2A";
+import {
   sendDailyDigest,
   type EmailSender,
 } from "./lifecycleEmail";
@@ -96,6 +106,76 @@ export function shouldFireDigestPass(
   const dateKey = digestDayKey(now.getTime());
   if (lastPassDay === dateKey) return { fire: false, dateKey, reason: "already-ran-today" };
   return { fire: true, dateKey };
+}
+
+/**
+ * Issue #6798 (SupraFlo R2 parity slice A3) — the lifecycle mail sender,
+ * moved verbatim from the commercial route's closure
+ * (`src/agents/routes/agenticPayments.ts`) so the digest pass has ONE
+ * construction: the route and the DiscreteJobWorkflow executor build the
+ * same sender from the same env. cfpay A2A email first, env.EMAIL fallback
+ * — the research-delivery pattern. No new mail transport.
+ */
+export function createLifecycleEmailSender(env: unknown): EmailSender | null {
+  const cfpay = getCfpayConfig(env);
+  if (cfpay) {
+    return {
+      send: async ({ to, subject, body }) => {
+        const r = await cfpaySendEmail(cfpay, to, subject, body);
+        return r.ok ? { ok: true } : { ok: false, error: r.error ?? "cfpay email failed" };
+      },
+    };
+  }
+  const emailBinding = (env as unknown as Record<string, unknown>)["EMAIL"] as
+    | { send?: (input: { from: string; to: string; subject: string; text: string }) => Promise<unknown> }
+    | undefined;
+  if (emailBinding && typeof emailBinding.send === "function") {
+    const localSend = emailBinding.send;
+    return {
+      send: async ({ to, subject, body }) => {
+        try {
+          await localSend({
+            from: "noreply@agent.openaimp.com",
+            to,
+            subject,
+            text: body,
+          });
+          return { ok: true };
+        } catch (err: unknown) {
+          return { ok: false, error: err instanceof Error ? err.message : "local email send failed" };
+        }
+      },
+    };
+  }
+  return null;
+}
+
+/**
+ * Issue #6798 — the digest tier resolver, moved verbatim from the commercial
+ * route's closure so the route and the DiscreteJobWorkflow executor resolve
+ * the same tier from the same stores. Fail direction unchanged: unbound →
+ * Free (no rows can exist without a store); present-but-failing → THROW,
+ * and the caller refuses with a typed 503 — mail must never go out on an
+ * unknown tier.
+ */
+export async function resolveLifecycleEmailTier(
+  env: unknown,
+  userId: string,
+): Promise<StoreTier> {
+  const store = createCommercialAdapter(env as { AGENT_DB?: unknown });
+  const subs = createSubscriptionAdapter(env as { AGENT_DB?: unknown });
+  if (!store || !subs) return "Free";
+  // A fresh DB may hold lifecycle tables but no commercial
+  // tables yet (the welcome is a provisioning trigger and can
+  // precede any account route): ensure first, so "no rows"
+  // reads as Free instead of a missing-table throw. An ensure
+  // failure throws, and the caller maps it to the typed 503 — the
+  // same fail direction as a read failure.
+  await ensureCommercialSchema(store.db);
+  await ensureSubscriptionSchema(subs.db);
+  const account = await store.getAccount(userId);
+  const subscriptions = await subs.listSubscriptions(userId);
+  return resolveEffectiveTier(account, subscriptions, Date.now());
 }
 
 export async function sendDueDigests(input: DigestPassInput): Promise<DigestPassSummary> {

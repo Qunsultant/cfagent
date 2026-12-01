@@ -231,7 +231,7 @@ describe("recordOptionsServeReport", () => {
   });
 });
 
-describe("scheduled options scanner canonical report", () => {
+describe("options scanner canonical report", () => {
   let mockEnv: Env;
   let orm: DatabaseORM;
   let storeSpy: ReturnType<typeof vi.spyOn>;
@@ -276,12 +276,19 @@ describe("scheduled options scanner canonical report", () => {
     });
   });
 
-  it("stores the scheduled run's canonical report under the run owner", async () => {
+  // Issue #6798 (J4) — a scheduled run now takes the sharded
+  // chain-workflow branch and returns the queued contract (no report is
+  // stored synchronously; the chain collates it after completion). The
+  // synchronous canonical-report store is therefore pinned here via the
+  // manual/monolithic path; the scheduled queueing is pinned in
+  // tests/options_scheduled_scan_sharding.test.ts.
+  it("stores the run's canonical report under the run owner", async () => {
     const service = new ScheduledTasksService(mockEnv, orm, OWNER);
     const result = await service.autonomousOptionsAnalysis({
       symbols: ["NVDA"],
       thesis: "bullish",
       riskProfile: "balanced",
+      trigger: "manual",
     });
 
     expect(result.success).toBe(true);

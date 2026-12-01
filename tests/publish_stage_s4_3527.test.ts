@@ -49,6 +49,12 @@ import {
 import { sha256Hex } from "../src/services/knowledgeCorpus";
 import { handleKnowledgeCorpusRoutes } from "../src/agents/routes/knowledgeCorpus";
 import { handleReportsRoutes } from "../src/agents/routes/reports";
+import { MockD1Database } from "./mock-d1";
+import { foldReportsBackfillRunOutcome } from "../src/services/discreteJobExecutors";
+import {
+  createD1JobRunRecordDb,
+  ensureJobRunRecordsSchema,
+} from "../src/data/d1JobRunRecordAdapter";
 
 const enc = new TextEncoder();
 
@@ -341,7 +347,7 @@ describe("C. sweep route behaviour (#3527 S4)", () => {
     { id: "r3", title: "t3", source: "screener", summary: "s", body: "", body_r2_key: null },
   ];
 
-  function callSweep(sql: any, login: string | null) {
+  function callSweep(sql: any, login: string | null, env: any = stubIndexEnv) {
     return handleReportsRoutes(
       new Request("https://agent.internal/trading/reports/index-backfill-sweep", {
         method: "POST",
@@ -350,8 +356,26 @@ describe("C. sweep route behaviour (#3527 S4)", () => {
       new URL("https://agent.internal/trading/reports/index-backfill-sweep"),
       "/trading/reports/index-backfill-sweep",
       "sess",
-      { ensureTables: () => sql, env: stubIndexEnv } as any
+      { ensureTables: () => sql, env } as any
     );
+  }
+
+  /** Env that dispatches the sweep through the start seam (no workflow starts). */
+  function dispatchEnv(extra: Record<string, unknown> = {}) {
+    const started: Array<{ job: string; params: Record<string, unknown> }> = [];
+    return {
+      env: {
+        ...stubIndexEnv,
+        ...extra,
+        DISCRETE_JOB_DISPATCH_SEAMS: {
+          startWorkflow: async (job: string, params: Record<string, unknown>) => {
+            started.push({ job, params });
+            return { instanceId: "wf-backfill-s4" };
+          },
+        },
+      },
+      started,
+    };
   }
 
   it("401s without login via the shared unauthenticatedResponse", async () => {
@@ -360,80 +384,86 @@ describe("C. sweep route behaviour (#3527 S4)", () => {
     expect(res!.status).toBe(401);
   });
 
-  it("fires with no marker, returns the sweep outcome, writes ONLY its own marker", async () => {
+  it("fires with no ledger row, returns a queued receipt, writes NO marker (the DO marker is retired, #6798 D12)", async () => {
     const sql = stubSqlWithSettings(rows);
-    const res = await callSweep(sql, "tester");
+    const { env, started } = dispatchEnv();
+    const res = await callSweep(sql, "tester", env);
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, any>;
     expect(body.success).toBe(true);
-    expect(body.upserted).toBe(2);
-    expect(body.skippedRetention).toBe(1);
-    expect(body.rows).toBe(3);
-    expect(body.pages).toBe(1);
-    expect(body.complete).toBe(true);
+    expect(body.queued).toBe(true);
+    expect(body.workflowInstanceId).toBe("wf-backfill-s4");
     expect(typeof body.ranAt).toBe("string");
-    expect(sql.settings.get("reports_index_backfill_last_run")).toBe(body.ranAt);
+    expect(started).toHaveLength(1);
+    expect(started[0].job).toBe("reports-index-backfill");
+    // The caller is a plain user login (no service identity), so
+    // the dispatch rides trigger "manual" (actor attribution).
+    expect(started[0].params).toMatchObject({ trigger: "manual" });
+    // The route runs nothing inline and writes no marker: the DO
+    // marker is retired, and the run row is the executor's job.
+    expect(sql.settings.has("reports_index_backfill_last_run")).toBe(false);
     expect(sql.settings.has("corpus_sync_last_run")).toBe(false);
   });
 
-  it("skips too-soon on its own marker and fires again after 7 days", async () => {
+  it("skips too-soon on the ledger's last success and fires again after 7 days", async () => {
+    // Seed the ledger the way the executor folds it: a successful
+    // run row 6 days ago blocks the tick; an 8-day-old row does not.
+    const mock = new MockD1Database();
+    await ensureJobRunRecordsSchema(createD1JobRunRecordDb(mock as never));
+    const recentAt = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString();
+    const recentEnv = { ...dispatchEnv({ AGENT_DB: mock }).env };
+    await foldReportsBackfillRunOutcome(recentEnv as never, {
+      ranAt: recentAt,
+      status: "completed",
+      trigger: "scheduled",
+    });
     const sql = stubSqlWithSettings(rows);
-    const first = await callSweep(sql, "tester");
-    expect(first!.status).toBe(200);
-    const second = await callSweep(sql, "tester");
+    const { env, started } = dispatchEnv({ AGENT_DB: mock });
+    const second = await callSweep(sql, "tester", env);
     const secondBody = (await second!.json()) as Record<string, any>;
     expect(secondBody.success).toBe(true);
     expect(secondBody.skipped).toBe(true);
     expect(secondBody.reason).toBe("too-soon");
-    expect(secondBody.lastFiredAt).toBe(
-      sql.settings.get("reports_index_backfill_last_run")
-    );
-    // Age the marker past the interval: fires again.
-    const aged = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
-    sql.settings.set("reports_index_backfill_last_run", aged);
-    const third = await callSweep(sql, "tester");
+    expect(secondBody.lastFiredAt).toBe(recentAt);
+    expect(started).toHaveLength(0);
+    // An 8-day-old last success fires again.
+    const oldMock = new MockD1Database();
+    await ensureJobRunRecordsSchema(createD1JobRunRecordDb(oldMock as never));
+    const agedAt = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
+    const oldEnv = { ...dispatchEnv({ AGENT_DB: oldMock }).env };
+    await foldReportsBackfillRunOutcome(oldEnv as never, {
+      ranAt: agedAt,
+      status: "completed",
+      trigger: "scheduled",
+    });
+    const { env: env3, started: started3 } = dispatchEnv({ AGENT_DB: oldMock });
+    const third = await callSweep(sql, "tester", env3);
     const thirdBody = (await third!.json()) as Record<string, any>;
     expect(thirdBody.skipped).toBeUndefined();
-    expect(thirdBody.complete).toBe(true);
+    expect(thirdBody.queued).toBe(true);
+    expect(started3).toHaveLength(1);
   });
 
-  it("a throwing sweep answers 500 and writes no marker (next tick retries)", async () => {
+  it("a throwing dispatch answers 500 and writes no marker (next tick retries)", async () => {
     const settings = new Map<string, string>();
-    const sql = {
-      settings,
-      exec(query: string, ...args: unknown[]) {
-        const q = String(query);
-        if (q.includes("CREATE")) return [];
-        if (q.startsWith("SELECT value FROM mas_settings")) {
-          const v = settings.get(String(args[0]));
-          return v === undefined ? [] : [{ value: v }];
-        }
-        // #4386 (#4282 P6c): the settings get() now dispatches the
-        // catalogue's Repository findById entry, so the Repository's
-        // SELECT * shape arrives here; the row is the mapped record.
-        if (q.startsWith("SELECT * FROM mas_settings WHERE")) {
-          const v = settings.get(String(args[0]));
-          return v === undefined ? [] : [{ key: String(args[0]), value: v }];
-        }
-        if (q.startsWith("DELETE FROM mas_settings")) {
-          settings.delete(String(args[0]));
-          return [];
-        }
-        if (q.startsWith("INSERT INTO mas_settings")) {
-          settings.set(String(args[0]), String(args[1]));
-          return [];
-        }
-        if (q.includes("FROM mas_reports")) throw new Error("store gone");
-        return [];
+    const sql = stubSqlWithSettings(rows);
+    const env = {
+      ...stubIndexEnv,
+      DISCRETE_JOB_DISPATCH_SEAMS: {
+        startWorkflow: async () => {
+          throw new Error("discrete_job_workflow_not_configured: no binding");
+        },
       },
-    } as any;
-    const res = await callSweep(sql, "tester");
+    };
+    const res = await callSweep(sql, "tester", env as never);
     expect(res).not.toBeNull();
     expect(res!.status).toBe(500);
     const body = (await res!.json()) as Record<string, any>;
     expect(typeof body.error).toBe("string");
+    expect(body.error).toContain("Index backfill sweep failed");
     expect(settings.has("reports_index_backfill_last_run")).toBe(false);
+    expect(sql.settings.has("reports_index_backfill_last_run")).toBe(false);
   });
 });
 

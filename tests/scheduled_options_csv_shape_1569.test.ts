@@ -312,6 +312,10 @@ describe("scheduled options CSV shape (#1569)", () => {
     const result = await service.autonomousOptionsAnalysis({
       symbols: ["AAPL", "MSFT"],
       thesis: "bullish",
+      // Issue #6798 (J4): manual runs the monolithic path so the
+      // getScreenerAgent mock is reached; a scheduled run takes the
+      // sharded branch, unbound in this env.
+      trigger: "manual",
     });
     expect(result.success).toBe(true);
     return { csvArg, xlsxArg };

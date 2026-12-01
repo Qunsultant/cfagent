@@ -73,6 +73,7 @@ export { PaymentWorkflow } from "../workflows/paymentWorkflow";
 export { CrossDomainSagaWorkflow } from "../workflows/sagaWorkflow";
 
 export { JobPipelineWorkflow } from "../workflows/jobPipelineWorkflow";
+export { DiscreteJobWorkflow } from "../workflows/discreteJobWorkflow";
 
 export { ReportAssetAgent } from "../agents/report-asset-agent";
 

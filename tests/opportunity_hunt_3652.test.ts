@@ -199,21 +199,28 @@ describe("the opportunity-hunt tick (#3652)", () => {
     vi.setSystemTime(new Date("2026-11-19T12:00:00.000Z"));
 
     const { ctx } = makeCtx();
-    const agent: any = new (ScheduledAgent as any)(ctx, makeEnv());
     const summary = "Opportunity hunt: 0 setup(s) across 2 symbol(s) — none";
-    const spy = vi.spyOn(agent, "huntOpportunities").mockResolvedValue({
-      scanned: 2,
-      skipped: 0,
-      setups: [],
-      summary,
-      asOf: "2026-11-19T12:00:00.000Z",
-      holdingsStatus: { available: false, reason: "holdings_not_loaded" },
-      seriesBySymbol: {},
-    });
+    // Issue #6798 (D9) — the tick dispatches the hunt to the
+    // discrete-job workflow; the test env runs it in host residency
+    // with a seam executor returning the hunt's outcome, so no feed
+    // store is needed (the real host executor would fail with
+    // `opportunity_hunt_store_unbound` without AGENT_DB-bound feed
+    // stores).
+    const env = makeEnv();
+    env.DISCRETE_JOB_RESIDENCY = "host";
+    env.DISCRETE_JOB_DISPATCH_SEAMS = {
+      executors: {
+        "opportunity-hunt": async () => ({
+          job: "opportunity-hunt",
+          outcome: "success",
+          descriptor: summary,
+        }),
+      },
+    };
+    const agent: any = new (ScheduledAgent as any)(ctx, env);
 
     const tick = await agent.onCron({ forceGoalId: "opportunity-hunt" });
 
-    expect(spy).toHaveBeenCalledTimes(1);
     // Issue #6205 — scoped to the goal under test. `onCron` runs every goal
     // that is due in the same tick as the forced one (by design), and another
     // goal's missing binding is that goal's prerequisite, not this one's
@@ -232,10 +239,22 @@ describe("the opportunity-hunt tick (#3652)", () => {
 
   it("records the named failure and does not stamp the goal", async () => {
     const { ctx } = makeCtx();
-    const agent: any = new (ScheduledAgent as any)(ctx, makeEnv());
-    vi.spyOn(agent, "huntOpportunities").mockRejectedValue(
-      new Error("opportunity_hunt_no_bars: nothing persisted"),
-    );
+    // Issue #6798 (D9) — the seam executor returns the hunt's
+    // failure outcome; the tick throws it into the loop's catch,
+    // which records the failure run and leaves the goal due.
+    const env = makeEnv();
+    env.DISCRETE_JOB_RESIDENCY = "host";
+    env.DISCRETE_JOB_DISPATCH_SEAMS = {
+      executors: {
+        "opportunity-hunt": async () => ({
+          job: "opportunity-hunt",
+          outcome: "failure",
+          descriptor: "opportunity hunt found no bars",
+          error: "opportunity_hunt_no_bars: nothing persisted",
+        }),
+      },
+    };
+    const agent: any = new (ScheduledAgent as any)(ctx, env);
 
     const tick = await agent.onCron({ forceGoalId: "opportunity-hunt" });
 

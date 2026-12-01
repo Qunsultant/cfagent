@@ -546,9 +546,13 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
 
     it("names the dominant skip reason in the coverage failure error (#915)", async () => {
       const service = new ScheduledTasksService(env, orm, sessionId);
+      // Issue #6798 (J4): a scheduled run queues via the sharded
+      // branch and never reaches the coverage gate in this env; the
+      // skip-reason error is pinned via the manual/monolithic path.
       const res = await service.autonomousOptionsAnalysis({
         symbols: ["AAPL", "MSFT"],
         thesis: "bullish",
+        trigger: "manual",
         pushToSlack: false,
       });
 

@@ -301,13 +301,22 @@ describe("digest run-due trigger route (#2659)", () => {
       LIFECYCLE_UNSUBSCRIBE_SECRET: "route-test-secret",
       ...(opts.serviceLogin === null ? {} : { SERVICE_USER_LOGIN: opts.serviceLogin ?? "svc" }),
     };
+    // Issue #6798 (D11) — the run-due route dispatches the pass
+    // through this seam; the workflow itself never starts here.
+    const started: Array<{ job: string; params: Record<string, unknown> }> = [];
+    (env as Record<string, unknown>).DISCRETE_JOB_DISPATCH_SEAMS = {
+      startWorkflow: async (job: string, params: Record<string, unknown>) => {
+        started.push({ job, params });
+        return { instanceId: "wf-digest-2659" };
+      },
+    };
     const ctx = {
       env,
       getOrm: () => ({}),
       audit: vi.fn(),
     } as unknown as AgenticPaymentsRouteContext;
     const store = new D1LifecycleAdapter(db);
-    return { ctx, emailSend, mock, store };
+    return { ctx, emailSend, mock, store, started };
   }
 
   const req = (method: string, path: string, login: string | null, body?: unknown) =>
@@ -344,8 +353,8 @@ describe("digest run-due trigger route (#2659)", () => {
     expect(unconfigured?.status).toBe(401);
   });
 
-  it("runs the pass once per day: welcome-recorded email → send → marker → second run skipped", async () => {
-    const { ctx, emailSend, store } = await setup();
+  it("queues the pass once per day: welcome-recorded email → dispatch → no marker by the route → a marked day skips", async () => {
+    const { ctx, emailSend, store, started } = await setup();
     // Bootstrap: welcome send records the address (tenantId present).
     const welcome = await call(ctx, "POST", "/payments/agentic/commercial/lifecycle/welcome", "u1", {
       userId: "u1",
@@ -363,26 +372,43 @@ describe("digest run-due trigger route (#2659)", () => {
     expect(await store.listDigestSubscribers()).toEqual([
       { userId: "u1", tenantId: "t1", email: "u1@example.com" },
     ]);
+    // The welcome send above already used the transport once; clear
+    // it so the assertion below proves the run-due call sends nothing.
+    emailSend.mockClear();
     const run = await call(ctx, "POST", RUN_DUE, "svc", { itemsByUser: { u1: ["hello"] } });
     const runBody = (await run?.json()) as any;
     expect(run?.status).toBe(200);
+    expect(runBody.code).toBe("SUCCESS_LIFECYCLE_DIGEST_QUEUED");
     expect(runBody.fired).toBe(true);
-    expect(runBody.summary.sent).toBe(1);
-    expect(emailSend).toHaveBeenCalled();
-    expect(await store.hasDigestPassRun(digestDayKey(Date.now()))).toBe(true);
-    expect((ctx.audit as any)).toHaveBeenCalledWith(
+    expect(runBody.queued).toBe(true);
+    expect(runBody.workflowInstanceId).toBe("wf-digest-2659");
+    expect(runBody.dateKey).toBe(digestDayKey(Date.now()));
+    // Issue #6798 (D11) — the route sends nothing and writes no
+    // marker: the send and the day mark are the executor's job.
+    expect(emailSend).not.toHaveBeenCalled();
+    expect(await store.hasDigestPassRun(digestDayKey(Date.now()))).toBe(false);
+    expect((ctx.audit as any)).not.toHaveBeenCalledWith(
       "lifecycle.digest.pass",
       "payments",
-      expect.objectContaining({ sent: 1 }),
+      expect.anything(),
     );
+    expect(started).toHaveLength(1);
+    expect(started[0].job).toBe("lifecycle-digest");
+    expect(started[0].params).toMatchObject({
+      itemsByUser: { u1: ["hello"] },
+      trigger: "scheduled",
+    });
+    // A day the executor already marked still skips at the route.
+    await store.markDigestPassRun(digestDayKey(Date.now()));
     const again = await call(ctx, "POST", RUN_DUE, "svc", { itemsByUser: { u1: ["hello"] } });
     const againBody = (await again?.json()) as any;
     expect(againBody.fired).toBe(false);
     expect(againBody.reason).toBe("already-ran-today");
+    expect(started).toHaveLength(1);
   });
 
-  it("tick-style run with no items skips-on-empty and still marks the pass", async () => {
-    const { ctx, emailSend, store } = await setup();
+  it("tick-style run with no items queues and writes no marker (the skip-on-empty is the executor's)", async () => {
+    const { ctx, emailSend, store, started } = await setup();
     await call(ctx, "POST", "/payments/agentic/commercial/lifecycle/preferences", "u1", {
       userId: "u1",
       tenantId: "t1",
@@ -391,12 +417,13 @@ describe("digest run-due trigger route (#2659)", () => {
     await store.setSubscriberEmail("u1", "t1", "u1@example.com");
     const run = await call(ctx, "POST", RUN_DUE, "svc", {});
     const runBody = (await run?.json()) as any;
+    expect(runBody.code).toBe("SUCCESS_LIFECYCLE_DIGEST_QUEUED");
     expect(runBody.fired).toBe(true);
-    expect(runBody.summary.results).toEqual([
-      { userId: "u1", tenantId: "t1", sent: false, reason: "empty-skipped" },
-    ]);
+    expect(runBody.queued).toBe(true);
     expect(emailSend).not.toHaveBeenCalled();
-    expect(await store.hasDigestPassRun(digestDayKey(Date.now()))).toBe(true);
+    expect(await store.hasDigestPassRun(digestDayKey(Date.now()))).toBe(false);
+    expect(started).toHaveLength(1);
+    expect(started[0].params).toMatchObject({ itemsByUser: {}, trigger: "scheduled" });
     // The pass marker never blocks a manual send.
     const manual = await call(ctx, "POST", "/payments/agentic/commercial/lifecycle/digest/send", "u1", {
       userId: "u1",

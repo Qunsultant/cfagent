@@ -702,14 +702,19 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
   /** Seed the five system rows the way onStart does (#6503 step 7). */
   async function seedSystemRows(mockD1: MockD1Database, schedules: Map<string, Record<string, unknown>>) {
     // No userLogin, so the ledger sweep is skipped and exactly the
-    // five render. Fresh seeds are paused, so reconcile arms
-    // nothing; the arm stub throws if that ever changes.
+    // five render. Fresh seeds are paused — except nightly-research,
+    // which Issue #6798 (D5) corrects to active/nightly and arms in
+    // the same pass — so the arm stub records the arm instead of
+    // throwing.
     const alarms = {
       list: async () => [...schedules.values()],
       get: async (id: string) => schedules.get(id),
       cancel: async (id: string) => schedules.delete(id),
-      arm: async () => {
-        throw new Error("reconcile must not arm on a fresh store");
+      arm: async (_timing: unknown, callback: string) => {
+        const id = `armed-${callback}`;
+        const alarm = { id, callback, type: "interval", intervalSeconds: 86_400 };
+        schedules.set(id, alarm as Record<string, unknown>);
+        return alarm;
       },
     };
     await reconcileSystemScheduleRecords(
@@ -763,9 +768,18 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
       "sweep-stale-async-jobs",
       "token-renewal",
     ]);
-    for (const row of inventory) {
+    // Issue #6798 (D5): nightly-research seeds active/nightly now
+    // (corrected + armed in the same reconcile pass); the other four
+    // stay paused/monthly.
+    for (const row of inventory.filter((r) => r.id !== "nightly-research")) {
       expect(row).toMatchObject({ state: "paused", owner: "system", intervalSeconds: 2_592_000, cron: null });
     }
+    expect(inventory.find((r) => r.id === "nightly-research")).toMatchObject({
+      state: "active",
+      owner: "system",
+      intervalSeconds: 86_400,
+      cron: null,
+    });
     expect(body.firingRate).toMatchObject({ threshold: 120, windowMinutes: 60, exceeded: false });
   });
 

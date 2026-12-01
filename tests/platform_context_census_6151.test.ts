@@ -91,6 +91,7 @@ const BASELINE: Array<[string, string, number, Disposition]> = [
   ["src/services/brokerOrderCancel.ts", "resolveTenantBroker", 4, "INTEGRATION"],
   ["src/services/brokerOrderPreview.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/services/brokerOrderReplace.ts", "resolveTenantBroker", 1, "INTEGRATION"],
+  ["src/services/lifecycleDigestPass.ts", "resolveEffectiveTier", 1, "INTEGRATION"], // #6798: the digest tier resolver moved verbatim from the commercial route's closure so the route and the DiscreteJobWorkflow executor resolve the same tier — migration to resolvePlatformContext belongs to #6151 slices 2–3.
   ["src/services/paidScreenSubmission.ts", "resolveEffectiveTier", 1, "INTEGRATION"],
   ["src/services/platformIdentity.ts", "resolveEffectiveTier", 1, "INTERNAL"],
   ["src/services/provisioningWelcome.ts", "resolveEffectiveTier", 1, "INTEGRATION"],

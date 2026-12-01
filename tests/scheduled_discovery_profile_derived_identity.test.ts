@@ -238,10 +238,17 @@ describe("profile-derived discovery — E*TRADE client identity (#672)", () => {
       environment: "TEST",
     });
 
-    // The fire itself still derives + completes through the real
-    // service/pipeline — only the E*TRADE service is the fake.
-    expect(result.success).toBe(true);
-    expect(result.data?.status).toBe("completed");
+    // Issue #6798 (J3) — this env has unbound residency bindings, so
+    // the non-snapshot run fails closed with the named error instead
+    // of running the in-process engine fallback (the #4854 pin). The
+    // client construction above still happens first — that is what
+    // this file pins — and the stored run carries the named failure.
+    expect(result.success).toBe(false);
+    expect(result.data?.status).toBe("failed");
+    const stored = await runStore.get("run-672", { userLogin: USER });
+    expect(stored!.outcomes).toHaveLength(1);
+    expect(stored!.outcomes[0].status).toBe("failed");
+    expect(stored!.outcomes[0].error).toMatch(/^FAILURE_DISCOVERY_HOST_UNAVAILABLE:/);
 
     const made = etradeCapture.constructions.slice(before);
     expect(made).toHaveLength(1);
@@ -283,7 +290,13 @@ describe("profile-derived discovery — E*TRADE client identity (#672)", () => {
       // service's own, exactly as the sibling paths resolve it.
     });
 
-    expect(result.success).toBe(true);
+    // Issue #6798 (J3) — unbound residency bindings: the run fails
+    // closed with the named error (see the first test); the client
+    // construction below is what this file pins.
+    expect(result.success).toBe(false);
+    const stored = await runStore.get("run-672-b", { userLogin: USER });
+    expect(stored!.outcomes).toHaveLength(1);
+    expect(stored!.outcomes[0].error).toMatch(/^FAILURE_DISCOVERY_HOST_UNAVAILABLE:/);
     const made = etradeCapture.constructions.slice(before);
     expect(made).toHaveLength(1);
     const [construction] = made;

@@ -34,12 +34,7 @@ import {
   decideChainFiring,
   materializeSynthesizedRecord,
 } from "../agentic/chainFiring";
-import {
-  executeOpportunityHunt,
-  loadHuntCloses,
-  OPPORTUNITY_HUNT_OPERATION,
-  type OpportunityHuntResult,
-} from "../services/opportunityHunt";
+import { OPPORTUNITY_HUNT_OPERATION } from "../services/opportunityHunt";
 
 import {
   type ScheduledGoal,
@@ -312,7 +307,6 @@ import {
   FEED_PIPELINE_CATALOG,
   type FeedJobSurfaceView,
 } from "../services/feedPipelineJobs";
-import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
 // Issue #3536 (Pipeline J3): the enrich jobs' surface on this
 // host — the merged status view's composition pieces (the RPCs
 // below delegate to the same ONE control plane; no second
@@ -764,24 +758,7 @@ export class ScheduledAgent extends PortThink {
     }
   }
 
-  /**
-   * Issue #3652 — execute the `search.opportunity_hunt` operation over the
-   * live persisted technicals bars. The bar source is the same artifact the
-   * screener reads; a missing or stale artifact is a named failure
-   * (`opportunity_hunt_no_bars`), never an empty "success".
-   *
-   * Issue #6733 — the bar loader is the ONE loader (`loadHuntCloses`,
-   * src/services/opportunityHunt.ts); this handler no longer carries
-   * its own inline copy. The run is entries-only by design in this
-   * phase (parity — the plan, #6725 §10): no holdings are passed, so
-   * the result carries holdingsStatus "holdings_not_loaded".
-   */
-  private async huntOpportunities(now: Date): Promise<OpportunityHuntResult> {
-    return executeOpportunityHunt({
-      now: () => now,
-      loadCloses: () => loadHuntCloses(this.env, now),
-    });
-  }
+
 
   private async getGoals(): Promise<ScheduledGoal[]> {
     return (await this.loadGoalRecords()).goals;
@@ -3369,8 +3346,10 @@ export class ScheduledAgent extends PortThink {
         // manual, tick → scheduled); the async job id rides the
         // success branches that create an Orchestrator job (null
         // elsewhere — social/resource/index/pipeline firings create
-        // no Orchestrator job); no goal firing runs through a
-        // workflow, so workflowId is null. The values are identical
+        // no Orchestrator job); workflowId is null except where the
+        // success branch passes one — the discrete-job dispatches
+        // (opportunity-hunt, index-refresh-wikipedia, #6798) ride a
+        // workflow and pass its instance id. The values are identical
         // to the S1 hand-built ones; the resolver is now the one
         // place that derives them, so the write site cannot drift
         // from it.
@@ -3853,16 +3832,14 @@ export class ScheduledAgent extends PortThink {
           //
           // An injected executor wins (tests; a caller that
           // already owns a store + fetchers). Otherwise the
-          // Wikipedia goal runs its production path: D1 store
-          // via AGENT_DB (the resource-goal binding read) +
-          // global fetch over the #1852 adapter's own Wikipedia
-          // URLs — the fetcher is fetch(url).text(), the URLs
-          // are the adapter's, nothing invented. The listings
-          // goal (#5956) runs the same production path with the
-          // listings-derived adapter bound to the live listings
-          // feed — its fetcher IS bound in code, so the goal is
-          // executable (its built-in entry is a follow-up
-          // activation). The holdings
+          // Wikipedia goal dispatches to the discrete-job
+          // workflow (#6798 D10) — the executor owns the D1
+          // store + the #1852 adapter's own Wikipedia URLs.
+          // The listings goal (#5956) runs the production path
+          // below with the listings-derived adapter bound to the
+          // live listings feed — its fetcher IS bound in code,
+          // so the goal is executable (its built-in entry is a
+          // follow-up activation). The holdings
           // goal has no production fetcher binding in code (no
           // ETF holdings-file URL is established anywhere in
           // the repo): it fails visibly and stays due instead
@@ -3887,6 +3864,33 @@ export class ScheduledAgent extends PortThink {
             tick.jobsSkipped++;
             await recordGoalRun("skipped", {
               detail: "holdings fetcher not bound — no ETF holdings-file fetcher is bound in this deployment, goal left due",
+            });
+            continue;
+          } else if (goal.operation === "index.refresh_wikipedia") {
+            // Issue #6798 (D10) — the Wikipedia refresh executes on
+            // the discrete-job workflow (R2), not in this DO: the
+            // executor re-checks the D1 store and fetches through
+            // the #1852 adapter's own Wikipedia URLs. The dispatch
+            // is awaited, so a dispatch failure is a tick error and
+            // the goal stays due (the feed job's rule).
+            const { dispatchDiscreteJob } = await import(
+              "../services/discreteJobDispatch",
+            );
+            const result = await dispatchDiscreteJob(env, "index-refresh-wikipedia", {
+              scheduleId: goal.id,
+              trigger: triggeredBy,
+            });
+            // A failed outcome is a tick error, not a success row:
+            // the loop's catch below records the failure and the
+            // goal stays due (the feed job's rule).
+            if (result.outcome.outcome !== "success") {
+              throw new Error(result.outcome.error ?? result.outcome.descriptor);
+            }
+            goal.lastRun = now.toISOString();
+            tick.jobsCreated++;
+            await recordGoalRun("success", {
+              descriptor: result.outcome.descriptor,
+              workflowId: result.workflowInstanceId ?? null,
             });
             continue;
           } else {
@@ -4124,10 +4128,30 @@ export class ScheduledAgent extends PortThink {
         // without this branch would have turned the old failure into a
         // green row that did nothing.
         if (goal.operation === OPPORTUNITY_HUNT_OPERATION) {
-          const hunt = await this.huntOpportunities(now);
+          // Issue #6798 (D9) — the hunt executes on the discrete-job
+          // workflow (R2), not in this DO: the executor reads the
+          // persisted technicals bars and runs the same hunt. The
+          // dispatch is awaited, so a dispatch failure is a tick
+          // error and the goal stays due (the feed job's rule).
+          const { dispatchDiscreteJob } = await import(
+            "../services/discreteJobDispatch",
+          );
+          const result = await dispatchDiscreteJob(env, "opportunity-hunt", {
+            scheduleId: goal.id,
+            trigger: triggeredBy,
+          });
+          // A failed outcome is a tick error, not a success row:
+          // the loop's catch below records the failure and the
+          // goal stays due (the feed job's rule).
+          if (result.outcome.outcome !== "success") {
+            throw new Error(result.outcome.error ?? result.outcome.descriptor);
+          }
           goal.lastRun = now.toISOString();
           tick.jobsCreated++;
-          await recordGoalRun("success", { descriptor: hunt.summary });
+          await recordGoalRun("success", {
+            descriptor: result.outcome.descriptor,
+            workflowId: result.workflowInstanceId ?? null,
+          });
           continue;
         }
 

@@ -56,6 +56,13 @@ const WORKFLOW_CLASSES: Array<{ className: string; file: string; params: string 
     file: "src/workflows/sagaWorkflow.ts",
     params: "SagaParams",
   },
+  // Issue #6798 (slice A3) — the sixth workflow class: discrete scheduled
+  // jobs execute here. The port base is unchanged; the count moves five → six.
+  {
+    className: "DiscreteJobWorkflow",
+    file: "src/workflows/discreteJobWorkflow.ts",
+    params: "DiscreteJobWorkflowPayload",
+  },
 ];
 
 describe("Workflow-side port (issue #4924)", () => {
