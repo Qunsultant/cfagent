@@ -17,7 +17,7 @@
  * server-resolved: no client-supplied environment reaches quota
  * evaluation.)
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NativeMonetizationGate, type NativeCommercialAccount } from "../src/services/nativeMonetization";
 import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
@@ -33,10 +33,21 @@ import {
 } from "../src/workflows/paymentWorkflowFlow";
 import type { CheckoutPorts } from "../src/services/checkoutPorts";
 
-const NOV = Date.UTC(2026, 10, 15, 12, 0, 0);
-// The flow drives the gate without nowMs, so its period key is the
-// real current month — computed here, never hardcoded.
-const CURRENT_PERIOD = approvedFreeQuotaPeriodKey(Date.now(), "month");
+// #6968: ONE frozen clock for seed and flow. The quota period is the
+// UTC calendar month, so the seed (gate.check with an explicit nowMs)
+// and the flow (gate.check with no nowMs, so Date.now()) must see the
+// same month. Freezing the clock at a fixed instant makes the test
+// independent of the real date forever — no calendar month is ever
+// read from the wall clock. (The previous hardcoded-November seed
+// broke the moment UTC left November, because the flow then read the
+// next month.) The quota path has no timers, so the freeze cannot
+// hang the flow.
+const FROZEN_NOW_MS = Date.UTC(2026, 10, 15, 12, 0, 0);
+
+/** The quota period under the frozen clock — computed at call time, never hardcoded. */
+function frozenPeriod(): string {
+  return approvedFreeQuotaPeriodKey(Date.now(), "month");
+}
 
 function grantedAccount(overrides: Partial<NativeCommercialAccount> = {}): NativeCommercialAccount {
   return {
@@ -134,6 +145,15 @@ function paramsFor(runRequestId: string, tenantId = "t1"): PaymentWorkflowParams
 }
 
 describe("payment workflow: approved-free quota (#3263)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(FROZEN_NOW_MS);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("a grant run within the quota starts the screener with no wait and no checkout", async () => {
     const { gate } = quotaGate();
     const { deps, events, eventObjects, screenerStarts } = flowFor(gate, grantedAccount());
@@ -156,11 +176,11 @@ describe("payment workflow: approved-free quota (#3263)", () => {
   it("at the cap the workflow returns quota_exhausted, audits it, and never starts the screener", async () => {
     const { gate, quota } = quotaGate();
     const account = grantedAccount();
-    // Exhaust the quota through the gate first (10 runs in November).
+    // Exhaust the quota through the gate first (10 runs in the frozen month).
     for (let i = 1; i <= 10; i++) {
-      await gate.check({ id: `pre-${i}`, family: "goal", trigger: "manual", nowMs: NOV, account });
+      await gate.check({ id: `pre-${i}`, family: "goal", trigger: "manual", nowMs: FROZEN_NOW_MS, account });
     }
-    expect(await quota.getUsed({ tenantId: "t1", login: "u1", family: "goal", period: "2026-11" })).toBe(10);
+    expect(await quota.getUsed({ tenantId: "t1", login: "u1", family: "goal", period: frozenPeriod() })).toBe(10);
     const { deps, events, eventObjects, screenerStarts } = flowFor(gate, account);
     const outcome = await runPaymentWorkflowFlow(paramsFor("run-11"), deps, noWaitStep());
     expect(outcome).toMatchObject({
@@ -196,8 +216,8 @@ describe("payment workflow: approved-free quota (#3263)", () => {
     const flowB = flowFor(gate, inB);
     const startedB = await runPaymentWorkflowFlow(paramsFor("b-1", "t2"), flowB.deps, noWaitStep());
     expect(startedB).toMatchObject({ status: "started", paidVia: "approved_free_quota" });
-    expect(await quota.getUsed({ tenantId: "t2", login: "u1", family: "goal", period: CURRENT_PERIOD })).toBe(1);
-    expect(await quota.getUsed({ tenantId: "t1", login: "u1", family: "goal", period: CURRENT_PERIOD })).toBe(1);
+    expect(await quota.getUsed({ tenantId: "t2", login: "u1", family: "goal", period: frozenPeriod() })).toBe(1);
+    expect(await quota.getUsed({ tenantId: "t1", login: "u1", family: "goal", period: frozenPeriod() })).toBe(1);
     // Cross-tenant: params tenant B with account tenant A throws before any quota read.
     const flowX = flowFor(gate, inA);
     await expect(runPaymentWorkflowFlow(paramsFor("x-1", "t2"), flowX.deps, noWaitStep())).rejects.toThrow(
@@ -205,7 +225,7 @@ describe("payment workflow: approved-free quota (#3263)", () => {
     );
     // At the cap in Tenant A: refused with the at-limit outcome — no approval bypass, no screener.
     for (let i = 2; i <= 10; i++) {
-      await gate.check({ id: `a-${i}`, family: "goal", trigger: "manual", nowMs: NOV, account: inA });
+      await gate.check({ id: `a-${i}`, family: "goal", trigger: "manual", nowMs: FROZEN_NOW_MS, account: inA });
     }
     const flowCap = flowFor(gate, inA);
     const capped = await runPaymentWorkflowFlow(paramsFor("a-11", "t1"), flowCap.deps, noWaitStep());
