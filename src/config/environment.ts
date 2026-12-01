@@ -195,6 +195,9 @@ export interface AdsSettings {
   googlePublisherId: string;
   googleAdSlots: Record<string, string>;
   adsTxtLines: string[];
+  /** Issue #6974 (S2): APS publisher ID (numeric, assigned on enrollment) + per-format slot IDs. Empty until the owner enrolls. */
+  amazonPublisherId: string;
+  amazonAdSlots: Record<string, string>;
 }
 
 export interface MovedWorkerSettings {
@@ -310,6 +313,7 @@ const MOVED_VAR_LOCATIONS: ReadonlyArray<readonly [string, string, string]> = [
   ["FEATURE_WORKSPACE", "features", "workspace"],
   ["WORKSPACE_ROOT", "workspace", "root"],
   ["ADS_GOOGLE_PUBLISHER_ID", "ads", "googlePublisherId"],
+  ["APS_PUBLISHER_ID", "ads", "amazonPublisherId"],
 ];
 
 /**
@@ -766,10 +770,14 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
     },
     // Issue #6975 (S1): the AdSense publisher ID resolves env > file
     // like every moved var; slots + ads.txt lines are file-only.
+    // Issue #6974 (S2): the APS publisher ID resolves the same way;
+    // APS slots are file-only, like the AdSense slots.
     ads: {
       googlePublisherId: pickText(envRecord?.ADS_GOOGLE_PUBLISHER_ID, fileText("ads", "googlePublisherId", "")),
       googleAdSlots: fileRecord("ads", "googleAdSlots", {}),
       adsTxtLines: fileStringList("ads", "adsTxtLines", []),
+      amazonPublisherId: pickText(envRecord?.APS_PUBLISHER_ID, fileText("ads", "amazonPublisherId", "")),
+      amazonAdSlots: fileRecord("ads", "amazonAdSlots", {}),
     },
   };
 

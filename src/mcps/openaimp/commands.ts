@@ -1244,7 +1244,7 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
   id?: string;
   title?: string;
   name?: string;
-  network?: "ethicalads" | "carbon" | "adsense" | "direct" | "google";
+  network?: "ethicalads" | "carbon" | "adsense" | "direct" | "google" | "amazon";
   placement?: "header_leaderboard" | "in_stream" | "footer_deck" | "sidebar";
   tagline?: string;
   targetUrl?: string;
@@ -1263,7 +1263,7 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
       id: { type: "string", description: "Ad placement ID (required for update/impression/click)" },
       title: { type: "string", description: "Campaign title" },
       name: { type: "string", description: "Placement name (route-mode update only)" },
-      network: { type: "string", enum: ["ethicalads", "carbon", "adsense", "direct", "google"], description: "Ad network partner" },
+      network: { type: "string", enum: ["ethicalads", "carbon", "adsense", "direct", "google", "amazon"], description: "Ad network partner" },
       placement: { type: "string", enum: ["header_leaderboard", "in_stream", "footer_deck", "sidebar"], description: "Placement slot" },
       tagline: { type: "string", description: "Promotional copy" },
       targetUrl: { type: "string", description: "Destination URL" },
@@ -1280,7 +1280,7 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
     id: z.string().optional().describe("Ad placement ID"),
     title: z.string().optional().describe("Campaign title"),
     name: z.string().optional().describe("Placement name"),
-    network: z.enum(["ethicalads", "carbon", "adsense", "direct", "google"]).optional().describe("Ad network partner"),
+    network: z.enum(["ethicalads", "carbon", "adsense", "direct", "google", "amazon"]).optional().describe("Ad network partner"),
     placement: z.enum(["header_leaderboard", "in_stream", "footer_deck", "sidebar"]).optional().describe("Placement slot"),
     tagline: z.string().optional().describe("Promotional copy"),
     targetUrl: z.string().optional().describe("Destination URL"),

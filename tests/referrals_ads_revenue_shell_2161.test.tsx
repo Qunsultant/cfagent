@@ -67,6 +67,7 @@ const bannerConfig = {
   showSponsorSpotlight: false,
   showAdNetworkStrip: false,
   showGoogleAdUnits: false,
+  showAmazonAdUnits: false,
   tabVisibility: { referrals: false, ads: false },
 };
 
@@ -116,6 +117,9 @@ const referralsProps: ReferralsTabProps = {
   discordCopied: false,
   externalAds: [],
   fetchReferrals: vi.fn(),
+  amazonAdsEnabled: false,
+  amazonPublisherId: "",
+  amazonSlotId: "",
   googleAdsEnabled: false,
   googlePublisherId: "",
   googleSlotId: "",

@@ -749,15 +749,20 @@ export async function handleReferralsAdsRoutes(
     // slot IDs ride on the banner config, so the client renders real
     // units from config instead of hardcoded placeholder IDs. The
     // file values are the source; a dashboard-set env var wins.
+    // Issue #6974 (S2): the APS publisher ID + slot IDs ride along
+    // the same way; empty until the owner enrolls in APS.
     const ads = resolveEnvironmentConfig(ctx.env as unknown as Partial<Env>).workerSettings.ads;
     return Response.json({
       ...config,
       adsAllowed: config.adsAllowed && viewer.tenantAdsEnabled,
       googleUnitsAllowed: config.googleUnitsAllowed && viewer.tenantAdsEnabled,
+      amazonUnitsAllowed: config.amazonUnitsAllowed && viewer.tenantAdsEnabled,
       sponsorSpotlightAllowed: config.sponsorSpotlightAllowed && viewer.tenantAdsEnabled,
       adNetworkStripAllowed: config.adNetworkStripAllowed && viewer.tenantAdsEnabled,
       googlePublisherId: ads.googlePublisherId,
       googleAdSlots: ads.googleAdSlots,
+      amazonPublisherId: ads.amazonPublisherId,
+      amazonAdSlots: ads.amazonAdSlots,
     });
   }
 

@@ -9,6 +9,8 @@ export interface AdBannerConfig {
   showAdNetworkStrip: boolean;
   /** Whether embedded Google AdSense units are enabled */
   showGoogleAdUnits: boolean;
+  /** Issue #6974 (S2): whether embedded Amazon APS units are enabled */
+  showAmazonAdUnits: boolean;
   /** Per-tab ad visibility permissions */
   tabVisibility: Record<string, boolean>;
 }
@@ -25,6 +27,8 @@ export interface ServerAdsConfig {
   tier: "Free" | "Subscribed";
   adsAllowed: boolean;
   googleUnitsAllowed: boolean;
+  /** Issue #6974 (S2): Amazon APS units follow the same server-side tier rule. */
+  amazonUnitsAllowed: boolean;
   sponsorSpotlightAllowed: boolean;
   adNetworkStripAllowed: boolean;
   /**
@@ -35,6 +39,12 @@ export interface ServerAdsConfig {
    */
   googlePublisherId?: string;
   googleAdSlots?: Record<string, string>;
+  /**
+   * Issue #6974 (S2): the platform APS publisher ID + per-format
+   * slot IDs, same shape and same optionality as the AdSense pair.
+   */
+  amazonPublisherId?: string;
+  amazonAdSlots?: Record<string, string>;
 }
 
 /**
@@ -55,6 +65,7 @@ export function applyServerAdsConfig(
     showSponsorSpotlight: local.showSponsorSpotlight && server.sponsorSpotlightAllowed,
     showAdNetworkStrip: local.showAdNetworkStrip && server.adNetworkStripAllowed,
     showGoogleAdUnits: local.showGoogleAdUnits && server.googleUnitsAllowed,
+    showAmazonAdUnits: local.showAmazonAdUnits && server.amazonUnitsAllowed,
     tabVisibility: Object.fromEntries(
       Object.keys(local.tabVisibility).map((tab) => [tab, local.tabVisibility[tab] && server.adsAllowed]),
     ),
@@ -66,6 +77,7 @@ export const DEFAULT_AD_BANNER_CONFIG: AdBannerConfig = {
   showSponsorSpotlight: false,
   showAdNetworkStrip: false,
   showGoogleAdUnits: false,
+  showAmazonAdUnits: false,
   tabVisibility: {
     ...adDisplayConfig,
   },
