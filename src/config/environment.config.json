@@ -338,6 +338,11 @@
       "jobsListDefaultLimit": 20,
       "jobsListMaxLimit": 100,
       "remoteCallTimeoutMs": 20000
+    },
+    "ads": {
+      "googlePublisherId": "ca-pub-5564352606596961",
+      "googleAdSlots": {},
+      "adsTxtLines": ["google.com, pub-5564352606596961, DIRECT, f08c47fec0942fa0"]
     }
   },
   "environments": {

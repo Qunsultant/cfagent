@@ -24,6 +24,9 @@
  * route — 149 → 150 descriptors.)
  * (#4655: GET /api/security/pip joins the same block, next to the PEP
  * route — 150 → 151 descriptors.)
+ * (#6975: GET /ads.txt joins handleCoreLateRoutes, ahead of the "/"
+ * branch and ahead of auth — the AdSense crawler fetches it
+ * unauthenticated — 151 → 152 descriptors.)
  *
  * Slice 2 decisions recorded here (see also the Slice 2 progress comment on
  * #2902):
@@ -634,6 +637,7 @@ const EXPECTED_ROUTES: string[] = [
   "POST /api/chat",
   "ANY PREFIX /api/",
   "ANY /checkout/sandbox",
+  "GET /ads.txt",
   "ANY /",
   "ANY /index.html",
   "FALLBACK static",
@@ -847,6 +851,25 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
     const res = await fetchWorker("/");
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toContain("text/html");
+  });
+
+  it("GET / landing page carries the AdSense loader snippet (#6975)", async () => {
+    // The AdSense crawler verifies the site by fetching / unauthenticated,
+    // so the landing page must carry the snippet in its <head>.
+    const res = await fetchWorker("/");
+    const body = await res.text();
+    expect(body).toContain(
+      "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5564352606596961",
+    );
+  });
+
+  it("GET /ads.txt serves the configured seller lines (#6975)", async () => {
+    const res = await fetchWorker("/ads.txt");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("text/plain");
+    expect(await res.text()).toBe(
+      "google.com, pub-5564352606596961, DIRECT, f08c47fec0942fa0\n",
+    );
   });
 
   it("GET /api/features still answers without a session (session optional)", async () => {

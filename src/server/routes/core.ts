@@ -45,6 +45,7 @@ import { getProviderByIssuer } from "../../security/providers";
 import { renderLandingPage } from "../../landing";
 import { resolvePollingConfigFromEnv } from "../../pollingConfig";
 import { resolveEnvironmentConfig } from "../../config/environment";
+import { adsenseScriptTag } from "../../client/adsense";
 import { SERVER_PALETTE } from "../../theme/serverPalette";
 
 // Slice 8 (#2902): ensureBreakerDurability imports (moved from src/server.ts).
@@ -435,6 +436,27 @@ export async function handleCoreLateRoutes(
     }
 
     // --- Serve App or Login Page ---
+    // Issue #6975 (S1): /ads.txt serves the configured seller lines
+    // (AdSense verification + authorized sellers) from the ads
+    // config. Public, no session read — the AdSense crawler fetches
+    // it unauthenticated (the #329 lesson: never gate a crawler
+    // endpoint on auth). Unconfigured (no lines) it 404s.
+    if (path === "/ads.txt" && request.method === "GET") {
+      const adsTxtLines = resolveEnvironmentConfig(env).workerSettings.ads.adsTxtLines;
+      if (adsTxtLines.length === 0) {
+        return new Response("Not Found", {
+          status: 404,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      }
+      return new Response(`${adsTxtLines.join("\n")}\n`, {
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "public, max-age=3600",
+        },
+      });
+    }
+
     // The root route needs both halves of the auth result: the session renders
     // the shell, and the id that actually resolved it re-issues the cookie.
     const auth = await authenticateRequest(request, env);
@@ -482,7 +504,7 @@ export async function handleCoreLateRoutes(
         // Phase 3 (#6550): the app name and the 8 moved polling cadences
         // resolve from environment.config.json; a still-set env var wins.
         const resolvedEnv = resolveEnvironmentConfig(env);
-        return new Response(renderLandingPage(resolvedEnv.workerSettings.app.name, resolvePollingConfigFromEnv(env, resolvedEnv.workerSettings.polling), landingTarget && landingTarget !== "/" ? landingTarget : undefined), {
+        return new Response(renderLandingPage(resolvedEnv.workerSettings.app.name, resolvePollingConfigFromEnv(env, resolvedEnv.workerSettings.polling), landingTarget && landingTarget !== "/" ? landingTarget : undefined, resolvedEnv.workerSettings.ads.googlePublisherId), {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
             // Auth HTML must never be replayed from a cache: a stale landing
@@ -531,7 +553,10 @@ export async function handleCoreLateRoutes(
         // bundle, resolved from wrangler vars (defaults when unset).
         const safePolling = JSON.stringify(resolvePollingConfigFromEnv(env)).replace(/</g, "\\u003c");
         const userScript = `<script>window.__USER__=${safeUser};window.__FEATURES__=${safeFeatures};window.__POLLING_CONFIG__=${safePolling};${bootOutcome}</script>`;
-        const modified = html.replace("</head>", `${userScript}</head>`);
+        // Issue #6975 (S1): the AdSense loader script, config-gated —
+        // no publisher ID configured, no script tag (byte-identical page).
+        const adsenseTag = adsenseScriptTag(resolveEnvironmentConfig(env).workerSettings.ads.googlePublisherId);
+        const modified = html.replace("</head>", `${userScript}${adsenseTag}</head>`);
         // Re-issue the id that actually authenticated this request. With a
         // stale duplicate cookie in the header, the first value is not
         // necessarily the live one.

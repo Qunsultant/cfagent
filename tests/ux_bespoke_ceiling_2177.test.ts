@@ -193,7 +193,11 @@ describe("bespoke-styling ceiling (issue #2177)", () => {
     // the fixed Chat.tsx settings button. #6450 (merged after this
     // branch's base) adds no inline styles, so the merge-group count
     // is 550 as well.
-    expect(inlineStyles).toBeLessThanOrEqual(550);
+    // Raised to 551 by #6975 S1 (real AdSense embed): the <ins> carries
+    // style={{ display: "block" }} — AdSense's canonical snippet shape
+    // for a responsive unit; no other inline styles added. Covered by
+    // the per-file baseline in ux_inline_baselines_3047.json.
+    expect(inlineStyles).toBeLessThanOrEqual(551);
     expect(rawLabels).toBeLessThanOrEqual(0);
   });
 });

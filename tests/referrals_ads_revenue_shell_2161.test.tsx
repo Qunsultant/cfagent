@@ -196,8 +196,6 @@ const revenueProps: RevenueTabProps = {
   savingExtAd: false,
   setGoogleAdFormat: vi.fn(),
   setGoogleAdsEnabled: vi.fn(),
-  setGooglePublisherId: vi.fn(),
-  setGoogleSlotId: vi.fn(),
   setNewCatDesc: vi.fn(),
   setNewCatIcon: vi.fn(),
   setNewCatName: vi.fn(),

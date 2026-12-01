@@ -6,6 +6,7 @@
   "src/client/TradeHub.tsx": 20,
   "src/client/ErrorBoundary.tsx": 10,
   "src/client/GoalScreenPanel.tsx": 29,
+  "src/client/GoogleAdUnit.tsx": 1,
   "src/client/IvHistoryPanel.tsx": 12,
   "src/client/MarketDataResearchHub.tsx": 60,
   "src/client/MemoryBrowser.tsx": 12,
