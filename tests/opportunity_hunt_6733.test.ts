@@ -87,6 +87,10 @@ function makeEnv() {
 // the tests call the shared hunt function with the one loader, the
 // same loader the executor builds (loadHuntCloses over the mocked
 // persisted bars).
+//
+// Issue #6734 — the hunt function takes a required trigger and
+// returns { result, bars }; the helper returns the result, the
+// same value the executor's outcome descriptor is built from.
 async function runScheduledHunt(env: any) {
   const { result } = await executeOpportunityHunt({
     now: () => NOW,

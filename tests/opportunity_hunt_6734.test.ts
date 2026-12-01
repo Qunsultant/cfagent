@@ -20,13 +20,15 @@
  *   JSON reads as absent, never a guessed rule);
  * - the Hono route writes one ledger row per run (success and
  *   failure) and fails closed when the record write fails;
- * - the scheduled tick records the full run, not the summary-only
- *   row it wrote before.
+ * - the discrete-job executor records the full run (success and
+ *   failure) and fails closed when the record write fails; the
+ *   tick writes no goal row for the hunt — the executor's record
+ *   IS the run's one ledger row.
  *
  * Fixtures reuse the 6273/6731/6733 dip bars (a 2% dip on the latest
  * bar enters the three mean-reversion-family strategies).
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("agents", () => ({
   routeAgentRequest: async () => null,
@@ -60,7 +62,7 @@ import {
   readPersistedTechnicalsBars,
 } from "../src/services/feedJobs";
 import { resolveApiCaller } from "../src/server/resolveApiCaller";
-import { ScheduledAgent } from "../src/agents/scheduled-agent";
+import { executeOpportunityHuntJob } from "../src/services/discreteJobExecutors";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
 import {
   buildHuntRunRecordInput,
@@ -76,7 +78,6 @@ import {
 } from "../src/data/d1JobRunRecordAdapter";
 import { jobRunRecords } from "../src/data/drizzleSchema";
 import { MockD1Database } from "./mock-d1";
-import { makeLedgerStub } from "./ledger-stub";
 import type { StructuredLogger } from "../src/observability/structuredLogger";
 import type { YahooDailyBar } from "../src/trading/technicals";
 
@@ -457,56 +458,101 @@ describe("Hono route record (#6734)", () => {
   });
 });
 
-describe("scheduled tick record (#6734)", () => {
-  // Issue #6205 — every test in this block restores the real clock, so a
-  // pinned `Date` can never leak into the next file.
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+describe("discrete-job executor record (#6734)", () => {
+  // Issue #6798 — the scheduled hunt executes in the discrete-job
+  // executor now (ScheduledAgent.huntOpportunities is deleted); the
+  // executor owns the hunt's ONE run record, the way the Worker
+  // route owns its record. The tick writes no goal row for the
+  // hunt — the executor's record IS the run's one ledger row.
+  const NOW_MS = NOW.getTime();
 
-  it("records the full run, not the summary-only row", async () => {
-    // Issue #6205 — pin the tick's clock (see opportunity_hunt_3652).
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-19T12:00:00.000Z"));
+  it("a successful run writes one ledger row with the full record", async () => {
     mockDipBars();
-
-    const store = new Map<string, unknown>();
-    const ctx = {
-      storage: {
-        get: async (k: string) => (store.has(k) ? store.get(k) : undefined),
-        put: async (k: string, v: unknown) => void store.set(k, v),
-      },
-    };
-    const ledger = makeLedgerStub();
-    const agent: any = new (ScheduledAgent as any)(
-      ctx,
-      {
-        AGENT_DB: new MockD1Database(),
-        ORCHESTRATOR_AGENT: ledger.namespace,
-        PAYMENTS_AGENT: {
-          idFromName: () => "payments-default",
-          get: () => ({ budgetCheck: async () => ({ allowed: true }) }),
-        },
-      } as any,
+    const mockDb = new MockD1Database();
+    const env = {
+      AGENT_DB: mockDb,
+      SERVICE_USER_LOGIN: "svc-background",
+    } as never;
+    const out = await executeOpportunityHuntJob(env, {
+      nowMs: NOW_MS,
+      trigger: "scheduled",
+      scheduleId: "opportunity-hunt",
+    });
+    expect(out).toMatchObject({
+      job: "opportunity-hunt",
+      outcome: "success",
+    });
+    expect(out.descriptor).toContain("Opportunity hunt:");
+    const store = new D1JobRunRecordStore(
+      createD1JobRunRecordDb(mockDb as never),
     );
-
-    const tick = await agent.onCron({ forceGoalId: "opportunity-hunt" });
-    expect(
-      tick.errors.filter((e: string) => e.startsWith("opportunity-hunt:")),
-    ).toEqual([]);
-    const row = ledger.runs.find((r) => r.jobId === "opportunity-hunt");
-    expect(row).toBeDefined();
+    const row = await store.latestByJob("opportunity-hunt");
     expect(row).toMatchObject({
+      system: "job-pipeline",
       jobId: "opportunity-hunt",
       operation: OPPORTUNITY_HUNT_OPERATION,
       outcome: "success",
-      triggeredBy: "manual",
+      triggeredBy: "scheduled",
+      scheduleId: "opportunity-hunt",
       scanned: 2,
       matched: 3,
-      rules: null,
       barsAsOf: "2026-11-23T00:00:00.000Z",
       barsStale: false,
     });
     expect(row?.descriptor).toContain("Opportunity hunt:");
+    // Null rules read back as absent (the adapter's convention);
+    // the value is null, never an invented rule.
+    expect(row?.rules ?? null).toBeNull();
+  });
+
+  it("a stale-bars failure returns a failure outcome and writes one failure row", async () => {
+    mockBars(new Map([["AAAA", bars(Array(15).fill(100))]]), true);
+    const mockDb = new MockD1Database();
+    const env = {
+      AGENT_DB: mockDb,
+      SERVICE_USER_LOGIN: "svc-background",
+    } as never;
+    const out = await executeOpportunityHuntJob(env, {
+      nowMs: NOW_MS,
+      trigger: "scheduled",
+      scheduleId: "opportunity-hunt",
+    });
+    expect(out).toMatchObject({
+      job: "opportunity-hunt",
+      outcome: "failure",
+    });
+    expect(out.error ?? out.descriptor).toContain("opportunity_hunt_no_bars");
+    const store = new D1JobRunRecordStore(
+      createD1JobRunRecordDb(mockDb as never),
+    );
+    const row = await store.latestByJob("opportunity-hunt");
+    expect(row).toMatchObject({
+      system: "job-pipeline",
+      outcome: "failure",
+      codedError: "opportunity_hunt_no_bars",
+      scanned: 0,
+      matched: 0,
+      barsAsOf: "2026-11-23T00:00:00.000Z",
+      barsStale: true,
+    });
+    // Null rules read back as absent (the adapter's convention);
+    // the value is null, never an invented rule.
+    expect(row?.rules ?? null).toBeNull();
+  });
+
+  it("a record-write failure fails the run closed, never a silent success", async () => {
+    mockDipBars();
+    // A bare {} is a bound-but-useless D1: the recorder resolves,
+    // the write throws, and the executor throws the named record
+    // error rather than returning a success the ledger cannot
+    // account for.
+    const env = { AGENT_DB: {} } as never;
+    await expect(
+      executeOpportunityHuntJob(env, {
+        nowMs: NOW_MS,
+        trigger: "scheduled",
+        scheduleId: "opportunity-hunt",
+      }),
+    ).rejects.toThrow("opportunity_hunt_record_failed");
   });
 });

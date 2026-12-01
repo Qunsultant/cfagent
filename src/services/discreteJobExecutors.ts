@@ -18,15 +18,19 @@ import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
-import { sanitizeScheduledJobErrorCode } from "../observability/scheduledJobOutcomes";
-import { executeOpportunityHunt } from "./opportunityHunt";
+import { getServiceUserLogin } from "../security/serviceIdentity";
 import {
-  readPersistedTechnicalsBars,
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
-} from "./feedJobs";
-import { buildFeedJobRegistry } from "./feedJobs";
-import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
+  createJobRunRecordAdapter,
+  jobRunRecorderFromEnv,
+} from "../data/createJobRunRecordPorts";
+import { sanitizeScheduledJobErrorCode } from "../observability/scheduledJobOutcomes";
+import {
+  buildHuntRunRecordInput,
+  executeOpportunityHunt,
+  loadHuntCloses,
+  type HuntBarsMeta,
+  type OpportunityHuntResult,
+} from "./opportunityHunt";
 import {
   createD1IndexListDb,
   D1IndexListStore,
@@ -112,51 +116,97 @@ export type DiscreteJobExecutor = (
  * the live persisted technicals bars. The bar source is the same artifact the
  * screener reads; a missing or stale artifact is a named failure
  * (`opportunity_hunt_no_bars`), never an empty "success".
+ *
+ * Issue #6734 — the executor owns the hunt's ONE run record, the way the
+ * Worker route owns its record: the hunt runs through the one loader
+ * (`loadHuntCloses`, #6733) with the required trigger and the
+ * structured-logger seam, and the run — success or failure — is
+ * written to the D1 run ledger (system "job-pipeline") before the
+ * outcome returns. A success whose record write fails throws
+ * `opportunity_hunt_record_failed` (fail-closed: a run that cannot
+ * be recorded honestly is a failed run). A hunt failure returns a
+ * failure outcome, never a throw, so the tick's hunt branch can
+ * record the tick error without recording a second row; the
+ * failure record itself is best-effort — a record-write failure
+ * inside the failure path is logged and never masks the hunt's
+ * own failure (the route's rule). When AGENT_DB is unbound the
+ * failure record cannot land at all: the outcome still names the
+ * failure, the tick error stays visible, and the goal stays due.
  */
 export async function executeOpportunityHuntJob(
   env: Env,
   params: DiscreteJobParams,
 ): Promise<DiscreteJobOutcome> {
   const now = new Date(params.nowMs ?? Date.now());
-  const envStrings: Record<string, string> = {};
-  for (const [key, value] of Object.entries(env as unknown as Record<string, unknown>)) {
-    if (typeof value === "string") envStrings[key] = value;
-  }
-  const technicalsDef = buildFeedJobRegistry(envStrings).get(
-    YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
-  );
-  const hunt = await executeOpportunityHunt({
-    now: () => now,
-    loadCloses: async () => {
-      const store = createFeedDatasetAdapter(env);
-      // An unbound store is a configuration state, not an empty universe:
-      // fail with its own name so the ledger row says which one it is.
-      if (!store) {
-        throw new Error(
-          "opportunity_hunt_store_unbound: AGENT_DB is not bound on this host",
-        );
-      }
-      const persisted = await readPersistedTechnicalsBars(store, {
-        ...(technicalsDef
-          ? { maxAgeSeconds: technicalsDef.staleAfterMinutes * 60 }
-          : {}),
-        nowMs: now.getTime(),
-      });
-      const closes = new Map<string, number[]>();
-      if (!persisted || persisted.stale) return closes;
-      for (const [symbol, bars] of persisted.barsBySymbol) {
-        const series = bars
-          .map((bar) => bar.close)
-          .filter((close) => Number.isFinite(close));
-        if (series.length > 0) closes.set(symbol, series);
-      }
-      return closes;
-    },
+  const started = now.toISOString();
+  const triggeredBy = params.trigger ?? "scheduled";
+  const serviceLogin = getServiceUserLogin(env);
+  const logger = createStructuredLogger(createObservabilitySink(env), {
+    component: "opportunity-hunt",
+    ...(serviceLogin ? { actorId: serviceLogin } : {}),
   });
+  const recorder = jobRunRecorderFromEnv(env);
+  const recordRun = async (input: {
+    result: OpportunityHuntResult | null;
+    bars: HuntBarsMeta | null;
+    error?: string;
+  }) =>
+    recorder.recordRun({
+      ...buildHuntRunRecordInput({
+        result: input.result,
+        bars: input.bars,
+        started,
+        finished: new Date().toISOString(),
+        triggeredBy,
+        ...(params.scheduleId ? { scheduleId: params.scheduleId } : {}),
+        ...(input.error !== undefined ? { error: input.error } : {}),
+      }),
+      system: "job-pipeline",
+    });
+  let result: OpportunityHuntResult;
+  let bars: HuntBarsMeta;
+  try {
+    ({ result, bars } = await executeOpportunityHunt({
+      now: () => now,
+      trigger: triggeredBy,
+      loadCloses: () => loadHuntCloses(env, now),
+      logger,
+    }));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    try {
+      await recordRun({
+        result: null,
+        bars: (err as { bars?: HuntBarsMeta }).bars ?? null,
+        error: message,
+      });
+    } catch (recordErr) {
+      const recordMessage =
+        recordErr instanceof Error ? recordErr.message : String(recordErr);
+      logger.error(
+        "opportunity_hunt.record_failed",
+        { trigger: triggeredBy, error: recordMessage },
+        { errorCode: "opportunity_hunt_record_failed" },
+      );
+    }
+    return {
+      job: "opportunity-hunt",
+      outcome: "failure",
+      descriptor: message,
+      error: message,
+    };
+  }
+  try {
+    await recordRun({ result, bars });
+  } catch (recordErr) {
+    const recordMessage =
+      recordErr instanceof Error ? recordErr.message : String(recordErr);
+    throw new Error(`opportunity_hunt_record_failed: ${recordMessage}`);
+  }
   return {
     job: "opportunity-hunt",
     outcome: "success",
-    descriptor: hunt.summary,
+    descriptor: result.summary,
   };
 }
 

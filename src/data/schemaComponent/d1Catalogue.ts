@@ -4166,9 +4166,7 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     // at read time. Nullable additive, NULL for pre-#6734 rows,
     // never backfilled (the #5102 precedent). HAND-ADDED like the
     // 0093 entries; the sha256 pin is updated deliberately.
-    // Numbered 0098 on rebase: main claimed 0097 for the workflow
-    // claims/quota family (#6699) while this slice was in flight
-    // (0096 was the Sessions family, #6837, at the first rebase).
+    // Numbered 0102 after migrations 0099-0101 landed on main.
     code: "schema.d1.job_run_records.alter_table_add_column_rules_json",
     plane: "d1",
     table: "job_run_records",
@@ -4465,22 +4463,6 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   claimed_at_ms INTEGER NOT NULL,
   PRIMARY KEY (tenant_id, internal_user_id)
 )`,
-   kind: "schema",
-   form: "literal",
- },
- {
-   code: "schema.d1.job_run_records.alter_table_add_column_rules_json",
-   plane: "d1",
-   table: "job_run_records",
-   statement: `ALTER TABLE job_run_records ADD COLUMN rules_json TEXT`,
-   kind: "schema",
-   form: "literal",
- },
- {
-   code: "schema.d1.job_run_records.alter_table_add_column_bars_as_of",
-   plane: "d1",
-   table: "job_run_records",
-   statement: `ALTER TABLE job_run_records ADD COLUMN bars_as_of TEXT`,
    kind: "schema",
    form: "literal",
  },
