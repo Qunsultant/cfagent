@@ -149,10 +149,14 @@ describe("Phase 3 value equality — CF_DEPLOY_VERSION stays live (#6550)", () =
     expect(hostVersionFromEnv({ CF_DEPLOY_VERSION: "<DEPLOY_VERSION>" })).toBeNull();
   });
 
-  it("wrangler.jsonc still declares CF_DEPLOY_VERSION as its sole live var", () => {
+  // #6967: SESSION_D1_ENABLED joins CF_DEPLOY_VERSION as a live var
+  // (the Sessions-family flag must be a plain Worker var — see
+  // tests/worker_var_count_6528.test.ts). File order: the flag is
+  // declared before CF_DEPLOY_VERSION in the vars block.
+  it("wrangler.jsonc declares CF_DEPLOY_VERSION and SESSION_D1_ENABLED as its live vars", () => {
     const text = readFileSync("wrangler.jsonc", "utf-8");
     const live = [...text.matchAll(/^\s*"([A-Z_][A-Z0-9_]*)":/gm)].map((m) => m[1]);
-    expect(live).toEqual(["CF_DEPLOY_VERSION"]);
+    expect(live).toEqual(["SESSION_D1_ENABLED", "CF_DEPLOY_VERSION"]);
   });
 });
 

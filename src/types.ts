@@ -385,7 +385,7 @@ export interface Env {
   // #6837 (#6803 Sessions family) — flag-gated D1 Sessions
   // family. Same idiom as SESSION_PORTS_ENABLED above:
   // "1"/"true"/"on" (case-insensitive) = on; absence = OFF (the
-  // var is deliberately NOT in wrangler.jsonc — the slice ships
+  // var is set in wrangler.jsonc as of #6967 (the slice shipped
   // default-off). Flag-ON reads/writes sessions, identity
   // bindings, aliases, and login counts from D1
   // (src/data/d1SessionAdapter.ts); memberships, access
