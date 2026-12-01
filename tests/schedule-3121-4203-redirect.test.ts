@@ -2,32 +2,31 @@
  * Issue Qunsultant/cfagent#4203 — direct `GET /api/schedule/runs`
  * parallel ledger read: redirect, not retire.
  *
- * Issue #6926 — the merged read is D1-only now: the two "halves"
- * the old test pinned (a DO-SQLite half + a ScheduledAgent KV half)
- * are gone. `readMergedLedgerRuns` reads the one D1 run ledger
- * twice (once under the orchestrator-mapped jobId, once under the
- * raw jobId) and merges + dedups the two reads — no DO join, no KV
- * half, no backfill. The pins below bind that contract:
+ * RED first: these pins fail until `/api/schedule/runs` answers with
+ * the merged read (`GET /api/ledger/runs`) instead of the
+ * ScheduledAgent KV half only.
  *
  * - 4203-P01 redirect: an authenticated `GET /api/schedule/runs`
- *   returns the D1 ledger rows — newest-first, deduped on
+ *   returns the merged payload — both halves, newest-first, dedup on
  *   jobId+started+operation, `partial:false` — identical to
- *   `GET /api/ledger/runs` for the same query.
+ *   `GET /api/ledger/runs` for the same query. It is NOT the KV-only
+ *   payload the old branch returned.
  * - 4203-P02 merged read unchanged: `GET /api/ledger/runs` returns
- *   the same payload (the extraction of the shared helper is
+ *   the same merged payload (the extraction of the shared helper is
  *   behavior-preserving; the #3124 parity tests stay the guard).
- * - 4203-P03 partial: with no D1 bound the read degrades to
- *   `partial:true` with no rows, instead of an unmapped throw (this
- *   route's instance of the G6 gap, Qunsultant/cfagent#3645).
- * - 4203-P04 one read path: NO `listJobRuns` call site remains in
- *   `src/server/routes/trading.ts` (the D1 move removed the DO/KV
- *   reads the helper used to merge), and the catalog entry for the
- *   route names the redirect target instead of a direct DO forward.
+ * - 4203-P03 partial: a failed DO half degrades the redirect to
+ *   `partial:true` with the KV half that succeeded, instead of the
+ *   old branch's unmapped throw (this route's instance of the G6 gap,
+ *   Qunsultant/cfagent#3645).
+ * - 4203-P04 one read path: exactly one `listJobRuns` call site
+ *   remains in `src/server/routes/trading.ts` (inside the shared
+ *   merged-read helper both routes call), and the catalog entry for
+ *   the route names the redirect target instead of a direct DO
+ *   forward.
  *
  * Harness: the real worker fetch dispatch with a Map-backed SESSIONS
- * KV and the D1 run-record adapter mocked (same pattern as
- * tests/fallback_identity_session_gate.test.ts). No DO namespace is
- * stubbed: the read touches no DO.
+ * KV and stubbed ORCHESTRATOR_AGENT / SCHEDULED_AGENT namespaces
+ * (same pattern as tests/fallback_identity_session_gate.test.ts).
  */
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -54,18 +53,18 @@ vi.mock("agents/x402", () => {
   return { withX402: (cls: any) => cls };
 });
 
-const ledgerState = vi.hoisted(() => ({ ok: true, runs: [] as unknown[] }));
+const ledgerHalfState = vi.hoisted(() => ({ ok: true, runs: [] as unknown[] }));
 vi.mock("../src/data/createJobRunRecordPorts", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../src/data/createJobRunRecordPorts")>();
   return {
     ...actual,
     createJobRunRecordAdapter: () =>
-      ledgerState.ok
+      ledgerHalfState.ok
         ? {
-            listRecent: async (limit = 50) => ledgerState.runs.slice(0, limit),
+            listRecent: async (limit = 50) => ledgerHalfState.runs.slice(0, limit),
             listByJob: async (jobId: string, limit = 50) =>
-              ledgerState.runs
+              ledgerHalfState.runs
                 .filter((r: any) => r.jobId === jobId)
                 .slice(0, limit),
           }
@@ -82,29 +81,29 @@ import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 const LOGIN = "octocat-4203";
 const SESSION_ID = "0d9a4203-1c2b-4e3f-8a5b-420300000001";
 
-// D1 ledger rows (the pre-#6926 DO/KV half names are gone: both
-// rows live in the one D1 run ledger now).
-const RUN_NEW = {
+// DO-SQLite half (authoritative home, first list wins a duplicate).
+const DO_RUN = {
   jobId: "goal-a",
   started: "2026-11-12T10:00:00.000Z",
   operation: "goal.screen",
   system: "orchestrator",
   outcome: "ok",
 };
-const RUN_OLD = {
+// KV half.
+const KV_RUN = {
   jobId: "goal-b",
   started: "2026-11-12T09:00:00.000Z",
   operation: "goal.screen",
   system: "scheduled-agent",
   outcome: "ok",
 };
-// Same (jobId, started, operation) as RUN_NEW: dedup must keep the
-// first row, not this one.
-const RUN_DUP_OF_NEW = { ...RUN_NEW, system: "scheduled-agent", outcome: "dup" };
+// Same (jobId, started, operation) as DO_RUN, KV-side copy: dedup
+// must keep the DO half's row, not this one.
+const KV_DUP_OF_DO = { ...DO_RUN, system: "scheduled-agent", outcome: "dup-kv" };
 
-async function makeEnv(opts: { runs?: unknown[] | null; ok?: boolean } = {}) {
-  ledgerState.ok = opts.ok !== false;
-  ledgerState.runs = opts.runs ?? [RUN_NEW, RUN_DUP_OF_NEW, RUN_OLD];
+async function makeEnv(opts: { doRuns?: unknown[] | null; doOk?: boolean } = {}) {
+  ledgerHalfState.ok = opts.doOk !== false;
+  ledgerHalfState.runs = opts.doRuns ?? [DO_RUN];
   const kv = new Map<string, string>();
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
@@ -112,6 +111,7 @@ async function makeEnv(opts: { runs?: unknown[] | null; ok?: boolean } = {}) {
   // namespace for the non-session keys the server reads/writes.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: LOGIN, userId: "4203", login: LOGIN });
+  const kvRuns = [KV_RUN, KV_DUP_OF_DO];
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: {
@@ -140,16 +140,28 @@ async function makeEnv(opts: { runs?: unknown[] | null; ok?: boolean } = {}) {
         },
       }),
     },
-    // Gateway plumbing only: the worker fetch dispatch requires the
-    // DO namespace bindings to be present, but the ledger read never
-    // calls them — no run row comes from a DO (issue #6926).
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
-      get: (_id: unknown) => ({ fetch: async () => Response.json({ ok: true }) }),
+      get: (_id: unknown) => ({
+        fetch: async (req: Request) => {
+          const url = new URL(req.url);
+          if (url.pathname === "/schedules/runs") {
+            if (opts.doOk === false) {
+              return Response.json({ ok: false, error: "half down" }, { status: 500 });
+            }
+            return Response.json({ ok: true, runs: opts.doRuns ?? [DO_RUN] });
+          }
+          return Response.json({ ok: true });
+        },
+      }),
     },
     SCHEDULED_AGENT: {
       idFromName: (name: string) => name,
-      get: (_id: unknown) => ({ fetch: async () => Response.json({ ok: true }) }),
+      get: (_id: unknown) => ({
+        listJobRuns: async (_jobId?: string, _limit?: number) => kvRuns,
+        listGoals: async () => [],
+        getTickHistory: async () => [],
+      }),
     },
   };
   return env as Env;
@@ -165,16 +177,14 @@ const authedGet = (env: Env, path: string) =>
   );
 
 describe("4203-P01 redirect: /api/schedule/runs answers the merged read", () => {
-  it("returns the D1 ledger rows, newest-first, deduped — not a partial read", async () => {
+  it("returns both halves merged, newest-first, deduped — not the KV-only payload", async () => {
     const env = await makeEnv();
     const res = await authedGet(env, "/api/schedule/runs");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; runs: unknown[]; partial: boolean };
     expect(body.ok).toBe(true);
     expect(body.partial).toBe(false);
-    // The duplicate identity (RUN_DUP_OF_NEW) collapses onto the
-    // first row; the two distinct runs read newest-first.
-    expect(body.runs).toEqual([RUN_NEW, RUN_OLD]);
+    expect(body.runs).toEqual([DO_RUN, KV_RUN]);
   });
 
   it("applies the jobId filter to the merged list", async () => {
@@ -182,7 +192,7 @@ describe("4203-P01 redirect: /api/schedule/runs answers the merged read", () => 
     const res = await authedGet(env, "/api/schedule/runs?jobId=goal-b");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; runs: unknown[]; partial: boolean };
-    expect(body.runs).toEqual([RUN_OLD]);
+    expect(body.runs).toEqual([KV_RUN]);
   });
 });
 
@@ -199,27 +209,29 @@ describe("4203-P02 merged read unchanged", () => {
   });
 });
 
-describe("4203-P03 partial: no D1 bound degrades, never throws unmapped", () => {
-  it("no ledger store → partial:true with no rows, status 200", async () => {
-    const env = await makeEnv({ ok: false });
+describe("4203-P03 partial: a failed half degrades, never throws unmapped", () => {
+  it("DO half down → partial:true with the KV half that succeeded", async () => {
+    const env = await makeEnv({ doOk: false });
     const res = await authedGet(env, "/api/schedule/runs");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; runs: unknown[]; partial: boolean };
     expect(body.ok).toBe(true);
     expect(body.partial).toBe(true);
-    // There is no second half to fall back to: D1 is the only
-    // source of the run ledger, so an unbound D1 reads as no rows
-    // with partial:true — never a silent empty success, never a
-    // throw, and never a DO/KV row smuggled in as a fallback.
-    expect(body.runs).toEqual([]);
+    // The KV half that succeeded is BOTH KV rows, newest-first: the
+    // KV-side copy of the DO row (KV_DUP_OF_DO) is the only surviving
+    // copy of that run while the DO half is down, so it must be
+    // returned — dropping it would silently lose history (#3123:
+    // a failed fetch reads KV only so history is never dropped).
+    // Dedup only prefers the DO row when the DO half answers (P01).
+    expect(body.runs).toEqual([KV_DUP_OF_DO, KV_RUN]);
   });
 });
 
 describe("4203-P04 one read path (source pins)", () => {
-  it("no listJobRuns call site remains in trading.ts", () => {
+  it("exactly one listJobRuns call site remains in trading.ts", () => {
     const trading = readFileSync("src/server/routes/trading.ts", "utf8");
     const calls = trading.match(/\.listJobRuns\(/g) ?? [];
-    expect(calls).toHaveLength(0);
+    expect(calls).toHaveLength(1);
     expect(trading).toContain("readMergedLedgerRuns(request, env, session.githubLogin)");
     const delegations = trading.match(/readMergedLedgerRuns\(request, env, session\.githubLogin\)/g) ?? [];
     expect(delegations).toHaveLength(2);

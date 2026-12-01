@@ -65,8 +65,9 @@ import { enumerateNavAvailabilityIds } from "../src/client/navConfig";
 import { NAV_TAB_PRESETS } from "../src/client/navPresets";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
 import { createMembership, type MembershipStore } from "../src/security/authorization";
-import { wiredMembershipStore, createSession } from "../src/security/session";
+import { sessionStore, createSession } from "../src/security/session";
 import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
@@ -120,9 +121,7 @@ function makeWorld(): World {
   } as unknown as Env;
   return {
     env,
-    // #7036: memberships live on D1 now — the world seeds the D1
-    // store so the production route sees the grants.
-    memberships: wiredMembershipStore(env),
+    memberships: createKvMembershipStore(sessionStore(env)),
     commercial: new InMemoryCommercialAdapter(),
     subscriptions: new InMemorySubscriptionAdapter(),
   };
