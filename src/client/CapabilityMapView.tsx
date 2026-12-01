@@ -2,7 +2,7 @@
  * SupraHub Capability Map (issue #6709).
  *
  * The home for the Supra capability names: company, platform, pipeline,
- * and the twenty-nine capabilities with their supports-today statuses and
+ * and the fifteen capabilities with their supports-today statuses and
  * app surfaces. Every name, definition, and status comes from the brand
  * manifest through the BrandPort (`src/config/brand.ts`) — this component
  * contains no hardcoded Supra literals, so a rename in the manifest
