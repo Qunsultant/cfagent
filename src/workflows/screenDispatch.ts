@@ -24,7 +24,8 @@ import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type { ShardJobStore } from "../data/shardJobPorts";
 import { ensureScreenerJob } from "../services/screenerPipelineJobs";
 import {
-  resolveScreenerNdGateFromEnv,
+  resolveScreenerNdGate,
+  SCREENER_ND_MODE_SWITCH,
   screenerNdConfigErrorEvent,
 } from "../config/screenerModes";
 import { createScreenIntentInterpreter } from "./screenIntentInterpreter";
@@ -409,7 +410,9 @@ export function screenDispatchDepsForEnv(
     nowMs: tail.nowMs,
     ...(tail.traceHop ? { traceHop: tail.traceHop } : {}),
     ndModeEnabled: (() => {
-      const gate = resolveScreenerNdGateFromEnv(env);
+      const gate = resolveScreenerNdGate(
+        (env as unknown as Record<string, unknown> | undefined)?.[SCREENER_ND_MODE_SWITCH],
+      );
       if (gate.invalid) {
         structuredLog.warn("screenDispatch.nd_mode_invalid_value", {
           message: `[screen-dispatch] ${screenerNdConfigErrorEvent()}: SCREENER_ND_MODE value ${JSON.stringify(gate.raw)} is not "on"/"off" — failing closed to off.`,
