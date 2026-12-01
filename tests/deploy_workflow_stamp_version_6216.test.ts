@@ -47,7 +47,7 @@ describe("deploy.yml — deploy version stamp (#6216)", () => {
 
   it("stamps the version before the Worker version upload runs", () => {
     const stampAt = workflow.indexOf("Stamp deploy version into wrangler.jsonc");
-    const deployAt = workflow.indexOf("Upload Worker version");
+    const deployAt = workflow.indexOf("- name: Deploy Worker");
     expect(stampAt).toBeGreaterThan(-1);
     expect(deployAt).toBeGreaterThan(-1);
     expect(stampAt).toBeLessThan(deployAt);
