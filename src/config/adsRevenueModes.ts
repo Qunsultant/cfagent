@@ -6,13 +6,14 @@
  * Switches (Worker env vars, non-secret, owner-set; this slice sets NO
  * production value — production values are an owner action):
  *   CATEGORIES_MODE, REFERRALS_MODE, EXTERNAL_ADS_MODE
- * Values: "route" | "mcp" (case-insensitive, surrounding whitespace
- * ignored). Built-in default for all three: "route" — current PUBLIC
- * ROUTE behavior, recorded so the owner can overturn it later
- * (notably ads money defaults: route cpm 15.0 / cpc 1.25).
+ * Values: "rest" | "mcp" (case-insensitive, surrounding whitespace
+ * ignored); the legacy word "route" is accepted as an input alias for
+ * "rest" and never emitted. Built-in default for all three: "rest" —
+ * current PUBLIC ROUTE behavior, recorded so the owner can overturn it
+ * later (notably ads money defaults: route cpm 15.0 / cpc 1.25).
  *
  * Resolution order (owner directive 2026-10-26):
- *   run > session > user > global env > built-in ("route").
+ *   run > session > user > global env > built-in ("rest").
  * Carriers: run = the per-request / per-call `mode` field (REST body
  * `mode`, GET `?mode=`, MCP input `mode`); session / user = the
  * optional `scopedModes` carrier on the execution context
@@ -20,7 +21,7 @@
  * the execution-context owner; global env = the Worker env var.
  * A blank/unset level falls through to the next level. The FIRST
  * non-blank level wins; if that value is unrecognized, the resolution
- * FAILS CLOSED to "route" (invalid=true, level = the winning level)
+ * FAILS CLOSED to "rest" (invalid=true, source = the winning level)
  * and does NOT fall through to a lower level that might say "mcp".
  * Callers must log + audit `<domain>.config_error` on invalid.
  *
@@ -50,7 +51,7 @@
  *   MCP caller can write — an unsafe home for money defaults).
  *
  * Both code paths are preserved as branches inside the builders below
- * (never deleted): "route" branches reproduce the pre-#1721 route code
+ * (never deleted): "rest" branches reproduce the pre-#1721 route code
  * verbatim, "mcp" branches reproduce the pre-#1721 command code
  * verbatim, including their quirks (route update slug rules differ
  * from route create slug rules; both layers' `||` rate fallback turns
@@ -58,10 +59,23 @@
  * turns an explicit 0 into 10).
  */
 
+import {
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+  type SurfaceMode,
+  type SwitchNormalizer,
+} from "./modeSwitch";
 import type { ExternalAdRecord } from "../types";
 
-/** The two contract variants behind each switch. */
-export type AdsRevenueMode = "route" | "mcp";
+/**
+ * The two contract variants behind each switch — the one surface
+ * vocabulary (Phase 5 #6983). The legacy word "route" is an input
+ * alias for "rest", never a resolved value.
+ */
+export type AdsRevenueMode = SurfaceMode;
 
 /** The three switches, keyed by domain. */
 export const ADS_REVENUE_SWITCHES = {
@@ -82,72 +96,38 @@ export function adsRevenueConfigErrorEvent(domain: AdsRevenueDomain): string {
 }
 
 /** One level of the resolution order. Blank/unset falls through. */
-export interface ModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+export type ModeScopeLevels = ScopeLevels;
 
 /** Session/user carriers for one domain, as carried by an execution context. */
-export interface AdsRevenueScopeCarrier {
-  session?: unknown;
-  user?: unknown;
-}
+export type AdsRevenueScopeCarrier = ScopedModes<unknown>;
 
 /** The `scopedModes` carrier shared by route ctx and McpToolContext. */
-export interface AdsRevenueScopedModes {
+export type AdsRevenueScopedModes = {
   categories?: AdsRevenueScopeCarrier;
   referrals?: AdsRevenueScopeCarrier;
   externalAds?: AdsRevenueScopeCarrier;
-}
+};
 
-export interface ResolvedAdsRevenueMode {
-  mode: AdsRevenueMode;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for audit). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
+export type ResolvedAdsRevenueMode = ResolvedSwitch<AdsRevenueMode>;
 
-function normalizeModeValue(raw: unknown): AdsRevenueMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "route") return "route";
-  if (normalized === "mcp") return "mcp";
-  return "invalid";
-}
+/**
+ * Phase 5 (#6983) — "route" is the legacy word for the REST surface
+ * ("rest"); accepted as an input alias, never emitted. Trim /
+ * lower-case / blank / non-string handling delegates to the one
+ * normalizer.
+ */
+const normalizeModeValue: SwitchNormalizer<AdsRevenueMode> = (raw) => {
+  if (typeof raw === "string" && raw.trim().toLowerCase() === "route") return "rest";
+  return normalizeSwitchString(raw, ["rest", "mcp"]) as AdsRevenueMode | "invalid" | null;
+};
 
 /**
  * Resolves one switch in run > session > user > env > builtin order.
  * First non-blank level wins; an invalid winner fails closed to
- * "route" with invalid=true (no fall-through to a lower level).
+ * "rest" with invalid=true (no fall-through to a lower level).
  */
 export function resolveAdsRevenueMode(levels: ModeScopeLevels): ResolvedAdsRevenueMode {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeModeValue(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      return {
-        mode: "route",
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: "route", invalid: false, raw: undefined, level: "builtin" };
+  return resolveSwitchWalk(levels, normalizeModeValue, "rest");
 }
 
 /** Builds the level set for one domain from its carriers + run + env. */
@@ -176,7 +156,7 @@ function routeCreateSlugBase(name: string): string {
  * MCP: name only (supplied slug ignored), no trim, no truncation.
  */
 export function categoryCreateSlug(name: string, suppliedSlug: string | undefined, mode: AdsRevenueMode): string {
-  if (mode === "route") {
+  if (mode === "rest") {
     return (suppliedSlug || routeCreateSlugBase(name)).slice(0, 32);
   }
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -194,7 +174,7 @@ export function categoryCreateId(
   callerId: string | undefined,
   mode: AdsRevenueMode
 ): string {
-  if (mode === "route") {
+  if (mode === "rest") {
     return `cat_${slug.slice(0, 16)}_${crypto.randomUUID().slice(0, 4)}`;
   }
   return callerId || `cat_${name.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
@@ -214,7 +194,7 @@ export function categoryCreateValues(
   mode: AdsRevenueMode,
   existingCount: number
 ): { description: string; icon: string; sortOrder: number; isActive: boolean } {
-  if (mode === "route") {
+  if (mode === "rest") {
     return {
       description: input.description || `Category for ${name} partner links`,
       icon: input.icon || "🏷️",
@@ -260,7 +240,7 @@ export function categoryUpdatePatch(
   input: CategoryUpdateInput,
   mode: AdsRevenueMode
 ): Record<string, unknown> {
-  if (mode === "route") {
+  if (mode === "rest") {
     return {
       name: input.name || existing.name,
       slug: input.slug || (input.name ? input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : existing.slug),
@@ -292,7 +272,7 @@ export function referralCreateValues(
   input: { category?: string; rewardText?: string },
   mode: AdsRevenueMode
 ): { category: string; rewardText: string } {
-  if (mode === "route") {
+  if (mode === "rest") {
     return {
       category: (input.category || "AI & Dev Tools").trim(),
       rewardText: (input.rewardText || "Community referral reward").trim(),
@@ -306,7 +286,7 @@ export function referralCreateValues(
 
 /** List order/limit, verbatim per mode (shape stays per surface). */
 export function referralListOptions(mode: AdsRevenueMode): { orderBy: string; limit?: number } {
-  if (mode === "route") {
+  if (mode === "rest") {
     return { orderBy: "created_at DESC", limit: 100 };
   }
   return { orderBy: "clicks DESC" };
@@ -318,7 +298,7 @@ export function referralListOptions(mode: AdsRevenueMode): { orderBy: string; li
 
 /** Create id, verbatim per mode. Route embeds the raw network segment. */
 export function externalAdCreateId(network: string | undefined, mode: AdsRevenueMode): string {
-  if (mode === "route") {
+  if (mode === "rest") {
     return `ext_${network || "net"}_${crypto.randomUUID().slice(0, 6)}`;
   }
   return `ext_ad_${crypto.randomUUID().slice(0, 8)}`;
@@ -360,7 +340,7 @@ export function externalAdCreateValues(
   earnings: number;
   isActive: boolean;
 } {
-  if (mode === "route") {
+  if (mode === "rest") {
     const cpmRate = Number(input.cpmRate) || 15.0;
     return {
       name: input.name || title,
@@ -394,7 +374,7 @@ export function externalAdCreateValues(
 
 /** List order, verbatim per mode. */
 export function externalAdListOptions(mode: AdsRevenueMode): { orderBy: string } {
-  return mode === "route" ? { orderBy: "earnings DESC" } : { orderBy: "created_at DESC" };
+  return mode === "rest" ? { orderBy: "earnings DESC" } : { orderBy: "created_at DESC" };
 }
 
 export interface ExternalAdUpdateInput {
@@ -447,7 +427,7 @@ export function externalAdUpdatePatch(
 
 /** Impression earnings, verbatim per mode (fallback rate + rounding). */
 export function externalAdImpressionEarnings(current: number, storedCpmRate: number, mode: AdsRevenueMode): number {
-  if (mode === "route") {
+  if (mode === "rest") {
     const incremental = (storedCpmRate || 15.0) / 1000;
     return Math.round((current + incremental) * 1000) / 1000;
   }
@@ -457,7 +437,7 @@ export function externalAdImpressionEarnings(current: number, storedCpmRate: num
 
 /** Click earnings, verbatim per mode (fallback rate + rounding). */
 export function externalAdClickEarnings(current: number, storedCpcRate: number, mode: AdsRevenueMode): number {
-  if (mode === "route") {
+  if (mode === "rest") {
     const incremental = storedCpcRate || 1.25;
     return Math.round((current + incremental) * 100) / 100;
   }

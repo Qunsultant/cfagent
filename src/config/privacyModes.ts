@@ -33,30 +33,32 @@
  * Follows the paymentsFlowModes.ts (#1735) resolver shape.
  */
 
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+} from "./modeSwitch";
+
 export type PrivacyDsarMode = "standard" | "strict";
 
 export interface PrivacyDsarModeValues {
   mode?: unknown;
 }
 
-export interface PrivacyDsarScopedModes {
-  session?: PrivacyDsarModeValues;
-  user?: PrivacyDsarModeValues;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type PrivacyDsarScopedModes = ScopedModes<PrivacyDsarModeValues>;
 
-export interface PrivacyDsarModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
 
-export interface ResolvedPrivacyDsarModeScoped {
-  mode: PrivacyDsarMode;
-  invalid: boolean;
-  raw?: string;
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type PrivacyDsarModeScopeLevels = ScopeLevels;
+
+
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedPrivacyDsarModeScoped = ResolvedSwitch<PrivacyDsarMode>;
+
 
 export const PRIVACY_DSAR_MODE_SWITCH = "PRIVACY_DSAR_MODE" as const;
 
@@ -64,36 +66,16 @@ export function privacyDsarConfigErrorEvent(): string {
   return "privacy.config_error";
 }
 
+/**
+ * Phase 5 (#6983) — the private normalizer copy is retired: the one
+ * normalizer is `normalizeSwitchString` in modeSwitch.ts.
+ */
 function normalizePrivacyModeValue(raw: unknown): PrivacyDsarMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "standard" || normalized === "strict") return normalized;
-  return "invalid";
+  return normalizeSwitchString(raw, ["standard", "strict"]) as PrivacyDsarMode | "invalid" | null;
 }
 
 export function resolvePrivacyModeScoped(
   levels: PrivacyDsarModeScopeLevels,
 ): ResolvedPrivacyDsarModeScoped {
-  const ordered: Array<{ level: ResolvedPrivacyDsarModeScoped["level"]; value: unknown }> = [
-    { level: "run", value: levels.run },
-    { level: "session", value: levels.session },
-    { level: "user", value: levels.user },
-    { level: "env", value: levels.env },
-  ];
-  for (const { level, value } of ordered) {
-    const normalized = normalizePrivacyModeValue(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      return {
-        mode: "standard",
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized, invalid: false, level };
-  }
-  return { mode: "standard", invalid: false, level: "builtin" };
+  return resolveSwitchWalk(levels, normalizePrivacyModeValue, "standard");
 }

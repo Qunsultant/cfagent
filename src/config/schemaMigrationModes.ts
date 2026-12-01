@@ -51,6 +51,15 @@
  * run-lock composition root, which resolves from Worker env.
  */
 
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+} from "./modeSwitch";
+
 export type SchemaMigrationMode = "managed" | "legacy";
 
 /** One switch value, as carried at session/user level. */
@@ -59,28 +68,15 @@ export interface SchemaMigrationModeValues {
 }
 
 /** Session/user carriers for the schema-migration switch. */
-export interface SchemaMigrationScopedModes {
-  session?: SchemaMigrationModeValues;
-  user?: SchemaMigrationModeValues;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type SchemaMigrationScopedModes = ScopedModes<SchemaMigrationModeValues>;
 
 /** One level set of the resolution order. Blank/unset falls through. */
-export interface SchemaMigrationModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type SchemaMigrationModeScopeLevels = ScopeLevels;
 
-export interface ResolvedSchemaMigrationMode {
-  mode: SchemaMigrationMode;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for logs). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedSchemaMigrationMode = ResolvedSwitch<SchemaMigrationMode>;
 
 export const SCHEMA_MIGRATION_MODE_SWITCH = "SCHEMA_MIGRATION_MODE" as const;
 
@@ -89,13 +85,12 @@ export function schemaMigrationConfigErrorEvent(): string {
   return "schema.config_error";
 }
 
+/**
+ * Phase 5 (#6983) — the private normalizer copy is retired: the one
+ * normalizer is `normalizeSwitchString` in modeSwitch.ts.
+ */
 function normalizeModeValue(raw: unknown): SchemaMigrationMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "managed" || normalized === "legacy") return normalized;
-  return "invalid";
+  return normalizeSwitchString(raw, ["managed", "legacy"]) as SchemaMigrationMode | "invalid" | null;
 }
 
 /**
@@ -107,34 +102,6 @@ function normalizeModeValue(raw: unknown): SchemaMigrationMode | "invalid" | nul
 export function resolveSchemaMigrationMode(
   levels: SchemaMigrationModeScopeLevels,
 ): ResolvedSchemaMigrationMode {
-  const ordered: Array<{
-    level: "run" | "session" | "user" | "env";
-    raw: unknown;
-  }> = [
-    { level: "run", raw: levels.run },
-    { level: "session", raw: levels.session },
-    { level: "user", raw: levels.user },
-    { level: "env", raw: levels.env },
-  ];
-  for (const { level, raw } of ordered) {
-    const normalized = normalizeModeValue(raw);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      return {
-        mode: "legacy",
-        invalid: true,
-        raw: typeof raw === "string" ? raw : undefined,
-        level,
-      };
-    }
-    return { mode: normalized, invalid: false, level };
-  }
-  return { mode: "legacy", invalid: false, level: "builtin" };
+  return resolveSwitchWalk(levels, normalizeModeValue, "legacy");
 }
 
-/** Resolve from a Worker-env-like carrier (global-env level only). */
-export function resolveSchemaMigrationModeFromEnv(env?: {
-  SCHEMA_MIGRATION_MODE?: unknown;
-}): ResolvedSchemaMigrationMode {
-  return resolveSchemaMigrationMode({ env: env?.SCHEMA_MIGRATION_MODE });
-}

@@ -22,11 +22,11 @@
  * no module state, so two runs resolving different modes can never
  * confuse each other through shared mutable state.
  *
- * Carriers: run = the per-run value on the route context
- * (PaymentsRouteContext.paymentsFlowModeRun, set by the execution
+ * Carriers: run = the per-run value on the route deps
+ * (PaymentsRouteDeps.paymentsFlowModeRun, set by the execution
  * owner for that run); session / user = the optional
- * scopedPaymentsFlowModes carrier on the route context (populated
- * by the execution-context owner); global env = the Worker env var.
+ * PaymentsFlowScopedModes carrier on the composed universal
+ * (populated by the execution-context owner); global env = the Worker env var.
  * A blank/unset level falls through to the next level. The FIRST
  * non-blank level wins; if that value is unrecognized, the
  * resolution FAILS CLOSED to hitl (invalid=true, level = the
@@ -70,6 +70,14 @@
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+} from "./modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -84,28 +92,18 @@ export interface PaymentsFlowModeValues {
 }
 
 /** Session/user carriers for the payments-flow switch. */
-export interface PaymentsFlowScopedModes {
-  session?: PaymentsFlowModeValues;
-  user?: PaymentsFlowModeValues;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type PaymentsFlowScopedModes = ScopedModes<PaymentsFlowModeValues>;
+
 
 /** One level set of the resolution order. Blank/unset falls through. */
-export interface PaymentsFlowModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type PaymentsFlowModeScopeLevels = ScopeLevels;
 
-export interface ResolvedPaymentsFlowModeScoped {
-  mode: PaymentsFlowMode;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for logs). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
+
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedPaymentsFlowModeScoped = ResolvedSwitch<PaymentsFlowMode>;
+
 
 export const PAYMENTS_FLOW_MODE_SWITCH = "PAYMENTS_FLOW_MODE" as const;
 
@@ -114,13 +112,12 @@ export function paymentsFlowConfigErrorEvent(): string {
   return "payment.config_error";
 }
 
+/**
+ * Phase 5 (#6983) — the private normalizer copy is retired: the one
+ * normalizer is `normalizeSwitchString` in modeSwitch.ts.
+ */
 function normalizeFlowValue(raw: unknown): PaymentsFlowMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "hitl" || normalized === "immediate") return normalized;
-  return "invalid";
+  return normalizeSwitchString(raw, ["hitl", "immediate"]) as PaymentsFlowMode | "invalid" | null;
 }
 
 /**
@@ -132,37 +129,14 @@ function normalizeFlowValue(raw: unknown): PaymentsFlowMode | "invalid" | null {
 export function resolvePaymentsFlowModeScoped(
   levels: PaymentsFlowModeScopeLevels
 ): ResolvedPaymentsFlowModeScoped {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeFlowValue(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
+  return resolveSwitchWalk(levels, normalizeFlowValue, "hitl", (source, raw) => {
       structuredLog.warn(paymentsFlowConfigErrorEvent(), {
-        message: `[${paymentsFlowConfigErrorEvent()}] ${PAYMENTS_FLOW_MODE_SWITCH} unrecognized value at ${level}; failing closed to "hitl"`,
+        message: `[${paymentsFlowConfigErrorEvent()}] ${PAYMENTS_FLOW_MODE_SWITCH} unrecognized value at ${source}; failing closed to "hitl"`,
         switch: PAYMENTS_FLOW_MODE_SWITCH,
-        level,
-        raw: typeof value === "string" ? value : undefined,
+        level: source,
+        raw,
       });
-      return {
-        mode: "hitl",
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return {
-      mode: normalized,
-      invalid: false,
-      raw: typeof value === "string" ? value : undefined,
-      level,
-    };
-  }
-  return { mode: "hitl", invalid: false, raw: undefined, level: "builtin" };
+  });
 }
 
 /** Builds the level set from the scoped carrier + run + env. */
@@ -171,5 +145,5 @@ export function levelsForPaymentsFlowMode(
   run: unknown,
   envValue: unknown
 ): PaymentsFlowModeScopeLevels {
-  return { run, session: scoped?.session?.flow, user: scoped?.user?.flow, env: envValue };
+  return levelsForSwitch(scoped, "flow", run, envValue);
 }

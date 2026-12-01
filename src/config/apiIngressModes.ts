@@ -30,6 +30,14 @@
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+} from "./modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -40,29 +48,30 @@ export type ApiIngressMode = "legacy" | "unified";
 
 export const API_INGRESS_MODE_VALUES: readonly ApiIngressMode[] = ["legacy", "unified"];
 
-export interface ApiIngressLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type ApiIngressLevels = ScopeLevels;
+
+
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedApiIngressMode = ResolvedSwitch<ApiIngressMode>;
+
+/** One switch value, as carried at session/user level. */
+export interface ApiIngressModeValues {
+  mode?: unknown;
 }
 
-export interface ResolvedApiIngressMode {
-  mode: ApiIngressMode;
-  invalid: boolean;
-  raw?: string;
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
+/** Phase 5 (#6983) — apiIngress gains a *ScopedModes carrier: the session/user carriers are `ScopedModes<ApiIngressModeValues>`, not a separate interface. */
+export type ApiIngressScopedModes = ScopedModes<ApiIngressModeValues>;
 
+/**
+ * Phase 5 (#6983) — the private normalizer copy is retired: the one
+ * normalizer is `normalizeSwitchString` in modeSwitch.ts.
+ */
 function normalizeSwitchValue(raw: unknown): ApiIngressMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if ((API_INGRESS_MODE_VALUES as readonly string[]).includes(normalized)) {
-    return normalized as ApiIngressMode;
-  }
-  return "invalid";
+  return normalizeSwitchString(raw, API_INGRESS_MODE_VALUES) as
+    | ApiIngressMode
+    | "invalid"
+    | null;
 }
 
 /**
@@ -79,29 +88,30 @@ export function levelsForApiIngressMode(
   return { run: serverRun, session: serverSession, user: serverUser, env: envValue };
 }
 
+/** Builds the level set from the scoped carrier + run + env. */
+export function levelsForApiIngressModeFromScoped(
+  scoped: ApiIngressScopedModes | undefined,
+  run: unknown,
+  envValue: unknown,
+): ApiIngressLevels {
+  return levelsForSwitch(scoped, "mode", run, envValue);
+}
+
+/**
+ * Phase 5 (#6983) — the private walk copy is retired: the one ordered
+ * walk is `resolveSwitchWalk` in modeSwitch.ts. The invalid log line
+ * is unchanged (same event, same message).
+ */
 export function resolveApiIngressMode(
   levels: ApiIngressLevels,
   legacy: ApiIngressMode = "legacy",
 ): ResolvedApiIngressMode {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeSwitchValue(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      structuredLog.warn("api.config_error", {
-        message: `[api.config_error] API_INGRESS_MODE unrecognized value at ${level}; failing closed to surface legacy`,
-        switch: "API_INGRESS_MODE",
-        level,
-        raw: typeof value === "string" ? value : undefined,
-      });
-      return { mode: legacy, invalid: true, raw: typeof value === "string" ? value : undefined, level };
-    }
-    return { mode: normalized, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: legacy, invalid: false, raw: undefined, level: "builtin" };
+  return resolveSwitchWalk(levels, normalizeSwitchValue, legacy, (source, raw) => {
+    structuredLog.warn("api.config_error", {
+      message: `[api.config_error] API_INGRESS_MODE unrecognized value at ${source}; failing closed to surface legacy`,
+      switch: "API_INGRESS_MODE",
+      level: source,
+      raw,
+    });
+  });
 }

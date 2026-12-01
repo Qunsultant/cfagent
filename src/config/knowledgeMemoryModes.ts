@@ -79,6 +79,15 @@
  * supplies an audit channel) on an invalid env value.
  */
 
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+} from "./modeSwitch";
+
 /** The two knowledge contract variants behind the switch. */
 export type KnowledgeMode = "search" | "platform";
 
@@ -105,71 +114,47 @@ export function memoryConfigErrorEvent(): string {
 }
 
 /** One level of the resolution order. Blank/unset falls through. */
-export interface KnowledgeModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type KnowledgeModeScopeLevels = ScopeLevels;
+
 
 /** Session/user carriers for the knowledge switch, as carried by an execution context. */
-export interface KnowledgeScopedModes {
-  session?: unknown;
-  user?: unknown;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type KnowledgeScopedModes = ScopedModes<unknown>;
+
 
 /** One level of the resolution order. Blank/unset falls through. */
-export interface MemoryReadModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type MemoryReadModeScopeLevels = ScopeLevels;
+
 
 /** Session/user carriers for the memory-read switch, as carried by an execution context. */
-export interface MemoryScopedModes {
-  session?: unknown;
-  user?: unknown;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type MemoryScopedModes = ScopedModes<unknown>;
 
-export interface ResolvedKnowledgeMode {
-  mode: KnowledgeMode;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for audit). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
 
-export interface ResolvedMemoryReadMode {
-  mode: MemoryReadMode;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for audit). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedKnowledgeMode = ResolvedSwitch<KnowledgeMode>;
 
+
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedMemoryReadMode = ResolvedSwitch<MemoryReadMode>;
+
+
+/**
+ * Phase 5 (#6983) — the private normalizer copy is retired: the one
+ * normalizer is `normalizeSwitchString` in modeSwitch.ts.
+ */
 function normalizeKnowledgeValue(raw: unknown): KnowledgeMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "search") return "search";
-  if (normalized === "platform") return "platform";
-  return "invalid";
+  return normalizeSwitchString(raw, ["search", "platform"]) as KnowledgeMode | "invalid" | null;
 }
 
+/**
+ * Phase 5 (#6983) — the private normalizer copy is retired: the one
+ * normalizer is `normalizeSwitchString` in modeSwitch.ts.
+ */
 function normalizeMemoryReadValue(raw: unknown): MemoryReadMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "capped") return "capped";
-  if (normalized === "uncapped") return "uncapped";
-  return "invalid";
+  return normalizeSwitchString(raw, ["capped", "uncapped"]) as MemoryReadMode | "invalid" | null;
 }
 
 /**
@@ -182,26 +167,7 @@ export function resolveKnowledgeMode(
   levels: KnowledgeModeScopeLevels,
   legacy: KnowledgeMode
 ): ResolvedKnowledgeMode {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeKnowledgeValue(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      return {
-        mode: legacy,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: legacy, invalid: false, raw: undefined, level: "builtin" };
+  return resolveSwitchWalk(levels, normalizeKnowledgeValue, legacy);
 }
 
 /** Builds the level set from the scoped carrier + run + env. */
@@ -223,26 +189,7 @@ export function resolveMemoryReadMode(
   levels: MemoryReadModeScopeLevels,
   legacy: MemoryReadMode
 ): ResolvedMemoryReadMode {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeMemoryReadValue(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      return {
-        mode: legacy,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: legacy, invalid: false, raw: undefined, level: "builtin" };
+  return resolveSwitchWalk(levels, normalizeMemoryReadValue, legacy);
 }
 
 /** Builds the level set from the scoped carrier + run + env. */

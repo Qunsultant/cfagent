@@ -26,7 +26,7 @@
  * stop the sweep.
  *
  * The read path resolves through the context's settings reader
- * (`AsyncJobsContext.readSettingRaw`, the #3922 seam — the
+ * (`AsyncJobsDeps.readSettingRaw`, the #3922 seam — the
  * orchestrator builder wires it to the instance's mas_settings
  * read), so the managed leg is live in production, not just
  * declared. Callers without that reader (tests, bare contexts)
