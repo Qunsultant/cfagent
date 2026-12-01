@@ -149,7 +149,7 @@ describe("stale async-job sweep wiring (#3784)", () => {
     // (item 5 fan-out), and the orchestrator's sweep rides the RPC.
     expect(scheduler).toContain("async sweepStaleAsyncJobs(");
     const cb = schedulerRegion("async sweepStaleAsyncJobs(");
-    expect(cb).toContain("sweepStaleAsyncJobsModule(this.asyncJobsContext())");
+    expect(cb).toContain("sweepStaleAsyncJobsModule(undefined, undefined, this.asyncJobsContext())");
   });
 
   it("runs monthly as a stored schedule, not a 15-minute interval arm", () => {

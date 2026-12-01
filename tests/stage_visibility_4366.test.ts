@@ -26,7 +26,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
-import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
+import { handleJobDefinitionsRoutes } from "../src/agents/routes/jobDefinitions";
 import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator/scheduleCallbacks";
 import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "../src/config/jobDefinitionScheduling";
@@ -79,12 +79,7 @@ describe("4366-P01 the spec builds the engine config", () => {
 
 describe("4366-P02 the definition routes", () => {
   it("lists the catalogue", async () => {
-    const res = await handleJobDefinitionsRoutes(
-      new Request("https://x/api/job-definitions"),
-      new URL("https://x/api/job-definitions"),
-      "/api/job-definitions",
-      {},
-    );
+    const res = await handleJobDefinitionsRoutes(undefined, undefined, {}, new Request("https://x/api/job-definitions"), new URL("https://x/api/job-definitions"), "/api/job-definitions");
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.count).toBeGreaterThan(0);
@@ -93,60 +88,40 @@ describe("4366-P02 the definition routes", () => {
 
   it("defines a job from a spec", async () => {
     const asked: Array<[string, string]> = [];
-    const res = await handleJobDefinitionsRoutes(
-      new Request("https://x/api/job-definitions/screener/define", {
-        method: "POST",
-        body: JSON.stringify({ jobId: "job-1" }),
-      }),
-      new URL("https://x/api/job-definitions/screener/define"),
-      "/api/job-definitions/screener/define",
-      {
+    const res = await handleJobDefinitionsRoutes(undefined, undefined, {
         defineJobFromSpec: async (specId, jobId) => {
           asked.push([specId, jobId]);
           return { jobId, name: "Screen", version: 1, stages: 6 };
         },
-      },
-    );
+      }, new Request("https://x/api/job-definitions/screener/define", {
+        method: "POST",
+        body: JSON.stringify({ jobId: "job-1" }),
+      }), new URL("https://x/api/job-definitions/screener/define"), "/api/job-definitions/screener/define");
     expect(res!.status).toBe(200);
     expect(asked).toEqual([["screener", "job-1"]]);
   });
 
   it("refuses a missing job id and an unknown spec by name", async () => {
-    const missing = await handleJobDefinitionsRoutes(
-      new Request("https://x/api/job-definitions/screener/define", {
+    const missing = await handleJobDefinitionsRoutes(undefined, undefined, { defineJobFromSpec: async () => ({ jobId: "x", name: "x", version: 1, stages: 1 }) }, new Request("https://x/api/job-definitions/screener/define", {
         method: "POST",
         body: JSON.stringify({}),
-      }),
-      new URL("https://x/api/job-definitions/screener/define"),
-      "/api/job-definitions/screener/define",
-      { defineJobFromSpec: async () => ({ jobId: "x", name: "x", version: 1, stages: 1 }) },
-    );
+      }), new URL("https://x/api/job-definitions/screener/define"), "/api/job-definitions/screener/define");
     expect(missing!.status).toBe(400);
     expect(((await missing!.json()) as any).error).toContain("requires a jobId");
 
-    const unknown = await handleJobDefinitionsRoutes(
-      new Request("https://x/api/job-definitions/nope/define", {
+    const unknown = await handleJobDefinitionsRoutes(undefined, undefined, {}, new Request("https://x/api/job-definitions/nope/define", {
         method: "POST",
         body: JSON.stringify({ jobId: "job-1" }),
-      }),
-      new URL("https://x/api/job-definitions/nope/define"),
-      "/api/job-definitions/nope/define",
-      {},
-    );
+      }), new URL("https://x/api/job-definitions/nope/define"), "/api/job-definitions/nope/define");
     expect(unknown!.status).toBe(404);
     expect(((await unknown!.json()) as any).error).toContain("No job definition spec with id");
   });
 
   it("names a missing host instead of pretending", async () => {
-    const res = await handleJobDefinitionsRoutes(
-      new Request("https://x/api/job-definitions/screener/define", {
+    const res = await handleJobDefinitionsRoutes(undefined, undefined, {}, new Request("https://x/api/job-definitions/screener/define", {
         method: "POST",
         body: JSON.stringify({ jobId: "job-1" }),
-      }),
-      new URL("https://x/api/job-definitions/screener/define"),
-      "/api/job-definitions/screener/define",
-      {},
-    );
+      }), new URL("https://x/api/job-definitions/screener/define"), "/api/job-definitions/screener/define");
     expect(res!.status).toBe(503);
   });
 });
@@ -242,8 +217,8 @@ describe("4366-P06 the run parameters are bound and the mutation is CSRF-safe", 
   });
 
   it("the route passes the parameters through, and the client sends them with CSRF", () => {
-    const route = readFileSync(join(root, "src/server/routes/handlers/jobDefinitions.ts"), "utf8");
-    expect(route).toContain("ctx.defineJobFromSpec(spec.id, jobId, params, {");
+    const route = readFileSync(join(root, "src/agents/routes/jobDefinitions.ts"), "utf8");
+    expect(route).toContain("deps.defineJobFromSpec(spec.id, jobId, params, {");
     const client = readFileSync(join(root, "src/client/WorkflowDefinitionFlow.tsx"), "utf8");
     expect(client).toContain("csrfHeaders()");
     expect(client).toContain("params: paramValues");

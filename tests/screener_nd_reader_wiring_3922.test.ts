@@ -23,16 +23,17 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  resolveScreenerNdGate,
   resolveScreenerNdGateForHost,
-  resolveScreenerNdGateFromEnv,
   SCREENER_ND_AGENT_CLASS,
+  SCREENER_ND_MODE_SWITCH,
   screenerNdModeSettingKey,
 } from "../src/config/screenerModes";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import {
   meshScreenDoorContextFromMcp,
   runStockScreenViaDoor,
-  type MeshScreenDoorContext,
+  type MeshScreenDoorDeps,
 } from "../src/agents/orchestrator/meshScreenDoor";
 import {
   admitScreenModeSelection,
@@ -97,10 +98,18 @@ describe("resolveScreenerNdGateForHost (#3922)", () => {
     ];
     for (const env of envs) {
       const viaHost = resolveScreenerNdGateForHost({ env, readSettingRaw: () => null });
-      const envOnly = resolveScreenerNdGateFromEnv(env);
-      expect({ enabled: viaHost.enabled, invalid: viaHost.invalid, raw: viaHost.raw }).toEqual(envOnly);
+      const envOnly = resolveScreenerNdGate(env[SCREENER_ND_MODE_SWITCH]);
+      expect({ enabled: viaHost.enabled, invalid: viaHost.invalid, raw: viaHost.raw }).toEqual({
+        enabled: envOnly.enabled,
+        invalid: envOnly.invalid,
+        raw: envOnly.raw,
+      });
       const withoutReader = resolveScreenerNdGateForHost({ env });
-      expect({ enabled: withoutReader.enabled, invalid: withoutReader.invalid, raw: withoutReader.raw }).toEqual(envOnly);
+      expect({ enabled: withoutReader.enabled, invalid: withoutReader.invalid, raw: withoutReader.raw }).toEqual({
+        enabled: envOnly.enabled,
+        invalid: envOnly.invalid,
+        raw: envOnly.raw,
+      });
     }
   });
 
@@ -120,7 +129,7 @@ describe("resolveScreenerNdGateForHost (#3922)", () => {
 
 interface DoorHarness {
   started: WorkflowJobCommand[];
-  ctx: MeshScreenDoorContext;
+  ctx: MeshScreenDoorDeps;
 }
 
 function makeDoorHarness(
@@ -142,8 +151,8 @@ function makeDoorHarness(
     status: async () => ({ status: "complete" }),
   };
   const sql = new MockSqlStorage();
-  const ctx: MeshScreenDoorContext = {
-    env: env as MeshScreenDoorContext["env"],
+  const ctx: MeshScreenDoorDeps = {
+    env: env as MeshScreenDoorDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: port,
     readWorkflowJobHistory: async (_tenantId, chainId) => [
@@ -181,7 +190,7 @@ describe("mesh screen door ND gate with a settings reader (#3922)", () => {
       readerFrom({ [screenerNdModeSettingKey(SCREENER_ND_AGENT_CLASS)]: "off" }),
     );
     await expect(
-      runStockScreenViaDoor(h.ctx, "alice", {
+      runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
         screenMode: "non-deterministic",
         screenIntent: ND_INTENT,
       }),
@@ -198,7 +207,7 @@ describe("mesh screen door ND gate with a settings reader (#3922)", () => {
       { MONETIZATION_ENABLED: "false" },
       readerFrom({ screener_nd_mode: "on" }),
     );
-    await runStockScreenViaDoor(h.ctx, "alice", {
+    await runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
       screenMode: "non-deterministic",
       screenIntent: ND_INTENT,
     });
@@ -212,7 +221,7 @@ describe("mesh screen door ND gate with a settings reader (#3922)", () => {
     // request with the price-catalogue error before the workflow
     // starts. This test pins ND resolution, not payment, so it stays off.
     const on = makeDoorHarness({ SCREENER_ND_MODE: "on", MONETIZATION_ENABLED: "false" }, () => null);
-    await runStockScreenViaDoor(on.ctx, "alice", {
+    await runStockScreenViaDoor(undefined, undefined, on.ctx, "alice", {
       screenMode: "non-deterministic",
       screenIntent: ND_INTENT,
     });
@@ -226,7 +235,7 @@ describe("mesh screen door ND gate with a settings reader (#3922)", () => {
     // is pinned with an explicit off.
     const off = makeDoorHarness({ SCREENER_ND_MODE: "off" }, () => null);
     await expect(
-      runStockScreenViaDoor(off.ctx, "alice", {
+      runStockScreenViaDoor(undefined, undefined, off.ctx, "alice", {
         screenMode: "non-deterministic",
         screenIntent: ND_INTENT,
       }),
@@ -252,7 +261,7 @@ describe("mesh screen door ND gate with a settings reader (#3922)", () => {
     // And the carried reader actually governs the door's gate.
     const harness = makeDoorHarness({ SCREENER_ND_MODE: "on" }, doorCtx.readSettingRaw);
     await expect(
-      runStockScreenViaDoor(harness.ctx, "alice", {
+      runStockScreenViaDoor(undefined, undefined, harness.ctx, "alice", {
         screenMode: "non-deterministic",
         screenIntent: ND_INTENT,
       }),

@@ -65,7 +65,7 @@ import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsService";
 import { listScheduledReports } from "../src/services/scheduledReports";
 import { MockD1Database } from "./mock-d1";
-import { handlePremiumRoutes, type PremiumRouteContext } from "../src/server/routes/handlers/premium";
+import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/agents/routes/premium";
 import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
 import { PaidOptionsScreenerCommand } from "../src/mcps/openaimp/agenticPaymentCommands";
 import { resolveScheduleUpdate } from "../src/services/unifiedScheduleManagement";
@@ -270,9 +270,9 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
         return Response.json(out as Record<string, unknown>);
       }
     );
-    const ctx: PremiumRouteContext = { env, getOrm: () => orm };
+    const ctx: PremiumRouteDeps = { env, getOrm: () => orm };
     const request = new Request("https://agent.internal/api/premium/options-scan?symbol=NVDA", { method: "GET" });
-    const response = await handlePremiumRoutes(request, new URL(request.url), "/api/premium/options-scan", "session-1", ctx);
+    const response = await handlePremiumRoutes(undefined, undefined, ctx, request, new URL(request.url), "/api/premium/options-scan", "session-1");
     expect(response).not.toBeNull();
     const body = (await response!.json()) as Record<string, unknown>;
 
@@ -377,7 +377,7 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
     for (const rel of [
       "src/agents/nlq/execution.ts",
       "src/agents/nlqOptionsStrategy.ts",
-      "src/server/routes/handlers/premium.ts",
+      "src/agents/routes/premium.ts",
       "src/mcps/openaimp/agenticPaymentCommands.ts",
     ]) {
       const text = readFileSync(rel, "utf8");
@@ -385,6 +385,6 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
     }
     // The execution layer routes through the unified service.
     expect(readFileSync("src/agents/nlq/execution.ts", "utf8")).toContain("new UnifiedOptionsService(");
-    expect(readFileSync("src/server/routes/handlers/premium.ts", "utf8")).toContain("new UnifiedOptionsService(");
+    expect(readFileSync("src/agents/routes/premium.ts", "utf8")).toContain("new UnifiedOptionsService(");
   });
 });

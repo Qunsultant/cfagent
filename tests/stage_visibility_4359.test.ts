@@ -248,12 +248,7 @@ describe("4359-P06 the runs read asks the job-status surface", () => {
   it("projects the six stages onto the run", async () => {
     const h = await runSixStageJob();
     const asked: string[][] = [];
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => sqlDouble(),
         userLogin: "analyst",
         env: {},
@@ -262,8 +257,7 @@ describe("4359-P06 the runs read asks the job-status surface", () => {
           asked.push(jobIds);
           return new Map([["screen-4359", { stages: h.view.stages, checkpointRunId: "run-1" }]]);
         },
-      } as never,
-    );
+      } as never, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     expect(asked.flat()).toContain("screen-4359");
     const data = (await res!.json()) as any;
@@ -273,19 +267,13 @@ describe("4359-P06 the runs read asks the job-status surface", () => {
   });
 
   it("renders the row with an empty stage list when no checkpoint is returned", async () => {
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => sqlDouble(),
         userLogin: "analyst",
         env: {},
         jobRunRecordReader: async () => [record],
         jobStageReader: async () => new Map(),
-      } as never,
-    );
+      } as never, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     expect(data.runs.length).toBeGreaterThan(0);
@@ -293,12 +281,7 @@ describe("4359-P06 the runs read asks the job-status surface", () => {
   });
 
   it("names a failing stage read in storeErrors and still renders", async () => {
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => sqlDouble(),
         userLogin: "analyst",
         env: {},
@@ -306,8 +289,7 @@ describe("4359-P06 the runs read asks the job-status surface", () => {
         jobStageReader: async () => {
           throw new Error("stage read unavailable");
         },
-      } as never,
-    );
+      } as never, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     expect(data.storeErrors.jobStages).toContain("stage read unavailable");
@@ -350,20 +332,14 @@ describe("4359-P07 another run's checkpoint is never projected", () => {
       workflowId: "run-1",
       asyncJobId: "screen-4359",
     });
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => ({ exec: () => [] }) as never,
         userLogin: "analyst",
         env: {},
         jobRunRecordReader: async () => [record],
         jobStageReader: async () =>
           new Map([["screen-4359", { stages: h.view.stages, checkpointRunId: "run-OTHER" }]]),
-      } as never,
-    );
+      } as never, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     expect(data.runs.every((r: any) => r.stageCount === 0)).toBe(true);
@@ -510,12 +486,7 @@ describe("4359-P09 a research row joins from the orchestrator-side stage read", 
   it("projects the six stages onto the run and never asks the door for the research id", async () => {
     const askedResearch: string[][] = [];
     const askedDoor: string[][] = [];
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => sqlDouble(),
         userLogin: "analyst",
         env: {},
@@ -530,8 +501,7 @@ describe("4359-P09 a research row joins from the orchestrator-side stage read", 
           askedDoor.push(jobIds);
           return new Map();
         },
-      } as never,
-    );
+      } as never, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     expect(askedResearch.flat()).toContain("research:r-6416");
     expect(askedDoor.flat()).not.toContain("research:r-6416");
@@ -553,12 +523,7 @@ describe("4359-P09 a research row joins from the orchestrator-side stage read", 
   });
 
   it("names a failing research read in storeErrors and still renders", async () => {
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => sqlDouble(),
         userLogin: "analyst",
         env: {},
@@ -567,8 +532,7 @@ describe("4359-P09 a research row joins from the orchestrator-side stage read", 
           throw new Error("research read unavailable");
         },
         jobStageReader: async () => new Map(),
-      } as never,
-    );
+      } as never, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     expect(data.storeErrors.jobStages).toContain("research stages: research read unavailable");

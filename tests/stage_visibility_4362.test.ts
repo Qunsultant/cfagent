@@ -68,10 +68,12 @@ function fakeEnv(over: Record<string, unknown> = {}) {
 describe("4362-P01 the stage-control route", () => {
   it("returns the engine's result for a stage operation", async () => {
     const res = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      controlCtx(RESULT) as never,
       new Request("https://x/api/jobs/screen-4362/stages/enrich/rerun", { method: "POST" }),
       new URL("https://x/api/jobs/screen-4362/stages/enrich/rerun"),
       "/api/jobs/screen-4362/stages/enrich/rerun",
-      controlCtx(RESULT) as never,
     );
     expect(res!.status).toBe(200);
     expect(await res!.json()).toEqual(RESULT);
@@ -79,10 +81,12 @@ describe("4362-P01 the stage-control route", () => {
 
   it("maps an engine refusal to a 409 that names the reason", async () => {
     const res = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      controlCtx(null, 'Stage "publish" is not part of job "screen-4362". Its stages are: job:root.') as never,
       new Request("https://x/api/jobs/screen-4362/stages/publish/stop", { method: "POST" }),
       new URL("https://x/api/jobs/screen-4362/stages/publish/stop"),
       "/api/jobs/screen-4362/stages/publish/stop",
-      controlCtx(null, 'Stage "publish" is not part of job "screen-4362". Its stages are: job:root.') as never,
     );
     expect(res!.status).toBe(409);
     const body = (await res!.json()) as any;
@@ -92,10 +96,12 @@ describe("4362-P01 the stage-control route", () => {
 
   it("ignores a POST that is not a stage operation", async () => {
     const res = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      controlCtx(RESULT) as never,
       new Request("https://x/api/jobs/abc/status", { method: "POST" }),
       new URL("https://x/api/jobs/abc/status"),
       "/api/jobs/abc/status",
-      controlCtx(RESULT) as never,
     );
     expect(res).toBeNull();
   });
@@ -104,10 +110,12 @@ describe("4362-P01 the stage-control route", () => {
 describe("4362-P02 no control door means a named refusal", () => {
   it("refuses with 503 instead of pretending", async () => {
     const res = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      { readJobStatus: async () => null } as never,
       new Request("https://x/api/jobs/screen-4362/stages/feed/run", { method: "POST" }),
       new URL("https://x/api/jobs/screen-4362/stages/feed/run"),
       "/api/jobs/screen-4362/stages/feed/run",
-      { readJobStatus: async () => null } as never,
     );
     expect(res!.status).toBe(503);
     expect(((await res!.json()) as any).error).toContain("no control door");

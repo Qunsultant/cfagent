@@ -215,7 +215,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
       });
       const url = new URL(req.url);
 
-      const res = (await handleScreenerResearchRoutes(req, url, "/api/screener/report.pdf", "s1", ctx)) as Response;
+      const res = (await handleScreenerResearchRoutes(undefined, undefined, ctx, req, url, "/api/screener/report.pdf", "s1")) as Response;
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toBe("application/pdf");
       expect(res.headers.get("Content-Disposition")).toContain('attachment; filename="screener-report.pdf"');
@@ -244,7 +244,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
       });
       const url = new URL(req.url);
 
-      const res = (await handleScreenerResearchRoutes(req, url, "/api/options/report.pdf", "s1", ctx)) as Response;
+      const res = (await handleScreenerResearchRoutes(undefined, undefined, ctx, req, url, "/api/options/report.pdf", "s1")) as Response;
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toBe("application/pdf");
       expect(res.headers.get("Content-Disposition")).toContain('attachment; filename="options-scan.pdf"');
@@ -266,7 +266,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
       });
       const url = new URL(req.url);
 
-      const res = (await handleScreenerResearchRoutes(req, url, "/api/options/report.pdf", "s1", ctx)) as Response;
+      const res = (await handleScreenerResearchRoutes(undefined, undefined, ctx, req, url, "/api/options/report.pdf", "s1")) as Response;
       expect(res.status).toBe(404);
     });
   });

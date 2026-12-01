@@ -92,20 +92,14 @@ function postAiAgent(
   opts: { env?: unknown; login?: string | null } = {},
 ) {
   const login = opts.login === undefined ? SESSION_LOGIN : opts.login;
-  return handleSearchHubRoutes(
-    new Request("https://agent.internal/api/search/ai-agent", {
+  return handleSearchHubRoutes(undefined, undefined, { env: (opts.env ?? {}) as any, userLogin: login ?? "" }, new Request("https://agent.internal/api/search/ai-agent", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(login ? { "x-user-login": login } : {}),
       },
       body: JSON.stringify(body),
-    }),
-    new URL("https://agent.internal/api/search/ai-agent"),
-    "/api/search/ai-agent",
-    "sess",
-    { env: (opts.env ?? {}) as any, userLogin: login ?? "" },
-  );
+    }), new URL("https://agent.internal/api/search/ai-agent"), "/api/search/ai-agent", "sess");
 }
 
 describe("POST /search/ai-agent — the Search hub's AiSearchAgent door (#3323)", () => {
@@ -245,13 +239,7 @@ describe("POST /search/ai-agent — the Search hub's AiSearchAgent door (#3323)"
   });
 
   it("wrong method falls through (null)", async () => {
-    const res = await handleSearchHubRoutes(
-      new Request("https://agent.internal/api/search/ai-agent", { method: "GET" }),
-      new URL("https://agent.internal/api/search/ai-agent"),
-      "/api/search/ai-agent",
-      "sess",
-      { env: {}, userLogin: SESSION_LOGIN },
-    );
+    const res = await handleSearchHubRoutes(undefined, undefined, { env: {}, userLogin: SESSION_LOGIN }, new Request("https://agent.internal/api/search/ai-agent", { method: "GET" }), new URL("https://agent.internal/api/search/ai-agent"), "/api/search/ai-agent", "sess");
     expect(res).toBeNull();
   });
 });

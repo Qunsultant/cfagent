@@ -3,7 +3,7 @@ import {
   ensureAsyncJobGraphColumns,
   executeAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { DatabaseORM } from "../src/orm";
 import {
@@ -94,8 +94,8 @@ class FakeJobSql {
 function makeExecutorCtx(
   sql: FakeJobSql,
   opts: { sessionKey?: string; store?: MembershipStore } = {},
-): { ctx: AsyncJobsContext; audit: ReturnType<typeof vi.fn>; routeRequest: ReturnType<typeof vi.fn> } {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+): { ctx: AsyncJobsDeps; audit: ReturnType<typeof vi.fn>; routeRequest: ReturnType<typeof vi.fn> } {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   const orm = new DatabaseORM(new MockSqlStorage() as any);
   const audit = vi.fn();
   const routeRequest = vi.fn(async () => new Response("{}"));
@@ -123,7 +123,7 @@ function makeExecutorCtx(
       notify: async () => ({ ok: true }),
     }),
     serviceMembershipStore: opts.store ?? createMemoryMembershipStore(),
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { ctx, audit, routeRequest };
 }
 
@@ -142,11 +142,11 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
   it("denies a service-login job while the service user is unprovisioned", async () => {
     const sql = new FakeJobSql();
     const { ctx, audit } = makeExecutorCtx(sql);
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "task.draft",
       payload: { title: "unprovisioned service work", userLogin: "svc-background" },
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("failed");
     expect(String(row?.error)).toMatch(/SERVICE_NOT_PROVISIONED/);
@@ -161,11 +161,11 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
     const store = createMemoryMembershipStore();
     await provisionPlatformMember(store);
     const { ctx } = makeExecutorCtx(sql, { store });
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "task.draft",
       payload: { title: "provisioned service work", userLogin: "svc-background" },
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("completed");
   });
@@ -173,11 +173,11 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
   it("runs an owner-login job unchanged", async () => {
     const sql = new FakeJobSql();
     const { ctx } = makeExecutorCtx(sql);
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "task.draft",
       payload: { title: "owner work", userLogin: "alice" },
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("completed");
   });
@@ -185,11 +185,11 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
   it("denies a job with no identity whose instance is the shared address", async () => {
     const sql = new FakeJobSql();
     const { ctx, audit } = makeExecutorCtx(sql, { sessionKey: "default_trader" });
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "task.draft",
       payload: { title: "address, not identity" },
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("failed");
     expect(String(row?.error)).toMatch(/SHARED_ADDRESS/);
@@ -199,11 +199,11 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
   it("denies a service actingLogin stamp while unprovisioned", async () => {
     const sql = new FakeJobSql();
     const { ctx } = makeExecutorCtx(sql);
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: { toolName: "list_scheduled_goals", arguments: {}, actingLogin: "svc-background" },
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("failed");
     expect(String(row?.error)).toMatch(/SERVICE_NOT_PROVISIONED/);
@@ -212,7 +212,7 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
   it("denies a service http.request job before it reaches routeRequest", async () => {
     const sql = new FakeJobSql();
     const { ctx, routeRequest } = makeExecutorCtx(sql);
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: {
         pathAndQuery: "/api/internal",
@@ -220,7 +220,7 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
         headers: { "x-user-login": "svc-background" },
       },
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("failed");
     expect(String(row?.error)).toMatch(/SERVICE_NOT_PROVISIONED/);

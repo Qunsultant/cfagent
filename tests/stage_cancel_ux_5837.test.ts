@@ -56,12 +56,7 @@ describe("5837-P02 the route drives the engine's cancel", () => {
       },
     };
     const path = "/api/jobs/screen-1/stages/root/cancel";
-    const res = await handleJobStatusRoutes(
-      new Request(`https://x${path}`, { method: "POST" }),
-      new URL(`https://x${path}`),
-      path,
-      ctx as never,
-    );
+    const res = await handleJobStatusRoutes(undefined, undefined, ctx as never, new Request(`https://x${path}`, { method: "POST" }), new URL(`https://x${path}`), path);
     expect(res!.status).toBe(200);
     expect(calls).toEqual([{ jobId: "screen-1", stage: "root", op: "cancel" }]);
   });

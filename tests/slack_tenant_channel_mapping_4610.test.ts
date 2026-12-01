@@ -112,20 +112,14 @@ describe("Issue #4610 (G15): Per-tenant Slack channel mapping — store & route"
     };
 
     const call = async (path: string, method: string, login: string | null, body?: unknown) => {
-      const res = await handlePlatformChannelRoutes(
-        new Request(`https://worker.test${path}`, {
+      const res = await handlePlatformChannelRoutes(undefined, undefined, ctx, new Request(`https://worker.test${path}`, {
           method,
           headers: {
             ...(login ? { "x-user-login": login } : {}),
             ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
           },
           ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-        }),
-        new URL(`https://worker.test${path}`),
-        path,
-        "sess-1",
-        ctx,
-      );
+        }), new URL(`https://worker.test${path}`), path, "sess-1");
       return { res, body: (await res?.json().catch(() => ({}))) as Record<string, unknown> };
     };
 

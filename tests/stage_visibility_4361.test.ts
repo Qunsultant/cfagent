@@ -186,12 +186,7 @@ describe("4361-P02 sub-job addressing", () => {
 
 describe("4361-P03 the whole-job endpoint", () => {
   it("returns the roll-up", async () => {
-    const res = await handleJobStatusRoutes(
-      new Request("https://x/api/jobs/screen-4361/status"),
-      new URL("https://x/api/jobs/screen-4361/status"),
-      "/api/jobs/screen-4361/status",
-      { readJobStatus: async () => view() },
-    );
+    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => view() }, new Request("https://x/api/jobs/screen-4361/status"), new URL("https://x/api/jobs/screen-4361/status"), "/api/jobs/screen-4361/status");
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.jobId).toBe("screen-4361");
@@ -201,51 +196,31 @@ describe("4361-P03 the whole-job endpoint", () => {
   });
 
   it("refuses an unknown job by name", async () => {
-    const res = await handleJobStatusRoutes(
-      new Request("https://x/api/jobs/nope/status"),
-      new URL("https://x/api/jobs/nope/status"),
-      "/api/jobs/nope/status",
-      { readJobStatus: async () => null },
-    );
+    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => null }, new Request("https://x/api/jobs/nope/status"), new URL("https://x/api/jobs/nope/status"), "/api/jobs/nope/status");
     expect(res!.status).toBe(404);
     const body = (await res!.json()) as any;
     expect(body.error).toContain("nope");
   });
 
   it("reports a door outage as 503, never as not-found", async () => {
-    const res = await handleJobStatusRoutes(
-      new Request("https://x/api/jobs/screen-4361/status"),
-      new URL("https://x/api/jobs/screen-4361/status"),
-      "/api/jobs/screen-4361/status",
-      {
+    const res = await handleJobStatusRoutes(undefined, undefined, {
         readJobStatus: async () => {
           throw new Error("ScheduledAgent door is unavailable");
         },
-      },
-    );
+      }, new Request("https://x/api/jobs/screen-4361/status"), new URL("https://x/api/jobs/screen-4361/status"), "/api/jobs/screen-4361/status");
     expect(res!.status).toBe(503);
     expect(((await res!.json()) as any).error).toContain("unavailable");
   });
 
   it("ignores paths that are not status reads", async () => {
-    const res = await handleJobStatusRoutes(
-      new Request("https://x/api/jobs/00000000-0000-4000-8000-000000000000"),
-      new URL("https://x/api/jobs/00000000-0000-4000-8000-000000000000"),
-      "/api/jobs/00000000-0000-4000-8000-000000000000",
-      { readJobStatus: async () => null },
-    );
+    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => null }, new Request("https://x/api/jobs/00000000-0000-4000-8000-000000000000"), new URL("https://x/api/jobs/00000000-0000-4000-8000-000000000000"), "/api/jobs/00000000-0000-4000-8000-000000000000");
     expect(res).toBeNull();
   });
 });
 
 describe("4361-P04 the single-sub-job endpoint", () => {
   it("returns one stage", async () => {
-    const res = await handleJobStatusRoutes(
-      new Request("https://x/api/jobs/screen-4361/stages/feed"),
-      new URL("https://x/api/jobs/screen-4361/stages/feed"),
-      "/api/jobs/screen-4361/stages/feed",
-      { readJobStatus: async () => view() },
-    );
+    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => view() }, new Request("https://x/api/jobs/screen-4361/stages/feed"), new URL("https://x/api/jobs/screen-4361/stages/feed"), "/api/jobs/screen-4361/stages/feed");
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.jobId).toBe("screen-4361");
@@ -255,12 +230,7 @@ describe("4361-P04 the single-sub-job endpoint", () => {
   });
 
   it("refuses an unknown stage with the stages that exist", async () => {
-    const res = await handleJobStatusRoutes(
-      new Request("https://x/api/jobs/screen-4361/stages/publish"),
-      new URL("https://x/api/jobs/screen-4361/stages/publish"),
-      "/api/jobs/screen-4361/stages/publish",
-      { readJobStatus: async () => view() },
-    );
+    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => view() }, new Request("https://x/api/jobs/screen-4361/stages/publish"), new URL("https://x/api/jobs/screen-4361/stages/publish"), "/api/jobs/screen-4361/stages/publish");
     expect(res!.status).toBe(404);
     const body = (await res!.json()) as any;
     expect(body.error).toContain("publish");
@@ -268,12 +238,7 @@ describe("4361-P04 the single-sub-job endpoint", () => {
   });
 
   it("decodes a stage id that carries a colon", async () => {
-    const res = await handleJobStatusRoutes(
-      new Request("https://x/api/jobs/screen-4361/stages/job%3Aroot"),
-      new URL("https://x/api/jobs/screen-4361/stages/job%3Aroot"),
-      "/api/jobs/screen-4361/stages/job%3Aroot",
-      { readJobStatus: async () => view() },
-    );
+    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => view() }, new Request("https://x/api/jobs/screen-4361/stages/job%3Aroot"), new URL("https://x/api/jobs/screen-4361/stages/job%3Aroot"), "/api/jobs/screen-4361/stages/job%3Aroot");
     expect(res!.status).toBe(200);
     expect(((await res!.json()) as any).stageId).toBe("job:root");
   });

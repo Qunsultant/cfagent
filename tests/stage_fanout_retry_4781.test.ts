@@ -330,11 +330,7 @@ describe("define route (#4781 S2, Decision 4)", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jobId: "test-job", ...body }),
     });
-    const result = await handleJobDefinitionsRoutes(
-      request,
-      new URL(request.url),
-      "/api/job-definitions/screener/define",
-      {
+    const result = await handleJobDefinitionsRoutes(undefined, undefined, {
         defineJobFromSpec: async (_specId, jobId, _params, overrides) => {
           seen.push({
             stageMaxParallel: overrides.stageMaxParallel,
@@ -343,8 +339,7 @@ describe("define route (#4781 S2, Decision 4)", () => {
           });
           return { jobId, name: "Test", version: 1, stages: 6 };
         },
-      },
-    );
+      }, request, new URL(request.url), "/api/job-definitions/screener/define");
     expect(result).not.toBeNull();
     return result!;
   }
@@ -426,12 +421,7 @@ describe("define route (#4781 S2, Decision 4)", () => {
       method: "GET",
       headers: { Accept: "application/json" },
     });
-    const result = await handleJobDefinitionsRoutes(
-      request,
-      new URL(request.url),
-      "/api/job-definitions",
-      {},
-    );
+    const result = await handleJobDefinitionsRoutes(undefined, undefined, {}, request, new URL(request.url), "/api/job-definitions");
     expect(result).not.toBeNull();
     expect(result!.status).toBe(200);
     const body = (await result!.json()) as { retryBuckets?: string[] };

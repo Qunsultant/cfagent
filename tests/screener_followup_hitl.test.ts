@@ -11,13 +11,13 @@ import {
   executeAsyncJob,
   getAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { MockD1Database } from "./mock-d1";
 import {
   createReportConfirmation,
   getReportDispatchHitl,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 import type { ScreenerRunOutcome } from "../src/services/screenerFollowups";
 
@@ -101,8 +101,8 @@ function makeCtx(
   hitl: boolean,
   sent: string[],
   confirmations: string[],
-): AsyncJobsContext {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+): AsyncJobsDeps {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
     // #6102: the followup.deliver blocking audit writes to D1 now —
     // bind a fresh mock per ctx (a null port fails the job).
@@ -138,11 +138,11 @@ function makeCtx(
       confirmations.push(payloadJson);
       return "rc_test123";
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
-async function submitDelivery(ctx: AsyncJobsContext, extra?: Record<string, unknown>): Promise<string> {
-  const { jobId } = await submitAsyncJob(ctx, {
+async function submitDelivery(ctx: AsyncJobsDeps, extra?: Record<string, unknown>): Promise<string> {
+  const { jobId } = await submitAsyncJob(undefined, undefined, ctx, {
     capability: "followup.deliver",
     payload: {
       outcome,
@@ -166,8 +166,8 @@ describe("followup.deliver under report-dispatch HITL (#1347: no hold for runs)"
     const confirmations: string[] = [];
     const ctx = makeCtx(sql, true, sent, confirmations);
     const jobId = await submitDelivery(ctx);
-    await executeAsyncJob(ctx, { jobId });
-    const rec = getAsyncJob(ctx, jobId);
+    await executeAsyncJob(undefined, undefined, ctx, { jobId });
+    const rec = getAsyncJob(undefined, undefined, ctx, jobId);
     expect(rec?.status).toBe("completed");
     expect(rec?.result).toMatchObject({ status: "sent", channel: "slack" });
     expect(sent).toEqual(["slack"]);
@@ -180,8 +180,8 @@ describe("followup.deliver under report-dispatch HITL (#1347: no hold for runs)"
     const confirmations: string[] = [];
     const ctx = makeCtx(sql, true, sent, confirmations);
     const jobId = await submitDelivery(ctx, { approvedConfirmationId: "rc_test123" });
-    await executeAsyncJob(ctx, { jobId });
-    expect(getAsyncJob(ctx, jobId)?.result).toMatchObject({ status: "sent", channel: "slack" });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId });
+    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.result).toMatchObject({ status: "sent", channel: "slack" });
     expect(sent).toEqual(["slack"]);
     expect(confirmations).toEqual([]);
   });
@@ -192,14 +192,14 @@ describe("followup.deliver under report-dispatch HITL (#1347: no hold for runs)"
     const confirmations: string[] = [];
     const ctx = makeCtx(sql, false, sent, confirmations);
     const jobId = await submitDelivery(ctx);
-    await executeAsyncJob(ctx, { jobId });
-    expect(getAsyncJob(ctx, jobId)?.result).toMatchObject({ status: "sent" });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId });
+    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.result).toMatchObject({ status: "sent" });
     expect(confirmations).toEqual([]);
   });
 });
 
 describe("reportDispatch screener confirmations", () => {
-  function dispatchCtx(settings: Array<{ key: string; value: string }>, inserted: unknown[][]): ReportDispatchContext {
+  function dispatchCtx(settings: Array<{ key: string; value: string }>, inserted: unknown[][]): ReportDispatchDeps {
     const sql = {
       exec(query: string, ...args: unknown[]) {
         const q = query.trim().replace(/\s+/g, " ");
@@ -228,23 +228,21 @@ describe("reportDispatch screener confirmations", () => {
       getOrm: () => {
         throw new Error("no orm");
       },
-      reportDispatchHitlKey: "report_dispatch_hitl",
-      reportConfirmationTtlMs: 24 * 60 * 60 * 1000,
       sendReportEmail: async () => true,
       sendReportWebhook: async () => ({ success: true }),
-    } as unknown as ReportDispatchContext;
+    } as unknown as ReportDispatchDeps;
   }
 
   it("getReportDispatchHitl reads the setting (default ON since #1144; explicit '0' opts out)", () => {
     const inserted: unknown[][] = [];
-    expect(getReportDispatchHitl(dispatchCtx([], inserted))).toBe(true);
-    expect(getReportDispatchHitl(dispatchCtx([{ key: "report_dispatch_hitl", value: "1" }], inserted))).toBe(true);
-    expect(getReportDispatchHitl(dispatchCtx([{ key: "report_dispatch_hitl", value: "0" }], inserted))).toBe(false);
+    expect(getReportDispatchHitl(undefined, undefined, dispatchCtx([], inserted), "report_dispatch_hitl")).toBe(true);
+    expect(getReportDispatchHitl(undefined, undefined, dispatchCtx([{ key: "report_dispatch_hitl", value: "1" }], inserted), "report_dispatch_hitl")).toBe(true);
+    expect(getReportDispatchHitl(undefined, undefined, dispatchCtx([{ key: "report_dispatch_hitl", value: "0" }], inserted), "report_dispatch_hitl")).toBe(false);
   });
 
   it("createReportConfirmation accepts the screener kind and stores the payload as pending", () => {
     const inserted: unknown[][] = [];
-    const id = createReportConfirmation(dispatchCtx([], inserted), "screener", "{\"delivery\":{}}", null);
+    const id = createReportConfirmation(undefined, undefined, dispatchCtx([], inserted), 24 * 60 * 60 * 1000, "screener", "{\"delivery\":{}}", null);
     expect(id).toMatch(/^rc_/);
     expect(inserted).toHaveLength(1);
     expect(inserted[0][1]).toBe("screener");

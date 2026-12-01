@@ -35,7 +35,7 @@ import {
   writeSetting,
   getReportDispatchHitl,
   setReportDispatchHitl,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 import {
   settingReadFromSql,
@@ -91,31 +91,29 @@ const SETTINGS_DDL =
 /** A reportDispatch ctx whose ensureTables mirrors production:
  *  the orchestrator's ensure runs (mas_settings DDL included) and
  *  the instance sql handle comes back. */
-function dispatchCtx(storage: SqliteTestStorage): ReportDispatchContext {
+function dispatchCtx(storage: SqliteTestStorage): ReportDispatchDeps {
   return {
     ensureTables: () => {
       storage.exec(SETTINGS_DDL);
       return storage as never;
     },
-    reportDispatchHitlKey: "report_dispatch_hitl",
-    reportConfirmationTtlMs: 15 * 60 * 1000,
-  } as unknown as ReportDispatchContext;
+  } as unknown as ReportDispatchDeps;
 }
 
 describe("reportDispatch settings doors (as found)", () => {
   it("writeSetting then readSettingRaw round-trips; overwrite keeps one row", () => {
     const storage = new SqliteTestStorage();
     const ctx = dispatchCtx(storage);
-    writeSetting(ctx, "pipeline.key", "v1");
-    expect(readSettingRaw(ctx, "pipeline.key")).toBe("v1");
-    writeSetting(ctx, "pipeline.key", "v2");
-    expect(readSettingRaw(ctx, "pipeline.key")).toBe("v2");
+    writeSetting(undefined, undefined, ctx, "pipeline.key", "v1");
+    expect(readSettingRaw(undefined, undefined, ctx, "pipeline.key")).toBe("v1");
+    writeSetting(undefined, undefined, ctx, "pipeline.key", "v2");
+    expect(readSettingRaw(undefined, undefined, ctx, "pipeline.key")).toBe("v2");
     const rows = storage.raw(
       "SELECT COUNT(*) AS n FROM mas_settings WHERE key = ?",
       "pipeline.key"
     ) as Array<{ n: number }>;
     expect(Number(rows[0].n)).toBe(1);
-    expect(readSettingRaw(ctx, "absent.key")).toBeNull();
+    expect(readSettingRaw(undefined, undefined, ctx, "absent.key")).toBeNull();
   });
 
   it("readSettingRaw is fail-soft: a failing store reads as null", () => {
@@ -123,20 +121,18 @@ describe("reportDispatch settings doors (as found)", () => {
       ensureTables: () => {
         throw new Error("storage gone");
       },
-      reportDispatchHitlKey: "report_dispatch_hitl",
-      reportConfirmationTtlMs: 1000,
-    } as unknown as ReportDispatchContext;
-    expect(readSettingRaw(ctx, "any.key")).toBeNull();
+    } as unknown as ReportDispatchDeps;
+    expect(readSettingRaw(undefined, undefined, ctx, "any.key")).toBeNull();
   });
 
   it("HITL toggle: unset reads enabled (default ON); explicit 0 disables; 1 re-enables", () => {
     const storage = new SqliteTestStorage();
     const ctx = dispatchCtx(storage);
-    expect(getReportDispatchHitl(ctx)).toBe(true);
-    setReportDispatchHitl(ctx, false);
-    expect(getReportDispatchHitl(ctx)).toBe(false);
-    setReportDispatchHitl(ctx, true);
-    expect(getReportDispatchHitl(ctx)).toBe(true);
+    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(true);
+    setReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl", false);
+    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(false);
+    setReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl", true);
+    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(true);
   });
 });
 

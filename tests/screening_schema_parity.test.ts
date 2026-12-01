@@ -1021,7 +1021,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       headers: { "Content-Type": "application/json", "x-user-login": authenticatedLogin },
       body: JSON.stringify({ minPrice: "10" }),
     });
-    const res = await handleEtradeBrokerRoutes(req, new URL(req.url), "/api/etrade/screen", "sess-1", brokerCtx());
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(), req, new URL(req.url), "/api/etrade/screen", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as any;
@@ -1035,7 +1035,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       headers: { "Content-Type": "application/json", "x-user-login": authenticatedLogin },
       body: JSON.stringify(SCREENERS_HUB_BODY),
     });
-    const res = await handleEtradeBrokerRoutes(req, new URL(req.url), "/api/etrade/screen", "sess-1", brokerCtx());
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(), req, new URL(req.url), "/api/etrade/screen", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(runScreenCalls).toHaveLength(1);
@@ -1052,7 +1052,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       method: "GET",
       headers: { "x-user-login": authenticatedLogin },
     });
-    const res = await handleEtradeBrokerRoutes(req, url, "/api/etrade/screen", "sess-1", brokerCtx());
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, brokerCtx(), req, url, "/api/etrade/screen", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as any;
@@ -1092,7 +1092,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       headers: { "Content-Type": "application/json", "x-user-login": authenticatedLogin },
       body: JSON.stringify({ underlyingSymbols: ["NVDA"], sortBy: "openInterest", pushToSlack: false }),
     });
-    const res = await handleEtradeOptionsRoutes(req, new URL(req.url), "/api/trading/options/screen", "sess-1", optionsCtx());
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, optionsCtx(), req, new URL(req.url), "/api/trading/options/screen", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as any;
@@ -1111,7 +1111,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       headers: { "Content-Type": "application/json", "x-user-login": authenticatedLogin },
       body: JSON.stringify({ ...RAW_CONTRACTS_BODY, pushToSlack: false }),
     });
-    const res = await handleEtradeOptionsRoutes(req, new URL(req.url), "/api/trading/options/screen", "sess-1", optionsCtx());
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, optionsCtx(), req, new URL(req.url), "/api/trading/options/screen", "sess-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(capturedFetchChainsFilters).toHaveLength(1);
