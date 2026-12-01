@@ -233,7 +233,7 @@ export class GoalCompileCommand implements IMcpToolCommand<{
       context.audit(goalConfigErrorEvent(), "mcp", {
         switch: GOAL_COMPILE_MODE_SWITCH,
         raw: resolved.raw,
-        level: resolved.level,
+        level: resolved.source,
         failedClosedTo: resolved.mode,
       });
     }
