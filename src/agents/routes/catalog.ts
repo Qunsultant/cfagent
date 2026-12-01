@@ -56,14 +56,7 @@ import {
 import { buildCatalogPorts } from "../../data/createCatalogPorts";
 import { CatalogService } from "../../services/catalogService";
 import type { Env } from "../../types";
-
-/** Structural mirror of OrchestratorAgent's ScreenerExecutionContext
- *  (the schedules.ts / stockCopilot.ts idiom — routes do not import
- *  the orchestrator). */
-type ScreenerExecutionContext = {
-  userLogin: string;
-  environment?: "TEST" | "PROD";
-};
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
 
 /** The subset of OrchestratorAgent surface these handlers need. */
 export interface CatalogRouteContext {
