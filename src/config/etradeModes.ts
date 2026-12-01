@@ -97,6 +97,15 @@
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+  type SurfaceMode,
+} from "./modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -104,11 +113,15 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 export type EtradeScanMode = "listings" | "screened";
-export type EtradeQuoteMode = "mcp" | "rest";
+/** Phase 5 (#6983) — the one surface pair: "mcp" | "rest" is the shared `SurfaceMode`. */
+export type EtradeQuoteMode = SurfaceMode;
 export type EtradePreviewMode = "local" | "broker";
-export type EtradePositionsMode = "mcp" | "rest";
-export type EtradeStatusMode = "mcp" | "rest";
-export type EtradeDiscoveryMode = "mcp" | "rest";
+/** Phase 5 (#6983) — the one surface pair. */
+export type EtradePositionsMode = SurfaceMode;
+/** Phase 5 (#6983) — the one surface pair. */
+export type EtradeStatusMode = SurfaceMode;
+/** Phase 5 (#6983) — the one surface pair. */
+export type EtradeDiscoveryMode = SurfaceMode;
 
 /** One switch's value per surface key, as carried at session/user level. */
 export interface EtradeModeValues {
@@ -121,24 +134,32 @@ export interface EtradeModeValues {
 }
 
 /** Session/user carriers for the E*TRADE switches. */
-export interface EtradeScopedModes {
-  session?: EtradeModeValues;
-  user?: EtradeModeValues;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type EtradeScopedModes = ScopedModes<EtradeModeValues>;
 
 /** One level of the resolution order. Blank/unset falls through. */
-export interface EtradeModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type EtradeModeScopeLevels = ScopeLevels;
 
-export interface ResolvedEtradeSwitch<T extends string> {
-  mode: T;
-  invalid: boolean;
-  raw?: string;
-  level: "run" | "session" | "user" | "env" | "builtin";
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedEtradeSwitch<T extends string> = ResolvedSwitch<T>;
+
+/**
+ * Phase 5 (#6983) — the E*TRADE family's resolved section shape, as
+ * carried on UniversalModes. Lives here (broker-scoped) rather than in
+ * the universal composer, so the composer never names the broker's
+ * `Etrade*Mode` types directly (broker-named identifier census #6508
+ * P01: the composer is generic code; broker names live in broker
+ * scope). The composer imports this one section type and the family
+ * resolvers; the section is built by `buildEtradeSection` there.
+ */
+export interface UniversalEtradeModes {
+  scan: ResolvedEtradeSwitch<EtradeScanMode>;
+  quote: ResolvedEtradeSwitch<EtradeQuoteMode>;
+  preview: ResolvedEtradeSwitch<EtradePreviewMode>;
+  positions: ResolvedEtradeSwitch<EtradePositionsMode>;
+  status: ResolvedEtradeSwitch<EtradeStatusMode>;
+  discovery: ResolvedEtradeSwitch<EtradeDiscoveryMode>;
 }
 
 export const ETRADE_SCAN_MODE_SWITCH = "ETRADE_SCAN_MODE" as const;
@@ -153,49 +174,6 @@ export function etradeConfigErrorEvent(): string {
   return "etrade.config_error";
 }
 
-function normalizeSwitchValue(raw: unknown, valid: string[]): string | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (valid.includes(normalized)) return normalized;
-  return "invalid";
-}
-
-function resolveSwitch<T extends string>(
-  levels: EtradeModeScopeLevels,
-  legacy: T,
-  valid: string[],
-  switchName: string,
-): ResolvedEtradeSwitch<T> {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeSwitchValue(value, valid);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      structuredLog.warn(etradeConfigErrorEvent(), {
-        message: `[${etradeConfigErrorEvent()}] ${switchName} unrecognized value at ${level}; failing closed to surface legacy`,
-        switch: switchName,
-        level,
-        raw: typeof value === "string" ? value : undefined,
-      });
-      return {
-        mode: legacy,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized as T, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: legacy, invalid: false, raw: undefined, level: "builtin" };
-}
-
 /** Builds the level set for one switch from the scoped carrier + run + env. */
 export function levelsForEtradeSwitch(
   scoped: EtradeScopedModes | undefined,
@@ -203,31 +181,103 @@ export function levelsForEtradeSwitch(
   run: unknown,
   envValue: unknown,
 ): EtradeModeScopeLevels {
-  return { run, session: scoped?.session?.[key], user: scoped?.user?.[key], env: envValue };
+  return levelsForSwitch(scoped, key, run, envValue);
 }
 
 export function resolveEtradeScanMode(levels: EtradeModeScopeLevels, legacy: EtradeScanMode): ResolvedEtradeSwitch<EtradeScanMode> {
-  return resolveSwitch(levels, legacy, ["listings", "screened"], ETRADE_SCAN_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["listings", "screened"]) as EtradeScanMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(etradeConfigErrorEvent(), {
+        message: `[etradeConfigErrorEvent()] ${ETRADE_SCAN_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: ETRADE_SCAN_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveEtradeQuoteMode(levels: EtradeModeScopeLevels, legacy: EtradeQuoteMode): ResolvedEtradeSwitch<EtradeQuoteMode> {
-  return resolveSwitch(levels, legacy, ["mcp", "rest"], ETRADE_QUOTE_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["mcp", "rest"]) as EtradeQuoteMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(etradeConfigErrorEvent(), {
+        message: `[etradeConfigErrorEvent()] ${ETRADE_QUOTE_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: ETRADE_QUOTE_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveEtradePreviewMode(levels: EtradeModeScopeLevels, legacy: EtradePreviewMode): ResolvedEtradeSwitch<EtradePreviewMode> {
-  return resolveSwitch(levels, legacy, ["local", "broker"], ETRADE_PREVIEW_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["local", "broker"]) as EtradePreviewMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(etradeConfigErrorEvent(), {
+        message: `[etradeConfigErrorEvent()] ${ETRADE_PREVIEW_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: ETRADE_PREVIEW_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveEtradePositionsMode(levels: EtradeModeScopeLevels, legacy: EtradePositionsMode): ResolvedEtradeSwitch<EtradePositionsMode> {
-  return resolveSwitch(levels, legacy, ["mcp", "rest"], ETRADE_POSITIONS_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["mcp", "rest"]) as EtradePositionsMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(etradeConfigErrorEvent(), {
+        message: `[etradeConfigErrorEvent()] ${ETRADE_POSITIONS_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: ETRADE_POSITIONS_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveEtradeStatusMode(levels: EtradeModeScopeLevels, legacy: EtradeStatusMode): ResolvedEtradeSwitch<EtradeStatusMode> {
-  return resolveSwitch(levels, legacy, ["mcp", "rest"], ETRADE_STATUS_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["mcp", "rest"]) as EtradeStatusMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(etradeConfigErrorEvent(), {
+        message: `[etradeConfigErrorEvent()] ${ETRADE_STATUS_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: ETRADE_STATUS_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveEtradeDiscoveryMode(levels: EtradeModeScopeLevels, legacy: EtradeDiscoveryMode): ResolvedEtradeSwitch<EtradeDiscoveryMode> {
-  return resolveSwitch(levels, legacy, ["mcp", "rest"], ETRADE_DISCOVERY_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["mcp", "rest"]) as EtradeDiscoveryMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(etradeConfigErrorEvent(), {
+        message: `[etradeConfigErrorEvent()] ${ETRADE_DISCOVERY_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: ETRADE_DISCOVERY_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 /**
@@ -274,7 +324,7 @@ export function resolveEtradeRestSwitch(
     host.audit(etradeConfigErrorEvent(), "trading", {
       switch: entry.envVar,
       raw: resolved.raw,
-      level: resolved.level,
+      level: resolved.source,
       failedClosedTo: resolved.mode,
     });
   }

@@ -94,6 +94,12 @@ import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { OBS_CONFIG_INVALID, formatCatalogMessage } from "../observability/otelMessages";
 import rawOtelConfig from "../../config/otel.json";
+import {
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+} from "./modeSwitch";
 
 /**
  * Issue #5081 — module logger on the S1 structured-logging seam.
@@ -382,25 +388,21 @@ export const OTEL_BACKEND_SETTINGS_BUILTIN: OtelBackendSettings = {
 /** The parsed config file (the operational defaults). */
 export const OTEL_FILE_CONFIG: OtelFileConfig = rawOtelConfig as OtelFileConfig;
 
-/** One level set of the resolution order. Blank/unset falls through. */
-export interface OtelScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  /**
-   * Issue #5086 (S7) — the runtime override level: the value a
-   * platform admin set through the config port (D1
-   * otel_config_overrides, managed through the admin UI), read
-   * at runtime without a redeploy. It sits between user and env:
-   * the execution-owner carriers (run/session/user) still win,
-   * and the runtime store replaces the deploy-time env/file
-   * source (a runtime flip beats a baked-in env var or the
-   * config file). Absent = no override set for this switch.
-   */
-  runtime?: unknown;
-  env?: unknown;
-  file?: unknown;
-}
+/**
+ * One level set of the resolution order. Blank/unset falls through.
+ * (Phase 5 #6983: the one `ScopeLevels` carrier. The runtime level
+ * is Issue #5086 (S7) — the value a platform admin set through the
+ * config port (D1 otel_config_overrides, managed through the admin
+ * UI), read at runtime without a redeploy. It sits between user and
+ * env: the execution-owner carriers (run/session/user) still win,
+ * and the runtime store replaces the deploy-time env/file source
+ * (a runtime flip beats a baked-in env var or the config file).
+ * Absent = no override set for this switch.)
+ */
+export type OtelScopeLevels = ScopeLevels;
+
+/** Session/user carriers for one switch, as carried by an execution context. */
+export type OtelScopedModes = ScopedModes<unknown>;
 
 /** Which level won the resolution, or "builtin" when every level was blank. */
 export type OtelResolutionSource = "run" | "session" | "user" | "runtime" | "env" | "file" | "builtin";
@@ -581,18 +583,6 @@ export const normalizeOtelRatio = normalizeRatio;
 export const normalizeOtelString = normalizeString;
 export const normalizeOtelBackendProtocol = normalizeBackendProtocol;
 
-type LevelEntry = [OtelResolutionSource, unknown];
-function orderedLevels(levels: OtelScopeLevels): LevelEntry[] {
-  return [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["runtime", levels.runtime],
-    ["env", levels.env],
-    ["file", levels.file],
-  ];
-}
-
 /** The config-file default for a domain's enabled flag (j1j7 ON, all others OFF). */
 export function otelDomainEnabledDefault(domain: OtelDomain): boolean {
   return OTEL_FILE_CONFIG.domains[domain]?.enabled ?? false;
@@ -610,19 +600,12 @@ export function otelDestinationEnabledDefault(destination: OtelDestination): boo
   return OTEL_FILE_CONFIG.destinations[destination] ?? true;
 }
 
-export interface ResolvedOtelDestinationEnabled {
-  enabled: boolean;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for logs). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  source: OtelResolutionSource;
-}
+/** One destination's enabled flag — the generic switch with the `enabled` field. */
+export type ResolvedOtelDestinationEnabled = ResolvedSwitch<boolean, OtelResolutionSource, "enabled">;
 
 /**
  * Issue #5138 — resolves one destination's enabled flag over
- * run > session > user > env > file > builtin (OFF). First
+ * run > session > user > runtime > env > file > builtin (OFF). First
  * non-blank level wins; an unrecognized winning value fails
  * closed to OFF with invalid=true and no fall-through.
  */
@@ -631,76 +614,31 @@ export function resolveOtelDestinationEnabled(
   levels: OtelScopeLevels,
 ): ResolvedOtelDestinationEnabled {
   const switchName = otelDestinationEnvName(destination);
-  for (const [source, value] of orderedLevels(levels)) {
-    const normalized = normalizeBoolean(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      logInvalid(switchName, source, value, "OFF");
-      return {
-        enabled: false,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        source,
-      };
-    }
-    return {
-      enabled: normalized,
-      invalid: false,
-      raw: typeof value === "string" ? value : undefined,
-      source,
-    };
-  }
-  return { enabled: false, invalid: false, raw: undefined, source: "builtin" };
+  return resolveSwitchWalk(levels, normalizeBoolean, false, (source, raw) => {
+    logInvalid(switchName, source, raw, "OFF");
+  }, "enabled");
 }
 
-export interface ResolvedOtelMaster {
-  enabled: boolean;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for logs). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  source: OtelResolutionSource;
-}
+/** The global master switch — the generic switch with the `enabled` field. */
+export type ResolvedOtelMaster = ResolvedSwitch<boolean, OtelResolutionSource, "enabled">;
 
 /**
- * Resolves the OTel global master over run > session > user >
+ * Resolves the OTel global master over run > session > user > runtime >
  * env > file > builtin (OFF). First non-blank level wins; an
  * unrecognized winning value fails closed to OFF with
  * invalid=true and no fall-through to lower levels.
  */
 export function resolveOtelMaster(levels: OtelScopeLevels): ResolvedOtelMaster {
-  for (const [source, value] of orderedLevels(levels)) {
-    const normalized = normalizeBoolean(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      logInvalid("OTEL_ENABLED", source, value, "OFF");
-      return {
-        enabled: false,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        source,
-      };
-    }
-    return {
-      enabled: normalized,
-      invalid: false,
-      raw: typeof value === "string" ? value : undefined,
-      source,
-    };
-  }
-  return { enabled: false, invalid: false, raw: undefined, source: "builtin" };
+  return resolveSwitchWalk(levels, normalizeBoolean, false, (source, raw) => {
+    logInvalid("OTEL_ENABLED", source, raw, "OFF");
+  }, "enabled");
 }
 
-export interface ResolvedOtelSignalExporter {
-  exporter: OtelExporterKind;
-  invalid: boolean;
-  raw?: string;
-  source: OtelResolutionSource;
-}
+/** One signal's exporter — the generic switch with the `exporter` field. */
+export type ResolvedOtelSignalExporter = ResolvedSwitch<OtelExporterKind, OtelResolutionSource, "exporter">;
 
 /**
- * Resolves one signal's exporter over run > session > user >
+ * Resolves one signal's exporter over run > session > user > runtime >
  * env > file > builtin (none). First non-blank level wins; an
  * unrecognized winning value fails closed to "none" with
  * invalid=true and no fall-through.
@@ -715,34 +653,13 @@ export function resolveOtelSignalExporter(
       : signal === "metrics"
         ? "OTEL_METRICS_EXPORTER"
         : "OTEL_TRACES_EXPORTER";
-  for (const [source, value] of orderedLevels(levels)) {
-    const normalized = normalizeExporter(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      logInvalid(switchName, source, value, "none");
-      return {
-        exporter: "none",
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        source,
-      };
-    }
-    return {
-      exporter: normalized,
-      invalid: false,
-      raw: typeof value === "string" ? value : undefined,
-      source,
-    };
-  }
-  return { exporter: "none", invalid: false, raw: undefined, source: "builtin" };
+  return resolveSwitchWalk(levels, normalizeExporter, "none", (source, raw) => {
+    logInvalid(switchName, source, raw, "none");
+  }, "exporter");
 }
 
-export interface ResolvedOtelDomainEnabled {
-  enabled: boolean;
-  invalid: boolean;
-  raw?: string;
-  source: OtelResolutionSource;
-}
+/** One domain's enabled flag — the generic switch with the `enabled` field. */
+export type ResolvedOtelDomainEnabled = ResolvedSwitch<boolean, OtelResolutionSource, "enabled">;
 
 /**
  * Resolves one domain's enabled flag over run > session > user
@@ -755,37 +672,16 @@ export function resolveOtelDomainEnabled(
   levels: OtelScopeLevels,
 ): ResolvedOtelDomainEnabled {
   const switchName = `OTEL_DOMAIN_${domain.toUpperCase().replace(/-/g, "_")}_ENABLED`;
-  for (const [source, value] of orderedLevels(levels)) {
-    const normalized = normalizeBoolean(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      logInvalid(switchName, source, value, "OFF");
-      return {
-        enabled: false,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        source,
-      };
-    }
-    return {
-      enabled: normalized,
-      invalid: false,
-      raw: typeof value === "string" ? value : undefined,
-      source,
-    };
-  }
-  return { enabled: false, invalid: false, raw: undefined, source: "builtin" };
+  return resolveSwitchWalk(levels, normalizeBoolean, false, (source, raw) => {
+    logInvalid(switchName, source, raw, "OFF");
+  }, "enabled");
 }
 
-export interface ResolvedOtelDomainLevel {
-  level: OtelLevel;
-  invalid: boolean;
-  raw?: string;
-  source: OtelResolutionSource;
-}
+/** One domain's log level — the generic switch with the `level` field. */
+export type ResolvedOtelDomainLevel = ResolvedSwitch<OtelLevel, OtelResolutionSource, "level">;
 
 /**
- * Resolves one domain's log level over run > session > user >
+ * Resolves one domain's log level over run > session > user > runtime >
  * env > file > builtin (OFF). First non-blank level wins; an
  * unrecognized winning value fails closed to OFF with
  * invalid=true and no fall-through.
@@ -795,38 +691,17 @@ export function resolveOtelDomainLevel(
   levels: OtelScopeLevels,
 ): ResolvedOtelDomainLevel {
   const switchName = `OTEL_DOMAIN_${domain.toUpperCase().replace(/-/g, "_")}_LEVEL`;
-  for (const [source, value] of orderedLevels(levels)) {
-    const normalized = normalizeLevel(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      logInvalid(switchName, source, value, "OFF");
-      return {
-        level: "OFF",
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        source,
-      };
-    }
-    return {
-      level: normalized,
-      invalid: false,
-      raw: typeof value === "string" ? value : undefined,
-      source,
-    };
-  }
-  return { level: "OFF", invalid: false, raw: undefined, source: "builtin" };
+  return resolveSwitchWalk(levels, normalizeLevel, "OFF", (source, raw) => {
+    logInvalid(switchName, source, raw, "OFF");
+  }, "level");
 }
 
-export interface ResolvedOtelDomainSampling {
-  ratio: number;
-  invalid: boolean;
-  raw?: string;
-  source: OtelResolutionSource;
-}
+/** One domain's sampling ratio — the generic switch with the `ratio` field. */
+export type ResolvedOtelDomainSampling = ResolvedSwitch<number, OtelResolutionSource, "ratio">;
 
 /**
  * Resolves one domain's sampling ratio over run > session >
- * user > env > file > builtin (0). First non-blank level wins;
+ * user > runtime > env > file > builtin (0). First non-blank level wins;
  * a non-numeric or out-of-range winning value fails closed to
  * 0 with invalid=true and no fall-through.
  */
@@ -835,26 +710,9 @@ export function resolveOtelDomainSampling(
   levels: OtelScopeLevels,
 ): ResolvedOtelDomainSampling {
   const switchName = `OTEL_DOMAIN_${domain.toUpperCase().replace(/-/g, "_")}_SAMPLING`;
-  for (const [source, value] of orderedLevels(levels)) {
-    const normalized = normalizeSampling(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      logInvalid(switchName, source, value, "0");
-      return {
-        ratio: 0,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        source,
-      };
-    }
-    return {
-      ratio: normalized,
-      invalid: false,
-      raw: typeof value === "string" ? value : undefined,
-      source,
-    };
-  }
-  return { ratio: 0, invalid: false, raw: undefined, source: "builtin" };
+  return resolveSwitchWalk(levels, normalizeSampling, 0, (source, raw) => {
+    logInvalid(switchName, source, raw, "0");
+  }, "ratio");
 }
 
 /**
@@ -900,7 +758,7 @@ export interface ResolvedOtelMetricsSettings {
 
 /**
  * Issue #5082 (S2) — resolves the metrics settings over run >
- * session > user > env > file > builtin (the safe defaults).
+ * session > user > runtime > env > file > builtin (the safe defaults).
  * Each setting resolves independently through the same
  * five-level mechanism; an unrecognized winning value for a
  * setting fails closed to that setting's builtin safe default
@@ -917,17 +775,10 @@ export function resolveOtelMetricsSettings(
     normalize: (raw: unknown) => T | "invalid" | null,
     builtin: T,
   ): T => {
-    for (const [source, value] of orderedLevels(levels)) {
-      const normalized = normalize(value);
-      if (normalized === null) continue;
-      if (normalized === "invalid") {
-        logInvalid(switchName, source, value, String(builtin));
-        invalid = true;
-        return builtin;
-      }
-      return normalized;
-    }
-    return builtin;
+    return resolveSwitchWalk(levels, normalize, builtin, (source, raw) => {
+      logInvalid(switchName, source, raw, String(builtin));
+      invalid = true;
+    }).mode;
   };
   return {
     settings: {
@@ -983,7 +834,7 @@ export interface ResolvedOtelTracesSettings {
 
 /**
  * Issue #2808 (S3) — resolves the traces settings over run >
- * session > user > env > file > builtin (the safe defaults).
+ * session > user > runtime > env > file > builtin (the safe defaults).
  * Each setting resolves independently through the same
  * five-level mechanism; an unrecognized winning value for a
  * setting fails closed to that setting's builtin safe default
@@ -1000,17 +851,10 @@ export function resolveOtelTracesSettings(
     normalize: (raw: unknown) => T | "invalid" | null,
     builtin: T,
   ): T => {
-    for (const [source, value] of orderedLevels(levels)) {
-      const normalized = normalize(value);
-      if (normalized === null) continue;
-      if (normalized === "invalid") {
-        logInvalid(switchName, source, value, String(builtin));
-        invalid = true;
-        return builtin;
-      }
-      return normalized;
-    }
-    return builtin;
+    return resolveSwitchWalk(levels, normalize, builtin, (source, raw) => {
+      logInvalid(switchName, source, raw, String(builtin));
+      invalid = true;
+    }).mode;
   };
   return {
     settings: {
@@ -1061,17 +905,10 @@ export function resolveOtelBackendSettings(
     normalize: (raw: unknown) => T | "invalid" | null,
     builtin: T,
   ): T => {
-    for (const [source, value] of orderedLevels(levels)) {
-      const normalized = normalize(value);
-      if (normalized === null) continue;
-      if (normalized === "invalid") {
-        logInvalid(switchName, source, value, String(builtin));
-        invalid = true;
-        return builtin;
-      }
-      return normalized;
-    }
-    return builtin;
+    return resolveSwitchWalk(levels, normalize, builtin, (source, raw) => {
+      logInvalid(switchName, source, raw, String(builtin));
+      invalid = true;
+    }).mode;
   };
   return {
     settings: {
@@ -1145,7 +982,7 @@ export interface ResolvedOtelArchiveSettings {
 
 /**
  * Issue #5169 — resolves the archive settings over run >
- * session > user > env > file > builtin (the safe defaults).
+ * session > user > runtime > env > file > builtin (the safe defaults).
  * Each setting resolves independently through the same
  * five-level mechanism; an unrecognized winning value for a
  * setting fails closed to that setting's builtin safe default
@@ -1162,17 +999,10 @@ export function resolveOtelArchiveSettings(
     normalize: (raw: unknown) => T | "invalid" | null,
     builtin: T,
   ): T => {
-    for (const [source, value] of orderedLevels(levels)) {
-      const normalized = normalize(value);
-      if (normalized === null) continue;
-      if (normalized === "invalid") {
-        logInvalid(switchName, source, value, String(builtin));
-        invalid = true;
-        return builtin;
-      }
-      return normalized;
-    }
-    return builtin;
+    return resolveSwitchWalk(levels, normalize, builtin, (source, raw) => {
+      logInvalid(switchName, source, raw, String(builtin));
+      invalid = true;
+    }).mode;
   };
   return {
     settings: {
@@ -1208,7 +1038,7 @@ export interface ResolvedOtelAlertingSettings {
 
 /**
  * Issue #5083 (S4) — resolves the alerting settings over run >
- * session > user > env > file > builtin (the safe defaults).
+ * session > user > runtime > env > file > builtin (the safe defaults).
  * Each setting resolves independently through the same
  * five-level mechanism; an unrecognized winning value for a
  * setting fails closed to that setting's builtin safe default
@@ -1225,17 +1055,10 @@ export function resolveOtelAlertingSettings(
     normalize: (raw: unknown) => T | "invalid" | null,
     builtin: T,
   ): T => {
-    for (const [source, value] of orderedLevels(levels)) {
-      const normalized = normalize(value);
-      if (normalized === null) continue;
-      if (normalized === "invalid") {
-        logInvalid(switchName, source, value, String(builtin));
-        invalid = true;
-        return builtin;
-      }
-      return normalized;
-    }
-    return builtin;
+    return resolveSwitchWalk(levels, normalize, builtin, (source, raw) => {
+      logInvalid(switchName, source, raw, String(builtin));
+      invalid = true;
+    }).mode;
   };
   return {
     settings: {

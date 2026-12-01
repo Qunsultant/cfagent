@@ -14,10 +14,12 @@
  * so, never that it silently sends a combination the broker may reject.
  */
 import raw from "../../config/order-capabilities.json";
+import type { TradingMode } from "./modeSwitch";
 
 export type OrderType = "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
 export type OrderTimeInForce = "DAY" | "GTC" | "IOC" | "FOK" | "OPG" | "CLS";
-export type BrokerMode = "paper" | "live";
+/** The trading mode — the one paper/live vocabulary (Phase 5 #6983). */
+export type BrokerMode = TradingMode;
 export type OrderAssetClass = "equity" | "options";
 
 /** Every order type the ticket knows how to render, in display order. */

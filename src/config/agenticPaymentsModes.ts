@@ -119,13 +119,26 @@
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+  type SurfaceMode,
+} from "./modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "config/agenticPaymentsModes",
 });
 
-export type PaymentsSurfaceMode = "mcp" | "rest";
+/**
+ * Phase 5 (#6983) — the one surface pair: "mcp" | "rest" is the
+ * shared `SurfaceMode`, not a per-family type.
+ */
+export type PaymentsSurfaceMode = SurfaceMode;
 
 /** One switch's value per surface key, as carried at session/user level. */
 export interface PaymentsModeValues {
@@ -137,26 +150,26 @@ export interface PaymentsModeValues {
   research?: unknown;
 }
 
-/** Session/user carriers for the agentic-payments switches. */
-export interface PaymentsScopedModes {
-  session?: PaymentsModeValues;
-  user?: PaymentsModeValues;
-}
+/**
+ * Phase 5 (#6983) — the one generic carrier: the session/user
+ * carriers are `ScopedModes<PaymentsModeValues>`, not a separate
+ * interface. The shape is unchanged ({session?, user?}).
+ */
+export type PaymentsScopedModes = ScopedModes<PaymentsModeValues>;
 
-/** One level of the resolution order. Blank/unset falls through. */
-export interface PaymentsModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/**
+ * Phase 5 (#6983) — the one generic level set: `ScopeLevels`
+ * (run/session/user/runtime/env/file). The 15 standard families
+ * gain the runtime+file levels by aliasing it; no caller sets
+ * them yet, so answers are unchanged.
+ */
+export type PaymentsModeScopeLevels = ScopeLevels;
 
-export interface ResolvedPaymentsSwitch {
-  mode: PaymentsSurfaceMode;
-  invalid: boolean;
-  raw?: string;
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
+/**
+ * Phase 5 (#6983) — the one generic result: `ResolvedSwitch`
+ * standardizes on `source` (the `level` field is retired).
+ */
+export type ResolvedPaymentsSwitch = ResolvedSwitch<PaymentsSurfaceMode>;
 
 export const PAYMENTS_CREATE_MODE_SWITCH = "PAYMENTS_CREATE_MODE" as const;
 export const PAYMENTS_CONFIRM_MODE_SWITCH = "PAYMENTS_CONFIRM_MODE" as const;
@@ -170,46 +183,37 @@ export function paymentsConfigErrorEvent(): string {
   return "payment.config_error";
 }
 
+/**
+ * Phase 5 (#6983) — the private normalizer copy is retired: the
+ * one normalizer is `normalizeSwitchString` in modeSwitch.ts.
+ * The value domain is unchanged ("mcp" | "rest", case-insensitive,
+ * surrounding whitespace ignored).
+ */
 function normalizeSwitchValue(raw: unknown): PaymentsSurfaceMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "mcp" || normalized === "rest") return normalized;
-  return "invalid";
+  return normalizeSwitchString(raw, ["mcp", "rest"]) as
+    | PaymentsSurfaceMode
+    | "invalid"
+    | null;
 }
 
+/**
+ * Phase 5 (#6983) — the private walk copy is retired: the one
+ * ordered walk is `resolveSwitchWalk` in modeSwitch.ts. The
+ * invalid log line is unchanged (same event, same message).
+ */
 function resolveSwitch(
   levels: PaymentsModeScopeLevels,
   legacy: PaymentsSurfaceMode,
   switchName: string,
 ): ResolvedPaymentsSwitch {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeSwitchValue(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      structuredLog.warn(paymentsConfigErrorEvent(), {
-        message: `[${paymentsConfigErrorEvent()}] ${switchName} unrecognized value at ${level}; failing closed to surface legacy "${legacy}"`,
-        switch: switchName,
-        level,
-        raw: typeof value === "string" ? value : undefined,
-      });
-      return {
-        mode: legacy,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: legacy, invalid: false, raw: undefined, level: "builtin" };
+  return resolveSwitchWalk(levels, normalizeSwitchValue, legacy, (source, raw) => {
+    structuredLog.warn(paymentsConfigErrorEvent(), {
+      message: `[${paymentsConfigErrorEvent()}] ${switchName} unrecognized value at ${source}; failing closed to surface legacy "${legacy}"`,
+      switch: switchName,
+      level: source,
+      raw,
+    });
+  });
 }
 
 /** Builds the level set for one switch from the scoped carrier + run + env. */
@@ -219,7 +223,7 @@ export function levelsForPaymentsSwitch(
   run: unknown,
   envValue: unknown,
 ): PaymentsModeScopeLevels {
-  return { run, session: scoped?.session?.[key], user: scoped?.user?.[key], env: envValue };
+  return levelsForSwitch(scoped, key, run, envValue);
 }
 
 export function resolvePaymentsCreateMode(levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode): ResolvedPaymentsSwitch {

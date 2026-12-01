@@ -90,6 +90,15 @@
  * header); the DO entry remains the decider.
  */
 
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+} from "./modeSwitch";
+
 /** The two HTTP/MCP delivery variants behind the switch. */
 export type HttpDeliveryMode = "sync" | "queued";
 
@@ -108,71 +117,47 @@ export function jobsConfigErrorEvent(): string {
 }
 
 /** One level of the delivery resolution order. Blank/unset falls through. */
-export interface HttpDeliveryScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type HttpDeliveryScopeLevels = ScopeLevels;
+
 
 /** Session/user carriers for the delivery switch, as carried by an execution context. */
-export interface HttpDeliveryScopedModes {
-  session?: unknown;
-  user?: unknown;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type HttpDeliveryScopedModes = ScopedModes<unknown>;
+
 
 /** One level of the envelope resolution order. Blank/unset falls through. */
-export interface JobListScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type JobListScopeLevels = ScopeLevels;
+
 
 /** Session/user carriers for the envelope switch, as carried by an execution context. */
-export interface JobListScopedModes {
-  session?: unknown;
-  user?: unknown;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type JobListScopedModes = ScopedModes<unknown>;
 
-export interface ResolvedHttpDeliveryMode {
-  mode: HttpDeliveryMode;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for audit). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
 
-export interface ResolvedJobListEnvelope {
-  mode: JobListEnvelope;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for audit). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedHttpDeliveryMode = ResolvedSwitch<HttpDeliveryMode>;
 
+
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedJobListEnvelope = ResolvedSwitch<JobListEnvelope>;
+
+
+/**
+ * Phase 5 (#6983) — the private normalizer copy is retired: the one
+ * normalizer is `normalizeSwitchString` in modeSwitch.ts.
+ */
 function normalizeHttpDeliveryValue(raw: unknown): HttpDeliveryMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "sync") return "sync";
-  if (normalized === "queued") return "queued";
-  return "invalid";
+  return normalizeSwitchString(raw, ["sync", "queued"]) as HttpDeliveryMode | "invalid" | null;
 }
 
+/**
+ * Phase 5 (#6983) — the private normalizer copy is retired: the one
+ * normalizer is `normalizeSwitchString` in modeSwitch.ts.
+ */
 function normalizeJobListEnvelopeValue(raw: unknown): JobListEnvelope | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "count") return "count";
-  if (normalized === "nocount") return "nocount";
-  return "invalid";
+  return normalizeSwitchString(raw, ["count", "nocount"]) as JobListEnvelope | "invalid" | null;
 }
 
 /**
@@ -186,26 +171,7 @@ export function resolveHttpDeliveryMode(
   levels: HttpDeliveryScopeLevels,
   legacy: HttpDeliveryMode
 ): ResolvedHttpDeliveryMode {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeHttpDeliveryValue(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      return {
-        mode: legacy,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: legacy, invalid: false, raw: undefined, level: "builtin" };
+  return resolveSwitchWalk(levels, normalizeHttpDeliveryValue, legacy);
 }
 
 /** Builds the level set from the scoped carrier + run + env. */
@@ -228,26 +194,7 @@ export function resolveJobListEnvelope(
   levels: JobListScopeLevels,
   legacy: JobListEnvelope
 ): ResolvedJobListEnvelope {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeJobListEnvelopeValue(value);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      return {
-        mode: legacy,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: legacy, invalid: false, raw: undefined, level: "builtin" };
+  return resolveSwitchWalk(levels, normalizeJobListEnvelopeValue, legacy);
 }
 
 /** Builds the level set from the scoped carrier + run + env. */

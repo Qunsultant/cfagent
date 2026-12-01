@@ -45,7 +45,7 @@
  * env var CHAT_NLQ_MODE. A blank/unset level falls through to the next
  * level. The FIRST non-blank level wins; if that value is
  * unrecognized, the resolution FAILS CLOSED to "off"
- * (invalid=true, level = the winning level) and does NOT fall
+ * (invalid=true, source = the winning level) and does NOT fall
  * through to a lower level that might say "on". Callers must
  * log + audit `chat_nlq.config_error` on invalid.
  *
@@ -58,14 +58,22 @@
  */
 
 import {
+  normalizeSwitchString,
+  type BooleanMode,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+} from "./modeSwitch";
+import {
   registerAgentConfigEntry,
   resolveAgentConfig,
   type AgentConfigResolution,
+  type AgentConfigSource,
 } from "../services/agentConfigResolver";
 import type { CopilotRegistrationId } from "../services/copilotChannels";
 
-/** The two states of the turn's NLQ tool. */
-export type ChatNlqMode = "on" | "off";
+/** The two states of the turn's NLQ tool — the one boolean vocabulary. */
+export type ChatNlqMode = BooleanMode;
 
 /** The switch's Worker env var name. */
 export const CHAT_NLQ_MODE_SWITCH = "CHAT_NLQ_MODE" as const;
@@ -90,42 +98,15 @@ export function chatNlqConfigErrorEvent(): string {
 }
 
 /** One level of the resolution order. Blank/unset falls through. */
-export interface ChatNlqModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+export type ChatNlqModeScopeLevels = ScopeLevels;
 
 /** Session/user carriers for the switch, as carried by an execution context. */
-export interface ChatNlqScopedModes {
-  session?: unknown;
-  user?: unknown;
-}
+export type ChatNlqScopedModes = ScopedModes<unknown>;
 
-export interface ResolvedChatNlqMode {
-  mode: ChatNlqMode;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for audit). */
-  raw?: string;
-  /**
-   * Which level won, or "builtin" when every level was blank.
-   * (#3741: "stored" — the tenant stored layer — and "pin" —
-   * an operator pin freezing the choice — join the original
-   * levels; the original levels' meanings are unchanged.)
-   */
-  level: "run" | "session" | "user" | "stored" | "env" | "pin" | "builtin";
-}
+export type ResolvedChatNlqMode = ResolvedSwitch<ChatNlqMode, AgentConfigSource>;
 
 function normalizeModeValue(raw: unknown): ChatNlqMode | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "on") return "on";
-  if (normalized === "off") return "off";
-  return "invalid";
+  return normalizeSwitchString(raw, ["on", "off"]) as ChatNlqMode | "invalid" | null;
 }
 
 /**
@@ -143,9 +124,12 @@ function normalizeModeValue(raw: unknown): ChatNlqMode | "invalid" | null {
  *                            (`chat_nlq_mode:<registration>`,
  *                            then `:<class>`, then the bare
  *                            key), most granular first
+ *   > runtime              — the host's live runtime read
+ *                            (no production supplier yet)
  *   > env                  — CHAT_NLQ_MODE, the deployment
  *                            default (an invalid value fails
- *                            closed, as before)
+ *                            closed, as before; a file-backed
+ *                            value reports source "file")
  *   > built-in "off"       — the code default.
  *
  * With no carriers and no stored layer in play — every
@@ -154,7 +138,7 @@ function normalizeModeValue(raw: unknown): ChatNlqMode | "invalid" | null {
  */
 registerAgentConfigEntry<ChatNlqMode>({
   id: "chatNlqMode",
-  layers: ["carriers", "stored", "env"],
+  layers: ["carriers", "stored", "runtime", "env"],
   carrierKeys: ["run", "session", "user"],
   parseCarrier: (raw) => {
     const normalized = normalizeModeValue(raw);
@@ -231,7 +215,7 @@ function toResolvedChatNlqMode(resolved: AgentConfigResolution): ResolvedChatNlq
     mode: resolved.value as ChatNlqMode,
     invalid: resolved.invalid ?? false,
     raw: resolved.raw,
-    level: resolved.source === "default" ? "builtin" : resolved.source,
+    source: resolved.source,
   };
 }
 
@@ -255,7 +239,7 @@ export function resolveChatNlqMode(levels: ChatNlqModeScopeLevels): ResolvedChat
 export function levelsForChatNlq(
   scoped: ChatNlqScopedModes | undefined,
   envValue: unknown,
-): ChatNlqModeScopeLevels {
+): ScopeLevels {
   return { session: scoped?.session, user: scoped?.user, env: envValue };
 }
 

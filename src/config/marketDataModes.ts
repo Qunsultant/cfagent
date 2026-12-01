@@ -19,8 +19,8 @@
  * Values are case-insensitive, surrounding whitespace ignored.
  *
  * #1906 rename: the canonical env var names above replace the legacy
- * FOSS_*_MODE names; a legacy name still set while its canonical name
- * is unset is honored as a deprecated fallback (envValueForSwitch),
+ * Phase 5 (#6983): the FOSS_*_MODE legacy env-var aliases are retired;
+ * only the canonical MARKET_DATA_*_MODE / ALPACA_*_MODE names resolve.
  * so stored owner configuration keeps working. Likewise the order
  * mode value "foss" is accepted as a deprecated alias for
  * "market-data" at every level (resolveAlpacaOrderMode). Alias
@@ -157,17 +157,31 @@
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import {
+  levelsForSwitch,
+  normalizeSwitchString,
+  resolveSwitchWalk,
+  type ResolvedSwitch,
+  type ScopeLevels,
+  type ScopedModes,
+  type SurfaceMode,
+} from "./modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "config/marketDataModes",
 });
 
-export type MarketDataQuoteMode = "mcp" | "rest";
-export type MarketDataFundamentalsMode = "mcp" | "rest";
-export type MarketDataResearchMode = "mcp" | "rest";
-export type MarketDataBarsMode = "mcp" | "rest";
-export type MarketDataSnapshotMode = "mcp" | "rest";
+/** Phase 5 (#6983) — the one surface pair: "mcp" | "rest" is the shared `SurfaceMode`. */
+export type MarketDataQuoteMode = SurfaceMode;
+/** Phase 5 (#6983) — the one surface pair. */
+export type MarketDataFundamentalsMode = SurfaceMode;
+/** Phase 5 (#6983) — the one surface pair. */
+export type MarketDataResearchMode = SurfaceMode;
+/** Phase 5 (#6983) — the one surface pair. */
+export type MarketDataBarsMode = SurfaceMode;
+/** Phase 5 (#6983) — the one surface pair. */
+export type MarketDataSnapshotMode = SurfaceMode;
 export type AlpacaReadsMode = "mcp" | "rest" | "none";
 export type AlpacaOrderMode = "mcp" | "market-data" | "trading";
 
@@ -183,28 +197,15 @@ export interface MarketDataModeValues {
 }
 
 /** Session/user carriers for the market-data switches. */
-export interface MarketDataScopedModes {
-  session?: MarketDataModeValues;
-  user?: MarketDataModeValues;
-}
+/** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
+export type MarketDataScopedModes = ScopedModes<MarketDataModeValues>;
 
 /** One level set of the resolution order. Blank/unset falls through. */
-export interface MarketDataModeScopeLevels {
-  run?: unknown;
-  session?: unknown;
-  user?: unknown;
-  env?: unknown;
-}
+/** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
+export type MarketDataModeScopeLevels = ScopeLevels;
 
-export interface ResolvedMarketDataSwitch<T extends string> {
-  mode: T;
-  /** True only when the winning level held an unrecognized value. */
-  invalid: boolean;
-  /** The raw winning value, when it was a string (preserved for logs). */
-  raw?: string;
-  /** Which level won, or "builtin" when every level was blank. */
-  level: "run" | "session" | "user" | "env" | "builtin";
-}
+/** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
+export type ResolvedMarketDataSwitch<T extends string> = ResolvedSwitch<T>;
 
 export const MARKET_DATA_QUOTE_MODE_SWITCH = "MARKET_DATA_QUOTE_MODE" as const;
 export const MARKET_DATA_FUNDAMENTALS_MODE_SWITCH = "MARKET_DATA_FUNDAMENTALS_MODE" as const;
@@ -215,82 +216,22 @@ export const ALPACA_READS_MODE_SWITCH = "ALPACA_READS_MODE" as const;
 export const ALPACA_ORDER_MODE_SWITCH = "ALPACA_ORDER_MODE" as const;
 
 /**
- * #1906: deprecated legacy env var names, superseded by their canonical
- * MARKET_DATA_*_MODE / ALPACA_*_MODE names, honored ONLY when the canonical
- * name is unset or blank. Production values are owner-set; a hard cutover
- * would silently break stored configuration, so the resolver falls back
- * instead of failing. Alias removal is a separate follow-up.
- */
-const LEGACY_ENV_VARS: Record<string, string> = {
-  MARKET_DATA_QUOTE_MODE: "FOSS_QUOTE_MODE",
-  MARKET_DATA_FUNDAMENTALS_MODE: "FOSS_FUNDAMENTALS_MODE",
-  MARKET_DATA_RESEARCH_MODE: "FOSS_RESEARCH_MODE",
-  MARKET_DATA_BARS_MODE: "FOSS_BARS_MODE",
-  MARKET_DATA_SNAPSHOT_MODE: "FOSS_SNAPSHOT_MODE",
-  ALPACA_READS_MODE: "FOSS_ALPACA_READS_MODE",
-  ALPACA_ORDER_MODE: "FOSS_ALPACA_ORDER_MODE",
-};
-
-/**
- * Reads one switch's env level: the canonical var first, the deprecated
- * legacy var when the canonical is unset or blank. A non-blank canonical
- * value always wins — even when invalid, so an explicit misconfiguration
- * still fails closed instead of silently falling back to legacy.
+ * Phase 5 (#6983) — the FOSS_* legacy env-var aliases are retired
+ * (the #1906 follow-up lands here: the whole LEGACY_ENV_VARS map
+ * goes — 7 entries, not 6 as the survey counted). Only the canonical
+ * MARKET_DATA_*_MODE / ALPACA_*_MODE names resolve now; a stored
+ * FOSS_* value no longer takes effect. (The "foss" order-mode VALUE
+ * alias in `aliasOrderModeValue` below is a different alias — a
+ * value alias, not an env-var alias — and stays.)
  */
 export function envValueForSwitch(env: unknown, canonicalVar: string): unknown {
   const record = env as Record<string, unknown> | null;
-  const canonical = record?.[canonicalVar];
-  if (canonical !== undefined && canonical !== null && canonical !== "") return canonical;
-  const legacy = LEGACY_ENV_VARS[canonicalVar];
-  return legacy ? record?.[legacy] : undefined;
+  return record?.[canonicalVar];
 }
 
 /** Audit event emitted when a switch value fails closed. */
 export function marketDataConfigErrorEvent(): string {
   return "market_data.config_error";
-}
-
-function normalizeSwitchValue(raw: unknown, valid: string[]): string | "invalid" | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") return "invalid";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (valid.includes(normalized)) return normalized;
-  return "invalid";
-}
-
-function resolveSwitch<T extends string>(
-  levels: MarketDataModeScopeLevels,
-  legacy: T,
-  valid: string[],
-  switchName: string
-): ResolvedMarketDataSwitch<T> {
-  const ordered: Array<["run" | "session" | "user" | "env", unknown]> = [
-    ["run", levels.run],
-    ["session", levels.session],
-    ["user", levels.user],
-    ["env", levels.env],
-  ];
-  for (const [level, value] of ordered) {
-    const normalized = normalizeSwitchValue(value, valid);
-    if (normalized === null) continue;
-    if (normalized === "invalid") {
-      structuredLog.warn(marketDataConfigErrorEvent(), {
-        message: `[${marketDataConfigErrorEvent()}] ${switchName} unrecognized value at ${level}; failing closed to surface legacy`,
-        switch: switchName,
-        level,
-        raw: typeof value === "string" ? value : undefined,
-      });
-      return {
-        mode: legacy,
-        invalid: true,
-        raw: typeof value === "string" ? value : undefined,
-        level,
-      };
-    }
-    return { mode: normalized as T, invalid: false, raw: typeof value === "string" ? value : undefined, level };
-  }
-  return { mode: legacy, invalid: false, raw: undefined, level: "builtin" };
 }
 
 /** Builds the level set for one switch from the scoped carrier + run + env. */
@@ -300,43 +241,115 @@ export function levelsForMarketDataSwitch(
   run: unknown,
   envValue: unknown
 ): MarketDataModeScopeLevels {
-  return { run, session: scoped?.session?.[key], user: scoped?.user?.[key], env: envValue };
+  return levelsForSwitch(scoped, key, run, envValue);
 }
 
 export function resolveMarketDataQuoteMode(levels: MarketDataModeScopeLevels, legacy: MarketDataQuoteMode): ResolvedMarketDataSwitch<MarketDataQuoteMode> {
-  return resolveSwitch(levels, legacy, ["mcp", "rest"], MARKET_DATA_QUOTE_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["mcp", "rest"]) as MarketDataQuoteMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(marketDataConfigErrorEvent(), {
+        message: `[marketDataConfigErrorEvent()] ${MARKET_DATA_QUOTE_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: MARKET_DATA_QUOTE_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveMarketDataFundamentalsMode(
   levels: MarketDataModeScopeLevels,
   legacy: MarketDataFundamentalsMode
 ): ResolvedMarketDataSwitch<MarketDataFundamentalsMode> {
-  return resolveSwitch(levels, legacy, ["mcp", "rest"], MARKET_DATA_FUNDAMENTALS_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["mcp", "rest"]) as MarketDataFundamentalsMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(marketDataConfigErrorEvent(), {
+        message: `[marketDataConfigErrorEvent()] ${MARKET_DATA_FUNDAMENTALS_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: MARKET_DATA_FUNDAMENTALS_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveMarketDataResearchMode(
   levels: MarketDataModeScopeLevels,
   legacy: MarketDataResearchMode
 ): ResolvedMarketDataSwitch<MarketDataResearchMode> {
-  return resolveSwitch(levels, legacy, ["mcp", "rest"], MARKET_DATA_RESEARCH_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["mcp", "rest"]) as MarketDataResearchMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(marketDataConfigErrorEvent(), {
+        message: `[marketDataConfigErrorEvent()] ${MARKET_DATA_RESEARCH_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: MARKET_DATA_RESEARCH_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveMarketDataBarsMode(levels: MarketDataModeScopeLevels, legacy: MarketDataBarsMode): ResolvedMarketDataSwitch<MarketDataBarsMode> {
-  return resolveSwitch(levels, legacy, ["mcp", "rest"], MARKET_DATA_BARS_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["mcp", "rest"]) as MarketDataBarsMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(marketDataConfigErrorEvent(), {
+        message: `[marketDataConfigErrorEvent()] ${MARKET_DATA_BARS_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: MARKET_DATA_BARS_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveMarketDataSnapshotMode(
   levels: MarketDataModeScopeLevels,
   legacy: MarketDataSnapshotMode
 ): ResolvedMarketDataSwitch<MarketDataSnapshotMode> {
-  return resolveSwitch(levels, legacy, ["mcp", "rest"], MARKET_DATA_SNAPSHOT_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["mcp", "rest"]) as MarketDataSnapshotMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(marketDataConfigErrorEvent(), {
+        message: `[marketDataConfigErrorEvent()] ${MARKET_DATA_SNAPSHOT_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: MARKET_DATA_SNAPSHOT_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 export function resolveAlpacaReadsMode(
   levels: MarketDataModeScopeLevels,
   legacy: AlpacaReadsMode
 ): ResolvedMarketDataSwitch<AlpacaReadsMode> {
-  return resolveSwitch(levels, legacy, ["mcp", "rest", "none"], ALPACA_READS_MODE_SWITCH);
+  return resolveSwitchWalk(
+    levels,
+    (raw) => normalizeSwitchString(raw, ["mcp", "rest", "none"]) as AlpacaReadsMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(marketDataConfigErrorEvent(), {
+        message: `[marketDataConfigErrorEvent()] ${ALPACA_READS_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: ALPACA_READS_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 /** #1906: maps the deprecated "foss" order-mode value to "market-data" at one level. */
@@ -350,12 +363,25 @@ export function resolveAlpacaOrderMode(
   legacy: AlpacaOrderMode
 ): ResolvedMarketDataSwitch<AlpacaOrderMode> {
   const aliased: MarketDataModeScopeLevels = {
+    ...levels,
     run: aliasOrderModeValue(levels.run),
     session: aliasOrderModeValue(levels.session),
     user: aliasOrderModeValue(levels.user),
     env: aliasOrderModeValue(levels.env),
   };
-  return resolveSwitch(aliased, legacy, ["mcp", "market-data", "trading"], ALPACA_ORDER_MODE_SWITCH);
+  return resolveSwitchWalk(
+    aliased,
+    (raw) => normalizeSwitchString(raw, ["mcp", "market-data", "trading"]) as AlpacaOrderMode | "invalid" | null,
+    legacy,
+    (source, raw) => {
+      structuredLog.warn(marketDataConfigErrorEvent(), {
+        message: `[${marketDataConfigErrorEvent()}] ${ALPACA_ORDER_MODE_SWITCH} unrecognized value at ${source}; failing closed to surface legacy`,
+        switch: ALPACA_ORDER_MODE_SWITCH,
+        level: source,
+        raw,
+      });
+    },
+  );
 }
 
 /**
@@ -413,7 +439,7 @@ export function resolveMarketDataRestSwitch(
     host.audit(marketDataConfigErrorEvent(), entry.auditAgent, {
       switch: entry.envVar,
       raw: resolved.raw,
-      level: resolved.level,
+      level: resolved.source,
       failedClosedTo: resolved.mode,
     });
   }
