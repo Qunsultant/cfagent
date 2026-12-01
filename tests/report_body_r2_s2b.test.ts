@@ -18,7 +18,7 @@ import {
 } from "../src/services/scheduledReports";
 import {
   persistScreenerReportCanonical,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 
 type D1Database = any;
@@ -64,11 +64,9 @@ function makeCtx(env: Record<string, unknown>) {
     env,
     ensureTables: () => { throw new Error("screener persist must not use DO tables after the flip"); },
     getOrm: () => { throw new Error("screener persist must not use the ORM after the flip"); },
-    reportDispatchHitlKey: "report_dispatch_hitl",
-    reportConfirmationTtlMs: 86_400_000,
     sendReportEmail: vi.fn(async () => true),
     sendReportWebhook: vi.fn(async () => ({ success: true })),
-  } as unknown as ReportDispatchContext;
+  } as unknown as ReportDispatchDeps;
 }
 
 describe("#338 S2b screener persist flip", () => {
@@ -76,7 +74,7 @@ describe("#338 S2b screener persist flip", () => {
     const { bucket, objects } = createFakeBucket();
     const { env } = d1Env({ REPORTS_BUCKET: bucket });
     const ctx = makeCtx(env);
-    await persistScreenerReportCanonical(ctx, screenResult);
+    await persistScreenerReportCanonical(undefined, undefined, ctx, screenResult);
     const hits = await listScheduledReports(env as never, { userLogin: "venus" });
     expect(hits).toHaveLength(1);
     const hit = hits[0];
@@ -97,8 +95,8 @@ describe("#338 S2b screener persist flip", () => {
     const { bucket } = createFakeBucket();
     const { env } = d1Env({ REPORTS_BUCKET: bucket });
     const ctx = makeCtx(env);
-    await persistScreenerReportCanonical(ctx, screenResult);
-    await persistScreenerReportCanonical(ctx, screenResult);
+    await persistScreenerReportCanonical(undefined, undefined, ctx, screenResult);
+    await persistScreenerReportCanonical(undefined, undefined, ctx, screenResult);
     expect(await listScheduledReports(env as never, { userLogin: "venus" })).toHaveLength(1);
     expect((bucket as any).put).toHaveBeenCalledTimes(1);
   });
@@ -106,7 +104,7 @@ describe("#338 S2b screener persist flip", () => {
   it("without a bucket, stores inline exactly as before", async () => {
     const { env } = d1Env();
     const ctx = makeCtx(env);
-    await persistScreenerReportCanonical(ctx, screenResult);
+    await persistScreenerReportCanonical(undefined, undefined, ctx, screenResult);
     const hits = await listScheduledReports(env as never, { userLogin: "venus" });
     expect(hits).toHaveLength(1);
     expect(hits[0].bodyR2Key).toBeNull();

@@ -77,7 +77,7 @@ describe("generateAndStoreResearchReport (#2167)", () => {
     const sql = new MockSqlStorage();
     const ctx = ctxFor(sql);
 
-    const result = await generateAndStoreResearchReport(ctx, agent as any, report(), {
+    const result = await generateAndStoreResearchReport(undefined, undefined, ctx, agent as any, report(), {
       trigger: "manual",
       userLogin: "tester",
     });
@@ -124,7 +124,7 @@ describe("generateAndStoreResearchReport (#2167)", () => {
     const sql = new MockSqlStorage();
     const ctx = ctxFor(sql);
 
-    const result = await generateAndStoreResearchReport(ctx, agent as any, report(), {
+    const result = await generateAndStoreResearchReport(undefined, undefined, ctx, agent as any, report(), {
       trigger: "scheduled",
       userLogin: "tester",
     });
@@ -148,7 +148,7 @@ describe("generateAndStoreResearchReport (#2167)", () => {
     const sql = new MockSqlStorage();
     const ctx = ctxFor(sql);
 
-    const result = await generateAndStoreResearchReport(ctx, agent as any, report(), {
+    const result = await generateAndStoreResearchReport(undefined, undefined, ctx, agent as any, report(), {
       trigger: "manual",
       userLogin: "tester",
     });

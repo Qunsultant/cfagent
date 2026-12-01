@@ -25,7 +25,7 @@ import {
 import {
   storeResearchReportCanonicalAsync,
   deliverStoredReportEmail,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 
 type D1Database = any;
@@ -163,11 +163,9 @@ describe("#338 S2 research dispatch path", () => {
       env: { ...env, REPORTS_BUCKET: bucket },
       ensureTables: () => { throw new Error("dispatch must not use DO tables after the flip"); },
       getOrm: () => { throw new Error("store path must not use the ORM after the flip"); },
-      reportDispatchHitlKey: "report_dispatch_hitl",
-      reportConfirmationTtlMs: 86_400_000,
       sendReportEmail,
       sendReportWebhook: vi.fn(async () => ({ success: true })),
-    } as unknown as ReportDispatchContext;
+    } as unknown as ReportDispatchDeps;
     return { ctx, sendReportEmail };
   }
 
@@ -180,14 +178,14 @@ describe("#338 S2 research dispatch path", () => {
       fileName: "weekly.xlsx",
       attachmentBase64: "QUJD",
     });
-    const stored = await storeResearchReportCanonicalAsync(ctx, bodyJson, {
+    const stored = await storeResearchReportCanonicalAsync(undefined, undefined, ctx, bodyJson, {
       title: "Weekly scan",
       summary: "s",
       userLogin: "venus",
     });
     expect(stored).not.toBeNull();
     expect(objects.get(reportBodyR2Key(stored!.reportId))).toBe(bodyJson);
-    const outcome = await deliverStoredReportEmail(ctx, stored!.reportId, "a@b.com", "venus");
+    const outcome = await deliverStoredReportEmail(undefined, undefined, ctx, stored!.reportId, "a@b.com", "venus");
     expect(outcome).toBe("sent");
     expect(sendReportEmail).toHaveBeenCalledWith("a@b.com", "Weekly scan", "weekly.xlsx", "QUJD", "venus");
   });
@@ -201,13 +199,13 @@ describe("#338 S2 research dispatch path", () => {
       fileName: "weekly.xlsx",
       attachmentBase64: "QUJD",
     });
-    const stored = await storeResearchReportCanonicalAsync(ctx, bodyJson, {
+    const stored = await storeResearchReportCanonicalAsync(undefined, undefined, ctx, bodyJson, {
       title: "Weekly scan",
       summary: "s",
       userLogin: "venus",
     });
     objects.clear();
-    const outcome = await deliverStoredReportEmail(ctx, stored!.reportId, "a@b.com", "venus");
+    const outcome = await deliverStoredReportEmail(undefined, undefined, ctx, stored!.reportId, "a@b.com", "venus");
     expect(outcome).toBe("missing");
   });
 });

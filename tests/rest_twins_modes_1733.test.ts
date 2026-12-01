@@ -98,14 +98,16 @@ import {
 } from "../src/config/restTwinsModes";
 import {
   handleAuditRoutes,
-  type AuditRouteContext,
-} from "../src/server/routes/handlers/audit";
+  type AuditRouteDeps,
+} from "../src/agents/routes/audit";
+import { resolveUniversalModes } from "../src/config/universalModes";
+import type { UniversalEnvContext } from "../src/config/environment";
 import { resolveMarketDataRestSwitch } from "../src/config/marketDataModes";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
 const auditCalls: Array<{ type: string; agent: string; payload: Record<string, unknown> }> = [];
-const baseCtx = (overrides: Partial<AuditRouteContext> = {}): AuditRouteContext => {
+const baseCtx = (overrides: Partial<AuditRouteDeps> = {}): AuditRouteDeps => {
   auditCalls.length = 0;
   return {
     ensureTables: () => ({}) as any,
@@ -120,7 +122,7 @@ const baseCtx = (overrides: Partial<AuditRouteContext> = {}): AuditRouteContext 
       created_at: new Date().toISOString(),
     })),
     ...overrides,
-  } as AuditRouteContext;
+  } as AuditRouteDeps;
 };
 
 const req = (method: string, path: string, body?: unknown) =>
@@ -130,15 +132,31 @@ const req = (method: string, path: string, body?: unknown) =>
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
-const postAudit = (ctx: AuditRouteContext, body: unknown, path = "/api/audit") =>
-  handleAuditRoutes(req("POST", path, body), new URL(`https://x${path}`), path, "s1", ctx);
+// #6983: the handler takes the composed pair first; a test that used
+// to pass a session carrier to the handler now passes a composed
+// universal (the carrier lives at composition, not in Deps).
+const postAudit = (
+  ctx: AuditRouteDeps,
+  body: unknown,
+  path = "/api/audit",
+  universal?: UniversalEnvContext,
+) =>
+  handleAuditRoutes(
+    undefined,
+    universal,
+    ctx,
+    req("POST", path, body),
+    new URL(`https://x${path}`),
+    path,
+    "s1",
+  );
 
 describe("AUDIT_WRITE_MODE resolver (#1733 R04)", () => {
   it("defaults to legacy with no levels set", () => {
     const r = resolveAuditWriteMode(levelsForAuditWriteMode(undefined, undefined, undefined), "legacy");
     expect(r.mode).toBe("legacy");
     expect(r.invalid).toBe(false);
-    expect(r.level).toBe("builtin");
+    expect(r.source).toBe("builtin");
   });
 
   it("resolves run > session > user > env, blank falls through", () => {
@@ -158,7 +176,7 @@ describe("AUDIT_WRITE_MODE resolver (#1733 R04)", () => {
     expect(r.mode).toBe("legacy");
     expect(r.invalid).toBe(true);
     expect(r.raw).toBe("bogus");
-    expect(r.level).toBe("run");
+    expect(r.source).toBe("run");
     const nonString = resolveAuditWriteMode(levelsForAuditWriteMode(undefined, 42 as any, undefined), "legacy");
     expect(nonString.invalid).toBe(true);
     expect(nonString.mode).toBe("legacy");
@@ -239,11 +257,14 @@ describe("POST /audit under the switch (#1733 R04)", () => {
   });
 
   it("strict via session carrier: session beats env", async () => {
-    const ctx = baseCtx({
-      env: { AUDIT_WRITE_MODE: "legacy" },
-      scopedAuditModes: { session: { auditWrite: "strict" } },
-    } as any);
-    expect((await postAudit(ctx, { type: "" }))!.status).toBe(400);
+    const ctx = baseCtx({ env: { AUDIT_WRITE_MODE: "legacy" } } as any);
+    const universal = {
+      modes: resolveUniversalModes(
+        { AUDIT_WRITE_MODE: "legacy" },
+        { restTwins: { session: { auditWrite: "strict" } } },
+      ),
+    } as unknown as UniversalEnvContext;
+    expect((await postAudit(ctx, { type: "" }, "/api/audit", universal))!.status).toBe(400);
   });
 
   it("invalid mode fails closed to legacy AND audits audit.config_error", async () => {
@@ -313,20 +334,21 @@ describe("R01 /trading defaults deliberately left alone (#1733, freedom from #17
   });
   it("/foss keeps its own legacies, and the owner can overturn /trading with one env var", () => {
     // #1906 migration note: the resolver + module were renamed (fossModes ->
-    // marketDataModes), and the deprecated FOSS_* env vars are still honored
-    // when the canonical var is unset. The resolver aliases the "foss" VALUE
-    // at the env level only (to "market-data"); the legacy surface default
-    // passes through unnormalized, so the "foss" default below still reads
-    // "foss" while the env-provided "foss" reads "market-data".
+    // marketDataModes). Phase 5 (#6983) retires the deprecated FOSS_* env
+    // vars: only the canonical ALPACA_*_MODE vars resolve now. The resolver
+    // still aliases the "foss" VALUE at the env level (to "market-data");
+    // the legacy surface default passes through unnormalized, so the "foss"
+    // default below still reads "foss" while the env-provided "foss" reads
+    // "market-data".
     expect(resolveMarketDataRestSwitch(host(), "order", undefined, "foss")).toBe("foss");
     expect(resolveMarketDataRestSwitch(host(), "reads", undefined, "rest")).toBe("rest");
-    expect(resolveMarketDataRestSwitch(host({ FOSS_ALPACA_ORDER_MODE: "foss" }), "order", undefined, "trading")).toBe("market-data");
-    expect(resolveMarketDataRestSwitch(host({ FOSS_ALPACA_READS_MODE: "rest" }), "reads", undefined, "none")).toBe("rest");
+    expect(resolveMarketDataRestSwitch(host({ ALPACA_ORDER_MODE: "foss" }), "order", undefined, "trading")).toBe("market-data");
+    expect(resolveMarketDataRestSwitch(host({ ALPACA_READS_MODE: "rest" }), "reads", undefined, "none")).toBe("rest");
   });
   it("the orchestrator passes env into the audit routes (global-env level exists)", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const call = dispatchSrc.slice(dispatchSrc.indexOf("handleAuditRoutes(request, url, path, sessionId,"));
+    const call = dispatchSrc.slice(dispatchSrc.indexOf("handleAuditRoutes(execution, universal, {"));
     expect(call.slice(0, call.indexOf("});"))).toContain("env:");
   });
 });

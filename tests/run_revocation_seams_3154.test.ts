@@ -27,11 +27,11 @@ import {
   executeAsyncJob,
   submitAsyncJob,
   getAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import {
   autoRenewETradeTokens,
-  type ScheduledCallbacksContext,
+  type ScheduledCallbacksDeps,
 } from "../src/agents/orchestrator/scheduledCallbacks";
 import type { Membership, MembershipStore } from "../src/security/authorization";
 
@@ -157,9 +157,9 @@ describe("scheduled-callback dispatch seam (#3154)", () => {
       removeUnownedBaselineSchedules: async () => { removed++; },
       getOrm: () => { throw new Error("service must not run on a denied dispatch"); },
       sessionKey: () => "owner",
-    } as unknown as ScheduledCallbacksContext;
+    } as unknown as ScheduledCallbacksDeps;
 
-    await autoRenewETradeTokens(ctx, { userLogin: "owner" });
+    await autoRenewETradeTokens(undefined, undefined, ctx, { userLogin: "owner" });
 
     const denial = audits.find((a) => a.type === "schedule.dispatch_denied");
     expect(denial).toBeDefined();
@@ -183,9 +183,9 @@ describe("scheduled-callback dispatch seam (#3154)", () => {
       removeUnownedBaselineSchedules: async () => { removed++; },
       getOrm: () => { throw new Error("service must not run on a denied dispatch"); },
       sessionKey: () => "owner",
-    } as unknown as ScheduledCallbacksContext;
+    } as unknown as ScheduledCallbacksDeps;
 
-    await autoRenewETradeTokens(ctx, { userLogin: "owner" });
+    await autoRenewETradeTokens(undefined, undefined, ctx, { userLogin: "owner" });
 
     const denial = audits.find((a) => a.type === "schedule.dispatch_denied");
     expect(denial).toBeDefined();
@@ -198,9 +198,9 @@ describe("scheduled-callback dispatch seam (#3154)", () => {
 });
 
 describe("async-job execution seam (#3154)", () => {
-  function makeCtx(sql: FakeSql, overrides: Partial<AsyncJobsContext> = {}) {
+  function makeCtx(sql: FakeSql, overrides: Partial<AsyncJobsDeps> = {}) {
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
-    const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+    const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
     const routeRequest = vi.fn(async () => new Response("{}", { status: 200 }));
     const ctx = {
       env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" },
@@ -218,7 +218,7 @@ describe("async-job execution seam (#3154)", () => {
       followupReportPort: () => ({ getStockPdf: async () => null, getOptionsPdf: async () => null }),
       followupDeliveryPort: () => ({ deliver: async () => ({ ok: true }), notify: async () => ({ ok: true }) }),
       ...overrides,
-    } as unknown as AsyncJobsContext;
+    } as unknown as AsyncJobsDeps;
     return { ctx, audits, routeRequest };
   }
 
@@ -228,16 +228,16 @@ describe("async-job execution seam (#3154)", () => {
       serviceMembershipStore: storeFor([revokedMembership()]),
       resolveOwnerInternalUserId: async () => "v1:abc",
     });
-    const { jobId } = await submitAsyncJob(ctx, {
+    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { userLogin: "owner", pathAndQuery: "/api/test", method: "GET", headers: {} },
       stage: "generate",
       chainId: "chain-1",
     });
 
-    await executeAsyncJob(ctx, { jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId });
 
-    expect(getAsyncJob(ctx, jobId)?.status).toBe("failed");
+    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.status).toBe("failed");
     const denial = audits.find((a) => a.type === "async_job.dispatch_denied");
     expect(denial).toBeDefined();
     expect(denial!.payload.reason).toBe("OWNER_MEMBERSHIP_REVOKED");
@@ -251,16 +251,16 @@ describe("async-job execution seam (#3154)", () => {
       serviceMembershipStore: storeFor([liveMembership()]),
       resolveOwnerInternalUserId: async () => "v1:abc",
     });
-    const { jobId } = await submitAsyncJob(ctx, {
+    const { jobId } = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "http.request",
       payload: { userLogin: "owner", pathAndQuery: "/api/test", method: "GET", headers: {} },
       stage: "generate",
       chainId: "chain-1",
     });
 
-    await executeAsyncJob(ctx, { jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId });
 
-    expect(getAsyncJob(ctx, jobId)?.status).toBe("completed");
+    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.status).toBe("completed");
     expect(routeRequest).toHaveBeenCalledTimes(1);
   });
 });

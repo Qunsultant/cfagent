@@ -68,9 +68,9 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
   it("GET /schema/tables returns command output, not a direct ORM read", async () => {
     const { sql, orm, audit } = setup();
     const spy = cannedTool({ list_database_tables: { count: 3, tables: ["cmd_a"] } });
-    const res = await handleSchemaRoutes(req("GET", "/api/schema/tables"), urlOf("/api/schema/tables"), "/api/schema/tables", "s1", {
+    const res = await handleSchemaRoutes(undefined, undefined, {
       getOrm: () => orm,
-    } as never);
+    } as never, req("GET", "/api/schema/tables"), urlOf("/api/schema/tables"), "/api/schema/tables", "s1");
     expect(res).not.toBeNull();
     expect(await res!.json()).toEqual({ count: 3, tables: ["cmd_a"] });
     expect(spy).toHaveBeenCalledWith("list_database_tables", {}, expect.anything());
@@ -80,9 +80,9 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
   it("POST /schema/query defaults the table to mas_categories at the route", async () => {
     const { orm } = setup();
     const spy = cannedTool({ query_table_data: { tableName: "mas_categories", rows: [{ cmd: 1 }], total: 1 } });
-    const res = await handleSchemaRoutes(req("POST", "/api/schema/query", {}), urlOf("/api/schema/query"), "/api/schema/query", "s1", {
+    const res = await handleSchemaRoutes(undefined, undefined, {
       getOrm: () => orm,
-    } as never);
+    } as never, req("POST", "/api/schema/query", {}), urlOf("/api/schema/query"), "/api/schema/query", "s1");
     expect(await res!.json()).toEqual({ tableName: "mas_categories", rows: [{ cmd: 1 }], total: 1 });
     expect(spy).toHaveBeenCalledWith(
       "query_table_data",
@@ -94,11 +94,11 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
   it("GET /revenue returns the get_revenue_summary command output", async () => {
     const { sql, orm, audit } = setup();
     const spy = cannedTool({ get_revenue_summary: { totalRevenue: 4242 } });
-    const res = await handleAdsRevenueReferralsRoutes(req("GET", "/api/revenue"), urlOf("/api/revenue"), "/api/revenue", "s1", {
+    const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, {
       getOrm: () => orm,
       ensureTables: () => sql,
       audit,
-    } as never);
+    } as never, req("GET", "/api/revenue"), urlOf("/api/revenue"), "/api/revenue", "s1");
     expect(await res!.json()).toEqual({ totalRevenue: 4242 });
     expect(spy).toHaveBeenCalledWith("get_revenue_summary", {}, expect.anything());
   });
@@ -113,12 +113,12 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
         count: 1,
       },
     });
-    const res = await handlePaymentsRoutes(req("GET", "/api/payments/gateways"), urlOf("/api/payments/gateways"), "/api/payments/gateways", "s1", {
+    const res = await handlePaymentsRoutes(undefined, undefined, {
       env: {} as Env,
       ensureTables: () => sql,
       getOrm: () => orm,
       audit,
-    } as never);
+    } as never, req("GET", "/api/payments/gateways"), urlOf("/api/payments/gateways"), "/api/payments/gateways", "s1");
     expect(await res!.json()).toEqual({
       gateways: [{ gatewayId: "cmd-gw" }],
       agentDids: { X: "did:x" },
@@ -142,12 +142,12 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
         ],
       },
     });
-    const res = await handlePaymentsRoutes(req("GET", "/api/payments/transactions"), urlOf("/api/payments/transactions"), "/api/payments/transactions", "s1", {
+    const res = await handlePaymentsRoutes(undefined, undefined, {
       env: {} as Env,
       ensureTables: () => sql,
       getOrm: () => orm,
       audit,
-    } as never);
+    } as never, req("GET", "/api/payments/transactions"), urlOf("/api/payments/transactions"), "/api/payments/transactions", "s1");
     const body = await res!.json();
     expect(body.transactions[0].id).toBe("cmd-tx");
     expect(body.summary).toEqual({ totalVolume: 10, completedCount: 1, pendingCount: 0, verifiedDidCount: 1 });
@@ -169,12 +169,12 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
         ],
       },
     });
-    const res = await handleAuditRoutes(req("GET", "/api/audit?limit=2"), urlOf("/api/audit?limit=2"), "/api/audit", "s1", {
+    const res = await handleAuditRoutes(undefined, undefined, {
       ensureTables: () => sql,
       getOrm: () => orm,
       audit,
       recordAudit: () => ({ id: "x", type: "t", agent: "a", payload: {}, created_at: "t" }),
-    } as never);
+    } as never, req("GET", "/api/audit?limit=2"), urlOf("/api/audit?limit=2"), "/api/audit", "s1");
     // Old REST shape preserved exactly, plus the #2371 additive field:
     // 5 stored fields, created_at snake_case, sessionId projected out,
     // payload JSON-parsed, and resolvedAspects (null here — payload
@@ -202,14 +202,14 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
         ],
       },
     });
-    const res = await handleMemoryResetRoutes(req("GET", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s1", {
+    const res = await handleMemoryResetRoutes(undefined, undefined, {
       ensureTables: () => sql,
       getOrm: () => orm,
       audit,
       abortAllRequests: () => {},
       resetTurnState: () => {},
       clearConversationMessages: async () => {},
-    } as never);
+    } as never, req("GET", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s1");
     expect(await res!.json()).toEqual({
       count: 2,
       memories: [
@@ -223,14 +223,14 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
   it("DELETE /memory?key= deletes through the command and keeps its audit", async () => {
     const { sql, orm, audit } = setup();
     const spy = cannedTool({ manage_session_memory: { success: true, deleted: true, key: "k1" } });
-    const res = await handleMemoryResetRoutes(req("DELETE", "/api/memory?key=k1"), urlOf("/api/memory?key=k1"), "/api/memory", "s1", {
+    const res = await handleMemoryResetRoutes(undefined, undefined, {
       ensureTables: () => sql,
       getOrm: () => orm,
       audit,
       abortAllRequests: () => {},
       resetTurnState: () => {},
       clearConversationMessages: async () => {},
-    } as never);
+    } as never, req("DELETE", "/api/memory?key=k1"), urlOf("/api/memory?key=k1"), "/api/memory", "s1");
     expect(await res!.json()).toEqual({ success: true });
     expect(spy).toHaveBeenCalledWith("manage_session_memory", { action: "delete", key: "k1" }, expect.anything());
     expect(audit).toHaveBeenCalledWith("memory.deleted", "memory", { key: "k1" });
@@ -239,14 +239,14 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
   it("DELETE /memory clears through the command and keeps its audit", async () => {
     const { sql, orm, audit } = setup();
     const spy = cannedTool({ manage_session_memory: { success: true, cleared: true } });
-    const res = await handleMemoryResetRoutes(req("DELETE", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s1", {
+    const res = await handleMemoryResetRoutes(undefined, undefined, {
       ensureTables: () => sql,
       getOrm: () => orm,
       audit,
       abortAllRequests: () => {},
       resetTurnState: () => {},
       clearConversationMessages: async () => {},
-    } as never);
+    } as never, req("DELETE", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s1");
     expect(await res!.json()).toEqual({ success: true });
     expect(spy).toHaveBeenCalledWith("manage_session_memory", { action: "clear" }, expect.anything());
     expect(audit).toHaveBeenCalledWith("memory.cleared", "memory", {});
@@ -274,12 +274,12 @@ describe("contract: real ORM, seeded rows, shapes preserved", () => {
       checkoutUrl: "", proposerDid: "did:p", authorizerDid: "did:a",
       proofSignature: "sig", note: "", createdAt: "t3", updatedAt: "t3",
     });
-    const res = await handlePaymentsRoutes(req("GET", "/api/payments/transactions"), urlOf("/api/payments/transactions"), "/api/payments/transactions", "s1", {
+    const res = await handlePaymentsRoutes(undefined, undefined, {
       env: {} as Env,
       ensureTables: () => sql,
       getOrm: () => orm,
       audit,
-    } as never);
+    } as never, req("GET", "/api/payments/transactions"), urlOf("/api/payments/transactions"), "/api/payments/transactions", "s1");
     const body = await res!.json();
     expect(body.count).toBe(3);
     expect(body.summary).toEqual({ totalVolume: 70, completedCount: 2, pendingCount: 1, verifiedDidCount: 3 });
@@ -312,12 +312,12 @@ describe("contract: real ORM, seeded rows, shapes preserved", () => {
       recordAudit: () => ({ id: "x", type: "t", agent: "a", payload: {}, created_at: "t" }),
       env: { AGENT_DB: mock },
     } as never;
-    const limited = await handleAuditRoutes(req("GET", "/api/audit?limit=2"), urlOf("/api/audit?limit=2"), "/api/audit", "s1", ctx);
+    const limited = await handleAuditRoutes(undefined, undefined, ctx, req("GET", "/api/audit?limit=2"), urlOf("/api/audit?limit=2"), "/api/audit", "s1");
     const limitedBody = await limited!.json();
     expect(limitedBody.count).toBe(2);
     expect(limitedBody.events.map((e: any) => e.id)).toEqual(["e3", "e2"]);
     expect(limitedBody.events[0].payload).toEqual({ k: "e3" });
-    const all = await handleAuditRoutes(req("GET", "/api/audit?limit=5000"), urlOf("/api/audit?limit=5000"), "/api/audit", "s1", ctx);
+    const all = await handleAuditRoutes(undefined, undefined, ctx, req("GET", "/api/audit?limit=5000"), urlOf("/api/audit?limit=5000"), "/api/audit", "s1");
     expect((await all!.json()).count).toBe(3);
   });
 
@@ -326,14 +326,14 @@ describe("contract: real ORM, seeded rows, shapes preserved", () => {
     for (let i = 0; i < 105; i++) {
       orm.memory.create({ key: `k${i}`, value: `v${i}`, updatedAt: `u${String(i).padStart(3, "0")}` });
     }
-    const res = await handleMemoryResetRoutes(req("GET", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s1", {
+    const res = await handleMemoryResetRoutes(undefined, undefined, {
       ensureTables: () => sql,
       getOrm: () => orm,
       audit,
       abortAllRequests: () => {},
       resetTurnState: () => {},
       clearConversationMessages: async () => {},
-    } as never);
+    } as never, req("GET", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s1");
     const body = await res!.json();
     expect(body.count).toBe(100);
     expect(body.memories[0].key).toBe("k104");
@@ -351,12 +351,12 @@ describe("contract: real ORM, seeded rows, shapes preserved", () => {
       resetTurnState: () => {},
       clearConversationMessages: async () => {},
     } as never;
-    const del = await handleMemoryResetRoutes(req("DELETE", "/api/memory?key=k1"), urlOf("/api/memory?key=k1"), "/api/memory", "s1", ctx);
+    const del = await handleMemoryResetRoutes(undefined, undefined, ctx, req("DELETE", "/api/memory?key=k1"), urlOf("/api/memory?key=k1"), "/api/memory", "s1");
     expect(await del!.json()).toEqual({ success: true });
     expect(orm.memory.findById("k1")).toBeNull();
     expect(orm.memory.findById("k2")).not.toBeNull();
     expect(audit).toHaveBeenCalledWith("memory.deleted", "memory", { key: "k1" });
-    const clear = await handleMemoryResetRoutes(req("DELETE", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s1", ctx);
+    const clear = await handleMemoryResetRoutes(undefined, undefined, ctx, req("DELETE", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s1");
     expect(await clear!.json()).toEqual({ success: true });
     expect(orm.memory.findMany()).toEqual([]);
     expect(audit).toHaveBeenCalledWith("memory.cleared", "memory", {});
@@ -368,9 +368,9 @@ describe("contract: real ORM, seeded rows, shapes preserved", () => {
       id: "c1", name: "Cat", slug: "cat", description: "d", icon: "🏷️",
       isActive: true, sortOrder: 1, createdAt: "t", updatedAt: "t",
     });
-    const res = await handleSchemaRoutes(req("POST", "/api/schema/query", {}), urlOf("/api/schema/query"), "/api/schema/query", "s1", {
+    const res = await handleSchemaRoutes(undefined, undefined, {
       getOrm: () => orm,
-    } as never);
+    } as never, req("POST", "/api/schema/query", {}), urlOf("/api/schema/query"), "/api/schema/query", "s1");
     const body = await res!.json();
     expect(body.tableName).toBe("mas_categories");
     expect(body.rows.some((r: any) => r.id === "c1")).toBe(true);
@@ -379,11 +379,11 @@ describe("contract: real ORM, seeded rows, shapes preserved", () => {
   it("GET /revenue passes the ORM summary through", async () => {
     const { sql, orm, audit } = setup();
     const expected = orm.getRevenueSummary();
-    const res = await handleAdsRevenueReferralsRoutes(req("GET", "/api/revenue"), urlOf("/api/revenue"), "/api/revenue", "s1", {
+    const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, {
       getOrm: () => orm,
       ensureTables: () => sql,
       audit,
-    } as never);
+    } as never, req("GET", "/api/revenue"), urlOf("/api/revenue"), "/api/revenue", "s1");
     expect(await res!.json()).toEqual(expected);
   });
 });

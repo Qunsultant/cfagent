@@ -90,8 +90,8 @@ import {
 } from "../src/services/refundService";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
@@ -708,14 +708,14 @@ describe("refund routes (#2204)", () => {
     });
 
   const call = (
-    ctx: AgenticPaymentsRouteContext,
+    ctx: AgenticPaymentsRouteDeps,
     method: string,
     path: string,
     login: string | null,
     body?: unknown,
   ) => {
     const url = new URL(`https://agent.internal${path}`);
-    return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
   };
 
   const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -767,7 +767,7 @@ describe("refund routes (#2204)", () => {
       env,
       getOrm: () => ({}) as DatabaseORM,
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     return { ctx, env, mock, subs, commercial, sub };
   }
 
@@ -883,7 +883,7 @@ describe("refund routes (#2204)", () => {
       env: { ...env, MONETIZATION_ENABLED: "false" },
       getOrm: () => ({}) as DatabaseORM,
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     expect(
       (await call(flagOffCtx, "POST", "/payments/agentic/commercial/refunds/execute", "op1", {
         refundId: refund.id,
@@ -932,7 +932,7 @@ describe("refund routes (#2204)", () => {
       env: { COMMERCIAL_STORE_OPERATORS: "op1", MONETIZATION_ENABLED: "true" },
       getOrm: () => ({}) as DatabaseORM,
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     expect(
       (await call(unbound, "POST", "/payments/agentic/commercial/refunds", "u1", {
         kind: "pay_per_run",

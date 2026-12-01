@@ -24,7 +24,7 @@ import {
 import {
   storeResearchReportCanonicalAsync,
   deliverStoredReportEmail,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 
 type D1Database = any;
@@ -132,26 +132,24 @@ describe("#338 S4 lazy backfill on read", () => {
       env: { ...env, REPORTS_BUCKET: bucket },
       ensureTables: () => { throw new Error("dispatch must not use DO tables after the flip"); },
       getOrm: () => { throw new Error("unused"); },
-      reportDispatchHitlKey: "report_dispatch_hitl",
-      reportConfirmationTtlMs: 86_400_000,
       sendReportEmail,
       sendReportWebhook: vi.fn(async () => ({ success: true })),
-    } as unknown as ReportDispatchContext;
+    } as unknown as ReportDispatchDeps;
     // Store WITHOUT a bucket (legacy inline row), then bind the bucket
     // for the delivery read: the store happens inline, delivery migrates.
-    const noBucketCtx = { ...ctx, env } as unknown as ReportDispatchContext;
+    const noBucketCtx = { ...ctx, env } as unknown as ReportDispatchDeps;
     const bodyJson2 = canonicalResearchEmailBody({
       title: "Weekly scan",
       fileName: "weekly.xlsx",
       attachmentBase64: "QUJD",
     });
-    const stored = await storeResearchReportCanonicalAsync(noBucketCtx, bodyJson2, {
+    const stored = await storeResearchReportCanonicalAsync(undefined, undefined, noBucketCtx, bodyJson2, {
       title: "Weekly scan",
       summary: "s",
       userLogin: "venus",
     });
     expect((await getCanonicalReport(env as never, stored!.reportId))?.bodyR2Key).toBeNull();
-    const outcome = await deliverStoredReportEmail(ctx, stored!.reportId, "a@b.com", "venus");
+    const outcome = await deliverStoredReportEmail(undefined, undefined, ctx, stored!.reportId, "a@b.com", "venus");
     expect(outcome).toBe("sent");
     const after = (await getCanonicalReport(env as never, stored!.reportId))!;
     expect(after.bodyR2Key).toBe(reportBodyR2Key(stored!.reportId));

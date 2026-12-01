@@ -8,8 +8,8 @@ import {
 } from "../src/data/d1AuditReportAdapter";
 import {
   handleReportsRoutes,
-  type ReportsRouteContext,
-} from "../src/server/routes/handlers/reports";
+  type ReportsRouteDeps,
+} from "../src/agents/routes/reports";
 
 /**
  * #2120 slice 0: Reports semantic-search env wiring.
@@ -52,11 +52,11 @@ const makeSql = () => ({
   },
 });
 
-const makeCtx = (env: unknown): ReportsRouteContext =>
+const makeCtx = (env: unknown): ReportsRouteDeps =>
   ({
     ensureTables: () => makeSql(),
     env,
-  }) as unknown as ReportsRouteContext;
+  }) as unknown as ReportsRouteDeps;
 
 // #6101: the lexical half searches D1 (searchScheduledReports),
   // so the LEX_ROW is seeded there per test — the DO makeSql stub
@@ -99,22 +99,16 @@ const semanticEnv = {
   },
 };
 
-const callRoute = (ctx: ReportsRouteContext) =>
-  handleReportsRoutes(
-    new Request("https://agent.internal/api/reports/semantic-search?q=bullish+tech", {
+const callRoute = (ctx: ReportsRouteDeps) =>
+  handleReportsRoutes(undefined, undefined, ctx, new Request("https://agent.internal/api/reports/semantic-search?q=bullish+tech", {
       method: "GET",
-    }),
-    new URL("https://agent.internal/api/reports/semantic-search?q=bullish+tech"),
-    "/api/reports/semantic-search",
-    "sess",
-    ctx
-  );
+    }), new URL("https://agent.internal/api/reports/semantic-search?q=bullish+tech"), "/api/reports/semantic-search", "sess");
 
 describe("#2120 slice 0 reports semantic env", () => {
   it("mount passes env through to the reports routes (Red pin)", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const start = dispatchSrc.indexOf("handleReportsRoutes(request, url, path, sessionId,");
+    const start = dispatchSrc.indexOf("handleReportsRoutes(execution, universal, ");
     expect(start).toBeGreaterThan(-1);
     const end = dispatchSrc.indexOf("if (reportsResponse) return reportsResponse;", start);
     expect(end).toBeGreaterThan(start);

@@ -47,7 +47,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { handleReportsRoutes, type ReportsRouteContext } from "../src/server/routes/handlers/reports";
+import { handleReportsRoutes, type ReportsRouteDeps } from "../src/agents/routes/reports";
 import { MockSqlStorage } from "./mock-sql";
 import { buildJobRunRecord } from "../src/services/jobRunRecords";
 import { d1JobRunRecordId } from "../src/services/jobRunRecordReads";
@@ -241,27 +241,27 @@ async function d1Fixture() {
   };
 }
 
-function runsCtx(fx: Awaited<ReturnType<typeof d1Fixture>>): ReportsRouteContext {
+function runsCtx(fx: Awaited<ReturnType<typeof d1Fixture>>): ReportsRouteDeps {
   return {
     ensureTables: () => fx.sql as never,
     env: fx.env as never,
-  } as ReportsRouteContext;
+  } as ReportsRouteDeps;
 }
 
-function bareCtx(): ReportsRouteContext {
+function bareCtx(): ReportsRouteDeps {
   return {
     ensureTables: () => new MockSqlStorage() as never,
     env: { AGENT_DB: new MockD1Database() as never, IAAA_TENANT_ID: "primary" },
-  } as ReportsRouteContext;
+  } as ReportsRouteDeps;
 }
 
 function runsRequest(path: string, init: RequestInit = {}): Request {
   return new Request(`https://x${path}`, init);
 }
 
-async function call(path: string, ctx: ReportsRouteContext, init: RequestInit = {}) {
+async function call(path: string, ctx: ReportsRouteDeps, init: RequestInit = {}) {
   const url = new URL(`https://x${path}`);
-  return handleReportsRoutes(new Request(url, init), url, url.pathname, null, ctx);
+  return handleReportsRoutes(undefined, undefined, ctx, new Request(url, init), url, url.pathname, null);
 }
 
 describe("GET /api/runs (S5)", () => {
@@ -401,7 +401,7 @@ describe("GET /api/runs (S5)", () => {
     const env = { AGENT_DB: d1 as never, IAAA_TENANT_ID: "primary" };
     const res = await call(
       "/api/runs?kind=all",
-      { ensureTables: () => mock, env: env as never } as ReportsRouteContext,
+      { ensureTables: () => mock, env: env as never } as ReportsRouteDeps,
       { headers: { "x-user-login": "alice" } },
     );
     expect(res!.status).toBe(200);

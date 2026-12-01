@@ -18,7 +18,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { runResearchAndPublish } from "../src/agents/orchestrator/researchPublish";
-import type { ResearchPublishContext } from "../src/agents/orchestrator/researchPublish";
+import type { ResearchPublishDeps } from "../src/agents/orchestrator/researchPublish";
 import type { ResearchAgent } from "../src/agents/research-agent";
 import type { ResearchReport } from "../src/services/researchPipeline";
 import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";
@@ -90,9 +90,9 @@ function makeCtx(agent: AgentFake) {
   const runAgentTool = vi.fn(async () => {
     throw new Error("runAgentTool must not be called in the feed branch");
   });
-  const ctx: ResearchPublishContext = {
-    env: {} as ResearchPublishContext["env"],
-    agentCtx: { storage: { sql: {} } } as unknown as ResearchPublishContext["agentCtx"],
+  const ctx: ResearchPublishDeps = {
+    env: {} as ResearchPublishDeps["env"],
+    agentCtx: { storage: { sql: {} } } as unknown as ResearchPublishDeps["agentCtx"],
     ensureTables: () => {
       throw new Error("ensureTables must not be called on the analyze leg");
     },
@@ -103,7 +103,6 @@ function makeCtx(agent: AgentFake) {
     runAgentTool,
     getReportDispatchHitl: () => false,
     createReportConfirmation: () => "confirm-1",
-    RESEARCH_TASK_HEARTBEAT_MS: 3600000,
   };
   return { ctx, runAgentTool };
 }
@@ -114,7 +113,7 @@ describe("analyze feed leg executes the pipeline as engine step work (#5109 Fix 
     const leg = makeReport("run-leg");
     const agent = makeAgent(previous, { success: true, report: leg });
     const { ctx, runAgentTool } = makeCtx(agent);
-    const result = await runResearchAndPublish(ctx, "manual", "user-1", {
+    const result = await runResearchAndPublish(undefined, undefined, ctx, 3600000, "manual", "user-1", {
       brokerId: "alpaca",
       mode: "paper",
       runId: "run-leg",
@@ -151,7 +150,7 @@ describe("analyze feed leg executes the pipeline as engine step work (#5109 Fix 
     const previous = makeReport("run-prev");
     const agent = makeAgent(previous, { success: false, report: null, error: "boom" });
     const { ctx, runAgentTool } = makeCtx(agent);
-    const result = await runResearchAndPublish(ctx, "manual", "user-1", {
+    const result = await runResearchAndPublish(undefined, undefined, ctx, 3600000, "manual", "user-1", {
       brokerId: "alpaca",
       mode: "paper",
       runId: "run-leg",
@@ -176,7 +175,7 @@ describe("analyze feed leg executes the pipeline as engine step work (#5109 Fix 
     });
     const agent = makeAgent(previous, { success: false, report: leg });
     const { ctx } = makeCtx(agent);
-    const result = await runResearchAndPublish(ctx, "manual", "user-1", {
+    const result = await runResearchAndPublish(undefined, undefined, ctx, 3600000, "manual", "user-1", {
       brokerId: "alpaca",
       mode: "paper",
       runId: "run-leg",
@@ -195,7 +194,7 @@ describe("analyze feed leg executes the pipeline as engine step work (#5109 Fix 
     const leg = makeReport("run-leg");
     const agent = makeAgent(previous, { success: true, report: leg });
     const { ctx } = makeCtx(agent);
-    const result = await runResearchAndPublish(ctx, "manual", "user-1", {
+    const result = await runResearchAndPublish(undefined, undefined, ctx, 3600000, "manual", "user-1", {
       brokerId: "alpaca",
       mode: "paper",
       runId: "run-leg",

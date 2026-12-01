@@ -270,11 +270,11 @@ async function postMeter(
   body: Record<string, unknown>,
   opts: { resolveTier?: (userLogin: string) => Promise<string | null> } = {},
 ) {
-  return handleMeterRoutes(meterRequest(body), METER_URL, "/api/meter/event", "test-session", {
+  return handleMeterRoutes(undefined, undefined, {
     sql: sql as unknown as CanonicalReportStoreSqlExecutor,
     env: {},
     ...(opts.resolveTier ? { resolveTier: opts.resolveTier } : {}),
-  });
+  }, meterRequest(body), METER_URL, "/api/meter/event", "test-session");
 }
 
 describe("meter route (issue #2041 G-METERING)", () => {
@@ -426,11 +426,13 @@ describe("meter route (issue #2041 G-METERING)", () => {
   it("non-matching path or method returns null", async () => {
     const sql = new FakeSql();
     const res = await handleMeterRoutes(
+      undefined,
+      undefined,
+      { sql: sql as unknown as CanonicalReportStoreSqlExecutor, env: {} },
       new Request("https://agent.internal/api/meter/other", { method: "POST", body: "{}" }),
       new URL("https://agent.internal/api/meter/other"),
       "/api/meter/other",
       "test-session",
-      { sql: sql as unknown as CanonicalReportStoreSqlExecutor, env: {} },
     );
     expect(res).toBeNull();
     expect(sql.rows.size).toBe(0);

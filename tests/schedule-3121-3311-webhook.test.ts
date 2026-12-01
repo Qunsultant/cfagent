@@ -16,7 +16,7 @@
  *     oversize, 409 replay, forward with trusted identity only.
  *  4. Worker routing (§17.3) — the route fires through server.ts
  *     dispatch (503 probe with no secret configured).
- *  5. DO route (src/server/routes/handlers/schedules.ts) — edge-marker gate,
+ *  5. DO route (src/agents/routes/schedules.ts) — edge-marker gate,
  *     trusted identity, PDP deny (403 + denied audit, no mint),
  *     mint + ledger row round-trip + both audits, unwired-host 500,
  *     ledger-write failure never breaks the mint.
@@ -78,8 +78,8 @@ import {
 } from "../src/server/routes/scheduleWebhook";
 import {
   handleSchedulesRoutes,
-  type SchedulesRouteContext,
-} from "../src/server/routes/handlers/schedules";
+  type SchedulesRouteDeps,
+} from "../src/agents/routes/schedules";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
@@ -500,8 +500,8 @@ function makeOrm(): DatabaseORM {
   return orm;
 }
 
-function doCtx(overrides: Partial<SchedulesRouteContext> = {}): {
-  ctx: SchedulesRouteContext;
+function doCtx(overrides: Partial<SchedulesRouteDeps> = {}): {
+  ctx: SchedulesRouteDeps;
   sql: SqliteTestStorage;
   orm: DatabaseORM;
   audits: Array<{ type: string; agent: string; payload: Record<string, unknown> }>;
@@ -548,7 +548,7 @@ function doCtx(overrides: Partial<SchedulesRouteContext> = {}): {
       return { jobId: "job-minted-3311-1", status: "queued", statusUrl: "/api/jobs/job-minted-3311-1" };
     }),
     ...overrides,
-  } as unknown as SchedulesRouteContext;
+  } as unknown as SchedulesRouteDeps;
   return { ctx, sql, orm, audits, submitted, d1 };
 }
 
@@ -568,13 +568,7 @@ describe("handleSchedulesRoutes — POST /schedules/webhook/followup (#3311)", (
 
   it("mints the follow-up, writes the ledger row, and audits both the call and the mint", async () => {
     const { ctx, d1, audits, submitted } = doCtx();
-    const res = await handleSchedulesRoutes(
-      doReq(validBody({ workflowId: "wf-3311-do" })),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(validBody({ workflowId: "wf-3311-do" })), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const result = (await res!.json()) as Record<string, unknown>;
@@ -604,13 +598,7 @@ describe("handleSchedulesRoutes — POST /schedules/webhook/followup (#3311)", (
 
   it("refuses a call without the edge marker — never reaches the minter", async () => {
     const { ctx, submitted } = doCtx();
-    const res = await handleSchedulesRoutes(
-      doReq(validBody({ workflowId: "wf-3311-nomarker" }), { "x-schedule-webhook": "0" }),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(validBody({ workflowId: "wf-3311-nomarker" }), { "x-schedule-webhook": "0" }), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(res!.status).toBe(401);
     expect(submitted).toHaveLength(0);
   });
@@ -619,14 +607,8 @@ describe("handleSchedulesRoutes — POST /schedules/webhook/followup (#3311)", (
     const { namespace } = makeFakeSessionStore();
     const { ctx, audits, submitted } = doCtx({
       env: { SESSION_STORE: namespace, IAAA_PDP_ENABLED: "1" },
-    } as Partial<SchedulesRouteContext>);
-    const res = await handleSchedulesRoutes(
-      doReq(validBody({ workflowId: "wf-3311-pdpdeny" })),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    } as Partial<SchedulesRouteDeps>);
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(validBody({ workflowId: "wf-3311-pdpdeny" })), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(res!.status).toBe(403);
     expect(submitted).toHaveLength(0);
     expect(audits.map((a) => a.type)).toContain("schedule.webhook.denied");
@@ -636,26 +618,14 @@ describe("handleSchedulesRoutes — POST /schedules/webhook/followup (#3311)", (
     const { ctx, submitted } = doCtx();
     const body = validBody({ workflowId: "wf-3311-badcap" });
     (body as Record<string, unknown>).capability = "followup.nope";
-    const res = await handleSchedulesRoutes(
-      doReq(body),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(body), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(res!.status).toBe(400);
     expect(submitted).toHaveLength(0);
   });
 
   it("answers 500 when the host cannot submit async jobs", async () => {
     const { ctx } = doCtx({ submitAsyncJob: undefined });
-    const res = await handleSchedulesRoutes(
-      doReq(validBody({ workflowId: "wf-3311-nominter" })),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(validBody({ workflowId: "wf-3311-nominter" })), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(res!.status).toBe(500);
   });
 
@@ -667,18 +637,12 @@ describe("handleSchedulesRoutes — POST /schedules/webhook/followup (#3311)", (
     };
     const { ctx, audits, submitted } = doCtx({
       agentCtx: { storage: { sql: throwingSql } },
-    } as Partial<SchedulesRouteContext>);
+    } as Partial<SchedulesRouteDeps>);
     // Issue #6101 — the ledger write fails because the D1 binding
     // is unbound (the DO sql failure above no longer drives the
     // ledger); the mint still lands and the failure is audited.
     (ctx.env as Record<string, unknown>).AGENT_DB = undefined;
-    const res = await handleSchedulesRoutes(
-      doReq(validBody({ workflowId: "wf-3311-badledger" })),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(validBody({ workflowId: "wf-3311-badledger" })), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(res!.status).toBe(200);
     expect(submitted).toHaveLength(1);
     expect(audits.map((a) => a.type)).toContain("schedule.webhook.mint_ledger_failed");
@@ -698,21 +662,9 @@ describe("handleSchedulesRoutes — durable webhook idempotency (#4223)", () => 
     const { ctx, orm, audits, submitted } = doCtx();
     // The same serialized body twice: one delivery, replayed.
     const body = validBody({ workflowId: "wf-4223-replay" });
-    const first = await handleSchedulesRoutes(
-      doReq(body),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const first = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(body), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(first!.status).toBe(200);
-    const second = await handleSchedulesRoutes(
-      doReq(body),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const second = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(body), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(second!.status).toBe(409);
     expect(submitted).toHaveLength(1);
     expect(audits.map((a) => a.type)).toContain("schedule.webhook.duplicate");
@@ -726,26 +678,14 @@ describe("handleSchedulesRoutes — durable webhook idempotency (#4223)", () => 
 
   it("mints a delivery whose content differs (new timestamp, new key)", async () => {
     const { ctx, submitted } = doCtx();
-    const first = await handleSchedulesRoutes(
-      doReq(validBody({ workflowId: "wf-4223-distinct" })),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const first = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(validBody({ workflowId: "wf-4223-distinct" })), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(first!.status).toBe(200);
-    const second = await handleSchedulesRoutes(
-      doReq(
+    const second = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(
         validBody({
           workflowId: "wf-4223-distinct",
           timestamp: new Date(Date.now() + 60_000).toISOString(),
         }),
-      ),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+      ), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(second!.status).toBe(200);
     expect(submitted).toHaveLength(2);
   });
@@ -755,13 +695,7 @@ describe("handleSchedulesRoutes — durable webhook idempotency (#4223)", () => 
     const body = validBody({ workflowId: "wf-4223-expired" });
     const key = await deriveScheduleWebhookIdempotencyKey(scheduleWebhookFollowupBodySchema.parse(body));
     await new OrmReplayStore(orm).claim(key, "schedule-webhook", 0);
-    const res = await handleSchedulesRoutes(
-      doReq(body),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(body), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(res!.status).toBe(200);
     expect(submitted).toHaveLength(1);
   });
@@ -770,23 +704,11 @@ describe("handleSchedulesRoutes — durable webhook idempotency (#4223)", () => 
     const failingMint = vi.fn(async () => {
       throw new Error("mint boom");
     });
-    const { ctx } = doCtx({ submitAsyncJob: failingMint } as Partial<SchedulesRouteContext>);
+    const { ctx } = doCtx({ submitAsyncJob: failingMint } as Partial<SchedulesRouteDeps>);
     const body = validBody({ workflowId: "wf-4223-mintfail" });
-    const first = await handleSchedulesRoutes(
-      doReq(body),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const first = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(body), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(first!.status).toBe(500);
-    const second = await handleSchedulesRoutes(
-      doReq(body),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const second = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(body), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(second!.status).toBe(409);
     expect(failingMint).toHaveBeenCalledTimes(1);
   });
@@ -794,13 +716,7 @@ describe("handleSchedulesRoutes — durable webhook idempotency (#4223)", () => 
   it("prunes spent keys best-effort on mint (an expired row is gone afterwards)", async () => {
     const { ctx, orm } = doCtx();
     await new OrmReplayStore(orm).claim("stale-schedule-key", "schedule-webhook", 0);
-    const res = await handleSchedulesRoutes(
-      doReq(validBody({ workflowId: "wf-4223-prune" })),
-      urlOf("/schedules/webhook/followup"),
-      "/schedules/webhook/followup",
-      "test-session",
-      ctx,
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(validBody({ workflowId: "wf-4223-prune" })), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(res!.status).toBe(200);
     expect(orm.webhookReplay.findOne({ nonce: "stale-schedule-key" })).toBeFalsy();
   });

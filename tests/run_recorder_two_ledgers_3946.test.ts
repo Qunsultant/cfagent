@@ -48,8 +48,8 @@ import {
   type RunSummary,
 } from "../src/services/runSummaries";
 import { runFromJobRunRecord } from "../src/services/workflowRuns";
-import { handleReportsRoutes, type ReportsRouteContext } from "../src/server/routes/handlers/reports";
-import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
+import { handleReportsRoutes, type ReportsRouteDeps } from "../src/agents/routes/reports";
+import { handleWorkflowRunsRoutes } from "../src/agents/routes/workflowRuns";
 import { MockSqlStorage } from "./mock-sql";
 import {
   storeReportAtGeneration,
@@ -268,19 +268,19 @@ async function d1Fixture() {
   return { mock, sql, env, canonicalId, d1Id: d1JobRunRecordId(d1Record()) };
 }
 
-function d1ReportsCtx(fx: Awaited<ReturnType<typeof d1Fixture>>): ReportsRouteContext {
+function d1ReportsCtx(fx: Awaited<ReturnType<typeof d1Fixture>>): ReportsRouteDeps {
   return {
     ensureTables: () => fx.sql as any,
     env: fx.env as never,
-  } as ReportsRouteContext;
+  } as ReportsRouteDeps;
 }
 
 /** The pre-#6103 ctx: env without AGENT_DB, no reader — D1 unbound. */
-function unboundReportsCtx(sql: MockSqlStorage): ReportsRouteContext {
+function unboundReportsCtx(sql: MockSqlStorage): ReportsRouteDeps {
   return {
     ensureTables: () => sql as any,
     env: {},
-  } as ReportsRouteContext;
+  } as ReportsRouteDeps;
 }
 
 async function seedCanonical(env: { AGENT_DB: unknown }): Promise<string> {
@@ -303,13 +303,7 @@ async function seedCanonical(env: { AGENT_DB: unknown }): Promise<string> {
 describe("GET /api/runs merges D1 records (#3946, D1-only #6103)", () => {
   it("includes a D1 row under kind=all, newest-first", async () => {
     const fx = await d1Fixture();
-    const res = await handleReportsRoutes(
-      new Request("https://x/api/runs?kind=all", { headers: { "x-user-login": "alice" } }),
-      new URL("https://x/api/runs?kind=all"),
-      "/api/runs",
-      null,
-      d1ReportsCtx(fx),
-    );
+    const res = await handleReportsRoutes(undefined, undefined, d1ReportsCtx(fx), new Request("https://x/api/runs?kind=all", { headers: { "x-user-login": "alice" } }), new URL("https://x/api/runs?kind=all"), "/api/runs", null);
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     // Issue #6103 (Q5) — no mode rides the response anymore.
@@ -328,13 +322,7 @@ describe("GET /api/runs merges D1 records (#3946, D1-only #6103)", () => {
 
   it("excludes D1 rows under kind=screener", async () => {
     const fx = await d1Fixture();
-    const res = await handleReportsRoutes(
-      new Request("https://x/api/runs?kind=screener", { headers: { "x-user-login": "alice" } }),
-      new URL("https://x/api/runs?kind=screener"),
-      "/api/runs",
-      null,
-      d1ReportsCtx(fx),
-    );
+    const res = await handleReportsRoutes(undefined, undefined, d1ReportsCtx(fx), new Request("https://x/api/runs?kind=screener", { headers: { "x-user-login": "alice" } }), new URL("https://x/api/runs?kind=screener"), "/api/runs", null);
     const data = (await res!.json()) as any;
     // Issue #6103: the canonical row now genuinely renders (via its
     // projected D1 row) while the D1 row stays excluded — the old
@@ -347,13 +335,7 @@ describe("GET /api/runs merges D1 records (#3946, D1-only #6103)", () => {
   it("names an unbound D1 ledger in storeErrors and renders NOTHING — D1-only, no DO fallback (#6103)", async () => {
     const sql = new MockSqlStorage();
     const canonicalId = await seedCanonical({ AGENT_DB: new MockD1Database() as never });
-    const res = await handleReportsRoutes(
-      new Request("https://x/api/runs?kind=all", { headers: { "x-user-login": "alice" } }),
-      new URL("https://x/api/runs?kind=all"),
-      "/api/runs",
-      null,
-      unboundReportsCtx(sql),
-    );
+    const res = await handleReportsRoutes(undefined, undefined, unboundReportsCtx(sql), new Request("https://x/api/runs?kind=all", { headers: { "x-user-login": "alice" } }), new URL("https://x/api/runs?kind=all"), "/api/runs", null);
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     // The old premise dies with the merged view: with D1 unbound
@@ -373,15 +355,9 @@ describe("GET /api/runs/details finds a D1 row (#3946, D1-only #6103)", () => {
   it("returns a detail for the D1 row naming its store", async () => {
     const fx = await d1Fixture();
     const wanted = d1JobRunRecordId(d1Record());
-    const res = await handleReportsRoutes(
-      new Request(`https://x/api/runs/details?runId=${encodeURIComponent(wanted)}`, {
+    const res = await handleReportsRoutes(undefined, undefined, d1ReportsCtx(fx), new Request(`https://x/api/runs/details?runId=${encodeURIComponent(wanted)}`, {
         headers: { "x-user-login": "alice" },
-      }),
-      new URL(`https://x/api/runs/details?runId=${encodeURIComponent(wanted)}`),
-      "/api/runs/details",
-      null,
-      d1ReportsCtx(fx),
-    );
+      }), new URL(`https://x/api/runs/details?runId=${encodeURIComponent(wanted)}`), "/api/runs/details", null);
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     expect(data.detail.runId).toBe(wanted);
@@ -393,18 +369,12 @@ describe("GET /api/runs/details finds a D1 row (#3946, D1-only #6103)", () => {
 describe("GET /workflow-runs merges D1 records (#3946)", () => {
   it("lists a D1 run as a job-outcome run", async () => {
     const sql = new MockSqlStorage();
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => sql as any,
         userLogin: "analyst",
         env: {},
         jobRunRecordReader: async () => [d1Record()],
-      } as any,
-    );
+      } as any, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     const run = data.runs.find((r: any) => r.runId === d1JobRunRecordId(d1Record()));
@@ -416,13 +386,7 @@ describe("GET /workflow-runs merges D1 records (#3946)", () => {
 
   it("names an unbound D1 ledger in storeErrors and still renders the other ledgers", async () => {
     const sql = new MockSqlStorage();
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      { ensureTables: () => sql as any, userLogin: "analyst", env: {} } as any,
-    );
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, { ensureTables: () => sql as any, userLogin: "analyst", env: {} } as any, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     expect(data.storeErrors.jobRunRecords).toContain("AGENT_DB");

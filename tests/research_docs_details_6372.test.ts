@@ -123,18 +123,12 @@ async function seed(mock: MockD1Database, count: number, owner: string): Promise
 
 async function details(mock: MockD1Database, id: string, login: string | null) {
   const url = new URL(`https://x/api/runs/details?id=${encodeURIComponent(id)}`);
-  return handleReportsRoutes(
-    new Request(url.toString(), {
-      headers: login ? { "x-user-login": login } : {},
-    }),
-    url,
-    "/api/runs/details",
-    null,
-    {
+  return handleReportsRoutes(undefined, undefined, {
       env: { AGENT_DB: mock as never, IAAA_TENANT_ID: "primary" },
       jobRunRecordReader: async () => [],
-    } as never,
-  );
+    } as never, new Request(url.toString(), {
+      headers: login ? { "x-user-login": login } : {},
+    }), url, "/api/runs/details", null);
 }
 
 describe("#6372 — Docs run details resolve by the canonical report id", () => {
