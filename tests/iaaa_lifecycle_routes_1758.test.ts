@@ -11,6 +11,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -37,7 +39,7 @@ vi.mock("agents/x402", () => {
 import worker from "../src/server";
 import { createMembership } from "../src/security/authorization";
 import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import { sessionStore } from "../src/security/session";
+import { getSession, sessionStore } from "../src/security/session";
 import type { Env } from "../src/types";
 
 const ADMIN_SESSION = "0d9a3120-1c2b-4e3f-8a5b-3120000000a1";
@@ -65,13 +67,18 @@ async function makeEnv() {
     createdAt: now - 1000,
     ...(fresh ? { authTimeMs: now } : {}),
   });
-  seed("sessions", ADMIN_SESSION, session("admin-user", ADMIN_ID, true));
-  seed("sessions", PLATFORM_SESSION, session("platform-user", PLATFORM_ID, true));
-  seed("sessions", PLATFORM2_SESSION, session("platform2-user", PLATFORM2_ID, true));
-  seed("sessions", MEMBER_SESSION, session("member-user", MEMBER_ID, true));
-  seed("sessions", TARGET_SESSION_1, session("target-user", TARGET_ID, true));
-  seed("sessions", TARGET_SESSION_2, session("target-user", TARGET_ID, true));
-  seed("sessions", LEGACY_SESSION, { githubLogin: "legacy-user" });
+  // #6989: sessions live on D1 now — seed the seven session rows
+  // there and bind AGENT_DB (the DO fake's session rows are never
+  // read). The API key + E*TRADE token seeds stay in the DO fake:
+  // those families have not moved yet.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, ADMIN_SESSION, session("admin-user", ADMIN_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, PLATFORM_SESSION, session("platform-user", PLATFORM_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, PLATFORM2_SESSION, session("platform2-user", PLATFORM2_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, MEMBER_SESSION, session("member-user", MEMBER_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, TARGET_SESSION_1, session("target-user", TARGET_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, TARGET_SESSION_2, session("target-user", TARGET_ID, true));
+  await seedD1Session(d1 as unknown as D1Database, LEGACY_SESSION, { githubLogin: "legacy-user", createdAt: now - 1000 });
   // One API key + one E*TRADE token for the target login.
   store.set(
     "api_keys:key:key-1",
@@ -91,7 +98,7 @@ async function makeEnv() {
     userLogin: "target-user",
     storedAt: new Date(now).toISOString(),
   });
-  const env = { SESSION_STORE: namespace } as unknown as Env;
+  const env = { AGENT_DB: d1 as unknown as D1Database, SESSION_STORE: namespace } as unknown as Env;
   const membershipStore = createKvMembershipStore(sessionStore(env));
   const adminMembership = await createMembership(membershipStore, {
     internalUserId: ADMIN_ID,
@@ -303,9 +310,10 @@ describe("self-service deactivation (#1758 F-17)", () => {
     expect(body.auditEmitted).toBe(true);
     expect(res.headers.get("set-cookie") ?? "").toContain("Max-Age=0");
     // Target sessions are gone from the store; the admin session survives.
-    expect(fake.store.has(`sessions:${TARGET_SESSION_1}`)).toBe(false);
-    expect(fake.store.has(`sessions:${TARGET_SESSION_2}`)).toBe(false);
-    expect(fake.store.has(`sessions:${ADMIN_SESSION}`)).toBe(true);
+    // #6989: sessions live on D1 now — assert against D1, not the DO fake.
+    expect(await getSession(env, TARGET_SESSION_1)).toBeNull();
+    expect(await getSession(env, TARGET_SESSION_2)).toBeNull();
+    expect(await getSession(env, ADMIN_SESSION)).not.toBeNull();
     expect(fake.store.has("api_keys:key:key-1")).toBe(false);
     expect(fake.store.has("etrade:etrade:token:TEST:target-user")).toBe(false);
     expect(fake.store.has(`sessions:iaaa-mail-suppression:${TARGET_ID}`)).toBe(true);
@@ -342,9 +350,10 @@ describe("admin offboarding via the session registry (#1758 F-16)", () => {
     expect(body.verified).toBe(true);
     expect(body.sessionsRevoked).toHaveLength(2);
     expect(body.membershipsRevoked).toHaveLength(1);
-    expect(fake.store.has(`sessions:${TARGET_SESSION_1}`)).toBe(false);
-    expect(fake.store.has(`sessions:${TARGET_SESSION_2}`)).toBe(false);
-    expect(fake.store.has(`sessions:${ADMIN_SESSION}`)).toBe(true);
+    // #6989: sessions live on D1 now — assert against D1, not the DO fake.
+    expect(await getSession(env, TARGET_SESSION_1)).toBeNull();
+    expect(await getSession(env, TARGET_SESSION_2)).toBeNull();
+    expect(await getSession(env, ADMIN_SESSION)).not.toBeNull();
   });
 
   it("refuses non-admins and unauthenticated callers", async () => {

@@ -11,8 +11,10 @@
  * Phase 3 state (re-derived on the PR base, main `423be698`,
  * 2026-11-25 — NOT the `3e516f1c` survey numbers):
  * - `wrangler.jsonc` `vars` block: 1 live key, `CF_DEPLOY_VERSION`.
- *   #6967 adds a second live key, `SESSION_D1_ENABLED` (the
- *   Sessions-family flag must be a plain Worker var — see below).
+ *   #6967 added a second live key, `SESSION_D1_ENABLED` (the
+ *   Sessions-family flag); #6989 removes it again — the flag is
+ *   gone, D1 is the only session store, so the count is back to
+ *   one live key.
  *   The other 50 live text vars moved into `environment.config.json`
  *   (`defaults.*`) and now survive in `wrangler.jsonc` only as `//`
  *   comments (name + old value + file location, per the 2026-11-24
@@ -26,11 +28,12 @@
  *   secret values. The 40 is recorded data with provenance (see
  *   `docs/architecture/survey/6528-census-seed.md`); if it drifts from
  *   reality, the deploy error — not this pin — is the detector.
- * - Deployed total as this pin counts it: 2 live + 40 recorded = 42
- *   (#6967 adds SESSION_D1_ENABLED).
+ * - Deployed total as this pin counts it: 1 live + 40 recorded = 41
+ *   (#6967 added SESSION_D1_ENABLED, making it 42; #6989 removes
+ *   the flag, back to 41).
  *   B1 CORRECTION (#6550): the deployed total is 41, NOT 40 — the
  *   issue's arithmetic missed `CF_DEPLOY_VERSION`, a live text var
- *   that counts toward the 64 cap (see below). Headroom: 22.
+ *   that counts toward the 64 cap (see below). Headroom: 23.
  * - Free-plan cap: 64 (Cloudflare Workers Free limit, error 10055).
  *
  * `CF_DEPLOY_VERSION` counts (the evidence): `.github/workflows/
@@ -63,20 +66,22 @@ const FREE_PLAN_VAR_CAP = 64;
 const RECORDED_SECRETS_COUNT = 40;
 // Phase 3 (#6550): the hard cap replaces the Phase 1 shrink-only
 // ceilings (51 live / 53 keys / 91 deployed). Deployed total 41.
-// #6967: SESSION_D1_ENABLED joins the live vars (the Sessions-family
+// #6967: SESSION_D1_ENABLED joined the live vars (the Sessions-family
 // flag must be a plain Worker var — src/data/sessionPorts.ts reads it
 // straight from env, and environment.config.json defaults do not reach
 // the Worker Env for this raw flag). Deployed total 42.
-const LIVE_VAR_COUNT = 2;
-const ALL_KEYS_COUNT = 2;
-const DEPLOYED_TOTAL = 42;
+// #6989: the flag is removed (D1 is the only session store), so the
+// live vars are back to one. Deployed total 41.
+const LIVE_VAR_COUNT = 1;
+const ALL_KEYS_COUNT = 1;
+const DEPLOYED_TOTAL = 41;
 
 /**
  * Live text vars in `wrangler.jsonc` `vars` — Phase 3: only the
- * deploy-stamped var remains; #6967 adds SESSION_D1_ENABLED (the
- * Sessions-family flag must be a plain Worker var — see above).
+ * deploy-stamped var remains; #6967 added SESSION_D1_ENABLED and
+ * #6989 removes it again (the Sessions-family flag is gone).
  */
-const VAR_BASELINE: string[] = ["CF_DEPLOY_VERSION", "SESSION_D1_ENABLED"];
+const VAR_BASELINE: string[] = ["CF_DEPLOY_VERSION"];
 
 /** Documentation-only pairs in the `vars` block — Phase 3: none; the two `_comment_*` pairs became real `//` comments. */
 const COMMENT_KEYS: string[] = [];
@@ -183,22 +188,22 @@ describe("Worker var count (#6528 Phase 1, reusing #6491's pin design)", () => {
     ).toEqual([]);
   });
 
-  it("the live text var count is exactly two (CF_DEPLOY_VERSION + SESSION_D1_ENABLED #6967)", () => {
+  it("the live text var count is exactly one (CF_DEPLOY_VERSION; #6989 removes SESSION_D1_ENABLED)", () => {
     expect(
       live,
-      "only CF_DEPLOY_VERSION and SESSION_D1_ENABLED (#6967) may live in " +
+      "only CF_DEPLOY_VERSION (#6989) may live in " +
         "wrangler.jsonc vars: every other text var belongs in " +
         "environment.config.json — see #6550",
-    ).toEqual(["CF_DEPLOY_VERSION", "SESSION_D1_ENABLED"]);
+    ).toEqual(["CF_DEPLOY_VERSION"]);
     expect(live.length).toBe(LIVE_VAR_COUNT);
   });
 
-  it("the total key count is exactly two (no _comment_* pairs remain)", () => {
-    expect(keys).toEqual(["CF_DEPLOY_VERSION", "SESSION_D1_ENABLED"]);
+  it("the total key count is exactly one (no _comment_* pairs remain)", () => {
+    expect(keys).toEqual(["CF_DEPLOY_VERSION"]);
     expect(keys.length).toBe(ALL_KEYS_COUNT);
   });
 
-  it("the deployed var total is 42, under the Free-plan hard cap of 64", () => {
+  it("the deployed var total is 41, under the Free-plan hard cap of 64", () => {
     const total = live.length + RECORDED_SECRETS_COUNT;
     expect(total).toBe(DEPLOYED_TOTAL);
     expect(
@@ -208,13 +213,13 @@ describe("Worker var count (#6528 Phase 1, reusing #6491's pin design)", () => {
     ).toBeLessThanOrEqual(FREE_PLAN_VAR_CAP);
   });
 
-  it("the Free-plan cap is 64 and the deployed total is 42 (headroom 22)", () => {
+  it("the Free-plan cap is 64 and the deployed total is 41 (headroom 23)", () => {
     expect(FREE_PLAN_VAR_CAP).toBe(64);
-    expect(live.length + RECORDED_SECRETS_COUNT).toBe(42);
-    expect(FREE_PLAN_VAR_CAP - (live.length + RECORDED_SECRETS_COUNT)).toBe(22);
+    expect(live.length + RECORDED_SECRETS_COUNT).toBe(41);
+    expect(FREE_PLAN_VAR_CAP - (live.length + RECORDED_SECRETS_COUNT)).toBe(23);
   });
 
-  it("the var baseline is well-formed (CF_DEPLOY_VERSION + SESSION_D1_ENABLED counted)", () => {
+  it("the var baseline is well-formed (CF_DEPLOY_VERSION counted)", () => {
     expect(new Set(VAR_BASELINE).size).toBe(VAR_BASELINE.length);
     for (const key of VAR_BASELINE) {
       expect(key.length).toBeGreaterThan(0);

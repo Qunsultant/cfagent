@@ -1089,7 +1089,6 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // entries for the stranded id via the same factory — no new
   // funnel, no bypass.
   ["src/security/iaaaLogin.ts", "listSessionFamilyEntries", 2],
-  ["src/security/iaaaLogin.ts", "sessionFamilyPorts", 1],
   ["src/security/iaaaLogin.ts", "wiredMembershipStore", 2],
   // Added for #6151 S1: the platform-context invalidate helper
   // lists the principal's sessions via the same
@@ -1098,7 +1097,14 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/security/platformContextInvalidate.ts", "listSessionFamilyEntries", 1],
   ["src/security/session.ts", "createSessionPorts", 1],
   ["src/security/session.ts", "listSessionFamilyEntries", 1],
-  ["src/security/session.ts", "sessionFamilyPorts", 10],
+  // #6989 (#6803, DO-session-removal slice): the session factories
+  // route to D1 unconditionally, so session.ts drops from 10
+  // sessionFamilyPorts call sites to 5 — the remaining 5 are the
+  // not-yet-moved families (wired memberships/access-requests
+  // fallbacks + the non-"" family listing). iaaaLogin.ts drops
+  // its single sessionFamilyPorts site the same way (it composes
+  // the D1 family ports + the D1 alias kv now).
+  ["src/security/session.ts", "sessionFamilyPorts", 5],
   ["src/security/session.ts", "wiredAccessRequestStore", 1],
   ["src/security/session.ts", "wiredMembershipStore", 1],
   // Added for issue #3113 (#945 Q5): the rotation env adapter lists

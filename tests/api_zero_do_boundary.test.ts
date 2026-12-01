@@ -8,6 +8,8 @@ vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import worker from "../src/server";
 import type { Env } from "../src/types";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 const SESSION_ID = "0d9a6853-1c2b-4e3f-8a5b-000000000001";
 
 const ROOT = join(__dirname, "..");
@@ -30,9 +32,13 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
 
   it("unmatched /api/* requests return 404 JSON in Worker with zero DO forwarding", async () => {
     const forwarded: string[] = [];
-    const { namespace: sessionStoreNs, seed } = makeFakeSessionStore();
-    seed("sessions", SESSION_ID, { githubLogin: "alice", userLogin: "alice" });
+    const { namespace: sessionStoreNs } = makeFakeSessionStore();
+    // #6989: sessions live on D1 now — seed the fixed session id there
+    // (the DO fake's session rows are never read) and bind AGENT_DB.
+    const d1 = new MockD1Database();
+    await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: "alice", userLogin: "alice" });
     const env = {
+      AGENT_DB: d1 as unknown as D1Database,
       SESSION_STORE: sessionStoreNs,
       ORCHESTRATOR_AGENT: {
         idFromName: (name: string) => ({ name }),

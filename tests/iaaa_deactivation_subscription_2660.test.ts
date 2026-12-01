@@ -10,12 +10,15 @@
  *   revoked (a repeat call still 409s: the session is alive).
  * - Only expired/canceled rows → 200, offboard proceeds, seeded preference
  *   row flipped to digestEnabled=false + welcomeEnabled=false.
- * - AGENT_DB absent → 503 fail-closed, sessions intact.
+ * - Subscription store unreadable (schema absent; #6989: an absent
+ *   AGENT_DB can no longer reach the gate, authentication throws
+ *   first) → 200 with the unverified state recorded, never silent.
  * - No subscription rows → 200 (existing behavior preserved).
  */
 import { describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { seedD1Session } from "./d1-session-seed";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -88,7 +91,7 @@ const TARGET_SESSION_2 = "0d9a3120-1c2b-4e3f-8a5b-3120000000b2";
 const TARGET_ID = "v1:routetarget00000000000000000000000000000000000000001";
 const NOW = Date.now();
 
-async function makeEnv(withAgentDb: boolean) {
+async function makeEnv(withAgentDb: boolean, ensureSubs = true) {
   const fake = makeFakeSessionStore();
   const { namespace, seed, store } = fake;
   const now = Date.now();
@@ -100,8 +103,6 @@ async function makeEnv(withAgentDb: boolean) {
     createdAt: now - 1000,
     ...(fresh ? { authTimeMs: now } : {}),
   });
-  seed("sessions", TARGET_SESSION_1, session("target-user", TARGET_ID, true));
-  seed("sessions", TARGET_SESSION_2, session("target-user", TARGET_ID, true));
   store.set(
     "api_keys:key:key-1",
     JSON.stringify({
@@ -143,8 +144,13 @@ async function makeEnv(withAgentDb: boolean) {
     const commercialDb = createD1CommercialDb(mock as unknown as D1Database);
     await ensureCommercialSchema(commercialDb);
     const subsDb = createD1SubscriptionDb(mock as unknown as D1Database);
-    await ensureSubscriptionSchema(subsDb);
+    if (ensureSubs) await ensureSubscriptionSchema(subsDb);
     subs = new D1SubscriptionAdapter(subsDb);
+    // #6989: sessions live on D1 now — seed both session ids into
+    // the same MockD1 the env binds (the DO fake's session rows
+    // are never read).
+    await seedD1Session(mock as unknown as D1Database, TARGET_SESSION_1, session("target-user", TARGET_ID, true));
+    await seedD1Session(mock as unknown as D1Database, TARGET_SESSION_2, session("target-user", TARGET_ID, true));
     env = { SESSION_STORE: namespace, AGENT_DB: mock } as unknown as Env;
   } else {
     env = { SESSION_STORE: namespace } as unknown as Env;
@@ -228,20 +234,27 @@ describe("deactivation subscription gate (#2660)", () => {
     expect(prefs.welcomeEnabled).toBe(false);
   });
 
-  it("proceeds with the unverified state recorded when the subscription store is unavailable", async () => {
+  it("proceeds with the unverified state recorded when the subscription store is unreadable", async () => {
     // Deliberate non-fail-closed case (#2660): deactivation is security
     // revocation first, so a billing-store outage must not block it —
     // but the unverified state is recorded in the response, never silent.
-    const { env } = await makeEnv(false);
+    // #6989: the outage is an unreadable store now, not an absent
+    // AGENT_DB — the session store and the subscription store share
+    // the AGENT_DB binding, so an absent AGENT_DB can never reach
+    // the gate (authentication itself throws first). AGENT_DB is
+    // bound here so the session authenticates; only the subscription
+    // schema is missing, so the gate's read throws and is recorded.
+    const { env } = await makeEnv(true, false);
     const res = await deactivate(env, TARGET_SESSION_1);
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       ok?: boolean;
-      subscriptionGate?: { checked?: boolean; unverified?: Array<{ reason?: string }> };
+      subscriptionGate?: { checked?: boolean; unverified?: Array<{ login?: string; reason?: string }> };
     };
     expect(body.ok).toBe(true);
     expect(body.subscriptionGate?.checked).toBe(false);
-    expect(body.subscriptionGate?.unverified?.[0]?.reason).toBe("subscription-store-unavailable");
+    expect(body.subscriptionGate?.unverified?.[0]?.login).toBe("target-user");
+    expect(body.subscriptionGate?.unverified?.[0]?.reason).toContain("agent_subscriptions");
   });
 
   it("proceeds with no subscription rows (existing behavior preserved)", async () => {

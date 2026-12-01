@@ -7,11 +7,12 @@
  * tests/fake-session-store.ts's protocol fake (via the
  * composition root's namespace seam) and (b) the in-memory
  * adapter. The family's 5a characterization leg (§3.6, plus
- * the registry listing rule) is then dual-run through the
- * REAL family factories (session.ts / iaaaLogin.ts) with
- * SESSION_PORTS_ENABLED off (today's funnel) and on (the
- * port composition) — flag-off expectations are the 5a ones,
- * unchanged.
+ * the registry listing rule) runs through the REAL family
+ * factories (session.ts / iaaaLogin.ts): the session
+ * factories serve D1 unconditionally (#6989 — no flag, no
+ * DO fallback), while the membership / access-request
+ * factories still dual-run with SESSION_PORTS_ENABLED off
+ * (today's funnel) and on (the port composition).
  *
  * Sabotage pins (mutation evidence in the slice's evidence
  * dir): flag ignored either way, an update extending
@@ -36,6 +37,7 @@ import {
 import { createWiredBindingStore } from "../src/security/iaaaLogin";
 import type { Membership } from "../src/security/authorization";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
 import type { Env, SessionData } from "../src/types";
 
 function sessionData(createdAt: number, name = "Octo Cat"): SessionData {
@@ -217,37 +219,32 @@ describe("flag semantics (#1169 idiom)", () => {
   });
 });
 
-describe("5a family characterization dual-run through the real factories (§3.6 + listing)", () => {
-  const flagStates: Array<[string, string | undefined]> = [
-    ["flag OFF (today's funnel)", undefined],
-    ["flag ON (port composition)", "true"],
-  ];
+describe("Sessions family factories over D1 through the real factories (§3.6 + listing) (#6989)", () => {
+  /** A D1-backed env for the session factories (no DO session path remains). */
+  function makeD1Env() {
+    const d1 = new MockD1Database();
+    return { d1, env: { AGENT_DB: d1 as unknown as D1Database } as unknown as Env };
+  }
 
-  it.each(flagStates)("%s: create → get round-trips; corrupt reads null; delete ends it", async (_n, flag) => {
-    const fake = makeFakeSessionStore();
-    const env = {
-      SESSION_STORE: fake.namespace,
-      ...(flag ? { SESSION_PORTS_ENABLED: flag } : {}),
-    } as unknown as Env;
+  it("create → get round-trips; corrupt reads null; delete ends it", async () => {
+    const { d1, env } = makeD1Env();
     const data = sessionData(Date.now());
     const id = await createSession(env, data);
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     expect(await getSession(env, id)).toEqual(data);
 
-    const corruptId = "22222222-3333-4444-5555-666666666666";
-    fake.seed("sessions", corruptId, "{not json");
-    expect(await getSession(env, corruptId)).toBeNull();
+    // A corrupt stored value reads as null (corrupt the row in place).
+    d1.sqlite
+      .prepare("UPDATE iaaa_sessions SET session_json = ? WHERE id = ?")
+      .run("{not json", id);
+    expect(await getSession(env, id)).toBeNull();
 
     await deleteSession(env, id);
     expect(await getSession(env, id)).toBeNull();
   });
 
-  it.each(flagStates)("%s: updateSession refuses past absolute expiry (port contract §3.6)", async (_n, flag) => {
-    const fake = makeFakeSessionStore();
-    const env = {
-      SESSION_STORE: fake.namespace,
-      ...(flag ? { SESSION_PORTS_ENABLED: flag } : {}),
-    } as unknown as Env;
+  it("updateSession refuses past absolute expiry (port contract §3.6)", async () => {
+    const { env } = makeD1Env();
     const now = Date.now();
     const res = await updateSession(
       env,
@@ -258,9 +255,19 @@ describe("5a family characterization dual-run through the real factories (§3.6 
     expect(res).toMatchObject({ ok: false, code: "SESSION_ABSOLUTE_EXPIRED" });
   });
 
+  // The membership / access-request factories still dual-run
+  // over SESSION_PORTS_ENABLED (their families have not
+  // moved); the binding factory serves D1 in both states.
+  const flagStates: Array<[string, string | undefined]> = [
+    ["flag OFF (today's funnel)", undefined],
+    ["flag ON (port composition)", "true"],
+  ];
+
   it.each(flagStates)("%s: binding + membership + access factories serve the family", async (_n, flag) => {
     const fake = makeFakeSessionStore();
+    const { d1 } = makeD1Env();
     const env = {
+      AGENT_DB: d1 as unknown as D1Database,
       SESSION_STORE: fake.namespace,
       ...(flag ? { SESSION_PORTS_ENABLED: flag } : {}),
     } as unknown as Env;

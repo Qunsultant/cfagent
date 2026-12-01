@@ -37,12 +37,17 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-31200000000b";
 
-function makeEnv() {
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  seedSession("sessions", SESSION_ID, { githubLogin: "octocat-goalsui" });
+async function makeEnv() {
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: "octocat-goalsui" });
   const added: Record<string, unknown>[] = [];
   const agent = {
     listGoals: async () => [],
@@ -65,6 +70,7 @@ function makeEnv() {
   };
   return {
     env: {
+      AGENT_DB: d1 as unknown as D1Database,
       SESSION_STORE: sessionStoreNs,
       SCHEDULED_AGENT: {
         idFromName: (name: string) => name,
@@ -89,13 +95,13 @@ function req(method: string, path: string, body?: unknown, cookie?: string) {
 
 describe("schedule goals UI endpoints (#1922)", () => {
   it("unauthenticated GET /api/schedule/operations → 401", async () => {
-    const { env } = makeEnv();
+    const { env } = await makeEnv();
     const res = await worker.fetch(req("GET", "/api/schedule/operations"), env);
     expect(res.status).toBe(401);
   });
 
   it("authenticated GET /api/schedule/operations lists the server catalog, incl. resource.*", async () => {
-    const { env } = makeEnv();
+    const { env } = await makeEnv();
     const res = await worker.fetch(req("GET", "/api/schedule/operations", undefined, SESSION_ID), env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
@@ -114,7 +120,7 @@ describe("schedule goals UI endpoints (#1922)", () => {
   });
 
   it("authenticated POST /api/schedule/goals forwards timeZone to addGoal", async () => {
-    const { env, added } = makeEnv();
+    const { env, added } = await makeEnv();
     const res = await worker.fetch(
       req(
         "POST",
@@ -130,7 +136,7 @@ describe("schedule goals UI endpoints (#1922)", () => {
   });
 
   it("authenticated POST /api/schedule/goals with an invalid timeZone → 400", async () => {
-    const { env } = makeEnv();
+    const { env } = await makeEnv();
     const res = await worker.fetch(
       req(
         "POST",

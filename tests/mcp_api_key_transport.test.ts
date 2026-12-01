@@ -56,6 +56,8 @@ vi.mock("agents/x402", () => {
 import worker from "../src/server";
 import type { Env } from "../src/types";
 import { makeFakeSessionStore, type FakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 import {
   listApiKeys,
   mintApiKey,
@@ -184,9 +186,13 @@ interface ForwardedCall {
   userLogin: string | null;
 }
 
-function workerEnv(fake: FakeSessionStore) {
+function workerEnv(fake: FakeSessionStore, d1?: MockD1Database) {
   const forwarded: ForwardedCall[] = [];
   const env: any = {
+    // #6989: sessions live on D1 now — the worker env binds the
+    // test D1 (seeded by seededWorker); api_keys stay in the DO
+    // fake (that family has not moved).
+    ...(d1 ? { AGENT_DB: d1 as unknown as D1Database } : {}),
     // Phase 3 (#6550): IAAA_WIRING_ENABLED lives in
     // environment.config.json (ON in production). Wiring ON + a
     // legacy session (no authTimeMs) fails mint closed with 403
@@ -211,11 +217,13 @@ function workerEnv(fake: FakeSessionStore) {
   return { env: env as Env, forwarded };
 }
 
-function seededWorker() {
+async function seededWorker() {
   const fake = makeFakeSessionStore();
-  fake.seed("sessions", ALICE_SESSION, { githubLogin: ALICE, userId: "180a", login: ALICE });
-  fake.seed("sessions", BOB_SESSION, { githubLogin: BOB, userId: "180b", login: BOB });
-  return { fake, ...workerEnv(fake) };
+  // #6989: sessions live on D1 now — seed both session ids there.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, ALICE_SESSION, { githubLogin: ALICE, userId: "180a", login: ALICE });
+  await seedD1Session(d1 as unknown as D1Database, BOB_SESSION, { githubLogin: BOB, userId: "180b", login: BOB });
+  return { fake, ...workerEnv(fake, d1) };
 }
 
 const req = (
@@ -246,7 +254,7 @@ const mcpCall = (opts: Parameters<typeof req>[1] = {}) =>
 
 describe("worker /mcp transport — session or API key only (#180)", () => {
   it("no session and no key → 401 JSON, agent never invoked", async () => {
-    const { env, forwarded } = seededWorker();
+    const { env, forwarded } = await seededWorker();
     const res = await worker.fetch(mcpCall(), env);
     expect(res.status).toBe(401);
     const body = (await res.json()) as { error?: string };
@@ -255,14 +263,14 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
   });
 
   it("x-user-id alone → 401: the header no longer asserts an identity or selects an instance", async () => {
-    const { env, forwarded } = seededWorker();
+    const { env, forwarded } = await seededWorker();
     const res = await worker.fetch(mcpCall({ headers: { "x-user-id": ALICE } }), env);
     expect(res.status).toBe(401);
     expect(forwarded).toHaveLength(0);
   });
 
   it("a valid API key → served statelessly in Worker with zero DO dispatch", async () => {
-    const { env, forwarded } = seededWorker();
+    const { env, forwarded } = await seededWorker();
     const { secret } = await mintApiKey(env, ALICE, "external client");
 
     const res = await worker.fetch(
@@ -277,7 +285,7 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
   });
 
   it("the bare /mcp spelling accepts a valid API key the same way", async () => {
-    const { env, forwarded } = seededWorker();
+    const { env, forwarded } = await seededWorker();
     const { secret } = await mintApiKey(env, BOB, "bare path");
     const res = await worker.fetch(
       req("/mcp", {
@@ -294,7 +302,7 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
   });
 
   it("a session cookie → served statelessly in Worker for the SESSION user (in-app explorer path)", async () => {
-    const { env, forwarded } = seededWorker();
+    const { env, forwarded } = await seededWorker();
     const res = await worker.fetch(mcpCall({ cookie: ALICE_SESSION }), env);
     expect(res.status).toBe(200);
     expect(forwarded).toHaveLength(0);
@@ -303,7 +311,7 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
   });
 
   it("session + spoofed x-user-id → served statelessly in Worker, x-user-id ignored", async () => {
-    const { env, forwarded } = seededWorker();
+    const { env, forwarded } = await seededWorker();
     const res = await worker.fetch(
       mcpCall({ cookie: BOB_SESSION, headers: { "x-user-id": ALICE } }),
       env
@@ -313,7 +321,7 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
   });
 
   it("a garbage Bearer credential → 401, agent never invoked", async () => {
-    const { env, forwarded } = seededWorker();
+    const { env, forwarded } = await seededWorker();
     const res = await worker.fetch(
       mcpCall({ headers: { Authorization: "Bearer cfk_garbage" } }),
       env
@@ -323,7 +331,7 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
   });
 
   it("a revoked key → 401 at the transport", async () => {
-    const { env, forwarded } = seededWorker();
+    const { env, forwarded } = await seededWorker();
     const { key, secret } = await mintApiKey(env, ALICE, "soon revoked");
     await revokeApiKey(env, ALICE, key.id);
     const res = await worker.fetch(
@@ -335,7 +343,7 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
   });
 
   it("OPTIONS preflight still answers, and no longer advertises x-user-id", async () => {
-    const { env } = seededWorker();
+    const { env } = await seededWorker();
     const res = await worker.fetch(req("/api/mcp", { method: "OPTIONS" }), env);
     expect(res.status).toBe(200);
     expect(res.headers.get("Access-Control-Allow-Headers")).not.toContain("x-user-id");
@@ -348,7 +356,7 @@ describe("worker /mcp transport — session or API key only (#180)", () => {
 
 describe("worker /api/api-keys routes — session's own keys only (#180)", () => {
   it("unauthenticated list/mint/revoke → 401", async () => {
-    const { env } = seededWorker();
+    const { env } = await seededWorker();
     expect((await worker.fetch(req("/api/api-keys"), env)).status).toBe(401);
     expect(
       (await worker.fetch(req("/api/api-keys", { method: "POST", body: { label: "x" } }), env))
@@ -360,7 +368,7 @@ describe("worker /api/api-keys routes — session's own keys only (#180)", () =>
   });
 
   it("mint returns the secret exactly once; list shows metadata for the owner only", async () => {
-    const { env } = seededWorker();
+    const { env } = await seededWorker();
     const mintRes = await worker.fetch(
       req("/api/api-keys", { method: "POST", cookie: ALICE_SESSION, body: { label: "laptop" } }),
       env
@@ -384,7 +392,7 @@ describe("worker /api/api-keys routes — session's own keys only (#180)", () =>
   });
 
   it("mint without a label falls back to a default label", async () => {
-    const { env } = seededWorker();
+    const { env } = await seededWorker();
     const mintRes = await worker.fetch(
       req("/api/api-keys", { method: "POST", cookie: ALICE_SESSION, body: {} }),
       env
@@ -395,7 +403,7 @@ describe("worker /api/api-keys routes — session's own keys only (#180)", () =>
   });
 
   it("cross-user revoke → 404 and the victim's key keeps working", async () => {
-    const { env } = seededWorker();
+    const { env } = await seededWorker();
     const mintRes = await worker.fetch(
       req("/api/api-keys", { method: "POST", cookie: ALICE_SESSION, body: { label: "mine" } }),
       env
@@ -418,7 +426,7 @@ describe("worker /api/api-keys routes — session's own keys only (#180)", () =>
   });
 
   it("owner revoke → 200, key disappears from the list and stops authenticating", async () => {
-    const { env, forwarded } = seededWorker();
+    const { env, forwarded } = await seededWorker();
     const mintRes = await worker.fetch(
       req("/api/api-keys", { method: "POST", cookie: ALICE_SESSION, body: { label: "mine" } }),
       env

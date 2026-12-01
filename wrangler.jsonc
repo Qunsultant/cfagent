@@ -605,15 +605,6 @@
     // fake version. Rollback is removing this var and redeploying
     // (the claim then stamps null and the gate refuses stillborn
     // re-arms on unknown, the pre-#6216 safe behaviour).
-    // Issue #6967 (#6803 Sessions family, follow-up to #6837):
-    // turn the D1 Sessions-family flag ON in production. The
-    // #6837 slice shipped default-off (the var deliberately NOT
-    // in wrangler.jsonc); this flip routes sessions, identity
-    // bindings, aliases, and login counts through D1
-    // (src/data/d1SessionAdapter.ts) when AGENT_DB is bound.
-    // Rollback is unsetting this var and redeploying — no code
-    // change, no data migration.
-    "SESSION_D1_ENABLED": "1",
     "CF_DEPLOY_VERSION": "<DEPLOY_VERSION>"
   }
 }

@@ -105,6 +105,8 @@ import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
 import { sessionStore } from "../src/security/session";
 import worker from "../src/server";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 function fakeContext(over: Partial<ExecutionContext> = {}): ExecutionContext {
   return {
@@ -614,25 +616,30 @@ describe("handleSloRoutes reads the carried context for its audit base", () => {
 describe("fetch-stack end to end: boundary → handler → observation", () => {
   const HOUR = 60 * 60 * 1000;
 
-  function makeEnv(mode?: string) {
+  async function makeEnv(mode?: string) {
     const { namespace, seed } = makeFakeSessionStore();
+    // #6989: sessions live on D1 now — bind AGENT_DB (the DO fake's
+    // session rows are never read). Memberships stay on the DO fake
+    // via sessionStore(env) below (that family has not moved yet).
+    const d1 = new MockD1Database();
     const env: Record<string, unknown> = {
+      AGENT_DB: d1 as unknown as D1Database,
       SESSION_STORE: namespace,
       IAAA_WIRING_ENABLED: "1",
       TENANT_BROKER_ID: "alpaca",
     };
     if (mode !== undefined) env.EXECUTION_CONTEXT_MODE = mode;
-    return { env: env as unknown as Env, seed };
+    return { env: env as unknown as Env, seed, d1 };
   }
 
-  function seedWired(
-    seed: ReturnType<typeof makeFakeSessionStore>["seed"],
+  async function seedWired(
+    d1: MockD1Database,
     id: string,
     login: string,
     internalUserId: string,
   ) {
     const now = Date.now();
-    seed("sessions", id, {
+    await seedD1Session(d1 as unknown as D1Database, id, {
       githubLogin: login,
       githubAvatar: "",
       githubName: login,
@@ -647,13 +654,13 @@ describe("fetch-stack end to end: boundary → handler → observation", () => {
     });
   }
 
-  function seedLegacy(
-    seed: ReturnType<typeof makeFakeSessionStore>["seed"],
+  async function seedLegacy(
+    d1: MockD1Database,
     id: string,
     login: string,
   ) {
     const now = Date.now();
-    seed("sessions", id, {
+    await seedD1Session(d1 as unknown as D1Database, id, {
       githubLogin: login,
       githubAvatar: "",
       githubName: login,
@@ -673,8 +680,8 @@ describe("fetch-stack end to end: boundary → handler → observation", () => {
     });
 
   it("a wired session resolves at the boundary and the SLO sample carries the context dimensions", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a6172-1c2b-4e3f-8a5b-617200000001", "octocat-e2e", "user-e2e");
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a6172-1c2b-4e3f-8a5b-617200000001", "octocat-e2e", "user-e2e");
     // The boundary permission is "task:read" (member-held), so
     // the e2e user needs a tenant member binding — otherwise the
     // PDP denies and the request proceeds unattributed.
@@ -702,8 +709,8 @@ describe("fetch-stack end to end: boundary → handler → observation", () => {
   });
 
   it("enforce mode + legacy session → 403 NO_PRINCIPAL before any route runs", async () => {
-    const { env, seed } = makeEnv("enforce");
-    seedLegacy(seed, "0d9a6172-1c2b-4e3f-8a5b-617200000002", "octocat-legacy");
+    const { env, d1 } = await makeEnv("enforce");
+    await seedLegacy(d1, "0d9a6172-1c2b-4e3f-8a5b-617200000002", "octocat-legacy");
     const res = await worker.fetch(getMe("0d9a6172-1c2b-4e3f-8a5b-617200000002"), env);
     expect(res.status).toBe(403);
     const body = (await res.json()) as Record<string, unknown>;
@@ -712,8 +719,8 @@ describe("fetch-stack end to end: boundary → handler → observation", () => {
   });
 
   it("observe mode (the default) + legacy session → the request proceeds unattributed", async () => {
-    const { env, seed } = makeEnv();
-    seedLegacy(seed, "0d9a6172-1c2b-4e3f-8a5b-617200000003", "octocat-legacy-2");
+    const { env, d1 } = await makeEnv();
+    await seedLegacy(d1, "0d9a6172-1c2b-4e3f-8a5b-617200000003", "octocat-legacy-2");
     const res = await worker.fetch(getMe("0d9a6172-1c2b-4e3f-8a5b-617200000003"), env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, unknown>;

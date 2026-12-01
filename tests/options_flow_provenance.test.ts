@@ -32,6 +32,8 @@ vi.mock("agents/x402", () => {
 });
 
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 import {
   RAW_LIVE_FLOW_ITEMS,
   FLOW_PROVENANCE_NOTICE,
@@ -56,14 +58,17 @@ import worker from "../src/server";
 // keep every assertion and only gain a session: the envelope behavior
 // under test is unchanged, the caller is now authenticated.
 const FLOWS_SESSION_ID = "0d9a1754-1c2b-4e3f-8a5b-119000000001";
-function authedFlowsRequest(path: string) {
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  seedSession("sessions", FLOWS_SESSION_ID, { githubLogin: "octocat-119", userLogin: "octocat-119" });
+async function authedFlowsRequest(path: string) {
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, FLOWS_SESSION_ID, { githubLogin: "octocat-119", userLogin: "octocat-119" });
   return {
     request: new Request(`https://agent.test${path}`, {
       headers: { Cookie: `session_id=${FLOWS_SESSION_ID}` },
     }),
-    env: { SESSION_STORE: sessionStoreNs } as any,
+    env: { AGENT_DB: d1 as unknown as D1Database, SESSION_STORE: sessionStoreNs } as any,
   };
 }
 
@@ -170,7 +175,7 @@ describe("Issue #119 — /api/options/flows route envelopes disclose provenance"
   // empty + an explicit unavailable state instead, so the pin now asserts
   // exactly that, keeping the envelope provenance assertions.
   it("GET /live with all sources failing returns empty + dataUnavailable, never generated samples (issue #925)", async () => {
-    const { request, env } = authedFlowsRequest("/api/options/flows/live?tickers=ZZZUNKNOWN");
+    const { request, env } = await authedFlowsRequest("/api/options/flows/live?tickers=ZZZUNKNOWN");
     const res = await worker.fetch(request, env);
     expect(res.status).toBe(200);
     const body: any = await res.json();
@@ -192,7 +197,7 @@ describe("Issue #119 — /api/options/flows route envelopes disclose provenance"
   }, 30000);
 
   it("GET /historical discloses that no historical tape exists", async () => {
-    const { request, env } = authedFlowsRequest("/api/options/flows/historical?tickers=ZZZUNKNOWN");
+    const { request, env } = await authedFlowsRequest("/api/options/flows/historical?tickers=ZZZUNKNOWN");
     const res = await worker.fetch(request, env);
     expect(res.status).toBe(200);
     const body: any = await res.json();

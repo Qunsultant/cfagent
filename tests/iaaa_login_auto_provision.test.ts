@@ -20,6 +20,7 @@ import {
 } from "../src/security/iaaaLogin";
 import type { KvLike } from "../src/security/kvResilience";
 import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
 import { makeFakeSessionStore } from "./fake-session-store";
 
 const GITHUB_ISSUER = "https://github.com";
@@ -44,6 +45,13 @@ function memoryKv(): KvLike {
 function makeEnv() {
   const { namespace } = makeFakeSessionStore();
   return {
+    // #6989: the wired login mints its session (and the cap
+    // listing before it) on D1 — an env without AGENT_DB fails
+    // the login at the cap check, so the auto-member step after
+    // session creation never runs. Memberships stay in-memory
+    // here (the test's explicit migration dep); only the
+    // session family moved.
+    AGENT_DB: new MockD1Database(),
     SESSION_STORE: namespace,
     SESSION_SECRET: "test-secret",
     APP_BASE_URL: "https://agent.test",

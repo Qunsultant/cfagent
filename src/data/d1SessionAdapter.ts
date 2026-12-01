@@ -22,8 +22,10 @@
  * delegates memberships / access-requests / kv to a DO-backed
  * ports object — those families have NOT moved yet (they move
  * in their own slices), so this adapter is a hybrid by design,
- * not a second store. The DO-backed path is left in place
- * until the D1 path is proven; this slice deletes no DO code.
+ * not a second store. #6989 (#6803): the session family itself
+ * (sessions, bindings, aliases, login counts) has no DO path
+ * anymore — D1 is its only store, and an unbound AGENT_DB is
+ * a configuration error, not a fallback.
  *
  * Session record shape: the typed columns are the queryable
  * projection (cap, registry, counts); session_json holds the
@@ -127,7 +129,12 @@ function rowToSessionData(row: IaaaSessionRow): SessionData | null {
   }
 }
 
-function sessionToRow(
+/**
+ * Map a session record to its iaaa_sessions row. Exported for the
+ * test-only seed helper (tests/d1-session-seed.ts, #6989) so the
+ * seeded row shape cannot drift from the store's.
+ */
+export function sessionToRow(
   id: string,
   data: SessionData,
 ): typeof iaaaSessions.$inferInsert {
@@ -460,6 +467,59 @@ export class D1LoginAliasStore {
       .limit(1);
     return rows[0]?.internalUserId ?? null;
   }
+
+  /**
+   * Read the full alias row for a key, or null. The KvLike
+   * adapter (src/security/d1AliasKv.ts) needs the recorded
+   * timestamp to reconstruct the alias JSON it serves.
+   */
+  async get(aliasKey: string): Promise<D1LoginAlias | null> {
+    await this.ensure();
+    const rows = await this.db
+      .select()
+      .from(iaaaIdentityAliases)
+      .where(eq(iaaaIdentityAliases.aliasKey, aliasKey))
+      .limit(1);
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      aliasKey: row.aliasKey,
+      internalUserId: row.internalUserId,
+      kind: row.kind,
+      createdAtMs: row.createdAtMs,
+    };
+  }
+
+  /** Delete the alias row for a key (no-op when absent). */
+  async delete(aliasKey: string): Promise<void> {
+    await this.ensure();
+    await this.db
+      .delete(iaaaIdentityAliases)
+      .where(eq(iaaaIdentityAliases.aliasKey, aliasKey));
+  }
+
+  /**
+   * Resolve the login recorded for a user, or null. Finds the
+   * `login:`-shaped alias row for the user (the row the login
+   * alias records under) and returns the login it names. The
+   * KvLike adapter needs it to reconstruct the `user:`-shaped
+   * alias record, which carries no login of its own. Uses the
+   * internal_user_id index; the key-prefix filter runs in code
+   * so the lookup does not depend on the recorded kind.
+   */
+  async resolveLoginByUserId(internalUserId: string): Promise<string | null> {
+    await this.ensure();
+    const rows = await this.db
+      .select()
+      .from(iaaaIdentityAliases)
+      .where(eq(iaaaIdentityAliases.internalUserId, internalUserId));
+    for (const row of rows) {
+      if (row.aliasKey.startsWith("iaaa-alias:login:")) {
+        return row.aliasKey.slice("iaaa-alias:login:".length);
+      }
+    }
+    return null;
+  }
 }
 
 /** One per-user login/session counts row (#6812). */
@@ -600,10 +660,11 @@ export class D1SessionFamilyAdapter implements SessionFamilyPorts {
  * Compose the Sessions family over an env's D1 binding
  * (AGENT_DB) for sessions/bindings/aliases/login-counts,
  * delegating memberships/access-requests/kv to the DO-backed
- * ports. Returns null when AGENT_DB is unbound — the caller
- * then falls back to the DO path. This is the composition
- * root for the D1 Sessions path (#6837); consumers use the
- * session.ts factories, never this root directly.
+ * ports. #6989 (#6803): D1 is the only session store — an
+ * unbound AGENT_DB is a configuration error and throws; there
+ * is no DO fallback for the session family anymore. This is
+ * the composition root for the Sessions path; consumers use
+ * the session.ts factories, never this root directly.
  */
 export function createD1SessionFamilyPorts(
   env: Env,
@@ -611,8 +672,13 @@ export function createD1SessionFamilyPorts(
     attribution?: ResourceAttribution;
     resourceSink?: ResourceUsagePort;
   },
-): D1SessionFamilyAdapter | null {
-  if (!env.AGENT_DB) return null;
+): D1SessionFamilyAdapter {
+  if (!env.AGENT_DB) {
+    throw new Error(
+      "AGENT_DB is not bound: the Sessions family lives on D1 (#6989); " +
+        "no DO fallback remains for sessions, bindings, aliases, or login counts",
+    );
+  }
   const db = createD1SessionDb(env.AGENT_DB);
   const doPorts = createSessionPorts(env, resource);
   return new D1SessionFamilyAdapter(db, doPorts);

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 // Same worker-fetch harness pattern as tests/iaaa_login_routes.test.ts.
 vi.mock("@cloudflare/ai-chat", () => {
@@ -42,7 +44,7 @@ const LEGACY_SESSION = "0d9a3120-1c2b-4e3f-8a5b-312000000003";
 const ADMIN_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID = "22222222-2222-4222-8222-222222222222";
 
-function makeEnv() {
+async function makeEnv() {
   const { namespace, seed } = makeFakeSessionStore();
   const wired = (internalUserId: string) => ({
     githubLogin: `user-${internalUserId.slice(0, 8)}`,
@@ -56,9 +58,14 @@ function makeEnv() {
     lastActivityMs: NOW,
     sessionVersion: 1,
   });
-  seed("sessions", ADMIN_SESSION, wired(ADMIN_ID));
-  seed("sessions", USER_SESSION, wired(USER_ID));
-  seed("sessions", LEGACY_SESSION, {
+  // #6989: sessions live on D1 now — seed the three session rows
+  // there and bind AGENT_DB (the DO fake's session rows are never
+  // read). Memberships, audit, and the genesis marker stay in the
+  // DO fake: those families have not moved yet.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, ADMIN_SESSION, wired(ADMIN_ID));
+  await seedD1Session(d1 as unknown as D1Database, USER_SESSION, wired(USER_ID));
+  await seedD1Session(d1 as unknown as D1Database, LEGACY_SESSION, {
     githubLogin: "legacy-user",
     githubName: "Legacy",
     githubAvatar: "",
@@ -122,6 +129,7 @@ function makeEnv() {
   ]);
   seed("sessions", "iaaa-bootstrap:platform-genesis:primary", JSON.stringify({ grantedTo: ADMIN_ID }));
   const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: namespace,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
@@ -148,12 +156,12 @@ afterEach(() => {
 
 describe("GET /api/iaaa/overview gating", () => {
   it("unauthenticated → 401", async () => {
-    const res = await worker.fetch(req("/api/iaaa/overview"), makeEnv());
+    const res = await worker.fetch(req("/api/iaaa/overview"), await makeEnv());
     expect(res.status).toBe(401);
   });
 
   it("legacy session (no internalUserId) → 403, no data", async () => {
-    const res = await worker.fetch(req("/api/iaaa/overview", { cookie: LEGACY_SESSION }), makeEnv());
+    const res = await worker.fetch(req("/api/iaaa/overview", { cookie: LEGACY_SESSION }), await makeEnv());
     expect(res.status).toBe(403);
     const body = (await res.json()) as Record<string, unknown>;
     expect("memberships" in body).toBe(false);
@@ -161,7 +169,7 @@ describe("GET /api/iaaa/overview gating", () => {
   });
 
   it("wired non-admin session → 403, no data", async () => {
-    const res = await worker.fetch(req("/api/iaaa/overview", { cookie: USER_SESSION }), makeEnv());
+    const res = await worker.fetch(req("/api/iaaa/overview", { cookie: USER_SESSION }), await makeEnv());
     expect(res.status).toBe(403);
     const body = (await res.json()) as Record<string, unknown>;
     expect("memberships" in body).toBe(false);
@@ -169,7 +177,7 @@ describe("GET /api/iaaa/overview gating", () => {
   });
 
   it("wired platform-admin session → 200 with the overview shape", async () => {
-    const res = await worker.fetch(req("/api/iaaa/overview", { cookie: ADMIN_SESSION }), makeEnv());
+    const res = await worker.fetch(req("/api/iaaa/overview", { cookie: ADMIN_SESSION }), await makeEnv());
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, any>;
     expect(body.tenantId).toBe("primary");
@@ -186,7 +194,7 @@ describe("GET /api/iaaa/overview gating", () => {
   it("non-GET → 405", async () => {
     const res = await worker.fetch(
       req("/api/iaaa/overview", { method: "POST", cookie: ADMIN_SESSION }),
-      makeEnv(),
+      await makeEnv(),
     );
     expect(res.status).toBe(405);
   });
@@ -194,7 +202,7 @@ describe("GET /api/iaaa/overview gating", () => {
 
 describe("GET /api/iaaa/overview adminCounts (#2173)", () => {
   it("platform-admin 200 carries system-wide counts with a per-tenant breakdown summing to the total", async () => {
-    const res = await worker.fetch(req("/api/iaaa/overview", { cookie: ADMIN_SESSION }), makeEnv());
+    const res = await worker.fetch(req("/api/iaaa/overview", { cookie: ADMIN_SESSION }), await makeEnv());
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, any>;
     // Seeds: ADMIN holds platform-admin in primary; USER holds
@@ -213,7 +221,7 @@ describe("GET /api/iaaa/overview adminCounts (#2173)", () => {
   });
 
   it("wired non-admin 403 carries no counts", async () => {
-    const res = await worker.fetch(req("/api/iaaa/overview", { cookie: USER_SESSION }), makeEnv());
+    const res = await worker.fetch(req("/api/iaaa/overview", { cookie: USER_SESSION }), await makeEnv());
     expect(res.status).toBe(403);
     const body = (await res.json()) as Record<string, unknown>;
     expect("adminCounts" in body).toBe(false);

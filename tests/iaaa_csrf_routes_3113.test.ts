@@ -11,6 +11,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -40,23 +42,27 @@ import type { Env } from "../src/types";
 const NOW = () => Date.now();
 const HOUR = 60 * 60 * 1000;
 
-function makeEnv() {
+async function makeEnv() {
   const { namespace, seed } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — bind AGENT_DB (the DO fake's
+  // session rows are never read).
+  const d1 = new MockD1Database();
   const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: namespace,
     IAAA_WIRING_ENABLED: "1",
   };
-  return { env: env as Env, seed };
+  return { env: env as Env, seed, d1 };
 }
 
-function seedWired(
-  seed: ReturnType<typeof makeFakeSessionStore>["seed"],
+async function seedWired(
+  d1: MockD1Database,
   id: string,
   login: string,
   internalUserId: string,
 ) {
   const now = NOW();
-  seed("sessions", id, {
+  await seedD1Session(d1 as unknown as D1Database, id, {
     githubLogin: login,
     githubAvatar: "",
     githubName: login,
@@ -105,8 +111,8 @@ describe("csrf gate at routes (#3113, #945 Q5)", () => {
   });
 
   it("POST role-grants/grant with session cookie and no token → 403 csrf_invalid", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3113-1c2b-4e3f-8a5b-311300000001", "octocat-csrf", "user-csrf");
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3113-1c2b-4e3f-8a5b-311300000001", "octocat-csrf", "user-csrf");
     const res = await worker.fetch(
       req("/api/iaaa/role-grants/grant", {
         method: "POST",
@@ -120,8 +126,8 @@ describe("csrf gate at routes (#3113, #945 Q5)", () => {
   });
 
   it("POST role-grants/grant with mismatched token → 403 csrf_invalid", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3113-1c2b-4e3f-8a5b-311300000002", "octocat-csrf2", "user-csrf2");
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3113-1c2b-4e3f-8a5b-311300000002", "octocat-csrf2", "user-csrf2");
     const res = await worker.fetch(
       req("/api/iaaa/role-grants/grant", {
         method: "POST",
@@ -137,8 +143,8 @@ describe("csrf gate at routes (#3113, #945 Q5)", () => {
   });
 
   it("positive control: matching token passes the gate (then fails the PDP deny, a different message)", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3113-1c2b-4e3f-8a5b-311300000003", "octocat-fresh", "user-fresh");
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3113-1c2b-4e3f-8a5b-311300000003", "octocat-fresh", "user-fresh");
     const res = await worker.fetch(
       req("/api/iaaa/role-grants/grant", {
         method: "POST",
@@ -156,8 +162,8 @@ describe("csrf gate at routes (#3113, #945 Q5)", () => {
   });
 
   it("GET with session cookie and no token is not csrf-rejected", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3113-1c2b-4e3f-8a5b-311300000004", "octocat-get", "user-get");
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3113-1c2b-4e3f-8a5b-311300000004", "octocat-get", "user-get");
     const res = await worker.fetch(
       req("/api/iaaa/logged-in-users", {
         cookie: "0d9a3113-1c2b-4e3f-8a5b-311300000004",
@@ -168,7 +174,7 @@ describe("csrf gate at routes (#3113, #945 Q5)", () => {
   });
 
   it("POST with Bearer token and no session cookie is not csrf-rejected", async () => {
-    const { env, seed } = makeEnv();
+    const { env } = await makeEnv();
     const res = await worker.fetch(
       req("/api/iaaa/role-grants/grant", {
         method: "POST",
@@ -181,8 +187,8 @@ describe("csrf gate at routes (#3113, #945 Q5)", () => {
   });
 
   it("POST /auth/login with session cookie and no token passes the gate (exempt path)", async () => {
-    const { env, seed } = makeEnv();
-    seedWired(seed, "0d9a3113-1c2b-4e3f-8a5b-311300000005", "octocat-login", "user-login");
+    const { env, d1 } = await makeEnv();
+    await seedWired(d1, "0d9a3113-1c2b-4e3f-8a5b-311300000005", "octocat-login", "user-login");
     const res = await worker.fetch(
       req("/auth/login", {
         method: "POST",

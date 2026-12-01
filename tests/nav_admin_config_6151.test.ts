@@ -48,6 +48,7 @@ import { InMemoryNavPresetAdapter } from "../src/data/inMemoryNavPresetAdapter";
 import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
 import { createMembership, type MembershipStore } from "../src/security/authorization";
 import { sessionStore, createSession } from "../src/security/session";
+import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
 describe("nav admin config port — pure helpers (#6151 S4)", () => {
@@ -225,7 +226,11 @@ interface World {
 }
 
 function makeWorld(): World {
-  const env = { SESSION_STORE: makeMemoryDoNamespace() } as unknown as Env;
+  // #6989: sessions live on D1 now — mintSession needs a working AGENT_DB.
+  const env = {
+    SESSION_STORE: makeMemoryDoNamespace(),
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+  } as unknown as Env;
   return {
     env,
     memberships: createKvMembershipStore(sessionStore(env)),

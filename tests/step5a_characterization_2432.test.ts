@@ -35,11 +35,11 @@
  *       (parallel appends, rotation, cap, corrupt live bytes,
  *       genesis); NEW here: the corrupt ARCHIVE segment leg.
  *  §3.6 session absolute expiry — NEW here (create → get
- *       round-trip and corrupt-value → null over the real DO);
- *       update refusals (past-expiry, invalid createdAt,
- *       remaining-TTL write): iaaa_wiring_phase2a; renewal:
- *       session_refresh_renewal; cache + invalidation
- *       obligation: session_read_cache,
+ *       round-trip and corrupt-value → null over D1, #6989 —
+ *       the DO session path is gone); update refusals
+ *       (past-expiry, invalid createdAt, remaining-TTL write):
+ *       iaaa_wiring_phase2a; renewal: session_refresh_renewal;
+ *       cache + invalidation obligation: session_read_cache,
  *       iaaa_revocation_session_cache_1750 (#1750).
  *  §3.7 copy-through migration read — durable_session_store
  *       ("migrates a legacy value on first read"; "skips KV
@@ -96,6 +96,7 @@ import {
   type CreateIaaaAuditEventInput,
 } from "../src/security/iaaaAudit";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
 import type { Env, SessionData } from "../src/types";
 
 /**
@@ -295,10 +296,10 @@ describe("§3.5 audit append: corrupt archive segment (real SessionStore DO)", (
   });
 });
 
-describe("§3.6 sessions over the real funnel and DO (session.ts)", () => {
+describe("§3.6 sessions over D1 (session.ts) (#6989 — no DO session path)", () => {
   it("create → get round-trips; a corrupt stored value reads as null; delete ends it", async () => {
-    const { namespace } = makeRealDo();
-    const env = { SESSION_STORE: namespace } as unknown as Env;
+    const d1 = new MockD1Database();
+    const env = { AGENT_DB: d1 as unknown as D1Database } as unknown as Env;
     const data: SessionData = {
       githubLogin: "octocat",
       githubAvatar: "https://avatars.example/4242",
@@ -309,16 +310,11 @@ describe("§3.6 sessions over the real funnel and DO (session.ts)", () => {
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     expect(await getSession(env, id)).toEqual(data);
 
-    const corruptId = "22222222-3333-4444-5555-666666666666";
-    const ns = namespace.get(namespace.idFromName("kv"));
-    await ns.fetch(
-      new Request("https://session-store.internal/kv", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ op: "put", ns: "sessions", key: corruptId, value: "{not json" }),
-      }),
-    );
-    expect(await getSession(env, corruptId)).toBeNull();
+    // A corrupt stored value reads as null (corrupt the row in place).
+    d1.sqlite
+      .prepare("UPDATE iaaa_sessions SET session_json = ? WHERE id = ?")
+      .run("{not json", id);
+    expect(await getSession(env, id)).toBeNull();
 
     await deleteSession(env, id);
     expect(await getSession(env, id)).toBeNull();

@@ -77,6 +77,8 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 import type { Env } from "../src/types";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
@@ -91,13 +93,21 @@ interface ForwardedCall {
   userLogin: string | null;
 }
 
-function makeEnv() {
+async function makeEnv() {
   const forwarded: ForwardedCall[] = [];
   // #604: sessions live in the SessionStore DO. Fake speaks the store
   // protocol (POST {op,ns,key,value} → {value|ok}).
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
   const kv = new Map<string, string>();
-  kv.set(`sessions:${SESSION_ID}`, JSON.stringify({ githubLogin: LOGIN, userId: "154", login: LOGIN }));
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
+    githubLogin: LOGIN,
+    userId: "154",
+    login: LOGIN,
+  });
   const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: {
       idFromName: (name: string) => name,
       get: (_id: unknown) => ({
@@ -184,7 +194,7 @@ const req = (
 
 describe("worker omnichannel test routes — session required (#154)", () => {
   it("POST /api/trading/email/inbound unauthenticated → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/email/inbound", { method: "POST", body: { subject: "APPROVE ord_1" } }),
       env,
@@ -194,7 +204,7 @@ describe("worker omnichannel test routes — session required (#154)", () => {
   });
 
   it("POST /api/trading/email/inbound with a valid session → handled in Worker with zero DO forwards (#6907)", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/email/inbound", { method: "POST", cookie: SESSION_ID, body: { subject: "quote AAPL" } }),
       env,
@@ -204,7 +214,7 @@ describe("worker omnichannel test routes — session required (#154)", () => {
   });
 
   it("POST /api/trading/slack/test unauthenticated → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/slack/test", { method: "POST", body: { type: "event_callback" } }),
       env,
@@ -214,7 +224,7 @@ describe("worker omnichannel test routes — session required (#154)", () => {
   });
 
   it("POST /api/trading/slack/test with an unknown session id → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/slack/test", { method: "POST", cookie: "no-such-session", body: {} }),
       env,
@@ -224,7 +234,7 @@ describe("worker omnichannel test routes — session required (#154)", () => {
   });
 
   it("POST /api/trading/slack/test with a valid session → forwarded as the session user", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/slack/test", { method: "POST", cookie: SESSION_ID, body: { type: "event_callback" } }),
       env,
@@ -237,7 +247,7 @@ describe("worker omnichannel test routes — session required (#154)", () => {
   });
 
   it("POST /api/trading/voice/turn unauthenticated → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/voice/turn", { method: "POST", body: { transcript: "buy 1 AAPL" } }),
       env,
@@ -247,7 +257,7 @@ describe("worker omnichannel test routes — session required (#154)", () => {
   });
 
   it("POST /api/trading/voice/test (alias) unauthenticated → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/voice/test", { method: "POST", body: { transcript: "hello" } }),
       env,
@@ -257,7 +267,7 @@ describe("worker omnichannel test routes — session required (#154)", () => {
   });
 
   it("POST /api/trading/voice/turn with a valid session → forwarded as the session user", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/voice/turn", { method: "POST", cookie: SESSION_ID, body: { transcript: "quote AAPL" } }),
       env,
@@ -270,14 +280,14 @@ describe("worker omnichannel test routes — session required (#154)", () => {
   });
 
   it("GET /api/trading/voice/greeting unauthenticated → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(req("/api/trading/voice/greeting"), env);
     expect(res.status).toBe(401);
     expect(forwarded).toHaveLength(0);
   });
 
   it("GET /api/trading/voice/greeting with a valid session → forwarded as the session user", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(req("/api/trading/voice/greeting", { cookie: SESSION_ID }), env);
     expect(res.status).toBe(200);
     expect(forwarded).toHaveLength(1);
@@ -292,7 +302,7 @@ describe("worker omnichannel test routes — session required (#154)", () => {
 
 describe("worker options/schedules forwarders — session identity only (#154)", () => {
   it("POST /api/trading/options/unified unauthenticated → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/options/unified", { method: "POST", body: { symbol: "AAPL" } }),
       env,
@@ -302,7 +312,7 @@ describe("worker options/schedules forwarders — session identity only (#154)",
   });
 
   it("POST /api/trading/options/unified with only an x-user-login header → 401 (header no longer asserts identity)", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/options/unified", {
         method: "POST",
@@ -316,7 +326,7 @@ describe("worker options/schedules forwarders — session identity only (#154)",
   });
 
   it("POST /api/trading/options/unified with a session → forwarded under the SESSION login, not a spoofed header", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/options/unified", {
         method: "POST",
@@ -334,14 +344,14 @@ describe("worker options/schedules forwarders — session identity only (#154)",
   });
 
   it("GET /api/schedules unauthenticated → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(req("/api/schedules"), env);
     expect(res.status).toBe(401);
     expect(forwarded).toHaveLength(0);
   });
 
   it("POST /api/schedules/create with only an x-user-login header → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/schedules/create", {
         method: "POST",
@@ -355,7 +365,7 @@ describe("worker options/schedules forwarders — session identity only (#154)",
   });
 
   it("GET /api/schedules with a valid session → handled in Worker with zero DO forwards (#6905)", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(req("/api/schedules", { cookie: SESSION_ID }), env);
     expect([200, 500, 503]).toContain(res.status);
     expect(forwarded).toHaveLength(0);
@@ -368,7 +378,7 @@ describe("worker options/schedules forwarders — session identity only (#154)",
 
 describe("worker voice-trading WebSocket — session required before accept (#154)", () => {
   it("WS /api/trading/voice/ws unauthenticated → 401 (rejected before WebSocketPair is constructed)", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/trading/voice/ws", { headers: { Upgrade: "websocket" } }),
       env,
@@ -378,7 +388,7 @@ describe("worker voice-trading WebSocket — session required before accept (#15
   });
 
   it("WS /voice/trade with an unknown session id → 401", async () => {
-    const { env } = makeEnv();
+    const { env } = await makeEnv();
     const res = await worker.fetch(
       req("/voice/trade", { cookie: "no-such-session", headers: { Upgrade: "websocket" } }),
       env,

@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 639 fails;
+ *  - the resolver definition total above its baselined 640 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -228,6 +228,9 @@
  * standalone, CANONICAL), the digest tier resolver moved verbatim
  * out of the commercial route's closure so the route and the
  * DiscreteJobWorkflow executor resolve the same tier from one home
+ * (the route's own `resolveEmailTier` const remains, still counted
+ * in its row — the move adds the home, it does not duplicate the
+ * question). Disposition: CANONICAL — four questions, four homes.
  * Issue #3827 (2026-12-01) moves the baseline 637 → 639 with TWO new
  * rows: `resolveUserClass` (`src/data/commercialPorts.ts`, standalone,
  * CANONICAL) — the single home for a NEW question no existing resolver
@@ -241,6 +244,18 @@
  * with the class grant from `feature-flag-classes.json`, with
  * parent-chain inheritance). Disposition: CANONICAL — two questions,
  * two homes.
+ * Issue #6989 (2026-12-01, #6803 DO-session-removal slice) moves the
+ * baseline 639 → 640 with ONE new row: `resolveLoginByUserId`
+ * (`src/data/d1SessionAdapter.ts`, class-method, CANONICAL) — the
+ * single home for a NEW question no existing resolver answers
+ * (given an internal user id, which login is recorded for it — the
+ * reverse alias lookup over the D1 alias table, used by the D1
+ * alias kv to reconstruct the `user:`-key record). The forward
+ * direction is the alias store's `resolve(aliasKey)` (key → user
+ * id); the DO-side reverse lookup is `lookupLoginByUserId`, a
+ * `lookup*` name the census does not count, so there is no
+ * same-question `resolve*` duplicate. Disposition: CANONICAL —
+ * one question, one home.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -544,6 +559,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/data/commercialPorts.ts", "resolveUserClass", "standalone", 1, "CANONICAL"],
   ["src/data/d1QueryLogger.ts", "resolveD1QueryLoggerPolicy", "standalone", 1, "CANONICAL"],
   ["src/data/d1RetryPolicy.ts", "resolveD1RetryPolicy", "standalone", 1, "CANONICAL"],
+  ["src/data/d1SessionAdapter.ts", "resolveLoginByUserId", "class-method", 1, "CANONICAL"],
   ["src/data/doSqliteJobOutcomeAdapter.ts", "resolveDays", "standalone", 1, "DUPLICATE-NAME"],
   ["src/data/doSqliteRunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
   ["src/data/feedDatasetPorts.ts", "resolveFeedQuotesFromArtifact", "standalone", 1, "CANONICAL"],
@@ -966,9 +982,9 @@ const EXCLUDED_CONST_NONFN: Array<[string, string]> = [
 ];
 
 /** Distinct questions: a RANGE, never asserted exact (`copies-and-overlaps.md` §5). */
-const QUESTION_RANGE_LOW = 285;
+const QUESTION_RANGE_LOW = 286;
 const QUESTION_CENTRAL_ESTIMATE = 306;
-const QUESTION_RANGE_HIGH = 320;
+const QUESTION_RANGE_HIGH = 321;
 
 /** `scripts/` resolver: the one known CI lint helper (excluded from production). */
 const SCRIPTS_BASELINE: Array<[string, string]> = [
@@ -1362,7 +1378,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 639 − 320 = 319 … 639 − 285 = 354
+    // Implied copies at the seeded total: 640 − 321 = 319 … 640 − 286 = 354
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1379,7 +1395,9 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  residency switch, + `resolveDiscreteJobAwaitTimeoutMs` / `resolveDiscreteJobPollMs`, the
     //  dispatch bounds, + `resolveLifecycleEmailTier`, the digest tier resolver's new home).
     //  #3827 moves 637 → 639 with TWO new rows (`resolveUserClass`, the user-class derivation,
-    //  + `resolveEffectiveFlags`, the per-class effective-flag resolver).)
+    //  + `resolveEffectiveFlags`, the per-class effective-flag resolver).
+    //  #6989 moves 639 → 640 with ONE new row (`resolveLoginByUserId`, the D1 reverse-alias
+    //  lookup — the single home for the user-id → login question).
     expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(319);
     expect(baselineTotal - QUESTION_RANGE_LOW).toBe(354);
   });
@@ -1440,13 +1458,13 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(639);
+    expect(baselineTotal).toBe(640);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
     expect(byKind.get("standalone")).toBe(607);
-    expect(byKind.get("class-method")).toBe(18);
+    expect(byKind.get("class-method")).toBe(19);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
   });

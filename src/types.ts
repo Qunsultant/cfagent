@@ -386,17 +386,6 @@ export interface Env {
   // byte-identical. Rollback is unsetting the var — no code
   // change, no data migration.
   SESSION_PORTS_ENABLED?: string;
-  // #6837 (#6803 Sessions family) — flag-gated D1 Sessions
-  // family. Same idiom as SESSION_PORTS_ENABLED above:
-  // "1"/"true"/"on" (case-insensitive) = on; absence = OFF (the
-  // var is set in wrangler.jsonc as of #6967 (the slice shipped
-  // default-off). Flag-ON reads/writes sessions, identity
-  // bindings, aliases, and login counts from D1
-  // (src/data/d1SessionAdapter.ts); memberships, access
-  // requests, and kv stay on the SessionStore DO. Flag-OFF is
-  // today's DO path, byte-identical. Rollback is unsetting the
-  // var — no code change, no data migration.
-  SESSION_D1_ENABLED?: string;
   // #2434 (#1976 step 5c) — flag-gated OAuth token family
   // ports. Same idiom as SESSION_PORTS_ENABLED above:
   // "1"/"true"/"on" (case-insensitive) = on; absence = OFF (the

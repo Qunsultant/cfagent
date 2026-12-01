@@ -12,7 +12,6 @@ import {
   isSessionPortsEnabled,
 } from "../data/createSessionPorts";
 import type { SessionFamilyPorts } from "../data/sessionPorts";
-import { isSessionD1Enabled } from "../data/sessionPorts";
 import {
   createD1SessionFamilyPorts,
   type D1SessionFamilyAdapter,
@@ -23,7 +22,6 @@ import type { AccessRequestStore } from "./iaaaAccessRequests";
 import { createKvMembershipStore } from "./iaaaMembershipStore";
 import { createAccessRequestStore } from "./iaaaAccessRequests";
 
-export { isSessionPortsEnabled };
 import type {
   ResourceAttribution,
   ResourceUsagePort,
@@ -117,7 +115,15 @@ export function clearSessionCookie(): string {
 }
 
 /**
- * Sessions live in the SessionStore Durable Object (issue #329), not KV.
+ * The SessionStore Durable Object handle for the families
+ * that have NOT moved to D1 yet (memberships, access
+ * requests, delegations, proposals, and the other
+ * not-yet-moved stores). Sessions themselves NO LONGER live
+ * here (#6989, #6803): the session factories below read and
+ * write D1 unconditionally, and an unbound AGENT_DB is a
+ * configuration error, not a fallback to this handle. This
+ * export stays until the last family leaves the DO; its
+ * callers are other families' stores, never session records.
  *
  * KV's free tier caps reads at 100k/day and throws once exhausted — that throw
  * was the 1101. CORRECTION (issue #1819): the DO is NOT uncapped either
@@ -163,26 +169,18 @@ export function sessionFamilyPorts(
 
 /**
  * #6837 (#6803 Sessions family) — the D1 Sessions-family
- * composition for this env, or null when the D1 path is not
- * in force (SESSION_D1_ENABLED off, or AGENT_DB unbound).
- * When non-null, sessions/bindings/aliases/login-counts
+ * composition for this env. #6989: D1 is the only session
+ * store — this always returns the D1 adapter, and an
+ * unbound AGENT_DB throws (a configuration error, never a
+ * silent DO fallback). Sessions/bindings/aliases/login-counts
  * read/write D1; memberships/access-requests/kv stay on the
- * DO ports (those families have not moved yet). The DO-backed
- * path is left in place — this helper is the only place the
- * D1 flag is read, and every factory below checks it first
- * and falls through to the incumbent path when it is null.
+ * DO ports (those families have not moved yet).
  */
 export function d1SessionFamilyPorts(
   env: Env,
   resource?: { attribution?: ResourceAttribution; resourceSink?: ResourceUsagePort }
-): D1SessionFamilyAdapter | null {
-  if (!isSessionD1Enabled(env)) return null;
+): D1SessionFamilyAdapter {
   return createD1SessionFamilyPorts(env, resource);
-}
-
-/** #6837: is the D1 Sessions-family path in force for this env? */
-export function isD1SessionsEnabled(env: Env): boolean {
-  return d1SessionFamilyPorts(env) !== null;
 }
 
 /**
@@ -190,9 +188,9 @@ export function isD1SessionsEnabled(env: Env): boolean {
  * per-user login/session counts (total_logins +1,
  * total_sessions +1, last_login_at_ms = nowMs). Best-effort:
  * a counts failure never changes the login outcome (the
- * caller logs it). No-op when the D1 path is not in force.
- * Called once per LOGIN (iaaaLogin), never per session
- * creation — rotation creates a session but is not a login.
+ * caller logs it). Called once per LOGIN (iaaaLogin), never
+ * per session creation — rotation creates a session but is
+ * not a login.
  */
 export async function recordLoginCount(
   env: Env,
@@ -200,23 +198,21 @@ export async function recordLoginCount(
   nowMs: number,
 ): Promise<void> {
   const d1 = d1SessionFamilyPorts(env);
-  if (!d1) return;
   await d1.loginCounts.recordLogin(internalUserId, nowMs);
 }
 
 /**
  * #6837 / #6812 — read a user's D1 login/session counts
  * (historical totals + live active count), or null when the
- * D1 path is not in force or the user has never logged in.
- * Used by the logged-in users UI to surface the lifetime
- * counts alongside the retained-events loginCount.
+ * user has never logged in. Used by the logged-in users UI
+ * to surface the lifetime counts alongside the
+ * retained-events loginCount.
  */
 export async function getUserLoginCounts(
   env: Env,
   internalUserId: string,
 ): Promise<UserLoginCounts | null> {
   const d1 = d1SessionFamilyPorts(env);
-  if (!d1) return null;
   return d1.loginCounts.get(internalUserId);
 }
 
@@ -247,20 +243,20 @@ export function wiredAccessRequestStore(env: Env): AccessRequestStore {
  * Null means unavailable in both compositions.
  *
  * #6837 — prefix-aware: only the bare sessions listing
- * (prefix "") reads D1 when the D1 path is in force. The
- * "iaaa-*" prefixes (memberships, aliases, bindings,
- * access-requests) have NOT moved — they stay on the DO
- * listing in both compositions, because D1 holds no rows
- * for them and a D1 listing would return an empty list
- * standing in for "no memberships".
+ * (prefix "") reads D1. #6989: the bare listing reads D1
+ * unconditionally (an unbound AGENT_DB throws — no DO
+ * fallback for sessions). The "iaaa-*" prefixes
+ * (memberships, aliases, bindings, access-requests) have NOT
+ * moved — they stay on the DO listing in both compositions,
+ * because D1 holds no rows for them and a D1 listing would
+ * return an empty list standing in for "no memberships".
  */
 export async function listSessionFamilyEntries(
   env: Env,
   prefix: string
 ): Promise<Array<{ key: string; value: string }> | null> {
   if (prefix === "") {
-    const d1 = d1SessionFamilyPorts(env);
-    if (d1) return d1.sessions.listRawEntries("");
+    return d1SessionFamilyPorts(env).sessions.listRawEntries("");
   }
   if (isSessionPortsEnabled(env)) {
     return sessionFamilyPorts(env).sessions.listRawEntries(prefix);
@@ -273,15 +269,8 @@ export async function listSessionFamilyEntries(
 }
 
 export async function createSession(env: Env, data: SessionData): Promise<string> {
-  // #6837: the D1 Sessions path, when in force, owns session creation.
-  const d1 = d1SessionFamilyPorts(env);
-  if (d1) return d1.sessions.create(data);
-  if (isSessionPortsEnabled(env)) {
-    return sessionFamilyPorts(env).sessions.create(data);
-  }
-  const sessionId = crypto.randomUUID();
-  await sessionStore(env).put(sessionId, JSON.stringify(data), { expirationTtl: SESSION_TTL });
-  return sessionId;
+  // #6989: sessions live on D1 only — no DO fallback.
+  return d1SessionFamilyPorts(env).sessions.create(data);
 }
 
 export async function getSession(
@@ -289,19 +278,8 @@ export async function getSession(
   sessionId: string,
   resource?: { attribution?: ResourceAttribution; resourceSink?: ResourceUsagePort }
 ): Promise<SessionData | null> {
-  // #6837: the D1 Sessions path, when in force, owns session reads.
-  const d1 = d1SessionFamilyPorts(env, resource);
-  if (d1) return d1.sessions.get(sessionId);
-  if (isSessionPortsEnabled(env)) {
-    return sessionFamilyPorts(env, resource).sessions.get(sessionId);
-  }
-  const raw = await sessionStore(env, resource).get(sessionId);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as SessionData;
-  } catch {
-    return null;
-  }
+  // #6989: sessions live on D1 only — no DO fallback.
+  return d1SessionFamilyPorts(env, resource).sessions.get(sessionId);
 }
 
 export type UpdateSessionResult =
@@ -366,7 +344,7 @@ export async function updateSessionWithStore(
   return { ok: true, remainingTtlSeconds };
 }
 
-/** Production wrapper: the store is the SessionStore DO. */
+/** Production wrapper: the store is D1 (#6989 — no DO fallback). */
 export async function updateSession(
   env: Env,
   sessionId: string,
@@ -374,27 +352,12 @@ export async function updateSession(
   nowMs: number = Date.now(),
   resource?: { attribution?: ResourceAttribution; resourceSink?: ResourceUsagePort }
 ): Promise<UpdateSessionResult> {
-  // #6837: the D1 Sessions path, when in force, owns session updates.
-  const d1 = d1SessionFamilyPorts(env, resource);
-  if (d1) return d1.sessions.update(sessionId, data, nowMs);
-  if (isSessionPortsEnabled(env)) {
-    return sessionFamilyPorts(env, resource).sessions.update(sessionId, data, nowMs);
-  }
-  return updateSessionWithStore(sessionStore(env, resource), sessionId, data, nowMs);
+  return d1SessionFamilyPorts(env, resource).sessions.update(sessionId, data, nowMs);
 }
 
 export async function deleteSession(env: Env, sessionId: string): Promise<void> {
-  // #6837: the D1 Sessions path, when in force, owns session deletion (revocation).
-  const d1 = d1SessionFamilyPorts(env);
-  if (d1) {
-    await d1.sessions.delete(sessionId);
-    return;
-  }
-  if (isSessionPortsEnabled(env)) {
-    await sessionFamilyPorts(env).sessions.delete(sessionId);
-    return;
-  }
-  await sessionStore(env).delete(sessionId);
+  // #6989: sessions live on D1 only — no DO fallback.
+  await d1SessionFamilyPorts(env).sessions.delete(sessionId);
 }
 
 /**
@@ -442,20 +405,14 @@ export async function renewSessionWithStore(
   return true;
 }
 
-/** Production wrapper: the store is the SessionStore DO. */
+/** Production wrapper: the store is D1 (#6989 — no DO fallback). */
 export async function renewSession(
   env: Env,
   sessionId: string,
   session: SessionData,
   nowMs: number = Date.now()
 ): Promise<boolean> {
-  // #6837: the D1 Sessions path, when in force, owns session renewal.
-  const d1 = d1SessionFamilyPorts(env);
-  if (d1) return d1.sessions.renew(sessionId, session, nowMs);
-  if (isSessionPortsEnabled(env)) {
-    return sessionFamilyPorts(env).sessions.renew(sessionId, session, nowMs);
-  }
-  return renewSessionWithStore(sessionStore(env), sessionId, session, nowMs);
+  return d1SessionFamilyPorts(env).sessions.renew(sessionId, session, nowMs);
 }
 
 async function hmacSign(secret: string, message: string): Promise<string> {

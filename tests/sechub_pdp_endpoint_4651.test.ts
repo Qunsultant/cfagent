@@ -12,6 +12,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -49,7 +51,7 @@ const MEMBER_ID = "v1:pdpmember000000000000000000000000000000000000001";
 
 async function makeEnv(extra: Record<string, string> = {}) {
   const fake = makeFakeSessionStore();
-  const { namespace, seed } = fake;
+  const { namespace } = fake;
   const now = Date.now();
   const session = (login: string, internalUserId: string) => ({
     githubLogin: login,
@@ -59,9 +61,15 @@ async function makeEnv(extra: Record<string, string> = {}) {
     createdAt: now - 1000,
     authTimeMs: now,
   });
-  seed("sessions", PLATFORM_SESSION, session("platform-user", PLATFORM_ID));
-  seed("sessions", MEMBER_SESSION, session("member-user", MEMBER_ID));
+  // #6989: sessions live on D1 now — seed the session rows
+  // there and bind AGENT_DB (the DO fake's session rows are never
+  // read). Memberships stay in the DO fake: that family has not
+  // moved yet.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, PLATFORM_SESSION, session("platform-user", PLATFORM_ID));
+  await seedD1Session(d1 as unknown as D1Database, MEMBER_SESSION, session("member-user", MEMBER_ID));
   const env = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: namespace,
     ...extra,
   } as unknown as Env;

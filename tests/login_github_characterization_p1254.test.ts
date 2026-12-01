@@ -59,7 +59,9 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createSession, createState, verifyState } from "../src/security/session";
+import { createSession, createState, getSession, listSessionFamilyEntries, verifyState } from "../src/security/session";
+import { createWiredBindingStore } from "../src/security/iaaaLogin";
+import { MockD1Database } from "./mock-d1";
 import { getProvider } from "../src/security/providers";
 import type { Env } from "../src/types";
 
@@ -78,6 +80,11 @@ function makeEnv(overrides: Record<string, unknown> = {}) {
   const { namespace, store } = makeFakeSessionStore();
   const env: Record<string, unknown> = {
     SESSION_STORE: namespace,
+    // #6989: sessions, bindings, and aliases live on D1 now —
+    // the env binds a working AGENT_DB (node:sqlite double);
+    // the DO fake stays for the not-yet-moved families
+    // (memberships, audit, access requests).
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
     // Phase 3 (#6550): IAAA_WIRING_ENABLED lives in
     // environment.config.json (ON in production), so a bare env no
     // longer means wiring is off. The wiring-OFF characterization
@@ -106,6 +113,14 @@ function makeEnv(overrides: Record<string, unknown> = {}) {
 
 const req = (path: string, headers?: Record<string, string>) =>
   new Request(`https://agent.test${path}`, headers ? { headers } : undefined);
+
+/** The session id a login response sets (the session itself lives on D1, #6989). */
+function sessionIdFromResponse(res: Response): string {
+  const cookie = res.headers.get("Set-Cookie") ?? "";
+  const match = /session_id=([0-9a-f-]{36})/i.exec(cookie);
+  expect(match, "login response sets a session_id cookie").not.toBeNull();
+  return match![1];
+}
 
 interface CapturedCall {
   url: string;
@@ -151,12 +166,6 @@ function stubGithub(impl: {
     return new Response("unexpected url", { status: 404 });
   });
   return calls;
-}
-
-function sessionEntries(store: Map<string, string>): [string, any][] {
-  return [...store.entries()]
-    .filter(([k]) => /^sessions:[0-9a-f-]{36}$/.test(k))
-    .map(([k, v]) => [k, JSON.parse(v)]);
 }
 
 function auditEvents(store: Map<string, string>): any[] {
@@ -231,7 +240,8 @@ describe("deleted exact legacy paths (PR-B fall-through)", () => {
       expect(res.status).toBe(200);
       expect(await res.text()).toBe("ASSET:/auth/callback");
       expect(calls).toHaveLength(0);
-      expect(sessionEntries(store)).toHaveLength(0);
+      // #6989: sessions live on D1 now — the DO store holds no sessions.
+      expect(await listSessionFamilyEntries(env, "")).toHaveLength(0);
     }
   });
 });
@@ -257,10 +267,14 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
     expect(res.headers.get("Location")).toBe("/?auth_outcome=signed_in");
     expect(res.headers.get("Set-Cookie")).toContain("session_id=");
 
-    const sessions = sessionEntries(store);
+    const sessions = await listSessionFamilyEntries(env, "");
     expect(sessions).toHaveLength(1);
-    const [sessionKey, session] = sessions[0];
-    expect(Object.keys(session).sort()).toEqual([
+    const sessionId = sessionIdFromResponse(res);
+    expect(sessions![0].key).toBe(sessionId);
+    const session = await getSession(env, sessionId);
+    expect(session).not.toBeNull();
+    const s = session!;
+    expect(Object.keys(s).sort()).toEqual([
       "authTimeMs",
       "createdAt",
       "firstCreatedAt",
@@ -273,19 +287,24 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
       "providerSubject",
       "sessionVersion",
     ]);
-    expect(session.githubLogin).toBe("octocat");
-    expect(session.githubAvatar).toBe("https://avatars.example/4242");
-    expect(session.githubName).toBe("Octo Cat");
-    expect(session.providerIssuer).toBe("https://github.com");
-    expect(session.providerSubject).toBe("4242");
-    expect(session.sessionVersion).toBe(1);
-    expect(session.authTimeMs).toBe(session.createdAt);
-    expect(session.lastActivityMs).toBe(session.createdAt);
-    expect(session.firstCreatedAt).toBe(session.createdAt);
-    expect(typeof session.internalUserId).toBe("string");
-    expect(session.internalUserId.length).toBeGreaterThan(0);
+    expect(s.githubLogin).toBe("octocat");
+    expect(s.githubAvatar).toBe("https://avatars.example/4242");
+    expect(s.githubName).toBe("Octo Cat");
+    expect(s.providerIssuer).toBe("https://github.com");
+    expect(s.providerSubject).toBe("4242");
+    expect(s.sessionVersion).toBe(1);
+    expect(s.authTimeMs).toBe(s.createdAt);
+    expect(s.lastActivityMs).toBe(s.createdAt);
+    expect(s.firstCreatedAt).toBe(s.createdAt);
+    expect(typeof s.internalUserId).toBe("string");
+    expect(s.internalUserId.length).toBeGreaterThan(0);
 
-    expect([...store.keys()].some((k) => k.includes("iaaa-binding:"))).toBe(true);
+    // #6989: the binding lives on D1 now.
+    const binding = await createWiredBindingStore(env).getByProvider(
+      "https://github.com",
+      "4242",
+    );
+    expect(binding?.internalUserId).toBe(s.internalUserId);
 
     // #1760: post-login work runs before the login-success audit,
     // so a fresh login now records TWO events in order: the alias
@@ -295,13 +314,13 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
     const events = auditEvents(store);
     expect(events).toHaveLength(2);
     expect(events[0].type).toBe("iaaa.alias.record");
-    expect(events[0].actorPrincipalId).toBe(session.internalUserId);
+    expect(events[0].actorPrincipalId).toBe(s.internalUserId);
     expect(events[1].type).toBe("auth.login");
     expect(events[1].outcome).toBe("succeeded");
     expect(events[1].decision).toBe("allow");
     expect(events[1].tenantId).toBe("primary");
-    expect(events[1].actorPrincipalId).toBe(session.internalUserId);
-    expect(events[1].correlationId).toBe(sessionKey.replace("sessions:", ""));
+    expect(events[1].actorPrincipalId).toBe(s.internalUserId);
+    expect(events[1].correlationId).toBe(sessionId);
   });
 
   it("wiring OFF: the generic callback route is the login-page outcome redirect with zero upstream calls", async () => {
@@ -318,7 +337,9 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
     stubGithub({ profileBody: { ...PROFILE, name: null } });
     const res = await wiredCallback(env);
     expect(res.status).toBe(302);
-    expect(sessionEntries(store)[0][1].githubName).toBe("octocat");
+    // #6989: the session lives on D1 now.
+    const session = await getSession(env, sessionIdFromResponse(res));
+    expect(session?.githubName).toBe("octocat");
   });
 
   it("provider error parameter → login redirect with signin_failed", async () => {
@@ -392,8 +413,11 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
     const res = await wiredCallback(env);
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/login?auth_outcome=signin_failed");
-    expect(sessionEntries(store)).toHaveLength(0);
-    expect([...store.keys()].some((k) => k.includes("iaaa-binding:"))).toBe(false);
+    // #6989: no session on D1, no binding on D1.
+    expect(await listSessionFamilyEntries(env, "")).toHaveLength(0);
+    expect(
+      await createWiredBindingStore(env).getByProvider("https://github.com", "4242"),
+    ).toBeNull();
     const events = auditEvents(store);
     expect(events).toHaveLength(1);
     expect(events[0].type).toBe("auth.login");
@@ -409,7 +433,8 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
     const res = await wiredCallback(env);
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/login?auth_outcome=signin_failed");
-    expect(sessionEntries(store)).toHaveLength(0);
+    // #6989: no session on D1.
+    expect(await listSessionFamilyEntries(env, "")).toHaveLength(0);
     expect(auditEvents(store)).toHaveLength(0);
   });
 });
@@ -432,7 +457,8 @@ describe("logout (characterization)", () => {
     const cookie = res.headers.get("Set-Cookie") ?? "";
     expect(cookie).toContain("session_id=;");
     expect(cookie).toContain("Max-Age=0");
-    expect(store.has(`sessions:${sessionId}`)).toBe(false);
+    // #6989: the session lived on D1 — logout deletes it there.
+    expect(await getSession(env, sessionId)).toBeNull();
   });
 
   it("wiring ON: a wired session's logout records an auth.logout audit event", async () => {
@@ -451,7 +477,8 @@ describe("logout (characterization)", () => {
       env
     );
     expect(res.status).toBe(302);
-    expect(store.has(`sessions:${sessionId}`)).toBe(false);
+    // #6989: the session lived on D1 — logout deletes it there.
+    expect(await getSession(env, sessionId)).toBeNull();
     const events = auditEvents(store);
     expect(events).toHaveLength(1);
     expect(events[0].type).toBe("auth.logout");

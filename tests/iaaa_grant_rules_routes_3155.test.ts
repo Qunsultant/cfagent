@@ -10,6 +10,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -56,8 +58,13 @@ const VICTIM_ID = "v1:routevictim000000000000000000000000000000000000000001";
 
 async function makeEnv() {
   const { namespace, seed } = makeFakeSessionStore();
-  const seedSession = (cookie: string, login: string, internalUserId: string, issuer: string) =>
-    seed("sessions", cookie, {
+  // #6989: sessions live on D1 now — seed the five session rows
+  // there and bind AGENT_DB (the DO fake's session rows are never
+  // read). Memberships stay in the DO fake: that family has not
+  // moved yet.
+  const d1 = new MockD1Database();
+  const seedSession = async (cookie: string, login: string, internalUserId: string, issuer: string) =>
+    seedD1Session(d1 as unknown as D1Database, cookie, {
       githubLogin: login,
       githubName: login,
       internalUserId,
@@ -69,11 +76,11 @@ async function makeEnv() {
       // #1758 lifecycle harness does.
       authTimeMs: Date.now(),
     });
-  seedSession(ADMIN_A_SESSION, "admin-a", ADMIN_A_ID, "https://github.com");
-  seedSession(ADMIN_B_SESSION, "admin-b", ADMIN_B_ID, "https://github.com");
-  seedSession(PLAT_A_SESSION, "plat-a", PLAT_A_ID, "https://github.com");
-  seedSession(PLAT_B_SESSION, "plat-b", PLAT_B_ID, "https://github.com");
-  seedSession(MEMBER_SESSION, "member-user", MEMBER_ID, "https://github.com");
+  await seedSession(ADMIN_A_SESSION, "admin-a", ADMIN_A_ID, "https://github.com");
+  await seedSession(ADMIN_B_SESSION, "admin-b", ADMIN_B_ID, "https://github.com");
+  await seedSession(PLAT_A_SESSION, "plat-a", PLAT_A_ID, "https://github.com");
+  await seedSession(PLAT_B_SESSION, "plat-b", PLAT_B_ID, "https://github.com");
+  await seedSession(MEMBER_SESSION, "member-user", MEMBER_ID, "https://github.com");
   // Phase 3 (#6550): IAAA_WIRING_ENABLED / IAAA_PDP_ENABLED moved to
   // environment.config.json (defaults.iaaa, both "1" in production),
   // so a bare env now takes the wired + PDP path and these seeded
@@ -82,6 +89,7 @@ async function makeEnv() {
   // and iaaa_github_end_to_end.test.ts — so the fixture opts out
   // of wiring explicitly, as the old bare env did implicitly.
   const env = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: namespace,
     IAAA_WIRING_ENABLED: "0",
     IAAA_PDP_ENABLED: "0",

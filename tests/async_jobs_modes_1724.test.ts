@@ -164,6 +164,7 @@ import {
 } from "../src/services/screenerTaskLedger";
 import { handleAutopilotRoutes } from "../src/agents/routes/autopilot";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { seedD1Session } from "./d1-session-seed";
 import worker from "../src/server";
 
 /* ------------------------------------------------------------------ */
@@ -837,11 +838,15 @@ interface WForwarded {
   deliveryMode: string | null;
 }
 
-function makeWorkerEnv() {
+async function makeWorkerEnv() {
   const forwarded: WForwarded[] = [];
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  seedSession("sessions", W_SESSION_ID, { githubLogin: W_LOGIN, userLogin: W_LOGIN });
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, W_SESSION_ID, { githubLogin: W_LOGIN, userLogin: W_LOGIN });
   const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
@@ -870,15 +875,19 @@ const wReq = (path: string, method = "GET", extraHeaders: Record<string, string>
 
 describe("Worker /api forwarder delivery header", () => {
   it("unmatched /api/* paths return 404 in Worker with zero DO forwarding (#6858)", async () => {
-    const { env, forwarded } = makeWorkerEnv();
+    const { env, forwarded } = await makeWorkerEnv();
     const res = await worker.fetch(wReq("/api/nonexistent-endpoint", "GET", { "x-delivery-mode": "queued" }), env);
     expect(res.status).toBe(404);
     expect(forwarded).toHaveLength(0);
   });
-  it("a queued header does NOT reroute the AgentDB projection branch to the DO (history stays Worker-served, 503 unbound)", async () => {
-    const { env, forwarded } = makeWorkerEnv();
+  it("a queued header does NOT reroute the AgentDB projection branch to the DO (history stays Worker-served)", async () => {
+    // #6989: the "503 unbound" premise is gone — an authenticated caller
+    // requires AGENT_DB bound (requireAuth throws without it), and a
+    // bound AGENT_DB makes readJobHistory return [] instead of null,
+    // so the Worker-served history answers 200 with an empty history.
+    const { env, forwarded } = await makeWorkerEnv();
     const res = await worker.fetch(wReq("/api/jobs/history?chainId=c1", "GET", { "x-delivery-mode": "queued" }), env);
     expect(forwarded).toHaveLength(0);
-    expect(res.status).toBe(503);
+    expect(res.status).toBe(200);
   });
 });

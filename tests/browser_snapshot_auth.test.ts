@@ -13,6 +13,8 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 // src/server.ts re-exports the agent classes, whose real module graph
 // pulls in `cloudflare:` protocol imports the node test loader cannot
@@ -74,11 +76,18 @@ interface ForwardedCall {
   userLogin: string | null;
 }
 
-function makeEnv() {
+async function makeEnv() {
   const forwarded: ForwardedCall[] = [];
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  seedSession("sessions", SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
+    githubLogin: LOGIN,
+    userLogin: LOGIN,
+  });
   const env: any = {
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
@@ -116,7 +125,7 @@ const req = (
 describe("browser snapshot routes require a session (#181)", () => {
   it("POST /api/browser/snapshot unauthenticated → 401, no capture attempted", async () => {
     browserCalls.length = 0;
-    const { env } = makeEnv();
+    const { env } = await makeEnv();
     const res = await worker.fetch(
       req("/api/browser/snapshot", { method: "POST", body: { url: "https://etrade.com" } }),
       env,
@@ -127,7 +136,7 @@ describe("browser snapshot routes require a session (#181)", () => {
 
   it("POST /api/browser/snapshot with an unknown session id → 401, no capture attempted", async () => {
     browserCalls.length = 0;
-    const { env } = makeEnv();
+    const { env } = await makeEnv();
     const res = await worker.fetch(
       req("/api/browser/snapshot", {
         method: "POST",
@@ -142,7 +151,7 @@ describe("browser snapshot routes require a session (#181)", () => {
 
   it("POST /api/browser/snapshot with a valid session → capture runs as before", async () => {
     browserCalls.length = 0;
-    const { env } = makeEnv();
+    const { env } = await makeEnv();
     const res = await worker.fetch(
       req("/api/browser/snapshot", {
         method: "POST",
@@ -159,7 +168,7 @@ describe("browser snapshot routes require a session (#181)", () => {
   });
 
   it("POST /api/browser/transaction-snap unauthenticated → 401, not forwarded", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/browser/transaction-snap", {
         method: "POST",
@@ -172,7 +181,7 @@ describe("browser snapshot routes require a session (#181)", () => {
   });
 
   it("POST /api/browser/transaction-snap with a valid session → handled in Worker with zero DO forwards (#6907)", async () => {
-    const { env, forwarded } = makeEnv();
+    const { env, forwarded } = await makeEnv();
     const res = await worker.fetch(
       req("/api/browser/transaction-snap", {
         method: "POST",

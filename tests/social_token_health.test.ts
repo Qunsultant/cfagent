@@ -21,6 +21,8 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import { seedD1Session } from "./d1-session-seed";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -237,9 +239,12 @@ describe("token-health output never carries a token value", () => {
 
 const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-31200000000c";
 
-function makeEnv(extra: Record<string, unknown> = {}) {
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  seedSession("sessions", SESSION_ID, { githubLogin: "octocat-health" });
+async function makeEnv(extra: Record<string, unknown> = {}) {
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  // #6989: sessions live on D1 now — seed the fixed session id there
+  // (the DO fake's session rows are never read) and bind AGENT_DB.
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: "octocat-health" });
   return {
     // Phase 3 (#6550): SOCIAL_POSTING_ENABLED lives in
     // environment.config.json (OFF in production — wrangler had
@@ -247,6 +252,7 @@ function makeEnv(extra: Record<string, unknown> = {}) {
     // with 404 before auth. These tests pin the token-health
     // route, not the flag, so the gate stays open here.
     SOCIAL_POSTING_ENABLED: "1",
+    AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: sessionStoreNs,
     ...extra,
   } as unknown as Env;
@@ -262,12 +268,12 @@ function req(method: string, path: string, cookie?: string) {
 
 describe("GET /api/social/token-health route", () => {
   it("returns 401 unauthenticated", async () => {
-    const res = await worker.fetch(req("GET", "/api/social/token-health"), makeEnv(), {} as never);
+    const res = await worker.fetch(req("GET", "/api/social/token-health"), await makeEnv(), {} as never);
     expect(res.status).toBe(401);
   });
 
   it("returns 405 for non-GET methods when authenticated", async () => {
-    const env = makeEnv();
+    const env = await makeEnv();
     const res = await worker.fetch(
       req("POST", "/api/social/token-health", SESSION_ID),
       env,
@@ -277,7 +283,7 @@ describe("GET /api/social/token-health route", () => {
   });
 
   it("reports all channels unconfigured when no tokens are set, and leaks no token value", async () => {
-    const env = makeEnv({ X_ACCESS_TOKEN: TEST_TOKEN });
+    const env = await makeEnv({ X_ACCESS_TOKEN: TEST_TOKEN });
     const res = await worker.fetch(
       req("GET", "/api/social/token-health", SESSION_ID),
       env,

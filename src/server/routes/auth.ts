@@ -14,7 +14,8 @@
  * handleAuthLoginRoutes with their branches.
  */
 
-import { sessionStore, SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, getUserLoginCounts } from "../../security/session";
+import { sessionStore, SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, getUserLoginCounts, d1SessionFamilyPorts } from "../../security/session";
+import { createD1AliasKv } from "../../security/d1AliasKv";
 import { unauthorizedJson } from "./apiRefusals";
 import { createWiredAuditStore } from "../../security/iaaaAuditStore";
 import { createKvMembershipStore, listMembershipsFromEntries, grantMembership, readMembershipById, repairMembershipIndexes, resolveMembershipIndexRepairMode, MEMBERSHIP_INDEX_REPAIR_AUDIT_TYPE } from "../../security/iaaaMembershipStore";
@@ -3068,7 +3069,8 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
             }
             const resolvedInternalUserIds: string[] = [];
             const forwardResolved: Array<{ from: string; to: string }> = [];
-            const aliasKv = sessionStore(env);
+            // #6989: the id-migration forward pointer lives on D1 now.
+            const aliasKv = createD1AliasKv(d1SessionFamilyPorts(env).aliases);
             for (const id of resolved.internalUserIds) {
               const migrated = await lookupMigratedUserId(aliasKv, id);
               if (migrated !== null && migrated !== id) {
@@ -3398,8 +3400,9 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               )
             ).internalUserIds[0];
             if (proposalInternalId !== undefined) {
+              // #6989: the id-migration forward pointer lives on D1 now.
               const migrated = await lookupMigratedUserId(
-                sessionStore(env),
+                createD1AliasKv(d1SessionFamilyPorts(env).aliases),
                 proposalInternalId,
               );
               if (migrated !== null) proposalInternalId = migrated;
