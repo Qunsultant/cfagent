@@ -80,7 +80,7 @@ import {
   getAsyncJob,
   resolveAsyncJobMaxRuntimeMs,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -357,7 +357,7 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
     const orm = new DatabaseORM(new MockSqlStorage());
     orm.initializeSchema("test_session_user");
     const engine = createAsyncCapabilityEngine();
-    const harnessCtx = ctx as unknown as AsyncJobsContext & Record<string, unknown>;
+    const harnessCtx = ctx as unknown as AsyncJobsDeps & Record<string, unknown>;
     harnessCtx.env = {
       AGENT_DB: new MockD1Database(),
       ASYNC_JOB_MAX_RUNTIME_MINUTES: "0.001",
@@ -365,7 +365,7 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
     harnessCtx.getOrm = () => orm as never;
     harnessCtx.routeRequest = vi.fn(async () => new Response("ok", { status: 200 })) as never;
     harnessCtx.engine = engine.control as never;
-    return { sql, ctx: harnessCtx as unknown as AsyncJobsContext, engine };
+    return { sql, ctx: harnessCtx as unknown as AsyncJobsDeps, engine };
   }
 
   it("an http.request leg's fetch aborts when the deadline fires, and the row still fails with FAILURE_ASYNC_JOB_TIMEOUT", async () => {
@@ -386,11 +386,11 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
             });
           }),
       );
-      const submitted = await submitAsyncJob(h.ctx, {
+      const submitted = await submitAsyncJob(undefined, undefined, h.ctx, {
         capability: "http.request",
         payload: { method: "GET", pathAndQuery: "/api/ping" },
       } as never);
-      const run = executeAsyncJob(h.ctx, { jobId: submitted.jobId });
+      const run = executeAsyncJob(undefined, undefined, h.ctx, { jobId: submitted.jobId });
       // The deadline is 60 ms of fake time; the leg would hang
       // forever without the abort.
       await vi.advanceTimersByTimeAsync(61);
@@ -401,7 +401,7 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
       expect(settledVia).toBe("abort");
       // The #3907 outcome contract is unchanged: the row goes
       // terminal with the cataloged timeout code.
-      const row = getAsyncJob(h.ctx, submitted.jobId);
+      const row = getAsyncJob(undefined, undefined, h.ctx, submitted.jobId);
       expect(row?.status).toBe("failed");
       expect(row?.errorCode).toBe(FAILURE_ASYNC_JOB_TIMEOUT_CODE);
     } finally {
@@ -420,14 +420,14 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
           return new Response("ok", { status: 200 });
         },
       );
-      const submitted = await submitAsyncJob(h.ctx, {
+      const submitted = await submitAsyncJob(undefined, undefined, h.ctx, {
         capability: "http.request",
         payload: { method: "GET", pathAndQuery: "/api/ping" },
       } as never);
-      const run = executeAsyncJob(h.ctx, { jobId: submitted.jobId });
+      const run = executeAsyncJob(undefined, undefined, h.ctx, { jobId: submitted.jobId });
       await vi.advanceTimersByTimeAsync(61);
       await run;
-      const row = getAsyncJob(h.ctx, submitted.jobId);
+      const row = getAsyncJob(undefined, undefined, h.ctx, submitted.jobId);
       expect(row?.status).toBe("completed");
       expect(capturedSignal).toBeDefined();
       expect(capturedSignal?.aborted).toBe(false);

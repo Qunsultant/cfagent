@@ -57,14 +57,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   handleMaintenanceRoutes,
-  type MaintenanceRouteContext,
-} from "../src/server/routes/handlers/maintenance";
+  type MaintenanceRouteDeps,
+} from "../src/agents/routes/maintenance";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import {
   handleOrchestratorMigrationRoutes,
   migrationInsertSql,
-  type OrchestratorMigrationContext,
-} from "../src/server/routes/handlers/orchestratorMigration";
+  type OrchestratorMigrationDeps,
+} from "../src/agents/routes/orchestratorMigration";
 import {
   createMemoryMembershipStore,
   type Membership,
@@ -81,8 +81,8 @@ import { executeDoDml } from "../src/data/schemaComponent/doDmlExecutor";
 import { isValidStatementCode } from "../src/data/schemaComponent/statementCodes";
 
 const ROUTE_FILES = [
-  "src/server/routes/handlers/maintenance.ts",
-  "src/server/routes/handlers/orchestratorMigration.ts",
+  "src/agents/routes/maintenance.ts",
+  "src/agents/routes/orchestratorMigration.ts",
 ];
 
 /** Strip block + line comments so comment-only SQL never trips the pin. */
@@ -259,7 +259,7 @@ function countRows(db: DatabaseSync, table: string): number {
 const CLEAR_PATH = "/api/maintenance/clear-table";
 
 async function postClear(
-  ctx: MaintenanceRouteContext,
+  ctx: MaintenanceRouteDeps,
   body: Record<string, unknown>,
 ) {
   const req = new Request(`https://agent.test${CLEAR_PATH}`, {
@@ -270,13 +270,7 @@ async function postClear(
     headers: { "Content-Type": "application/json", "x-user-login": ADMIN_LOGIN },
     body: JSON.stringify(body),
   });
-  const res = await handleMaintenanceRoutes(
-    req,
-    new URL(`https://agent.test${CLEAR_PATH}`),
-    CLEAR_PATH,
-    "sess-1",
-    ctx,
-  );
+  const res = await handleMaintenanceRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${CLEAR_PATH}`), CLEAR_PATH, "sess-1");
   return { status: res!.status, body: (await res!.json()) as Record<string, unknown> };
 }
 
@@ -286,7 +280,7 @@ describe("maintenance clear characterization: meta + events (#4387)", () => {
   // identity (mapKv alias + memory membership store, defined
   // below for the import section and reused here, not a second
   // shape). postClear sends the matching x-user-login header.
-  function makeAdminMaintenanceCtx(db: DatabaseSync): MaintenanceRouteContext {
+  function makeAdminMaintenanceCtx(db: DatabaseSync): MaintenanceRouteDeps {
     const store = createMemoryMembershipStore();
     void store.put(platformAdminMembership(ADMIN_ID));
     return {
@@ -306,7 +300,7 @@ describe("maintenance clear characterization: meta + events (#4387)", () => {
         }),
       }),
       flagMembershipStore: store,
-    } as unknown as MaintenanceRouteContext;
+    } as unknown as MaintenanceRouteDeps;
   }
 
   it("preview counts without deleting and without auditing", async () => {
@@ -470,7 +464,7 @@ class FakeMigrationStorage {
   }
 }
 
-function makeMigrationCtx(storage: FakeMigrationStorage): OrchestratorMigrationContext {
+function makeMigrationCtx(storage: FakeMigrationStorage): OrchestratorMigrationDeps {
   const store = createMemoryMembershipStore();
   void store.put(platformAdminMembership(ADMIN_ID));
   const aliasKv = mapKv({
@@ -496,11 +490,11 @@ function makeMigrationCtx(storage: FakeMigrationStorage): OrchestratorMigrationC
     listSchedules: async () => [],
     schedule: async () => ({}),
     scheduleEvery: async () => ({}),
-  } as unknown as OrchestratorMigrationContext;
+  } as unknown as OrchestratorMigrationDeps;
 }
 
 async function postImport(
-  ctx: OrchestratorMigrationContext,
+  ctx: OrchestratorMigrationDeps,
   body: Record<string, unknown>,
 ) {
   const req = new Request(`https://agent.test${IMPORT}`, {
@@ -508,13 +502,7 @@ async function postImport(
     headers: { "Content-Type": "application/json", "x-user-login": ADMIN_LOGIN },
     body: JSON.stringify(body),
   });
-  const res = await handleOrchestratorMigrationRoutes(
-    req,
-    new URL(`https://agent.test${IMPORT}`),
-    IMPORT,
-    "session-1",
-    ctx,
-  );
+  const res = await handleOrchestratorMigrationRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${IMPORT}`), IMPORT, "session-1");
   return { status: res!.status, body: (await res!.json()) as Record<string, unknown> };
 }
 

@@ -27,8 +27,8 @@ import {
 } from "../src/data/d1AuditReportAdapter";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 
 /** Minimal D1Database stand-in over node:sqlite (mirrors #2659). */
 class MockD1Database {
@@ -90,7 +90,7 @@ async function setup() {
     env,
     getOrm: () => ({}),
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   const store = new D1LifecycleAdapter(db);
   return { ctx, emailSend, mock, store, started };
 }
@@ -109,14 +109,14 @@ function req(method: string, path: string, login: string | null, body?: unknown)
 }
 
 function call(
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 }
 
 function seedReport(
@@ -153,7 +153,7 @@ function seedReport(
 }
 
 async function subscribe(
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   store: D1LifecycleAdapter,
 ) {
   await call(ctx, "POST", "/payments/agentic/commercial/lifecycle/preferences", "u1", {

@@ -76,11 +76,11 @@ import {
 } from "../src/trading/dataProviders/providerConfigStore";
 import { transitionProvider } from "../src/trading/dataProviders/lifecycle";
 import { runDataProviderConformance } from "../src/trading/dataProviders/conformance";
-import { buildDataProviderVerifier } from "../src/server/routes/handlers/dataProviders";
+import { buildDataProviderVerifier } from "../src/agents/routes/dataProviders";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
-} from "../src/server/routes/handlers/dataProviders";
+  type DataProviderRoutesDeps,
+} from "../src/agents/routes/dataProviders";
 import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
 import { MockSqlStorage } from "./mock-sql";
 import type { MarketDataResearchQuote } from "../src/types";
@@ -222,10 +222,10 @@ function captureDeps(
   return { sql: sql as never, blobStorage: storage as never, env: {} as never };
 }
 
-function makeRouteCtx(sql: MockSqlStorage, overrides: Partial<DataProviderRoutesContext> = {}) {
+function makeRouteCtx(sql: MockSqlStorage, overrides: Partial<DataProviderRoutesDeps> = {}) {
   // No buildVerifier override: the routes handler must exercise the
   // real buildDataProviderVerifier binding for alpaca.
-  const ctx: DataProviderRoutesContext = {
+  const ctx: DataProviderRoutesDeps = {
     env: {} as Env,
     sql: sql as never,
     userLogin: LOGIN,
@@ -236,7 +236,7 @@ function makeRouteCtx(sql: MockSqlStorage, overrides: Partial<DataProviderRoutes
 }
 
 function callRoute(
-  ctx: DataProviderRoutesContext,
+  ctx: DataProviderRoutesDeps,
   method: string,
   path: string,
   body?: unknown
@@ -247,7 +247,7 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(request, url, path, "session-1", ctx) as Promise<Response>;
+  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1") as Promise<Response>;
 }
 
 describe("adapter: alpaca declares quotes/bars/optionsChains; batch rides the wrapped provider's getQuotes", () => {

@@ -47,8 +47,8 @@ import {
 import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
-} from "../src/server/routes/handlers/dataProviders";
+  type DataProviderRoutesDeps,
+} from "../src/agents/routes/dataProviders";
 import type { Env } from "../src/types";
 import { DataProvidersPanel } from "../src/client/DataProvidersPanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
@@ -354,7 +354,7 @@ describe("deriveProviderHealth boundaries (issue #1235)", () => {
 // ---------------------------------------------------------------------------
 
 function makeRouteCtx(sql: MockSqlStorage) {
-  const ctx: DataProviderRoutesContext = {
+  const ctx: DataProviderRoutesDeps = {
     env: {} as Env,
     sql,
     userLogin: "ops",
@@ -365,13 +365,13 @@ function makeRouteCtx(sql: MockSqlStorage) {
 }
 
 function callRoute(
-  ctx: DataProviderRoutesContext,
+  ctx: DataProviderRoutesDeps,
   method: string,
   path: string
 ): Promise<Response> {
   const url = new URL(`https://agent.internal${path}`);
   const request = new Request(url, { method });
-  return handleDataProviderRoutes(request, url, path, "session-1", ctx) as Promise<Response>;
+  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1") as Promise<Response>;
 }
 
 describe("GET /data-providers health block (issue #1235)", () => {

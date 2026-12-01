@@ -89,8 +89,8 @@ import {
 import { listCapturesByRun } from "../src/trading/dataProviders/captureStore";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
-} from "../src/server/routes/handlers/dataProviders";
+  type DataProviderRoutesDeps,
+} from "../src/agents/routes/dataProviders";
 import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsService";
 import { InMemoryScanRunStore } from "../src/trading/options/scanRunStore";
 import { DataProvidersPanel } from "../src/client/DataProvidersPanel";
@@ -486,14 +486,14 @@ const okVerifier = async () => ({ ok: true, summary: "stub verifier ok" });
 
 function makeRouteCtx(
   sql: any,
-  overrides: Partial<DataProviderRoutesContext> = {}
+  overrides: Partial<DataProviderRoutesDeps> = {}
 ) {
   const auditRows: Array<{
     type: string;
     agent: string;
     payload: Record<string, unknown>;
   }> = [];
-  const ctx: DataProviderRoutesContext = {
+  const ctx: DataProviderRoutesDeps = {
     env: {} as Env,
     sql,
     userLogin: ACTOR,
@@ -515,7 +515,7 @@ function makeRouteCtx(
 }
 
 function callRoute(
-  ctx: DataProviderRoutesContext,
+  ctx: DataProviderRoutesDeps,
   method: string,
   path: string,
   body?: unknown
@@ -526,13 +526,7 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(
-    request,
-    url,
-    path,
-    "session-1",
-    ctx
-  ) as Promise<Response>;
+  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1") as Promise<Response>;
 }
 
 describe("data-provider routes: tier surface (issue #1202)", () => {

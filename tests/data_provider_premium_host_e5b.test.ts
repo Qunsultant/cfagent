@@ -3,7 +3,7 @@
  * wired on-platform.
  *
  * E5 (#1202) delivered tier entitlements at the data layer but left
- * the premium host unwired: PremiumRouteContext carried no storage
+ * the premium host unwired: PremiumRouteDeps carried no storage
  * handles, so the paid scan constructed UnifiedOptionsService with
  * no platform deps — no captures, no tier-checked resolution. This
  * suite pins the wiring:
@@ -74,9 +74,9 @@ import { makeFakeSessionStore } from "./fake-session-store";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
 import {
   handlePremiumRoutes,
-  type PremiumRouteContext,
-} from "../src/server/routes/handlers/premium";
-import * as premiumModule from "../src/server/routes/handlers/premium";
+  type PremiumRouteDeps,
+} from "../src/agents/routes/premium";
+import * as premiumModule from "../src/agents/routes/premium";
 import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
 import {
   bootstrapDataProviders,
@@ -231,7 +231,7 @@ function makeCtx(
   orm: DatabaseORM,
   env: Env,
   blobStorage: ReturnType<typeof fakeBlobStorage>
-): PremiumRouteContext {
+): PremiumRouteDeps {
   return {
     env,
     getOrm: () => orm,
@@ -241,7 +241,7 @@ function makeCtx(
     persistScreenerReportCanonical: async () => {},
     sql: sql as any,
     blobStorage: blobStorage as any,
-  } as PremiumRouteContext;
+  } as PremiumRouteDeps;
 }
 
 function paidScanRequest(login: string = LOGIN) {
@@ -251,15 +251,9 @@ function paidScanRequest(login: string = LOGIN) {
   });
 }
 
-async function runPaidScan(ctx: PremiumRouteContext, login: string = LOGIN) {
+async function runPaidScan(ctx: PremiumRouteDeps, login: string = LOGIN) {
   const request = paidScanRequest(login);
-  const response = await handlePremiumRoutes(
-    request,
-    new URL(request.url),
-    PATH,
-    "session-1",
-    ctx
-  );
+  const response = await handlePremiumRoutes(undefined, undefined, ctx, request, new URL(request.url), PATH, "session-1");
   expect(response).not.toBeNull();
   return response!;
 }
@@ -396,13 +390,7 @@ describe("premium options-scan unpaid preservation (issue #1206)", () => {
     const request = new Request(`https://agent.internal${PATH}?symbol=NVDA`, {
       method: "GET",
     });
-    const response = await handlePremiumRoutes(
-      request,
-      new URL(request.url),
-      PATH,
-      "session-1",
-      ctx
-    );
+    const response = await handlePremiumRoutes(undefined, undefined, ctx, request, new URL(request.url), PATH, "session-1");
     expect(response).not.toBeNull();
     expect(response!.status).toBe(402);
     expect(listCapturesByProvider(sql as any, "primary", "etrade")).toHaveLength(
@@ -422,7 +410,7 @@ describe("makePremiumRouteContext (issue #1206)", () => {
   it("(d) binds exactly the host's handles and delegates the host methods", async () => {
     const make = (premiumModule as Record<string, unknown>)[
       "makePremiumRouteContext"
-    ] as ((host: unknown) => PremiumRouteContext) | undefined;
+    ] as ((host: unknown) => PremiumRouteDeps) | undefined;
     expect(typeof make).toBe("function");
 
     const env = optionsEnv();

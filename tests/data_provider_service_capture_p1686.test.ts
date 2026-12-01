@@ -329,8 +329,8 @@ describe("source pins: NLQ threading", () => {
   });
 
   it("NLQ route rest-mode options literal carries top-level storage", () => {
-    const line = lineWith(src("server/routes/handlers/mcpChatNlq.ts"), "fitDiscoveryRunner: createFitDiscoveryRunner");
-    expect(line).toContain("socialBriefPort, storage: ctx.getStorage?.()");
+    const line = lineWith(src("agents/routes/mcpChatNlq.ts"), "fitDiscoveryRunner: createFitDiscoveryRunner");
+    expect(line).toContain("socialBriefPort, storage: deps.getStorage?.()");
   });
 
   it("NLQExecutionDeps declares optional storage", () => {
@@ -347,7 +347,9 @@ describe("source pins: MCP threading", () => {
     const span = spanBetween(
       src("agents/orchestrator.ts"),
       "private chatTurnHelpersContext()",
-      "activeTurnMetadata:"
+      // #6983: activeTurnMetadata rode on the bag and is now an explicit
+      // deriveTurn arg; the builder's last field is the new span end.
+      "turnTraceparent: () => this.turnTraceparent(),"
     );
     expect(span).toContain("storage: this.ctx.storage");
   });
@@ -358,7 +360,7 @@ describe("source pins: MCP threading", () => {
       "export function createTurnTools(",
       "return {"
     );
-    expect(span).toContain("storage: ctx.storage");
+    expect(span).toContain("storage: deps.storage");
   });
 
   it("etrade_market_scan constructs the service with context storage", () => {
@@ -366,8 +368,8 @@ describe("source pins: MCP threading", () => {
     expect(line).toContain("context.storage");
   });
 
-  it("ChatTurnHelpersContext declares optional storage", () => {
-    expect(interfaceBlock(src("agents/orchestrator/chatTurnHelpers.ts"), "ChatTurnHelpersContext")).toContain("storage?:");
+  it("ChatTurnHelpersDeps declares optional storage", () => {
+    expect(interfaceBlock(src("agents/orchestrator/chatTurnHelpers.ts"), "ChatTurnHelpersDeps")).toContain("storage?:");
   });
 });
 
@@ -469,11 +471,14 @@ describe("source pins: trading-agent threading", () => {
 
 describe("source pins: NLQ mcp-mode coverage (scope update — fully in scope)", () => {
   it("NLQ mcp mode passes storage (no exception; ports/stores/runners stay absent)", () => {
-    const fileSrc = src("server/routes/handlers/mcpChatNlq.ts");
-    const mcpIdx = fileSrc.indexOf('resolvedNlqMode.mode === "mcp"');
+    const fileSrc = src("agents/routes/mcpChatNlq.ts");
+    // #6983: the mode-vocabulary unification renamed the resolved-mode
+    // read to the plain nlqMode local; the mcp branch still passes the
+    // DO blob handle (storage) and no ports/stores/runners.
+    const mcpIdx = fileSrc.indexOf('nlqMode === "mcp"');
     expect(mcpIdx).toBeGreaterThan(-1);
     const span = fileSrc.slice(mcpIdx, fileSrc.indexOf(": await executeNaturalLanguageQuery(", mcpIdx));
-    expect(span).toContain("storage: ctx.getStorage?.()");
+    expect(span).toContain("storage: deps.getStorage?.()");
     expect(span).not.toContain("stockScreenPort");
     expect(span).not.toContain("scanRunStore");
   });

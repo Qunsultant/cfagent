@@ -13,7 +13,7 @@
  *    moves, credential-REFERENCE-only configuration, a real verify
  *    step recording evidence, and an audit emission for every
  *    accepted AND rejected transition;
- *  - an HTTP surface (src/server/routes/handlers/dataProviders.ts):
+ *  - an HTTP surface (src/agents/routes/dataProviders.ts):
  *    GET /data-providers (configs + routes + servability computed by
  *    the registry's own resolveRoute), GET /data-providers/:id, and
  *    POST /data-providers/:id/{register,configure,verify,enable,
@@ -54,8 +54,8 @@ import {
 } from "../src/trading/dataProviders/captureStore";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
-} from "../src/server/routes/handlers/dataProviders";
+  type DataProviderRoutesDeps,
+} from "../src/agents/routes/dataProviders";
 import type { Env } from "../src/types";
 
 // ---------------------------------------------------------------------------
@@ -462,9 +462,9 @@ function stubAdapter(id: DataProviderId, capabilities: DataProvider["capabilitie
 // Routes
 // ---------------------------------------------------------------------------
 
-function makeRouteCtx(sql: MockSqlStorage, overrides: Partial<DataProviderRoutesContext> = {}) {
+function makeRouteCtx(sql: MockSqlStorage, overrides: Partial<DataProviderRoutesDeps> = {}) {
   const auditRows: Array<{ type: string; agent: string; payload: Record<string, unknown> }> = [];
-  const ctx: DataProviderRoutesContext = {
+  const ctx: DataProviderRoutesDeps = {
     env: {} as Env,
     sql,
     userLogin: ACTOR,
@@ -479,7 +479,7 @@ function makeRouteCtx(sql: MockSqlStorage, overrides: Partial<DataProviderRoutes
 }
 
 function callRoute(
-  ctx: DataProviderRoutesContext,
+  ctx: DataProviderRoutesDeps,
   method: string,
   path: string,
   body?: unknown
@@ -490,7 +490,7 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(request, url, path, "session-1", ctx) as Promise<Response>;
+  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1") as Promise<Response>;
 }
 
 describe("routes: reads", () => {
@@ -557,7 +557,7 @@ describe("routes: reads", () => {
     const sql = newStore();
     const { ctx } = makeRouteCtx(sql);
     const url = new URL("https://agent.internal/audit");
-    const out = await handleDataProviderRoutes(new Request(url), url, "/audit", "s", ctx);
+    const out = await handleDataProviderRoutes(undefined, undefined, ctx, new Request(url), url, "/audit", "s");
     expect(out).toBeNull();
   });
 });

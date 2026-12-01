@@ -64,8 +64,8 @@ import { bindEtradeQuoteDeps } from "../src/trading/screenerPipeline";
 import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
-} from "../src/server/routes/handlers/dataProviders";
+  type DataProviderRoutesDeps,
+} from "../src/agents/routes/dataProviders";
 import { ETradeError, ETradeErrorCode } from "../src/aspects/errorCodes";
 import { PublicMcpClient, PublicMcpError } from "../src/mcps/public/publicMcp";
 import { PublicDataError } from "../src/services/publicData";
@@ -1048,19 +1048,13 @@ describe("health projection v2 (issue #1248)", () => {
     seedProviderConfigs(sql as any);
     await writeFetchFailed(sql, "2026-10-23T10:00:00.000Z");
     await writeFetchFailed(sql, "2026-10-23T10:05:00.000Z");
-    const ctx: DataProviderRoutesContext = {
+    const ctx: DataProviderRoutesDeps = {
       env: {} as Env,
       sql: sql as any,
       userLogin: "ops",
       recordAudit: () => ({ id: "audit-1" }),
     };
-    const res = await handleDataProviderRoutes(
-      new Request("http://x/data-providers"),
-      new URL("http://x/data-providers"),
-      "/data-providers",
-      "sess",
-      ctx
-    );
+    const res = await handleDataProviderRoutes(undefined, undefined, ctx, new Request("http://x/data-providers"), new URL("http://x/data-providers"), "/data-providers", "sess");
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     const etrade = body.providers.find((p: any) => p.id === "etrade");

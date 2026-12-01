@@ -675,19 +675,13 @@ async function patchSettings(
     headers: { "x-user-login": "op", "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  return handlePlatformTenantRoutes(
-    req,
-    new URL("https://worker.test/platform-tenants/tenant-a/settings"),
-    "/platform-tenants/tenant-a/settings",
-    "session-1",
-    {
+  return handlePlatformTenantRoutes(undefined, undefined, {
       env: env as never,
       commercial: s.commercial as never,
       directory: directory as never,
       operators: { listOperators: async () => [{ login: "op", addedBy: "seed", addedAtMs: 1 }] } as never,
       auditPolicy: null,
-    },
-  );
+    }, req, new URL("https://worker.test/platform-tenants/tenant-a/settings"), "/platform-tenants/tenant-a/settings", "session-1");
 }
 
 const PATCH_ALL = {
