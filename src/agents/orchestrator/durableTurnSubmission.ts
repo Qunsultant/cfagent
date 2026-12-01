@@ -37,9 +37,11 @@
 import type { SubmitMessagesResult, ThinkSubmissionInspection } from "../../actors/thinkAdapter";
 import type { UiChatMessage } from "../../actors/actorPorts";
 import type { RouteDecision } from "../../types";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Ports the durable-turn functions receive from the class. */
-export interface DurableTurnContext {
+export interface DurableTurnDeps {
   /** Canonical transcript reads/writes (the actor port session). */
   getPortMessages: () => Promise<UiChatMessage[]>;
   addPortMessages: (messages: UiChatMessage[]) => Promise<void>;
@@ -115,13 +117,20 @@ export interface SubmittedTurnHandle {
  * identity stamping that reads the stash keeps working unchanged.
  */
 export async function submitChatTurn(
-  ctx: DurableTurnContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: DurableTurnDeps,
   opts: SubmitChatTurnOptions
 ): Promise<SubmittedTurnHandle> {
-  const epoch = ctx.turnEpoch();
-  const existing = await ctx.getPortMessages();
+  void execution;
+  void universal;
+  const epoch = deps.turnEpoch();
+  const existing = await deps.getPortMessages();
   const tailUser = [...existing].reverse().find((m: any) => m?.role === "user");
-  const isResend = !!tailUser && ctx.extractMessageText(tailUser) === opts.userText;
+  const isResend = !!tailUser && deps.extractMessageText(tailUser) === opts.userText;
   const requestId = crypto.randomUUID();
   const userMessage = {
     id: isResend ? (tailUser as any).id : crypto.randomUUID(),
@@ -139,12 +148,12 @@ export async function submitChatTurn(
   // Upsert-by-id: a fresh message joins the tail; a re-send
   // refreshes the tail message's metadata in place (the new
   // turnRequestId + record suppression), never a second copy.
-  await ctx.addPortMessages([userMessage as any]);
-  const submission = await ctx.submitMessages([userMessage], {
+  await deps.addPortMessages([userMessage as any]);
+  const submission = await deps.submitMessages([userMessage], {
     ...(opts.submissionKey ? { idempotencyKey: opts.submissionKey } : {}),
     metadata: { turnRequestId: requestId },
   });
-  ctx.markSubmittedTurnActive({ submissionId: submission.submissionId, epoch });
+  deps.markSubmittedTurnActive({ submissionId: submission.submissionId, epoch });
   const correlatedRequestId =
     typeof (submission.metadata as { turnRequestId?: unknown } | undefined)?.turnRequestId === "string"
       ? ((submission.metadata as { turnRequestId: string }).turnRequestId as string)
@@ -161,9 +170,14 @@ export async function submitChatTurn(
  * waitForSubmission again is the SDK's documented recovery.
  */
 export async function awaitChatTurnSubmission(
-  ctx: DurableTurnContext,
+  // #6983: the composed pair leads every handler signature (see submitChatTurn).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: DurableTurnDeps,
   handle: SubmittedTurnHandle
 ): Promise<{ result: { text: string }; route: RouteDecision }> {
+  void execution;
+  void universal;
   const fallbackRoute: RouteDecision = {
     agent: "search",
     confidence: 0,
@@ -174,14 +188,14 @@ export async function awaitChatTurnSubmission(
     let inspection: ThinkSubmissionInspection | null = null;
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
-        inspection = await ctx.waitForSubmission(handle.submissionId);
+        inspection = await deps.waitForSubmission(handle.submissionId);
       } catch {
-        inspection = await ctx.inspectSubmission(handle.submissionId).catch(() => null);
+        inspection = await deps.inspectSubmission(handle.submissionId).catch(() => null);
       }
       if (!inspection) break;
       if (inspection.status !== "pending" && inspection.status !== "running") break;
     }
-    const route = ctx.submittedTurnRoutes.get(handle.requestId) ?? fallbackRoute;
+    const route = deps.submittedTurnRoutes.get(handle.requestId) ?? fallbackRoute;
     if (!inspection) {
       throw new Error("Submitted chat turn could not be inspected after submission.");
     }
@@ -198,18 +212,18 @@ export async function awaitChatTurnSubmission(
     }
     let text = "";
     if (inspection.messageId) {
-      const thinkMessages = await ctx.getThinkMessages();
+      const thinkMessages = await deps.getThinkMessages();
       const assistant = thinkMessages.find(
         (m: any) => m && typeof m === "object" && m.id === inspection.messageId
       );
       if (assistant) {
-        text = ctx.extractMessageText(assistant);
+        text = deps.extractMessageText(assistant);
         // Mirror into the canonical port transcript (upsert-by-id)
         // — unless a memory reset landed mid-turn: a stale turn's
         // message must not reappear in the cleared transcript (the
         // #1738 epoch rule the facet wrapper enforced).
-        if (ctx.turnEpoch() === handle.epoch) {
-          await ctx.addPortMessages([assistant as UiChatMessage]);
+        if (deps.turnEpoch() === handle.epoch) {
+          await deps.addPortMessages([assistant as UiChatMessage]);
         } else {
           return { result: { text: "" }, route };
         }
@@ -217,6 +231,6 @@ export async function awaitChatTurnSubmission(
     }
     return { result: { text }, route };
   } finally {
-    ctx.markSubmittedTurnSettled(handle.submissionId);
+    deps.markSubmittedTurnSettled(handle.submissionId);
   }
 }

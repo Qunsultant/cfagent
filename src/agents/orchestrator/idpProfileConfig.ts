@@ -25,14 +25,26 @@ import {
   validateIdpProfileConfig,
   type IdpProfileConfig,
 } from "../../security/idpProfileConfig";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface IdpProfileConfigContext {
+/** #6983: the subset of OrchestratorAgent surface the IDP profile config needs. */
+export interface IdpProfileConfigDeps {
   sql: Parameters<typeof createOrmPorts>[0];
 }
 
 /** Read the effective IDP profile config (runtime overrides over shipped defaults). */
-export function runGetIdpProfileConfig(ctx: IdpProfileConfigContext): IdpProfileConfig {
-  const settings = createOrmPorts(ctx.sql).settings;
+export function runGetIdpProfileConfig(
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here; the caller passes no pair.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: IdpProfileConfigDeps,
+): IdpProfileConfig {
+  void execution;
+  void universal;
+  const settings = createOrmPorts(deps.sql).settings;
   settings.ensureSchema();
   return loadIdpProfileConfig(settings);
 }
@@ -44,14 +56,19 @@ export function runGetIdpProfileConfig(ctx: IdpProfileConfigContext): IdpProfile
  * config after the write.
  */
 export function runSetIdpProfileConfig(
-  ctx: IdpProfileConfigContext,
+  // #6983: the composed pair leads every handler signature (see runGetIdpProfileConfig).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: IdpProfileConfigDeps,
   value: unknown,
 ): IdpProfileConfig {
+  void execution;
+  void universal;
   const checked = validateIdpProfileConfig(value);
   if (!checked.ok) {
     throw new Error(`Invalid IDP profile config: ${checked.reason}`);
   }
-  const settings = createOrmPorts(ctx.sql).settings;
+  const settings = createOrmPorts(deps.sql).settings;
   settings.ensureSchema();
   settings.set(
     IDP_PROFILE_ATTRIBUTE_SET_KEY,

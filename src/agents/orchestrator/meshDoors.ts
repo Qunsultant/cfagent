@@ -109,7 +109,7 @@ import {
   AGENTIC_SPEND_AGENT_ID,
   type PaymentRecord,
 } from "../../payments/ledger";
-import type { JobStatusRouteContext } from "../../server/routes/handlers/jobStatus";
+import type { JobStatusRouteDeps } from "../routes/jobStatus";
 import { tradingAgentName } from "../trading-agent";
 import { getUserDid } from "../did";
 import {
@@ -457,7 +457,7 @@ function resolveStub<T>(
 export function jobStatusRouteContext(
   env: Env,
   request: Request,
-): JobStatusRouteContext {
+): JobStatusRouteDeps {
   const actingLogin = request.headers.get("x-user-login");
   return {
     readJobStatus: (jobId) => getPipelineJobStatusViaDoor(env, jobId),

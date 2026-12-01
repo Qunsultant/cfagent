@@ -29,6 +29,8 @@ import {
 } from "../../services/riskPolicyEngine";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -40,12 +42,11 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * remains the class's static (AUTOPILOT_STATE_KEY); it is passed by
  * value so the stored key string is unchanged.
  */
-export interface AutopilotContext {
+export interface AutopilotDeps {
   env: Env;
   ensureTables: () => AgentContext["storage"]["sql"];
   getOrm: () => DatabaseORM;
   audit: (type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>) => void;
-  autopilotStateKey: string;
 }
 
 export function marketDateKey(now: Date = new Date()): string {
@@ -56,21 +57,46 @@ export function marketDateKey(now: Date = new Date()): string {
 }
 
 /** The family's ports over the context's sql handle (#2359). */
-function ports(ctx: AutopilotContext): OrchestratorTablePorts {
-  return createOrchestratorTablePorts(ctx.ensureTables() as never);
+function ports(
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AutopilotDeps,
+): OrchestratorTablePorts {
+  void execution;
+  void universal;
+  return createOrchestratorTablePorts(deps.ensureTables() as never);
 }
 
-export function readAutopilotStateRaw(ctx: AutopilotContext): Record<string, any> {
+export function readAutopilotStateRaw(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AutopilotDeps,
+  autopilotStateKey: string,
+): Record<string, any> {
+  void execution;
+  void universal;
   try {
-    const raw = ports(ctx).autopilot.getValue(ctx.autopilotStateKey);
+    const raw = ports(execution, universal, deps).autopilot.getValue(autopilotStateKey);
     return raw ? (JSON.parse(raw) as Record<string, any>) : {};
   } catch {
     return {};
   }
 }
 
-export function getAutopilotState(ctx: AutopilotContext) {
-  const raw = readAutopilotStateRaw(ctx, );
+export function getAutopilotState(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AutopilotDeps,
+  autopilotStateKey: string,
+) {
+  void execution;
+  void universal;
+  const raw = readAutopilotStateRaw(execution, universal, deps, autopilotStateKey, );
   const today = marketDateKey();
   const storedDate = typeof raw.ordersDate === "string" ? raw.ordersDate : today;
   return {
@@ -85,12 +111,21 @@ export function getAutopilotState(ctx: AutopilotContext) {
   };
 }
 
-export function writeAutopilotState(ctx: AutopilotContext, patch: Record<string, unknown>) {
-  const current = getAutopilotState(ctx, );
+export function writeAutopilotState(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AutopilotDeps,
+  autopilotStateKey: string,
+  patch: Record<string, unknown>,
+) {
+  void execution;
+  void universal;
+  const current = getAutopilotState(execution, universal, deps, autopilotStateKey, );
   const next = { ...current, ...patch, updatedAt: new Date().toISOString() };
   try {
-    ports(ctx).autopilot.putValue(
-      ctx.autopilotStateKey,
+    ports(execution, universal, deps).autopilot.putValue(
+      autopilotStateKey,
       JSON.stringify(next),
       next.updatedAt
     );
@@ -104,14 +139,25 @@ export function writeAutopilotState(ctx: AutopilotContext, patch: Record<string,
 }
 
 /** Counts a broker submission against today's autonomous order budget. */
-export function incrementAutopilotOrdersToday(ctx: AutopilotContext): void {
-  const state = getAutopilotState(ctx, );
-  writeAutopilotState(ctx, { ordersToday: state.ordersToday + 1, ordersDate: state.ordersDate });
+export function incrementAutopilotOrdersToday(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AutopilotDeps,
+  autopilotStateKey: string,
+): void {
+  void execution;
+  void universal;
+  const state = getAutopilotState(execution, universal, deps, autopilotStateKey, );
+  writeAutopilotState(execution, universal, deps, autopilotStateKey, { ordersToday: state.ordersToday + 1, ordersDate: state.ordersDate });
 }
 
 /** Best-effort broker balance snapshot; null when unavailable. */
 export async function fetchBrokerBalanceSnapshot(
-  ctx: AutopilotContext,
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AutopilotDeps,
   userLogin: string,
   requestedEnv: unknown,
   // Issue #5100 (F3 of #5094): the validated binding resolution the
@@ -121,15 +167,17 @@ export async function fetchBrokerBalanceSnapshot(
   // account id in logs.
   binding?: ExecutionAccountContext,
 ): Promise<unknown | null> {
+  void execution;
+  void universal;
   try {
     // Issue #2442 S3: the snapshot verdict resolves identity via the
     // alias record, so it agrees with the panel instead of missing
     // internal-id and alias-login keys. The data leg below (the
     // client) is untouched here; S2 (#2441) owns the client.
-    const identity = await etradeIdentityFromLogin(ctx.env, userLogin);
-    const valid = await getValidTokens(ctx.env, userLogin, requestedEnv as any, identity);
+    const identity = await etradeIdentityFromLogin(deps.env, userLogin);
+    const valid = await getValidTokens(deps.env, userLogin, requestedEnv as any, identity);
     if (!valid) return null;
-    const client = new ETradeRestClient(ctx.env, userLogin, requestedEnv as any);
+    const client = new ETradeRestClient(deps.env, userLogin, requestedEnv as any);
     const accounts = await client.fetchAccounts();
     const key = accounts?.[0]?.accountKey || accounts?.[0]?.accountId;
     if (!key) return null;
@@ -155,9 +203,17 @@ export async function fetchBrokerBalanceSnapshot(
  * live-book feed is a follow-up; until then this is the book view available
  * server-side, and a null result makes the envelope fail closed.
  */
-export function openNotionalForSymbol(ctx: AutopilotContext, symbol: string): number | null {
+export function openNotionalForSymbol(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AutopilotDeps,
+  symbol: string,
+): number | null {
+  void execution;
+  void universal;
   try {
-    const trades = ctx.getOrm().trades?.findMany({}) as Array<Record<string, any>> | undefined;
+    const trades = deps.getOrm().trades?.findMany({}) as Array<Record<string, any>> | undefined;
     if (!trades) return null;
     const target = symbol.toUpperCase();
     let net = 0;
@@ -178,7 +234,13 @@ export function openNotionalForSymbol(ctx: AutopilotContext, symbol: string): nu
  * Evaluates the envelope, signs the verdict server-side, and records it.
  * Used by the preview gate, the execute gate, and the dry-run endpoint.
  */
-export async function evaluateAndRecordAutopilotVerdict(ctx: AutopilotContext, params: {
+export async function evaluateAndRecordAutopilotVerdict(
+  // #6983: the composed pair leads every handler signature (see ports).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AutopilotDeps,
+  autopilotStateKey: string,
+  params: {
   userLogin: string;
   requestedEnv: unknown;
   sessionId: string;
@@ -189,16 +251,19 @@ export async function evaluateAndRecordAutopilotVerdict(ctx: AutopilotContext, p
    *  recorded on the verdict. (The resolved context, not just the
    *  tuple — the verdict also carries the binding scope + source.) */
   binding?: ExecutionAccountContext;
-}): Promise<{ verdict: PolicyVerdict; attestation: PolicyVerdictAttestation }> {
-  const state = getAutopilotState(ctx, );
-  const balance = await fetchBrokerBalanceSnapshot(ctx, params.userLogin, params.requestedEnv, params.binding);
+},
+): Promise<{ verdict: PolicyVerdict; attestation: PolicyVerdictAttestation }> {
+  void execution;
+  void universal;
+  const state = getAutopilotState(execution, universal, deps, autopilotStateKey, );
+  const balance = await fetchBrokerBalanceSnapshot(execution, universal, deps, params.userLogin, params.requestedEnv, params.binding);
   const accountState: AutopilotAccountState = buildAccountStateFromBalance(balance, {
     ordersToday: state.ordersToday,
     peakEquity: state.peakEquity,
     asOf: new Date().toISOString(),
   });
   // Overlay the per-symbol exposure a balance payload cannot express.
-  accountState.positionNotionalForSymbol = openNotionalForSymbol(ctx, params.intent.symbol);
+  accountState.positionNotionalForSymbol = openNotionalForSymbol(execution, universal, deps, params.intent.symbol);
 
   const verdict = evaluatePolicy({
     intent: params.intent,
@@ -209,17 +274,17 @@ export async function evaluateAndRecordAutopilotVerdict(ctx: AutopilotContext, p
   });
 
   const attestation = await attestVerdict(verdict, {
-    signingKey: ctx.env.SESSION_SECRET,
+    signingKey: deps.env.SESSION_SECRET,
     authorizerDid: state.running ? AGENT_DIDS.ORCHESTRATOR : "did:user:pending-human-authorization",
   });
 
   // Track peak equity so drawdown can be computed on later evaluations.
   if (accountState.equity !== null && (state.peakEquity === null || accountState.equity > state.peakEquity)) {
-    writeAutopilotState(ctx, { peakEquity: accountState.equity });
+    writeAutopilotState(execution, universal, deps, autopilotStateKey, { peakEquity: accountState.equity });
   }
 
   try {
-    ports(ctx).verdicts.insertVerdict({
+    ports(execution, universal, deps).verdicts.insertVerdict({
       id: verdict.verdictId,
       sessionId: params.sessionId,
       symbol: verdict.intents.symbol,
@@ -263,7 +328,7 @@ export async function evaluateAndRecordAutopilotVerdict(ctx: AutopilotContext, p
   }
 
   // Ledger event the control center already knows how to render.
-  ctx.audit("autopilot.policy_verdict", "trading", {
+  deps.audit("autopilot.policy_verdict", "trading", {
     verdictId: verdict.verdictId,
     draftId: params.draftId ?? null,
     symbol: verdict.intents.symbol,

@@ -35,6 +35,8 @@ import {
   type PublishEntry,
 } from "../../services/researchTriggers";
 import type { ResearchEnrichStageOutput } from "../../services/researchEnrichHandoff";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -50,7 +52,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * const declared in orchestrator.ts, passed by value under its own
  * name so the dispatch body keeps referring to the named constant.
  */
-export interface ResearchPublishContext {
+export interface ResearchPublishDeps {
   env: Env;
   readSettingRaw?: (key: string) => string | null;
   agentCtx: AgentContext;
@@ -73,7 +75,6 @@ export interface ResearchPublishContext {
   ) => Promise<{ status: string; error?: string; summary?: string; output?: unknown }>;
   getReportDispatchHitl: () => boolean;
   createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string;
-  RESEARCH_TASK_HEARTBEAT_MS: number;
 }
 
 /**
@@ -92,11 +93,18 @@ export interface ResearchPublishContext {
  * Never throws: a run whose documents all failed still gets its record.
  */
 export async function generateAndStoreResearchReport(
-  ctx: Pick<ResearchPublishContext, "env" | "ensureTables">,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ResearchPublishDeps,
   agent: { generateAndStoreResearchArtifacts: (report: ResearchReport) => Promise<ResearchWorkbookOutcome> },
   report: ResearchReport,
   opts: { trigger: "manual" | "scheduled"; userLogin: string },
 ): Promise<{ reportId: string | null; created: boolean; artifacts: ResearchReportArtifactOutcome }> {
+  void execution;
+  void universal;
   const artifacts: ResearchReportArtifactOutcome = {
     pdfStatus: "failed",
     xlsxStatus: "failed",
@@ -105,7 +113,7 @@ export async function generateAndStoreResearchReport(
 
   try {
     const { generateReportStage } = await import("../../services/unifiedReportPipeline");
-    const staged = await generateReportStage(ctx.env as any, {
+    const staged = await generateReportStage(deps.env as any, {
       type: "research",
       trigger: opts.trigger === "scheduled" ? "scheduled" : "manual",
       result: report,
@@ -148,7 +156,7 @@ export async function generateAndStoreResearchReport(
 
   const stored = await storeReportAtGeneration(
     researchReportToStoreInput(report, artifacts, opts.userLogin),
-    ctx.env,
+    deps.env,
   );
 
   const reportId = stored?.reportId ?? null;
@@ -164,7 +172,12 @@ export async function generateAndStoreResearchReport(
  * agent_reports (#6101 step 8) — the table the Reports tab (#318)
  * and AI Search read.
  */
-export async function runResearchAndPublish(ctx: ResearchPublishContext, 
+export async function runResearchAndPublish(
+  // #6983: the composed pair leads every handler signature (see generateAndStoreResearchReport).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ResearchPublishDeps,
+  researchTaskHeartbeatMs: number,
   trigger: "manual" | "scheduled",
   userLogin?: string,
   /** Issue #5912 — the venue/mode this run names, if any. */
@@ -180,7 +193,7 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
     report?: ResearchReport;
     /** Deliver input: the generation result. */
     publication?: { reportId: string | null; created: boolean; artifacts: ResearchReportArtifactOutcome };
-  }
+  },
 ): Promise<{
   success: boolean;
   error?: string;
@@ -204,6 +217,8 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
   taskId?: string | null;
   executionPath?: ResearchExecutionPath;
 }> {
+  void execution;
+  void universal;
   // Issue #2327 (Agent Mesh S3): the publish entry names its actor
   // or refuses. Callers arrive with an identity — the manual route
   // with the session login, the scheduled tick with the configured
@@ -221,7 +236,7 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
     };
   }
   const login = userLogin as string;
-  const agent = ctx.getResearchAgent(login);
+  const agent = deps.getResearchAgent(login);
   if (!agent) {
     return { success: false, error: "ResearchAgent binding not configured." };
   }
@@ -235,7 +250,7 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
       return { success: false, error: "research_stage_report_missing" };
     }
     if (stage === "generate") {
-      const publication = await generateAndStoreResearchReport(ctx, agent, stageReport, {
+      const publication = await generateAndStoreResearchReport(execution, universal, deps, agent, stageReport, {
         trigger,
         userLogin: login,
       });
@@ -251,7 +266,7 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
     if (!publication) {
       return { success: false, error: "research_stage_publication_missing" };
     }
-    const delivery = await deliverResearchReport(ctx, agent, stageReport, {
+    const delivery = await deliverResearchReport(execution, universal, deps, agent, stageReport, {
       reportId: publication.reportId,
       pdfKey: publication.artifacts.pdfKey ?? null,
       trigger,
@@ -272,8 +287,8 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
   let effectiveSelection = selection;
   if (!selection?.brokerId || !selection.mode) {
     const resolved = await resolveCopilotTradingSelection({
-      env: ctx.env,
-      readSettingRaw: ctx.readSettingRaw,
+      env: deps.env,
+      readSettingRaw: deps.readSettingRaw,
     });
     const fallbackSelection = resolved.resolved
       ? resolved.selection
@@ -281,10 +296,10 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
           // OODA is read-only. If the optional commercial settings adapter is
           // unbound, use the platform's documented broker default and the
           // shared TEST/paper trade-environment default; never deployment PROD.
-          const brokerId = await resolveTenantBroker(ctx.env);
+          const brokerId = await resolveTenantBroker(deps.env);
           const environment = resolveSharedTradingEnvironment(
-            ctx.readSettingRaw,
-            ctx.env,
+            deps.readSettingRaw,
+            deps.env,
           );
           return {
             brokerId,
@@ -331,7 +346,7 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
     const id = taskId;
     heartbeatTimer = setInterval(() => {
       void agent.heartbeatResearchTask(id).catch(() => undefined);
-    }, ctx.RESEARCH_TASK_HEARTBEAT_MS);
+    }, researchTaskHeartbeatMs);
   }
   try {
     // Issue #1738: the dispatch is the SDK's runAgentTool on an
@@ -393,7 +408,7 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
       }
     } else {
       try {
-        child = await ctx.runAgentTool(ResearchAgent, {
+        child = await deps.runAgentTool(ResearchAgent, {
           input: {
             trigger,
             userLogin: login,
@@ -457,7 +472,7 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
     let created = false;
     let artifacts: ResearchReportArtifactOutcome | undefined;
     if (stage !== "analyze") {
-      const publication = await generateAndStoreResearchReport(ctx, agent, report, {
+      const publication = await generateAndStoreResearchReport(execution, universal, deps, agent, report, {
         trigger,
         userLogin: login,
       });
@@ -468,7 +483,7 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
       // #336: full delivery through the #308 seams (Slack, email, webhook),
       // delivering the canonical stored copy. Best-effort; never fails the run.
       try {
-        delivery = await deliverResearchReport(ctx,
+        delivery = await deliverResearchReport(execution, universal, deps,
           agent,
           report,
           {
@@ -525,8 +540,8 @@ export async function runResearchAndPublish(ctx: ResearchPublishContext,
     try {
       const { recordUsageEvent } = await import("../../services/scheduledReports");
       const { resolveAccountTenantId } = await import("../../services/accountTenant");
-      const tenantId = await resolveAccountTenantId(ctx.env, login);
-      recordUsageEvent(ctx.agentCtx.storage.sql, {
+      const tenantId = await resolveAccountTenantId(deps.env, login);
+      recordUsageEvent(deps.agentCtx.storage.sql, {
         userLogin: login,
         runId: report.runId,
         category: "research_run",
@@ -620,7 +635,11 @@ export interface ResearchDeliveryOutcome {
  * where the channel supports files; flags pre-entry-refresh outcomes.
  * Best-effort: delivery never fails the run.
  */
-export async function deliverResearchReport(ctx: ResearchPublishContext, 
+export async function deliverResearchReport(
+  // #6983: the composed pair leads every handler signature (see generateAndStoreResearchReport).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ResearchPublishDeps,
   agent: { getResearchPdfByKey(k: string): Promise<{ bytes: Uint8Array; fileName: string } | null>; refreshIdeaQuotes(r: unknown, u?: string): Promise<Array<{ symbol: string; status: string; detail: string }>>; getResearchConfig(): Promise<{ autoEmail?: boolean; emailTo?: string }> },
   report: {
     runId: string;
@@ -632,8 +651,10 @@ export async function deliverResearchReport(ctx: ResearchPublishContext,
     rejected: Array<unknown>;
     userLogin?: string;
   },
-  opts: { reportId: string | null; pdfKey: string | null; trigger: string; userLogin: string }
+  opts: { reportId: string | null; pdfKey: string | null; trigger: string; userLogin: string },
 ): Promise<ResearchDeliveryOutcome> {
+  void execution;
+  void universal;
   const result: ResearchDeliveryOutcome = { emailed: false, slack: false, webhook: false, held: false, pdfAttached: false };
 
   // Pre-entry refresh: flag ideas that moved or went stale.
@@ -659,12 +680,12 @@ export async function deliverResearchReport(ctx: ResearchPublishContext,
   ].join("\n");
 
   // #277 HITL: hold for approval instead of delivering.
-  if (ctx.getReportDispatchHitl()) {
+  if (deps.getReportDispatchHitl()) {
     try {
       // Issue #6416 — keep the confirmation id: the deliver leg returns
       // it so the stage artifact can name the hold instead of recording
       // three silent not-sents.
-      result.confirmationId = ctx.createReportConfirmation(
+      result.confirmationId = deps.createReportConfirmation(
         "email",
         JSON.stringify({
           kind: "research",
@@ -692,14 +713,14 @@ export async function deliverResearchReport(ctx: ResearchPublishContext,
     : null;
   // Issue #6416 — whether a channel could attach the PDF at all.
   result.pdfAttached = pdf !== null;
-  const reportUrl = `${ctx.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/research/report.pdf${opts.pdfKey ? `?key=${encodeURIComponent(opts.pdfKey)}` : ""}`;
+  const reportUrl = `${deps.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/research/report.pdf${opts.pdfKey ? `?key=${encodeURIComponent(opts.pdfKey)}` : ""}`;
 
   // 1. Slack via the gated dispatch (#3177): the tenant gate refuses a
   // disabled Slack before any sender is attempted; otherwise the master
   // sender tries A2A first and falls back to direct (previously nothing
   // was sent at all when cfpay was unconfigured).
   try {
-    const delivery = await deliverGatedSlack(ctx.env, {
+    const delivery = await deliverGatedSlack(deps.env, {
       userLogin: opts.userLogin,
       text,
       ...(pdf
@@ -743,12 +764,12 @@ export async function deliverResearchReport(ctx: ResearchPublishContext,
       result.reasons = { ...result.reasons, email: "no recipient configured" };
     } else {
       const { validateEmailRecipient } = await import("../../security/webhookReplay");
-      const check = validateEmailRecipient(cfg.emailTo, ctx.env.EMAIL_TO_ALLOWED_DOMAINS);
+      const check = validateEmailRecipient(cfg.emailTo, deps.env.EMAIL_TO_ALLOWED_DOMAINS);
       if (!check.ok) {
         result.reasons = { ...result.reasons, email: check.reason ?? "recipient rejected" };
       } else {
         const { getCfpayConfig, cfpaySendEmail, cfpaySendEmailWithAttachments } = await import("../../services/cfpayA2A");
-        const cfpay = getCfpayConfig(ctx.env);
+        const cfpay = getCfpayConfig(deps.env);
         const subject = `🔬 Options research — ${report.ideas.length} qualified idea(s)${flagLines.length > 0 ? " (⚠ refresh flags)" : ""}`;
         let sent = false;
         if (cfpay) {
@@ -769,7 +790,7 @@ export async function deliverResearchReport(ctx: ResearchPublishContext,
           sent = r.ok;
         }
         if (!sent) {
-          const emailService = new ETradeEmailTradingService(ctx.env, ctx.getOrm(), opts.userLogin);
+          const emailService = new ETradeEmailTradingService(deps.env, deps.getOrm(), opts.userLogin);
           sent = await emailService.sendOutboundEmail(
             cfg.emailTo,
             subject,
@@ -803,10 +824,10 @@ export async function deliverResearchReport(ctx: ResearchPublishContext,
 
   // 3. Webhook.
   try {
-    const webhookUrl = (ctx.env as any).OUTBOUND_WEBHOOK_URL;
+    const webhookUrl = (deps.env as any).OUTBOUND_WEBHOOK_URL;
     if (webhookUrl) {
       const { ETradeWebhookService } = await import("../../services/tradingWebhooks");
-      const webhook = new ETradeWebhookService(ctx.getOrm(), ctx.env, opts.userLogin);
+      const webhook = new ETradeWebhookService(deps.getOrm(), deps.env, opts.userLogin);
       await webhook.dispatchOutboundWebhook("research.completed", {
         runId: report.runId,
         trigger: report.trigger,
@@ -837,18 +858,24 @@ export async function deliverResearchReport(ctx: ResearchPublishContext,
 }
 
 /** Issue #319: opt-in email delivery of the stored research summary. */
-export async function sendResearchSummaryEmail(ctx: ResearchPublishContext, 
+export async function sendResearchSummaryEmail(
+  // #6983: the composed pair leads every handler signature (see generateAndStoreResearchReport).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ResearchPublishDeps,
   recipient: string,
   summary: string,
   ideaCount: number,
   reportId: string | null,
-  userLogin: string
+  userLogin: string,
 ): Promise<boolean> {
+  void execution;
+  void universal;
   const { validateEmailRecipient } = await import("../../security/webhookReplay");
-  const check = validateEmailRecipient(recipient, ctx.env.EMAIL_TO_ALLOWED_DOMAINS);
+  const check = validateEmailRecipient(recipient, deps.env.EMAIL_TO_ALLOWED_DOMAINS);
   if (!check.ok) return false;
   try {
-    const emailService = new ETradeEmailTradingService(ctx.env, ctx.getOrm(), userLogin);
+    const emailService = new ETradeEmailTradingService(deps.env, deps.getOrm(), userLogin);
     return await emailService.sendOutboundEmail(
       recipient,
       `Options research report — ${ideaCount} qualified idea(s)`,

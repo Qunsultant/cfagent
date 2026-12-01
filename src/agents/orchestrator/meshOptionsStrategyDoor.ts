@@ -98,6 +98,8 @@ import {
 } from "../nlqOptionsStrategy";
 import { MeshDoorError, requireActingLogin } from "./meshDoors";
 import type { McpToolContext } from "../../patterns/interfaces";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /* ------------------------------------------------------------------ */
 /* Input + result                                                      */
@@ -199,7 +201,7 @@ export interface MeshOptionsStrategyDoorSeams {
 }
 
 /** Everything runOptionsStrategyScreenViaDoor receives from its context owner. */
-export interface MeshOptionsStrategyDoorContext extends MeshOptionsStrategyDoorSeams {
+export interface MeshOptionsStrategyDoorDeps extends MeshOptionsStrategyDoorSeams {
   /** The worker env — the E*TRADE composition root. */
   env: Env;
   /** The executing context's ORM — the ETradeService's data root. */
@@ -221,7 +223,7 @@ export interface MeshOptionsStrategyDoorContext extends MeshOptionsStrategyDoorS
  */
 export function meshOptionsStrategyDoorContextFromMcp(
   context: McpToolContext,
-): MeshOptionsStrategyDoorContext {
+): MeshOptionsStrategyDoorDeps {
   return {
     env: context.env,
     orm: context.orm,
@@ -255,10 +257,17 @@ const RISK_PROFILES: readonly RiskProfile[] = ["conservative", "balanced", "aggr
  * no_opportunities empty — return as results.
  */
 export async function runOptionsStrategyScreenViaDoor(
-  ctx: MeshOptionsStrategyDoorContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshOptionsStrategyDoorDeps,
   actingLogin: string | undefined | null,
   input: MeshOptionsStrategyDoorInput,
 ): Promise<MeshOptionsStrategyScreenResult> {
+  void execution;
+  void universal;
   const login = requireActingLogin(actingLogin);
 
   const rawUniverse = typeof input.universe === "string" ? input.universe.trim() : "";
@@ -300,7 +309,7 @@ export async function runOptionsStrategyScreenViaDoor(
   const minRewardRisk = nonNegativeNumberOr(input.minRewardRisk, DEFAULT_MIN_REWARD_RISK);
 
   const resolveSymbols =
-    ctx.resolveUniverseSymbols ?? defaultResolveUniverseSymbols;
+    deps.resolveUniverseSymbols ?? defaultResolveUniverseSymbols;
   const symbols = await resolveSymbols(universeId);
   if (symbols.length === 0) {
     throw new MeshDoorError(
@@ -345,7 +354,7 @@ export async function runOptionsStrategyScreenViaDoor(
     mode: "per_name_best",
   };
 
-  const etrade = (ctx.createEtradeService ?? defaultCreateEtradeService(ctx))(login);
+  const etrade = (deps.createEtradeService ?? defaultCreateEtradeService(execution, universal, deps))(login);
   // Issue #5190 — the run's broker decides the chain source. Explicit input
   // resolves through RunBrokerContext (capability-gated); absent, the
   // E*TRADE service is used exactly as before. A non-E*TRADE broker is served
@@ -362,7 +371,7 @@ export async function runOptionsStrategyScreenViaDoor(
   let runContextBroker: "etrade" | "alpaca" | "public" | undefined;
   if (typeof input.broker === "string" && input.broker.trim()) {
     const runContext = await resolveRunBrokerContext({
-      env: ctx.env,
+      env: deps.env,
       selection: { brokerId: input.broker, mode: input.mode, accountId: input.accountId, source: "caller" },
       requireCapability: "optionChains",
     });
@@ -370,8 +379,8 @@ export async function runOptionsStrategyScreenViaDoor(
     if (runContext.brokerId !== "etrade") {
       const platform = TradingPlatformRegistry.getPlatform(
         runContext.brokerId,
-        ctx.env,
-        ctx.orm,
+        deps.env,
+        deps.orm,
         login,
         runContext.mode === "live" ? "PROD" : "TEST",
       );
@@ -394,7 +403,7 @@ export async function runOptionsStrategyScreenViaDoor(
       };
     }
   }
-  const run = ctx.runOptionsStrategy ?? runOptionsStrategyAction;
+  const run = deps.runOptionsStrategy ?? runOptionsStrategyAction;
   const result = await run(runPort, "options_opportunities", filters, {
     userLogin: login,
     // Issue #4066: the door's storage IS the host DO's storage (the
@@ -404,11 +413,11 @@ export async function runOptionsStrategyScreenViaDoor(
     // in the DO, not in memory) and as the engine stores, so the
     // door's run is addressable by a later per-stage control action.
     // Absent, the leg runs fully in-memory and control refuses by name.
-    pipelineStorage: ctx.storage as unknown as OptionsStageStorage | undefined,
-    engineSql: (ctx.storage as unknown as { sql?: SqlStorage } | undefined)?.sql,
+    pipelineStorage: deps.storage as unknown as OptionsStageStorage | undefined,
+    engineSql: (deps.storage as unknown as { sql?: SqlStorage } | undefined)?.sql,
     // Issue #4469: thread the worker env so the scan leg can gate
     // onto the strategy workflow host, as the NLQ host does.
-    env: ctx.env,
+    env: deps.env,
     ...(chainSource ? { chainSource, broker: runContextBroker } : {}),
   });
 
@@ -433,10 +442,15 @@ async function defaultResolveUniverseSymbols(universe: UniverseId): Promise<stri
 }
 
 function defaultCreateEtradeService(
-  ctx: MeshOptionsStrategyDoorContext,
+  // #6983: the composed pair leads every handler signature (see runOptionsStrategyScreenViaDoor).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeshOptionsStrategyDoorDeps,
 ): (actingLogin: string) => ETradeService {
+  void execution;
+  void universal;
   return (actingLogin: string) =>
-    new ETradeService(ctx.orm, ctx.env, actingLogin, undefined, ctx.storage);
+    new ETradeService(deps.orm, deps.env, actingLogin, undefined, deps.storage);
 }
 
 /**

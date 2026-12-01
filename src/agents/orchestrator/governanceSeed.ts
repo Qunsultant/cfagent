@@ -19,18 +19,29 @@ import {
   type DoSql,
   type GovernedHaltState,
 } from "../../data/governedHalt";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface GovernanceSeedContext {
+/** #6983: the subset of OrchestratorAgent surface the governance seed needs. */
+export interface GovernanceSeedDeps {
   doSql: DoSql;
+  /** #6983: raw Worker env, the boundary raw-env seam — the AGENT_DB binding has no UniversalEnvContext field. */
   env: { AGENT_DB?: unknown };
 }
 
 export async function runGovernanceSeed(
-  ctx: GovernanceSeedContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here; the caller passes no pair (env-only fallback).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: GovernanceSeedDeps,
   setBy: string,
   tenantId: string,
 ): Promise<{ seeded: boolean; state: GovernedHaltState }> {
-  const adapter = createGovernanceAdapter(ctx.env);
+  void execution;
+  void universal;
+  const adapter = createGovernanceAdapter(deps.env);
   if (!adapter) {
     throw new Error(
       "[data-foundation] AGENT_DB is not bound; cannot seed governance halt",
@@ -38,7 +49,7 @@ export async function runGovernanceSeed(
   }
   await ensureGovernanceSchema(adapter.db);
   return seedGovernanceHalt({
-    doSql: ctx.doSql,
+    doSql: deps.doSql,
     writer: adapter,
     tenantId,
     setBy,

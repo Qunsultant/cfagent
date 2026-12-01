@@ -8,13 +8,19 @@
  */
 
 import type { AgentName, AsyncJobSubmission } from "../../types";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /**
  * Ports the HTTP-entry helper functions receive from the class.
  * addMessages/recordMessage stay class-owned (Think session + audit
  * log); these helpers only compose them.
+ *
+ * #6983: sessionKey stays in Deps (a function seam; ExecutionContext.
+ * sessionId is optional and is not the same value in unvalidated/test
+ * contexts). No mode values are read here.
  */
-export interface HttpEntryContext {
+export interface HttpEntryDeps {
   sessionKey: () => string;
   recordMessage: (role: "user" | "assistant" | "system", content: string, agent: AgentName | "orchestrator") => void;
   addMessages: (messages: any[]) => Promise<unknown>;
@@ -25,7 +31,15 @@ export interface HttpEntryContext {
  * Records a request handled by another agent/tab in the shared chat transcript
  * without invoking the chat model. Entries with the same id are updated in place.
  */
-export async function logChatActivity(ctx: HttpEntryContext, request: Request): Promise<Response> {
+export async function logChatActivity(
+  // #6983: the composed pair leads every handler signature; unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: HttpEntryDeps,
+  request: Request,
+): Promise<Response> {
+  void execution;
+  void universal;
   const body = await request.json().catch(() => null) as { id?: unknown; source?: unknown; text?: unknown } | null;
   const id = typeof body?.id === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(body.id) ? body.id : crypto.randomUUID();
   const source = typeof body?.source === "string" ? body.source.slice(0, 80) : "";
@@ -43,8 +57,8 @@ export async function logChatActivity(ctx: HttpEntryContext, request: Request): 
   // Issue #686: Think session upsert by id — an existing activity
   // entry is replaced, a new one appended (the semantics the
   // AIChatAgent-era findIndex/persistMessages pair encoded).
-  await ctx.addMessages([entry] as any);
-  ctx.recordMessage("system", `[${source}] ${text}`, "orchestrator");
+  await deps.addMessages([entry] as any);
+  deps.recordMessage("system", `[${source}] ${text}`, "orchestrator");
   return Response.json({ id });
 }
 
@@ -56,11 +70,16 @@ export async function logChatActivity(ctx: HttpEntryContext, request: Request): 
  * plus the validated x-user-login (or the session key) ride the job.
  */
 export async function enqueueHttpRequest(
-  ctx: HttpEntryContext,
+  // #6983: the composed pair leads every handler signature; unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: HttpEntryDeps,
   request: Request,
   url: URL,
   extraPayload: Record<string, unknown> = {},
 ): Promise<Response> {
+  void execution;
+  void universal;
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 8_000_000) {
     return Response.json({ error: "Async API request exceeds the 8 MB request limit." }, { status: 413 });
@@ -79,9 +98,9 @@ export async function enqueueHttpRequest(
   const userLogin = request.headers.get("x-user-login");
   headers["x-user-login"] = userLogin && /^[A-Za-z0-9._-]{1,80}$/.test(userLogin)
     ? userLogin
-    : ctx.sessionKey();
+    : deps.sessionKey();
   try {
-    const job = await ctx.submitAsyncJob({
+    const job = await deps.submitAsyncJob({
       capability: "http.request",
       payload: {
         pathAndQuery: `${url.pathname}${url.search}`,

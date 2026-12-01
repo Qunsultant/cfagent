@@ -24,6 +24,8 @@ import {
   ensureUsageEventMirrorTables,
 } from "../../data/createUsageEventMirrorPorts";
 import type { Env } from "../../types";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/orchestrator/usageEventsDoors",
@@ -36,7 +38,7 @@ export interface UsageEventsResearchAgent {
   countUsageEventsData(userLogin: string): Promise<number>;
 }
 
-export interface UsageEventsDoorsContext {
+export interface UsageEventsDoorsDeps {
   env: Env;
   sql: unknown; // cast to SqlStorage at the use sites inside the module
   sessionKey: () => string;
@@ -58,15 +60,22 @@ export interface UsageEventsDoorsContext {
  * maintenance driver, so its prune rides this route too.
  */
 export async function reconcileUsageEvents(
-  ctx: UsageEventsDoorsContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: UsageEventsDoorsDeps,
   args?: {
     limit?: number;
   }): Promise<ReconcileUsageEventsResult> {
-  ctx.ensureTables();
+  void execution;
+  void universal;
+  deps.ensureTables();
   const local = await reconcileUsageEventsProjection({
-    env: ctx.env,
-    sql: ctx.sql as never,
-    sourceInstance: ctx.sessionKey(),
+    env: deps.env,
+    sql: deps.sql as never,
+    sourceInstance: deps.sessionKey(),
     limit: args?.limit,
     nowMs: Date.now(),
   });
@@ -78,9 +87,9 @@ export async function reconcileUsageEvents(
   // instance (research:<login>): one route call reconciles
   // BOTH split halves for that login. The shared instance has
   // no per-login research agent, so it reconciles alone.
-  const login = ctx.sessionKey();
+  const login = deps.sessionKey();
   if (!isLoginShaped(login)) return local;
-  const research = ctx.getResearchAgent(login);
+  const research = deps.getResearchAgent(login);
   if (!research) return local;
   let researchResult: ReconcileUsageEventsResult;
   try {
@@ -125,19 +134,24 @@ export async function reconcileUsageEvents(
  * no count (unknown, never silently zero).
  */
 export async function pruneUsageEvents(
-  ctx: UsageEventsDoorsContext,
+  // #6983: the composed pair leads every handler signature (see reconcileUsageEvents).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: UsageEventsDoorsDeps,
   args?: {
     nowMs?: number;
   }): Promise<{ prunedDo: number; prunedMirror: number }> {
-  ctx.ensureTables();
+  void execution;
+  void universal;
+  deps.ensureTables();
   const nowMs = args?.nowMs ?? Date.now();
   const cutoffIso = new Date(
     nowMs - USAGE_EVENTS_RETENTION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000,
   ).toISOString();
-  const store = new DoSqliteUsageEventStore(ctx.sql as never);
+  const store = new DoSqliteUsageEventStore(deps.sql as never);
   const prunedDo = store.pruneBefore(cutoffIso);
   let prunedMirror = -1;
-  const adapter = createUsageEventMirrorAdapter(ctx.env);
+  const adapter = createUsageEventMirrorAdapter(deps.env);
   if (adapter) {
     await ensureUsageEventMirrorTables(adapter);
     prunedMirror = await adapter.pruneBefore(cutoffIso);
@@ -159,18 +173,23 @@ export async function pruneUsageEvents(
  * matches them, and they never count in the residual.
  */
 export async function eraseUsageEvents(
-  ctx: UsageEventsDoorsContext,
+  // #6983: the composed pair leads every handler signature (see reconcileUsageEvents).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: UsageEventsDoorsDeps,
   userLogin: string,
 ): Promise<{ deleted: number; residual: number }> {
-  ctx.ensureTables();
-  const sql = ctx.sql as never;
+  void execution;
+  void universal;
+  deps.ensureTables();
+  const sql = deps.sql as never;
   const store = new DoSqliteUsageEventStore(sql);
   const deleted = store.deleteByUser(userLogin);
-  const research = ctx.getResearchAgent(userLogin);
+  const research = deps.getResearchAgent(userLogin);
   const researchErased = research
     ? await research.eraseUsageEventsData(userLogin)
     : { deleted: 0, residual: 0 };
-  const adapter = createUsageEventMirrorAdapter(ctx.env);
+  const adapter = createUsageEventMirrorAdapter(deps.env);
   let mirrorDeleted = 0;
   if (adapter) {
     await ensureUsageEventMirrorTables(adapter);
@@ -179,26 +198,42 @@ export async function eraseUsageEvents(
   const residual =
     store.countByUser(userLogin) +
     researchErased.residual +
-    (await countMirrorUsageEventsByUser(ctx, userLogin));
+    (await countMirrorUsageEventsByUser(execution, universal, deps, userLogin));
   return { deleted: deleted + researchErased.deleted + mirrorDeleted, residual };
 }
 
 /** Issue #3185 (bridge slice) — the DSAR count door for usage_events. */
-export async function countUsageEvents(ctx: UsageEventsDoorsContext, userLogin: string): Promise<number> {
-  ctx.ensureTables();
-  const store = new DoSqliteUsageEventStore(ctx.sql as never);
-  const research = ctx.getResearchAgent(userLogin);
+export async function countUsageEvents(
+  // #6983: the composed pair leads every handler signature (see reconcileUsageEvents).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: UsageEventsDoorsDeps,
+  userLogin: string,
+): Promise<number> {
+  void execution;
+  void universal;
+  deps.ensureTables();
+  const store = new DoSqliteUsageEventStore(deps.sql as never);
+  const research = deps.getResearchAgent(userLogin);
   const researchCount = research ? await research.countUsageEventsData(userLogin) : 0;
   return (
     store.countByUser(userLogin) +
     researchCount +
-    (await countMirrorUsageEventsByUser(ctx, userLogin))
+    (await countMirrorUsageEventsByUser(execution, universal, deps, userLogin))
   );
 }
 
-async function countMirrorUsageEventsByUser(ctx: UsageEventsDoorsContext, userLogin: string): Promise<number> {
+async function countMirrorUsageEventsByUser(
+  // #6983: the composed pair leads every handler signature (see reconcileUsageEvents).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: UsageEventsDoorsDeps,
+  userLogin: string,
+): Promise<number> {
+  void execution;
+  void universal;
   try {
-    const adapter = createUsageEventMirrorAdapter(ctx.env);
+    const adapter = createUsageEventMirrorAdapter(deps.env);
     if (!adapter) return 0;
     await ensureUsageEventMirrorTables(adapter);
     return await adapter.countByUser(userLogin);
@@ -217,13 +252,18 @@ async function countMirrorUsageEventsByUser(ctx: UsageEventsDoorsContext, userLo
 // prune would misstate tenant totals, so the two counts land
 // in the summary log below.
 export async function pruneUsageEventsMaintenance(
-  ctx: UsageEventsDoorsContext,
+  // #6983: the composed pair leads every handler signature (see reconcileUsageEvents).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: UsageEventsDoorsDeps,
   userLogin: string,
 ): Promise<[number, number, number]> {
+  void execution;
+  void universal;
   let usageEventsPrunedDo = 0;
   let usageEventsPrunedMirror = -1;
   try {
-    const pruned = await pruneUsageEvents(ctx);
+    const pruned = await pruneUsageEvents(execution, universal, deps);
     usageEventsPrunedDo = pruned.prunedDo;
     usageEventsPrunedMirror = pruned.prunedMirror;
   } catch (error) {
@@ -235,7 +275,7 @@ export async function pruneUsageEventsMaintenance(
   }
   let usageEventsPrunedResearch = 0;
   try {
-    const research = ctx.getResearchAgent(userLogin);
+    const research = deps.getResearchAgent(userLogin);
     if (research) usageEventsPrunedResearch = await research.pruneUsageEvents();
   } catch (error) {
     structuredLog.warn("orchestrator.research_usage_events_retention_prune_failed", {

@@ -28,6 +28,8 @@ import { McpSystemFacade } from "../../patterns/facade";
 import { createAgentMcpTools } from "../mcpAdapter";
 import { createPlatformCatalogTurnTools } from "../../services/platformTurnTools";
 import { synthesizeToolTurnSummary } from "./replyCompleteness";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -40,7 +42,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * the pending-turn state) stays in OrchestratorAgent; these helpers
  * are the pure-ish computations those hooks compose.
  */
-export interface ChatTurnHelpersContext {
+export interface ChatTurnHelpersDeps {
   env: Env;
   ensureTables: () => AgentContext["storage"]["sql"];
   getOrm: () => DatabaseORM;
@@ -84,7 +86,6 @@ export interface ChatTurnHelpersContext {
   getAsyncJob: (jobId: string) => AsyncJobRecord | undefined;
   listAsyncJobs: (limit?: number) => AsyncJobRecord[];
   getMessages: () => Promise<any[]>;
-  activeTurnMetadata: unknown;
 }
 
 export function extractMessageText(message: unknown): string {
@@ -119,33 +120,43 @@ export function extractMessageText(message: unknown): string {
  * runAgenticChatTurn performed inline (Facade + async-job ports +
  * audit), now shared by getTools for every Think-driven turn.
  */
-export function createTurnTools(ctx: ChatTurnHelpersContext, requestId: string): ToolSet {
-  const orm = ctx.getOrm();
-  const sessionId = ctx.sessionKey();
-  const facade = new McpSystemFacade(ctx.env, orm, sessionId);
+export function createTurnTools(
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ChatTurnHelpersDeps,
+  requestId: string,
+): ToolSet {
+  void execution;
+  void universal;
+  const orm = deps.getOrm();
+  const sessionId = deps.sessionKey();
+  const facade = new McpSystemFacade(deps.env, orm, sessionId);
   const sharedToolOptions = {
-    env: ctx.env,
+    env: deps.env,
     orm,
     sessionId,
-    storage: ctx.storage,
+    storage: deps.storage,
     requestId,
     // #3922: the settings reader carrier (see the context field).
-    ...(ctx.readSettingRaw ? { readSettingRaw: ctx.readSettingRaw } : {}),
+    ...(deps.readSettingRaw ? { readSettingRaw: deps.readSettingRaw } : {}),
     // #2341 (Agent Mesh S5): the acting-identity carrier the mesh
     // door commands resolve through (see McpToolContext.actingLogin).
-    actingLogin: ctx.turnUserLogin,
-    ...(ctx.agentScheduleExecute
-      ? { agentScheduleExecute: ctx.agentScheduleExecute }
+    actingLogin: deps.turnUserLogin,
+    ...(deps.agentScheduleExecute
+      ? { agentScheduleExecute: deps.agentScheduleExecute }
       : {}),
     // #2428 (Agent Mesh S17): the trace carrier the door/job
     // paths resolve through (see McpToolContext.traceparent).
-    traceparent: ctx.turnTraceparent,
-    permissionDecisionSink: createObservabilitySink(ctx.env),
-    submitJob: (job: AsyncJobSubmission) => ctx.submitAsyncJob(job),
-    getJob: (jobId: string) => ctx.getAsyncJob(jobId),
-    listJobs: () => ctx.listAsyncJobs().map(({ result: _result, ...job }) => job),
+    traceparent: deps.turnTraceparent,
+    permissionDecisionSink: createObservabilitySink(deps.env),
+    submitJob: (job: AsyncJobSubmission) => deps.submitAsyncJob(job),
+    getJob: (jobId: string) => deps.getAsyncJob(jobId),
+    listJobs: () => deps.listAsyncJobs().map(({ result: _result, ...job }) => job),
     audit: (type: string, agent: any, payload: Record<string, unknown>) =>
-      ctx.audit(type, agent, payload),
+      deps.audit(type, agent, payload),
   };
   const nativeTools = createAgentMcpTools({
     ...sharedToolOptions,
@@ -179,18 +190,27 @@ export function isStockCopilotIntent(text: string): boolean {
  * (falling back to Think's persisted turn metadata), and recent
  * history from the turn's model messages.
  */
-export async function deriveTurn(ctx: ChatTurnHelpersContext, turnCtx: { messages?: any[] }): Promise<{
+export async function deriveTurn(
+  // #6983: the composed pair leads every handler signature (see createTurnTools).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ChatTurnHelpersDeps,
+  activeTurnMetadata: unknown,
+  turnCtx: { messages?: any[] },
+): Promise<{
   userText: string;
   userLogin: string;
   sourceTab?: string;
   isAutoOptionsResearchRequest: boolean;
   recentTurns: Array<{ role?: string; content: string }>;
 }> {
-  const sessionId = ctx.sessionKey();
-  const uiMessages = await ctx.getMessages();
+  void execution;
+  void universal;
+  const sessionId = deps.sessionKey();
+  const uiMessages = await deps.getMessages();
   const lastUser = [...uiMessages].reverse().find((m: any) => m?.role === "user");
   const userText = extractMessageText(lastUser);
-  const metadata = ((lastUser as any)?.metadata ?? ctx.activeTurnMetadata ?? {}) as {
+  const metadata = ((lastUser as any)?.metadata ?? activeTurnMetadata ?? {}) as {
     sourceTab?: string;
     userLogin?: string;
   };
@@ -222,8 +242,16 @@ export async function deriveTurn(ctx: ChatTurnHelpersContext, turnCtx: { message
 }
 
 /** Grounding for the turn prompt: session facts + best-effort vector recall. */
-export async function assembleGrounding(ctx: ChatTurnHelpersContext, userText: string): Promise<{ memoryContext: string; vectorContext: string }> {
-  const sql = ctx.ensureTables();
+export async function assembleGrounding(
+  // #6983: the composed pair leads every handler signature (see createTurnTools).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ChatTurnHelpersDeps,
+  userText: string,
+): Promise<{ memoryContext: string; vectorContext: string }> {
+  void execution;
+  void universal;
+  const sql = deps.ensureTables();
   // Issue #2359 (#1976 step 4d): the read serves through the
   // step-3a memory port's listRecent (the identical
   // newest-first, limit-8 projection) instead of raw SQL.
@@ -233,10 +261,10 @@ export async function assembleGrounding(ctx: ChatTurnHelpersContext, userText: s
     : "";
   let vectorContext = "";
   let recalledSummaries: string[] = [];
-  const vectorizeBinding = (ctx.env as any).VECTOR_MEMORY;
-  if (userText && userText.trim().length > 0 && ctx.env.AI && vectorizeBinding) {
+  const vectorizeBinding = (deps.env as any).VECTOR_MEMORY;
+  if (userText && userText.trim().length > 0 && deps.env.AI && vectorizeBinding) {
     try {
-      const vm = new VectorMemory(ctx.env.AI, vectorizeBinding, undefined);
+      const vm = new VectorMemory(deps.env.AI, vectorizeBinding, undefined);
       const chunks = await vm.recallForPlan(userText);
       recalledSummaries = chunks.map((c) => c.summary);
       if (chunks.length > 0) {
@@ -255,7 +283,7 @@ export async function assembleGrounding(ctx: ChatTurnHelpersContext, userText: s
   // byte-identical prior behavior (formatGraphContext("") is "").
   // This plugs retrieval into the actor turn path; it does not
   // replace the turn path or the dense leg above.
-  if (userText && userText.trim().length > 0 && (ctx.env as any).AGENT_DB) {
+  if (userText && userText.trim().length > 0 && (deps.env as any).AGENT_DB) {
     try {
       const { createMarketGraphAdapter, ensureMarketGraphTables } =
         await import("../../retrieval/createRetrievalPorts");
@@ -265,12 +293,12 @@ export async function assembleGrounding(ctx: ChatTurnHelpersContext, userText: s
       const { resolveIaaaTenant } = await import(
         "../../security/iaaaGithubEndToEnd"
       );
-      const adapter = createMarketGraphAdapter(ctx.env as any);
+      const adapter = createMarketGraphAdapter(deps.env as any);
       if (adapter) {
         await ensureMarketGraphTables(adapter);
         const expanded = await expandGraphContext(
           adapter,
-          resolveIaaaTenant(ctx.env as any),
+          resolveIaaaTenant(deps.env as any),
           userText,
           recalledSummaries,
           { graphTopK: 12 },

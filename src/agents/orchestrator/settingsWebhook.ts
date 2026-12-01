@@ -51,6 +51,7 @@ import {
 import type { ScreenerExecutionContext } from "./scheduleMaintenance";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -72,7 +73,7 @@ export interface HeldCopilotSelection {
   updatedAt: string;
 }
 
-export interface SettingsWebhookContext {
+export interface SettingsWebhookDeps {
   env: Partial<Env>;
   /** The copilot activity feed (the data-layer port over the
    *  instance's own storage, composed by the class). */
@@ -153,9 +154,16 @@ function sameSelection(
  * fix any of them, and the observe floor owns convergence).
  */
 export async function handleSettingsWebhook(
-  ctx: SettingsWebhookContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: SettingsWebhookDeps,
   event: ActorWebhookEvent,
 ): Promise<void> {
+  void execution;
+  void universal;
   if (event.source !== SETTINGS_WEBHOOK_SOURCE) return;
   const payload = event.payload;
   if (
@@ -176,9 +184,9 @@ export async function handleSettingsWebhook(
     typeof payload.changedAt === "string" &&
     !Number.isNaN(Date.parse(payload.changedAt))
       ? payload.changedAt
-      : (ctx.now ? ctx.now() : new Date()).toISOString();
+      : (deps.now ? deps.now() : new Date()).toISOString();
 
-  const executionContext = await ctx
+  const executionContext = await deps
     .getScreenerExecutionContext()
     .catch(() => undefined);
   const ownLogin = executionContext?.userLogin;
@@ -202,9 +210,9 @@ export async function handleSettingsWebhook(
   }
 
   const resolution = await resolveCopilotTradingSelection({
-    env: ctx.env,
-    readSettingRaw: ctx.readSettingRaw,
-    commercial: ctx.commercial,
+    env: deps.env,
+    readSettingRaw: deps.readSettingRaw,
+    commercial: deps.commercial,
   });
   if (!resolution.resolved) {
     structuredLog.warn("settingsWebhook.selection_reresolve_failed", {
@@ -217,7 +225,7 @@ export async function handleSettingsWebhook(
     return;
   }
   const selection = resolution.selection;
-  const held = readHeldCopilotSelection(ctx.getState());
+  const held = readHeldCopilotSelection(deps.getState());
   if (held && sameSelection(held, selection)) return;
 
   if (held) {
@@ -225,8 +233,8 @@ export async function handleSettingsWebhook(
     // (display-grade — a failed append is logged, never allowed
     // to cost the state update), then the audit annotation.
     try {
-      ctx.activity.ensureSchema();
-      ctx.activity.appendActivity({
+      deps.activity.ensureSchema();
+      deps.activity.appendActivity({
         id: crypto.randomUUID(),
         userLogin: ownLogin,
         cycleAt: changedAt,
@@ -244,7 +252,7 @@ export async function handleSettingsWebhook(
       });
     }
     try {
-      ctx.audit?.("stock_copilot.selection_changed", "orchestrator", {
+      deps.audit?.("stock_copilot.selection_changed", "orchestrator", {
         userLogin: ownLogin,
         kind,
         from: {
@@ -270,8 +278,8 @@ export async function handleSettingsWebhook(
     source: "notified",
     updatedAt: changedAt,
   };
-  const previousState = ctx.getState();
-  ctx.setState({
+  const previousState = deps.getState();
+  deps.setState({
     ...(isRecord(previousState) ? previousState : {}),
     [COPILOT_SELECTION_STATE_KEY]: nextHeld,
   });

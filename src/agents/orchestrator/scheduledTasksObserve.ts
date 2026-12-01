@@ -36,6 +36,7 @@ import type {
   ThinkScheduledTasks,
 } from "../../actors/thinkAdapter";
 import type { ScreenerExecutionContext } from "./scheduleMaintenance";
+import type { UniversalEnvContext } from "../../config/environment";
 
 /** The one code-declared task this slice arms (observe-only). */
 export const STRATEGY_SCAN_OBSERVE_TASK_ID = "options-strategy-scan-observe";
@@ -68,7 +69,7 @@ export interface StrategyScanObserveOccurrence {
  * of the class's own members. There is deliberately NO dispatch
  * port: the handler cannot invoke the scan through this context.
  */
-export interface ScheduledTasksObserveContext {
+export interface ScheduledTasksObserveDeps {
   agentCtx: AgentContext;
   /** Issue #6503 — the Worker env, so the declaration filter reads
    *  the D1 schedule store (AGENT_DB). Absent on hosts without a
@@ -87,9 +88,16 @@ export interface ScheduledTasksObserveContext {
  * class's audit() already swallows its own failures.
  */
 export async function recordStrategyScanObserveOccurrence(
-  ctx: ScheduledTasksObserveContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledTasksObserveDeps,
   taskCtx: ThinkScheduledTaskContext,
 ): Promise<void> {
+  void execution;
+  void universal;
   const occurrence: StrategyScanObserveOccurrence = {
     taskId: taskCtx.taskId,
     scheduledFor: taskCtx.scheduledFor,
@@ -98,7 +106,7 @@ export async function recordStrategyScanObserveOccurrence(
     phaseMinuteUtc: new Date(taskCtx.scheduledFor).getUTCMinutes(),
     recordedAt: new Date().toISOString(),
   };
-  const storage = ctx.agentCtx?.storage;
+  const storage = deps.agentCtx?.storage;
   if (storage && typeof storage.get === "function" && typeof storage.put === "function") {
     try {
       const existing =
@@ -109,8 +117,8 @@ export async function recordStrategyScanObserveOccurrence(
       // which is the second evidence surface for the same firing.
     }
   }
-  const executionContext = await ctx.getScreenerExecutionContext().catch(() => undefined);
-  ctx.audit("schedule.observe_occurrence", "orchestrator", {
+  const executionContext = await deps.getScreenerExecutionContext().catch(() => undefined);
+  deps.audit("schedule.observe_occurrence", "orchestrator", {
     taskId: occurrence.taskId,
     scheduledFor: occurrence.scheduledFor,
     occurrenceKey: occurrence.occurrenceKey,
@@ -128,15 +136,20 @@ export async function recordStrategyScanObserveOccurrence(
  * startup reconciliation changes nothing.
  */
 export async function declareStrategyScanObserveTasks(
-  ctx: ScheduledTasksObserveContext,
+  // #6983: the composed pair leads every handler signature (see recordStrategyScanObserveOccurrence).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduledTasksObserveDeps,
 ): Promise<ThinkScheduledTasks> {
-  const executionContext = await ctx.getScreenerExecutionContext();
+  void execution;
+  void universal;
+  const executionContext = await deps.getScreenerExecutionContext();
   if (!executionContext?.userLogin) return {};
   const tasks: ThinkScheduledTasks = {
     [STRATEGY_SCAN_OBSERVE_TASK_ID]: {
       schedule: STRATEGY_SCAN_OBSERVE_SCHEDULE,
       handler: async (taskCtx: ThinkScheduledTaskContext): Promise<void> => {
-        await recordStrategyScanObserveOccurrence(ctx, taskCtx);
+        await recordStrategyScanObserveOccurrence(execution, universal, deps, taskCtx);
       },
     },
   };
@@ -149,7 +162,7 @@ export async function declareStrategyScanObserveTasks(
   // declaration, is the source of truth for firing afterwards. The
   // seed never overwrites an existing row, so a paused row stays
   // paused and a deleted tombstone stays deleted across reconciles.
-  const d1 = ctx.env?.AGENT_DB;
+  const d1 = deps.env?.AGENT_DB;
   if (!d1) return tasks;
   const { unifiedSchedules } = createD1UnifiedSchedulePorts({ d1 });
   await seedDeclaredTaskRecords(

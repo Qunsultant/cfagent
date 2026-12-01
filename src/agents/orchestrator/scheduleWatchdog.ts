@@ -56,6 +56,8 @@ import {
   SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID,
   type DurableScheduleShape,
 } from "../../services/scheduleWatchdog";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 export type ScheduleWatchdogSchedule = DurableScheduleShape;
 
@@ -77,7 +79,7 @@ export interface ScheduleWatchdogSweepResult {
   skippedUnrecorded: number;
 }
 
-export interface ScheduleWatchdogContext {
+export interface ScheduleWatchdogDeps {
   env: Record<string, unknown>;
   sql: SqlStorage;
   /** Agent storage for the first-seen map (get/put of one key). */
@@ -111,9 +113,16 @@ function readFirstSeen(value: unknown): FirstSeenMap {
 }
 
 export async function watchdogMissedSchedules(
-  ctx: ScheduleWatchdogContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScheduleWatchdogDeps,
   options: ScheduleWatchdogOptions,
 ): Promise<ScheduleWatchdogSweepResult> {
+  void execution;
+  void universal;
   const nowMs = options.nowMs ?? Date.now();
   const nowIso = new Date(nowMs).toISOString();
   const empty: ScheduleWatchdogSweepResult = {
@@ -134,10 +143,10 @@ export async function watchdogMissedSchedules(
   // same key from its own storage and cannot see this store, so
   // that path keeps the env/default behavior until the cross-DO
   // mirror follow-up lands.)
-  const graceMs = resolveEffectiveMissedScheduleGrace(ctx.sql, ctx.env).ms;
+  const graceMs = resolveEffectiveMissedScheduleGrace(deps.sql, deps.env).ms;
   if (graceMs <= 0) return empty;
 
-  const schedules = await ctx.listSchedules().catch(() => [] as ScheduleWatchdogSchedule[]);
+  const schedules = await deps.listSchedules().catch(() => [] as ScheduleWatchdogSchedule[]);
   const recorded = new Set(options.recordedCallbacks);
 
   // First-seen attribution (same rule as the goals watchdog): a
@@ -145,7 +154,7 @@ export async function watchdogMissedSchedules(
   // for that tick. Stamped once per id, pruned to listed schedules.
   let firstSeen: FirstSeenMap = {};
   try {
-    firstSeen = readFirstSeen(await ctx.storage.get(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY));
+    firstSeen = readFirstSeen(await deps.storage.get(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY));
     let changed = false;
     for (const s of schedules) {
       if (typeof s.id === "string" && s.id && !(s.id in firstSeen)) {
@@ -159,7 +168,7 @@ export async function watchdogMissedSchedules(
         changed = true;
       }
     }
-    if (changed) await ctx.storage.put(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, firstSeen);
+    if (changed) await deps.storage.put(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, firstSeen);
   } catch {
     // A first-seen failure fails closed to "unseen": no finding can
     // be attributed, but the sweep still runs and heartbeats.
@@ -171,11 +180,11 @@ export async function watchdogMissedSchedules(
   // setting read only). The attribution carries the instance owner
   // as the run's user when the context names one.
   const ledgerStore = createJobRunRecordAdapter(
-    ctx.env as { AGENT_DB?: unknown; IAAA_TENANT_ID?: unknown; PLATFORM_ID?: unknown },
+    deps.env as { AGENT_DB?: unknown; IAAA_TENANT_ID?: unknown; PLATFORM_ID?: unknown },
   );
   const ledgerAttribution = resolveLedgerAttribution(
-    ctx.env as { AGENT_DB?: unknown; IAAA_TENANT_ID?: unknown; PLATFORM_ID?: unknown },
-    ctx.userLogin ? { userId: ctx.userLogin } : {},
+    deps.env as { AGENT_DB?: unknown; IAAA_TENANT_ID?: unknown; PLATFORM_ID?: unknown },
+    deps.userLogin ? { userId: deps.userLogin } : {},
   );
   // Issue #6503 (G3) — the stored state behind the alarm list,
   // read once before the loop: a paused (or deleted) row has no
@@ -187,7 +196,7 @@ export async function watchdogMissedSchedules(
   // pure finder still skips any row its caller marks paused.
   const pausedById = new Map<string, boolean>();
   try {
-    const d1 = (ctx.env as { AGENT_DB?: unknown } | null | undefined)?.AGENT_DB;
+    const d1 = (deps.env as { AGENT_DB?: unknown } | null | undefined)?.AGENT_DB;
     if (d1) {
       const unified = createD1UnifiedSchedulePorts({ d1: d1 as never }).unifiedSchedules;
       for (const record of await unified.list()) {
@@ -266,26 +275,26 @@ export async function watchdogMissedSchedules(
       }
       result.missed++;
       result.alerted++;
-      ctx.audit("schedule.missed_fire", "orchestrator", {
+      deps.audit("schedule.missed_fire", "orchestrator", {
         scheduleId: schedule.id,
         callback: schedule.callback,
         code: "missed_fire",
         expectedTick: finding.expectedTickIso,
         lastRun: finding.lastRunIso ?? null,
-        ...(ctx.userLogin ? { userLogin: ctx.userLogin } : {}),
+        ...(deps.userLogin ? { userLogin: deps.userLogin } : {}),
       });
-      if (typeof ctx.notifyMissedSchedule === "function") {
+      if (typeof deps.notifyMissedSchedule === "function") {
         const info: MissedScheduleAlertInfo = {
           scheduleId: schedule.id,
           callback: schedule.callback,
           expectedTick: finding.expectedTickIso ?? "",
           lastRun: finding.lastRunIso ?? null,
           graceMs,
-          ...(ctx.userLogin ? { userLogin: ctx.userLogin } : {}),
+          ...(deps.userLogin ? { userLogin: deps.userLogin } : {}),
           jobId: schedule.id,
         };
         void Promise.resolve()
-          .then(() => ctx.notifyMissedSchedule!(info))
+          .then(() => deps.notifyMissedSchedule!(info))
           .catch(() => {
             // Delivery failures are audited by the hook itself; a
             // throwing hook must never surface on the sweep path.
