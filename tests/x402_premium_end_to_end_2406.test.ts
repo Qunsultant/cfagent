@@ -27,8 +27,8 @@ import type { X402ClaimVerifier } from "../src/services/x402Verifier";
 import { describeChallenge } from "../src/client/x402Pay";
 import {
   handlePremiumRoutes,
-  type PremiumRouteContext,
-} from "../src/server/routes/handlers/premium";
+  type PremiumRouteDeps,
+} from "../src/agents/routes/premium";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env, X402PaymentProof } from "../src/types";
@@ -263,15 +263,9 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
       const ctx = {
         env: {},
         getOrm: () => ({ storeCanonicalReport: vi.fn() }),
-      } as unknown as PremiumRouteContext;
+      } as unknown as PremiumRouteDeps;
       for (const tier of TIERS) {
-        const res = await handlePremiumRoutes(
-          new Request(`https://agent.internal${tier.path}`, { method: "GET" }),
-          new URL(`https://agent.internal${tier.path}`),
-          tier.path,
-          "s",
-          ctx,
-        );
+        const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${tier.path}`, { method: "GET" }), new URL(`https://agent.internal${tier.path}`), tier.path, "s");
         expect(res, `expected a Response for ${tier.path}`).not.toBeNull();
         expect(res!.status).toBe(402);
         const body = (await res!.json()) as any;

@@ -50,7 +50,7 @@ import type { ShardJobStore } from "../src/data/shardJobPorts";
 import { MockD1Database } from "./mock-d1";
 
 type D1Database = any;
-import type { ReportDispatchContext } from "../src/agents/orchestrator/reportDispatch";
+import type { ReportDispatchDeps } from "../src/agents/orchestrator/reportDispatch";
 import { persistParentScreenReportCanonical } from "../src/agents/orchestrator/reportDispatch";
 import {
   getCanonicalReport,
@@ -572,7 +572,7 @@ describe("persistParentScreenReportCanonical (#2910)", () => {
         throw new Error("persistParentScreenReportCanonical must not touch the DO store (#6101)");
       },
       env,
-    } as unknown as ReportDispatchContext;
+    } as unknown as ReportDispatchDeps;
     const input: ParentScreenReportInput = {
       jobId: "job-1",
       userLogin: "alice",
@@ -583,7 +583,7 @@ describe("persistParentScreenReportCanonical (#2910)", () => {
       childReportIds: [],
       createdAt: "2026-10-26T12:10:00.000Z",
     };
-    const first = await persistParentScreenReportCanonical(ctx, input);
+    const first = await persistParentScreenReportCanonical(undefined, undefined, ctx, input);
     expect(first).not.toBeNull();
     const rows = await listScheduledReports(env, { userLogin: "alice", limit: 50 });
     expect(rows).toHaveLength(1);
@@ -600,7 +600,7 @@ describe("persistParentScreenReportCanonical (#2910)", () => {
     expect(body.xlsxStatus).toBe("generated");
     expect(body.csvStatus).toBe("missing");
     // A re-write under the same job id adopts the existing row: still one row.
-    const second = await persistParentScreenReportCanonical(ctx, input);
+    const second = await persistParentScreenReportCanonical(undefined, undefined, ctx, input);
     expect(second!.reportId).toBe(first!.reportId);
     expect(await listScheduledReports(env, { userLogin: "alice", limit: 50 })).toHaveLength(1);
   });
@@ -612,7 +612,7 @@ describe("persistParentScreenReportCanonical (#2910)", () => {
         throw new Error("persistParentScreenReportCanonical must not touch the DO store (#6101)");
       },
       env,
-    } as unknown as ReportDispatchContext;
+    } as unknown as ReportDispatchDeps;
     const collation = testCollation();
     collation.reportKeys = [];
     collation.xlsxKeys = [];
@@ -641,7 +641,7 @@ describe("persistParentScreenReportCanonical (#2910)", () => {
         universe: "Nasdaq-100",
       },
     ];
-    const stored = await persistParentScreenReportCanonical(ctx, {
+    const stored = await persistParentScreenReportCanonical(undefined, undefined, ctx, {
       jobId: "job-1",
       userLogin: "alice",
       trigger: "manual",
@@ -700,8 +700,8 @@ describe("persistParentScreenReportCanonical (#2910)", () => {
         throw new Error("persistParentScreenReportCanonical must not touch the DO store (#6101)");
       },
       env,
-    } as unknown as ReportDispatchContext;
-    const out = await persistParentScreenReportCanonical(ctx, {
+    } as unknown as ReportDispatchDeps;
+    const out = await persistParentScreenReportCanonical(undefined, undefined, ctx, {
       jobId: "job-1",
       userLogin: "",
       trigger: "manual",

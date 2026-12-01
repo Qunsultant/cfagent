@@ -25,7 +25,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
+import { handleReportsRoutes } from "../src/agents/routes/reports";
 import {
   canonicalResearchEmailBody,
   canonicalResearchWebhookBody,
@@ -40,14 +40,14 @@ import {
   deliverStoredReportEmail,
   deliverStoredReportWebhook,
   getReportConfirmation,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 import { createOrchestratorTablePorts } from "../src/data/createOrchestratorTablePorts";
 import { buildSchedulePayload } from "../src/trading/screeningSchemas";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,
@@ -85,12 +85,10 @@ function makeDispatch(
   sent: { emails: string[]; webhooks: number },
   env: { AGENT_DB: D1Database; IAAA_TENANT_ID?: string } = {} as never,
 ) {
-  const ctx: ReportDispatchContext = {
+  const ctx: ReportDispatchDeps = {
     env: env as never,
     ensureTables: () => sql as never,
     getOrm: () => ({}) as never,
-    reportDispatchHitlKey: "test-hit",
-    reportConfirmationTtlMs: TTL_MS,
     sendReportEmail: async (recipient: string) => {
       sent.emails.push(recipient);
       return true;
@@ -151,26 +149,26 @@ async function storeWebhookReport(
 
 function reportsRouteCtx(
   sql: SqliteTestStorage,
-  dispatch: ReportDispatchContext,
+  dispatch: ReportDispatchDeps,
   audits: string[],
   env: { AGENT_DB: D1Database; IAAA_TENANT_ID?: string } = {} as never,
 ) {
   return {
     env,
     ensureTables: () => sql as never,
-    getReportConfirmation: (id: string) => getReportConfirmation(dispatch, id),
+    getReportConfirmation: (id: string) => getReportConfirmation(undefined, undefined, dispatch, id),
     decideReportConfirmation: (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-      decideReportConfirmation(dispatch, id, status, by),
+      decideReportConfirmation(undefined, undefined, dispatch, id, status, by),
     submitFollowupDelivery: async () => true,
     confirmationDeliveryMeta: (row: unknown) => confirmationDeliveryMeta(row as never),
     deliverStoredReportEmail: (reportId: string, recipient: string, userLogin: string) =>
-      deliverStoredReportEmail(dispatch, reportId, recipient, userLogin),
+      deliverStoredReportEmail(undefined, undefined, dispatch, reportId, recipient, userLogin),
     // Pre-#308 orphan fallback delivers the embedded payload through
     // the route context's own send leg, not the stored-report seam.
-    sendReportEmail: (...args: Parameters<ReportDispatchContext["sendReportEmail"]>) =>
+    sendReportEmail: (...args: Parameters<ReportDispatchDeps["sendReportEmail"]>) =>
       dispatch.sendReportEmail(...args),
     deliverStoredReportWebhook: (reportId: string, userLogin: string) =>
-      deliverStoredReportWebhook(dispatch, reportId, userLogin),
+      deliverStoredReportWebhook(undefined, undefined, dispatch, reportId, userLogin),
     audit: (type: string) => audits.push(type),
     reportConfirmationTtlMs: () => TTL_MS,
   } as never;
@@ -202,7 +200,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     createOrchestratorTablePorts(sql as never).confirmations.ensureSchema();
     const reportId = await storeEmailReport(env, "alice", "run-alice-1");
     const cid = createReportConfirmation(
-      dispatch,
+      undefined, undefined, dispatch, TTL_MS,
       "email",
       JSON.stringify({ recipient: "alice@example.com", title: "T", fileName: "r.xlsx" }),
       reportId,
@@ -210,10 +208,10 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     );
     const audits: string[] = [];
     const { req, url, path } = confirmReq("alice", cid, "approved");
-    const res = await handleReportsRoutes(req, url, path, "sess-1", reportsRouteCtx(sql, dispatch, audits, env));
+    const res = await handleReportsRoutes(undefined, undefined, reportsRouteCtx(sql, dispatch, audits, env), req, url, path, "sess-1");
     expect(res?.status).toBe(200);
     expect(sent.emails).toEqual(["alice@example.com"]);
-    expect(getReportConfirmation(dispatch, cid)?.status).toBe("approved");
+    expect(getReportConfirmation(undefined, undefined, dispatch, cid)?.status).toBe("approved");
   });
 
   it("another user approving a held delivery gets 403 and nothing is decided or sent", async () => {
@@ -224,7 +222,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     createOrchestratorTablePorts(sql as never).confirmations.ensureSchema();
     const reportId = await storeEmailReport(env, "alice", "run-alice-2");
     const cid = createReportConfirmation(
-      dispatch,
+      undefined, undefined, dispatch, TTL_MS,
       "email",
       JSON.stringify({ recipient: "alice@example.com", title: "T", fileName: "r.xlsx" }),
       reportId,
@@ -232,10 +230,10 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     );
     const audits: string[] = [];
     const { req, url, path } = confirmReq("bob", cid, "approved");
-    const res = await handleReportsRoutes(req, url, path, "sess-1", reportsRouteCtx(sql, dispatch, audits, env));
+    const res = await handleReportsRoutes(undefined, undefined, reportsRouteCtx(sql, dispatch, audits, env), req, url, path, "sess-1");
     expect(res?.status).toBe(403);
     expect(sent.emails).toEqual([]);
-    expect(getReportConfirmation(dispatch, cid)?.status).toBe("pending");
+    expect(getReportConfirmation(undefined, undefined, dispatch, cid)?.status).toBe("pending");
   });
 
   it("another user rejecting a held delivery gets 403 and the row stays pending", async () => {
@@ -246,7 +244,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     createOrchestratorTablePorts(sql as never).confirmations.ensureSchema();
     const reportId = await storeEmailReport(env, "alice", "run-alice-3");
     const cid = createReportConfirmation(
-      dispatch,
+      undefined, undefined, dispatch, TTL_MS,
       "email",
       JSON.stringify({ recipient: "alice@example.com", title: "T", fileName: "r.xlsx" }),
       reportId,
@@ -254,9 +252,9 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     );
     const audits: string[] = [];
     const { req, url, path } = confirmReq("bob", cid, "rejected");
-    const res = await handleReportsRoutes(req, url, path, "sess-1", reportsRouteCtx(sql, dispatch, audits, env));
+    const res = await handleReportsRoutes(undefined, undefined, reportsRouteCtx(sql, dispatch, audits, env), req, url, path, "sess-1");
     expect(res?.status).toBe(403);
-    expect(getReportConfirmation(dispatch, cid)?.status).toBe("pending");
+    expect(getReportConfirmation(undefined, undefined, dispatch, cid)?.status).toBe("pending");
   });
 
   it("a legacy row (no created_by) whose report belongs to the caller is still decidable", async () => {
@@ -277,10 +275,10 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     );
     const audits: string[] = [];
     const { req, url, path } = confirmReq("alice", "rc_legacy_alice", "approved");
-    const res = await handleReportsRoutes(req, url, path, "sess-1", reportsRouteCtx(sql, dispatch, audits, env));
+    const res = await handleReportsRoutes(undefined, undefined, reportsRouteCtx(sql, dispatch, audits, env), req, url, path, "sess-1");
     expect(res?.status).toBe(200);
     expect(sent.emails).toEqual(["alice@example.com"]);
-    expect(getReportConfirmation(dispatch, "rc_legacy_alice")?.status).toBe("approved");
+    expect(getReportConfirmation(undefined, undefined, dispatch, "rc_legacy_alice")?.status).toBe("approved");
   });
 
   it("a legacy row whose report belongs to another user gets 403", async () => {
@@ -301,10 +299,10 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     );
     const audits: string[] = [];
     const { req, url, path } = confirmReq("bob", "rc_legacy_bob", "approved");
-    const res = await handleReportsRoutes(req, url, path, "sess-1", reportsRouteCtx(sql, dispatch, audits, env));
+    const res = await handleReportsRoutes(undefined, undefined, reportsRouteCtx(sql, dispatch, audits, env), req, url, path, "sess-1");
     expect(res?.status).toBe(403);
     expect(sent.emails).toEqual([]);
-    expect(getReportConfirmation(dispatch, "rc_legacy_bob")?.status).toBe("pending");
+    expect(getReportConfirmation(undefined, undefined, dispatch, "rc_legacy_bob")?.status).toBe("pending");
   });
 
   it("a pre-#308 orphan row (no report_id, no created_by) keeps the pinned embedded-payload fallback", async () => {
@@ -330,10 +328,10 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     );
     const audits: string[] = [];
     const { req, url, path } = confirmReq("alice", "rc_legacy_orphan", "approved");
-    const res = await handleReportsRoutes(req, url, path, "sess-1", reportsRouteCtx(sql, dispatch, audits, env));
+    const res = await handleReportsRoutes(undefined, undefined, reportsRouteCtx(sql, dispatch, audits, env), req, url, path, "sess-1");
     expect(res?.status).toBe(200);
     expect(sent.emails).toEqual(["nobody@example.com"]);
-    expect(getReportConfirmation(dispatch, "rc_legacy_orphan")?.status).toBe("approved");
+    expect(getReportConfirmation(undefined, undefined, dispatch, "rc_legacy_orphan")?.status).toBe("approved");
   });
 
   it("an unknown confirmation id stays 404", async () => {
@@ -344,7 +342,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     createOrchestratorTablePorts(sql as never).confirmations.ensureSchema();
     const audits: string[] = [];
     const { req, url, path } = confirmReq("alice", "rc_nope", "approved");
-    const res = await handleReportsRoutes(req, url, path, "sess-1", reportsRouteCtx(sql, dispatch, audits, env));
+    const res = await handleReportsRoutes(undefined, undefined, reportsRouteCtx(sql, dispatch, audits, env), req, url, path, "sess-1");
     expect(res?.status).toBe(404);
   });
 });
@@ -360,7 +358,7 @@ describe("tenant isolation #2664: stored-report delivery is owner-checked", () =
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
     const reportId = await storeEmailReport(env, "alice", "run-alice-6");
-    expect(await deliverStoredReportEmail(dispatch, reportId, "alice@example.com", "alice")).toBe("sent");
+    expect(await deliverStoredReportEmail(undefined, undefined, dispatch, reportId, "alice@example.com", "alice")).toBe("sent");
     expect(sent.emails).toEqual(["alice@example.com"]);
   });
 
@@ -370,7 +368,7 @@ describe("tenant isolation #2664: stored-report delivery is owner-checked", () =
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
     const reportId = await storeEmailReport(env, "alice", "run-alice-7");
-    expect(await deliverStoredReportEmail(dispatch, reportId, "bob@example.com", "bob")).toBe("missing");
+    expect(await deliverStoredReportEmail(undefined, undefined, dispatch, reportId, "bob@example.com", "bob")).toBe("missing");
     expect(sent.emails).toEqual([]);
   });
 
@@ -380,7 +378,7 @@ describe("tenant isolation #2664: stored-report delivery is owner-checked", () =
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
     const reportId = await storeWebhookReport(env, "alice", "run-alice-8");
-    const out = await deliverStoredReportWebhook(dispatch, reportId, "alice");
+    const out = await deliverStoredReportWebhook(undefined, undefined, dispatch, reportId, "alice");
     expect(out.outcome).toBe("sent");
     expect(sent.webhooks).toBe(1);
   });
@@ -391,7 +389,7 @@ describe("tenant isolation #2664: stored-report delivery is owner-checked", () =
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
     const reportId = await storeWebhookReport(env, "alice", "run-alice-9");
-    const out = await deliverStoredReportWebhook(dispatch, reportId, "bob");
+    const out = await deliverStoredReportWebhook(undefined, undefined, dispatch, reportId, "bob");
     expect(out.outcome).toBe("missing");
     expect(sent.webhooks).toBe(0);
   });
@@ -401,7 +399,7 @@ describe("tenant isolation #2664: stored-report delivery is owner-checked", () =
     const sent = { emails: [] as string[], webhooks: 0 };
     const { env } = d1Env();
     const dispatch = makeDispatch(sql, sent, env);
-    expect(await deliverStoredReportEmail(dispatch, "nope", "a@b.c", "alice")).toBe("missing");
+    expect(await deliverStoredReportEmail(undefined, undefined, dispatch, "nope", "a@b.c", "alice")).toBe("missing");
   });
 });
 
@@ -467,32 +465,26 @@ async function commercialSetup() {
   await ensureSubscriptionSchema(createD1SubscriptionDb(mock as unknown as D1Database));
   await ensureLifecycleSchema(createD1LifecycleDb(mock as unknown as D1Database));
   const env = { AGENT_DB: mock, COMMERCIAL_STORE_OPERATORS: "op1" };
-  const ctx = { env, getOrm: () => ({}) as never, audit: vi.fn() } as unknown as AgenticPaymentsRouteContext;
+  const ctx = { env, getOrm: () => ({}) as never, audit: vi.fn() } as unknown as AgenticPaymentsRouteDeps;
   return { ctx, mock };
 }
 
 const commercialCall = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(
-    new Request(url, {
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request(url, {
       method,
       headers: {
         ...(login ? { "x-user-login": login } : {}),
         ...(body !== undefined ? { "content-type": "application/json" } : {}),
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    }),
-    url,
-    url.pathname,
-    "sess-1",
-    ctx
-  );
+    }), url, url.pathname, "sess-1");
 };
 
 describe("tenant isolation #2664: commercial reads refuse cross-user access", () => {

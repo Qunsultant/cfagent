@@ -51,11 +51,11 @@ import {
 import {
   handleWorkflowRunsRoutes,
   readInnerShardScanStages,
-} from "../src/server/routes/handlers/workflowRuns";
+} from "../src/agents/routes/workflowRuns";
 import {
   handleReportsRoutes,
-  type ReportsRouteContext,
-} from "../src/server/routes/handlers/reports";
+  type ReportsRouteDeps,
+} from "../src/agents/routes/reports";
 import { runFromJobRunRecord } from "../src/services/workflowRuns";
 import { attachWorkflowRuns } from "../src/services/runLedgerWorkflowRuns";
 import {
@@ -88,7 +88,7 @@ function makeRecord(overrides: Partial<JobRunRecord> = {}): JobRunRecord {
 function reportsCtx(
   sql: MockSqlStorage,
   records: JobRunRecord[],
-): ReportsRouteContext {
+): ReportsRouteDeps {
   return {
     ensureTables: () => sql as any,
     env: {},
@@ -111,7 +111,7 @@ function reportsCtx(
     stopReportWatchdog: () => {},
     persistApproval: () => {},
     persistDispatchStatus: () => {},
-  } as ReportsRouteContext;
+  } as ReportsRouteDeps;
 }
 
 describe("5892-P01 isInnerShardScanJobId", () => {
@@ -135,18 +135,12 @@ describe("5892-P02 top-level surfaces filter inner shard scans & D1 stage fallba
     const inner = makeRecord({ jobId: INNER_JOB_ID, workflowId: "inner-wf-1" });
     const top = makeRecord({ jobId: TOP_LEVEL_JOB_ID, workflowId: "top-wf-1" });
 
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-5892",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => sql as any,
         userLogin: "analyst",
         env: {},
         jobRunRecordReader: async () => [inner, top],
-      } as any,
-    );
+      } as any, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-5892");
 
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as { runs: Array<{ id: string }> };
@@ -160,13 +154,7 @@ describe("5892-P02 top-level surfaces filter inner shard scans & D1 stage fallba
     const inner = makeRecord({ jobId: INNER_JOB_ID, workflowId: "inner-wf-1" });
     const top = makeRecord({ jobId: TOP_LEVEL_JOB_ID, workflowId: "top-wf-1" });
 
-    const res = await handleReportsRoutes(
-      new Request("https://x/api/runs?kind=all", { headers: { "x-user-login": "alice" } }),
-      new URL("https://x/api/runs?kind=all"),
-      "/api/runs",
-      null,
-      reportsCtx(sql, [inner, top]),
-    );
+    const res = await handleReportsRoutes(undefined, undefined, reportsCtx(sql, [inner, top]), new Request("https://x/api/runs?kind=all", { headers: { "x-user-login": "alice" } }), new URL("https://x/api/runs?kind=all"), "/api/runs", null);
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as { runs: Array<{ id: string }> };
     const routeIds = data.runs.map((r) => r.id);

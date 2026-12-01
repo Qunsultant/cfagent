@@ -524,7 +524,7 @@ describe("GET /workflow-runs reports filter (route level, D1-only #6103)", () =>
     expect(countD1Reports(fx)).toBe(1);
     expect(countD1Jobs(fx)).toBe(1);
 
-    const all = (await (await handleWorkflowRunsRoutes(request("/workflow-runs?limit=50"), new URL("https://agent.internal/workflow-runs?limit=50"), "/workflow-runs", "session-1", ctxFor(fx.sql, fx.env)))!.json()) as any;
+    const all = (await (await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(fx.sql, fx.env), request("/workflow-runs?limit=50"), new URL("https://agent.internal/workflow-runs?limit=50"), "/workflow-runs", "session-1"))!.json()) as any;
     expect(all.storeErrors?.runs).toBeUndefined();
     expect(all.storeErrors?.stages).toMatch("not projected");
     const twin = all.runs.find((r: any) => r.runId === "outcome-1");
@@ -539,7 +539,7 @@ describe("GET /workflow-runs reports filter (route level, D1-only #6103)", () =>
       "d1:outcome-1:2026-10-27T13:00:00.000Z:2026-10-27T13:00:00.000Z",
     );
 
-    const filtered = (await (await handleWorkflowRunsRoutes(request("/workflow-runs?limit=50&reports=only"), new URL("https://agent.internal/workflow-runs?limit=50&reports=only"), "/workflow-runs", "session-1", ctxFor(fx.sql, fx.env)))!.json()) as any;
+    const filtered = (await (await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(fx.sql, fx.env), request("/workflow-runs?limit=50&reports=only"), new URL("https://agent.internal/workflow-runs?limit=50&reports=only"), "/workflow-runs", "session-1"))!.json()) as any;
     expect(filtered.runs.map((r: any) => r.runId)).toEqual(["outcome-1"]);
   });
 
@@ -561,10 +561,10 @@ describe("GET /workflow-runs reports filter (route level, D1-only #6103)", () =>
     expect(countD1Reports(fx)).toBe(1);
     expect(countD1Jobs(fx)).toBe(60);
 
-    const all = (await (await handleWorkflowRunsRoutes(request("/workflow-runs?limit=50"), new URL("https://agent.internal/workflow-runs?limit=50"), "/workflow-runs", "session-1", ctxFor(fx.sql, fx.env)))!.json()) as any;
+    const all = (await (await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(fx.sql, fx.env), request("/workflow-runs?limit=50"), new URL("https://agent.internal/workflow-runs?limit=50"), "/workflow-runs", "session-1"))!.json()) as any;
     expect(all.runs.map((r: any) => r.runId)).not.toContain("report-old");
 
-    const filtered = (await (await handleWorkflowRunsRoutes(request("/workflow-runs?limit=50&reports=only"), new URL("https://agent.internal/workflow-runs?limit=50&reports=only"), "/workflow-runs", "session-1", ctxFor(fx.sql, fx.env)))!.json()) as any;
+    const filtered = (await (await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(fx.sql, fx.env), request("/workflow-runs?limit=50&reports=only"), new URL("https://agent.internal/workflow-runs?limit=50&reports=only"), "/workflow-runs", "session-1"))!.json()) as any;
     expect(filtered.runs.map((r: any) => r.runId)).toContain("report-old");
   });
 
@@ -585,9 +585,9 @@ describe("GET /workflow-runs reports filter (route level, D1-only #6103)", () =>
     // pin, not an empty-store accident.
     const audit = createAuditReportAdapter(fx.env as never)!;
     expect(await audit.listReports("primary", { limit: 10, userLogin: "someone-else" })).toHaveLength(1);
-    const filtered = (await (await handleWorkflowRunsRoutes(request("/workflow-runs?limit=50&reports=only"), new URL("https://agent.internal/workflow-runs?limit=50&reports=only"), "/workflow-runs", "session-1", ctxFor(fx.sql, fx.env)))!.json()) as any;
+    const filtered = (await (await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(fx.sql, fx.env), request("/workflow-runs?limit=50&reports=only"), new URL("https://agent.internal/workflow-runs?limit=50&reports=only"), "/workflow-runs", "session-1"))!.json()) as any;
     expect(filtered.runs).toEqual([]);
-    const all = (await (await handleWorkflowRunsRoutes(request("/workflow-runs?limit=50"), new URL("https://agent.internal/workflow-runs?limit=50"), "/workflow-runs", "session-1", ctxFor(fx.sql, fx.env)))!.json()) as any;
+    const all = (await (await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(fx.sql, fx.env), request("/workflow-runs?limit=50"), new URL("https://agent.internal/workflow-runs?limit=50"), "/workflow-runs", "session-1"))!.json()) as any;
     expect(all.runs.map((r: any) => r.runId)).not.toContain("foreign-run");
   });
 });
@@ -670,7 +670,7 @@ describe("Issue #2786 losslessness fix: preserved canonical stages", () => {
       createdAt: "2026-10-27T13:00:00.000Z",
     });
     expect(countD1Reports(fx)).toBe(1);
-    const all = (await (await handleWorkflowRunsRoutes(request("/workflow-runs?limit=50"), new URL("https://agent.internal/workflow-runs?limit=50"), "/workflow-runs", "session-1", ctxFor(fx.sql, fx.env)))!.json()) as any;
+    const all = (await (await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(fx.sql, fx.env), request("/workflow-runs?limit=50"), new URL("https://agent.internal/workflow-runs?limit=50"), "/workflow-runs", "session-1"))!.json()) as any;
     expect(all.storeErrors?.runs).toBeUndefined();
     const run = all.runs.find((r: any) => r.runId === "staged-goal");
     expect(run).toBeDefined();

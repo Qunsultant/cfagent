@@ -437,7 +437,7 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     expect(orch).toContain("makeScheduleAlarmsPort(this.scheduledAgentSchedule(),");
     expect(orch).toContain("makeRunScheduleCallback(this.scheduledAgentCallbacks())");
     // ScheduledAgent owns the NLQ binding + the full-shape builder.
-    expect(sched).toContain("private nlqPortsContext(): NlqPortsContext {");
+    expect(sched).toContain("private nlqPortsContext(): NlqPortsDeps {");
     expect(sched).toContain("agentScheduleExecutorDepsForDo(): AgentScheduleExecutorDeps {");
     expect(sched).toContain("goals: this.goalScheduleAdapter(),");
     // The async-job NLQ stubs are gone.

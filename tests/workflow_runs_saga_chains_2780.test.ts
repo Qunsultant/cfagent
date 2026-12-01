@@ -401,7 +401,7 @@ describe("handleWorkflowRunsRoutes saga merge", () => {
       sagaProjectionReader: { listJobsForChain: async () => [PROJECTION_A] },
       sagaTenantId: "primary",
     });
-    const res = await handleWorkflowRunsRoutes(getRequest(), new URL("https://agent.internal/api/workflow-runs"), "/api/workflow-runs", "session-1", ctx);
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, ctx, getRequest(), new URL("https://agent.internal/api/workflow-runs"), "/api/workflow-runs", "session-1");
     expect(res).not.toBeNull();
     const body = (await res!.json()) as { runs: Array<{ id: string }>; storeErrors?: Record<string, string> };
     expect(body.runs.map((r) => r.id)).toContain("saga-A");
@@ -419,7 +419,7 @@ describe("handleWorkflowRunsRoutes saga merge", () => {
     // written directly into agent_async_jobs (no DO row, no
     // projection).
     seedD1Job(mock);
-    const res = await handleWorkflowRunsRoutes(getRequest(), new URL("https://agent.internal/api/workflow-runs"), "/api/workflow-runs", "session-1", ctx);
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, ctx, getRequest(), new URL("https://agent.internal/api/workflow-runs"), "/api/workflow-runs", "session-1");
     const body = (await res!.json()) as { runs: Array<{ id: string }>; storeErrors?: Record<string, string> };
     expect(body.storeErrors?.saga).toContain("audit boom");
     expect(body.storeErrors?.jobs).toMatch(FROZEN_JOBS);
@@ -432,7 +432,7 @@ describe("handleWorkflowRunsRoutes saga merge", () => {
     // Issue #6926 — the saga audit read is D1 now: with no AGENT_DB
     // bound the reader fails loud with the D1 message, not the stub's.
     const { ctx } = handlerCtx({ env: {} });
-    const res = await handleWorkflowRunsRoutes(getRequest(), new URL("https://agent.internal/api/workflow-runs"), "/api/workflow-runs", "session-1", ctx);
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, ctx, getRequest(), new URL("https://agent.internal/api/workflow-runs"), "/api/workflow-runs", "session-1");
     const body = (await res!.json()) as { storeErrors?: Record<string, string> };
     expect(body.storeErrors?.saga).toContain("AGENT_DB is not bound");
   });
@@ -447,7 +447,7 @@ describe("handleWorkflowRunsRoutes saga merge", () => {
       },
       sagaTenantId: "primary",
     });
-    const res = await handleWorkflowRunsRoutes(getRequest(), new URL("https://agent.internal/api/workflow-runs"), "/api/workflow-runs", "session-1", ctx);
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, ctx, getRequest(), new URL("https://agent.internal/api/workflow-runs"), "/api/workflow-runs", "session-1");
     const body = (await res!.json()) as { runs: Array<{ id: string }>; storeErrors?: Record<string, string> };
     expect(body.runs.map((r) => r.id)).toContain("saga-A");
     expect(body.storeErrors?.sagaProjection).toContain("d1 down");
@@ -456,7 +456,7 @@ describe("handleWorkflowRunsRoutes saga merge", () => {
   it("skips saga reads entirely when no env is passed", async () => {
     const sql = new MockSqlStorage();
     const ctx = { ensureTables: () => sql, userLogin: "alice" } as never;
-    const res = await handleWorkflowRunsRoutes(getRequest(), new URL("https://agent.internal/api/workflow-runs"), "/api/workflow-runs", "session-1", ctx);
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, ctx, getRequest(), new URL("https://agent.internal/api/workflow-runs"), "/api/workflow-runs", "session-1");
     const body = (await res!.json()) as { storeErrors?: Record<string, string> };
     expect(body.storeErrors?.saga).toBeUndefined();
   });

@@ -282,7 +282,7 @@ describe("6584-P06 the pipeline start seam threads the same carrier", () => {
       },
     } as never;
 
-    await startPipelineJobWorkflow(ctx, "some-job", {
+    await startPipelineJobWorkflow(undefined, undefined, ctx, "some-job", {
       trigger: "scheduled",
       provenance: PROVENANCE,
     });

@@ -215,7 +215,7 @@ function makeOrchestratorNamespace(orm: DatabaseORM, env: Env, forwarded: Forwar
         const url = new URL(req.url);
         const body = await req.clone().json().catch(() => null);
         forwarded.push({ id, pathname: url.pathname, userLogin: req.headers.get("x-user-login"), body });
-        const response = await handleTradingIntegrationsRoutes(req, url, url.pathname, "do_test_session", {
+        const response = await handleTradingIntegrationsRoutes(undefined, undefined, {
           env,
           getOrm: () => orm,
           audit: () => {},
@@ -224,7 +224,7 @@ function makeOrchestratorNamespace(orm: DatabaseORM, env: Env, forwarded: Forwar
           // Issue #1262 Phase 4: the route builds the channel NLQ
           // dep set from DO storage SQL for every channel service.
           getStorageSql: () => ({ exec: () => [] }) as any,
-        });
+        }, req, url, url.pathname, "do_test_session");
         return response ?? Response.json({ error: "route not found" }, { status: 404 });
       },
     }),

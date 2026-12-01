@@ -25,12 +25,12 @@ import { readFileSync } from "node:fs";
 import {
   handleSchedulesRoutes,
   isDelegatedScheduleExecutionPath,
-  type SchedulesRouteContext,
-} from "../src/server/routes/handlers/schedules";
+  type SchedulesRouteDeps,
+} from "../src/agents/routes/schedules";
 import {
   migrateLegacyScreenSchedules,
   LEGACY_SCHEDULE_MIGRATION_KEY,
-  type ScheduleMaintenanceContext,
+  type ScheduleMaintenanceDeps,
 } from "../src/agents/orchestrator/scheduleMaintenance";
 
 const src = (rel: string) =>
@@ -61,7 +61,7 @@ describe("isDelegatedScheduleExecutionPath (completion sweep)", () => {
 });
 
 describe("handleSchedulesRoutes with serveOnlyDelegatedExecutionPaths", () => {
-  function narrowedCtx(): SchedulesRouteContext {
+  function narrowedCtx(): SchedulesRouteDeps {
     const boom = async (): Promise<never> => {
       throw new Error("narrowed host must not reach the store/alarms");
     };
@@ -82,7 +82,7 @@ describe("handleSchedulesRoutes with serveOnlyDelegatedExecutionPaths", () => {
       accountScopedScheduleCallbacks: new Set<string>(),
       runScheduleCallback: boom,
       serveOnlyDelegatedExecutionPaths: true,
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
   it.each([
@@ -92,13 +92,7 @@ describe("handleSchedulesRoutes with serveOnlyDelegatedExecutionPaths", () => {
     ["GET", "/api/schedules/trigger-retention"],
   ])("returns null for %s %s", async (method, path) => {
     const req = new Request(`https://agent.test${path}`, { method });
-    const res = await handleSchedulesRoutes(
-      req,
-      new URL(`https://agent.test${path}`),
-      path,
-      "session-1",
-      narrowedCtx(),
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, narrowedCtx(), req, new URL(`https://agent.test${path}`), path, "session-1");
     expect(res).toBeNull();
   });
 });
@@ -117,8 +111,10 @@ describe("narrowed-branch wiring (source pins)", () => {
   });
 
   it("the gate lives in the routes module, not inline in routeRequest", () => {
-    expect(src("server/routes/handlers/schedules.ts")).toContain(
-      "ctx.serveOnlyDelegatedExecutionPaths",
+    expect(src("agents/routes/schedules.ts")).toContain(
+      // #6983: the routes module's bag param was renamed ctx -> deps by an
+      // earlier retirement; the gate reads the same field off deps.
+      "deps.serveOnlyDelegatedExecutionPaths",
     );
     expect(src("agents/orchestrator/routeRequest.ts")).not.toContain(
       "isDelegatedScheduleExecutionPath",
@@ -130,7 +126,7 @@ describe("migrateLegacyScreenSchedules (the retirement, kept on the orchestrator
   function makeCtx(alarms: Array<Record<string, unknown>>) {
     const stored = new Map<string, unknown>();
     const cancelled: string[] = [];
-    const ctx: ScheduleMaintenanceContext = {
+    const ctx: ScheduleMaintenanceDeps = {
       agentCtx: {
         storage: {
           get: async (key: string) => stored.get(key),
@@ -147,10 +143,7 @@ describe("migrateLegacyScreenSchedules (the retirement, kept on the orchestrator
       },
       schedule: async () => ({}) as never,
       audit: () => undefined,
-      screenerExecutionContextKey: "screener:execution-context",
-      legacyScheduleMigrationKey: LEGACY_SCHEDULE_MIGRATION_KEY,
-      strategyScanCron: "35 * * * *",
-    } as unknown as ScheduleMaintenanceContext;
+    } as unknown as ScheduleMaintenanceDeps;
     return { ctx, stored, cancelled };
   }
 
@@ -166,15 +159,15 @@ describe("migrateLegacyScreenSchedules (the retirement, kept on the orchestrator
 
   it("cancels only the caller's legacy maintenance alarms and preserves the screens", async () => {
     const { ctx, stored, cancelled } = makeCtx(alarms);
-    await migrateLegacyScreenSchedules(ctx, { userLogin: login, environment: "TEST" });
+    await migrateLegacyScreenSchedules(undefined, undefined, ctx, LEGACY_SCHEDULE_MIGRATION_KEY, { userLogin: login, environment: "TEST" });
     expect(cancelled).toEqual(["legacy-token-renewal", "legacy-iv-collection"]);
     expect(stored.get(`${LEGACY_SCHEDULE_MIGRATION_KEY}:${login}:TEST`)).toBeDefined();
   });
 
   it("is a one-shot per user+environment (flag set, second run cancels nothing)", async () => {
     const { ctx, cancelled } = makeCtx(alarms);
-    await migrateLegacyScreenSchedules(ctx, { userLogin: login, environment: "TEST" });
-    await migrateLegacyScreenSchedules(ctx, { userLogin: login, environment: "TEST" });
+    await migrateLegacyScreenSchedules(undefined, undefined, ctx, LEGACY_SCHEDULE_MIGRATION_KEY, { userLogin: login, environment: "TEST" });
+    await migrateLegacyScreenSchedules(undefined, undefined, ctx, LEGACY_SCHEDULE_MIGRATION_KEY, { userLogin: login, environment: "TEST" });
     expect(cancelled).toEqual(["legacy-token-renewal", "legacy-iv-collection"]);
   });
 

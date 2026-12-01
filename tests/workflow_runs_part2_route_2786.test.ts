@@ -148,13 +148,7 @@ function ctxFor(sql: MockSqlStorage, env: D1Fixture["env"], userLogin = "analyst
 }
 
 async function get(fx: D1Fixture, path: string) {
-  const response = await handleWorkflowRunsRoutes(
-    new Request(`https://agent.internal${path}`, { method: "GET" }),
-    new URL(`https://agent.internal${path}`),
-    "/workflow-runs",
-    "session-1",
-    ctxFor(fx.sql, fx.env),
-  );
+  const response = await handleWorkflowRunsRoutes(undefined, undefined, ctxFor(fx.sql, fx.env), new Request(`https://agent.internal${path}`, { method: "GET" }), new URL(`https://agent.internal${path}`), "/workflow-runs", "session-1");
   expect(response).not.toBeNull();
   return (await response!.json()) as {
     count: number;

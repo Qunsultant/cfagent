@@ -144,7 +144,7 @@ describe("S3 autopilot balance-snapshot verdict identity pass-through", () => {
     seedAlias(fake, LOGIN, INTERNAL_ID, ALIAS_LOGIN);
     fake.seed("etrade", `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
     spyClient();
-    const snap = await fetchBrokerBalanceSnapshot({ env } as never, LOGIN, "TEST");
+    const snap = await fetchBrokerBalanceSnapshot(undefined, undefined, { env } as never, LOGIN, "TEST");
     expect(snap).toEqual({ balance: 42 });
   });
 
@@ -152,7 +152,7 @@ describe("S3 autopilot balance-snapshot verdict identity pass-through", () => {
     const { fake, env } = envWithStore();
     fake.seed("etrade", `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
     spyClient();
-    const snap = await fetchBrokerBalanceSnapshot({ env } as never, LOGIN, "TEST");
+    const snap = await fetchBrokerBalanceSnapshot(undefined, undefined, { env } as never, LOGIN, "TEST");
     expect(snap).toBeNull();
   });
 
@@ -160,7 +160,7 @@ describe("S3 autopilot balance-snapshot verdict identity pass-through", () => {
     const { fake, env } = envWithStore();
     fake.seed("etrade", `etrade:token:TEST:${OTHER}`, freshToken(OTHER));
     spyClient();
-    const snap = await fetchBrokerBalanceSnapshot({ env } as never, "ghost", "TEST");
+    const snap = await fetchBrokerBalanceSnapshot(undefined, undefined, { env } as never, "ghost", "TEST");
     expect(snap).toBeNull();
   });
 });

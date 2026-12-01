@@ -61,7 +61,7 @@
  * database, session, and permission dependencies into this capability.
  *
  * Issue #6604 raises the baseline 211 → 213 with TWO rows in
- * `src/server/routes/handlers/catalog.ts`: `CatalogRouteContext` (route, CANONICAL
+ * `src/agents/routes/catalog.ts`: `CatalogRouteDeps` (route, CANONICAL
  * — the route-module context for the catalog API, the same shape every
  * other route module carries) and `ScreenerExecutionContext`
  * (execution-identity, MIRROR — the structural mirror of the
@@ -87,9 +87,9 @@
  *
  * Phase 4 (#6714) lowers the baseline 214 → 211:
  * FIVE rows removed: the 5 `ScreenerExecutionContext` mirrors
- * (`src/agents/orchestrator.ts`, `src/server/routes/handlers/screenerResearch.ts`,
- * `src/server/routes/handlers/schedules.ts`, `src/server/routes/handlers/copilotChannels.ts`,
- * `src/server/routes/handlers/stockCopilot.ts`) — each now imports the canonical
+ * (`src/agents/orchestrator.ts`, `src/agents/routes/screenerResearch.ts`,
+ * `src/agents/routes/schedules.ts`, `src/agents/routes/copilotChannels.ts`,
+ * `src/agents/routes/stockCopilot.ts`) — each now imports the canonical
  * type from `src/agents/orchestrator/scheduleMaintenance.ts`, which
  * stays as the single definition. The 2 inline shadows
  * (`reports.ts`, `workspace.ts` / `thinkAdapter.ts`) were anonymous or
@@ -101,6 +101,18 @@
  * `ApiRequestContextDeps`, `McpToolContextOutcome` /
  * `McpToolContextDeps`). Its `DoRoutePlatformContextDenyCode` is a
  * §0 deny-code union and lives in EXCLUDED, not counted.
+ *
+ * Phase 5 (#6983) lowers the total 211 → 128 and the baseline to 48
+ * rows: all 83 DI bags retired — 25 orchestrator ports, 57 route
+ * shapes, and the `BrokerOrderRouteContext` alias (which dies with
+ * `EtradeBroker`; its row is removed and the alias arithmetic cancels,
+ * so the alias removal changes no total). The stale
+ * `CanonicalReportSeedContext` row is also removed (the type was
+ * already gone from code, retired by #6101; removing the row changes
+ * no total). The end state keeps 4 contexts: `ExecutionContext`
+ * (platform), `UniversalEnvContext` (+ its `*Deps` carriers), and the
+ * boundary outcome/deps rows. `HuntAppContext` (ALIAS) stays — it is
+ * Hono's `Context`, not a DI bag.
  * - platform-provided: 3 types (Workers `ExecutionContext` at
  *   `scheduled`/`queue`/`email`, `DurableObjectState` at 3 constructors,
  *   Agents-SDK `AgentContext`) — 5 rows in the survey's §1.6 table, 7
@@ -193,99 +205,15 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
 /** Recorded census data (see the header — 78 and 2 are recorded, not recomputed). */
 const RECORDED_CONFIG_TOTAL = 78;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 211;
+const RECORDED_APP_CREATED_TOTAL = 128;
 
-/** [file, name, kind, disposition] — shrink-only baseline (135 rows). */
+/** [file, name, kind, disposition] — shrink-only baseline (48 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agentic/chainExecutor.ts", "ChainExecutionContext", "execution-identity", "CANONICAL"],
-  ["src/agents/chatErrorFallback.ts", "ChatErrorFallbackContext", "di-ports", "CANONICAL"],
   ["src/agents/mcpAdapter.ts", "AgentScheduleToolContext", "mcp", "CANONICAL"],
-  ["src/agents/orchestrator/asyncJobs.ts", "AsyncJobsContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/autopilot.ts", "AutopilotContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/canonicalReportSeed.ts", "CanonicalReportSeedContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/chatTurnHelpers.ts", "ChatTurnHelpersContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/durableTurnSubmission.ts", "DurableTurnContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/goalScreenDispatch.ts", "GoalScreenDispatchContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/governanceSeed.ts", "GovernanceSeedContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/httpEntry.ts", "HttpEntryContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/idpProfileConfig.ts", "IdpProfileConfigContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/meshOptionsStageControlDoor.ts", "OptionsStageControlDoorContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "MeshOptionsStrategyDoorContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/meshScreenDoor.ts", "MeshScreenDoorContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/meshStockCopilotDoor.ts", "StockCopilotDoorContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/nlqPorts.ts", "NlqPortsContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/reportDispatch.ts", "ReportDispatchContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/researchPublish.ts", "ResearchPublishContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/scheduleMaintenance.ts", "ScheduleMaintenanceContext", "di-ports", "CANONICAL"],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "ScreenerExecutionContext", "execution-identity", "CANONICAL"],
-  ["src/agents/orchestrator/scheduleWatchdog.ts", "ScheduleWatchdogContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/scheduledCallbacks.ts", "ScheduledCallbacksContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/scheduledTasksCopilot.ts", "ScheduledTasksCopilotContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/scheduledTasksObserve.ts", "ScheduledTasksObserveContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/settingsWebhook.ts", "SettingsWebhookContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/shardJobReconcile.ts", "ShardJobReconcileContext", "di-ports", "CANONICAL"],
-  ["src/agents/orchestrator/usageEventsDoors.ts", "UsageEventsDoorsContext", "di-ports", "CANONICAL"],
   ["src/agents/pipeline.ts", "PipelineStageContext", "execution-identity", "CANONICAL"],
-  ["src/server/routes/handlers/adminTenantQueues.ts", "AdminTenantQueueContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/adsRevenueReferrals.ts", "AdsRevenueReferralsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/agenticPayments.ts", "AgenticPaymentsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/alpaca.ts", "AlpacaRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/audit.ts", "AuditRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/autopilot.ts", "AutopilotRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/brokerConnect.ts", "BrokerConnectRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/brokerEnvironment.ts", "BrokerEnvironmentSwitchContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/brokerGate.ts", "BrokerGateRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/brokerLimits.ts", "BrokerLimitRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/brokerOptions.ts", "BrokerOptionsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/brokerOrders.ts", "BrokerOrderRouteContext", "route", "ALIAS"],
-  ["src/server/routes/handlers/brokerReads.ts", "BrokerReadsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/brokerRisk.ts", "BrokerRiskRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/brokerScreen.ts", "BrokerScreenRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/catalog.ts", "CatalogRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/catalog.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
-  ["src/server/routes/handlers/copilotChannels.ts", "CopilotChannelsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/cronDispatchRecord.ts", "CronDispatchRecordRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/dataLifecycle.ts", "DataLifecycleRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/dataProviders.ts", "DataProviderRoutesContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/delegations.ts", "DelegationRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/dlq.ts", "DlqRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/enrichment.ts", "EnrichmentRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/etradeBroker.ts", "EtradeBrokerRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/etradeOptions.ts", "EtradeOptionsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/idResolve.ts", "IdResolveRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/jobDefinitions.ts", "JobDefinitionsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/jobStatus.ts", "JobStatusRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/knowledgeCorpus.ts", "KnowledgeCorpusRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/kvWipe.ts", "KvWipeRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/maintenance.ts", "MaintenanceRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/marketDataResearch.ts", "MarketDataResearchRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/mcpChatNlq.ts", "McpChatNlqRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/memoryReset.ts", "MemoryResetRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/meter.ts", "MeterRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/opportunityHunt.ts", "OpportunityHuntRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/optionsProviderGate.ts", "OptionsProviderGateRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/orchestratorMigration.ts", "OrchestratorMigrationContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/paymentAssuranceLive.ts", "PaymentAssuranceLiveContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/payments.ts", "PaymentsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/platformAccounts.ts", "PlatformAccountRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/platformChannels.ts", "PlatformChannelRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/platformTenants.ts", "PlatformTenantRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/platformUsers.ts", "PlatformUsersRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/premium.ts", "PremiumRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/reports.ts", "ReportsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/scheduledJobOutcome.ts", "ScheduledJobOutcomeRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/schedules.ts", "SchedulesRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/schema.ts", "SchemaRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/screenerPresets.ts", "ScreenerPresetsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/screenerResearch.ts", "ScreenerResearchRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/searchHub.ts", "SearchHubRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/serviceUser.ts", "ServiceUserRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/stockCopilot.ts", "StockCopilotRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/tradingIntegrations.ts", "TradingIntegrationsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/watchlists.ts", "WatchlistsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/workflowRuns.ts", "WorkflowRunsRouteContext", "route", "CANONICAL"],
-  ["src/server/routes/handlers/workspace.ts", "WorkspaceRouteContext", "route", "CANONICAL"],
-  ["src/agents/scheduledTasksPipeline.ts", "ScheduledTasksPipelineContext", "di-ports", "CANONICAL"],
+  ["src/agents/routes/catalog.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/trading-agent.ts", "TradingServiceContext", "execution-identity", "CANONICAL"],
   ["src/api/huntHonoApp.ts", "HuntAppContext", "route", "ALIAS"],
   ["src/client/ScannerPanel.tsx", "ScanRunContext", "client-data", "CANONICAL"],
@@ -439,14 +367,13 @@ const MODES_FILES: string[] = [
   "src/config/screenerModes.ts",
 ];
 
-/** The 21 `config/*.json` files (one entry each in the 78; #6709 adds `config/brand.json`). */
+/** The 19 `config/*.json` files (one entry each in the 78; #6709 adds `config/brand.json`). */
 const CONFIG_JSON_FILES: string[] = [
   "config/auto-merge.json",
   "config/brand.json",
   "config/builtin-scheduled-goals.json",
   "config/channel-brokers.json",
   "config/commercial-defaults.json",
-  "config/deployment-rollout.json",
   "config/idp-profile.json",
   "config/job-catalogue.json",
   "config/lifecycle-defaults.json",
@@ -456,7 +383,6 @@ const CONFIG_JSON_FILES: string[] = [
   "config/platform-context.json",
   "config/profile-limits.json",
   "config/public-data.json",
-  "config/quality-gates.json",
   "config/session-limits.json",
   "config/sessionstore.json",
   "config/shard-pacing.json",
@@ -668,7 +594,11 @@ describe("universal context census (#6528 Phase 1)", () => {
   const allowedKeys = new Set([...baselineKeys, ...excludedKeys]);
 
   it("the measurement actually ran (walk found the census population)", () => {
-    expect(measured.size).toBeGreaterThan(150);
+    // #6983: the threshold tracks the Phase 5 end state — retiring the
+    // 83 DI bags removes one *Context definition per bag, so the measured
+    // population falls from ~176 to ~93; 80 leaves headroom while still
+    // catching a walk that found nothing.
+    expect(measured.size).toBeGreaterThan(80);
   });
 
   it("no *Context definition exists outside the baseline", () => {
@@ -763,9 +693,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(21);
+    expect(CONFIG_JSON_FILES.length).toBe(19);
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(21);
+    expect(jsonOnDisk.length).toBe(19);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {
@@ -787,7 +717,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const [, , , reason] of EXCLUDED) {
       expect(reason.length).toBeGreaterThan(0);
     }
-    expect(BASELINE.length).toBe(132);
+    expect(BASELINE.length).toBe(48);
     expect(EXCLUDED.length).toBe(46);
   });
 });

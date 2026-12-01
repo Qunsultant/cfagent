@@ -67,8 +67,8 @@ const OPTIONS_SCAN_PRICE = APPROVED_PREMIUM_PRICES["options-scan"];
 import type { Env, X402PaymentProof } from "../src/types";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,
@@ -688,7 +688,7 @@ async function setupEmailRoutes() {
     env,
     getOrm: () => ({}) as DatabaseORM,
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   return { ctx, env, sent, mock };
 }
 
@@ -703,14 +703,14 @@ const routeReq = (method: string, path: string, login: string | null, body?: unk
   });
 
 const callRoute = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(routeReq(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, routeReq(method, path, login, body), url, url.pathname, "sess-1");
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -784,7 +784,7 @@ describe("email send routes resolve the tier (#2522)", () => {
       env,
       getOrm: () => ({}) as DatabaseORM,
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const res = await callRoute(ctx, "POST", "/payments/agentic/commercial/lifecycle/welcome", "u1", {
       userId: "u1", email: "u1@example.com",
     });

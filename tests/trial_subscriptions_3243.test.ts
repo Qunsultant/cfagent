@@ -25,8 +25,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getTableName, isTable } from "drizzle-orm";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,
@@ -286,26 +286,20 @@ describe("trial checkout route (#3243)", () => {
       env,
       getOrm: () => ({}) as DatabaseORM,
       audit: vi.fn(),
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     return { ctx };
   }
 
-  const call = (ctx: AgenticPaymentsRouteContext, method: string, path: string, login: string | null, body?: unknown) => {
+  const call = (ctx: AgenticPaymentsRouteDeps, method: string, path: string, login: string | null, body?: unknown) => {
     const url = new URL(`https://agent.internal${path}`);
-    return handleAgenticPaymentsRoutes(
-      new Request(`https://agent.internal${path}`, {
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
         method,
         headers: {
           ...(login ? { "x-user-login": login } : {}),
           ...(body !== undefined ? { "content-type": "application/json" } : {}),
         },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      }),
-      url,
-      url.pathname,
-      "sess-1",
-      ctx,
-    );
+      }), url, url.pathname, "sess-1");
   };
   const bodyOf = async (res: Response | null) => (await res?.json()) as any;
 
