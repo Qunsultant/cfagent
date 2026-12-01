@@ -22,7 +22,7 @@ import {
   resolveStockCopilotRsiModeState,
 } from "../src/services/stockCopilotRsiMode";
 import { controlStockCopilotViaDoor } from "../src/agents/orchestrator/meshStockCopilotDoor";
-import type { StockCopilotDoorContext } from "../src/agents/orchestrator/meshStockCopilotDoor";
+import type { StockCopilotDoorDeps } from "../src/agents/orchestrator/meshStockCopilotDoor";
 
 describe("Issue #5056 — self-RSI mode gate", () => {
   it("states the §7 pipeline as specified-only, with what is missing", () => {
@@ -84,9 +84,9 @@ describe("Issue #5056 — self-RSI mode gate", () => {
         audits.push({ event, detail }),
       env: {} as any,
       sql: { exec: () => [] } as any,
-    } as unknown as StockCopilotDoorContext;
+    } as unknown as StockCopilotDoorDeps;
 
-    const result = await controlStockCopilotViaDoor(ctx, "trader_gate", {
+    const result = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_gate", {
       rsiMode: "self",
     });
 
@@ -109,9 +109,9 @@ describe("Issue #5056 — self-RSI mode gate", () => {
       audit: () => {},
       env: {} as any,
       sql: { exec: () => [] } as any,
-    } as unknown as StockCopilotDoorContext;
+    } as unknown as StockCopilotDoorDeps;
 
-    const result = await controlStockCopilotViaDoor(ctx, "trader_gate", {
+    const result = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_gate", {
       rsiMode: "governed",
     });
 

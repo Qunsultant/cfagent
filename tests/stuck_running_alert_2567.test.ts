@@ -22,7 +22,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ensureAsyncJobGraphColumns,
   getAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
   type StuckRunAlertInfo,
 } from "../src/agents/orchestrator/asyncJobs";
 import { resolveStuckRunAlertThresholdMs } from "../src/config/stuckRunAlert";
@@ -57,7 +57,7 @@ const isoAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 interface Harness {
   db: DatabaseSync;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   alerts: StuckRunAlertInfo[];
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
@@ -95,7 +95,7 @@ function makeHarness(options: {
           }),
         }
       : {}),
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { db, ctx, alerts, audits };
 }
 
@@ -121,7 +121,7 @@ describe("stuck-running alert (#2567)", () => {
     const h = makeHarness();
     seedRunning(h.db, { jobId: "job-stuck-1", startedAt: isoAgo(45 * MIN) });
 
-    const first = getAsyncJob(h.ctx, "job-stuck-1");
+    const first = getAsyncJob(undefined, undefined, h.ctx, "job-stuck-1");
     expect(first?.status).toBe("running");
     // Delivery is fire-and-forget off the sync read path.
     await vi.waitFor(() => expect(h.alerts).toHaveLength(1));
@@ -133,8 +133,8 @@ describe("stuck-running alert (#2567)", () => {
     expect(h.alerts[0].thresholdMs).toBe(30 * MIN);
 
     // Repeated reads never re-alert: the claim is on the row.
-    getAsyncJob(h.ctx, "job-stuck-1");
-    getAsyncJob(h.ctx, "job-stuck-1");
+    getAsyncJob(undefined, undefined, h.ctx, "job-stuck-1");
+    getAsyncJob(undefined, undefined, h.ctx, "job-stuck-1");
     await new Promise((r) => setTimeout(r, 25));
     expect(h.alerts).toHaveLength(1);
     expect(
@@ -145,7 +145,7 @@ describe("stuck-running alert (#2567)", () => {
   it("a young running job emits no alert", async () => {
     const h = makeHarness();
     seedRunning(h.db, { jobId: "job-young", startedAt: isoAgo(5 * MIN) });
-    expect(getAsyncJob(h.ctx, "job-young")?.status).toBe("running");
+    expect(getAsyncJob(undefined, undefined, h.ctx, "job-young")?.status).toBe("running");
     await new Promise((r) => setTimeout(r, 25));
     expect(h.alerts).toHaveLength(0);
   });
@@ -154,8 +154,8 @@ describe("stuck-running alert (#2567)", () => {
     const h = makeHarness();
     seedRunning(h.db, { jobId: "job-done", startedAt: isoAgo(90 * MIN), status: "completed" });
     seedRunning(h.db, { jobId: "job-queued", startedAt: isoAgo(90 * MIN), status: "queued" });
-    expect(getAsyncJob(h.ctx, "job-done")?.status).toBe("completed");
-    expect(getAsyncJob(h.ctx, "job-queued")?.status).toBe("queued");
+    expect(getAsyncJob(undefined, undefined, h.ctx, "job-done")?.status).toBe("completed");
+    expect(getAsyncJob(undefined, undefined, h.ctx, "job-queued")?.status).toBe("queued");
     await new Promise((r) => setTimeout(r, 25));
     expect(h.alerts).toHaveLength(0);
   });
@@ -163,13 +163,13 @@ describe("stuck-running alert (#2567)", () => {
   it("the threshold is configuration: a 1-minute threshold flags a 5-minute run; 0 disables", async () => {
     const strict = makeHarness({ env: { STUCK_RUN_ALERT_THRESHOLD_MINUTES: "1" } });
     seedRunning(strict.db, { jobId: "job-five-min", startedAt: isoAgo(5 * MIN) });
-    getAsyncJob(strict.ctx, "job-five-min");
+    getAsyncJob(undefined, undefined, strict.ctx, "job-five-min");
     await vi.waitFor(() => expect(strict.alerts).toHaveLength(1));
     expect(strict.alerts[0].thresholdMs).toBe(1 * MIN);
 
     const disabled = makeHarness({ env: { STUCK_RUN_ALERT_THRESHOLD_MINUTES: "0" } });
     seedRunning(disabled.db, { jobId: "job-ninety-min", startedAt: isoAgo(90 * MIN) });
-    getAsyncJob(disabled.ctx, "job-ninety-min");
+    getAsyncJob(undefined, undefined, disabled.ctx, "job-ninety-min");
     await new Promise((r) => setTimeout(r, 25));
     expect(disabled.alerts).toHaveLength(0);
   });
@@ -181,13 +181,13 @@ describe("stuck-running alert (#2567)", () => {
       },
     });
     seedRunning(h.db, { jobId: "job-unlucky", startedAt: isoAgo(45 * MIN) });
-    expect(getAsyncJob(h.ctx, "job-unlucky")?.status).toBe("running");
+    expect(getAsyncJob(undefined, undefined, h.ctx, "job-unlucky")?.status).toBe("running");
     await new Promise((r) => setTimeout(r, 25));
     expect(
       h.audits.some((a) => a.type === "async_job.stuck_detected" && a.payload.jobId === "job-unlucky"),
     ).toBe(true);
     // Still exactly one claim even though delivery failed.
-    getAsyncJob(h.ctx, "job-unlucky");
+    getAsyncJob(undefined, undefined, h.ctx, "job-unlucky");
     await new Promise((r) => setTimeout(r, 25));
     expect(h.audits.filter((a) => a.type === "async_job.stuck_detected")).toHaveLength(1);
   });
@@ -195,14 +195,14 @@ describe("stuck-running alert (#2567)", () => {
   it("without a delivery hook wired, detection is still claimed + audited (never invisible)", async () => {
     const h = makeHarness({ withNotify: false });
     seedRunning(h.db, { jobId: "job-no-hook", startedAt: isoAgo(45 * MIN) });
-    expect(getAsyncJob(h.ctx, "job-no-hook")?.status).toBe("running");
+    expect(getAsyncJob(undefined, undefined, h.ctx, "job-no-hook")?.status).toBe("running");
     expect(h.audits.some((a) => a.type === "async_job.stuck_detected")).toBe(true);
   });
 
   it("the 2h reap stays the backstop: a 3h-old run is reaped, not alerted", async () => {
     const h = makeHarness();
     seedRunning(h.db, { jobId: "job-ancient", startedAt: isoAgo(3 * 60 * MIN) });
-    const reaped = getAsyncJob(h.ctx, "job-ancient");
+    const reaped = getAsyncJob(undefined, undefined, h.ctx, "job-ancient");
     expect(reaped?.status).toBe("failed");
     await new Promise((r) => setTimeout(r, 25));
     expect(h.alerts).toHaveLength(0);

@@ -20,7 +20,7 @@ import {
   declareStockCopilotTasks,
   runStockCopilotCycleForInstance,
   STOCK_COPILOT_TASK_ID,
-  type ScheduledTasksCopilotContext,
+  type ScheduledTasksCopilotDeps,
 } from "../src/agents/orchestrator/scheduledTasksCopilot";
 import {
   createD1JobRunRecordDb,
@@ -82,8 +82,8 @@ interface AuditEvent {
   payload: Record<string, unknown>;
 }
 
-function baseCtx(overrides: Partial<ScheduledTasksCopilotContext> = {}): {
-  ctx: ScheduledTasksCopilotContext;
+function baseCtx(overrides: Partial<ScheduledTasksCopilotDeps> = {}): {
+  ctx: ScheduledTasksCopilotDeps;
   audits: AuditEvent[];
   // Issue #6101 — the D1 binding the firing records into.
   d1: MockD1Database;
@@ -108,7 +108,7 @@ function baseCtx(overrides: Partial<ScheduledTasksCopilotContext> = {}): {
       audits.push({ type, payload });
     },
     ...overrides,
-  } as unknown as ScheduledTasksCopilotContext;
+  } as unknown as ScheduledTasksCopilotDeps;
   return { ctx, audits, d1 };
 }
 
@@ -121,7 +121,7 @@ describe("copilot non-declaration signal (#3788)", () => {
       env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as any,
       getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
     });
-    expect(await declareStockCopilotTasks(ctx)).toEqual({});
+    expect(await declareStockCopilotTasks(undefined, undefined, ctx)).toEqual({});
     expect(audits).toHaveLength(1);
     expect(audits[0].type).toBe("stock_copilot.not_declared");
     expect(audits[0].payload.code).toBe("flag_off");
@@ -132,7 +132,7 @@ describe("copilot non-declaration signal (#3788)", () => {
     const { ctx, audits } = baseCtx({
       getScreenerExecutionContext: async () => undefined,
     });
-    expect(await declareStockCopilotTasks(ctx)).toEqual({});
+    expect(await declareStockCopilotTasks(undefined, undefined, ctx)).toEqual({});
     expect(audits).toHaveLength(1);
     expect(audits[0].type).toBe("stock_copilot.not_declared");
     expect(audits[0].payload.code).toBe("no_login_context");
@@ -144,7 +144,7 @@ describe("copilot non-declaration signal (#3788)", () => {
         throw new Error("context store down");
       },
     });
-    expect(await declareStockCopilotTasks(ctx)).toEqual({});
+    expect(await declareStockCopilotTasks(undefined, undefined, ctx)).toEqual({});
     expect(audits).toHaveLength(1);
     expect(audits[0].type).toBe("stock_copilot.not_declared");
     expect(audits[0].payload.code).toBe("context_error");
@@ -158,8 +158,8 @@ describe("copilot non-declaration signal (#3788)", () => {
       env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as any,
       getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
     });
-    await declareStockCopilotTasks(ctx);
-    await declareStockCopilotTasks(ctx);
+    await declareStockCopilotTasks(undefined, undefined, ctx);
+    await declareStockCopilotTasks(undefined, undefined, ctx);
     expect(audits).toHaveLength(1);
   });
 
@@ -171,13 +171,13 @@ describe("copilot non-declaration signal (#3788)", () => {
       env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as any,
       getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
     });
-    await declareStockCopilotTasks(ctx);
+    await declareStockCopilotTasks(undefined, undefined, ctx);
     expect(audits).toHaveLength(1);
     expect(audits[0].payload.code).toBe("flag_off");
     // Same module dedup state, new cause class: flag on but no login.
     (ctx as any).env = { STOCK_COPILOT_PAPER_ENABLED: "1" };
     (ctx as any).getScreenerExecutionContext = async () => undefined;
-    await declareStockCopilotTasks(ctx);
+    await declareStockCopilotTasks(undefined, undefined, ctx);
     expect(audits).toHaveLength(2);
     expect(audits[1].payload.code).toBe("no_login_context");
   });
@@ -186,7 +186,7 @@ describe("copilot non-declaration signal (#3788)", () => {
     const { ctx, audits } = baseCtx({
       getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
     });
-    const tasks = await declareStockCopilotTasks(ctx);
+    const tasks = await declareStockCopilotTasks(undefined, undefined, ctx);
     expect(Object.keys(tasks)).toHaveLength(1);
     expect(audits).toHaveLength(0);
   });
@@ -196,7 +196,7 @@ describe("copilot early-return signal (#3788)", () => {
   it("audits no_sql_storage when there is no SQL storage", async () => {
     const { ctx, audits } = baseCtx();
     await runStockCopilotCycleForInstance(
-      ctx,
+      undefined, undefined, ctx,
       { userLogin: "owner", environment: "TEST" } as any,
       { taskId: STOCK_COPILOT_TASK_ID } as any,
     );
@@ -221,7 +221,7 @@ describe("copilot handler failure + firing ledger record (#3788)", () => {
       },
       getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
     });
-    const tasks = await declareStockCopilotTasks(ctx);
+    const tasks = await declareStockCopilotTasks(undefined, undefined, ctx);
     const handler = tasks[STOCK_COPILOT_TASK_ID].handler;
     expect(typeof handler).toBe("function");
     await expect(handler({ taskId: STOCK_COPILOT_TASK_ID } as any)).resolves.toBeUndefined();
@@ -247,7 +247,7 @@ describe("copilot handler failure + firing ledger record (#3788)", () => {
       getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
     });
     await runStockCopilotCycleForInstance(
-      ctx,
+      undefined, undefined, ctx,
       { userLogin: "owner", environment: "TEST" } as any,
       { taskId: STOCK_COPILOT_TASK_ID, scheduledFor: Date.now(), occurrenceKey: "occ-1", idempotencyKey: "idem-1", schedule: "every 30 minutes", scheduleKind: "interval" } as any,
     );

@@ -214,7 +214,7 @@ async function runDeclaredHandler(
   d1?: MockD1Database,
 ) {
   const settings = copilotSettings();
-  const tasks = await declareStockCopilotTasks({
+  const tasks = await declareStockCopilotTasks(undefined, undefined, {
     env: {
       STOCK_COPILOT_PAPER_ENABLED: "1",
       STOCK_COPILOT_AROUND_THE_CLOCK: "true",
@@ -260,12 +260,7 @@ async function statusBody(
   const req = new Request("http://localhost/api/stock-copilot/status", {
     method: "GET",
   });
-  const res = await handleStockCopilotRoutes(
-    req,
-    new URL(req.url),
-    "/api/stock-copilot/status",
-    "session-1",
-    {
+  const res = await handleStockCopilotRoutes(undefined, undefined, {
       env: {
         STOCK_COPILOT_PAPER_ENABLED: "1",
         STOCK_COPILOT_AROUND_THE_CLOCK: "true",
@@ -283,8 +278,7 @@ async function statusBody(
           : (settings.get(key) ?? null),
       commercial: await emptyCommercial(),
       audit: vi.fn(),
-    } as any,
-  );
+    } as any, req, new URL(req.url), "/api/stock-copilot/status", "session-1");
   expect(res).not.toBeNull();
   expect(res!.status).toBe(200);
   return (await res!.json()) as Record<string, unknown>;
@@ -360,7 +354,7 @@ describe("Issue #4001 follow-up — the firing leaves a dispatch-boundary probe"
     await runDeclaredHandler(sql, audits, kv, d1);
     // A flag-off declaration on the same storage records the
     // non-declaration cause under the existing dedup key.
-    await declareStockCopilotTasks({
+    await declareStockCopilotTasks(undefined, undefined, {
       // Phase 3 (#6550): STOCK_COPILOT_PAPER_ENABLED lives in
       // environment.config.json (ON in production), so a bare env
       // no longer means the flag is off.
@@ -410,7 +404,7 @@ describe("Issue #4001 follow-up — the firing leaves a dispatch-boundary probe"
     const d1 = new MockD1Database();
     const audits: Array<{ type: string; payload: Record<string, unknown> }> =
       [];
-    await declareStockCopilotTasks({
+    await declareStockCopilotTasks(undefined, undefined, {
       // Phase 3 (#6550): STOCK_COPILOT_PAPER_ENABLED lives in
       // environment.config.json (ON in production), so a bare env
       // no longer means the flag is off.

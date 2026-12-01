@@ -131,7 +131,7 @@ import {
 import { STOCK_COPILOT_OUTSIDE_ENABLED_SESSIONS } from "../src/services/stockCopilotSessions";
 import {
   getStockCopilotStatusViaDoor,
-  type StockCopilotDoorContext,
+  type StockCopilotDoorDeps,
 } from "../src/agents/orchestrator/meshStockCopilotDoor";
 import { introspectStockCopilot } from "../src/services/stockCopilotIntrospection";
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
@@ -438,11 +438,11 @@ async function emptyCommercial(): Promise<InMemoryCommercialAdapter> {
 
 function makeDoorCtx(
   sql: SqliteTestStorage,
-  overrides: Partial<StockCopilotDoorContext> = {},
+  overrides: Partial<StockCopilotDoorDeps> = {},
   // Issue #6101 — the door reads the D1 ledger: pass the mock
   // binding and the seeded row becomes visible to the status read.
   d1?: MockD1Database,
-): StockCopilotDoorContext {
+): StockCopilotDoorDeps {
   const settings = new Map<string, string>([
     ["stock_copilot:sessions", "pre_market,regular,after_hours,exto"],
   ]);
@@ -464,7 +464,7 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
   it("reports the real stored broker (etrade), not the hardcoded alpaca", async () => {
     const sql = new SqliteTestStorage();
     const ctx = makeDoorCtx(sql, { commercial: await etradeCommercial() });
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect(status.selectionResolved).toBe(true);
     expect(status.activeBroker).toBe("etrade");
     // E*TRADE is a copilot-supported broker per the catalog (#3839),
@@ -482,7 +482,7 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
       brokerId: "schwab",
     });
     const ctx = makeDoorCtx(sql, { commercial });
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect(status.selectionResolved).toBe(true);
     expect(status.activeBroker).toBe("schwab");
     expect(status.status).toBe("inactive_broker");
@@ -491,7 +491,7 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
   it("an absent stored selection resolves to the copilot default (alpaca) through the real store", async () => {
     const sql = new SqliteTestStorage();
     const ctx = makeDoorCtx(sql, { commercial: await emptyCommercial() });
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect(status.selectionResolved).toBe(true);
     expect(status.activeBroker).toBe("alpaca");
   });
@@ -499,7 +499,7 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
   it("an unbound store (commercial null) is unresolved, never alpaca", async () => {
     const sql = new SqliteTestStorage();
     const ctx = makeDoorCtx(sql, { commercial: null });
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect(status.selectionResolved).toBe(false);
     expect(status.activeBroker).toBeNull();
     expect(status.status).toBe("mode_unresolved");
@@ -508,7 +508,7 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
   it("never executed: no activity and no ledger rows → status never_executed", async () => {
     const sql = new SqliteTestStorage();
     const ctx = makeDoorCtx(sql, { commercial: await emptyCommercial() });
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect(status.lastCycle).toBeNull();
     expect(status.neverExecuted).toBe(true);
     expect(status.status).toBe("never_executed");
@@ -538,7 +538,7 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
       mode: "deterministic",
     });
     const ctx = makeDoorCtx(sql, { commercial: await emptyCommercial() });
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect(status.neverExecuted).toBe(true);
     expect(status.lastCycle).toBeNull();
     expect(status.status).toBe("never_executed");
@@ -573,7 +573,7 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
       }),
     );
     const ctx = makeDoorCtx(sql, { commercial: await emptyCommercial() }, d1);
-    const status = await getStockCopilotStatusViaDoor(ctx, "owner");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
     expect(status.neverExecuted).toBe(false);
     expect(status.lastCycle).not.toBeNull();
     expect((status.lastCycle as Record<string, unknown>).cycleAt).toBe(nowIso);
@@ -589,7 +589,7 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
     const req = new Request("http://localhost/api/stock-copilot/status", {
       method: "GET",
     });
-    const res = await handleStockCopilotRoutes(req, new URL(req.url), "/api/stock-copilot/status", "session-1", {
+    const res = await handleStockCopilotRoutes(undefined, undefined, {
       env: {
         STOCK_COPILOT_PAPER_ENABLED: "1",
         STOCK_COPILOT_AROUND_THE_CLOCK: "true",
@@ -603,7 +603,7 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
         key === BROKER_ENVIRONMENT_SETTING_KEY ? "TEST" : (settings.get(key) ?? null),
       commercial: await emptyCommercial(),
       audit: vi.fn(),
-    });
+    }, req, new URL(req.url), "/api/stock-copilot/status", "session-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -800,7 +800,7 @@ describe("Issue #3899 RC4 — NASDAQ100 resolves to the stored 100-member list",
       ["stock_copilot:universe", "NASDAQ100"],
       [BROKER_ENVIRONMENT_SETTING_KEY, "TEST"],
     ]);
-    const tasks = await declareStockCopilotTasks({
+    const tasks = await declareStockCopilotTasks(undefined, undefined, {
       env: {
         STOCK_COPILOT_PAPER_ENABLED: "1",
         STOCK_COPILOT_AROUND_THE_CLOCK: "true",

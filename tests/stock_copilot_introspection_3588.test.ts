@@ -11,8 +11,8 @@ import {
 } from "../src/mcps/openaimp/meshDoorCommands";
 import {
   handleStockCopilotRoutes,
-  type StockCopilotRouteContext,
-} from "../src/server/routes/handlers/stockCopilot";
+  type StockCopilotRouteDeps,
+} from "../src/agents/routes/stockCopilot";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import type { StockCopilotStoreSqlExecutor } from "../src/data/stockCopilotStorePorts";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
@@ -197,7 +197,7 @@ describe("Issue #3588 — Mesh Door Introspection", () => {
     const sql = createInMemorySql();
     await expect(
       introspectStockCopilotViaDoor(
-        {
+        undefined, undefined, {
           env: {} as any,
           sql,
           readSettingRaw: () => null,
@@ -215,7 +215,7 @@ describe("Issue #3588 — Mesh Door Introspection", () => {
     };
 
     const result = await introspectStockCopilotViaDoor(
-      {
+      undefined, undefined, {
         env: { AGENT_DB: undefined, STOCK_COPILOT_PAPER_ENABLED: "true" } as any,
         sql,
         readSettingRaw: () => null,
@@ -258,7 +258,7 @@ describe("Issue #3588 — MCP Introspect Command", () => {
 describe("Issue #3588 — REST Route GET /stock-copilot/introspect", () => {
   it("returns 401 when unauthenticated", async () => {
     const sql = createInMemorySql();
-    const ctx: StockCopilotRouteContext = {
+    const ctx: StockCopilotRouteDeps = {
       env: { AGENT_DB: undefined } as any,
       sql,
       getScreenerExecutionContext: async () => undefined,
@@ -267,14 +267,14 @@ describe("Issue #3588 — REST Route GET /stock-copilot/introspect", () => {
 
     const req = new Request("http://localhost/stock-copilot/introspect", { method: "GET" });
     const url = new URL(req.url);
-    const res = await handleStockCopilotRoutes(req, url, url.pathname, "session-1", ctx);
+    const res = await handleStockCopilotRoutes(undefined, undefined, ctx, req, url, url.pathname, "session-1");
     expect(res).toBeDefined();
     expect(res!.status).toBe(401);
   });
 
   it("returns 200 with introspection JSON when authenticated", async () => {
     const sql = createInMemorySql();
-    const ctx: StockCopilotRouteContext = {
+    const ctx: StockCopilotRouteDeps = {
       env: { AGENT_DB: undefined, STOCK_COPILOT_PAPER_ENABLED: "true" } as any,
       sql,
       getScreenerExecutionContext: async () => ({ userLogin: "trader_dan" }),
@@ -283,7 +283,7 @@ describe("Issue #3588 — REST Route GET /stock-copilot/introspect", () => {
 
     const req = new Request("http://localhost/stock-copilot/introspect", { method: "GET" });
     const url = new URL(req.url);
-    const res = await handleStockCopilotRoutes(req, url, url.pathname, "session-1", ctx);
+    const res = await handleStockCopilotRoutes(undefined, undefined, ctx, req, url, url.pathname, "session-1");
     expect(res).toBeDefined();
     expect(res!.status).toBe(200);
     const data = await res!.json();

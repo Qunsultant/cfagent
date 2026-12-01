@@ -24,7 +24,7 @@ import {
 import {
   controlStockCopilotViaDoor,
   getStockCopilotStatusViaDoor,
-  type StockCopilotDoorContext,
+  type StockCopilotDoorDeps,
 } from "../src/agents/orchestrator/meshStockCopilotDoor";
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 import { findCopilot } from "../src/client/chat/copilotRegistry";
@@ -182,7 +182,7 @@ describe("Issue #3452 Think Task Declaration with Cadence", () => {
       audit: () => {},
     };
 
-    const tasks = await declareStockCopilotTasks(ctx);
+    const tasks = await declareStockCopilotTasks(undefined, undefined, ctx);
     expect(tasks[STOCK_COPILOT_TASK_ID]).toBeDefined();
     expect(tasks[STOCK_COPILOT_TASK_ID].schedule).toBe("every 1 hour");
   });
@@ -198,7 +198,7 @@ describe("Issue #3452 Think Task Declaration with Cadence", () => {
       audit: () => {},
     };
 
-    const tasks = await declareStockCopilotTasks(ctx);
+    const tasks = await declareStockCopilotTasks(undefined, undefined, ctx);
     expect(tasks[STOCK_COPILOT_TASK_ID]).toBeDefined();
     expect(tasks[STOCK_COPILOT_TASK_ID].schedule).toBe("every 30 minutes");
   });
@@ -210,7 +210,7 @@ describe("Issue #3452 Door Control & Status with Cadence", () => {
     const settings = new Map<string, string>();
     const audits: Array<{ type: string; payload: any }> = [];
 
-    const ctx: StockCopilotDoorContext = {
+    const ctx: StockCopilotDoorDeps = {
       env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as Env,
       sql: sql as any,
       readSettingRaw: (k) => settings.get(k) ?? null,
@@ -219,7 +219,7 @@ describe("Issue #3452 Door Control & Status with Cadence", () => {
     };
 
     // Update cadence to 1 hour
-    const ctrlRes = await controlStockCopilotViaDoor(ctx, "trader_alice", {
+    const ctrlRes = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_alice", {
       cadence: "every 1 hour",
     });
 
@@ -230,7 +230,7 @@ describe("Issue #3452 Door Control & Status with Cadence", () => {
     expect(audits.some((a) => a.type === "stock_copilot.control_cadence_via_door")).toBe(true);
 
     // Query status via door
-    const status = await getStockCopilotStatusViaDoor(ctx, "trader_alice");
+    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader_alice");
     expect(status.cadence.configured).toBe("every 1 hour");
     expect(status.cadence.effective).toBe("every 1 hour");
   });
@@ -239,14 +239,14 @@ describe("Issue #3452 Door Control & Status with Cadence", () => {
     const sql = new MockSqlExecutor();
     const settings = new Map<string, string>();
 
-    const ctx: StockCopilotDoorContext = {
+    const ctx: StockCopilotDoorDeps = {
       env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as Env,
       sql: sql as any,
       readSettingRaw: (k) => settings.get(k) ?? null,
       writeSetting: (k, v) => settings.set(k, v),
     };
 
-    const res = await controlStockCopilotViaDoor(ctx, "trader_alice", {
+    const res = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_alice", {
       pauseUntil: "9:30 AM",
     });
     expect(res.paused).toBe(true);
@@ -256,7 +256,7 @@ describe("Issue #3452 Door Control & Status with Cadence", () => {
 
   it("refuses invalid cadence input", async () => {
     const sql = new MockSqlExecutor();
-    const ctx: StockCopilotDoorContext = {
+    const ctx: StockCopilotDoorDeps = {
       env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as Env,
       sql: sql as any,
       readSettingRaw: () => null,
@@ -264,7 +264,7 @@ describe("Issue #3452 Door Control & Status with Cadence", () => {
     };
 
     await expect(
-      controlStockCopilotViaDoor(ctx, "trader_alice", { cadence: "every invalid day" }),
+      controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_alice", { cadence: "every invalid day" }),
     ).rejects.toThrow(/Invalid cadence/);
   });
 });
@@ -283,7 +283,7 @@ describe("Issue #3452 REST Routes with Cadence", () => {
 
     const req = new Request("http://localhost/stock-copilot/status", { method: "GET" });
     const url = new URL(req.url);
-    const res = await handleStockCopilotRoutes(req, url, url.pathname, "session-1", ctx);
+    const res = await handleStockCopilotRoutes(undefined, undefined, ctx, req, url, url.pathname, "session-1");
     expect(res).toBeDefined();
     const data = await res!.json();
     expect(data.cadence).toEqual({
@@ -309,7 +309,7 @@ describe("Issue #3452 REST Routes with Cadence", () => {
       body: JSON.stringify({ cadence: "every 1 hour" }),
     });
     const url = new URL(req.url);
-    const res = await handleStockCopilotRoutes(req, url, url.pathname, "session-1", ctx);
+    const res = await handleStockCopilotRoutes(undefined, undefined, ctx, req, url, url.pathname, "session-1");
     expect(res).toBeDefined();
     expect(res!.status).toBe(200);
     const data = await res!.json();

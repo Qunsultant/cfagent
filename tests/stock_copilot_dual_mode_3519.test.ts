@@ -60,7 +60,7 @@ import {
   getStockCopilotStatusViaDoor,
   controlStockCopilotViaDoor,
   getLearningsViaDoor,
-  type StockCopilotDoorContext,
+  type StockCopilotDoorDeps,
 } from "../src/agents/orchestrator/meshStockCopilotDoor";
 
 function sawtoothCloses(): number[] {
@@ -416,13 +416,13 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
         insight: "Mean reversion entries performed best on 2% pullbacks.",
       });
 
-      const ctx: StockCopilotDoorContext = {
+      const ctx: StockCopilotDoorDeps = {
         env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as any,
         sql: db as any,
         readSettingRaw: () => null,
       };
 
-      const res = await getLearningsViaDoor(ctx, "trader1");
+      const res = await getLearningsViaDoor(undefined, undefined, ctx, "trader1");
       expect(res.learnings).toHaveLength(1);
       expect(res.summary).toContain("Mean reversion entries");
     });
@@ -431,14 +431,14 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
       const db = new SqliteTestStorage();
       const settings = new Map<string, string>();
 
-      const ctx: StockCopilotDoorContext = {
+      const ctx: StockCopilotDoorDeps = {
         env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as any,
         sql: db as any,
         readSettingRaw: (k) => settings.get(k) ?? null,
         writeSetting: (k, v) => settings.set(k, v),
       };
 
-      const res = await controlStockCopilotViaDoor(ctx, "trader1", {
+      const res = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader1", {
         executionMode: "agentic",
       });
 
@@ -446,7 +446,7 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
       expect(res.executionMode).toBe("agentic");
       expect(settings.get(COPILOT_EXECUTION_MODE_SETTING_KEY)).toBe("agentic");
 
-      const status = await getStockCopilotStatusViaDoor(ctx, "trader1");
+      const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader1");
       expect(status.executionMode).toBe("agentic");
     });
   });

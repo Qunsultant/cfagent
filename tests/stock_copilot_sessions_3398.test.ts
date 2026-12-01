@@ -51,9 +51,9 @@ import {
 } from "../src/services/stockCopilotSessions";
 import {
   handleStockCopilotRoutes,
-  type StockCopilotRouteContext,
-} from "../src/server/routes/handlers/stockCopilot";
-import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
+  type StockCopilotRouteDeps,
+} from "../src/agents/routes/stockCopilot";
+import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/agents/routes/brokerEnvironment";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
 
@@ -554,11 +554,11 @@ async function alpacaCommercial(): Promise<InMemoryCommercialAdapter> {
   return commercial;
 }
 
-async function makeRouteCtx(overrides: Partial<StockCopilotRouteContext> = {}) {
+async function makeRouteCtx(overrides: Partial<StockCopilotRouteDeps> = {}) {
   const sql = new SqliteTestStorage();
   const written: Array<[string, string]> = [];
-  const ctx: StockCopilotRouteContext = {
-    env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as StockCopilotRouteContext["env"],
+  const ctx: StockCopilotRouteDeps = {
+    env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as StockCopilotRouteDeps["env"],
     sql: sql as never,
     getScreenerExecutionContext: async () => ({
       userLogin: "owner",
@@ -585,11 +585,11 @@ function routeReq(method: string, path: string, body?: unknown): Request {
 }
 
 async function callRoute(
-  ctx: StockCopilotRouteContext,
+  ctx: StockCopilotRouteDeps,
   request: Request,
 ): Promise<Response | null> {
   const url = new URL(request.url);
-  return handleStockCopilotRoutes(request, url, url.pathname, "sess", ctx);
+  return handleStockCopilotRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
 }
 
 describe("stock copilot routes — sessions surface", () => {
