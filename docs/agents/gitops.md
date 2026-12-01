@@ -49,6 +49,8 @@ Repository policies cannot override higher-priority security requirements, tool 
 14. Every issue and PR MUST include the author's agent hashtag (e.g. #muse, #mubasher, #copilot) for attribution.
 14. Never overwrite another contributor’s work.
 15. Never publish, deploy, merge, delete, or change repository settings without the required authorization.
+16. Every issue title MUST name its SupraHub capability, product, feature, and Build/Optimize/Retire verb in the title itself (§5).
+17. All changes MUST be systematic, systemic, platform-wide, full-stack, and with no loose ends. Every change MUST be defined and implemented once and only once and reused without duplication (§5).
 
 ### Required issue lifecycle
 
@@ -154,18 +156,29 @@ The issue templates live in `.github/ISSUE_TEMPLATE/` on the default branch — 
 
 Task issues also carry a Full-stack coverage section (issue #4914): an architecture-first mapping table (one row per layer — 15-factors, full-stack areas, platforms enabled), a domain declaration, and a multi-dimensional enablement checklist, with one sub-issue per full-stack area; the tables live in `.github/ISSUE_TEMPLATE/task.md`.
 
+Every issue title MUST use this grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The issue body MUST mirror the same four fields as literal lines (`SupraHub capability:`, `Product:`, `Feature:`, `Verb:`). Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. A title/body mismatch, an unregistered capability, or an unregistered product/feature is a review finding fixed before merge.
+
+Every issue MUST also name its use-case and user-journey and list all SupraStack capabilities built/optimized/retired for that use-case and user-journey, each capability with its own Build/Optimize/Retire verb. All changes MUST be systematic, systemic, platform-wide, full-stack, and with no loose ends; every change MUST be defined and implemented once and only once and reused without duplication.
+
 ```markdown
 ## Agent
 #<agent-hashtag>
 
+## SupraHub title fields
+Issue title grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`
+SupraHub capability:
+Product:
+Feature:
+Verb:
+
 ## Type
-Title convention + label (check one; title prefix and label must match):
-- [ ] `[Enterprise Architecture] - <title>` + `ent-arch` (+ `architecture`): cross-cutting architecture decision, standard, pattern, or governance item (usually epic or ADR-linked)
-- [ ] `[Bug] - <title>` + `bug`: defect in shipped behavior
-- [ ] `[Enhancement] - <title>` + `enhancement`: new or improved capability
-- [ ] `[Fix] - <title>` + `fix`: planned correction (non-urgent)
-- [ ] `[Hotfix] - <title>` + `hotfix`: urgent production fix (emergency rules, gitops §18.2, still apply)
-- [ ] Task (no type prefix; `lane:<lane>` label still required)
+Type selection + label (check one; the selected type and label must match. The issue title uses the SupraHub grammar above, not a type prefix):
+- [ ] Enterprise Architecture + `ent-arch` (+ `architecture`): cross-cutting architecture decision, standard, pattern, or governance item (usually epic or ADR-linked)
+- [ ] Bug + `bug`: defect in shipped behavior
+- [ ] Enhancement + `enhancement`: new or improved capability
+- [ ] Fix + `fix`: planned correction (non-urgent)
+- [ ] Hotfix + `hotfix`: urgent production fix (emergency rules, gitops §18.2, still apply)
+- [ ] Task (`lane:<lane>` label still required)
 
 ## Size
 Estimate the work, not the importance. Pick one.
@@ -186,6 +199,8 @@ What is wrong or missing?
 What observable result is required?
 
 ## User journey
+Use-case:
+User-journey:
 Journey (which user journey this change serves):
 User (who the user is):
 How value surfaces in UX (what the user sees/does differently):
@@ -194,6 +209,13 @@ Journey impact — REQUIRED before/after statement (an issue without it is incom
 - Journey today (how it works now, before this change):
 - Journey after this change (how it works once this lands):
 - What the user sees/does differently (be specific; where the change touches navigation, name the nav/preset states — which items appear/disappear, which preset is active, what an empty selection shows):
+
+### SupraStack capabilities for this use-case and user-journey
+List every SupraStack capability built/optimized/retired for this use-case and user-journey. Each capability carries its own verb.
+
+| Capability | Verb | Role in this use-case / user-journey |
+|---|---|---|
+|  | Build / Optimize / Retire |  |
 
 ## Existing / similar issues (required — search BEFORE creating)
 - [ ] I searched existing issues (open and closed) for the same or similar work before creating this issue.
@@ -221,6 +243,26 @@ Supersedes:
 Included:
 Excluded:
 Scope discipline: every item excluded from this issue gets its own sub-issue under this issue, created at the time it is identified and linked under Related issues — never left as a follow-up note, TODO, or 'future work' line. An excluded item with no sub-issue is a review finding. Title it `[Out-of-Scope] <thing>` (issue #4099): anything this work identifies as out of scope, or as not considered, gets its own sub-issue under the relevant parent with that title, a one-line reason it is out of scope, and a link to the work that surfaced it.
+
+## Surface checklist (REQUIRED — every line answered)
+Mark every surface Touched with evidence or Not-applicable with a reason. An unanswered surface makes the issue incomplete.
+
+| Surface | Touched / not-applicable | Evidence or reason |
+|---|---|---|
+| UX |  |  |
+| API |  |  |
+| MCP |  |  |
+| Chat |  |  |
+| Schedule |  |  |
+| Residencies |  |  |
+| Doors |  |  |
+
+## Systemic check (REQUIRED)
+Existing machinery reused/enhanced:
+Census/pin (the census or pin that keeps this change converged, or the new pin added in this PR):
+
+## Loose-ends register (REQUIRED)
+List every out-of-scope or not-considered item with its filed `[Out-of-Scope]` sub-issue link, or write None. §15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link.
 
 ## Full-stack coverage (architecture-first — REQUIRED)
 
@@ -393,6 +435,11 @@ All development on this issue must follow:
 - Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression pins):
 - Agentic design (actual: allocation as built, delegation path, evaluator, task records, policies/budgets, never-list compliance):
 - Full-stack coverage (actual, keyed by L/FS/D/M IDs):
+- Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
+- Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
+- Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
+- Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
+- Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
 - Value and impact (value created, capabilities enhanced, competencies improved, value proposition, delivery channels, user journey):
 - Risk and limitations (security, tenant isolation, compatibility, performance/cost; known test-coverage gaps stated explicitly):
 - Delivery and release (migration, feature flag, deployment impact, rollback; release state, version, environment):
@@ -405,20 +452,20 @@ All development on this issue must follow:
 - Next-step gate (PASS / BLOCKED + reason):
 ```
 
-### Title and type conventions (issue #1873)
+### Title and type conventions (issues #1873, #7017)
 
-Titles carry the work type as a prefix, and the matching label is applied at creation. Convention is enforced by review, not by Policy Gate code — the gate does not parse titles except for the docs-scope guard (§10 check (e)).
+Every issue title MUST use the SupraHub grammar `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The body MUST mirror the same four fields as literal lines. Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. The work type is selected in the body's Type section, and the matching label is applied at creation. Convention is enforced by review and by the template-conformance pin; Policy Gate code does not parse issue titles except for the PR docs-scope guard (§10 check (e)).
 
-| Title prefix | Labels | Meaning |
+| Type selection | Labels | Meaning |
 |---|---|---|
-| `[Enterprise Architecture] - ` | `ent-arch`, `architecture` | Cross-cutting architecture decision, standard, pattern, or governance item (usually epic or ADR-linked) |
-| `[Bug] - ` | `bug` | Defect in shipped behavior |
-| `[Enhancement] - ` | `enhancement` | New or improved capability |
-| `[Fix] - ` | `fix` | Planned correction (non-urgent) |
-| `[Hotfix] - ` | `hotfix` | Urgent production fix (emergency rules §18.2 still apply) |
+| Enterprise Architecture | `ent-arch`, `architecture` | Cross-cutting architecture decision, standard, pattern, or governance item (usually epic or ADR-linked) |
+| Bug | `bug` | Defect in shipped behavior |
+| Enhancement | `enhancement` | New or improved capability |
+| Fix | `fix` | Planned correction (non-urgent) |
+| Hotfix | `hotfix` | Urgent production fix (emergency rules §18.2 still apply) |
 
 Rules:
-- The title prefix and the type label must match; a mismatch is a review finding, fixed before merge.
+- The selected type and the type label must match; a mismatch is a review finding, fixed before merge. The title's SupraHub capability, product, feature, and verb MUST match the body's literal mirror lines; a mismatch is also a review finding.
 - Every issue also carries its `lane:<lane>` label (see Required issue metadata) — the type label does not replace the lane label.
 - Related issues are recorded in the `## Related issues` body section with roles, not as a bare list: Parent epic, Blocks / Blocked by, Related, Supersedes. A related issue with no recorded role is invisible to sequencing (see Required issue metadata). Body recording is in addition to, never instead of, the required GitHub sub-issue relationship (see "Related work MUST be GitHub sub-issues" below): a body link alone does not satisfy the relationship requirement.
 - PRs carry the same Type section in the PR template; the PR title itself has no type prefix requirement.
@@ -446,6 +493,7 @@ Update these fields as the issue evolves — a label, milestone, or relationship
 - Split oversized work before implementation.
 - Do not add unrelated improvements.
 - Record discovered work separately.
+- All changes MUST be systematic, systemic, platform-wide, full-stack, and with no loose ends. Every change MUST be defined and implemented once and only once and reused without duplication. The Surface checklist, Systemic check, Loose-ends register, Full-stack coverage, and Full-stack proof fields are the evidence for this rule; an unanswered field makes the issue incomplete.
 - Independent issues may proceed on separate branches while another issue is unmerged or its pipeline is running. Respect dependencies and do not merge onto an unhealthy `main`.
 
 If blocked, report the blocker and seek a decision. Do not quietly switch work.
@@ -967,6 +1015,14 @@ Template variants (issue #4091): the docs-only / chore shape lives in `.github/P
 ## Agent
 #<agent-hashtag>
 
+## SupraHub title fields
+SupraHub capability:
+Product:
+Feature:
+Verb:
+Use-case:
+User-journey:
+
 ## Summary
 What changed and why?
 
@@ -1002,7 +1058,12 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] Linked issue's completion report updated with this PR's full report
 - [ ] This PR completes its linked issue in full — no follow-up PR carries the rest of this issue's work (gitops §5, issue #4072)
 - [ ] Related issues recorded above (parent epic, blocks/blocked-by, related, supersedes — or none)
-- [ ] Surfaces touched named (UX / CLI / API / MCP — or none)
+- [ ] SupraHub title fields above match the linked issue title and body mirror lines
+- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
+- [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
+- [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
+- [ ] Full-stack proof recorded for every touched surface
+- [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
 
 ## Pre-merge checklist — first-attempt merge
 - [ ] Linked issue uses the full reference OpenAIMP/cfagent#<number> (a bare #N fails gate check (a); add a closing keyword only when this PR fully resolves the issue)
@@ -1013,6 +1074,21 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, fix pins, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
 - [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; rebase merges only
 - [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
+
+## Surface checklist
+Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
+
+## Systemic check
+Systemic check: <existing machinery reused/enhanced; census/pin named>
+
+## Loose-ends register
+Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
+
+## Full-stack proof
+Full-stack proof: <verification evidence for every touched surface>
+
+## Live verification
+Live verification: <non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists>
 
 ## Process documentation impact
 Process documentation impact: <none, or what process docs this PR changes>
@@ -1042,6 +1118,7 @@ If the gate still fails after fixing the body: body edits re-trigger Policy Gate
 ### Review rules
 
 - Self-review the complete diff.
+- Verify the linked issue title uses the SupraHub grammar, the PR SupraHub fields match the issue body mirror lines, capability names validate against `docs/supra/supralab.md`, and product/feature names validate against SupraReg.
 - Request the appropriate code owners.
 - Address substantive comments.
 - Do not equate silence with approval.
@@ -1463,6 +1540,11 @@ Agents cannot approve their own exceptions.
 - Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression pins):
 - Agentic design (actual: allocation as built, delegation path, evaluator, task records, policies/budgets, never-list compliance):
 - Full-stack coverage (actual, keyed by L/FS/D/M IDs):
+- Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
+- Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
+- Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
+- Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
+- Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
 - Value and impact (value created, capabilities enhanced, competencies improved, value proposition, delivery channels, user journey):
 - Risk and limitations (security, tenant isolation, compatibility, performance/cost; known test-coverage gaps stated explicitly):
 - Delivery and release (migration, feature flag, deployment impact, rollback; release state, version, environment):
@@ -1483,6 +1565,8 @@ Do not report `PASS` when:
 - Delivery is unexpectedly broken.
 - Material acceptance criteria remain unverified.
 - A known test-coverage gap for the changed behavior is undisclosed.
+- §15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link.
+- A touched live surface lacks non-cloud-browser live verification, or the report does not name why no live surface exists.
 
 The Risks and limitations section MUST state known test-coverage gaps for the changed behavior explicitly — behavior that shipped without dedicated tests, paths exercised only in production, suites known to be load-flaky. A gap disclosed in the report is a tracked limitation; a gap discovered later is a misreport. (Standing example: #218's digest behavior shipped without dedicated tests; the gap belonged in its completion report, not in a verification pass weeks later. See also §18.4 on stub honesty.)
 
@@ -1543,6 +1627,7 @@ For each merged issue, before marking it Done:
 2. **Check the UI**: if the change affects a UI tab, verify the tab loads data (not just renders without error).
 3. **Check the logs**: verify no new errors in the worker logs for the affected path.
 4. **Verify the fix**: if the PR fixes a bug, reproduce the original failure scenario and confirm it's resolved.
+5. **Verify live through the non-cloud browser**: where a live surface exists, verification MUST be done live via the non-cloud browser at the production surface, with expected-versus-actual counts recorded where counts apply (requested, received, analyzed, and report rows for run-based proofs). A cloud-browser or unit-only verification does not satisfy this live-proof requirement. Where no live surface exists, the §15 report MUST name that reason instead of claiming live proof.
 
 ### 17.3. Regression prevention
 
@@ -1951,6 +2036,7 @@ implement.
   it does not copy rule text wholesale, and delivery and process rules
   remain here.
 - **Template and workflow sync (issue #4081).** Three sources state the same rules — this document's embedded templates (§5, §9, §15), the GitHub template files (`.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE/`), and the workflow files (`.github/workflows/`) — and they drift. They are one rule: a change to any one updates the other two in the same PR. A doc-freshness test (`tests/gitops_doc_freshness_*.test.ts`) asserts the embedded templates match the GitHub files section for section, and that this document's description of the auto-merge workflow matches the workflow file's own header comment. Deliberate supersets — gate comments, the pre-merge checklist, the Type/Size/Priority sections — are documented in the test, not treated as drift.
+- **SupraHub title governance (issue #7017).** The SupraHub title grammar, body mirror lines, use-case/user-journey capability fields, Surface checklist, Systemic check, Loose-ends register, Full-stack proof, and non-cloud-browser Live verification fields are required template fields. `tests/gitops_title_governance_7017.test.ts` pins their presence across this document and the synchronized GitHub templates. Review validates capability names against `docs/supra/supralab.md` and product/feature names against SupraReg; automated Policy Gate parsing of issue titles/bodies is separate enforcement work and is not claimed by this pin.
 - **Skill files do not restate delivery rules (issue #4083).** Lane skill files point at this document instead of duplicating delivery rules. A rule that lives only in one lane's skill file is drift, not a rule — the #4044 no-stale-branch rule bound nobody until it was amended into this document (PR #4059).
 - **Where agents meet these rules.** These rules are also stated in
   the PR template checklist (seen at PR creation), so an agent meets

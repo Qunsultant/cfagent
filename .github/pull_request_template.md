@@ -25,6 +25,14 @@ tripping the gate. -->
 ## Agent
 #<agent-hashtag>
 
+## SupraHub title fields
+SupraHub capability:
+Product:
+Feature:
+Verb:
+Use-case:
+User-journey:
+
 ## Summary
 What changed and why?
 
@@ -60,7 +68,12 @@ This PR completes its linked issue in full (gitops §5, issue #4072: one sub-iss
 - [ ] Linked issue's completion report updated with this PR's full report
 - [ ] This PR completes its linked issue in full — no follow-up PR carries the rest of this issue's work (gitops §5, issue #4072)
 - [ ] Related issues recorded above (parent epic, blocks/blocked-by, related, supersedes — or none)
-- [ ] Surfaces touched named (UX / CLI / API / MCP — or none)
+- [ ] SupraHub title fields above match the linked issue title and body mirror lines
+- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
+- [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
+- [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
+- [ ] Full-stack proof recorded for every touched surface
+- [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
 
 ## Pre-merge checklist — first-attempt merge
 - [ ] Linked issue uses the full reference OpenAIMP/cfagent#<number> (a bare #N fails gate check (a); add a closing keyword only when this PR fully resolves the issue)
@@ -70,6 +83,21 @@ This PR completes its linked issue in full (gitops §5, issue #4072: one sub-iss
 - [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, fix pins, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
 - [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; rebase merges only
 - [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
+
+## Surface checklist
+Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
+
+## Systemic check
+Systemic check: <existing machinery reused/enhanced; census/pin named>
+
+## Loose-ends register
+Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
+
+## Full-stack proof
+Full-stack proof: <verification evidence for every touched surface>
+
+## Live verification
+Live verification: <non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists>
 
 ## Process documentation impact
 Process documentation impact: <none, or what process docs this PR changes>

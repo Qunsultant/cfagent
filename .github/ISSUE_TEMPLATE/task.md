@@ -9,14 +9,21 @@ assignees: []
 ## Agent
 #<agent-hashtag>
 
+## SupraHub title fields
+Issue title grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`
+SupraHub capability:
+Product:
+Feature:
+Verb:
+
 ## Type
-Title convention + label (check one; title prefix and label must match):
-- [ ] `[Enterprise Architecture] - <title>` + `ent-arch` (+ `architecture`): cross-cutting architecture decision, standard, pattern, or governance item (usually epic or ADR-linked)
-- [ ] `[Bug] - <title>` + `bug`: defect in shipped behavior
-- [ ] `[Enhancement] - <title>` + `enhancement`: new or improved capability
-- [ ] `[Fix] - <title>` + `fix`: planned correction (non-urgent)
-- [ ] `[Hotfix] - <title>` + `hotfix`: urgent production fix (emergency rules, gitops §18.2, still apply)
-- [ ] Task (no type prefix; `lane:<lane>` label still required)
+Type selection + label (check one; the selected type and label must match. The issue title uses the SupraHub grammar above, not a type prefix):
+- [ ] Enterprise Architecture + `ent-arch` (+ `architecture`): cross-cutting architecture decision, standard, pattern, or governance item (usually epic or ADR-linked)
+- [ ] Bug + `bug`: defect in shipped behavior
+- [ ] Enhancement + `enhancement`: new or improved capability
+- [ ] Fix + `fix`: planned correction (non-urgent)
+- [ ] Hotfix + `hotfix`: urgent production fix (emergency rules, gitops §18.2, still apply)
+- [ ] Task (`lane:<lane>` label still required)
 
 ## Size
 <!-- Estimate the work, not the importance. Pick one. -->
@@ -37,6 +44,8 @@ What is wrong or missing?
 What observable result is required?
 
 ## User journey
+Use-case:
+User-journey:
 Journey (which user journey this change serves):
 User (who the user is):
 How value surfaces in UX (what the user sees/does differently):
@@ -45,6 +54,13 @@ Journey impact — REQUIRED before/after statement (an issue without it is incom
 - Journey today (how it works now, before this change):
 - Journey after this change (how it works once this lands):
 - What the user sees/does differently (be specific; where the change touches navigation, name the nav/preset states — which items appear/disappear, which preset is active, what an empty selection shows):
+
+### SupraStack capabilities for this use-case and user-journey
+List every SupraStack capability built/optimized/retired for this use-case and user-journey. Each capability carries its own verb.
+
+| Capability | Verb | Role in this use-case / user-journey |
+|---|---|---|
+|  | Build / Optimize / Retire |  |
 
 ## Existing / similar issues (required — search BEFORE creating)
 - [ ] I searched existing issues (open and closed) for the same or similar work before creating this issue.
@@ -72,6 +88,26 @@ Supersedes:
 Included:
 Excluded:
 Scope discipline: every item excluded from this issue gets its own sub-issue under this issue, created at the time it is identified and linked under Related issues — never left as a follow-up note, TODO, or 'future work' line. An excluded item with no sub-issue is a review finding. Title it `[Out-of-Scope] <thing>` (issue #4099): anything this work identifies as out of scope, or as not considered, gets its own sub-issue under the relevant parent with that title, a one-line reason it is out of scope, and a link to the work that surfaced it.
+
+## Surface checklist (REQUIRED — every line answered)
+Mark every surface Touched with evidence or Not-applicable with a reason. An unanswered surface makes the issue incomplete.
+
+| Surface | Touched / not-applicable | Evidence or reason |
+|---|---|---|
+| UX |  |  |
+| API |  |  |
+| MCP |  |  |
+| Chat |  |  |
+| Schedule |  |  |
+| Residencies |  |  |
+| Doors |  |  |
+
+## Systemic check (REQUIRED)
+Existing machinery reused/enhanced:
+Census/pin (the census or pin that keeps this change converged, or the new pin added in this PR):
+
+## Loose-ends register (REQUIRED)
+List every out-of-scope or not-considered item with its filed `[Out-of-Scope]` sub-issue link, or write None. §15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link.
 
 ## Full-stack coverage (architecture-first — REQUIRED)
 
@@ -244,6 +280,11 @@ All development on this issue must follow:
 - Conformance (actual: UX primitives/tokens used, architecture boundaries followed, reused surfaces, rework justification, regression pins):
 - Agentic design (actual: allocation as built, delegation path, evaluator, task records, policies/budgets, never-list compliance):
 - Full-stack coverage (actual, keyed by L/FS/D/M IDs):
+- Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
+- Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
+- Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
+- Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
+- Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
 - Value and impact (value created, capabilities enhanced, competencies improved, value proposition, delivery channels, user journey):
 - Risk and limitations (security, tenant isolation, compatibility, performance/cost; known test-coverage gaps stated explicitly):
 - Delivery and release (migration, feature flag, deployment impact, rollback; release state, version, environment):

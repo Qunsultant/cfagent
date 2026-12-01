@@ -22,6 +22,14 @@ The gate checks the body, not just the file.
 ## Agent
 #<agent-hashtag>
 
+## SupraHub title fields
+SupraHub capability:
+Product:
+Feature:
+Verb:
+Use-case:
+User-journey:
+
 ## Summary
 What docs / chore change this PR makes:
 
@@ -48,6 +56,27 @@ How the change was checked (read-through, render check — no code or tests ride
 - [ ] This PR completes its linked issue in full (or none, for a zero-touch docs change — gitops §5, issue #4072)
 - [ ] No file deleted in this PR (pure renames only; deprecate in place instead — gitops §22, gate check (i))
 - [ ] Linked issue's completion report updated with this PR's full report (or none, for a zero-touch docs change)
+- [ ] SupraHub title fields above match the linked issue title and body mirror lines (or none, for a zero-touch docs change)
+- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
+- [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
+- [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
+- [ ] Full-stack proof recorded for every touched surface
+- [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
+
+## Surface checklist
+Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
+
+## Systemic check
+Systemic check: <existing machinery reused/enhanced; census/pin named>
+
+## Loose-ends register
+Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
+
+## Full-stack proof
+Full-stack proof: <verification evidence for every touched surface>
+
+## Live verification
+Live verification: <non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists>
 
 ## Process documentation impact
 Process documentation impact: <none, or what process docs this PR changes>
