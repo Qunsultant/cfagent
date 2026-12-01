@@ -14,6 +14,7 @@
 import React, { useEffect, useRef } from "react";
 import { APSTAG_SCRIPT_URL, isValidApsPublisherId } from "./aps";
 import { HouseAdCard } from "./HouseAdCard";
+import { Stack } from "./components/ui";
 
 export interface AmazonAdUnitProps {
   format?: "leaderboard" | "rectangle" | "responsive" | "mobile";
@@ -75,19 +76,19 @@ export function AmazonAdUnit({
 
   if (isReal) {
     return (
-      <div className={`amazon-ad-container format-${format} ${className}`}>
+      <Stack className={`amazon-ad-container format-${format} ${className}`}>
         <div id={slot} className="aps-ad-slot" />
-      </div>
+      </Stack>
     );
   }
 
   if (!ad) return null;
 
   return (
-    <div className={`amazon-ad-container format-${format} ${className}`}>
+    <Stack className={`amazon-ad-container format-${format} ${className}`}>
       {/* House campaign — NOT an Amazon-served ad: no "Amazon Ads"
           badge, no AdChoices link, no "Verified" claim. */}
       <HouseAdCard campaign={ad} adId={ad.id} onTrackClick={onTrackClick} />
-    </div>
+    </Stack>
   );
 }
