@@ -766,6 +766,9 @@ export async function handleReferralsAdsRoutes(
     // file values are the source; a dashboard-set env var wins.
     // Issue #6974 (S2): the APS publisher ID + slot IDs ride along
     // the same way; empty until the owner enrolls in APS.
+    // Issue #6976 (S3): the Associates tracking ID rides along the
+    // same way; the client tags Amazon links from it, and renders no
+    // tag when it is empty.
     const ads = resolveEnvironmentConfig(deps.env as unknown as Partial<Env>).workerSettings.ads;
     return Response.json({
       ...config,
@@ -778,6 +781,7 @@ export async function handleReferralsAdsRoutes(
       googleAdSlots: ads.googleAdSlots,
       amazonPublisherId: ads.amazonPublisherId,
       amazonAdSlots: ads.amazonAdSlots,
+      associatesTrackingId: ads.associatesTrackingId,
     });
   }
 
