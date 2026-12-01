@@ -23,11 +23,37 @@ import { handleKvWipeRoutes } from "../../agents/routes/kvWipe";
 import { handleDataLifecycleRoutes } from "../../agents/routes/dataLifecycle";
 import { handleDlqRoutes } from "../../agents/routes/dlq";
 import { handleAccountBindingRoutes } from "../../agents/routes/accountBindings";
+import { PLATFORM_ROUTES } from "../../data/platformUrlCatalog";
+
+/**
+ * Family prefixes for the platform catalog routes, derived from the
+ * catalog — never hardcoded here. A hardcoded platform path literal
+ * anywhere in `src/` outside the catalog module fails the #5610 pin
+ * (`tests/platform_url_catalog_5610.test.ts`), so the router reads the
+ * families out of `PLATFORM_ROUTES` instead of spelling them.
+ *
+ * For each route, the family is the bare path with the template tail
+ * stripped ("/:tenantId" onward) and, for suffix routes with more than
+ * one segment, the last segment dropped. #6978: the users, tenants, and
+ * channels families were not matched by the prefixes below, so they fell
+ * through to core.ts's 404 after #6858 retired the DO forwarder.
+ */
+function catalogFamilyPrefix(bare: string): string {
+  const withoutTemplate = bare.split("/:")[0];
+  const segments = withoutTemplate.split("/").filter(Boolean);
+  const family = segments.length > 1 ? segments.slice(0, -1) : segments;
+  return `/api/${family.join("/")}`;
+}
+
+const PLATFORM_CATALOG_PREFIXES: readonly string[] = [
+  ...new Set(PLATFORM_ROUTES.map((r) => catalogFamilyPrefix(r.bare))),
+];
 
 const PLATFORM_ADMIN_PREFIXES = [
   "/api/platform/",
   "/api/admin/service-user",
   "/api/admin/tenants",
+  ...PLATFORM_CATALOG_PREFIXES,
   "/api/queues/",
   "/api/iaaa/delegations",
   "/api/maintenance/kv-wipe",
