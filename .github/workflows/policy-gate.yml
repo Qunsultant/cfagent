@@ -27,9 +27,8 @@
 # from the trusted origin/main base branch rather than the candidate PR
 # tree, preventing candidate modifications from altering their own gate.
 #
-# OWNER STEP: add the job name "Policy Gate" to the protectmain
-# ruleset's required checks; until then this workflow runs but does
-# not block merges. Draft and workflow-changing PRs run through the
+# The active protectmain ruleset requires the "Policy Gate" job. Draft and
+# workflow-changing PRs run through the
 # same policy checks as every other PR.
 
 name: Policy Gate
@@ -61,7 +60,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Check out PR head
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 

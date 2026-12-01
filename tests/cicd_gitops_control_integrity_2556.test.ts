@@ -54,15 +54,21 @@ describe("GitOps Control Integrity & Redundancy Reduction (#2556)", () => {
     expect(content).toContain("Continuous Integration & Test Verification");
   });
 
-  it("enables post-deploy QA qa-smoke and tag-release under workflow_run trigger in deploy.yml (#2644)", () => {
+  it("gates post-deploy QA and tag-release on the validated deploy event (#2644)", () => {
     expect(existsSync(deployPath)).toBe(true);
     const content = readFileSync(deployPath, "utf-8");
 
-    const qaSmokeSection = content.split("qa-smoke:")[1] ?? "";
-    expect(qaSmokeSection).toContain("github.event_name == 'workflow_run'");
+    const loadEnvironmentSection = content.split("\n  deploy:")[0] ?? "";
+    expect(loadEnvironmentSection).toContain("github.event_name == 'workflow_run'");
+    expect(loadEnvironmentSection).toContain("github.event.workflow_run.event == 'push'");
+    expect(loadEnvironmentSection).toContain("github.event.workflow_run.head_repository.full_name == github.repository");
+    expect(loadEnvironmentSection).toContain("github.event.workflow_run.head_branch == 'main'");
 
-    const tagReleaseSection = content.split("tag-release:")[1]?.split("qa-smoke:")[0] ?? "";
-    expect(tagReleaseSection).toContain("github.event_name == 'workflow_run'");
+    const qaSmokeSection = content.split("\n  qa-smoke:")[1]?.split("\n  promote:")[0] ?? "";
+    expect(qaSmokeSection).toContain("needs.load-environment.outputs.deploy_allowed == 'true'");
+
+    const tagReleaseSection = content.split("\n  tag-release:")[1]?.split("\n  qa-smoke:")[0] ?? "";
+    expect(tagReleaseSection).toContain("needs.load-environment.outputs.deploy_allowed == 'true'");
   });
 
   it("disables automated runner burn on self-heal-fixer-nocopilot.yml", () => {

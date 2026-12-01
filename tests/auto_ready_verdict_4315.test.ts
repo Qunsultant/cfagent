@@ -120,7 +120,7 @@ describe("4315-P04 / 4495 the action", () => {
 });
 
 describe("4315-P05 / 4498 safety and credentials", () => {
-  it("uses the App token for the flip, and never a privileged trigger or checkout", () => {
+  it("uses the App token for the flip and checks out no PR code", () => {
     // markPullRequestReadyForReview is FORBIDDEN to the workflow token, the
     // same constraint the queue call has (#4320); the App token is scoped to
     // this repository and short-lived (#4498).
@@ -132,6 +132,7 @@ describe("4315-P05 / 4498 safety and credentials", () => {
     expect(workflow).toContain("APP_TOKEN_READY");
     expect(workflow).toContain("::error::No App token was minted");
     expect(workflow).not.toContain("pull_request_target");
-    expect(workflow).not.toContain("actions/checkout");
+    expect(workflow).toContain("ref: main");
+    expect(workflow).toContain("sparse-checkout: scripts/ci/check-auto-merge-paths.mjs");
   });
 });

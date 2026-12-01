@@ -4,10 +4,10 @@
  *
  * Resilient Cloudflare Worker deployment script (Issue #3789 / #3814).
  *
- * Executes `npx wrangler deploy`. If deployment fails due to Cloudflare Containers
- * permissions/entitlement (HTTP 403 Forbidden on /containers/applications), it
- * strips the optional `containers` configuration from wrangler.jsonc in the runner
- * and retries deployment in honest degraded sandbox mode (per src/agents/sandbox-agent.ts).
+ * Executes `npx wrangler versions upload`. If upload fails due to Cloudflare
+ * Containers permissions/entitlement (HTTP 403 Forbidden on
+ * /containers/applications), it strips the optional `containers` configuration
+ * from wrangler.jsonc in the runner and retries the upload.
  *
  * This permanently guarantees that production deployment is never blocked by
  * missing Cloudflare Containers permissions on the deploy token or account plan,
@@ -53,15 +53,15 @@ export function isContainersForbiddenError(output) {
 }
 
 /**
- * Runs npx wrangler deploy streaming output to stdout/stderr.
+ * Runs npx wrangler versions upload, streaming output to stdout/stderr.
  *
  * @returns {Promise<{ code: number, combined: string }>}
  */
-export function runWranglerDeploy() {
+export function runWranglerVersionsUpload() {
   return new Promise((resolve) => {
     const isWindows = process.platform === "win32";
     const cmd = isWindows ? "npx.cmd" : "npx";
-    const child = spawn(cmd, ["wrangler", "deploy"], {
+    const child = spawn(cmd, ["wrangler", "versions", "upload"], {
       stdio: ["inherit", "pipe", "pipe"],
       env: process.env,
     });
@@ -98,17 +98,17 @@ export function runWranglerDeploy() {
 }
 
 export async function main() {
-  console.log("Starting Cloudflare Worker deployment (npx wrangler deploy)...");
-  const result = await runWranglerDeploy();
+  console.log("Uploading Cloudflare Worker version (npx wrangler versions upload)...");
+  const result = await runWranglerVersionsUpload();
 
   if (result.code === 0) {
-    console.log("Deployment completed successfully.");
+    console.log("Worker version uploaded successfully.");
     process.exit(0);
   }
 
   if (isContainersForbiddenError(result.combined)) {
     console.log(
-      "\n::warning title=Containers API Forbidden::Cloudflare API token lacks Containers permissions (403 Forbidden on /containers/applications). Stripping optional 'containers' block from wrangler.jsonc and retrying deploy in honest degraded sandbox mode (per src/agents/sandbox-agent.ts)...\n"
+      "\n::warning title=Containers API Forbidden::Cloudflare API token lacks Containers permissions (403 Forbidden on /containers/applications). Stripping optional 'containers' block from wrangler.jsonc and retrying version upload in honest degraded sandbox mode (per src/agents/sandbox-agent.ts)...\n"
     );
 
     const configPath = "wrangler.jsonc";
@@ -124,10 +124,10 @@ export async function main() {
 
     if (stripped !== content) {
       writeFileSync(configPath, stripped, "utf8");
-      console.log("Stripped 'containers' block from wrangler.jsonc. Retrying npx wrangler deploy...");
-      const retryResult = await runWranglerDeploy();
+      console.log("Stripped 'containers' block from wrangler.jsonc. Retrying version upload...");
+      const retryResult = await runWranglerVersionsUpload();
       if (retryResult.code === 0) {
-        console.log("Retry deployment succeeded in honest degraded sandbox mode.");
+        console.log("Retry upload succeeded in honest degraded sandbox mode.");
         process.exit(0);
       }
       process.exit(retryResult.code);

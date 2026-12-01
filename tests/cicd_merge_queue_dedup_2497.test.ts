@@ -57,7 +57,7 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     expect(ciYml).toContain("GITHUB_STEP_SUMMARY");
     expect(ciYml).toContain("if: needs.load-environment.outputs.tree_already_verified != 'true'");
     expect(ciYml).toContain("if: always()");
-    expect(ciYml).toContain("Test & Build (Node 22) [${{ needs.load-environment.outputs.target_env }}]");
+    expect(ciYml).toContain("name: Test & Build (Node 22) [PROD]");
   });
 
   it("pins OSS gitleaks SHA-256 checksum, scans merge-base..HEAD, and runs a nightly full-history backstop", () => {
@@ -84,7 +84,9 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     // Both jobs keep the tree-dedup skip and the shard matrix
     expect(ciYml).toContain("needs.load-environment.outputs.tree_already_verified != 'true'");
     // test-and-verify still reports the required name and accepts all three paths
-    expect(ciYml).toContain("needs: [load-environment, fast-gates, test-shard-pr, test-shard-mq]");
+    expect(ciYml).toContain(
+      "needs: [load-environment, fast-gates, test-shard-pr, test-shard-mq, coverage-gate, dependency-review]",
+    );
     expect(ciYml).toContain("needs.test-shard-pr.result");
     expect(ciYml).toContain("needs.test-shard-mq.result");
     expect(ciYml).toContain("PR event: fast-gates and test-shard-pr passed");

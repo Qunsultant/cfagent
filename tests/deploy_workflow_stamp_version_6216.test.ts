@@ -5,7 +5,7 @@
  *
  * The fix injects the deploy-time git SHA as the CF_DEPLOY_VERSION
  * var (a plain var, visible in the DO env) — the deploy workflow
- * stamps it into wrangler.jsonc before `wrangler deploy`. These
+ * stamps it into wrangler.jsonc before version upload. These
  * assertions pin the stamp step's shape in deploy.yml and the
  * placeholder in wrangler.jsonc, so a workflow edit that drops the
  * stamp (or a wrangler.jsonc edit that drops the placeholder) fails
@@ -26,9 +26,9 @@ describe("deploy.yml — deploy version stamp (#6216)", () => {
     expect(workflow).toContain("Stamp deploy version into wrangler.jsonc");
   });
 
-  it("resolves the SHA from the CI head_sha, falling back to github.sha for manual dispatch", () => {
+  it("stamps the commit selected and validated by load-environment", () => {
     expect(workflow).toContain(
-      'DEPLOY_SHA="${{ github.event.workflow_run.head_sha || github.sha }}"',
+      'DEPLOY_SHA="${{ needs.load-environment.outputs.deploy_sha }}"',
     );
   });
 
@@ -45,9 +45,9 @@ describe("deploy.yml — deploy version stamp (#6216)", () => {
     expect(stamp.match(/exit 1/g)?.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("stamps the version before the Deploy Worker step runs", () => {
+  it("stamps the version before the Worker version upload runs", () => {
     const stampAt = workflow.indexOf("Stamp deploy version into wrangler.jsonc");
-    const deployAt = workflow.indexOf("Deploy Worker");
+    const deployAt = workflow.indexOf("Upload Worker version");
     expect(stampAt).toBeGreaterThan(-1);
     expect(deployAt).toBeGreaterThan(-1);
     expect(stampAt).toBeLessThan(deployAt);

@@ -9,13 +9,15 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { validateQuarantine } from "./ci/validate-quarantine.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const registry = JSON.parse(
   readFileSync(join(root, "tests/flaky-quarantine.json"), "utf8"),
 );
-if (!Array.isArray(registry)) {
-  console.error("tests/flaky-quarantine.json must be an array of entries.");
+const validationErrors = validateQuarantine(registry);
+if (validationErrors.length > 0) {
+  console.error(validationErrors.join("\n"));
   process.exit(1);
 }
 if (registry.length === 0) {

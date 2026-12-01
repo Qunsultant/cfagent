@@ -88,7 +88,7 @@ export interface Env {
   // gate can fire. Optional so code is safe before the injection
   // lands; absence means the version is unknown (the pre-#6216
   // behaviour) and the gate refuses a stillborn re-arm on unknown.
-  // #6720 unread (kept for reference): CF_DEPLOY_VERSION?: string;
+  CF_DEPLOY_VERSION?: string;
   // Issue #5083 (S4) — the alerting switches (master, Slack,
   // email, free-tier guard). Optional so code is safe before
   // they are set; absence means the config-file / built-in

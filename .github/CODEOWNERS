@@ -16,3 +16,6 @@
 /AGENTS.md @OpenAIMP
 /src/config/environment.config.json @OpenAIMP
 /wrangler.jsonc @OpenAIMP
+/config/auto-merge.json @OpenAIMP
+/config/deployment-rollout.json @OpenAIMP
+/tests/*pin*.test.ts @OpenAIMP

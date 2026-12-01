@@ -1,0 +1,5 @@
+{
+  "_comment": "Production Worker rollout settings. Canary exposure and observation time are reviewed deployment policy.",
+  "canaryPercent": 10,
+  "canaryObservationSeconds": 900
+}

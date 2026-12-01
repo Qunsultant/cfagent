@@ -61,7 +61,8 @@
 # exception is the run that introduces the file, which reads its own ref and
 # logs a warning.
 #
-# SAFETY: no checkout, no PR code execution. The App token is short-lived,
+# SAFETY: the enroll job checks out only a path-guard script from `main`;
+# it never checks out or executes PR code. The App token is short-lived,
 # scoped to this one repository, and used only for the queue call. The
 # required checks and the queue's merge-group validation remain the gate.
 
@@ -173,6 +174,13 @@ jobs:
       (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
     runs-on: ubuntu-24.04
     steps:
+      - name: Checkout trusted path guard
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          sparse-checkout: scripts/ci/check-auto-merge-paths.mjs
+          sparse-checkout-cone-mode: false
+
       - name: Read the automation config
         id: config
         env:
@@ -193,6 +201,7 @@ jobs:
           echo "label=$(jq -r '.label' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "limit=$(jq -r '.sweepLimit' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "excluded=$(jq -c '.excludedAuthors // []' <<<"$config")" >> "$GITHUB_OUTPUT"
+          echo "excluded_paths=$(jq -c '.excludedPaths // []' <<<"$config")" >> "$GITHUB_OUTPUT"
 
       - name: Create short-lived GitHub App token (queue API scope)
         id: app-token
@@ -215,6 +224,7 @@ jobs:
           LABEL: ${{ steps.config.outputs.label }}
           SWEEP_LIMIT: ${{ steps.config.outputs.limit }}
           EXCLUDED: ${{ steps.config.outputs.excluded }}
+          EXCLUDED_PATHS: ${{ steps.config.outputs.excluded_paths }}
         run: |
           set -euo pipefail
           FAILED=0
@@ -388,6 +398,15 @@ jobs:
             if [ "$(echo "$pr_json" | jq -r '.isDraft')" = "true" ]; then
               echo "PR #$number is a draft; auto-ready-drafts flips it when green, then the next pass enrolls it."
               return 0
+            fi
+            local path_status=0
+            node scripts/ci/check-auto-merge-paths.mjs "$GITHUB_REPOSITORY" "$number" || path_status=$?
+            if [ "$path_status" = "1" ]; then
+              return 0
+            elif [ "$path_status" != "0" ]; then
+              echo "::error::Could not verify changed paths for PR #$number."
+              FAILED=1
+              return 1
             fi
             enroll "$(echo "$pr_json" | jq -r '.id')" "$number"
           }
