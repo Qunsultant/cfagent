@@ -93,7 +93,7 @@ function productionEnv(): Record<string, unknown> {
   // Phase 3 (#6550): AGENT_CAPABILITIES_DISABLED moved from wrangler
   // vars to environment.config.json (defaults.agent.capabilitiesDisabled,
   // "" in production); the production-shaped env carries the moved value.
-  const config = JSON.parse(readFileSync("environment.config.json", "utf8")) as {
+  const config = JSON.parse(readFileSync("src/config/environment.config.json", "utf8")) as {
     defaults?: { agent?: { capabilitiesDisabled?: unknown } };
   };
   return {
