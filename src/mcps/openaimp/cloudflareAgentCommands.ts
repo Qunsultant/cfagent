@@ -396,7 +396,7 @@ export class DurableTWAPOrderCommand implements IMcpToolCommand<{
       context.audit(etradeConfigErrorEvent(), "trading", {
         switch: ETRADE_PREVIEW_MODE_SWITCH,
         raw: resolved.raw,
-        level: resolved.level,
+        level: resolved.source,
         failedClosedTo: resolved.mode,
       });
     }

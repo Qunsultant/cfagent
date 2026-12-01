@@ -192,7 +192,7 @@ import {
   fileStockCopilotProposalViaDoor,
   getLearningsViaDoor,
   evaluateStockCopilotViaDoor,
-  type StockCopilotDoorContext,
+  type StockCopilotDoorDeps,
   type StockCopilotStatusResult,
   type StockCopilotControlInput,
   type StockCopilotControlResult,
@@ -1355,10 +1355,10 @@ export class RunStockScreenCommand implements IMcpToolCommand<MeshScreenDoorInpu
   ): Promise<MeshScreenRunResult> {
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "ScreenerAgent");
-    const result = await runStockScreenViaDoor(
+    const result = await runStockScreenViaDoor(undefined, undefined, 
       meshScreenDoorContextFromMcp(context),
       actingLogin,
-      input,
+      input, context.sessionId, context.asyncJobId,
     );
     context.audit("run_stock_screen", "mcp", {
       actingLogin: actingLogin ?? null,
@@ -1475,7 +1475,7 @@ export class RunOptionsStrategyScreenCommand implements IMcpToolCommand<MeshOpti
   ): Promise<MeshOptionsStrategyScreenResult> {
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "ScreenerAgent");
-    const result = await runOptionsStrategyScreenViaDoor(
+    const result = await runOptionsStrategyScreenViaDoor(undefined, undefined, 
       meshOptionsStrategyDoorContextFromMcp(context),
       actingLogin,
       input,
@@ -1535,7 +1535,7 @@ export class OptionsCopilotStageControlCommand implements IMcpToolCommand<Option
   ): Promise<OptionsStageControlDoorResult> {
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const result = await controlOptionsStageViaDoor(
+    const result = await controlOptionsStageViaDoor(undefined, undefined, 
       meshOptionsStageControlDoorContextFromMcp(context),
       actingLogin,
       input,
@@ -1555,7 +1555,7 @@ export class OptionsCopilotStageControlCommand implements IMcpToolCommand<Option
 /* stock_copilot_status & stock_copilot_control (#3513)               */
 /* ------------------------------------------------------------------ */
 
-export function meshStockCopilotDoorContextFromMcp(context: McpToolContext): StockCopilotDoorContext {
+export function meshStockCopilotDoorContextFromMcp(context: McpToolContext): StockCopilotDoorDeps {
   const storage = context.storage as unknown as
     | { sql?: any }
     | undefined;
@@ -1616,7 +1616,7 @@ export class StockCopilotStatusCommand implements IMcpToolCommand<Record<string,
   ): Promise<StockCopilotStatusResult> {
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const result = await getStockCopilotStatusViaDoor(
+    const result = await getStockCopilotStatusViaDoor(undefined, undefined, 
       meshStockCopilotDoorContextFromMcp(context),
       actingLogin,
     );
@@ -1728,7 +1728,7 @@ export class StockCopilotControlCommand implements IMcpToolCommand<StockCopilotC
   ): Promise<StockCopilotControlResult> {
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const result = await controlStockCopilotViaDoor(
+    const result = await controlStockCopilotViaDoor(undefined, undefined, 
       meshStockCopilotDoorContextFromMcp(context),
       actingLogin,
       input,
@@ -1766,7 +1766,7 @@ export class StockCopilotLearningsCommand implements IMcpToolCommand<{ limit?: n
   ): Promise<StockCopilotLearningsResult> {
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const result = await getLearningsViaDoor(
+    const result = await getLearningsViaDoor(undefined, undefined, 
       meshStockCopilotDoorContextFromMcp(context),
       actingLogin,
       input.limit,
@@ -1811,7 +1811,7 @@ export class StockCopilotEvaluateCommand implements IMcpToolCommand<{ symbol: st
   ): Promise<StockCopilotEvaluationResult> {
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "OrchestratorAgent");
-    const result = await evaluateStockCopilotViaDoor(
+    const result = await evaluateStockCopilotViaDoor(undefined, undefined, 
       meshStockCopilotDoorContextFromMcp(context),
       actingLogin,
       input.symbol,
@@ -1864,7 +1864,7 @@ export class StockCopilotIntrospectCommand implements IMcpToolCommand<{
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "OrchestratorAgent");
     const doorContext = meshStockCopilotDoorContextFromMcp(context);
-    const result = await introspectStockCopilotViaDoor(
+    const result = await introspectStockCopilotViaDoor(undefined, undefined, 
       doorContext,
       actingLogin,
     );
@@ -1875,7 +1875,7 @@ export class StockCopilotIntrospectCommand implements IMcpToolCommand<{
       stagesCount: result.pipeline.length,
     });
     if (!input.fileProposalGapId) return result;
-    const filed = await fileStockCopilotProposalViaDoor(
+    const filed = await fileStockCopilotProposalViaDoor(undefined, undefined, 
       doorContext,
       actingLogin,
       {

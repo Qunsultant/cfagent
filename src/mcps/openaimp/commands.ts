@@ -294,7 +294,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * #1721: resolves one ads/revenue switch for an MCP execution in
  * run > session > user > env > builtin order. Run = the per-call
  * `mode` input; session/user = context.scopedModes carriers; env =
- * context.env. An invalid winning value fails closed to "route" and
+ * context.env. An invalid winning value fails closed to "rest" and
  * is logged + audited as `<domain>.config_error`.
  */
 function resolveCommandMode(
@@ -308,15 +308,15 @@ function resolveCommandMode(
   );
   if (resolved.invalid) {
     structuredLog.error(adsRevenueConfigErrorEvent(domain), {
-      message: `[ads-revenue] invalid ${switchName} value ${JSON.stringify(resolved.raw)} — failing closed to "route"`,
+      message: `[ads-revenue] invalid ${switchName} value ${JSON.stringify(resolved.raw)} — failing closed to "rest"`,
       switch: switchName,
       raw: resolved.raw ?? null,
-      resolved: "route",
+      resolved: "rest",
     });
     context.audit(adsRevenueConfigErrorEvent(domain), "orchestrator", {
       setting: switchName,
       value: resolved.raw ?? "",
-      resolved: "route",
+      resolved: "rest",
     });
   }
   return resolved.mode;
@@ -1034,7 +1034,7 @@ export class ManageCategoriesCommand implements IMcpToolCommand<{
       description: { type: "string", description: "Category description" },
       sortOrder: { type: "number", description: "Sort priority order" },
       isActive: { type: "boolean", description: "Whether the category is active (route mode only; mcp mode forces true on create and never touches it on update)" },
-      mode: { type: "string", description: "Per-call contract variant: route (default) or mcp" },
+      mode: { type: "string", description: "Per-call contract variant: rest (default) or mcp" },
     },
     required: ["action"],
   };
@@ -1086,7 +1086,7 @@ export class ManageCategoriesCommand implements IMcpToolCommand<{
     if (action === "update") {
       if (!input.id) throw new Error("Category id is required for update");
       const existing = await categoriesRepo.findById(input.id);
-      if (mode === "route" && !existing) throw new Error(`Category ${input.id} not found`);
+      if (mode === "rest" && !existing) throw new Error(`Category ${input.id} not found`);
       const patch = existing
         ? categoryUpdatePatch(existing, input, mode)
         : categoryUpdatePatch(
@@ -1108,7 +1108,7 @@ export class ManageCategoriesCommand implements IMcpToolCommand<{
       // #1721: route mode is silent-success without an id (the route's
       // {success: true}); mcp mode keeps the legacy throw.
       if (!input.id) {
-        if (mode === "route") return { success: true };
+        if (mode === "rest") return { success: true };
         throw new Error("Category id is required for delete");
       }
       const deleted = await categoriesRepo.delete(input.id);
@@ -1149,7 +1149,7 @@ export class ManageReferralsCommand implements IMcpToolCommand<{
       url: { type: "string", description: "Destination referral URL" },
       category: { type: "string", description: "Associated category name" },
       rewardText: { type: "string", description: "Reward bonus offer text" },
-      mode: { type: "string", description: "Per-call contract variant: route (default) or mcp" },
+      mode: { type: "string", description: "Per-call contract variant: rest (default) or mcp" },
     },
     required: ["action"],
   };
@@ -1200,22 +1200,22 @@ export class ManageReferralsCommand implements IMcpToolCommand<{
       // true} even with no id or a nonexistent id); mcp mode keeps
       // the legacy throw + new-count return.
       if (!input.id) {
-        if (mode === "route") return { success: true };
+        if (mode === "rest") return { success: true };
         throw new Error("Referral id is required for track_click");
       }
       const current = await referralsRepo.findById(input.id);
       if (!current) {
-        if (mode === "route") return { success: true };
+        if (mode === "rest") return { success: true };
         throw new Error(`Referral ${input.id} not found`);
       }
       const updated = await referralsRepo.update(input.id, { clicks: (current.clicks || 0) + 1 });
-      if (mode === "route") return { success: true };
+      if (mode === "rest") return { success: true };
       return { success: true, clicks: updated?.clicks || 1 };
     }
 
     if (action === "delete") {
       if (!input.id) {
-        if (mode === "route") return { success: true };
+        if (mode === "rest") return { success: true };
         throw new Error("Referral id is required for delete");
       }
       const deleted = await referralsRepo.delete(input.id);
@@ -1271,7 +1271,7 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
       cpmRate: { type: "number", description: "CPM rate ($/1,000 impressions)" },
       cpcRate: { type: "number", description: "CPC rate ($/click)" },
       isActive: { type: "boolean", description: "Whether the ad is active (route-mode update only)" },
-      mode: { type: "string", description: "Per-call contract variant: route (default) or mcp" },
+      mode: { type: "string", description: "Per-call contract variant: rest (default) or mcp" },
     },
     required: ["action"],
   };
@@ -1337,12 +1337,12 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
       // #1721: route mode returns {success: false} for a missing id
       // or a missing ad (the route's silent shape); mcp mode throws.
       if (!input.id) {
-        if (mode === "route") return { success: false };
+        if (mode === "rest") return { success: false };
         throw new Error("Ad id is required for impression recording");
       }
       const ad = await externalAdsRepo.findById(input.id);
       if (!ad) {
-        if (mode === "route") return { success: false };
+        if (mode === "rest") return { success: false };
         throw new Error(`Ad ${input.id} not found`);
       }
       const newImp = (ad.impressions || 0) + 1;
@@ -1355,12 +1355,12 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
 
     if (action === "click") {
       if (!input.id) {
-        if (mode === "route") return { success: false };
+        if (mode === "rest") return { success: false };
         throw new Error("Ad id is required for click recording");
       }
       const ad = await externalAdsRepo.findById(input.id);
       if (!ad) {
-        if (mode === "route") return { success: false };
+        if (mode === "rest") return { success: false };
         throw new Error(`Ad ${input.id} not found`);
       }
       const newClicks = (ad.clicks || 0) + 1;

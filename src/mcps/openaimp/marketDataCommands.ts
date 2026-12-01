@@ -85,7 +85,7 @@ function auditMarketDataConfigError(
   context.audit?.(marketDataConfigErrorEvent(), agent, {
     switch: switchName,
     raw: resolved.raw,
-    level: resolved.level,
+    level: resolved.source,
     failedClosedTo: resolved.mode,
   });
 }
