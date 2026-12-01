@@ -27,55 +27,55 @@ import {
   StrategyRiskAgent,
   resolveStrategyMode,
   type OpportunityScanResult,
-} from "../../../trading";
+} from "../../trading";
 import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
-} from "../../../workflows/strategyScreenPorts";
-import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
-import { deliverGatedSlack } from "../../../services/gatedSlackDelivery";
-import { recordOptionsRunOutcome, storeOptionsCanonicalReport } from "../../../services/optionsServeRecord";
-import { resolveTenantProviders, type BrokerId } from "../../../services/tenantProviders";
-import type { Env } from "../../../types";
-import { resolveTenantProviderContext, withProviderProvenance } from "../../../services/optionsProviderContext";
+} from "../../workflows/strategyScreenPorts";
+import { createOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
+import { isDemoCalibratedChainsEnabled } from "../../config/demoMode";
+import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
+import { deliverGatedSlack } from "../../services/gatedSlackDelivery";
+import { recordOptionsRunOutcome, storeOptionsCanonicalReport } from "../../services/optionsServeRecord";
+import { resolveTenantProviders, type BrokerId } from "../../services/tenantProviders";
+import type { Env } from "../../types";
+import { resolveTenantProviderContext, withProviderProvenance } from "../../services/optionsProviderContext";
 import {
   resolveUnifiedScanHostDispatch,
   runUnifiedScanViaHost,
-} from "../../../services/unifiedScanHostDispatch";
-import { getEventCalendarCoverage, toEventCalendarInfo } from "../../../services/eventCalendar";
-import type { EtradeOptionsRouteContext } from "./etradeOptions";
-import { createOptionsScreenPorts, optionsArtifactKey } from "../../../workflows/optionsScreenPorts";
-import { createManualOptionsCanonicalLeg } from "../../../workflows/optionsCanonicalLeg";
+} from "../../services/unifiedScanHostDispatch";
+import { getEventCalendarCoverage, toEventCalendarInfo } from "../../services/eventCalendar";
+import type { EtradeOptionsRouteDeps } from "./etradeOptions";
+import { createOptionsScreenPorts, optionsArtifactKey } from "../../workflows/optionsScreenPorts";
+import { createManualOptionsCanonicalLeg } from "../../workflows/optionsCanonicalLeg";
 import {
   optionsEngineStoresFromSql,
   optionsEngineStoresInMemory,
   optionsStageStorageFromArtifacts,
   runOptionsScreenViaEngine,
-} from "../../../workflows/optionsScreenEngine";
+} from "../../workflows/optionsScreenEngine";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
   startOptionsScreenWorkflow,
-} from "../../../workflows/optionsWorkflowHost";
+} from "../../workflows/optionsWorkflowHost";
 import {
   createManualOptionsRecordBuilder,
   createManualOptionsScreenDelivery,
-} from "../../../workflows/manualOptionsScreen";
-import { createSqlStageClaimStore } from "../../../data/stageClaimsStore";
-import { createSqlDeliverySuppressionStore } from "../../../data/deliveryClaimsStore";
+} from "../../workflows/manualOptionsScreen";
+import { createSqlStageClaimStore } from "../../data/stageClaimsStore";
+import { createSqlDeliverySuppressionStore } from "../../data/deliveryClaimsStore";
 import {
   createDeliverySuppressor,
-} from "../../../workflows/screenDeliverySuppression";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
-import { generationId, newRunId } from "../../../services/executionTreeIds";
+} from "../../workflows/screenDeliverySuppression";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { getOtelJobPipelineObservers } from "../../observability/otelJobPipelineObservers";
+import { generationId, newRunId } from "../../services/executionTreeIds";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/etradeOptionsScreen",
+  component: "agents/routes/etradeOptionsScreen",
 });
 
 type OptionsScreenValue = Extract<ReturnType<typeof parseOptionsScreenRequest>, { ok: true }>["value"];
@@ -159,7 +159,7 @@ export function manualScreenResponseBody(
 }
 
 export interface ExecuteOptionsScreenArgs {
-  ctx: EtradeOptionsRouteContext;
+  ctx: EtradeOptionsRouteDeps;
   userLogin: string;
   screener: DynamicOptionsScreener;
   screenFilter: OptionsScreenValue["filter"];
@@ -372,7 +372,7 @@ async function executeOptionsScreenViaHost(args: ExecuteOptionsScreenArgs, gener
  * trigger-now).
  */
 async function runUnifiedOpportunitiesViaPipeline(args: {
-  ctx: EtradeOptionsRouteContext;
+  ctx: EtradeOptionsRouteDeps;
   service: UnifiedOptionsService;
   reqData: any;
   userLogin: string;
@@ -548,7 +548,7 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
 export async function executeUnifiedOptions(args: {
   request: Request;
   sessionId: string;
-  ctx: EtradeOptionsRouteContext;
+  ctx: EtradeOptionsRouteDeps;
   reqData: any;
 }): Promise<Response> {
   const { request, sessionId, ctx, reqData } = args;
@@ -623,7 +623,7 @@ export async function executeUnifiedOptions(args: {
     // scheduled path in ScheduledTasksService — no direct-generator
     // fallback; on failure pdfKey/reportUrl stay undefined.
     try {
-      const { runReportPipeline } = await import("../../../services/unifiedReportPipeline");
+      const { runReportPipeline } = await import("../../services/unifiedReportPipeline");
       const pipelineResult = await runReportPipeline(
         ctx.env as any,
         null as any, // Storage handled by ReportAssetAgent internally
@@ -669,7 +669,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).scanRuns;
+          const scanStore = createOptionsDiscoveryPorts({ sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }).scanRuns;
           await scanStore.updatePdfKey(scanRunId, pdfKey, { userLogin });
         }
       } catch (stampErr) {
@@ -729,7 +729,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).scanRuns;
+          const scanStore = createOptionsDiscoveryPorts({ sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }).scanRuns;
           if (scannerXlsxKey) await scanStore.updateXlsxKey(scanRunId, scannerXlsxKey, { userLogin });
           if (scannerCsvKey) await scanStore.updateCsvKey(scanRunId, scannerCsvKey, { userLogin });
         }

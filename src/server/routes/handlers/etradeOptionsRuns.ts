@@ -13,23 +13,24 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { readOptionsRuns } from "../../../agents/optionsRuns";
+import { readOptionsRuns } from "../optionsRuns";
 import {
   diffScanRuns,
   getIvHistoryEntry,
   flattenWatchlistSymbols,
   resolveTrackedSymbols,
-} from "../../../trading";
-import { resolveTenantBroker } from "../../../services/tenantProviders";
-import { brokerSupports } from "../../../trading";
+} from "../../trading";
+import { resolveTenantBroker } from "../../services/tenantProviders";
+import { brokerSupports } from "../../trading";
 import {
   buildOptionsDiscoveryPorts,
-} from "../../../data/createOptionsDiscoveryPorts";
-import { getCuratedStockUniverse } from "../../../config/curatedStockUniverse";
-import type { SqlStorage } from "../../../orm";
-import type { EtradeOptionsRouteContext } from "./etradeOptions";
+  createOptionsDiscoveryPorts,
+} from "../../data/createOptionsDiscoveryPorts";
+import { getCuratedStockUniverse } from "../../config/curatedStockUniverse";
+import type { SqlStorage } from "../../orm";
+import type { EtradeOptionsRouteDeps } from "./etradeOptions";
 
-export async function handleOptionsLatestRuns(ctx: EtradeOptionsRouteContext): Promise<Response> {
+export async function handleOptionsLatestRuns(ctx: EtradeOptionsRouteDeps): Promise<Response> {
   try {
     const runs = await readOptionsRuns((ctx.agentCtx as { storage?: unknown } | undefined)?.storage);
     return Response.json({
@@ -50,7 +51,7 @@ export async function handleOptionsScansList(
   url: URL,
   sessionId: string,
   sql: SqlStorage,
-  ctx: EtradeOptionsRouteContext,
+  ctx: EtradeOptionsRouteDeps,
 ): Promise<Response> {
   try {
     const limit = url.searchParams.get("limit") ? Number(url.searchParams.get("limit")) : 25;
@@ -60,7 +61,7 @@ export async function handleOptionsScansList(
     // scoping (no user_login) remain visible to everyone.
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql })).scanRuns;
+    const store = createOptionsDiscoveryPorts({ sql }).scanRuns;
     // Issue #3327: history is the SELECTED broker's runs. Runs saved before
     // provenance existed were E*TRADE's (the only broker wired then), so they
     // read as `etrade` — never as another broker's evidence.
@@ -72,7 +73,7 @@ export async function handleOptionsScansList(
   }
 }
 
-export async function handleOptionsScansDiff(request: Request, url: URL, sessionId: string, sql: SqlStorage, env: { AGENT_DB?: unknown }): Promise<Response> {
+export async function handleOptionsScansDiff(request: Request, url: URL, sessionId: string, sql: SqlStorage): Promise<Response> {
   try {
     const fromId = url.searchParams.get("from") || "";
     const toId = url.searchParams.get("to") || "";
@@ -84,7 +85,7 @@ export async function handleOptionsScansDiff(request: Request, url: URL, session
     // diff can never leak another user's run (or its existence).
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = (await buildOptionsDiscoveryPorts(env, { sql })).scanRuns;
+    const store = createOptionsDiscoveryPorts({ sql }).scanRuns;
     const from = await store.get(fromId, { userLogin });
     const to = await store.get(toId, { userLogin });
     if (!from || !to) {
@@ -100,13 +101,13 @@ export async function handleOptionsScansDiff(request: Request, url: URL, session
   }
 }
 
-export async function handleOptionsScanRunById(request: Request, sessionId: string, sql: SqlStorage, scanRunIdMatch: RegExpMatchArray, env: { AGENT_DB?: unknown }): Promise<Response> {
+export async function handleOptionsScanRunById(request: Request, sessionId: string, sql: SqlStorage, scanRunIdMatch: RegExpMatchArray): Promise<Response> {
   try {
     // Issue #103: scoped like the list — another user's run is
     // indistinguishable from a pruned one (same 404).
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = (await buildOptionsDiscoveryPorts(env, { sql })).scanRuns;
+    const store = createOptionsDiscoveryPorts({ sql }).scanRuns;
     const run = await store.get(decodeURIComponent(scanRunIdMatch[1]), { userLogin });
     if (!run) {
       return Response.json({ error: "scan run not found" }, { status: 404 });
@@ -122,7 +123,7 @@ export async function handleOptionsDiscoveryRunsList(
   url: URL,
   sessionId: string,
   sql: SqlStorage,
-  ctx: EtradeOptionsRouteContext,
+  ctx: EtradeOptionsRouteDeps,
 ): Promise<Response> {
   try {
     // Issue #3374: discovery runs are produced by an engine wired to ONE
@@ -145,14 +146,7 @@ export async function handleOptionsDiscoveryRunsList(
     const offset = url.searchParams.get("offset") ? Number(url.searchParams.get("offset")) : 0;
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    // Issue #6926 (migration 0100) — the D1 discovery-run store
-    // serves this list: the DO adapter built from `sql` threw
-    // "Cannot read properties of undefined (reading 'exec')" when
-    // the handle was undefined, which is exactly what the
-    // Discovery panel's Refresh surfaced live. The env-aware build
-    // selects D1 whenever AGENT_DB is bound; `sql` rides along
-    // only for the no-binding (tests/dev) DO fallback.
-    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql })).discoveryRuns;
+    const store = createOptionsDiscoveryPorts({ sql }).discoveryRuns;
     const runs = await store.list({ limit, offset, userLogin, broker });
     return Response.json({ count: runs.length, runs });
   } catch (err) {
@@ -165,7 +159,7 @@ export async function handleOptionsDiscoveryRunById(
   sessionId: string,
   sql: SqlStorage,
   discoveryRunIdMatch: RegExpMatchArray,
-  ctx: EtradeOptionsRouteContext,
+  ctx: EtradeOptionsRouteDeps,
 ): Promise<Response> {
   try {
     // Issue #3374: same rule as the list — a broker that cannot produce runs
@@ -186,10 +180,7 @@ export async function handleOptionsDiscoveryRunById(
     // indistinguishable from a pruned one (same 404).
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    // Issue #6926 (migration 0100) — same D1 selection as the
-    // list: the DO adapter must never be built from a possibly
-    // undefined `sql` handle on this read path.
-    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql })).discoveryRuns;
+    const store = createOptionsDiscoveryPorts({ sql }).discoveryRuns;
     const run = await store.get(decodeURIComponent(discoveryRunIdMatch[1]), { userLogin, broker });
     if (!run) {
       return Response.json({ error: "discovery run not found" }, { status: 404 });
@@ -208,7 +199,7 @@ export async function handleOptionsDiscoveryRunById(
  * answers with the selected broker's rows only. An Alpaca tenant therefore sees
  * Alpaca's own (possibly still warming up) series — never E*TRADE's relabelled.
  */
-export async function handleOptionsIvHistory(url: URL, ctx: EtradeOptionsRouteContext, sql: SqlStorage): Promise<Response> {
+export async function handleOptionsIvHistory(url: URL, ctx: EtradeOptionsRouteDeps, sql: SqlStorage): Promise<Response> {
   try {
     const broker = await resolveTenantBroker(ctx.env);
     if (!brokerSupports(broker, "ivHistory")) {

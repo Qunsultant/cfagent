@@ -11,11 +11,11 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import type { EtradeOptionsRouteContext } from "./etradeOptions";
+import type { EtradeOptionsRouteDeps } from "./etradeOptions";
 
 export async function serveDiscoveryReport(
   request: Request,
-  ctx: EtradeOptionsRouteContext,
+  ctx: EtradeOptionsRouteDeps,
   format: "pdf" | "xlsx" | "csv",
 ): Promise<Response> {
   const userLogin = request.headers.get("x-user-login");

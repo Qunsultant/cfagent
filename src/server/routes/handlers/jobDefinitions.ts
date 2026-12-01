@@ -11,12 +11,14 @@
  * one engine job). Reusing that path means the UX flow schedules through the
  * same alarm machinery every other schedule uses.
  */
-import { jobDefinitionSpec, listJobDefinitionSpecs, type JobDefinitionSpec } from "../../../config/jobDefinitionCatalog";
-import { resolveEnumSource } from "../../../config/jobDefinitionParamRegistry";
-import { axisValueIds } from "../../../config/vocabulary";
-import { RETRY_BUCKET_NAMES, isRetryBucketName } from "../../../services/pipelinePolicy";
-import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
-import type { StageRetryBucket } from "../../../workflows/stageRunnerPorts";
+import { jobDefinitionSpec, listJobDefinitionSpecs, type JobDefinitionSpec } from "../../config/jobDefinitionCatalog";
+import { resolveEnumSource } from "../../config/jobDefinitionParamRegistry";
+import { axisValueIds } from "../../config/vocabulary";
+import { RETRY_BUCKET_NAMES, isRetryBucketName } from "../../services/pipelinePolicy";
+import type { JobExecutionMode } from "../../data/jobPipelinePorts";
+import type { StageRetryBucket } from "../../workflows/stageRunnerPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 export interface JobDefinitionDefineResult {
   jobId: string;
@@ -25,7 +27,7 @@ export interface JobDefinitionDefineResult {
   stages: number;
 }
 
-export interface JobDefinitionsRouteContext {
+export interface JobDefinitionsRouteDeps {
   /** The catalogue; defaults to the built-in specs. */
   readDefinitions?: () => JobDefinitionSpec[];
   /** Define the job on the ScheduledAgent; absent = named 503. */
@@ -216,18 +218,23 @@ function decode(value: string): string {
 }
 
 export async function handleJobDefinitionsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: JobDefinitionsRouteDeps,
   request: Request,
   url: URL,
   path: string,
-  ctx: JobDefinitionsRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const defineMatch = DEFINE_PATH.exec(path);
   const listMatch = defineMatch ? null : LIST_PATH.exec(path);
   if (!defineMatch && !listMatch) return null;
 
   if (listMatch) {
     if (request.method !== "GET") return null;
-    const definitions = (ctx.readDefinitions ?? listJobDefinitionSpecs)().map(withSelectOptions);
+    const definitions = (deps.readDefinitions ?? listJobDefinitionSpecs)().map(withSelectOptions);
     return Response.json({
       count: definitions.length,
       definitions,
@@ -250,7 +257,7 @@ export async function handleJobDefinitionsRoutes(
       { status: 404 },
     );
   }
-  if (!ctx.defineJobFromSpec) {
+  if (!deps.defineJobFromSpec) {
     return Response.json(
       { error: `Defining job "${specId}" is unavailable: this surface has no pipeline host.` },
       { status: 503 },
@@ -290,7 +297,7 @@ export async function handleJobDefinitionsRoutes(
     const stageMaxParallel = readStageMaxParallel(body.stageMaxParallel);
     const stageRetryBuckets = readStageRetryBuckets(body.stageRetryBuckets);
     const stageProcessing = readStageProcessing(body.stageProcessing);
-    const defined = await ctx.defineJobFromSpec(spec.id, jobId, params, {
+    const defined = await deps.defineJobFromSpec(spec.id, jobId, params, {
       ...(stageParams ? { stageParams } : {}),
       ...(stageModes ? { stageModes } : {}),
       ...(stageSchedules ? { stageSchedules } : {}),

@@ -28,39 +28,55 @@
  * Every handler ends with an explicit `return null` - never undefined.
  *
  * Handlers that used OrchestratorAgent state receive it via the explicit
- * MarketDataResearchRouteContext parameter; there are no new globals and no
+ * MarketDataResearchRouteDeps parameter; there are no new globals and no
  * back-references into the class. Audit events stay funneled through the
- * single-owner recordAudit() via ctx.audit (no behavior change to audit
+ * single-owner recordAudit() via deps.audit (no behavior change to audit
  * semantics). Issue #1007: the screen block now stores its canonical
- * report through the #308 seam via ctx.persistScreenerReportCanonical
+ * report through the #308 seam via deps.persistScreenerReportCanonical
  * (the REST idiom), like the E*TRADE screen route;
  * generateResearchReport still carries its own persistence inside the
  * service.
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../../../services/marketDataResearch";
+import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../../services/marketDataResearch";
 import {
-  resolveMarketDataRestSwitch,
+  MARKET_DATA_BARS_MODE_SWITCH,
+  MARKET_DATA_FUNDAMENTALS_MODE_SWITCH,
+  MARKET_DATA_QUOTE_MODE_SWITCH,
+  MARKET_DATA_RESEARCH_MODE_SWITCH,
+  marketDataConfigErrorEvent,
   marketDataQuoteAuditEvent,
   marketDataFundamentalsAuditEvent,
   marketDataResearchAuditEvent,
   marketDataBarsAuditEvent,
-} from "../../../config/marketDataModes";
-import { workflowAcceptedResponse } from "../../../workflows/screenerWorkflowRoutes";
+  resolveMarketDataBarsMode,
+  resolveMarketDataFundamentalsMode,
+  resolveMarketDataQuoteMode,
+  resolveMarketDataResearchMode,
+  type MarketDataBarsMode,
+  type MarketDataFundamentalsMode,
+  type MarketDataQuoteMode,
+  type MarketDataResearchMode,
+} from "../../config/marketDataModes";
+import { levelsFromOutcome } from "../../config/modeSwitch";
+import { universalModesOf } from "../../config/universalModes";
+import { workflowAcceptedResponse } from "../../workflows/screenerWorkflowRoutes";
 import { extractCheckoutEmail, submitPaidStockScreenOrNull } from "./paidStockScreenSeam";
-import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecutionBroker";
-import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
-import { persistThenDeliverAll } from "../../../workflows/screenRunFinalize";
-import { buildStockScreenRunSpec, specCanonicalFields, withRunProvenance } from "../../../workflows/stockScreenRunSpec";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
-import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
-import { quotaExceededDetails } from "../../../security/userRequestQuota";
-import type { AgentName, Env } from "../../../types";
+import { startStockScreenWorkflowOrNull } from "../../workflows/screenExecutionBroker";
+import { runStockScreenViaEngine } from "../../workflows/runStockScreenViaEngine";
+import { persistThenDeliverAll } from "../../workflows/screenRunFinalize";
+import { buildStockScreenRunSpec, specCanonicalFields, withRunProvenance } from "../../workflows/stockScreenRunSpec";
+import type { ScreenerAgent } from "../screener-agent";
+import { screenAlreadyRunningDetails } from "../../services/screenInFlight";
+import { quotaExceededDetails } from "../../security/userRequestQuota";
+import type { AgentName, Env } from "../../types";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the market-data research handlers need. */
-export interface MarketDataResearchRouteContext {
-  /** Worker environment (owner: OrchestratorAgent - was `ctx.env`). */
+export interface MarketDataResearchRouteDeps {
+  /** Worker environment (owner: OrchestratorAgent - was `deps.env`). */
   env: Env;
   /** Single-owner audit funnel (owner: OrchestratorAgent.recordAudit - was `this.audit`). */
   audit(
@@ -68,8 +84,6 @@ export interface MarketDataResearchRouteContext {
     agent: AgentName | "judge" | "nlq" | "orchestrator",
     payload: Record<string, unknown>
   ): void;
-  /** #1727: optional session/user carriers for the market-data switches (run comes from query `?mode=`, global env from `env`). Populated by the execution-context owner; unset carriers fall through to env. See src/config/marketDataModes.ts. */
-  scopedMarketDataModes?: import("../../../config/marketDataModes").MarketDataScopedModes;
   /**
    * Issue #3922: optional per-login settings reader (owner:
    * OrchestratorAgent — the readSettingRaw idiom), forwarded
@@ -87,7 +101,7 @@ export interface MarketDataResearchRouteContext {
    * tests inject a fake. The field exists only so a test can
    * substitute the seam — it never selects a different engine.
    */
-  runStockScreenViaEngine?: import("../../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
+  runStockScreenViaEngine?: import("../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
   /** Canonical-copy screener persistence (owner: OrchestratorAgent.persistScreenerReportCanonical) — optional in Worker mode. */
   persistScreenerReportCanonical?: (result: {
     timestamp: string;
@@ -112,13 +126,102 @@ export interface MarketDataResearchRouteContext {
   }) => Promise<void>;
 }
 
-/** #1727: adapts this module's route context to the marketDataModes switch host (the ctx audit type is narrower than the host's, so it is wrapped rather than passed through). */
-function marketDataSwitchHost(ctx: MarketDataResearchRouteContext) {
-  return {
-    scopedMarketDataModes: ctx.scopedMarketDataModes,
-    env: ctx.env,
-    audit: (type: string, agent: any, payload: Record<string, unknown>) => ctx.audit(type, agent, payload),
+/**
+ * #6983: resolves one market-data switch for a route from the composed
+ * section (run `?mode=` over the section's session/user/env/file levels)
+ * with the route's legacy. An invalid winning value fails closed to the
+ * legacy and is audited as market_data.config_error (agent "research",
+ * this family's audit category) with the same payload the RestSwitch
+ * host wrapper audited. A caller with no composed universal (the Worker
+ * API, a test) falls back to an env-only resolution with identical
+ * answers.
+ */
+function marketDataModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: MarketDataResearchRouteDeps,
+  key: "quote",
+  run: unknown,
+  legacy: MarketDataQuoteMode,
+): MarketDataQuoteMode;
+function marketDataModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: MarketDataResearchRouteDeps,
+  key: "fundamentals",
+  run: unknown,
+  legacy: MarketDataFundamentalsMode,
+): MarketDataFundamentalsMode;
+function marketDataModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: MarketDataResearchRouteDeps,
+  key: "bars",
+  run: unknown,
+  legacy: MarketDataBarsMode,
+): MarketDataBarsMode;
+function marketDataModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: MarketDataResearchRouteDeps,
+  key: "research",
+  run: unknown,
+  legacy: MarketDataResearchMode,
+): MarketDataResearchMode;
+function marketDataModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: MarketDataResearchRouteDeps,
+  key: "quote" | "fundamentals" | "bars" | "research",
+  run: unknown,
+  legacy: string,
+): string {
+  const section = universalModesOf(
+    universal,
+    deps.env as unknown as Record<string, unknown> | undefined,
+  ).marketData;
+  const auditInvalid = (
+    resolved: { mode: string; invalid: boolean; raw?: string; source: string },
+    envVar: string,
+  ): void => {
+    if (resolved.invalid) {
+      deps.audit(marketDataConfigErrorEvent(), "research", {
+        switch: envVar,
+        raw: resolved.raw,
+        level: resolved.source,
+        failedClosedTo: resolved.mode,
+      });
+    }
   };
+  switch (key) {
+    case "quote": {
+      const resolved = resolveMarketDataQuoteMode(
+        levelsFromOutcome(section.quote, run),
+        legacy as MarketDataQuoteMode,
+      );
+      auditInvalid(resolved, MARKET_DATA_QUOTE_MODE_SWITCH);
+      return resolved.mode;
+    }
+    case "fundamentals": {
+      const resolved = resolveMarketDataFundamentalsMode(
+        levelsFromOutcome(section.fundamentals, run),
+        legacy as MarketDataFundamentalsMode,
+      );
+      auditInvalid(resolved, MARKET_DATA_FUNDAMENTALS_MODE_SWITCH);
+      return resolved.mode;
+    }
+    case "bars": {
+      const resolved = resolveMarketDataBarsMode(
+        levelsFromOutcome(section.bars, run),
+        legacy as MarketDataBarsMode,
+      );
+      auditInvalid(resolved, MARKET_DATA_BARS_MODE_SWITCH);
+      return resolved.mode;
+    }
+    case "research": {
+      const resolved = resolveMarketDataResearchMode(
+        levelsFromOutcome(section.research, run),
+        legacy as MarketDataResearchMode,
+      );
+      auditInvalid(resolved, MARKET_DATA_RESEARCH_MODE_SWITCH);
+      return resolved.mode;
+    }
+  }
 }
 
 /**
@@ -129,12 +232,16 @@ function marketDataSwitchHost(ctx: MarketDataResearchRouteContext) {
  * continue sequential matching.
  */
 export async function handleMarketDataQuoteResearchRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MarketDataResearchRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: MarketDataResearchRouteContext
 ): Promise<Response | null> {
+  void execution;
   // Real-time quote (Yahoo Finance, Alpaca, or Hybrid)
   // #1727 F01: quote mode (run `?mode=` > session > user > env >
   // rest legacy). mcp mode = the MCP command's contract (symbol
@@ -142,16 +249,16 @@ export async function handleMarketDataQuoteResearchRoutes(
   // mode = this route's legacy (NVDA default, no audit).
   if ((path.endsWith("/market-data/quote") || path.endsWith("/foss/quote")) && request.method === "GET") {
     try {
-      const quoteMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "quote", url.searchParams.get("mode"), "rest");
+      const quoteMode = marketDataModeFromSection(universal, deps, "quote", url.searchParams.get("mode"), "rest");
       const symbol = quoteMode === "mcp" ? (url.searchParams.get("symbol") || "") : (url.searchParams.get("symbol") || "NVDA");
       if (quoteMode === "mcp" && !symbol.trim()) {
         return Response.json({ error: "symbol is required" }, { status: 400 });
       }
       const provider = (url.searchParams.get("provider") || "hybrid") as any;
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const quote = await marketDataResearch.getQuote(symbol, provider);
       const event = marketDataQuoteAuditEvent(quoteMode);
-      if (event) ctx.audit(event, "research", { symbol, provider: quote.provider, price: quote.price, provenance: quote.provenance });
+      if (event) deps.audit(event, "research", { symbol, provider: quote.provider, price: quote.price, provenance: quote.provenance });
       return Response.json(quote);
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to fetch market-data quote" }, { status: 500 });
@@ -164,15 +271,15 @@ export async function handleMarketDataQuoteResearchRoutes(
   // default, no audit).
   if ((path.endsWith("/market-data/fundamentals") || path.endsWith("/foss/fundamentals")) && request.method === "GET") {
     try {
-      const fundamentalsMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "fundamentals", url.searchParams.get("mode"), "rest");
+      const fundamentalsMode = marketDataModeFromSection(universal, deps, "fundamentals", url.searchParams.get("mode"), "rest");
       const symbol = fundamentalsMode === "mcp" ? (url.searchParams.get("symbol") || "") : (url.searchParams.get("symbol") || "NVDA");
       if (fundamentalsMode === "mcp" && !symbol.trim()) {
         return Response.json({ error: "symbol is required" }, { status: 400 });
       }
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const fundamentals = await marketDataResearch.getFundamentals(symbol);
       const event = marketDataFundamentalsAuditEvent(fundamentalsMode);
-      if (event) ctx.audit(event, "research", { symbol, marketCap: fundamentals.marketCap, pe: fundamentals.peTrailing, provenance: fundamentals.provenance });
+      if (event) deps.audit(event, "research", { symbol, marketCap: fundamentals.marketCap, pe: fundamentals.peTrailing, provenance: fundamentals.provenance });
       return Response.json(fundamentals);
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to fetch fundamentals" }, { status: 500 });
@@ -189,19 +296,19 @@ export async function handleMarketDataQuoteResearchRoutes(
   // backwards-compatible alias (same handler, same response).
   if ((path.endsWith("/market-data/bars") || path.endsWith("/foss/bars")) && request.method === "GET") {
     try {
-      const barsMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "bars", url.searchParams.get("mode"), "rest");
+      const barsMode = marketDataModeFromSection(universal, deps, "bars", url.searchParams.get("mode"), "rest");
       const symbol = barsMode === "mcp" ? (url.searchParams.get("symbol") || "") : (url.searchParams.get("symbol") || "NVDA");
       if (barsMode === "mcp" && !symbol.trim()) {
         return Response.json({ error: "symbol is required" }, { status: 400 });
       }
       const timeframe = url.searchParams.get("timeframe") || "1D";
       const limit = Number(url.searchParams.get("limit") || "30");
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       if (barsMode === "mcp") {
         const bars = await marketDataResearch.getHistoricalBars(symbol, timeframe, limit);
         const provenance = bars[0]?.provenance ?? "generated";
         const event = marketDataBarsAuditEvent("mcp");
-        if (event) ctx.audit(event, "research", { symbol, count: bars.length, provenance });
+        if (event) deps.audit(event, "research", { symbol, count: bars.length, provenance });
         return Response.json({ symbol: symbol.toUpperCase(), count: bars.length, provenance, bars });
       }
       const provider = (url.searchParams.get("provider") || "yfinance") as "yfinance" | "alpaca" | "hybrid";
@@ -233,14 +340,14 @@ export async function handleMarketDataQuoteResearchRoutes(
   // default. The payload shape is identical in both modes.
   if ((path.endsWith("/market-data/research") || path.endsWith("/foss/research")) && request.method === "GET") {
     try {
-      const researchMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "research", url.searchParams.get("mode"), "rest");
+      const researchMode = marketDataModeFromSection(universal, deps, "research", url.searchParams.get("mode"), "rest");
       const symbol = researchMode === "mcp" ? (url.searchParams.get("symbol") || "") : (url.searchParams.get("symbol") || "NVDA");
       if (researchMode === "mcp" && !symbol.trim()) {
         return Response.json({ error: "symbol is required" }, { status: 400 });
       }
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const report = await marketDataResearch.generateResearchReport(symbol);
-      ctx.audit(marketDataResearchAuditEvent(researchMode), "research", { symbol, rating: report.analystRating, did: report.agentAttestation.did, provenance: report.provenance });
+      deps.audit(marketDataResearchAuditEvent(researchMode), "research", { symbol, rating: report.analystRating, did: report.agentAttestation.did, provenance: report.provenance });
       return Response.json(report);
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to generate research report" }, { status: 500 });
@@ -258,12 +365,16 @@ export async function handleMarketDataQuoteResearchRoutes(
  * sequential matching.
  */
 export async function handleMarketDataCompareScreenRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MarketDataResearchRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: MarketDataResearchRouteContext
 ): Promise<Response | null> {
+  void execution;
   // Multi-ticker valuation comparison
   if ((path.endsWith("/market-data/compare") || path.endsWith("/foss/compare")) && (request.method === "POST" || request.method === "GET")) {
     try {
@@ -277,7 +388,7 @@ export async function handleMarketDataCompareScreenRoutes(
         const symParam = url.searchParams.get("symbols");
         if (symParam) symbols = symParam.split(",").map(s => s.trim());
       }
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const comparison = await marketDataResearch.compareStocks(symbols);
       return Response.json({ count: comparison.length, comparison });
     } catch (err) {
@@ -288,7 +399,7 @@ export async function handleMarketDataCompareScreenRoutes(
   // market-data provider statuses (Yahoo Finance + Alpaca)
   if ((path.endsWith("/market-data/providers") || path.endsWith("/foss/providers")) && request.method === "GET") {
     try {
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const statuses = marketDataResearch.getProviderStatuses();
       return Response.json({ providers: statuses });
     } catch (err) {
@@ -342,9 +453,9 @@ export async function handleMarketDataCompareScreenRoutes(
       // that is not a stock-screen provider, refuses here with
       // nothing started.
       const { resolveManualScreenProviders, dataProviderIdentity } = await import(
-        "../../../services/tenantProviders"
+        "../../services/tenantProviders"
       );
-      const screenProviders = await resolveManualScreenProviders(ctx.env, {
+      const screenProviders = await resolveManualScreenProviders(deps.env, {
         providerId: (filters as { providerId?: unknown }).providerId,
         brokerId: (filters as { brokerId?: unknown }).brokerId,
       });
@@ -359,14 +470,14 @@ export async function handleMarketDataCompareScreenRoutes(
       // substitution); the universe/minScore envelope fields are
       // accepted and split out by the builder's parse step.
       const specResult = buildStockScreenRunSpec({
-        env: ctx.env,
+        env: deps.env,
         method: request.method,
         rawFilters: filters,
         query: url.searchParams,
         asyncRequested,
         source: "market-data",
         provider: tenantProvider,
-        readSettingRaw: ctx.readSettingRaw,
+        readSettingRaw: deps.readSettingRaw,
       });
       if (!specResult.ok) {
         return Response.json({ error: specResult.error }, { status: 400 });
@@ -382,7 +493,7 @@ export async function handleMarketDataCompareScreenRoutes(
       // flag OFF, so the broker-or-sync path below runs
       // unchanged.
       const paid = await submitPaidStockScreenOrNull({
-        env: ctx.env,
+        env: deps.env,
         userLogin,
         checkoutEmail,
         spec,
@@ -391,25 +502,25 @@ export async function handleMarketDataCompareScreenRoutes(
         routeProvider: "yahoo",
         auditType: "market_data.screener.payment_started",
         auditAgent: "research",
-        audit: ctx.audit,
+        audit: deps.audit,
       });
       if (paid) return paid;
-      const agent = ctx.getScreenerAgent?.(userLogin);
+      const agent = deps.getScreenerAgent?.(userLogin);
       // Issue #2827: async path via ScreenExecutionBroker
       // (store only, no deliver — the market-data route has
       // no deliver step). Broker null -> fall through to sync.
       // ND throw propagates (fail-closed).
       if (asyncRequested) {
         const started = await startStockScreenWorkflowOrNull({
-          env: ctx.env,
+          env: deps.env,
           spec,
-          readSettingRaw: ctx.readSettingRaw,
+          readSettingRaw: deps.readSettingRaw,
           // Market-data previously passed no environment /
           // portfolioContext keys; broker omits them here.
           userLogin,
         });
         if (started) {
-          ctx.audit("market_data.screener.enqueued", "research", {
+          deps.audit("market_data.screener.enqueued", "research", {
             jobId: started.jobId,
             workflowId: started.handle.workflowId,
             universe,
@@ -424,20 +535,20 @@ export async function handleMarketDataCompareScreenRoutes(
         // own store step owns every SUCCESS shard; a FAILED shard
         // never reached it, so it keeps the #2861 persist-only
         // finalizer (market-data has no deliver step).
-        const { results: shards } = await (ctx.runStockScreenViaEngine ?? runStockScreenViaEngine)({
-          env: ctx.env,
+        const { results: shards } = await (deps.runStockScreenViaEngine ?? runStockScreenViaEngine)({
+          env: deps.env,
           spec,
           userLogin,
-          readSettingRaw: ctx.readSettingRaw,
+          readSettingRaw: deps.readSettingRaw,
           agent: agent as never,
         });
         await persistThenDeliverAll({
           results: shards.filter((r) => !r.success),
           // Issue #2863: record the run's criteria with each shard's canonical copy.
-          persist: (r) => ctx.persistScreenerReportCanonical ? ctx.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) }) : Promise.resolve(),
+          persist: (r) => deps.persistScreenerReportCanonical ? deps.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) }) : Promise.resolve(),
         });
         const failedShards = shards.filter((r) => !r.success);
-        ctx.audit("market_data.screener.executed", "research", {
+        deps.audit("market_data.screener.executed", "research", {
           filterSummary: `ALL (sharded: ${shards.length} universes)`,
           count: shards.reduce((n, r) => n + r.allStocks.length, 0),
           provider: tenantProvider,
@@ -471,11 +582,11 @@ export async function handleMarketDataCompareScreenRoutes(
         // seam (was agent.runScreen) — same spec (the provider
         // rides the command), same agent, same throw contract
         // below (429s, quota, rethrow).
-        const outcome = await (ctx.runStockScreenViaEngine ?? runStockScreenViaEngine)({
-          env: ctx.env,
+        const outcome = await (deps.runStockScreenViaEngine ?? runStockScreenViaEngine)({
+          env: deps.env,
           spec,
           userLogin,
-          readSettingRaw: ctx.readSettingRaw,
+          readSettingRaw: deps.readSettingRaw,
           agent: agent as never,
         });
         result = outcome.results[0];
@@ -518,10 +629,10 @@ export async function handleMarketDataCompareScreenRoutes(
         await persistThenDeliverAll({
           results: [result],
           // Issue #2863: record the run's criteria with the canonical copy.
-          persist: (r) => ctx.persistScreenerReportCanonical ? ctx.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) }) : Promise.resolve(),
+          persist: (r) => deps.persistScreenerReportCanonical ? deps.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) }) : Promise.resolve(),
         });
       }
-      ctx.audit("market_data.screener.executed", "research", {
+      deps.audit("market_data.screener.executed", "research", {
         filterSummary: result.filterSummary,
         count: result.allStocks.length,
         provider: tenantProvider,

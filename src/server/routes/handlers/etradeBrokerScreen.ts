@@ -12,25 +12,25 @@
  * original inline block returned.
  */
 
-import { parseStockScreenRequest } from "../../../trading";
+import { parseStockScreenRequest } from "../../trading";
 import type {
   StockScreenDelivery,
   StockScreenRunSpec,
-} from "../../../workflows/stockScreenRunSpec";
-import { specCanonicalFields } from "../../../workflows/stockScreenRunSpec";
-import { screenerOutcomeFromRunResult } from "../../../services/screenerFollowups";
-import { isPortfolioContextEnabled } from "../../../services/screeningFlags";
-import type { ETradeService } from "../../../services/etrade";
-import { workflowAcceptedResponse } from "../../../workflows/screenerWorkflowRoutes";
-import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecutionBroker";
-import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
-import { persistThenDeliverAll } from "../../../workflows/screenRunFinalize";
+} from "../../workflows/stockScreenRunSpec";
+import { specCanonicalFields } from "../../workflows/stockScreenRunSpec";
+import { screenerOutcomeFromRunResult } from "../../services/screenerFollowups";
+import { isPortfolioContextEnabled } from "../../services/screeningFlags";
+import type { ETradeService } from "../../services/etrade";
+import { workflowAcceptedResponse } from "../../workflows/screenerWorkflowRoutes";
+import { startStockScreenWorkflowOrNull } from "../../workflows/screenExecutionBroker";
+import { runStockScreenViaEngine } from "../../workflows/runStockScreenViaEngine";
+import { persistThenDeliverAll } from "../../workflows/screenRunFinalize";
 import { publishManualScreenerRun } from "./etradeBroker";
-import { manualDeliveryIdentity } from "../../../services/deliveryIdentity";
-import type { EtradeBrokerRouteContext } from "./etradeBroker";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
-import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
-import { quotaExceededDetails } from "../../../security/userRequestQuota";
+import { manualDeliveryIdentity } from "../../services/deliveryIdentity";
+import type { EtradeBrokerRouteDeps } from "./etradeBroker";
+import type { ScreenerAgent } from "../screener-agent";
+import { screenAlreadyRunningDetails } from "../../services/screenInFlight";
+import { quotaExceededDetails } from "../../security/userRequestQuota";
 
 /**
  * Issue #2545: the manual screen's delivery selection — the scheduled
@@ -89,7 +89,7 @@ export function manualScreenDeliveryEnrichment(
  * fallback for hosts that provide neither.
  */
 async function publishOrBridge(
-  ctx: EtradeBrokerRouteContext,
+  ctx: EtradeBrokerRouteDeps,
   userLogin: string,
   result: unknown,
   delivery?: ManualScreenDelivery,
@@ -139,7 +139,7 @@ type StockScreenValue = Extract<ReturnType<typeof parseStockScreenRequest>, { ok
  * parameter so this split module constructs no ETradeService.
  */
 export async function executeEtradeScreenListings(args: {
-  ctx: EtradeBrokerRouteContext;
+  ctx: EtradeBrokerRouteDeps;
   etrade: ETradeService;
   filters: any;
 }): Promise<Response> {
@@ -164,7 +164,7 @@ export async function executeEtradeScreenListings(args: {
 }
 
 export async function executeEtradeScreen(args: {
-  ctx: EtradeBrokerRouteContext;
+  ctx: EtradeBrokerRouteDeps;
   sessionId: string;
   requestedEnv: "TEST" | "PROD" | undefined;
   userLogin: string;
@@ -306,7 +306,7 @@ export async function executeEtradeScreen(args: {
   // single-run path — the success site below and the runScreen-throw
   // site share them, so a thrown failure persists-then-delivers
   // exactly like a returned result, through the #2861 finalizer.
-  const persistCanonical = (r: Parameters<EtradeBrokerRouteContext["persistScreenerReportCanonical"]>[0]) =>
+  const persistCanonical = (r: Parameters<EtradeBrokerRouteDeps["persistScreenerReportCanonical"]>[0]) =>
     ctx.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) });
   const deliverResult = (r: unknown) => publishOrBridge(ctx, userLogin, r, delivery);
   // Issue #424: if runScreen throws (instead of returning a failed

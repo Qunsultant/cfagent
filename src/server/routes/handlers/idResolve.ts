@@ -21,13 +21,15 @@
  * shape: it returns a Response when its path matches, or null when
  * it does not.
  */
-import type { SqlStorage } from "../../../orm";
-import { createRunRegistryPorts } from "../../../data/createRunRegistryPorts";
-import { lookupRunIdInD1 } from "../../../data/d1WorkerApiQueryAdapter";
-import { toIdResolution } from "../../../services/idResolution";
+import type { SqlStorage } from "../../orm";
+import { createRunRegistryPorts } from "../../data/createRunRegistryPorts";
+import { lookupRunIdInD1 } from "../../data/d1WorkerApiQueryAdapter";
+import { toIdResolution } from "../../services/idResolution";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the id-resolve handler needs. */
-export interface IdResolveRouteContext {
+export interface IdResolveRouteDeps {
   ensureTables?: () => SqlStorage;
   db?: D1Database;
 }
@@ -38,24 +40,29 @@ export interface IdResolveRouteContext {
  * sequential matching).
  */
 export async function handleIdResolveRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: IdResolveRouteDeps,
   request: Request,
   url: URL,
   path: string,
   _sessionId: string,
-  ctx: IdResolveRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   if (!(path.endsWith("/ids/resolve") && request.method === "GET")) return null;
   try {
     const id = url.searchParams.get("id");
     if (id === null || id.trim() === "") {
       return Response.json({ error: "Missing required query parameter: id" }, { status: 400 });
     }
-    if (ctx.ensureTables) {
-      const resolve = createRunRegistryPorts(ctx.ensureTables()).resolve;
+    if (deps.ensureTables) {
+      const resolve = createRunRegistryPorts(deps.ensureTables()).resolve;
       return Response.json(toIdResolution(id, resolve.resolveId(id)));
     }
-    if (ctx.db) {
-      return Response.json(toIdResolution(id, await lookupRunIdInD1(ctx.db, id)));
+    if (deps.db) {
+      return Response.json(toIdResolution(id, await lookupRunIdInD1(deps.db, id)));
     }
     return Response.json(toIdResolution(id, { found: false, id }));
   } catch (err) {

@@ -12,39 +12,39 @@
  * original inline block returned.
  */
 
-import { recordStrategyCandidates } from "../../../services/strategyReviews";
+import { recordStrategyCandidates } from "../../services/strategyReviews";
 import {
   generateSyntheticOptionChains,
   rankCandidatesWithLlm,
   type PipelineResult,
   type StrategyRequest,
-} from "../../../trading";
-import { runOptionsPanelViaEngine } from "../../../workflows/optionsScreenEngine";
-import { discoveryBrokerStageInput } from "../../../services/discoveryService";
-import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
-import type { JobRunRecorder } from "../../../services/jobPipelineEngine";
-import type { BrokerStageInput } from "../../../workflows/optionsStepPorts";
+} from "../../trading";
+import { runOptionsPanelViaEngine } from "../../workflows/optionsScreenEngine";
+import { discoveryBrokerStageInput } from "../../services/discoveryService";
+import type { JobPipelineStores } from "../../data/jobPipelinePorts";
+import type { JobRunRecorder } from "../../services/jobPipelineEngine";
+import type { BrokerStageInput } from "../../workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
   startStrategyScreenWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../../../workflows/optionsWorkflowHost";
-import { panelResultToPipelineResult } from "../../../workflows/strategyScreenPorts";
-import type { PanelDiscoveryResult } from "../../../services/recommendationKernel";
-import { resolveAiModelName } from "../../../agents/model";
-import type { ETradeService } from "../../../services/etrade";
-import type { DatabaseORM } from "../../../orm";
-import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../../types";
-import type { EtradeOptionsRouteContext } from "./etradeOptions";
+} from "../../workflows/optionsWorkflowHost";
+import { panelResultToPipelineResult } from "../../workflows/strategyScreenPorts";
+import type { PanelDiscoveryResult } from "../../services/recommendationKernel";
+import { resolveAiModelName } from "../model";
+import type { ETradeService } from "../../services/etrade";
+import type { DatabaseORM } from "../../orm";
+import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../types";
+import type { EtradeOptionsRouteDeps } from "./etradeOptions";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/etradeOptionsEvaluate",
+  component: "agents/routes/etradeOptionsEvaluate",
 });
 
 /** Mutable llm-ideas retrieval state shared with the dispatcher's catch. */
@@ -228,7 +228,7 @@ export async function runEvaluatePanelViaHost(args: {
 }
 
 export async function executeLlmIdeasEvaluation(args: {
-  ctx: EtradeOptionsRouteContext;
+  ctx: EtradeOptionsRouteDeps;
   orm: DatabaseORM;
   etrade: ETradeService;
   userLogin: string;
@@ -405,9 +405,9 @@ export async function executeLlmIdeasEvaluation(args: {
       // Issue #707: inject recent human review decisions as ranking context.
       let humanFeedback: string | undefined;
       try {
-        const { listStrategyReviews } = await import("../../../services/strategyReviews");
-        const { buildHumanFeedbackContext, buildReflectionFeedbackContext } = await import("../../../trading");
-        const { getActiveLearnings } = await import("../../../services/learnings");
+        const { listStrategyReviews } = await import("../../services/strategyReviews");
+        const { buildHumanFeedbackContext, buildReflectionFeedbackContext } = await import("../../trading");
+        const { getActiveLearnings } = await import("../../services/learnings");
         const recent = listStrategyReviews((ctx.getOrm?.() as any)).slice(0, 20);
         humanFeedback = buildHumanFeedbackContext(recent) || undefined;
         // Issue #775: append reflection adjustments so the Act step acts.
@@ -446,7 +446,7 @@ export async function executeLlmIdeasEvaluation(args: {
   // cannot reorder, drop, or invent a candidate. The `answer` prose
   // below remains the LLM's own top-3 list, labeled as the LLM
   // evaluation; it is not the ranking.
-  const { annotateQuantRanking } = await import("../../../services/rankingCore");
+  const { annotateQuantRanking } = await import("../../services/rankingCore");
   const annotatedRanked = annotateQuantRanking(topRanked, llmJudgment?.ranked ?? []);
   const rationaleByCandidate = new Map(
     annotatedRanked.map(({ ranked, annotation }) => [ranked.candidate.id, annotation?.rationale ?? ""])
@@ -550,7 +550,7 @@ export async function executeLlmIdeasEvaluation(args: {
 
 type ComparePipelineResult = Awaited<ReturnType<typeof runOptionsPanelViaEngine>>;
 
-export async function rankOptionsCompareCandidates(ctx: EtradeOptionsRouteContext, strategyRequest: StrategyRequest, body: any, result: ComparePipelineResult, common: { llmInput: unknown; quantStrategyPool: unknown; screen: unknown; contracts: unknown; contractRejections: unknown }): Promise<Response> {
+export async function rankOptionsCompareCandidates(ctx: EtradeOptionsRouteDeps, strategyRequest: StrategyRequest, body: any, result: ComparePipelineResult, common: { llmInput: unknown; quantStrategyPool: unknown; screen: unknown; contracts: unknown; contractRejections: unknown }): Promise<Response> {
   const candidates = result.ranked.slice(0, 20);
   try {
     const llm = await rankCandidatesWithLlm(

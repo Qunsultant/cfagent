@@ -52,32 +52,22 @@
  * The listed values are never returned to the client — only counts.
  */
 
-import { createStoreKv, listStoreEntries } from "../../../data/durableKv";
+import { createStoreKv, listStoreEntries } from "../../data/durableKv";
 import {
   platformGenesisMarkerKey,
-  platformGenesisMarkerKeyForUser,
-  IAAA_PLATFORM_GENESIS_KEY_PREFIX,
   resolveIaaaTenant,
-} from "../../../security/iaaaGithubEndToEnd";
-import { IAAA_MEMBERSHIP_KEY_PREFIX } from "../../../security/iaaaMembershipStore";
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { isLoginShaped } from "../../../security/serviceIdentity";
-import {
-  d1SessionFamilyPorts,
-  sessionStore,
-  wiredMembershipStore,
-} from "../../../security/session";
-import { createD1FamilyKvForEnv } from "../../../security/d1GenesisMarkerKv";
-import {
-  GENESIS_MARKER_GLOBAL_USER,
-  type D1GenesisMarkerStore,
-  type D1MembershipStore,
-} from "../../../data/d1MembershipAdapter";
-import type { MembershipStore } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
-import type { DoNamespaceLike } from "../../../data/durableKv";
-import type { Env } from "../../../types";
+} from "../../security/iaaaGithubEndToEnd";
+import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
+import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
+import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
+import { isLoginShaped } from "../../security/serviceIdentity";
+import { sessionStore } from "../../security/session";
+import type { MembershipStore } from "../../security/authorization";
+import type { KvLike } from "../../security/kvResilience";
+import type { DoNamespaceLike } from "../../data/durableKv";
+import type { Env } from "../../types";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 export const KV_WIPE_ROWS = [
   "memberships",
@@ -114,98 +104,18 @@ export function createKvWipeStores(env: Env): KvWipeStores {
     namespaceName: "etrade",
     legacyFallback: false,
   });
-  // #7036 (#6803): memberships and genesis markers live on
-  // D1 now, so the wipe's memberships + marker rows read and
-  // delete D1 rows — a wipe that listed only the DO would
-  // report (and delete) nothing while the live memberships
-  // sat untouched in D1. The D1 ports are built lazily: an
-  // env without AGENT_DB (a test fake, or a misconfigured
-  // Worker) degrades to the DO for get/delete and to a null
-  // listing for D1 prefixes — the wipe's per-row "listing
-  // unavailable" error — instead of throwing at construction.
-  // Bindings / sessions / tokens still list the DO: their D1
-  // move (#6837/#6989) never updated the wipe, a pre-existing
-  // residual recorded as a follow-up, not fixed here.
-  let d1:
-    | {
-        familyKv: KvLike;
-        memberships: D1MembershipStore;
-        genesisMarkers: D1GenesisMarkerStore;
-      }
-    | null
-    | undefined;
-  const getD1 = (): {
-    familyKv: KvLike;
-    memberships: D1MembershipStore;
-    genesisMarkers: D1GenesisMarkerStore;
-  } | null => {
-    if (d1 === undefined) {
-      try {
-        const familyPorts = d1SessionFamilyPorts(env);
-        d1 = {
-          familyKv: createD1FamilyKvForEnv(env, sessionsKv),
-          memberships: familyPorts.memberships,
-          genesisMarkers: familyPorts.genesisMarkers,
-        };
-      } catch {
-        d1 = null;
-      }
-    }
-    return d1 ?? null;
-  };
-  const genesisKeyForMarker = (marker: {
-    tenantId: string;
-    internalUserId: string;
-  }): string =>
-    marker.internalUserId === GENESIS_MARKER_GLOBAL_USER
-      ? platformGenesisMarkerKey(marker.tenantId)
-      : platformGenesisMarkerKeyForUser(
-          marker.tenantId,
-          marker.internalUserId,
-        );
   return {
-    listSessions: async (prefix) => {
-      // Memberships: D1 rows (records only — the per-user
-      // index keys do not exist in D1, so an index prefix
-      // lists empty, never the DO's stale index keys).
-      if (prefix.startsWith(IAAA_MEMBERSHIP_KEY_PREFIX)) {
-        if (prefix.startsWith(`${IAAA_MEMBERSHIP_KEY_PREFIX}user:`)) {
-          return [];
-        }
-        const ports = getD1();
-        if (!ports) return null;
-        const entries = await ports.memberships.listRawEntries();
-        return entries
-          .filter((e) => e.key.startsWith(prefix))
-          .map(({ key }) => ({ key }));
-      }
-      // Genesis markers: the whole genesis key space, or the
-      // per-identity keys under one tenant's global key.
-      if (prefix.startsWith(IAAA_PLATFORM_GENESIS_KEY_PREFIX)) {
-        const ports = getD1();
-        if (!ports) return null;
-        const markers = await ports.genesisMarkers.listAll();
-        return markers
-          .map((m) => ({ key: genesisKeyForMarker(m) }))
-          .filter((e) => e.key.startsWith(prefix));
-      }
-      return listStoreEntries({ namespace, namespaceName: "sessions", prefix });
-    },
-    getSessionKey: (key) => {
-      const ports = getD1();
-      return ports ? ports.familyKv.get(key) : sessionsKv.get(key);
-    },
-    deleteSessionKey: (key) => {
-      const ports = getD1();
-      return ports ? ports.familyKv.delete(key) : sessionsKv.delete(key);
-    },
+    listSessions: (prefix) =>
+      listStoreEntries({ namespace, namespaceName: "sessions", prefix }),
+    getSessionKey: (key) => sessionsKv.get(key),
+    deleteSessionKey: (key) => sessionsKv.delete(key),
     listEtrade: (prefix) =>
       listStoreEntries({ namespace, namespaceName: "etrade", prefix }),
     deleteEtradeKey: (key) => etradeKv.delete(key),
   };
 }
 
-export interface KvWipeRouteContext {
+export interface KvWipeRouteDeps {
   /** Worker env (carries the SESSION_STORE binding). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
@@ -230,13 +140,13 @@ function jsonError(error: string, status: number): Response {
 
 async function resolveCaller(
   request: Request,
-  ctx: KvWipeRouteContext,
+  deps: KvWipeRouteDeps,
 ): Promise<{ login: string; internalUserId: string } | Response> {
   const login = request.headers.get("x-user-login") || "";
   if (!isLoginShaped(login)) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
-  const kv = ctx.aliasKv ?? sessionStore(ctx.env);
+  const kv = deps.aliasKv ?? sessionStore(deps.env);
   const internalUserId = await lookupInternalUserIdByLogin(kv, login);
   if (!internalUserId) {
     return jsonError(
@@ -245,7 +155,7 @@ async function resolveCaller(
     );
   }
   const store =
-    ctx.membershipStore ?? wiredMembershipStore(ctx.env);
+    deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env));
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,
@@ -411,12 +321,17 @@ function buildPlans(
 }
 
 export async function handleKvWipeRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: KvWipeRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: KvWipeRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void url;
   void sessionId;
   if (
@@ -443,11 +358,11 @@ export async function handleKvWipeRoutes(
         400,
       );
     }
-    const caller = await resolveCaller(request, ctx);
+    const caller = await resolveCaller(request, deps);
     if (caller instanceof Response) return caller;
 
-    const stores = ctx.stores ?? createKvWipeStores(ctx.env);
-    const tenantId = ctx.tenantId ?? resolveIaaaTenant(ctx.env);
+    const stores = deps.stores ?? createKvWipeStores(deps.env);
+    const tenantId = deps.tenantId ?? resolveIaaaTenant(deps.env);
     const plans = buildPlans(stores, tenantId, requested);
     const confirm = body.confirm === true;
 
@@ -487,7 +402,7 @@ export async function handleKvWipeRoutes(
         continue;
       }
       const deleted = count - plan.count(remaining);
-      ctx.audit("maintenance.kv.cleared", "orchestrator", {
+      deps.audit("maintenance.kv.cleared", "orchestrator", {
         row: plan.row,
         scope: "platform",
         deletedCount: deleted,

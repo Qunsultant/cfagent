@@ -13,7 +13,7 @@
  * other handlers is preserved by the call site.
  *
  * Handlers that used OrchestratorAgent private helpers/state receive them via
- * the explicit McpChatNlqRouteContext parameter; there are no new globals
+ * the explicit McpChatNlqRouteDeps parameter; there are no new globals
  * and no back-references into the class.
  *
  * NOT moved (documented so no one re-litigates):
@@ -37,51 +37,50 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import type { AgentName, AsyncJobRecord, AsyncJobSubmission, Env } from "../../../types";
-import type { DatabaseORM } from "../../../orm";
-import { TradingPlatformRegistry } from "../../../trading";
-import { resolveTenantBroker } from "../../../services/tenantProviders";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { executeNaturalLanguageQuery, type NLQSchedulingPort, type NLQSocialBriefPort } from "../../../agents/nlq";
+import type { AgentName, AsyncJobRecord, AsyncJobSubmission, Env } from "../../types";
+import type { DatabaseORM } from "../../orm";
+import { TradingPlatformRegistry } from "../../trading";
+import { resolveTenantBroker } from "../../services/tenantProviders";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { executeNaturalLanguageQuery, type NLQSchedulingPort, type NLQSocialBriefPort } from "../nlq";
 import {
   NLQ_MODE_SWITCH,
-  levelsForNlq,
   nlqConfigErrorEvent,
   resolveNlqMode,
-} from "../../../config/nlqModes";
-import type { NlqScopedModes } from "../../../config/nlqModes";
-import type {
-  HttpDeliveryScopedModes,
-  JobListScopedModes,
-} from "../../../config/asyncJobModes";
-import { resolveAiModelName } from "../../../agents/model";
-import { getUserDid } from "../../../agents/did";
-import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+  type NlqMode,
+} from "../../config/nlqModes";
+import { levelsFromOutcome } from "../../config/modeSwitch";
+import { universalModesOf } from "../../config/universalModes";
+import { resolveAiModelName } from "../model";
+import { getUserDid } from "../did";
+import { createOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
+import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import {
   createAgentScheduleExecutorDepsForDo,
   nlqPortToAgentSdkAdapter,
   nlqPortToScheduleAlarms,
-} from "../../../services/agentScheduleCapability";
-import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../../../services/scheduleControls";
-import { createDiscoveryService } from "../../../services/discoveryService";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
-import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
+} from "../../services/agentScheduleCapability";
+import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../../services/scheduleControls";
+import { createDiscoveryService } from "../../services/discoveryService";
+import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
+import { createFitDiscoveryRunner } from "../../services/fitDiscoveryRunner";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/mcpChatNlq",
+  component: "agents/routes/mcpChatNlq",
 });
 
 /** The subset of OrchestratorAgent surface the MCP/chat/NLQ handlers need. */
-export interface McpChatNlqRouteContext {
+export interface McpChatNlqRouteDeps {
   getOrm?: () => DatabaseORM;
   getStorageSql(): any;
   /**
    * Issue #1661: DO blob handle for full capture (mirrors the
    * getStorageSql idiom). Optional — mock ctxs without it degrade
-   * to today's outcome-only contract via `ctx.getStorage?.()`.
+   * to today's outcome-only contract via `deps.getStorage?.()`.
    */
   getStorage?(): any;
   env: Env;
@@ -135,23 +134,41 @@ export interface McpChatNlqRouteContext {
    * webhook-originated requests (see below).
    */
   nlqSocialBriefPort?(): NLQSocialBriefPort | null;
-  /**
-   * #1722: optional NLQ_MODE session/user carriers for the /nlq
-   * route (run comes from the body `mode`, global env from
-   * `env`). Populated by the execution-context owner; unset carriers
-   * fall through to env. See src/config/nlqModes.ts.
-   */
-  scopedNlqModes?: NlqScopedModes;
-  /**
-   * #1724: optional HTTP_DELIVERY_MODE / JOB_LIST_ENVELOPE
-   * session/user carriers for the /mcp route (delivery run comes
-   * from the `x-delivery-mode` header on the /mcp POST, envelope
-   * run from the per-call `envelope` input, global env from `env`).
-   * Populated by the execution-context owner; unset carriers fall
-   * through to env. See src/config/asyncJobModes.ts.
-   */
-  scopedHttpDeliveryModes?: HttpDeliveryScopedModes;
-  scopedJobListModes?: JobListScopedModes;
+}
+
+/**
+ * #6983: resolves NLQ_MODE from the composed section (run body
+ * `mode` over the section's session/user/env/file levels). An
+ * invalid winning value fails closed to "rest" and is logged +
+ * audited as nlq.config_error with the same payload the route
+ * audited before. A caller with no composed universal (a test, a
+ * server caller) falls back to an env-only resolution with
+ * identical answers.
+ */
+function nlqModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: McpChatNlqRouteDeps,
+  run: unknown,
+): NlqMode {
+  const section = universalModesOf(
+    universal,
+    deps.env as unknown as Record<string, unknown> | undefined,
+  ).nlq.mode;
+  const resolved = resolveNlqMode(levelsFromOutcome(section, run));
+  if (resolved.invalid) {
+    structuredLog.error("mcpChatNlq.nlq_mode_config_invalid", {
+      message: `[nlq] invalid ${NLQ_MODE_SWITCH} value ${JSON.stringify(resolved.raw)} — failing closed to "rest"`,
+      setting: NLQ_MODE_SWITCH,
+      value: resolved.raw ?? "",
+      resolved: "rest",
+    });
+    deps.audit(nlqConfigErrorEvent(), "nlq", {
+      setting: NLQ_MODE_SWITCH,
+      value: resolved.raw ?? "",
+      resolved: "rest",
+    });
+  }
+  return resolved.mode;
 }
 
 /**
@@ -160,12 +177,16 @@ export interface McpChatNlqRouteContext {
  * sequential matching).
  */
 export async function handleMcpChatNlqRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: McpChatNlqRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: McpChatNlqRouteContext
 ): Promise<Response | null> {
+  void execution;
   // #6771 (Epic #6765): /mcp and /api/mcp are served statelessly in the
   // Worker (src/mcps/openaimp/workerHandler.ts); OrchestratorAgent no
   // longer exposes any /mcp route.
@@ -190,7 +211,7 @@ export async function handleMcpChatNlqRoutes(
     const lastUserMessage = [...incoming]
       .reverse()
       .find((m) => typeof m?.role === "string" && (m.role as string).toLowerCase() === "user");
-    const chatUserText = ctx.extractMessageText(lastUserMessage);
+    const chatUserText = deps.extractMessageText(lastUserMessage);
     if (!chatUserText) {
       return Response.json(
         { error: "messages must be a non-empty array with a final user message containing text." },
@@ -208,28 +229,28 @@ export async function handleMcpChatNlqRoutes(
       // beforeTurn is the single writer of the user mas_messages
       // record. This adapter only reads history for the judge's
       // recent-turns context.
-      const existingMessages = await ctx.getMessages();
+      const existingMessages = await deps.getMessages();
       const tailUser = [...existingMessages]
         .reverse()
         .find((m: any) => m?.role === "user");
       const chatRecentTurns = [
         ...existingMessages.slice(-6).map((m: any) => ({
           role: m?.role,
-          content: ctx.extractMessageText(m),
+          content: deps.extractMessageText(m),
         })),
-        ...(ctx.extractMessageText(tailUser) !== chatUserText
+        ...(deps.extractMessageText(tailUser) !== chatUserText
           ? [{ role: "user", content: chatUserText }]
           : []),
       ].slice(-6);
 
-      const { result: chatResult, route: chatRoute } = await ctx.runAgenticChatTurn({
+      const { result: chatResult, route: chatRoute } = await deps.runAgenticChatTurn({
         userText: chatUserText,
         recentTurns: chatRecentTurns,
         userLogin: chatUserLogin,
         isAutoOptionsResearchRequest: false,
       });
       const chatText = await chatResult.text;
-      ctx.audit("chat.http_turn", "orchestrator", {
+      deps.audit("chat.http_turn", "orchestrator", {
         route: chatRoute.agent,
         confidence: chatRoute.confidence,
         reason: chatRoute.reason,
@@ -243,13 +264,13 @@ export async function handleMcpChatNlqRoutes(
           reason: chatRoute.reason,
           needsConfirmation: chatRoute.needsConfirmation,
         },
-        model: resolveAiModelName(ctx.env),
+        model: resolveAiModelName(deps.env),
         streaming: false,
       });
     } catch (err) {
       // Same degraded content the WebSocket chat would stream, as JSON.
-      const fallbackText = await ctx.buildChatErrorFallback(err, chatUserText, chatUserLogin);
-      ctx.recordMessage("assistant", fallbackText, "orchestrator");
+      const fallbackText = await deps.buildChatErrorFallback(err, chatUserText, chatUserLogin);
+      deps.recordMessage("assistant", fallbackText, "orchestrator");
       return Response.json({ reply: fallbackText, fallback: true, streaming: false });
     }
   }
@@ -271,7 +292,7 @@ export async function handleMcpChatNlqRoutes(
       if (!userLogin) return unauthenticatedResponse();
       const contextHeader = request.headers.get("x-nlq-context") || body.context;
       const userDid = getUserDid(sessionId);
-      const orm = (ctx.getOrm?.() as any);
+      const orm = (deps.getOrm?.() as any);
       // #1077 Phase 5b slice 2: the social brief port is bound ONLY
       // for trusted chat requests. Webhook-originated NLQ (the
       // server's NLQ webhook forwards here with x-nlq-source:
@@ -294,26 +315,11 @@ export async function handleMcpChatNlqRoutes(
       const socialBriefPort =
         request.headers.get("x-nlq-source") === "webhook"
           ? undefined
-          : (ctx.nlqSocialBriefPort?.() ?? undefined);
+          : (deps.nlqSocialBriefPort?.() ?? undefined);
       // #1722: NLQ_MODE, run (body `mode`) > session > user >
       // global env > built-in "rest". An invalid winning value fails
       // closed to "rest" and is logged + audited as nlq.config_error.
-      const resolvedNlqMode = resolveNlqMode(
-        levelsForNlq(ctx.scopedNlqModes, body.mode, (ctx.env as unknown as Record<string, unknown> | undefined)?.[NLQ_MODE_SWITCH])
-      );
-      if (resolvedNlqMode.invalid) {
-        structuredLog.error("mcpChatNlq.nlq_mode_config_invalid", {
-          message: `[nlq] invalid ${NLQ_MODE_SWITCH} value ${JSON.stringify(resolvedNlqMode.raw)} — failing closed to "rest"`,
-          setting: NLQ_MODE_SWITCH,
-          value: resolvedNlqMode.raw ?? "",
-          resolved: "rest",
-        });
-        ctx.audit(nlqConfigErrorEvent(), "nlq", {
-          setting: NLQ_MODE_SWITCH,
-          value: resolvedNlqMode.raw ?? "",
-          resolved: "rest",
-        });
-      }
+      const nlqMode = nlqModeFromSection(universal, deps, body.mode);
       // #1722: "rest" (default) is the pre-#1722 route contract
       // verbatim — full ports, stores, runners, validateWithLLM
       // passthrough (note: the REST route binds NO stock-screen port,
@@ -328,33 +334,33 @@ export async function handleMcpChatNlqRoutes(
       // #2303: ports for the REST-mode discovery runner (mcp
       // mode keeps its no-options shape, #1686 exception aside).
       const nlqDpPorts =
-        resolvedNlqMode.mode === "mcp" ? null : await buildDataProviderPorts(ctx.env);
-      const { plan, result } = resolvedNlqMode.mode === "mcp"
-        ? await executeNaturalLanguageQuery(orm, sessionId, query, ctx.env, userLogin, userDid, { storage: ctx.getStorage?.() })
+        nlqMode === "mcp" ? null : await buildDataProviderPorts(deps.env);
+      const { plan, result } = nlqMode === "mcp"
+        ? await executeNaturalLanguageQuery(orm, sessionId, query, deps.env, userLogin, userDid, { storage: deps.getStorage?.() })
         : await executeNaturalLanguageQuery(
             orm,
             sessionId,
             query,
-            ctx.env,
+            deps.env,
             userLogin,
             userDid,
-            { context: contextHeader, validateWithLLM: body.validateWithLLM, scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.getStorageSql(), storage: ctx.getStorage?.() })).scanRuns, profileStore: createOptionsDiscoveryPorts({ sql: ctx.getStorageSql(), storage: ctx.getStorage?.() }).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(ctx.env, ctx.getStorageSql(), (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: ctx.env.AGENT_DB }).unifiedSchedules, {
+            { context: contextHeader, validateWithLLM: body.validateWithLLM, scanRunStore: createOptionsDiscoveryPorts({ sql: deps.getStorageSql(), storage: deps.getStorage?.() }).scanRuns, profileStore: createOptionsDiscoveryPorts({ sql: deps.getStorageSql(), storage: deps.getStorage?.() }).strategyProfiles, schedulingPort: deps.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(deps.env, deps.getStorageSql(), (type, payload) => deps.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(deps.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: deps.env.AGENT_DB }).unifiedSchedules, {
               // Issue #6503 — the start-paused control, resolved here so
               // a schedule created through chat/NLQ starts active when
               // the control is off (resume arms it through the NLQ
               // port's alarms).
-              startPaused: resolveEffectiveScheduleStartPaused(ctx.getStorageSql(), ctx.env).paused,
+              startPaused: resolveEffectiveScheduleStartPaused(deps.getStorageSql(), deps.env).paused,
               // Issue #6722 — the paused-trigger switch, resolved here
               // so a paused record can be triggered through chat/NLQ
               // when the switch is on (default OFF keeps the 409).
               allowPausedTrigger:
-                resolveEffectiveSchedulePausedTriggerEnabled(ctx.getStorageSql(), ctx.env).enabled,
-              alarms: nlqPortToScheduleAlarms(ctx.nlqSchedulingPort(), () =>
-                resolveEffectiveScheduleFloor(ctx.getStorageSql(), ctx.env).seconds,
+                resolveEffectiveSchedulePausedTriggerEnabled(deps.getStorageSql(), deps.env).enabled,
+              alarms: nlqPortToScheduleAlarms(deps.nlqSchedulingPort(), () =>
+                resolveEffectiveScheduleFloor(deps.getStorageSql(), deps.env).seconds,
               ),
-            }) }), socialBriefPort, storage: ctx.getStorage?.(), discoveryRunner: createDiscoveryService({ env: ctx.env, userLogin, orm, sql: ctx.getStorageSql(), blobStorage: ctx.getStorage?.(), platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(ctx.env), ctx.env, orm, userLogin), ...(nlqDpPorts?.config ? { configPort: nlqDpPorts.config } : {}), ...(nlqDpPorts?.captures ? { capturePort: nlqDpPorts.captures } : {}) }), fitDiscoveryRunner: createFitDiscoveryRunner({ env: ctx.env, userLogin, sql: ctx.getStorageSql(), storage: ctx.getStorage?.() }) }
+            }) }), socialBriefPort, storage: deps.getStorage?.(), discoveryRunner: createDiscoveryService({ env: deps.env, userLogin, orm, sql: deps.getStorageSql(), blobStorage: deps.getStorage?.(), platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(deps.env), deps.env, orm, userLogin), ...(nlqDpPorts?.config ? { configPort: nlqDpPorts.config } : {}), ...(nlqDpPorts?.captures ? { capturePort: nlqDpPorts.captures } : {}) }), fitDiscoveryRunner: createFitDiscoveryRunner({ env: deps.env, userLogin, sql: deps.getStorageSql(), storage: deps.getStorage?.() }) }
           );
-      ctx.audit("nlq.executed", "nlq", {
+      deps.audit("nlq.executed", "nlq", {
         query,
         domain: result.domain,
         operation: plan.operation,
