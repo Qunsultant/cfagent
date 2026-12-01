@@ -101,8 +101,8 @@ import {
   isDelegatedScheduleExecutionPath,
   makeRunScheduleCallback,
   makeScheduleAlarmsPort,
-  type SchedulesRouteContext,
-} from "../server/routes/handlers/schedules";
+  type SchedulesRouteDeps,
+} from "./routes/schedules";
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
   CREATABLE_SCHEDULE_CALLBACKS,
@@ -116,13 +116,13 @@ import type {
 } from "./orchestrator/scheduledCallbacks";
 import {
   declareStrategyScanObserveTasks,
-  type ScheduledTasksObserveContext,
+  type ScheduledTasksObserveDeps,
 } from "./orchestrator/scheduledTasksObserve";
 import {
   declareStockCopilotTasks,
   type CopilotCycleExecutionArgs,
   type OrchestratorCopilotExecutionStub,
-  type ScheduledTasksCopilotContext,
+  type ScheduledTasksCopilotDeps,
 } from "./orchestrator/scheduledTasksCopilot";
 import {
   enforceScheduleBinding,
@@ -143,7 +143,7 @@ import {
   recoverStaleRunningAsyncJobs as recoverStaleRunningAsyncJobsModule,
   submitAsyncJob as submitAsyncJobModule,
   sweepStaleAsyncJobs as sweepStaleAsyncJobsModule,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "./orchestrator/asyncJobs";
 import { backgroundDispatchHeaders } from "../security/backgroundAttribution";
 import { retentionPassSummary } from "../services/consolidatedCronEntries";
@@ -159,7 +159,7 @@ import {
   resolveScheduledLogin,
   SCREENER_EXECUTION_CONTEXT_KEY,
   STRATEGY_SCAN_CRON,
-  type ScheduleMaintenanceContext,
+  type ScheduleMaintenanceDeps,
   type ScreenerExecutionContext,
 } from "./orchestrator/scheduleMaintenance";
 import { isPlatformServiceProvisioned } from "../security/serviceDispatch";
@@ -181,14 +181,14 @@ import { ensureFrameworkQueueIndexes } from "../data/frameworkQueueIndexSchema";
 import {
   formatMissedScheduleAlertDetail,
   watchdogMissedSchedules,
-  type ScheduleWatchdogContext,
+  type ScheduleWatchdogDeps,
   type ScheduleWatchdogSweepResult,
 } from "./orchestrator/scheduleWatchdog";
 import { createOrchestratorAgentScheduleExecutorDeps } from "./orchestrator/agentScheduleExecutor";
 import {
   nlqSchedulingPort,
   nlqStockScreenPort,
-  type NlqPortsContext,
+  type NlqPortsDeps,
 } from "./orchestrator/nlqPorts";
 import type { NLQSchedulingPort, NLQStockScreenPort } from "./nlq";
 import { resolveScreenerAgentName } from "./screenerAgentName";
@@ -268,7 +268,7 @@ import {
   stopPipelineChainStage,
   type PipelineChainSurfaceView,
   type PipelineCompletionNote,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "./scheduledTasksPipeline";
 import type { CompletionFiringResult } from "./scheduledTasksCompletion";
 import type { CompletionEvent } from "../services/completionTrigger";
@@ -1285,13 +1285,13 @@ export class ScheduledAgent extends PortThink {
   /* second implementation of any J1 operation exists here.           */
   /* ---------------------------------------------------------------- */
 
-  private pipelineContext(): ScheduledTasksPipelineContext {
+  private pipelineContext(): ScheduledTasksPipelineDeps {
     return {
       env: this.env,
       // The AgentContext type itself is named in
       // ./scheduledTasksPipeline.ts — this class file never
       // imports the agents package directly (conformance #1738).
-      agentCtx: this.ctx as unknown as ScheduledTasksPipelineContext["agentCtx"],
+      agentCtx: this.ctx as unknown as ScheduledTasksPipelineDeps["agentCtx"],
     };
   }
 
@@ -1321,10 +1321,10 @@ export class ScheduledAgent extends PortThink {
    * double-fire.
    */
   override async getScheduledTasks(): Promise<ThinkScheduledTasks> {
-    const observeTasks = await declareStrategyScanObserveTasks(
+    const observeTasks = await declareStrategyScanObserveTasks(undefined, undefined, 
       this.scheduledTasksObserveContext(),
     );
-    const copilotTasks = await declareStockCopilotTasks(
+    const copilotTasks = await declareStockCopilotTasks(undefined, undefined, 
       this.scheduledTasksCopilotContext(),
     );
     return { ...observeTasks, ...copilotTasks };
@@ -1362,7 +1362,7 @@ export class ScheduledAgent extends PortThink {
     try {
       const { settled } = await boundedPipelineHostStartupLeg(
         this.feedEnvStrings(),
-        () => settleOrphanedPipelineRuns(this.pipelineContext()),
+        () => settleOrphanedPipelineRuns(undefined, undefined, this.pipelineContext()),
       );
       if (settled.length > 0) {
         structuredLog.info("scheduledAgent.on_start_orphaned_pipeline_runs_settled", {
@@ -1626,13 +1626,7 @@ export class ScheduledAgent extends PortThink {
     if (request.method === "POST" && isDelegatedScheduleExecutionPath(path)) {
       return this.delegateScheduleExecutionToOrchestrator(request);
     }
-    const response = await handleSchedulesRoutes(
-      request,
-      url,
-      path,
-      this.sessionKey(),
-      this.schedulesRouteContext(),
-    );
+    const response = await handleSchedulesRoutes(undefined, undefined, this.schedulesRouteContext(), request, url, path, this.sessionKey());
     if (response) return response;
     return new Response("Not found", { status: 404 });
   }
@@ -1652,7 +1646,7 @@ export class ScheduledAgent extends PortThink {
    * routes run through the real callback methods below; their
    * execution RPCs to the orchestrator, where the follow-ups are wired.
    */
-  private schedulesRouteContext(): SchedulesRouteContext {
+  private schedulesRouteContext(): SchedulesRouteDeps {
     return {
       env: this.env,
       agentCtx: this.ctx,
@@ -1685,7 +1679,7 @@ export class ScheduledAgent extends PortThink {
   }
 
   /** The maintenance context the schedule-maintenance module functions receive. */
-  private scheduleMaintenanceContext(): ScheduleMaintenanceContext {
+  private scheduleMaintenanceContext(): ScheduleMaintenanceDeps {
     return {
       agentCtx: this.ctx,
       env: this.env,
@@ -1694,9 +1688,6 @@ export class ScheduledAgent extends PortThink {
       schedule: (when, callback, payload, options) =>
         this.schedule(when, callback as never, payload, options),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
-      screenerExecutionContextKey: SCREENER_EXECUTION_CONTEXT_KEY,
-      legacyScheduleMigrationKey: LEGACY_SCHEDULE_MIGRATION_KEY,
-      strategyScanCron: STRATEGY_SCAN_CRON,
     };
   }
 
@@ -1709,7 +1700,7 @@ export class ScheduledAgent extends PortThink {
    * alarm list from THIS host's SDK schedules, and the ledger from
    * D1 — so the sweep watches the schedules this host owns.
    */
-  private async scheduleWatchdogContext(): Promise<ScheduleWatchdogContext> {
+  private async scheduleWatchdogContext(): Promise<ScheduleWatchdogDeps> {
     const ownerLogin = (await this.getScreenerExecutionContext())?.userLogin;
     return {
       env: this.env,
@@ -1748,7 +1739,7 @@ export class ScheduledAgent extends PortThink {
    * recordScheduleCallbackRun.
    */
   async watchdogMissedSchedules(): Promise<ScheduleWatchdogSweepResult> {
-    return watchdogMissedSchedules(await this.scheduleWatchdogContext(), {
+    return watchdogMissedSchedules(undefined, undefined, await this.scheduleWatchdogContext(), {
       recordedCallbacks: RECORDED_SCHEDULE_CALLBACKS,
     });
   }
@@ -1771,7 +1762,7 @@ export class ScheduledAgent extends PortThink {
   }
 
   /** Issue #3121 (SupraTik phase 1, item 4) — ports for the observe declaration (./orchestrator/scheduledTasksObserve.ts), moved as-is from OrchestratorAgent. */
-  private scheduledTasksObserveContext(): ScheduledTasksObserveContext {
+  private scheduledTasksObserveContext(): ScheduledTasksObserveDeps {
     return {
       agentCtx: this.ctx,
       env: this.env,
@@ -1781,7 +1772,7 @@ export class ScheduledAgent extends PortThink {
   }
 
   /** Issue #3121 (SupraTik phase 1, item 4) — ports for the copilot declaration (./orchestrator/scheduledTasksCopilot.ts), moved as-is from OrchestratorAgent, plus the execute port: the handler's wrapper RPCs the cycle to the orchestrator entry point, where the cycle state lives. */
-  private scheduledTasksCopilotContext(): ScheduledTasksCopilotContext {
+  private scheduledTasksCopilotContext(): ScheduledTasksCopilotDeps {
     return {
       env: this.env,
       agentCtx: this.ctx,
@@ -1818,7 +1809,7 @@ export class ScheduledAgent extends PortThink {
    * ports are item 7's move; the followup ports need the
    * orchestrator's ScreenerAgent.
    */
-  private asyncJobsContext(): AsyncJobsContext {
+  private asyncJobsContext(): AsyncJobsDeps {
     return {
       env: this.env,
       agentCtx: this.ctx,
@@ -1861,17 +1852,17 @@ export class ScheduledAgent extends PortThink {
   private async submitAsyncJob(
     job: AsyncJobSubmission,
   ): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
-    return submitAsyncJobModule(this.asyncJobsContext(), job);
+    return submitAsyncJobModule(undefined, undefined, this.asyncJobsContext(), job);
   }
 
   /** Issue #3121 (SupraTik phase 1, item 5) — re-arm this host's queued async jobs (onStart recovery, same leg as the orchestrator's). */
   private async recoverQueuedAsyncJobs(): Promise<void> {
-    return recoverQueuedAsyncJobsModule(this.asyncJobsContext());
+    return recoverQueuedAsyncJobsModule(undefined, undefined, this.asyncJobsContext());
   }
 
   /** Issue #3121 (SupraTik phase 1, item 5) — fail fast this host's orphaned `running` rows (onStart recovery, same leg as the orchestrator's). */
   private async recoverStaleRunningAsyncJobs(): Promise<{ examined: number; failed: number }> {
-    return recoverStaleRunningAsyncJobsModule(this.asyncJobsContext());
+    return recoverStaleRunningAsyncJobsModule(undefined, undefined, this.asyncJobsContext());
   }
 
   /** The schedules routes' audit funnel on this host: fire-and-forget through the shared poster (best-effort — a failed post never fails the action it records). */
@@ -1916,7 +1907,7 @@ export class ScheduledAgent extends PortThink {
 
   /** The screener identity a scheduled run executes as (stored per host instance). */
   private async getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined> {
-    return getScreenerExecutionContext(this.scheduleMaintenanceContext());
+    return getScreenerExecutionContext(undefined, undefined, this.scheduleMaintenanceContext(), SCREENER_EXECUTION_CONTEXT_KEY);
   }
 
   // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (ensureStrategyScanSchedule);
@@ -1925,12 +1916,12 @@ export class ScheduledAgent extends PortThink {
   // dispatch it arms for. The orchestrator keeps a deprecated
   // forwarding shim; the arm is recorded once, on this host.
   async ensureStrategyScanSchedule(context: ScreenerExecutionContext): Promise<void> {
-    return ensureStrategyScanSchedule(this.scheduleMaintenanceContext(), context);
+    return ensureStrategyScanSchedule(undefined, undefined, this.scheduleMaintenanceContext(), STRATEGY_SCAN_CRON, context);
   }
 
   // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (removeUnownedBaselineSchedules);
   private async removeUnownedBaselineSchedules(): Promise<void> {
-    return removeUnownedBaselineSchedules(this.scheduleMaintenanceContext());
+    return removeUnownedBaselineSchedules(undefined, undefined, this.scheduleMaintenanceContext());
   }
 
   /**
@@ -2304,7 +2295,7 @@ export class ScheduledAgent extends PortThink {
       const userLogin = resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin) || "";
       const environment = payload?.environment || savedContext?.environment;
       if (payload?.trigger !== "manual" && !userLogin) {
-        await removeUnownedBaselineSchedules(this.scheduleMaintenanceContext());
+        await removeUnownedBaselineSchedules(undefined, undefined, this.scheduleMaintenanceContext());
         structuredLog.warn("scheduledAgent.unowned_scheduled_options_screen_skipped", {
           message: "[ScheduledAgent] Skipping unowned scheduled options screen.",
         });
@@ -2482,8 +2473,8 @@ export class ScheduledAgent extends PortThink {
         // inside the module fn makes the branch safe under duplicate
         // firings. (The presence read may fail a stale running row
         // on read — the #3784 read-path reap, by design.)
-        if (getAsyncJob(this.asyncJobsContext(), payload.jobId)) {
-          await executeAsyncJobModule(this.asyncJobsContext(), payload);
+        if (getAsyncJob(undefined, undefined, this.asyncJobsContext(), payload.jobId)) {
+          await executeAsyncJobModule(undefined, undefined, this.asyncJobsContext(), payload);
         } else {
           await this.executeScheduleCallbackOnOrchestrator("executeAsyncJob", payload);
         }
@@ -2517,7 +2508,7 @@ export class ScheduledAgent extends PortThink {
       payload,
       { id: STALE_ASYNC_JOB_SWEEP_RECORD_ID },
       async () => {
-        const local = await sweepStaleAsyncJobsModule(this.asyncJobsContext());
+        const local = await sweepStaleAsyncJobsModule(undefined, undefined, this.asyncJobsContext());
         const executed = await this.executeScheduleCallbackOnOrchestrator("sweepStaleAsyncJobs", payload);
         const remote = (executed.result ?? { examined: 0, alerted: 0, reaped: 0 }) as {
           examined: number;
@@ -2705,7 +2696,7 @@ export class ScheduledAgent extends PortThink {
       runInputs?: Record<string, unknown>;
     },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    return runPipelineJob(this.pipelineContext(), jobId, opts);
+    return runPipelineJob(undefined, undefined, this.pipelineContext(), jobId, opts);
   }
 
   /**
@@ -2752,8 +2743,8 @@ export class ScheduledAgent extends PortThink {
     const startWork = async (): Promise<{ jobId: string; dispatchId: string; residency: string }> => {
       const ctx = this.pipelineContext();
       ctx.feedJobConfig = feedJobConfig;
-      const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
-      await ensureScheduledAgentPipelineJobs(ctx, control);
+      const control = createScheduledAgentPipelineControl(undefined, undefined, ctx, opts?.userLogin);
+      await ensureScheduledAgentPipelineJobs(undefined, undefined, ctx, control);
       const operation = opts?.operation ?? "run";
       let dispatchJobId = jobId;
       let trigger: JobRunTrigger | undefined;
@@ -2769,7 +2760,7 @@ export class ScheduledAgent extends PortThink {
             ? normalizeJobRunTrigger(opts.trigger)
             : resolveRunNowTrigger(definition);
       }
-      const started = await startFeedJobDispatch(ctx, dispatchJobId, {
+      const started = await startFeedJobDispatch(undefined, undefined, ctx, dispatchJobId, {
         ...(trigger ? { trigger } : {}),
         ...(opts?.userLogin ? { userLogin: opts.userLogin } : {}),
         ...(opts?.provenance ? { provenance: opts.provenance } : {}),
@@ -2809,7 +2800,7 @@ export class ScheduledAgent extends PortThink {
         `feed_job_dispatch_start_refused: job "${jobId}" is not a feed job; no run outcome was read.`,
       );
     }
-    const outcome = await awaitFeedJobDispatchOutcome(
+    const outcome = await awaitFeedJobDispatchOutcome(undefined, undefined, 
       this.pipelineContext(),
       jobId,
       dispatchId,
@@ -2835,7 +2826,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { nodePath?: string; userLogin?: string; scheduleId?: string; trigger?: JobRunTrigger },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    return runPipelineStage(this.pipelineContext(), jobId, opts);
+    return runPipelineStage(undefined, undefined, this.pipelineContext(), jobId, opts);
   }
 
   /**
@@ -2845,12 +2836,12 @@ export class ScheduledAgent extends PortThink {
    * idiom as every RPC here: build control, ensure, dispatch.
    */
   async configurePipelineJob(jobId: string, patch: unknown): Promise<JobDefinition> {
-    return configurePipelineJob(this.pipelineContext(), jobId, patch);
+    return configurePipelineJob(undefined, undefined, this.pipelineContext(), jobId, patch);
   }
 
   /** Pause a running pipeline job (honored at the next step boundary). */
   async pausePipelineJob(jobId: string): Promise<JobInstanceRecord> {
-    return pausePipelineJob(this.pipelineContext(), jobId);
+    return pausePipelineJob(undefined, undefined, this.pipelineContext(), jobId);
   }
 
   /** Resume a paused pipeline job from its persisted checkpoint. */
@@ -2858,12 +2849,12 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    return resumePipelineJob(this.pipelineContext(), jobId, opts);
+    return resumePipelineJob(undefined, undefined, this.pipelineContext(), jobId, opts);
   }
 
   /** Cancel a pipeline job (terminal). */
   async cancelPipelineJob(jobId: string): Promise<JobInstanceRecord> {
-    return cancelPipelineJob(this.pipelineContext(), jobId);
+    return cancelPipelineJob(undefined, undefined, this.pipelineContext(), jobId);
   }
 
   /** Retry a pipeline job's last run as a new run. */
@@ -2871,12 +2862,12 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    return retryPipelineJob(this.pipelineContext(), jobId, opts);
+    return retryPipelineJob(undefined, undefined, this.pipelineContext(), jobId, opts);
   }
 
   /** The control plane's status view for one job. */
   async getPipelineJobStatus(jobId: string): Promise<JobStatusView> {
-    return getPipelineJobStatus(this.pipelineContext(), jobId);
+    return getPipelineJobStatus(undefined, undefined, this.pipelineContext(), jobId);
   }
 
   /**
@@ -2886,7 +2877,7 @@ export class ScheduledAgent extends PortThink {
    * unknown id is skipped, never invented into a stage list.
    */
   async getPipelineRunStages(jobIds: string[]): Promise<Record<string, JobStagesRead>> {
-    return getPipelineRunStages(this.pipelineContext(), jobIds);
+    return getPipelineRunStages(undefined, undefined, this.pipelineContext(), jobIds);
   }
 
   /**
@@ -2895,7 +2886,7 @@ export class ScheduledAgent extends PortThink {
    * dedup makes a re-delivery a no-op rather than a second row.
    */
   async recordStageEvent(event: JobStageEventRecord): Promise<boolean> {
-    return recordStageEvent(this.pipelineContext(), event);
+    return recordStageEvent(undefined, undefined, this.pipelineContext(), event);
   }
 
   /**
@@ -2919,7 +2910,7 @@ export class ScheduledAgent extends PortThink {
     state: string;
     runId: string | null;
   }> {
-    return controlPipelineStage(this.pipelineContext(), jobId, stage, operation, opts);
+    return controlPipelineStage(undefined, undefined, this.pipelineContext(), jobId, stage, operation, opts);
   }
 
   /**
@@ -2949,12 +2940,12 @@ export class ScheduledAgent extends PortThink {
     state: string;
     stage?: string;
   }> {
-    return replayPipelineRun(this.pipelineContext(), jobId, runId, opts);
+    return replayPipelineRun(undefined, undefined, this.pipelineContext(), jobId, runId, opts);
   }
 
   /** Issue #4360 — a run's recorded stage events, in recorded order. */
   async listStageEvents(runId: string): Promise<JobStageEventRecord[]> {
-    return listStageEvents(this.pipelineContext(), runId);
+    return listStageEvents(undefined, undefined, this.pipelineContext(), runId);
   }
 
   /**
@@ -2967,7 +2958,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     mode: unknown,
   ): Promise<{ jobId: string; executionMode: Record<string, string>; appliedTo: "next-run" }> {
-    return setPipelineJobExecutionMode(this.pipelineContext(), jobId, mode);
+    return setPipelineJobExecutionMode(undefined, undefined, this.pipelineContext(), jobId, mode);
   }
 
   /**
@@ -3000,74 +2991,74 @@ export class ScheduledAgent extends PortThink {
       stageProcessing?: Record<string, { checkpointEverySteps?: number }>;
     },
   ): Promise<{ jobId: string; name: string; version: number; stages: number }> {
-    return definePipelineJobFromSpec(this.pipelineContext(), specId, jobId, opts);
+    return definePipelineJobFromSpec(undefined, undefined, this.pipelineContext(), specId, jobId, opts);
   }
 
   /** Every pipeline job definition this host manages. */
   async listPipelineJobs(): Promise<JobDefinition[]> {
-    return listPipelineJobs(this.pipelineContext());
+    return listPipelineJobs(undefined, undefined, this.pipelineContext());
   }
 
   /** One feed job's merged surface status (dataset + pipeline). */
   async getFeedJobSurfaceStatus(jobId: string): Promise<FeedJobSurfaceView> {
-    return getFeedJobSurfaceStatus(this.pipelineContext(), jobId);
+    return getFeedJobSurfaceStatus(undefined, undefined, this.pipelineContext(), jobId);
   }
 
   /** Every feed job's merged surface status, in catalog order. */
   async listFeedJobSurfaceStatuses(): Promise<FeedJobSurfaceView[]> {
-    return listFeedJobSurfaceStatuses(this.pipelineContext());
+    return listFeedJobSurfaceStatuses(undefined, undefined, this.pipelineContext());
   }
 
   /** One enrich job's merged surface status (dataset + pipeline, #3536). */
   async getEnrichJobSurfaceStatus(jobId: string): Promise<EnrichJobSurfaceView> {
-    return getEnrichJobSurfaceStatus(this.pipelineContext(), jobId);
+    return getEnrichJobSurfaceStatus(undefined, undefined, this.pipelineContext(), jobId);
   }
 
   /** Every enrich job's merged surface status, in catalog order (#3536). */
   async listEnrichJobSurfaceStatuses(): Promise<EnrichJobSurfaceView[]> {
-    return listEnrichJobSurfaceStatuses(this.pipelineContext());
+    return listEnrichJobSurfaceStatuses(undefined, undefined, this.pipelineContext());
   }
 
   /** One analyze job's merged surface status (dataset + pipeline, #3537). */
   async getAnalyzeJobSurfaceStatus(jobId: string): Promise<AnalyzeJobSurfaceView> {
-    return getAnalyzeJobSurfaceStatus(this.pipelineContext(), jobId);
+    return getAnalyzeJobSurfaceStatus(undefined, undefined, this.pipelineContext(), jobId);
   }
 
   /** Every analyze job's merged surface status, in catalog order (#3537). */
   async listAnalyzeJobSurfaceStatuses(): Promise<AnalyzeJobSurfaceView[]> {
-    return listAnalyzeJobSurfaceStatuses(this.pipelineContext());
+    return listAnalyzeJobSurfaceStatuses(undefined, undefined, this.pipelineContext());
   }
 
   /** One generate job's merged surface status (dataset + pipeline, #3538). */
   async getGenerateJobSurfaceStatus(jobId: string): Promise<GenerateJobSurfaceView> {
-    return getGenerateJobSurfaceStatus(this.pipelineContext(), jobId);
+    return getGenerateJobSurfaceStatus(undefined, undefined, this.pipelineContext(), jobId);
   }
 
   /** Every generate job's merged surface status, in catalog order (#3538). */
   async listGenerateJobSurfaceStatuses(): Promise<GenerateJobSurfaceView[]> {
-    return listGenerateJobSurfaceStatuses(this.pipelineContext());
+    return listGenerateJobSurfaceStatuses(undefined, undefined, this.pipelineContext());
   }
 
   /** One deliver job's merged surface status (dataset + pipeline, #3539). */
   async getDeliverJobSurfaceStatus(jobId: string): Promise<DeliverJobSurfaceView> {
-    return getDeliverJobSurfaceStatus(this.pipelineContext(), jobId);
+    return getDeliverJobSurfaceStatus(undefined, undefined, this.pipelineContext(), jobId);
   }
 
   /** Every deliver job's merged surface status, in catalog order (#3539). */
   async listDeliverJobSurfaceStatuses(): Promise<DeliverJobSurfaceView[]> {
-    return listDeliverJobSurfaceStatuses(this.pipelineContext());
+    return listDeliverJobSurfaceStatuses(undefined, undefined, this.pipelineContext());
   }
 
   /** One pipeline chain's end-to-end surface status (#3540): per-stage states + the frontier, one query. */
   async getPipelineChainSurfaceStatus(
     jobId: string,
   ): Promise<PipelineChainSurfaceView> {
-    return getPipelineChainSurfaceStatus(this.pipelineContext(), jobId);
+    return getPipelineChainSurfaceStatus(undefined, undefined, this.pipelineContext(), jobId);
   }
 
   /** Every pipeline chain's end-to-end surface status, in catalog order (#3540). */
   async listPipelineChainSurfaceStatuses(): Promise<PipelineChainSurfaceView[]> {
-    return listPipelineChainSurfaceStatuses(this.pipelineContext());
+    return listPipelineChainSurfaceStatuses(undefined, undefined, this.pipelineContext());
   }
 
   /**
@@ -3080,7 +3071,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { userLogin?: string; trigger?: JobRunTrigger },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    return runPipelineChain(this.pipelineContext(), jobId, opts);
+    return runPipelineChain(undefined, undefined, this.pipelineContext(), jobId, opts);
   }
 
   /** Resume a paused pipeline chain from its persisted checkpoint (#3540). */
@@ -3088,7 +3079,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    return resumePipelineChain(this.pipelineContext(), jobId, opts);
+    return resumePipelineChain(undefined, undefined, this.pipelineContext(), jobId, opts);
   }
 
   /** Retry a pipeline chain's last run as a new run (#3540). */
@@ -3096,7 +3087,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    return retryPipelineChain(this.pipelineContext(), jobId, opts);
+    return retryPipelineChain(undefined, undefined, this.pipelineContext(), jobId, opts);
   }
 
   /** Stop (pause) one stage of a pipeline chain's run — resumable, never a failure (#3540). */
@@ -3104,7 +3095,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     stage: string,
   ): Promise<JobInstanceRecord> {
-    return stopPipelineChainStage(this.pipelineContext(), jobId, stage);
+    return stopPipelineChainStage(undefined, undefined, this.pipelineContext(), jobId, stage);
   }
 
   /** Resume the stopped stage of a pipeline chain's run from its checkpoint (#3540). */
@@ -3113,7 +3104,7 @@ export class ScheduledAgent extends PortThink {
     stage: string,
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-    return resumePipelineChainStage(this.pipelineContext(), jobId, stage, opts);
+    return resumePipelineChainStage(undefined, undefined, this.pipelineContext(), jobId, stage, opts);
   }
 
   /** Cancel one stage of a pipeline chain's run — terminal for that stage; its downstream never proceeds (#3540). */
@@ -3121,7 +3112,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     stage: string,
   ): Promise<JobInstanceRecord> {
-    return cancelPipelineChainStage(this.pipelineContext(), jobId, stage);
+    return cancelPipelineChainStage(undefined, undefined, this.pipelineContext(), jobId, stage);
   }
 
   /**
@@ -3136,7 +3127,7 @@ export class ScheduledAgent extends PortThink {
    * of the chain: its completions dispatch nothing.
    */
   async recordPipelineCompletion(note: PipelineCompletionNote): Promise<void> {
-    return handlePipelineCompletion(this.pipelineContext(), note);
+    return handlePipelineCompletion(undefined, undefined, this.pipelineContext(), note);
   }
 
   /**
@@ -3152,14 +3143,14 @@ export class ScheduledAgent extends PortThink {
    * says why a chained schedule did not run.
    */
   async fireCompletionSchedules(event: CompletionEvent): Promise<CompletionFiringResult> {
-    return fireCompletionSchedules(this.pipelineContext(), event);
+    return fireCompletionSchedules(undefined, undefined, this.pipelineContext(), event);
   }
 
   /** Recorded pipeline completions, newest first. */
   async listPipelineCompletions(
     jobId?: string,
   ): Promise<PipelineCompletionNote[]> {
-    return listPipelineCompletions(this.pipelineContext(), jobId);
+    return listPipelineCompletions(undefined, undefined, this.pipelineContext(), jobId);
   }
 
   /** Dispatch a run as a JobPipelineWorkflow instance (ids-only payload). */
@@ -3167,7 +3158,7 @@ export class ScheduledAgent extends PortThink {
     jobId: string,
     opts?: { trigger?: JobRunTrigger; scopePath?: string },
   ): Promise<{ instanceId: string }> {
-    return startPipelineJobWorkflow(this.pipelineContext(), jobId, opts ?? {});
+    return startPipelineJobWorkflow(undefined, undefined, this.pipelineContext(), jobId, opts ?? {});
   }
 
   /**
@@ -5344,7 +5335,7 @@ export class ScheduledAgent extends PortThink {
    * read-back. The port interfaces are unchanged. No traceparent:
    * this host runs no turns, so no turn trace exists to stamp.
    */
-  private nlqPortsContext(): NlqPortsContext {
+  private nlqPortsContext(): NlqPortsDeps {
     return {
       schedule: (when, callback, payload, options) =>
         this.schedule(when, callback as never, payload, options),
@@ -5372,12 +5363,12 @@ export class ScheduledAgent extends PortThink {
 
   // Issue #992: extracted to ./orchestrator/nlqPorts.ts (nlqSchedulingPort);
   private nlqSchedulingPort(): NLQSchedulingPort {
-    return nlqSchedulingPort(this.nlqPortsContext());
+    return nlqSchedulingPort(undefined, undefined, this.nlqPortsContext());
   }
 
   // Issue #992: extracted to ./orchestrator/nlqPorts.ts (nlqStockScreenPort);
   private nlqStockScreenPort(): NLQStockScreenPort {
-    return nlqStockScreenPort(this.nlqPortsContext());
+    return nlqStockScreenPort(undefined, undefined, this.nlqPortsContext());
   }
 
   private getScreenerAgent(userLogin?: string): ScreenerAgent {

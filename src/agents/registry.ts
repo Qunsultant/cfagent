@@ -2093,7 +2093,7 @@ export const MESH_TRACE_SPINE: MeshTraceSpineEntry[] = [
     hop: "turn",
     status: "carried",
     carrier:
-      "Minted lazily on the OrchestratorAgent turn stash (turnTraceparent()) and shared by every consumer of the turn; carried to native turn tools via ChatTurnHelpersContext.turnTraceparent → McpToolContext.traceparent, and to the discovered MCP tools as the traceparent header the SDK loopback carrier stamps per call (src/agents/orchestrator/meshMcpClient.ts).",
+      "Minted lazily on the OrchestratorAgent turn stash (turnTraceparent()) and shared by every consumer of the turn; carried to native turn tools via ChatTurnHelpersDeps.turnTraceparent → McpToolContext.traceparent, and to the discovered MCP tools as the traceparent header the SDK loopback carrier stamps per call (src/agents/orchestrator/meshMcpClient.ts).",
     evidence: "Hop recorded at mint (kind \"turn\", caller = the turn's userLogin) in agent_mesh_trace_hops.",
   },
   {
