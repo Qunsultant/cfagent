@@ -4889,6 +4889,9 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.mas_opportunity_scans.create_table",
     "schema.d1.mas_opportunity_scans.create_index_idx_mas_opportunity_scans_generated_at",
   ],
+  // Issue #6926 — the options-discovery scheduled runs on D1:
+  // mas_discovery_runs (same columns as the DO table). The
+  // table starts EMPTY: no backfill, no copy of the DO rows.
   100: [
     "schema.d1.mas_discovery_runs.create_table",
     "schema.d1.mas_discovery_runs.create_index_idx_mas_discovery_runs_created_at",

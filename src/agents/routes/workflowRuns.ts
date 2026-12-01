@@ -103,7 +103,7 @@ export interface WorkflowRunsRouteContext {
    * Issue #4069 (Option B for options): the scanner's scan-run
    * reader (mas_opportunity_scans). Issue #6926: production builds
    * this from the D1 store (buildOptionsDiscoveryPorts over
-   * AGENT_DB, migration 0098) — never the DO store; tests inject
+   * AGENT_DB, migration 0099) — never the DO store; tests inject
    * a mock list. A failing read is named in storeErrors and never
    * hides the other runs.
    */
@@ -1141,7 +1141,7 @@ export async function handleWorkflowRunsRoutes(
   // claims (its body scanRunId — the same exact join
   // mergeRunSummaries uses) is dropped, so one run never shows
   // twice if a leg ever writes both. Issue #6926: the read is D1 —
-  // buildOptionsDiscoveryPorts over AGENT_DB (migration 0098),
+  // buildOptionsDiscoveryPorts over AGENT_DB (migration 0099),
   // never the DO store; old DO rows are not read, not copied.
   let scanRuns: WorkflowRun[] = [];
   if (ctx.userLogin && (ctx.scanRunReader || ctx.ensureTables)) {

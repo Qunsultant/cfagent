@@ -920,7 +920,7 @@ export async function autonomousStrategyDiscovery(ctx: ScheduledCallbacksContext
     // Issue #1661: platformDeps threads the DO storage handle so scheduled
     // discovery listings fetch live + capture (behavior change from the
     // missing-seam throw — disclosed, Q3).
-    // Issue #6926 (migration 0099) — the discovery-run store comes
+    // Issue #6926 (migration 0100) — the discovery-run store comes
     // from the same env-aware build as scanRuns: D1 whenever
     // AGENT_DB is bound, so scheduled discovery writes land in the
     // D1 run ledger (and the Discovery panel reads them back).

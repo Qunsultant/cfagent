@@ -36,7 +36,7 @@
  * (observations 0, warmingUp true, latest null); nothing
  * falls back to the abandoned DO data.
  *
- * SCAN RUNS (cutover executed, #6926, migration 0098): the
+ * SCAN RUNS (cutover executed, #6926, migration 0099): the
  * same env-aware build selects the D1 adapter for scanRuns
  * whenever AGENT_DB is bound. There is NO rollback flag: D1
  * is the system of record for the run ledger (user ruling
@@ -45,7 +45,7 @@
  * starts EMPTY — no backfill, no copy of the DO rows — and
  * old DO rows stay where they are, unread by the ledger.
  *
- * DISCOVERY RUNS (cutover executed, #6926, migration 0099):
+ * DISCOVERY RUNS (cutover executed, #6926, migration 0100):
  * the same env-aware build selects the D1 adapter for
  * discoveryRuns whenever AGENT_DB is bound, same rule, no
  * rollback flag. The D1 table starts EMPTY, same discipline.
@@ -151,10 +151,10 @@ export function ivHistoryD1Enabled(env: { IV_HISTORY_D1_ENABLED?: string }): boo
  * except IV history resolves through the D1 adapter when
  * AGENT_DB is bound and the flag is not explicitly "false", and
  * scan runs resolve through the D1 adapter whenever AGENT_DB is
- * bound (#6926, migration 0098 — no rollback flag: D1 is the
+ * bound (#6926, migration 0099 — no rollback flag: D1 is the
  * system of record for the run ledger). Discovery runs resolve
  * through the D1 adapter whenever AGENT_DB is bound (#6926,
- * migration 0099 — no rollback flag, same rule: the Discovery
+ * migration 0100 — no rollback flag, same rule: the Discovery
  * panel's list is a run ledger read). With the flag "false" (the
  * rollback lever) or the binding absent, IV history is the DO
  * adapter; with the binding absent, scan runs and discovery runs
