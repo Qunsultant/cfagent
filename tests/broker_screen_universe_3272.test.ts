@@ -36,7 +36,7 @@ vi.mock("../src/services/nasdaqListings", () => ({
   },
 }));
 
-import { handleBrokerScreenRoutes, MAX_SCREEN_SYMBOLS, type BrokerScreenRouteContext } from "../src/server/routes/handlers/brokerScreen";
+import { handleBrokerScreenRoutes, MAX_SCREEN_SYMBOLS, type BrokerScreenRouteDeps } from "../src/agents/routes/brokerScreen";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import type { BrokerQuote } from "../src/types";
 
@@ -57,7 +57,7 @@ function fakeAgent() {
 
 let seam: ReturnType<typeof vi.fn>;
 
-function ctx(): BrokerScreenRouteContext {
+function ctx(): BrokerScreenRouteDeps {
   return {
     env: { APP_ENV: "TEST" } as any,
     getOrm: () => undefined,
@@ -118,7 +118,7 @@ afterEach(() => {
 describe("a named universe resolves, bounded and disclosed (#3272)", () => {
   it("defaults to NASDAQ100, scans only what it can afford, and says so", async () => {
     const { request, url } = post({});
-    const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
@@ -131,7 +131,7 @@ describe("a named universe resolves, bounded and disclosed (#3272)", () => {
 
   it("keeps the client contract: stocks and totalScreened are top-level", async () => {
     const { request, url } = post({ universe: "NASDAQ100" });
-    const body = await (await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx()))!.json();
+    const body = await (await handleBrokerScreenRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid"))!.json();
     expect(Array.isArray(body.stocks)).toBe(true);
     expect(typeof body.totalScreened).toBe("number");
   });
@@ -139,7 +139,7 @@ describe("a named universe resolves, bounded and disclosed (#3272)", () => {
   it("does not claim truncation when the universe fits", async () => {
     listingsState.size = 5;
     const { request, url } = post({});
-    const body = await (await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx()))!.json();
+    const body = await (await handleBrokerScreenRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid"))!.json();
     expect(body.universeSize).toBe(5);
     expect(body.truncated).toBe(false);
   });
@@ -147,7 +147,7 @@ describe("a named universe resolves, bounded and disclosed (#3272)", () => {
   it("fails coded when the listings feed fails — no curated substitution", async () => {
     listingsState.fail = true;
     const { request, url } = post({});
-    const res = await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(503);
     const body = await res!.json();
     expect(body.code).toBe("LISTINGS_UNAVAILABLE");
@@ -158,7 +158,7 @@ describe("a named universe resolves, bounded and disclosed (#3272)", () => {
 
   it("still prefers an explicit symbol list", async () => {
     const { request, url } = post({ symbols: ["AAPL"], universe: "SP500" });
-    const body = await (await handleBrokerScreenRoutes(request, url, url.pathname, "sid", ctx()))!.json();
+    const body = await (await handleBrokerScreenRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid"))!.json();
     expect(body.requested).toEqual(["AAPL"]);
     expect(body.universe).toBeNull();
   });

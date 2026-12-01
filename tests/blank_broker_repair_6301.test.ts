@@ -92,9 +92,6 @@ function maintenanceCtx(): any {
     schedule: (when: any, callback: string, payload: any, options: any) =>
       agent.schedule(when, callback, payload, options),
     audit: (type: string, agentName: string, payload: any) => agent.audit(type, agentName, payload),
-    screenerExecutionContextKey: "test-screener-context",
-    legacyScheduleMigrationKey: "test-legacy-migration",
-    strategyScanCron: "35 * * * *",
   };
 }
 
@@ -229,7 +226,7 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
         cron: "0 9 * * 1-5",
       },
     ];
-    await repairBlankBrokerSchedules(maintenanceCtx(), { userLogin: "venus" }, existing);
+    await repairBlankBrokerSchedules(undefined, undefined, maintenanceCtx(), { userLogin: "venus" }, existing);
 
     expect(scheduleCalls).toHaveLength(0);
     expect(cancelCalls).toHaveLength(0);
@@ -248,7 +245,7 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
       status: 404,
     } as never);
     existing = [blankBaseline()];
-    await repairBlankBrokerSchedules(maintenanceCtx(), { userLogin: "venus" }, existing);
+    await repairBlankBrokerSchedules(undefined, undefined, maintenanceCtx(), { userLogin: "venus" }, existing);
 
     expect(scheduleCalls).toHaveLength(0);
     expect(cancelCalls).toHaveLength(0);
@@ -267,7 +264,7 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
       new Date().toISOString(),
     );
     await unifiedStore().save({ ...record, state: "paused" });
-    await repairBlankBrokerSchedules(maintenanceCtx(), { userLogin: "venus" }, existing);
+    await repairBlankBrokerSchedules(undefined, undefined, maintenanceCtx(), { userLogin: "venus" }, existing);
 
     expect(scheduleCalls).toHaveLength(0);
     expect(cancelCalls).toHaveLength(0);
@@ -280,7 +277,7 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
 
   it("leaves a blank baseline without a cron alone (cannot re-arm without its cadence)", async () => {
     existing = [{ id: "TTvDxrpaP", callback: "autonomousOptionsAnalysis", payload: { userLogin: "venus" } }];
-    await repairBlankBrokerSchedules(maintenanceCtx(), { userLogin: "venus" }, existing);
+    await repairBlankBrokerSchedules(undefined, undefined, maintenanceCtx(), { userLogin: "venus" }, existing);
 
     expect(scheduleCalls).toHaveLength(0);
     expect(cancelCalls).toHaveLength(0);

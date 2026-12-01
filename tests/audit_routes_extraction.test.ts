@@ -2,7 +2,7 @@
  * Issue #359-04: characterization for the audit route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/server/routes/handlers/audit.ts — the matching order in routeRequest is
+ * src/agents/routes/audit.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the 4 (path, method) pairs in the
  * same sequence as the original inline blocks (plus the #2437
  * chain-verification status read, which precedes them); and (b) the extracted entry
@@ -16,8 +16,8 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   handleAuditRoutes,
-  type AuditRouteContext,
-} from "../src/server/routes/handlers/audit";
+  type AuditRouteDeps,
+} from "../src/agents/routes/audit";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -60,7 +60,7 @@ const makeSql = (tables: Record<string, any[]>) =>
     },
   }) as any;
 
-const baseCtx = (overrides: Partial<AuditRouteContext> = {}): AuditRouteContext =>
+const baseCtx = (overrides: Partial<AuditRouteDeps> = {}): AuditRouteDeps =>
   ({
     ensureTables: () => makeSql({}),
     audit: vi.fn(),
@@ -72,7 +72,7 @@ const baseCtx = (overrides: Partial<AuditRouteContext> = {}): AuditRouteContext 
       created_at: new Date().toISOString(),
     })),
     ...overrides,
-  }) as AuditRouteContext;
+  }) as AuditRouteDeps;
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
@@ -83,7 +83,7 @@ const req = (method: string, path: string, body?: unknown) =>
 
 describe("audit route inventory (extraction #367)", () => {
   it("the 4 route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/audit.ts");
+    const moduleSrc = src("agents/routes/audit.ts");
     const markers = [
       'path.endsWith("/audit/chain-verification") && request.method === "GET"',
       'path.endsWith("/audit") && request.method === "GET"',
@@ -103,20 +103,20 @@ describe("audit route inventory (extraction #367)", () => {
     const orchSrc = src("agents/orchestrator.ts");
     // Issue #2942: the delegation call moved with routeRequest into
     // src/agents/orchestrator/routeRequest.ts; it must still exist exactly once there.
-    expect(src("agents/orchestrator/routeRequest.ts")).toContain("handleAuditRoutes(request, url, path, sessionId,");
+    expect(src("agents/orchestrator/routeRequest.ts")).toContain("handleAuditRoutes(execution, universal, {");
     // Distinctive comments that headed the inline blocks before extraction.
     expect(orchSrc).not.toContain("// Audit logs endpoint");
     expect(orchSrc).not.toContain("// Audit event append");
     expect(orchSrc).not.toContain('if (path.endsWith("/audit/event") && request.method === "POST") {');
     // The extracted module is the sole owner of these blocks now.
-    const moduleSrc = src("server/routes/handlers/audit.ts");
+    const moduleSrc = src("agents/routes/audit.ts");
     expect(moduleSrc).toContain("// Audit logs endpoint");
     expect(moduleSrc).toContain("// Audit event append");
   });
 
   it("the audit blocks remain a single contiguous handler (no second position this slice)", () => {
     const orchSrc = src("agents/orchestrator/routeRequest.ts");
-    const calls = [...orchSrc.matchAll(/handleAuditRoutes\(request, url, path, sessionId,/g)];
+    const calls = [...orchSrc.matchAll(/handleAuditRoutes\(execution, universal, \{/g)];
     expect(calls).toHaveLength(1);
   });
 });
@@ -124,8 +124,8 @@ describe("audit route inventory (extraction #367)", () => {
 describe("handleAuditRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     const ctx = baseCtx();
-    expect(await handleAuditRoutes(req("GET", "/autopilot"), new URL("https://x/autopilot"), "/autopilot", "s", ctx)).toBeNull();
-    expect(await handleAuditRoutes(req("POST", "/audit/other"), new URL("https://x/audit/other"), "/audit/other", "s", ctx)).toBeNull();
+    expect(await handleAuditRoutes(undefined, undefined, ctx, req("GET", "/autopilot"), new URL("https://x/autopilot"), "/autopilot", "s")).toBeNull();
+    expect(await handleAuditRoutes(undefined, undefined, ctx, req("POST", "/audit/other"), new URL("https://x/audit/other"), "/audit/other", "s")).toBeNull();
   });
 
   it("GET /audit returns parsed events, wrapping unparseable payloads as { raw }", async () => {
@@ -138,7 +138,7 @@ describe("handleAuditRoutes behavior", () => {
       { id: "e2", sessionId: "s1", type: "t.b", agent: "orchestrator", payload: "not-json{", createdAt: "2026-10-19T06:00:00Z" },
     ]);
     const ctx = baseCtx({ env });
-    const res = await handleAuditRoutes(req("GET", "/api/audit"), new URL("https://x/api/audit"), "/api/audit", "s1", ctx);
+    const res = await handleAuditRoutes(undefined, undefined, ctx, req("GET", "/api/audit"), new URL("https://x/api/audit"), "/api/audit", "s1");
     expect(res).not.toBeNull();
     const body = await res!.json();
     expect(body.count).toBe(2);
@@ -165,9 +165,9 @@ describe("handleAuditRoutes behavior", () => {
       })),
     );
     const ctx = baseCtx({ env });
-    const capped = await handleAuditRoutes(req("GET", "/api/audit?limit=5000"), new URL("https://x/api/audit?limit=5000"), "/api/audit", "s", ctx);
+    const capped = await handleAuditRoutes(undefined, undefined, ctx, req("GET", "/api/audit?limit=5000"), new URL("https://x/api/audit?limit=5000"), "/api/audit", "s");
     expect((await capped!.json()).count).toBe(100);
-    const nan = await handleAuditRoutes(req("GET", "/api/audit?limit=abc"), new URL("https://x/api/audit?limit=abc"), "/api/audit", "s", ctx);
+    const nan = await handleAuditRoutes(undefined, undefined, ctx, req("GET", "/api/audit?limit=abc"), new URL("https://x/api/audit?limit=abc"), "/api/audit", "s");
     expect((await nan!.json()).count).toBe(0);
   });
 
@@ -180,14 +180,14 @@ describe("handleAuditRoutes behavior", () => {
           },
         }) as any,
     });
-    const res = await handleAuditRoutes(req("GET", "/api/audit"), new URL("https://x/api/audit"), "/api/audit", "s", ctx);
+    const res = await handleAuditRoutes(undefined, undefined, ctx, req("GET", "/api/audit"), new URL("https://x/api/audit"), "/api/audit", "s");
     expect(res!.status).toBe(500);
   });
 
   it("POST /audit applies defaults and funnels through ctx.audit", async () => {
     const audit = vi.fn();
     const ctx = baseCtx({ audit });
-    const res = await handleAuditRoutes(req("POST", "/api/audit", {}), new URL("https://x/api/audit"), "/api/audit", "s", ctx);
+    const res = await handleAuditRoutes(undefined, undefined, ctx, req("POST", "/api/audit", {}), new URL("https://x/api/audit"), "/api/audit", "s");
     expect(res!.status).toBe(200);
     expect(audit).toHaveBeenCalledWith("autopilot.policy_check", "trading", {});
     expect(await res!.json()).toEqual({ success: true, message: "Audit event recorded" });
@@ -200,21 +200,17 @@ describe("handleAuditRoutes behavior", () => {
       headers: { "content-type": "application/json" },
       body: "[1,2]",
     });
-    const res = await handleAuditRoutes(raw, new URL("https://x/api/audit/event"), "/api/audit/event", "s", ctx);
+    const res = await handleAuditRoutes(undefined, undefined, ctx, raw, new URL("https://x/api/audit/event"), "/api/audit/event", "s");
     expect(res!.status).toBe(400);
   });
 
   it("POST /audit/event rejects missing/overlong type and oversized payload", async () => {
     const ctx = baseCtx();
-    const missing = await handleAuditRoutes(
-      req("POST", "/api/audit/event", { type: "   " }), new URL("https://x/api/audit/event"), "/api/audit/event", "s", ctx);
+    const missing = await handleAuditRoutes(undefined, undefined, ctx, req("POST", "/api/audit/event", { type: "   " }), new URL("https://x/api/audit/event"), "/api/audit/event", "s");
     expect(missing!.status).toBe(400);
-    const long = await handleAuditRoutes(
-      req("POST", "/api/audit/event", { type: "t".repeat(121) }), new URL("https://x/api/audit/event"), "/api/audit/event", "s", ctx);
+    const long = await handleAuditRoutes(undefined, undefined, ctx, req("POST", "/api/audit/event", { type: "t".repeat(121) }), new URL("https://x/api/audit/event"), "/api/audit/event", "s");
     expect(long!.status).toBe(400);
-    const big = await handleAuditRoutes(
-      req("POST", "/api/audit/event", { type: "t.big", payload: { blob: "x".repeat(70000) } }),
-      new URL("https://x/api/audit/event"), "/api/audit/event", "s", ctx);
+    const big = await handleAuditRoutes(undefined, undefined, ctx, req("POST", "/api/audit/event", { type: "t.big", payload: { blob: "x".repeat(70000) } }), new URL("https://x/api/audit/event"), "/api/audit/event", "s");
     expect(big!.status).toBe(400);
   });
 
@@ -227,9 +223,7 @@ describe("handleAuditRoutes behavior", () => {
       created_at: "2026-10-19T05:40:00Z",
     }));
     const ctx = baseCtx({ recordAudit });
-    const res = await handleAuditRoutes(
-      req("POST", "/api/audit/event", { type: "ui.click", payload: { k: "v" } }),
-      new URL("https://x/api/audit/event"), "/api/audit/event", "s", ctx);
+    const res = await handleAuditRoutes(undefined, undefined, ctx, req("POST", "/api/audit/event", { type: "ui.click", payload: { k: "v" } }), new URL("https://x/api/audit/event"), "/api/audit/event", "s");
     expect(res!.status).toBe(201);
     expect(recordAudit).toHaveBeenCalledWith("ui.click", "orchestrator", { k: "v" });
     const body = await res!.json();

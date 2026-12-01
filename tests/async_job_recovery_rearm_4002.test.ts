@@ -39,7 +39,7 @@ import { describe, expect, it } from "vitest";
 import {
   ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 
 /** SqlStorage-shaped executor over node:sqlite (rowsWritten surfaced like the DO cursor — same shim as #2358/#2567). */
@@ -72,7 +72,7 @@ const isoAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 interface Harness {
   db: DatabaseSync;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
 
@@ -96,7 +96,7 @@ function makeHarness(): Harness {
     getOrm: () => {
       throw new Error("no orm in 4002 harness");
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { db, ctx, audits };
 }
 
@@ -166,7 +166,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
       payloadJson: feedRunPayload(),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
 
     const original = rowStatus(h.db, "job-feed-run");
@@ -206,7 +206,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
       payloadJson: runFeedJobPayload(),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
 
     const rows = allRows(h.db);
@@ -229,7 +229,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
       payloadJson: runFeedJobPayload({ paymentSignature: "0xabc123" }),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     expect(allRows(h.db)).toHaveLength(1);
     expect(rowStatus(h.db, "job-paid-feed").status).toBe("failed");
@@ -253,7 +253,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
       }),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     expect(allRows(h.db)).toHaveLength(1);
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
@@ -288,7 +288,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
       });
     }
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     expect(allRows(h.db).filter((r) => r.status === "queued")).toHaveLength(0);
   });
@@ -302,7 +302,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
       lastActivityAt,
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     const row = rowStatus(h.db, "job-generic");
     expect(row.status).toBe("failed");
@@ -324,7 +324,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
       payloadJson: feedRunPayload(),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 0, rearmed: 0 });
     expect(rowStatus(h.db, "job-live-feed").status).toBe("running");
     expect(allRows(h.db)).toHaveLength(1);

@@ -17,8 +17,8 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,
@@ -122,7 +122,7 @@ async function setup(opts: { monetization?: boolean; stripe?: boolean } = {}) {
     env,
     getOrm: () => ({}),
     audit,
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   return { ctx, env, mock, audit, policy };
 }
 
@@ -137,14 +137,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -285,7 +285,7 @@ async function seedListedPrices(s: Awaited<ReturnType<typeof setup>>) {
 }
 
 async function createBundle(
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   overrides: Record<string, unknown> = {},
 ): Promise<any> {
   const res = await call(ctx, "POST", "/payments/agentic/commercial/bundles", "op1", { ...BUNDLE, ...overrides });

@@ -33,7 +33,7 @@ import {
   recoverQueuedAsyncJobs,
   retryAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import {
   ACTIVE_JOB_PAYLOADS_SQL,
@@ -127,7 +127,7 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
 interface Harness {
   db: DatabaseSync;
   sql: ReturnType<typeof makeSql>;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   scheduled: Array<{ delay: unknown; callback: string; payload: unknown }>;
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
@@ -164,7 +164,7 @@ function makeHarness(session = "sess-1"): Harness {
     nlqStockScreenPort: () => {
       throw new Error("unused");
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { db, sql, ctx, scheduled, audits };
 }
 
@@ -212,7 +212,7 @@ function rawJob(db: DatabaseSync, jobId: string): Record<string, unknown> | unde
 describe("characterization 4a: submit", () => {
   it("inserts a queued row with graph defaults, arms immediately, audits queued", async () => {
     const h = makeHarness();
-    const out = await submitAsyncJob(h.ctx, {
+    const out = await submitAsyncJob(undefined, undefined, h.ctx, {
       capability: "task.draft",
       payload: { title: "Hello" },
     });
@@ -258,7 +258,7 @@ describe("characterization 4a: submit", () => {
   it("rejects a payload over the 17 MB limit and inserts nothing", async () => {
     const h = makeHarness();
     await expect(
-      submitAsyncJob(h.ctx, {
+      submitAsyncJob(undefined, undefined, h.ctx, {
         capability: "task.draft",
         payload: { blob: "x".repeat(17_000_001) },
       } as never),
@@ -273,7 +273,7 @@ describe("characterization 4a: submit", () => {
       throw new Error("alarm down");
     };
     await expect(
-      submitAsyncJob(h.ctx, { capability: "task.draft", payload: { title: "t" } }),
+      submitAsyncJob(undefined, undefined, h.ctx, { capability: "task.draft", payload: { title: "t" } }),
     ).rejects.toThrow("alarm down");
     const rows = h.db.prepare("SELECT status, error FROM mas_async_jobs").all() as Array<{
       status: string;
@@ -290,7 +290,7 @@ describe("characterization 4a: submit", () => {
     seedJob(h.db, { jobId: "old-terminal", status: "completed", createdAt: "2026-08-01T00:00:00.000Z" });
     seedJob(h.db, { jobId: "old-queued", status: "queued", createdAt: "2026-08-01T00:00:00.000Z" });
     seedJob(h.db, { jobId: "fresh-terminal", status: "failed", createdAt: new Date().toISOString() });
-    await submitAsyncJob(h.ctx, { capability: "task.draft", payload: { title: "new" } });
+    await submitAsyncJob(undefined, undefined, h.ctx, { capability: "task.draft", payload: { title: "new" } });
     expect(rawJob(h.db, "old-terminal")).toBeUndefined();
     expect(rawJob(h.db, "old-queued")).toBeDefined();
     expect(rawJob(h.db, "fresh-terminal")).toBeDefined();
@@ -306,7 +306,7 @@ describe("characterization 4a: submit", () => {
       const ts = new Date(Date.now() - (600 - i) * 1000).toISOString();
       insert.run(`cap-${String(i).padStart(3, "0")}`, ts, ts);
     }
-    await submitAsyncJob(h.ctx, { capability: "task.draft", payload: { title: "new" } });
+    await submitAsyncJob(undefined, undefined, h.ctx, { capability: "task.draft", payload: { title: "new" } });
     const n = (
       h.db
         .prepare("SELECT COUNT(*) AS n FROM mas_async_jobs WHERE status = 'completed'")
@@ -321,33 +321,33 @@ describe("characterization 4a: submit", () => {
 describe("characterization 4a: claim / execute", () => {
   it("claims a queued job exactly once: the second claim is a no-op (guarded UPDATE)", async () => {
     const h = makeHarness();
-    const out = await submitAsyncJob(h.ctx, {
+    const out = await submitAsyncJob(undefined, undefined, h.ctx, {
       capability: "task.draft",
       payload: { title: "once" },
     });
     await Promise.all([
-      executeAsyncJob(h.ctx, { jobId: out.jobId }),
-      executeAsyncJob(h.ctx, { jobId: out.jobId }),
+      executeAsyncJob(undefined, undefined, h.ctx, { jobId: out.jobId }),
+      executeAsyncJob(undefined, undefined, h.ctx, { jobId: out.jobId }),
     ]);
-    const rec = getAsyncJob(h.ctx, out.jobId)!;
+    const rec = getAsyncJob(undefined, undefined, h.ctx, out.jobId)!;
     expect(rec.status).toBe("completed");
     expect((rec.result as { status?: string }).status).toBe("draft");
     expect(h.audits.filter((a) => a.type === "async_job.completed")).toHaveLength(1);
     const completedAt = rec.completedAt;
-    await executeAsyncJob(h.ctx, { jobId: out.jobId });
-    expect(getAsyncJob(h.ctx, out.jobId)?.completedAt).toBe(completedAt);
+    await executeAsyncJob(undefined, undefined, h.ctx, { jobId: out.jobId });
+    expect(getAsyncJob(undefined, undefined, h.ctx, out.jobId)?.completedAt).toBe(completedAt);
   });
 
   it("refuses to claim a deferred job early: re-arms for the remainder", async () => {
     const h = makeHarness();
     const runAt = new Date(Date.now() + 3600_000).toISOString();
-    const out = await submitAsyncJob(h.ctx, {
+    const out = await submitAsyncJob(undefined, undefined, h.ctx, {
       capability: "task.draft",
       payload: { title: "later" },
       runAt,
     });
     h.scheduled.length = 0;
-    await executeAsyncJob(h.ctx, { jobId: out.jobId });
+    await executeAsyncJob(undefined, undefined, h.ctx, { jobId: out.jobId });
     expect(rawJob(h.db, out.jobId)?.status).toBe("queued");
     expect(h.scheduled).toHaveLength(1);
     expect(Number(h.scheduled[0].delay)).toBeGreaterThan(3500);
@@ -355,12 +355,12 @@ describe("characterization 4a: claim / execute", () => {
 
   it("an unsupported capability fails the job with the error recorded", async () => {
     const h = makeHarness();
-    const out = await submitAsyncJob(h.ctx, {
+    const out = await submitAsyncJob(undefined, undefined, h.ctx, {
       capability: "bogus.capability",
       payload: {},
     } as never);
-    await executeAsyncJob(h.ctx, { jobId: out.jobId });
-    const rec = getAsyncJob(h.ctx, out.jobId)!;
+    await executeAsyncJob(undefined, undefined, h.ctx, { jobId: out.jobId });
+    const rec = getAsyncJob(undefined, undefined, h.ctx, out.jobId)!;
     expect(rec.status).toBe("failed");
     // Issue #6554 (F1) — the refusal now comes from the engine's async
     // mode, which names the unknown capability and the registered set
@@ -372,7 +372,7 @@ describe("characterization 4a: claim / execute", () => {
   it("executing a missing job is a silent no-op", async () => {
     const h = makeHarness();
     h.sql.exec(BASE_DDL);
-    await expect(executeAsyncJob(h.ctx, { jobId: "nope" })).resolves.toBeUndefined();
+    await expect(executeAsyncJob(undefined, undefined, h.ctx, { jobId: "nope" })).resolves.toBeUndefined();
   });
 });
 
@@ -383,9 +383,9 @@ describe("characterization 4a: reads and the reap-inside-a-read", () => {
     seedJob(h.db, { jobId: "a", status: "completed", createdAt: "2026-10-29T01:00:00.000Z" });
     seedJob(h.db, { jobId: "b", status: "queued", createdAt: "2026-10-29T02:00:00.000Z" });
     seedJob(h.db, { jobId: "other", session: "sess-2", status: "queued" });
-    expect(getAsyncJob(h.ctx, "other")).toBeUndefined();
-    expect(listAsyncJobs(h.ctx).map((j) => j.jobId)).toEqual(["b", "a"]);
-    expect(listAsyncJobs(h.ctx, 0)).toHaveLength(1);
+    expect(getAsyncJob(undefined, undefined, h.ctx, "other")).toBeUndefined();
+    expect(listAsyncJobs(undefined, undefined, h.ctx).map((j) => j.jobId)).toEqual(["b", "a"]);
+    expect(listAsyncJobs(undefined, undefined, h.ctx, 0)).toHaveLength(1);
   });
 
   it("reaps a stale running job inside getAsyncJob (a read that writes)", () => {
@@ -401,18 +401,18 @@ describe("characterization 4a: reads and the reap-inside-a-read", () => {
       status: "running",
       startedAt: new Date().toISOString(),
     });
-    const reaped = getAsyncJob(h.ctx, "stale")!;
+    const reaped = getAsyncJob(undefined, undefined, h.ctx, "stale")!;
     expect(reaped.status).toBe("failed");
     expect(reaped.error).toContain("Execution stopped before a result was recorded");
     expect(rawJob(h.db, "stale")?.status).toBe("failed");
-    expect(getAsyncJob(h.ctx, "fresh")?.status).toBe("running");
+    expect(getAsyncJob(undefined, undefined, h.ctx, "fresh")?.status).toBe("running");
   });
 
   it("get throws on a corrupt stored result, naming the job", () => {
     const h = makeHarness();
     h.sql.exec(BASE_DDL);
     seedJob(h.db, { jobId: "corrupt", status: "completed", result: "{not json" });
-    expect(() => getAsyncJob(h.ctx, "corrupt")).toThrow(/invalid JSON/);
+    expect(() => getAsyncJob(undefined, undefined, h.ctx, "corrupt")).toThrow(/invalid JSON/);
   });
 
   it("recover re-arms queued jobs only, honouring not_before delays", async () => {
@@ -423,7 +423,7 @@ describe("characterization 4a: reads and the reap-inside-a-read", () => {
     h.db
       .prepare("UPDATE mas_async_jobs SET not_before = ? WHERE job_id = 'q1'")
       .run(new Date(Date.now() + 600_000).toISOString());
-    await recoverQueuedAsyncJobs(h.ctx);
+    await recoverQueuedAsyncJobs(undefined, undefined, h.ctx);
     expect(h.scheduled).toHaveLength(1);
     // Issue #3121 S1 — a recovery re-arm carries origin system /
     // recovery in its payload; createdAt is minted at re-arm time.
@@ -443,7 +443,7 @@ describe("characterization 4a: reads and the reap-inside-a-read", () => {
 describe("characterization 4a: retry", () => {
   it("resubmits a failed job with retryOf and its graph identity; the failed row stays failed", async () => {
     const h = makeHarness();
-    const out = await submitAsyncJob(h.ctx, {
+    const out = await submitAsyncJob(undefined, undefined, h.ctx, {
       capability: "task.draft",
       payload: { title: "retry me" },
       jobKind: "report",
@@ -453,24 +453,24 @@ describe("characterization 4a: retry", () => {
     h.db
       .prepare("UPDATE mas_async_jobs SET status = 'failed', error = 'boom' WHERE job_id = ?")
       .run(out.jobId);
-    const retried = await retryAsyncJob(h.ctx, out.jobId);
+    const retried = await retryAsyncJob(undefined, undefined, h.ctx, out.jobId);
     expect(retried.status).toBe("queued");
     const row = rawJob(h.db, retried.jobId)!;
     expect(JSON.parse(String(row.payload_json)).retryOf).toBe(out.jobId);
     expect(row.stage).toBe("serve");
     expect(row.chain_id).toBe("chain-9");
     expect(rawJob(h.db, out.jobId)?.status).toBe("failed");
-    await expect(retryAsyncJob(h.ctx, out.jobId)).rejects.toThrow(/already retried/);
+    await expect(retryAsyncJob(undefined, undefined, h.ctx, out.jobId)).rejects.toThrow(/already retried/);
   });
 
   it("refuses to retry a non-failed or missing job", async () => {
     const h = makeHarness();
-    const out = await submitAsyncJob(h.ctx, {
+    const out = await submitAsyncJob(undefined, undefined, h.ctx, {
       capability: "task.draft",
       payload: { title: "queued" },
     });
-    await expect(retryAsyncJob(h.ctx, out.jobId)).rejects.toThrow(/Only a failed job/);
-    await expect(retryAsyncJob(h.ctx, "missing")).rejects.toThrow(/was not found/);
+    await expect(retryAsyncJob(undefined, undefined, h.ctx, out.jobId)).rejects.toThrow(/Only a failed job/);
+    await expect(retryAsyncJob(undefined, undefined, h.ctx, "missing")).rejects.toThrow(/was not found/);
   });
 });
 
@@ -482,7 +482,7 @@ describe("characterization 4a: screener-run bridge", () => {
     const d1 = new MockD1Database();
     h.ctx.env = { AGENT_DB: d1 };
     const jobId = await recordScreenerRunMainJob(
-      h.ctx,
+      undefined, undefined, h.ctx,
       {
         kind: "stock",
         trigger: "manual",
@@ -625,13 +625,7 @@ describe("characterization 4a: maintenance clears", () => {
       },
       body: JSON.stringify(body),
     });
-    const res = await handleMaintenanceRoutes(
-      req,
-      new URL("https://agent.test/api/maintenance/clear-table"),
-      "/api/maintenance/clear-table",
-      sessionId,
-      ctx,
-    );
+    const res = await handleMaintenanceRoutes(undefined, undefined, ctx, req, new URL("https://agent.test/api/maintenance/clear-table"), "/api/maintenance/clear-table", sessionId);
     return { status: res!.status, body: (await res!.json()) as Record<string, unknown> };
   }
 

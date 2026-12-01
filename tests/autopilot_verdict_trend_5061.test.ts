@@ -16,8 +16,8 @@ import {
 } from "../src/services/autopilotVerdictTrend";
 import {
   handleAutopilotRoutes,
-  type AutopilotRouteContext,
-} from "../src/server/routes/handlers/autopilot";
+  type AutopilotRouteDeps,
+} from "../src/agents/routes/autopilot";
 
 const policy = { ...AUTOPILOT_VERDICT_TREND_DEFAULTS };
 
@@ -120,18 +120,12 @@ describe("Issue #5061 — autopilot verdict trend", () => {
       evaluateAndRecordAutopilotVerdict: async () => {
         throw new Error("not used");
       },
-    } as unknown as AutopilotRouteContext;
+    } as unknown as AutopilotRouteDeps;
 
     // The port read comes from the orchestrator tables; the route tolerates a
     // store that cannot answer (empty list) — so drive the aggregate directly
     // through the same service the route calls, and assert the route's shape.
-    const response = await handleAutopilotRoutes(
-      new Request("https://agent.internal/autopilot"),
-      new URL("https://agent.internal/autopilot"),
-      "/autopilot",
-      "session-1",
-      ctx,
-    );
+    const response = await handleAutopilotRoutes(undefined, undefined, ctx, new Request("https://agent.internal/autopilot"), new URL("https://agent.internal/autopilot"), "/autopilot", "session-1");
     const body = (await response!.json()) as any;
 
     expect(body.verdictTrend).toBeDefined();

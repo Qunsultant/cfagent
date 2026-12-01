@@ -180,6 +180,6 @@ describe("POST /api/audit/event (#270)", () => {
     expect(moduleSrc).toContain('path.endsWith("/audit/event") && request.method === "POST"');
     // #2942: the delegation moved with routeRequest into orchestrator/routeRequest.ts.
     const orch = readFileSync("src/agents/orchestrator/routeRequest.ts", "utf8");
-    expect(orch).toContain("handleAuditRoutes(request, url, path, sessionId,");
+    expect(orch).toContain("handleAuditRoutes(execution, universal, {");
   });
 });

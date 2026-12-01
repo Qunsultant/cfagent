@@ -23,8 +23,8 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import {
   handleAuditRoutes,
-  type AuditRouteContext,
-} from "../src/server/routes/handlers/audit";
+  type AuditRouteDeps,
+} from "../src/agents/routes/audit";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -71,14 +71,14 @@ function ctxFor(
   orm: DatabaseORM,
   sql: MockSqlStorage,
   env: { AGENT_DB: MockD1Database },
-): AuditRouteContext {
+): AuditRouteDeps {
   return {
     ensureTables: () => sql,
     getOrm: () => orm,
     audit: vi.fn(),
     recordAudit: vi.fn(),
     env,
-  } as unknown as AuditRouteContext;
+  } as unknown as AuditRouteDeps;
 }
 
 /**
@@ -145,11 +145,13 @@ describe("audit read path (#1968)", () => {
   it("type filter surfaces an older matching event past the async_job flood", async () => {
     const ctx = ctxFor(orm, sql, env);
     const res = await handleAuditRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("GET", "/api/audit?type=etrade.auth_blocked"),
       new URL("https://x/api/audit?type=etrade.auth_blocked"),
       "/api/audit",
       "s1",
-      ctx
     );
     expect(res).not.toBeNull();
     const body = await res!.json();
@@ -163,11 +165,13 @@ describe("audit read path (#1968)", () => {
   it("event_type alias behaves like type", async () => {
     const ctx = ctxFor(orm, sql, env);
     const res = await handleAuditRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("GET", "/api/audit?event_type=screener.run_fallback"),
       new URL("https://x/api/audit?event_type=screener.run_fallback"),
       "/api/audit",
       "s1",
-      ctx
     );
     const body = await res!.json();
     expect(body.count).toBe(1);
@@ -177,11 +181,13 @@ describe("audit read path (#1968)", () => {
   it("before filter returns only events in the window, limit applied after", async () => {
     const ctx = ctxFor(orm, sql, env);
     const res = await handleAuditRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("GET", "/api/audit?before=2026-10-27T09:15:00Z&limit=100"),
       new URL("https://x/api/audit?before=2026-10-27T09:15:00Z&limit=100"),
       "/api/audit",
       "s1",
-      ctx
     );
     const body = await res!.json();
     expect(body.count).toBe(1);
@@ -191,11 +197,13 @@ describe("audit read path (#1968)", () => {
   it("after filter excludes older events and counts the full window", async () => {
     const ctx = ctxFor(orm, sql, env);
     const res = await handleAuditRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("GET", "/api/audit?after=2026-10-27T09:15:00Z&limit=100"),
       new URL("https://x/api/audit?after=2026-10-27T09:15:00Z&limit=100"),
       "/api/audit",
       "s1",
-      ctx
     );
     const body = await res!.json();
     // 60 async_job + 1 fallback = 61 in-window session rows.
@@ -207,11 +215,13 @@ describe("audit read path (#1968)", () => {
   it("detail endpoint returns the single event with its full payload", async () => {
     const ctx = ctxFor(orm, sql, env);
     const res = await handleAuditRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("GET", "/api/audit/auth-1"),
       new URL("https://x/api/audit/auth-1"),
       "/api/audit/auth-1",
       "s1",
-      ctx
     );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
@@ -224,20 +234,24 @@ describe("audit read path (#1968)", () => {
   it("detail endpoint 404s unknown ids and cross-session ids alike", async () => {
     const ctx = ctxFor(orm, sql, env);
     const missing = await handleAuditRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("GET", "/api/audit/nope"),
       new URL("https://x/api/audit/nope"),
       "/api/audit/nope",
       "s1",
-      ctx
     );
     expect(missing).not.toBeNull();
     expect(missing!.status).toBe(404);
     const cross = await handleAuditRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("GET", "/api/audit/other-session-1"),
       new URL("https://x/api/audit/other-session-1"),
       "/api/audit/other-session-1",
       "s1",
-      ctx
     );
     expect(cross).not.toBeNull();
     expect(cross!.status).toBe(404);

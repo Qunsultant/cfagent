@@ -28,13 +28,13 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
 
 import {
   handleBrokerOptionsRoutes,
-  type BrokerOptionsRouteContext,
-} from "../src/server/routes/handlers/brokerOptions";
+  type BrokerOptionsRouteDeps,
+} from "../src/agents/routes/brokerOptions";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 
 const BASE = "https://example.test/api";
 
-function ctx(settings: Record<string, string> = {}): BrokerOptionsRouteContext {
+function ctx(settings: Record<string, string> = {}): BrokerOptionsRouteDeps {
   return {
     env: { APP_ENV: "TEST" } as any,
     getOrm: () => undefined,
@@ -82,18 +82,18 @@ afterEach(() => {
 describe("the neutral surface does not capture other routes (#3233)", () => {
   it("returns null for a path it does not own", async () => {
     const { request, url } = req("/etrade/options/chains?symbol=AAPL");
-    expect(await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx())).toBeNull();
+    expect(await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid")).toBeNull();
     expect(getPlatform).not.toHaveBeenCalled();
   });
 
   it("ignores methods it does not serve", async () => {
     const { request, url } = req("/broker/options/chains", "DELETE");
-    expect(await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx())).toBeNull();
+    expect(await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid")).toBeNull();
   });
 
   it("requires a symbol instead of defaulting to one", async () => {
     const { request, url } = req("/broker/options/chains");
-    const res = await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(400);
     expect((await res!.json()).code).toBe("invalid_request");
     expect(getPlatform).not.toHaveBeenCalled();
@@ -103,7 +103,7 @@ describe("the neutral surface does not capture other routes (#3233)", () => {
 describe("the selected broker serves the read (#3233)", () => {
   it("serves expiry dates from the selected broker, naming it", async () => {
     const { request, url } = req("/broker/options/expire-dates?symbol=aapl");
-    const res = await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     expect(await res!.json()).toMatchObject({
       broker: "alpaca",
@@ -118,7 +118,7 @@ describe("the selected broker serves the read (#3233)", () => {
 
   it("passes an expiry type through when given", async () => {
     const { request, url } = req("/broker/options/expire-dates?symbol=AAPL&expiryType=weekly");
-    await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(platform.getOptionExpireDates).toHaveBeenCalledWith("AAPL", "weekly");
   });
 
@@ -126,7 +126,7 @@ describe("the selected broker serves the read (#3233)", () => {
     const { request, url } = req(
       "/broker/options/chains?symbol=AAPL&expiryYear=2026&expiryMonth=1&expiryDay=16&strikePrice=200&noOfStrikes=5&chainType=put",
     );
-    const res = await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(await res!.json()).toMatchObject({ broker: "alpaca", symbol: "AAPL" });
     expect(platform.getOptionChains).toHaveBeenCalledWith({
       symbol: "AAPL",
@@ -144,7 +144,7 @@ describe("the selected broker serves the read (#3233)", () => {
       symbol: "AAPL",
       chainType: "CALL",
     });
-    await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(platform.getOptionChains).toHaveBeenCalledWith(
       expect.objectContaining({ symbol: "AAPL", chainType: "CALL" }),
     );
@@ -152,7 +152,7 @@ describe("the selected broker serves the read (#3233)", () => {
 
   it("drops an unrecognised chain type rather than inventing one", async () => {
     const { request, url } = req("/broker/options/chains?symbol=AAPL&chainType=sideways");
-    await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(platform.getOptionChains).toHaveBeenCalledWith(
       expect.objectContaining({ chainType: undefined }),
     );
@@ -161,13 +161,7 @@ describe("the selected broker serves the read (#3233)", () => {
   it("reports the persisted trading environment, not a default", async () => {
     tenant.broker = "etrade";
     const { request, url } = req("/broker/options/expire-dates?symbol=AAPL");
-    const res = await handleBrokerOptionsRoutes(
-      request,
-      url,
-      url.pathname,
-      "sid",
-      ctx({ "etrade:environment": "PROD" }),
-    );
+    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx({ "etrade:environment": "PROD" }), request, url, url.pathname, "sid");
     expect(await res!.json()).toMatchObject({ broker: "etrade", environment: "PROD" });
   });
 });
@@ -176,7 +170,7 @@ describe("a broker that cannot answer says so (#3233)", () => {
   it("answers 501 provider_unsupported naming the broker when chains are missing", async () => {
     platform = optionsPlatform({ getOptionChains: undefined }) as any;
     const { request, url } = req("/broker/options/chains?symbol=AAPL");
-    const res = await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(501);
     const body = await res!.json();
     expect(body).toMatchObject({ code: "provider_unsupported", broker: "alpaca", retryable: false });
@@ -187,7 +181,7 @@ describe("a broker that cannot answer says so (#3233)", () => {
   it("answers 501 provider_unsupported when expiry dates are missing", async () => {
     platform = optionsPlatform({ getOptionExpireDates: undefined }) as any;
     const { request, url } = req("/broker/options/expire-dates?symbol=AAPL");
-    const res = await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(501);
     expect(await res!.json()).toMatchObject({ code: "provider_unsupported", broker: "alpaca" });
   });
@@ -195,7 +189,7 @@ describe("a broker that cannot answer says so (#3233)", () => {
   it("never substitutes another broker's data for an unsupported read", async () => {
     platform = optionsPlatform({ getOptionChains: undefined }) as any;
     const { request, url } = req("/broker/options/chains?symbol=AAPL");
-    const res = await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     const body = await res!.json();
     expect(body).not.toHaveProperty("chain");
     expect(body.message).toContain("no other broker's data");
@@ -205,7 +199,7 @@ describe("a broker that cannot answer says so (#3233)", () => {
   it("states explicit absence instead of an empty success", async () => {
     platform = optionsPlatform({ getOptionChains: vi.fn(async () => null) }) as any;
     const { request, url } = req("/broker/options/chains?symbol=AAPL");
-    const res = await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.chain).toBeNull();

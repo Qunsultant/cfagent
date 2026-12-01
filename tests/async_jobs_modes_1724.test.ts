@@ -177,23 +177,23 @@ describe("HTTP_DELIVERY_MODE resolver", () => {
     expect(jobsConfigErrorEvent()).toBe("jobs.config_error");
   });
   it("blank levels fall back to the per-request legacy mode", () => {
-    expect(resolveHttpDeliveryMode({}, "sync")).toMatchObject({ mode: "sync", level: "builtin" });
-    expect(resolveHttpDeliveryMode({}, "queued")).toMatchObject({ mode: "queued", level: "builtin" });
+    expect(resolveHttpDeliveryMode({}, "sync")).toMatchObject({ mode: "sync", source: "builtin" });
+    expect(resolveHttpDeliveryMode({}, "queued")).toMatchObject({ mode: "queued", source: "builtin" });
   });
   it("resolution order is run > session > user > env", () => {
     expect(
       resolveHttpDeliveryMode({ run: "sync", session: "queued", user: "queued", env: "queued" }, "queued")
-    ).toMatchObject({ mode: "sync", level: "run" });
+    ).toMatchObject({ mode: "sync", source: "run" });
     expect(
       resolveHttpDeliveryMode({ session: "sync", user: "queued", env: "queued" }, "queued")
-    ).toMatchObject({ mode: "sync", level: "session" });
+    ).toMatchObject({ mode: "sync", source: "session" });
     expect(resolveHttpDeliveryMode({ user: "sync", env: "queued" }, "queued")).toMatchObject({
       mode: "sync",
-      level: "user",
+      source: "user",
     });
     expect(resolveHttpDeliveryMode({ env: "sync" }, "queued")).toMatchObject({
       mode: "sync",
-      level: "env",
+      source: "env",
     });
   });
   it("values are case-insensitive and whitespace-tolerant", () => {
@@ -201,7 +201,7 @@ describe("HTTP_DELIVERY_MODE resolver", () => {
   });
   it("an invalid winning value fails closed to legacy with no fall-through", () => {
     const r = resolveHttpDeliveryMode({ run: "bogus", env: "sync" }, "queued");
-    expect(r).toMatchObject({ mode: "queued", invalid: true, level: "run", raw: "bogus" });
+    expect(r).toMatchObject({ mode: "queued", invalid: true, source: "run", raw: "bogus" });
   });
   it("levelsForHttpDelivery wires scoped carriers + run + env", () => {
     expect(levelsForHttpDelivery({ session: "sync", user: "queued" }, undefined, "queued")).toEqual({
@@ -218,24 +218,24 @@ describe("JOB_LIST_ENVELOPE resolver", () => {
     expect(JOB_LIST_ENVELOPE_SWITCH).toBe("JOB_LIST_ENVELOPE");
   });
   it("blank levels fall back to the calling surface's legacy envelope", () => {
-    expect(resolveJobListEnvelope({}, "count")).toMatchObject({ mode: "count", level: "builtin" });
-    expect(resolveJobListEnvelope({}, "nocount")).toMatchObject({ mode: "nocount", level: "builtin" });
+    expect(resolveJobListEnvelope({}, "count")).toMatchObject({ mode: "count", source: "builtin" });
+    expect(resolveJobListEnvelope({}, "nocount")).toMatchObject({ mode: "nocount", source: "builtin" });
   });
   it("resolution order is run > session > user > env", () => {
     expect(
       resolveJobListEnvelope({ run: "nocount", session: "count", user: "count", env: "count" }, "count")
-    ).toMatchObject({ mode: "nocount", level: "run" });
+    ).toMatchObject({ mode: "nocount", source: "run" });
     expect(resolveJobListEnvelope({ session: "nocount", env: "count" }, "count")).toMatchObject({
       mode: "nocount",
-      level: "session",
+      source: "session",
     });
     expect(resolveJobListEnvelope({ user: "nocount", env: "count" }, "count")).toMatchObject({
       mode: "nocount",
-      level: "user",
+      source: "user",
     });
     expect(resolveJobListEnvelope({ env: "nocount" }, "count")).toMatchObject({
       mode: "nocount",
-      level: "env",
+      source: "env",
     });
   });
   it("values are case-insensitive and whitespace-tolerant", () => {
@@ -243,7 +243,7 @@ describe("JOB_LIST_ENVELOPE resolver", () => {
   });
   it("an invalid winning value fails closed to legacy with no fall-through", () => {
     const r = resolveJobListEnvelope({ run: "bogus", env: "nocount" }, "count");
-    expect(r).toMatchObject({ mode: "count", invalid: true, level: "run", raw: "bogus" });
+    expect(r).toMatchObject({ mode: "count", invalid: true, source: "run", raw: "bogus" });
   });
   it("levelsForJobListEnvelope wires scoped carriers + run + env", () => {
     expect(levelsForJobListEnvelope({ session: "nocount", user: "count" }, undefined, "count")).toEqual({
@@ -469,7 +469,7 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
   it("submit returns {jobId job:<uuid>, status queued, statusUrl /api/jobs/{id}} and audits async_job.queued", async () => {
     const sql = new FakeAsyncSql();
     const { ctx, audit } = makeAsyncCtx(sql);
-    const out = await submitAsyncJob(ctx, { capability: "mcp.tool", payload: { toolName: "list_database_tables", arguments: {} } });
+    const out = await submitAsyncJob(undefined, undefined, ctx, { capability: "mcp.tool", payload: { toolName: "list_database_tables", arguments: {} } });
     // Issue #5175 slice 3: job ids mint as `job:<uuid>` through the
     // one leaf minter (was a bare UUID).
     expect(out.jobId).toMatch(/^job:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
@@ -489,7 +489,7 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
   it("submit schedules executeAsyncJob idempotently (queue-consumption idempotency key)", async () => {
     const sql = new FakeAsyncSql();
     const { ctx, schedule } = makeAsyncCtx(sql);
-    await submitAsyncJob(ctx, { capability: "task.draft", payload: { title: "t" } });
+    await submitAsyncJob(undefined, undefined, ctx, { capability: "task.draft", payload: { title: "t" } });
     expect(schedule).toHaveBeenCalledWith(
       expect.any(Number),
       "executeAsyncJob",
@@ -501,29 +501,29 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
     const sql = new FakeAsyncSql();
     const { ctx } = makeAsyncCtx(sql);
     await expect(
-      submitAsyncJob(ctx, { capability: "task.draft", payload: { blob: "x".repeat(17_000_001) } })
+      submitAsyncJob(undefined, undefined, ctx, { capability: "task.draft", payload: { blob: "x".repeat(17_000_001) } })
     ).rejects.toThrow("17 MB");
   });
   it("reads are session-scoped: another session sees neither the job nor the list", async () => {
     const sql = new FakeAsyncSql();
     const a = makeAsyncCtx(sql, "session-1");
     const b = makeAsyncCtx(sql, "session-2");
-    const out = await submitAsyncJob(a.ctx, { capability: "task.draft", payload: { title: "t" } });
-    expect(getAsyncJob(a.ctx, out.jobId)?.jobId).toBe(out.jobId);
-    expect(getAsyncJob(b.ctx, out.jobId)).toBeUndefined();
-    expect(listAsyncJobs(b.ctx)).toEqual([]);
-    expect(listAsyncJobs(a.ctx)).toHaveLength(1);
+    const out = await submitAsyncJob(undefined, undefined, a.ctx, { capability: "task.draft", payload: { title: "t" } });
+    expect(getAsyncJob(undefined, undefined, a.ctx, out.jobId)?.jobId).toBe(out.jobId);
+    expect(getAsyncJob(undefined, undefined, b.ctx, out.jobId)).toBeUndefined();
+    expect(listAsyncJobs(undefined, undefined, b.ctx)).toEqual([]);
+    expect(listAsyncJobs(undefined, undefined, a.ctx)).toHaveLength(1);
   });
   it("list clamps: default 50, explicit limit clamped to 1–100", async () => {
     const sql = new FakeAsyncSql();
     const { ctx } = makeAsyncCtx(sql);
     for (let i = 0; i < 105; i++) {
-      await submitAsyncJob(ctx, { capability: "task.draft", payload: { title: `t${i}` } });
+      await submitAsyncJob(undefined, undefined, ctx, { capability: "task.draft", payload: { title: `t${i}` } });
     }
-    expect(listAsyncJobs(ctx)).toHaveLength(50);
-    expect(listAsyncJobs(ctx, 200)).toHaveLength(100);
-    expect(listAsyncJobs(ctx, 0)).toHaveLength(1);
-    expect(listAsyncJobs(ctx, 3)).toHaveLength(3);
+    expect(listAsyncJobs(undefined, undefined, ctx)).toHaveLength(50);
+    expect(listAsyncJobs(undefined, undefined, ctx, 200)).toHaveLength(100);
+    expect(listAsyncJobs(undefined, undefined, ctx, 0)).toHaveLength(1);
+    expect(listAsyncJobs(undefined, undefined, ctx, 3)).toHaveLength(3);
   });
   it("a running job stale past 2 h auto-fails on read; a fresh running job does not", async () => {
     const sql = new FakeAsyncSql();
@@ -538,23 +538,23 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
       job_id: "fresh-job", session_id: "session-1", capability: "task.draft", display_name: "fresh",
       status: "running", payload_json: "{}", created_at: freshAt, updated_at: freshAt, started_at: freshAt,
     });
-    const stale = getAsyncJob(ctx, "stale-job");
+    const stale = getAsyncJob(undefined, undefined, ctx, "stale-job");
     expect(stale?.status).toBe("failed");
     expect(stale?.error).toMatch(/outcome may be unknown/);
-    expect(getAsyncJob(ctx, "fresh-job")?.status).toBe("running");
+    expect(getAsyncJob(undefined, undefined, ctx, "fresh-job")?.status).toBe("running");
   });
   it("retry: failed-only, duplicate-retry refusal, missing → not found (REST-only surface, unchanged)", async () => {
     const sql = new FakeAsyncSql();
     const { ctx } = makeAsyncCtx(sql);
-    const out = await submitAsyncJob(ctx, { capability: "task.draft", payload: { title: "t" } });
-    await expect(retryAsyncJob(ctx, out.jobId)).rejects.toThrow("Only a failed job");
-    await expect(retryAsyncJob(ctx, "no-such-job")).rejects.toThrow("was not found");
+    const out = await submitAsyncJob(undefined, undefined, ctx, { capability: "task.draft", payload: { title: "t" } });
+    await expect(retryAsyncJob(undefined, undefined, ctx, out.jobId)).rejects.toThrow("Only a failed job");
+    await expect(retryAsyncJob(undefined, undefined, ctx, "no-such-job")).rejects.toThrow("was not found");
     const row = sql.rows.find((r) => r.job_id === out.jobId)!;
     row.status = "failed";
-    const retried = await retryAsyncJob(ctx, out.jobId);
+    const retried = await retryAsyncJob(undefined, undefined, ctx, out.jobId);
     expect(retried.status).toBe("queued");
     expect(retried.jobId).not.toBe(out.jobId);
-    await expect(retryAsyncJob(ctx, out.jobId)).rejects.toThrow("already retried");
+    await expect(retryAsyncJob(undefined, undefined, ctx, out.jobId)).rejects.toThrow("already retried");
   });
 });
 
@@ -584,7 +584,7 @@ describe("enqueueHttpRequest (queued HTTP delivery)", () => {
         authorization: "Bearer nope",
       },
     });
-    const res = await enqueueHttpRequest(entryCtx(submit), req, new URL(req.url));
+    const res = await enqueueHttpRequest(undefined, undefined, entryCtx(submit), req, new URL(req.url));
     expect(res.status).toBe(202);
     expect(res.headers.get("Location")).toBe("/api/jobs/j1");
     expect(res.headers.get("Retry-After")).toBe("1");
@@ -607,20 +607,20 @@ describe("enqueueHttpRequest (queued HTTP delivery)", () => {
       headers: { "x-user-login": "bad login!" },
       body: "{}",
     });
-    await enqueueHttpRequest(entryCtx(submit), req, new URL(req.url));
+    await enqueueHttpRequest(undefined, undefined, entryCtx(submit), req, new URL(req.url));
     expect(submit.mock.calls[0][0].payload.headers["x-user-login"]).toBe("sess-http");
   });
   it("a body over the 8 MB queued-request cap is rejected 413", async () => {
     const submit = vi.fn();
     const req = new Request("https://agent.internal/reports", { method: "POST", body: "x".repeat(8_000_001) });
-    const res = await enqueueHttpRequest(entryCtx(submit), req, new URL(req.url));
+    const res = await enqueueHttpRequest(undefined, undefined, entryCtx(submit), req, new URL(req.url));
     expect(res.status).toBe(413);
     expect(submit).not.toHaveBeenCalled();
   });
   it("a submit failure surfaces 503 (the caller retries; nothing is silently dropped)", async () => {
     const submit = vi.fn().mockRejectedValue(new Error("schedule down"));
     const req = new Request("https://agent.internal/reports", { method: "GET" });
-    const res = await enqueueHttpRequest(entryCtx(submit), req, new URL(req.url));
+    const res = await enqueueHttpRequest(undefined, undefined, entryCtx(submit), req, new URL(req.url));
     expect(res.status).toBe(503);
   });
 });
@@ -676,32 +676,14 @@ describe("J01 system 2: mas_job_outcomes sink", () => {
       );
     }
     const ctx = { ensureTables: () => sql, env } as any;
-    const over = await handleAutopilotRoutes(
-      new Request("https://agent.internal/autopilot/jobs?limit=500"),
-      new URL("https://agent.internal/autopilot/jobs?limit=500"),
-      "/autopilot/jobs",
-      "sess-1724",
-      ctx
-    );
+    const over = await handleAutopilotRoutes(undefined, undefined, ctx, new Request("https://agent.internal/autopilot/jobs?limit=500"), new URL("https://agent.internal/autopilot/jobs?limit=500"), "/autopilot/jobs", "sess-1724");
     expect(over).not.toBeNull();
     const overBody = await over!.json();
     expect(overBody.count).toBe(200);
     expect(overBody.jobs).toHaveLength(200);
-    const dflt = await handleAutopilotRoutes(
-      new Request("https://agent.internal/autopilot/jobs"),
-      new URL("https://agent.internal/autopilot/jobs"),
-      "/autopilot/jobs",
-      "sess-1724",
-      ctx
-    );
+    const dflt = await handleAutopilotRoutes(undefined, undefined, ctx, new Request("https://agent.internal/autopilot/jobs"), new URL("https://agent.internal/autopilot/jobs"), "/autopilot/jobs", "sess-1724");
     expect((await dflt!.json()).count).toBe(50);
-    const one = await handleAutopilotRoutes(
-      new Request("https://agent.internal/autopilot/jobs?limit=0"),
-      new URL("https://agent.internal/autopilot/jobs?limit=0"),
-      "/autopilot/jobs",
-      "sess-1724",
-      ctx
-    );
+    const one = await handleAutopilotRoutes(undefined, undefined, ctx, new Request("https://agent.internal/autopilot/jobs?limit=0"), new URL("https://agent.internal/autopilot/jobs?limit=0"), "/autopilot/jobs", "sess-1724");
     expect((await one!.json()).count).toBe(1);
   });
 });

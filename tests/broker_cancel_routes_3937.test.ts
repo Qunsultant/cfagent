@@ -25,7 +25,7 @@ vi.mock("../src/services/orderCancellation", async (importOriginal) => {
   return { ...actual, createCancelBrokerPort: () => alpacaPort.current };
 });
 
-import { handleBrokerOrderRoutes, type BrokerOrderRouteContext } from "../src/server/routes/handlers/brokerOrders";
+import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/agents/routes/brokerOrders";
 import { TradingPlatformRegistry, BROKER_CATALOG } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -76,7 +76,7 @@ function etradePlatform(initial: BrokerRemoteOrder[]) {
 // its own MockD1Database; the test reads back from that call's d1.
 let lastCtxD1: MockD1Database | null = null;
 
-function baseCtx(sql: MockSqlStorage): BrokerOrderRouteContext {
+function baseCtx(sql: MockSqlStorage): BrokerOrderRouteDeps {
   lastCtxD1 = new MockD1Database();
   return {
     env: { AGENT_DB: lastCtxD1 } as any,
@@ -90,7 +90,7 @@ function baseCtx(sql: MockSqlStorage): BrokerOrderRouteContext {
     incrementAutopilotOrdersToday: vi.fn(),
     schedule: async () => ({ id: "sched-1" }) as any,
     cancelSchedule: async () => true,
-  } as BrokerOrderRouteContext;
+  } as BrokerOrderRouteDeps;
 }
 
 const req = (method: string, path: string, body?: unknown, login = "alice") =>

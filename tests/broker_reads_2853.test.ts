@@ -22,13 +22,13 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-import { handleBrokerReadsRoutes, type BrokerReadsRouteContext } from "../src/server/routes/handlers/brokerReads";
+import { handleBrokerReadsRoutes, type BrokerReadsRouteDeps } from "../src/agents/routes/brokerReads";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 
 const BASE = "https://example.test/api";
 
-function ctx(vars: Record<string, string> = { FEATURE_BROKER_PANEL_CONTRACT: "1" }): BrokerReadsRouteContext {
+function ctx(vars: Record<string, string> = { FEATURE_BROKER_PANEL_CONTRACT: "1" }): BrokerReadsRouteDeps {
   return {
     env: { APP_ENV: "TEST", ...vars } as any,
     getOrm: () => undefined,
@@ -70,21 +70,21 @@ afterEach(() => {
 describe("the reads do not capture other paths (#2853)", () => {
   it("returns null for a path it does not own", async () => {
     const { request, url } = req("/portfolio/accounts");
-    expect(await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx())).toBeNull();
+    expect(await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid")).toBeNull();
     expect(getPlatform).not.toHaveBeenCalled();
   });
 
   it("serves GET only", async () => {
     const url = new URL(`${BASE}/broker/accounts`);
     const request = new Request(url.toString(), { method: "POST" });
-    expect(await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx())).toBeNull();
+    expect(await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid")).toBeNull();
   });
 });
 
 describe("the selected broker serves the read (#2853)", () => {
   it("returns the selected broker's accounts and names both broker and environment", async () => {
     const { request, url } = req("/broker/accounts");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
@@ -95,7 +95,7 @@ describe("the selected broker serves the read (#2853)", () => {
 
   it("returns positions with their account", async () => {
     const { request, url } = req("/broker/positions");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     const body = await res!.json();
     expect(body.result.account.accountDesc).toBe("Alpaca Paper");
     expect(body.result.positions[0]).toMatchObject({ symbol: "AAPL", quantity: 3 });
@@ -104,7 +104,7 @@ describe("the selected broker serves the read (#2853)", () => {
   it("serves E*TRADE when that is the selection", async () => {
     tenant.broker = "etrade";
     const { request, url } = req("/broker/accounts");
-    await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx({ FEATURE_BROKER_PANEL_CONTRACT: "1", APP_ENV: "PROD" }));
+    await handleBrokerReadsRoutes(undefined, undefined, ctx({ FEATURE_BROKER_PANEL_CONTRACT: "1", APP_ENV: "PROD" }), request, url, url.pathname, "sid");
     expect(getPlatform.mock.calls[0][0]).toBe("etrade");
   });
 });
@@ -115,7 +115,7 @@ describe("a broker that cannot answer says so (#2853)", () => {
     try {
       (BROKER_CATALOG.alpaca.supports as { accounts: boolean }).accounts = false;
       const { request, url } = req("/broker/accounts");
-      const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+      const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
       expect(res!.status).toBe(501);
       const body = await res!.json();
       expect(body).toMatchObject({ code: "provider_unsupported", broker: "alpaca", retryable: false });
@@ -135,7 +135,7 @@ describe("a broker that cannot answer says so (#2853)", () => {
     // "genuinely unsupported".
     getPlatform.mockImplementation(() => ({ getAccounts: undefined, getPositions: platform.getPositions }) as any);
     const { request, url } = req("/broker/accounts");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(501);
     const body = await res!.json();
     expect(body.code).toBe("BROKER_CAPABILITY_NOT_IMPLEMENTED");
@@ -148,7 +148,7 @@ describe("the alerts read rides the selected broker (#3937)", () => {
   it("serves E*TRADE alerts through /api/broker/alerts when that is the selection", async () => {
     tenant.broker = "etrade";
     const { request, url } = req("/broker/alerts");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("etrade");
@@ -159,7 +159,7 @@ describe("the alerts read rides the selected broker (#3937)", () => {
   it("answers 501 provider_unsupported for Alpaca, whose catalog says no alerts", async () => {
     tenant.broker = "alpaca";
     const { request, url } = req("/broker/alerts");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(501);
     const body = await res!.json();
     expect(body).toMatchObject({ code: "provider_unsupported", broker: "alpaca", retryable: false });
@@ -170,7 +170,7 @@ describe("the alerts read rides the selected broker (#3937)", () => {
     tenant.broker = "etrade";
     getPlatform.mockImplementation(() => ({ getAccounts: platform.getAccounts }) as any);
     const { request, url } = req("/broker/alerts");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(501);
     expect((await res!.json()).code).toBe("BROKER_CAPABILITY_NOT_IMPLEMENTED");
   });
@@ -185,7 +185,7 @@ describe("the E*TRADE history reads ride the selected broker (#3937)", () => {
       ["/broker/watchlists", "watchlists"],
     ] as const) {
       const { request, url } = req(path);
-      const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+      const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
       expect(res!.status).toBe(200);
       const body = await res!.json();
       expect(body.broker).toBe("etrade");
@@ -197,7 +197,7 @@ describe("the E*TRADE history reads ride the selected broker (#3937)", () => {
 describe("the kill switch is authoritative on the server (#2853)", () => {
   it("answers FEATURE_DISABLED without touching the broker when the flag is OFF", async () => {
     const { request, url } = req("/broker/accounts");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx({ FEATURE_BROKER_PANEL_CONTRACT: "0" }));
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx({ FEATURE_BROKER_PANEL_CONTRACT: "0" }), request, url, url.pathname, "sid");
     expect(res!.status).toBe(503);
     const body = await res!.json();
     expect(body).toMatchObject({ code: "FEATURE_DISABLED", feature: "broker_panel_contract" });
@@ -207,13 +207,7 @@ describe("the kill switch is authoritative on the server (#2853)", () => {
 
   it("inherits the parent flag when its own is absent", async () => {
     const { request, url } = req("/broker/accounts");
-    const res = await handleBrokerReadsRoutes(
-      request,
-      url,
-      url.pathname,
-      "sid",
-      ctx({ FEATURE_OPTIONS_SCREENER: "1" }),
-    );
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx({ FEATURE_OPTIONS_SCREENER: "1" }), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
   });
 });

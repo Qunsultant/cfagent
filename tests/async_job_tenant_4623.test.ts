@@ -24,7 +24,7 @@ import {
   ensureAsyncJobGraphColumns,
   getAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { ensureAsyncJobGateIndexes } from "../src/services/asyncJobGate";
 import type { AsyncJobSubmission } from "../src/types";
@@ -88,7 +88,7 @@ function makeHarness(options: { env?: Record<string, unknown>; session?: string 
       deliver: async () => ({ ok: true }),
       notify: async () => ({ ok: true }),
     }),
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { db, sql, ctx, audits };
 }
 
@@ -114,14 +114,14 @@ describe("the queue has a tenant column (#4623)", () => {
 
   it("stamps an explicit tenant on the row and reads it back", async () => {
     const { db, ctx } = makeHarness();
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: { toolName: "run_pipeline_chain", arguments: {} },
       tenantId: "tenant-a",
     } as AsyncJobSubmission);
 
     expect(tenantOf(db, submitted.jobId)).toBe("tenant-a");
-    expect(getAsyncJob(ctx, submitted.jobId)?.tenantId).toBe("tenant-a");
+    expect(getAsyncJob(undefined, undefined, ctx, submitted.jobId)?.tenantId).toBe("tenant-a");
   });
 
   it("carries the tenant for every submission kind", async () => {
@@ -150,19 +150,19 @@ describe("the queue has a tenant column (#4623)", () => {
     ];
 
     for (const job of kinds) {
-      const submitted = await submitAsyncJob(ctx, job);
+      const submitted = await submitAsyncJob(undefined, undefined, ctx, job);
       expect(tenantOf(db, submitted.jobId), job.capability).toBe("tenant-a");
     }
   });
 
   it("separates one login's tenants on the row", async () => {
     const { db, ctx } = makeHarness();
-    const a = await submitAsyncJob(ctx, {
+    const a = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: { toolName: "watchlists.list", arguments: {} },
       tenantId: "tenant-a",
     } as AsyncJobSubmission);
-    const b = await submitAsyncJob(ctx, {
+    const b = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: { toolName: "watchlists.list", arguments: {} },
       tenantId: "tenant-b",
@@ -174,13 +174,13 @@ describe("the queue has a tenant column (#4623)", () => {
 
   it("records null honestly and audits it when the deployment has no account store", async () => {
     const { db, ctx, audits } = makeHarness();
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: { toolName: "watchlists.list", arguments: {} },
     } as AsyncJobSubmission);
 
     expect(tenantOf(db, submitted.jobId)).toBeNull();
-    expect(getAsyncJob(ctx, submitted.jobId)?.tenantId).toBeNull();
+    expect(getAsyncJob(undefined, undefined, ctx, submitted.jobId)?.tenantId).toBeNull();
     expect(audits.some((a) => a.type === "async_job.tenant_unresolved")).toBe(true);
   });
 
@@ -190,7 +190,7 @@ describe("the queue has a tenant column (#4623)", () => {
     // and the queue refuses rather than inventing one.
     const { db, ctx } = makeHarness({ env: { AGENT_DB: {} } });
     await expect(
-      submitAsyncJob(ctx, {
+      submitAsyncJob(undefined, undefined, ctx, {
         capability: "mcp.tool",
         payload: { toolName: "watchlists.list", arguments: {} },
       } as AsyncJobSubmission),

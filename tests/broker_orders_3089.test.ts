@@ -16,7 +16,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { handleBrokerOrderRoutes, type BrokerOrderRouteContext } from "../src/server/routes/handlers/brokerOrders";
+import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/agents/routes/brokerOrders";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 
@@ -46,7 +46,7 @@ function makeStore(initial: Row[] = []) {
   };
 }
 
-const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteContext =>
+const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteDeps =>
   ({
     env: {} as any,
     getOrm: () => ({ trades: store.trades }) as any,
@@ -59,7 +59,7 @@ const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteContext =
     incrementAutopilotOrdersToday: vi.fn(),
     schedule: async () => ({ id: "sched-1" }) as any,
     cancelSchedule: async () => true,
-  }) as BrokerOrderRouteContext;
+  }) as BrokerOrderRouteDeps;
 
 /**
  * Issue #5100 (F3 of #5094): the route now refuses unbound previews
@@ -68,7 +68,7 @@ const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteContext =
  * accounts bound (paper + live, stock + options, tenant scope).
  * Tests that assert a refusal use the unbound baseCtx instead.
  */
-async function boundCtx(store: ReturnType<typeof makeStore>): Promise<BrokerOrderRouteContext> {
+async function boundCtx(store: ReturnType<typeof makeStore>): Promise<BrokerOrderRouteDeps> {
   const env = { AGENT_DB: new MockD1Database() } as any;
   for (const binding of [
     { broker: "alpaca", mode: "paper", accountType: "stock", scope: "tenant", accountId: "PA-900" },
@@ -81,7 +81,7 @@ async function boundCtx(store: ReturnType<typeof makeStore>): Promise<BrokerOrde
   ] as const) {
     await upsertAccountBinding(env, "alice", binding);
   }
-  return { ...baseCtx(store), env } as BrokerOrderRouteContext;
+  return { ...baseCtx(store), env } as BrokerOrderRouteDeps;
 }
 
 const req = (method: string, path: string, body?: unknown, login = "alice") =>
@@ -380,13 +380,13 @@ describe("broker order routes (#3089)", () => {
 
 /** Issue #4532 (slice 2): the live/paper mode is stamped on the stored draft at preview time. */
 describe("preview stamps the trade mode (#4532 slice 2)", () => {
-  const prodCtx = async (store: ReturnType<typeof makeStore>): Promise<BrokerOrderRouteContext> =>
+  const prodCtx = async (store: ReturnType<typeof makeStore>): Promise<BrokerOrderRouteDeps> =>
     ({
       ...(await boundCtx(store)),
       readSettingRaw: (key: string) => (key === "etrade:environment" ? "PROD" : null),
-    }) as BrokerOrderRouteContext;
+    }) as BrokerOrderRouteDeps;
 
-  const previewAlpaca = (ctx: BrokerOrderRouteContext) =>
+  const previewAlpaca = (ctx: BrokerOrderRouteDeps) =>
     handleBrokerOrderRoutes(
       req("POST", "/broker/order/preview", { broker: "alpaca", symbol: "ACME", quantity: 2, orderAction: "BUY" }),
       urlOf("/broker/order/preview"),
@@ -451,7 +451,7 @@ describe("preview stamps the trade mode (#4532 slice 2)", () => {
 
 /** Issue #5100 (F3 of #5094): previews and executions enforce the bound account. */
 describe("order preview/execute enforce the bound account (#5100)", () => {
-  const previewReq = (body: Record<string, unknown>, ctx: BrokerOrderRouteContext, store: ReturnType<typeof makeStore>) =>
+  const previewReq = (body: Record<string, unknown>, ctx: BrokerOrderRouteDeps, store: ReturnType<typeof makeStore>) =>
     handleBrokerOrderRoutes(
       req("POST", "/broker/order/preview", body),
       urlOf("/broker/order/preview"),
@@ -460,7 +460,7 @@ describe("order preview/execute enforce the bound account (#5100)", () => {
       ctx,
     );
 
-  const executeReq = (body: Record<string, unknown>, ctx: BrokerOrderRouteContext) =>
+  const executeReq = (body: Record<string, unknown>, ctx: BrokerOrderRouteDeps) =>
     handleBrokerOrderRoutes(
       req("POST", "/broker/order/execute", body),
       urlOf("/broker/order/execute"),
