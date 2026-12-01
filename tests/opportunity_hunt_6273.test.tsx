@@ -58,6 +58,7 @@ import {
   buildFeedJobRegistry,
   readPersistedTechnicalsBars,
 } from "../src/services/feedJobs";
+import { MockD1Database } from "./mock-d1";
 import {
   handleOpportunityHuntRoutes,
   type OpportunityHuntRouteContext,
@@ -78,7 +79,10 @@ import type { YahooDailyBar } from "../src/trading/technicals";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 const ctx: OpportunityHuntRouteContext = {
-  env: { AGENT_DB: {} },
+  // Issue #6734 — the route writes its run record to D1, so the
+  // test env carries a real mock D1 (a bare {} has no prepare and
+  // the record write would fail the request closed).
+  env: { AGENT_DB: new MockD1Database() },
   getOrm: () => undefined,
   readSettingRaw: () => null,
 };

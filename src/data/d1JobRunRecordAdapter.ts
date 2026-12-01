@@ -29,10 +29,12 @@ import {
   MIGRATION_0086_JOB_RUN_RECORDS_OUTCOME_FACTS,
   MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE,
   MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
+  MIGRATION_0099_HUNT_RUN_RECORD_RULES_BARS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
   JOB_RUN_RECORDS_PER_JOB_CAP,
+  type HuntRuleReference,
   type JobRunRecord,
 } from "./jobRunRecordPorts";
 import { normalizeJobRunRecord } from "../services/jobRunRecords";
@@ -48,8 +50,7 @@ export function createD1JobRunRecordDb(d1: D1Database): JobRunRecordDb {
   return createDrizzleD1Db(d1, { schema: { jobRunRecords } });
 }
 
-/** Idempotent schema-ensure: applies migrations 0047 + 0072 + 0073 + 0076 + 0081 + 0084 if unapplied. */
-/** Idempotent schema-ensure: applies migrations 0047 + 0072 + 0073 + 0076 + 0081 + 0086 + 0091 + 0093 if unapplied. */
+/** Idempotent schema-ensure: applies migrations 0047 + 0072 + 0073 + 0076 + 0081 + 0084 + 0086 + 0091 + 0093 + 0099 if unapplied. */
 export async function ensureJobRunRecordsSchema(db: JobRunRecordDb): Promise<number[]> {
   return applyMigrations(db as unknown as MigrationDb, [
     MIGRATION_0047_JOB_RUN_RECORDS,
@@ -61,6 +62,7 @@ export async function ensureJobRunRecordsSchema(db: JobRunRecordDb): Promise<num
     MIGRATION_0086_JOB_RUN_RECORDS_OUTCOME_FACTS,
     MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE,
     MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
+    MIGRATION_0099_HUNT_RUN_RECORD_RULES_BARS,
   ]);
 }
 
@@ -89,6 +91,57 @@ function rowToRecord(row: JobRunRecordRow): JobRunRecord {
           : undefined;
     } catch {
       deliveryStates = undefined;
+    }
+  }
+  // Issue #6734 — the rule references read back through the same
+  // shape: malformed JSON, a non-array, or any entry without a
+  // string ruleId reads as absent, never as a guessed rule.
+  let rules: HuntRuleReference[] | undefined;
+  if (row.rulesJson != null) {
+    try {
+      const parsed: unknown = JSON.parse(row.rulesJson);
+      if (Array.isArray(parsed)) {
+        const refs: HuntRuleReference[] = [];
+        let valid = true;
+        for (const entry of parsed as unknown[]) {
+          if (
+            entry === null ||
+            typeof entry !== "object" ||
+            typeof (entry as { ruleId?: unknown }).ruleId !== "string"
+          ) {
+            valid = false;
+            break;
+          }
+          const ruleVersion = (entry as { ruleVersion?: unknown }).ruleVersion;
+          if (
+            ruleVersion !== undefined &&
+            ruleVersion !== null &&
+            typeof ruleVersion !== "string"
+          ) {
+            valid = false;
+            break;
+          }
+          const parameters = (entry as { parameters?: unknown }).parameters;
+          if (
+            parameters !== undefined &&
+            parameters !== null &&
+            (typeof parameters !== "object" || Array.isArray(parameters))
+          ) {
+            valid = false;
+            break;
+          }
+          refs.push({
+            ruleId: (entry as { ruleId: string }).ruleId,
+            ruleVersion: (ruleVersion as string | null | undefined) ?? null,
+            ...(parameters !== undefined && parameters !== null
+              ? { parameters: parameters as Record<string, unknown> }
+              : {}),
+          });
+        }
+        rules = valid ? refs : undefined;
+      }
+    } catch {
+      rules = undefined;
     }
   }
   return normalizeJobRunRecord({
@@ -161,6 +214,13 @@ function rowToRecord(row: JobRunRecordRow): JobRunRecord {
     ...(row.xlsxKey != null ? { xlsxKey: row.xlsxKey } : {}),
     ...(row.csvKey != null ? { csvKey: row.csvKey } : {}),
     ...(row.reportUrl != null ? { reportUrl: row.reportUrl } : {}),
+    // Issue #6734 — the rule references + bars provenance
+    // (migration 0099). Absent is omitted, like every other
+    // nullable column above; a consumer treats absent via
+    // `?? null`, never an invented rule or asOf.
+    ...(rules !== undefined ? { rules } : {}),
+    ...(row.barsAsOf != null ? { barsAsOf: row.barsAsOf } : {}),
+    ...(row.barsStale != null ? { barsStale: row.barsStale === 1 } : {}),
   });
 }
 
@@ -316,6 +376,21 @@ export class D1JobRunRecordStore {
       artifactRefsJson: record.artifactRefs !== undefined ? JSON.stringify(record.artifactRefs) : null,
       // Issue #6006 — the outcome facts ride the record verbatim.
       ...outcomeFactColumns(record),
+      // Issue #6734 — the rule references + bars provenance ride
+      // the record verbatim. Null rules write NULL (the run
+      // recorded before the catalog named its rules); a null
+      // barsAsOf / barsStale writes NULL, never an invented value.
+      rulesJson:
+        record.rules !== undefined && record.rules !== null
+          ? JSON.stringify(record.rules)
+          : null,
+      barsAsOf: record.barsAsOf ?? null,
+      barsStale:
+        record.barsStale === undefined || record.barsStale === null
+          ? null
+          : record.barsStale
+            ? 1
+            : 0,
     })
     // Issue #6101 (Q2) — retry-safe by key: the unique index on
     // (job_id, started, finished) is the derived identity, and a

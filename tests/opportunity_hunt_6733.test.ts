@@ -63,7 +63,10 @@ import { makeLedgerStub } from "./ledger-stub";
 import type { YahooDailyBar } from "../src/trading/technicals";
 
 const CALLER = { userLogin: "test-user", principalKind: "session" as const };
-const HUNT_ENV = { AGENT_DB: {} } as never;
+// Issue #6734 — the Hono route writes its run record to D1, so the
+// test env carries a real mock D1 (a bare {} has no prepare and the
+// record write would fail the request closed).
+const HUNT_ENV = { AGENT_DB: new MockD1Database() } as never;
 const NOW = new Date("2026-11-23T12:00:00.000Z");
 
 function makeEnv() {
@@ -85,10 +88,12 @@ function makeEnv() {
 // same loader the executor builds (loadHuntCloses over the mocked
 // persisted bars).
 async function runScheduledHunt(env: any) {
-  return executeOpportunityHunt({
+  const { result } = await executeOpportunityHunt({
     now: () => NOW,
+    trigger: "scheduled",
     loadCloses: () => loadHuntCloses(env, NOW),
   });
+  return result;
 }
 
 function bars(closes: number[]): YahooDailyBar[] {
@@ -251,7 +256,7 @@ describe("one loader: the scheduled path (#6733)", () => {
     // A direct call pins the loader's own contract (the scheduled
     // handler and the Hono route both delegate to this function).
     mockDipBars();
-    const closes = await loadHuntCloses({ AGENT_DB: {} }, NOW);
+    const { closes } = await loadHuntCloses({ AGENT_DB: {} }, NOW);
     expect([...closes.keys()].sort()).toEqual(["AAAA", "BBBB", "CCCC"]);
     expect(closes.get("AAAA")).toEqual([...Array(14).fill(100), 98]);
   });

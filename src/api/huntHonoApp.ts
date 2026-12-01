@@ -50,10 +50,15 @@ import type { Env } from "../types";
 import { resolveApiCaller } from "../server/resolveApiCaller";
 import { loadHuntHoldings } from "../server/routes/handlers/opportunityHunt";
 import {
+  buildHuntRunRecordInput,
   executeOpportunityHunt,
   loadHuntCloses,
+  type HuntBarsMeta,
   type OpportunityHuntResult,
 } from "../services/opportunityHunt";
+import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
+import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../observability/structuredLogger";
 import { getPdfAsset } from "../agents/report-asset-agent";
 import { runReportPipeline } from "../services/unifiedReportPipeline";
 import { storeReportAtGenerationWithR2 } from "../services/scheduledReports";
@@ -235,18 +240,95 @@ class HuntRunRoute extends OpenAPIRoute {
     }
     try {
       const now = new Date();
+      const started = now.toISOString();
       const ctx = workerHuntContext(c.env);
+      // Issue #6734 — the run record + the structured logs. The
+      // logger is the codebase-wide seam (createObservabilitySink
+      // never returns null — unbound it falls back to console, and
+      // the logger never fails the caller); the recorder is the D1
+      // recorder when AGENT_DB is bound, fail-closed otherwise (a
+      // record-write failure fails the request rather than letting
+      // a successful hunt vanish from the ledger — the #6102
+      // fail-closed rule for blocking writes).
+      const logger = createStructuredLogger(createObservabilitySink(c.env), {
+        component: "opportunity-hunt",
+        actorId: caller.userLogin,
+      });
+      const recorder = jobRunRecorderFromEnv(c.env);
       const { holdings, status: holdingsStatus } = await loadHuntHoldings(
         c.req.raw,
         ctx,
       );
-      const result = await executeOpportunityHunt({
-        now: () => now,
-        loadCloses: () => loadHuntCloses(ctx.env, now),
-        holdings,
-        holdingsStatus,
-      });
-      return Response.json({ ok: true, ...result });
+      try {
+        const { result, bars } = await executeOpportunityHunt({
+          now: () => now,
+          trigger: "manual",
+          loadCloses: () => loadHuntCloses(ctx.env, now),
+          holdings,
+          holdingsStatus,
+          logger,
+        });
+        try {
+          await recorder.recordRun({
+            ...buildHuntRunRecordInput({
+              result,
+              bars,
+              started,
+              finished: new Date().toISOString(),
+              triggeredBy: "manual",
+              userId: caller.userLogin,
+            }),
+            system: "worker-api",
+          });
+        } catch (recordErr) {
+          // The hunt succeeded; the record write failed. Fail
+          // closed: the request fails with the named record error
+          // rather than returning a success the ledger cannot
+          // account for. This return stays inside the inner try so
+          // the outer catch does not mislabel it a hunt failure.
+          const recordMessage =
+            recordErr instanceof Error ? recordErr.message : String(recordErr);
+          return huntError(
+            "opportunity_hunt_record_failed",
+            `opportunity_hunt_record_failed: ${recordMessage}`,
+            500,
+          );
+        }
+        return Response.json({ ok: true, ...result });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const code = message.split(":")[0] || "opportunity_hunt_failed";
+        // The hunt failed — the failure itself gets a record (the
+        // record is what makes a failed run investigable after the
+        // fact; the bars metadata rides the thrown error, so a
+        // stale-bars failure still names what was stale). A
+        // record-write failure here is logged, never masks the
+        // original error.
+        try {
+          await recorder.recordRun({
+            ...buildHuntRunRecordInput({
+              result: null,
+              bars:
+                (err as { bars?: HuntBarsMeta }).bars ?? null,
+              started,
+              finished: new Date().toISOString(),
+              triggeredBy: "manual",
+              userId: caller.userLogin,
+              error: message,
+            }),
+            system: "worker-api",
+          });
+        } catch (recordErr) {
+          const recordMessage =
+            recordErr instanceof Error ? recordErr.message : String(recordErr);
+          logger.error(
+            "opportunity_hunt.record_failed",
+            { trigger: "manual", error: recordMessage },
+            { errorCode: "opportunity_hunt_record_failed" },
+          );
+        }
+        return huntError(code, message, 500);
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       const code = message.split(":")[0] || "opportunity_hunt_failed";
