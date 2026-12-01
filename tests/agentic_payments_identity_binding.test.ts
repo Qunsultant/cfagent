@@ -134,6 +134,7 @@ vi.mock("../src/services/marketDataResearch", () => ({
 
 import worker from "../src/server";
 import { PREMIUM_GATEWAY_INSTANCE } from "../src/server";
+import { createSession } from "../src/security/session";
 import type { Env, X402PaymentProof } from "../src/types";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -180,7 +181,6 @@ import {
 // ===========================================================================
 
 const LOGIN = "octocat-183";
-const SESSION_ID = "0d9a1830-1c2b-4e3f-8a5b-183000000001";
 
 interface ForwardedCall {
   id: string;
@@ -189,11 +189,14 @@ interface ForwardedCall {
   userId: string | null;
 }
 
-function makeTransportEnv() {
+async function makeTransportEnv() {
   const forwarded: ForwardedCall[] = [];
   const kv = new Map<string, string>();
-  kv.set(`sessions:${SESSION_ID}`, JSON.stringify({ githubLogin: LOGIN, userId: "183", login: LOGIN }));
   const env: any = {
+    // #6989: sessions live on D1 now — the env binds a working AGENT_DB
+    // and the session is minted through the D1 factory (its id is
+    // returned for the cookie); nothing reads sessions from the DO fake.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
     SESSION_STORE: {
       idFromName: (name: string) => name,
       get: (_id: unknown) => ({
@@ -228,7 +231,13 @@ function makeTransportEnv() {
       }),
     },
   };
-  return { env: env as Env, forwarded };
+  const sessionId = await createSession(env as Env, {
+    githubLogin: LOGIN,
+    githubAvatar: "",
+    githubName: LOGIN,
+    createdAt: Date.now(),
+  });
+  return { env: env as Env, forwarded, sessionId };
 }
 
 const treq = (
@@ -247,14 +256,14 @@ const treq = (
 
 describe("worker /api/payments/agentic/* — session required (#183)", () => {
   it("GET wallet unauthenticated → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeTransportEnv();
+    const { env, forwarded } = await makeTransportEnv();
     const res = await worker.fetch(treq("/api/payments/agentic/wallet"), env);
     expect(res.status).toBe(401);
     expect(forwarded).toHaveLength(0);
   });
 
   it("GET wallet with only an asserted x-user-id → 401 (header no longer asserts identity)", async () => {
-    const { env, forwarded } = makeTransportEnv();
+    const { env, forwarded } = await makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/payments/agentic/wallet", { headers: { "x-user-id": "victim-user" } }),
       env,
@@ -264,7 +273,7 @@ describe("worker /api/payments/agentic/* — session required (#183)", () => {
   });
 
   it("POST auto-approve-limit unauthenticated → 401, agent never invoked", async () => {
-    const { env, forwarded } = makeTransportEnv();
+    const { env, forwarded } = await makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/payments/agentic/auto-approve-limit", { method: "POST", body: { limitUSD: 9.99 } }),
       env,
@@ -274,10 +283,10 @@ describe("worker /api/payments/agentic/* — session required (#183)", () => {
   });
 
   it("GET wallet with a session → handled in Worker with zero DO forwarding under SESSION user only", async () => {
-    const { env, forwarded } = makeTransportEnv();
+    const { env, forwarded, sessionId } = await makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/payments/agentic/wallet", {
-        cookie: SESSION_ID,
+        cookie: sessionId,
         headers: { "x-user-id": "victim-user" },
       }),
       env,
@@ -289,7 +298,7 @@ describe("worker /api/payments/agentic/* — session required (#183)", () => {
 
 describe("worker /api/premium/* — paid access, no asserted identity (#183)", () => {
   it("anonymous request → handled in Worker with zero DO forwarding and requires x402 payment (402)", async () => {
-    const { env, forwarded } = makeTransportEnv();
+    const { env, forwarded } = await makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/premium/options-scan", {
         headers: { "x-user-id": "victim-user", "x-user-login": "victim-user" },
@@ -301,17 +310,17 @@ describe("worker /api/premium/* — paid access, no asserted identity (#183)", (
   });
 
   it("anonymous request without any identity header → same Worker 402 payment gate", async () => {
-    const { env, forwarded } = makeTransportEnv();
+    const { env, forwarded } = await makeTransportEnv();
     const res = await worker.fetch(treq("/api/premium/stock-signals"), env);
     expect(res.status).toBe(402);
     expect(forwarded).toHaveLength(0);
   });
 
   it("session request → handled in Worker with zero DO forwarding (402 without x402 payment)", async () => {
-    const { env, forwarded } = makeTransportEnv();
+    const { env, forwarded, sessionId } = await makeTransportEnv();
     const res = await worker.fetch(
       treq("/api/premium/options-scan", {
-        cookie: SESSION_ID,
+        cookie: sessionId,
         headers: { "x-user-id": "victim-user", "x-user-login": "victim-user" },
       }),
       env,
@@ -321,7 +330,7 @@ describe("worker /api/premium/* — paid access, no asserted identity (#183)", (
   });
 
   it("OPTIONS preflight for both families still answers without a session and never forwards", async () => {
-    const { env, forwarded } = makeTransportEnv();
+    const { env, forwarded } = await makeTransportEnv();
     for (const path of ["/api/premium/options-scan", "/api/payments/agentic/wallet"]) {
       const res = await worker.fetch(treq(path, { method: "OPTIONS" }), env);
       expect(res.status).toBe(200);

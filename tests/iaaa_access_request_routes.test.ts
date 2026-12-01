@@ -45,7 +45,8 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { createMembership } from "../src/security/authorization";
-import { wiredMembershipStore } from "../src/security/session";
+import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
+import { sessionStore } from "../src/security/session";
 import type { Env } from "../src/types";
 
 const NOW = 1_790_000_000_000;
@@ -63,7 +64,8 @@ async function makeEnv() {
   const { namespace } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the five session rows
   // there and bind AGENT_DB (the DO fake's session rows are never
-  // read). #7036: memberships live on D1 too — seed the D1 store.
+  // read). Memberships stay in the DO fake: that family has not
+  // moved yet.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, MEMBER_SESSION, {
     githubLogin: "member-user",
@@ -106,7 +108,7 @@ async function makeEnv() {
     // sessions accepted), so the flag is off explicitly here.
     IAAA_WIRING_ENABLED: "0",
   } as unknown as Env;
-  const membershipStore = wiredMembershipStore(env);
+  const membershipStore = createKvMembershipStore(sessionStore(env));
   await createMembership(membershipStore, {
     internalUserId: MEMBER_ID,
     tenantId: "primary",
@@ -235,7 +237,7 @@ describe("access-request routes (#1274)", () => {
     const firstBody = (await first.json()) as { pendingSecondApproval: boolean; request: { status: string } };
     expect(firstBody.pendingSecondApproval).toBe(true);
     expect(firstBody.request.status).toBe("pending");
-    const membershipStore = wiredMembershipStore(env);
+    const membershipStore = createKvMembershipStore(sessionStore(env));
     expect(
       (await membershipStore.getMembershipsByUser(MEMBER_ID)).some((m) =>
         m.tenantId === "primary" && m.roleBindings.some((b) => b.role === "tenant-admin"),
@@ -280,7 +282,7 @@ describe("access-request routes (#1274)", () => {
   it("decision: pending requests grant nothing until approved", async () => {
     const env = await makeEnv();
     await worker.fetch(req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION), env);
-    const membershipStore = wiredMembershipStore(env);
+    const membershipStore = createKvMembershipStore(sessionStore(env));
     const memberships = await membershipStore.getMembershipsByUser(MEMBER_ID);
     expect(memberships.some((m) => m.roleBindings.some((b) => b.role === "tenant-admin"))).toBe(false);
   });

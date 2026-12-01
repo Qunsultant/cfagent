@@ -8,7 +8,7 @@
  * with zero app change). The CapabilityMapView renders from the port.
  *
  * Pins in this file:
- * - manifest shape: twenty-nine capabilities in draft order, statuses per
+ * - manifest shape: fifteen capabilities in draft order, statuses per
  *   docs/supra/supralab.md §4, pipeline, footer,
  *   handles, logo, SupraStack mapping, unmapped features.
  * - port conformance: JsonBrandAdapter satisfies the BrandPort contract.
@@ -56,20 +56,6 @@ const CAPABILITY_KEYS = [
   "supralin",
   "suprasec",
   "supraexp",
-  "suprarec",
-  "supraset",
-  "suprareg",
-  "suprapub",
-  "suprawho",
-  "suprapay",
-  "supravia",
-  "supraway",
-  "suprasku",
-  "suprares",
-  "suprarev",
-  "suprasoc",
-  "suprasub",
-  "supramkt",
 ];
 
 afterEach(() => {
@@ -77,7 +63,7 @@ afterEach(() => {
 });
 
 describe("brand manifest (issue #6709)", () => {
-  it("has twenty-nine capabilities in draft order, with the supralab §4 statuses", () => {
+  it("has fifteen capabilities in draft order, with the supralab §4 statuses", () => {
     const manifest = getBrandManifest();
     expect(manifest.version).toBe(1);
     expect(manifest.capabilities.map((capability) => capability.key)).toEqual(CAPABILITY_KEYS);
@@ -99,20 +85,6 @@ describe("brand manifest (issue #6709)", () => {
       supralin: "partial",
       suprasec: "partial",
       supraexp: "partial",
-      suprarec: "partial",
-      supraset: "partial",
-      suprareg: "partial",
-      suprapub: "partial",
-      suprawho: "partial",
-      suprapay: "partial",
-      supravia: "partial",
-      supraway: "partial",
-      suprasku: "partial",
-      suprares: "partial",
-      suprarev: "partial",
-      suprasoc: "partial",
-      suprasub: "partial",
-      supramkt: "partial",
     });
   });
 
@@ -126,9 +98,9 @@ describe("brand manifest (issue #6709)", () => {
     expect(manifest.platform.name).toBe("SupraHub");
     expect(manifest.platform.shortName).toBe("SupraHub");
     expect(manifest.platform.description).toBe(
-      "The platform — the boundary containing the twenty-nine capabilities below. It is not a thirtieth capability and not an executor.",
+      "The platform — the boundary containing the fifteen capabilities below. It is not a sixteenth capability and not an executor.",
     );
-    expect(manifest.pipeline).toEqual(["supratap", "suprares", "suprasim", "supraud", "supracap", "supraexe"]);
+    expect(manifest.pipeline).toEqual(["supratap", "suprabox", "suprasim", "supraud", "supracap", "supraexe"]);
     expect(manifest.pipelineNote).toBe(
       "SupraPre gates SupraExe · SupraSec guards the platform · SupraLin observes all · SupraFlo is the only executor",
     );
@@ -170,8 +142,8 @@ describe("brand manifest (issue #6709)", () => {
       owner: "CDO",
     });
     expect(byKey.get("suprabox")?.supraStack).toEqual({
-      platform: "Technology platform",
-      owner: "CTO",
+      platform: "Research platform",
+      owner: "Chief Research Officer",
     });
     expect(byKey.get("suprasim")?.supraStack).toEqual({
       platform: "Research platform / Investment platform",
@@ -206,73 +178,35 @@ describe("brand manifest (issue #6709)", () => {
       platform: "Experience platform",
       owner: "CPO",
     });
-    // Fourteen capabilities added for the twenty-nine-capability map
-    // (#7033): proposed SupraStack values, same rule as the draft pins.
-    expect(byKey.get("suprarec")?.supraStack).toEqual({
-      platform: "Data & knowledge platform",
-      owner: "CDO",
+    // Unmapped features: 14 with no capability + Stock Hub partial.
+    // SecurityHub is NOT listed — SupraSec claims it (see consistency
+    // pin below), so the 15-item draft list loses exactly that one.
+    expect(manifest.unmappedFeatures.map((feature) => feature.label)).toEqual([
+      "Agents",
+      "Assets Hub",
+      "Billing",
+      "Copilot Ideas",
+      "Checkout",
+      "Developer & MCP",
+      "Email & Slack Agents",
+      "Marketing Hub",
+      "Payment Assurance",
+      "Payments",
+      "Platform Admin",
+      "Product Hub",
+      "Revenue Analytics",
+      "Voice Trading Desk",
+      "Stock Hub",
+    ]);
+    expect(manifest.unmappedFeatures.find((feature) => feature.label === "Stock Hub")).toEqual({
+      label: "Stock Hub",
+      tab: "stock-hub",
+      note: "Partial — only its Research view is mapped (SupraBox); Stock Screener, Patterns, Opportunity Hunt, Presets are not.",
     });
-    expect(byKey.get("supraset")?.supraStack).toEqual({
-      platform: "Technology platform",
-      owner: "CTO",
-    });
-    expect(byKey.get("suprareg")?.supraStack).toEqual({
-      platform: "Technology platform",
-      owner: "CTO",
-    });
-    expect(byKey.get("suprapub")?.supraStack).toEqual({
-      platform: "Operations platform",
-      owner: "COO",
-    });
-    expect(byKey.get("suprawho")?.supraStack).toEqual({
-      platform: "Security & trust platform",
-      owner: "CISO",
-    });
-    expect(byKey.get("suprapay")?.supraStack).toEqual({
-      platform: "Operations / trading platform",
-      owner: "COO",
-    });
-    expect(byKey.get("supravia")?.supraStack).toEqual({
-      platform: "Technology platform",
-      owner: "CTO",
-    });
-    expect(byKey.get("supraway")?.supraStack).toEqual({
-      platform: "Technology platform",
-      owner: "CTO",
-    });
-    expect(byKey.get("suprasku")?.supraStack).toEqual({
-      platform: "Product platform",
-      owner: "CPO",
-    });
-    expect(byKey.get("suprares")?.supraStack).toEqual({
-      platform: "Research platform",
-      owner: "Chief Research Officer",
-    });
-    expect(byKey.get("suprarev")?.supraStack).toEqual({
-      platform: "Finance platform",
-      owner: "CFO",
-    });
-    expect(byKey.get("suprasoc")?.supraStack).toEqual({
-      platform: "Experience platform",
-      owner: "CPO",
-    });
-    expect(byKey.get("suprasub")?.supraStack).toEqual({
-      platform: "Commercial platform",
-      owner: "CBO",
-    });
-    expect(byKey.get("supramkt")?.supraStack).toEqual({
-      platform: "Marketing platform",
-      owner: "CPO",
-    });
-    // Unmapped features: none. Every live nav tab is claimed by a
-    // capability surface or route; retired redirects (ads, approvals)
-    // are not live areas and are not listed.
-    expect(manifest.unmappedFeatures).toEqual([]);
     // Consistency: fully-unmapped tabs are claimed by no capability
     // surface or route — the two lists partition the nav. A feature
     // WITH a note is partial by design: its tab IS claimed, and the
-    // note says which views are not. The list is empty today, so this
-    // loop runs vacuously; it pins the rule for the next unmapped tab.
+    // note says which views are not (Stock Hub: only Research mapped).
     const claimedTabs = new Set<string>();
     for (const capability of manifest.capabilities) {
       for (const surface of capability.surfaces) claimedTabs.add(surface.tab);
@@ -294,18 +228,10 @@ describe("brand manifest (issue #6709)", () => {
       "Workflow execution — the only executor in the platform.",
     );
     expect(byKey.get("supraflo")?.route).toEqual({ tab: "workflow-runs" });
-    // SupraBox is sandboxing now (#7033): no route, no surfaces, Platform
-    // Core group, Technology-platform SupraStack (see the pin above).
-    expect(byKey.get("suprabox")?.description).toBe(
-      "Sandboxing — isolated sandbox compute for bounded work.",
-    );
-    expect(byKey.get("suprabox")?.group).toBe("Platform Core");
-    expect(byKey.get("suprabox")?.route).toBeNull();
-    expect(byKey.get("suprabox")?.surfaces).toEqual([]);
+    expect(byKey.get("suprabox")?.route).toEqual({ tab: "stock-hub", view: "research" });
     expect(byKey.get("suprakno")?.surfaces).toEqual([
       { label: "Docs & Reports", tab: "docs" },
       { label: "Search", tab: "search" },
-      { label: "Reports", tab: "reports" },
     ]);
     // SupraSec: Safety group, Partial, SecurityHub surface.
     expect(byKey.get("suprasec")?.description).toBe(
@@ -313,13 +239,9 @@ describe("brand manifest (issue #6709)", () => {
     );
     expect(byKey.get("suprasec")?.group).toBe("Safety");
     expect(byKey.get("suprasec")?.route).toEqual({ tab: "security-hub" });
-    expect(byKey.get("suprasec")?.surfaces).toEqual([
-      { label: "SecurityHub", tab: "security-hub" },
-      { label: "Proposal Review", tab: "review" },
-    ]);
-    // SupraExp: Experience group, Partial. It renders every capability's
-    // surfaces, but its primary address is the chat tab (#7033), with
-    // Copilot Ideas, Voice Trading Desk, and Navigation Settings surfaces.
+    expect(byKey.get("suprasec")?.surfaces).toEqual([{ label: "SecurityHub", tab: "security-hub" }]);
+    // SupraExp: Experience group, Partial, map-only by design (it renders
+    // every capability's surfaces, so it has no single primary address).
     expect(byKey.get("supraexp")?.description).toBe(
       "The UX platform: the human-facing surface of SupraHub — GUI, Chat, Voice, Notifications — composed from one shell, one primitive set, one token system, under one control plane",
     );
@@ -327,62 +249,11 @@ describe("brand manifest (issue #6709)", () => {
     expect(byKey.get("supraexp")?.tagline).toBe(
       "The UX platform: the human-facing surface of SupraHub",
     );
-    expect(byKey.get("supraexp")?.route).toEqual({ tab: "chat" });
-    expect(byKey.get("supraexp")?.surfaces).toEqual([
-      { label: "Copilot Ideas", tab: "chat" },
-      { label: "Voice Trading Desk", tab: "voice" },
-      { label: "Navigation Settings", tab: "nav-settings" },
-    ]);
     // Map-only by design: no user surface, no route.
-    for (const key of ["supraque", "suprasyn", "suprawho", "supraway", "suprabox"]) {
+    for (const key of ["supraque", "suprasyn", "supraexp"]) {
       expect(byKey.get(key)?.route).toBeNull();
       expect(byKey.get(key)?.surfaces).toEqual([]);
     }
-  });
-
-  it("pins the fourteen capabilities added for the twenty-nine-capability map (#7033)", () => {
-    const manifest = getBrandManifest();
-    const byKey = new Map(manifest.capabilities.map((capability) => [capability.key, capability]));
-    const expected: Array<{
-      key: string;
-      group: string;
-      route: { tab: string } | null;
-      surfaces: Array<{ label: string; tab: string; view?: string }>;
-    }> = [
-      { key: "suprarec", group: "Safety", route: { tab: "ledger" }, surfaces: [{ label: "Run Ledger", tab: "ledger" }] },
-      { key: "supraset", group: "Platform Core", route: { tab: "platform-admin" }, surfaces: [{ label: "Platform Admin", tab: "platform-admin" }] },
-      { key: "suprareg", group: "Platform Core", route: { tab: "agents" }, surfaces: [{ label: "Agents", tab: "agents" }, { label: "Workflow Catalog", tab: "workflow-catalog" }] },
-      { key: "suprapub", group: "Orchestration Core", route: { tab: "omnichannel" }, surfaces: [{ label: "Email & Slack Agents", tab: "omnichannel" }] },
-      { key: "suprawho", group: "Platform Core", route: null, surfaces: [] },
-      { key: "suprapay", group: "Live", route: { tab: "payments" }, surfaces: [{ label: "Payments", tab: "payments" }, { label: "Checkout", tab: "checkout" }, { label: "Payment Assurance", tab: "payment-assurance" }] },
-      { key: "supravia", group: "Platform Core", route: { tab: "endpoints" }, surfaces: [{ label: "Developer & MCP", tab: "endpoints" }] },
-      { key: "supraway", group: "Platform Core", route: null, surfaces: [] },
-      { key: "suprasku", group: "Product Management", route: { tab: "product-hub" }, surfaces: [{ label: "Product Hub", tab: "product-hub" }] },
-      { key: "suprares", group: "Research", route: { tab: "stock-hub" }, surfaces: [
-        { label: "Stock Hub", tab: "stock-hub" },
-        { label: "Stock Screener", tab: "stock-hub", view: "screeners" },
-        { label: "Options Screener", tab: "options-screener" },
-        { label: "Goal Screen", tab: "goal-screen" },
-        { label: "Screeners", tab: "screeners" },
-        { label: "Strategy/Symbol Scanner", tab: "scanner" },
-        { label: "Assets Hub", tab: "assets-hub" },
-        { label: "Research", tab: "research" },
-        { label: "Options", tab: "options" },
-        { label: "Options Flows", tab: "options-flows" },
-      ] },
-      { key: "suprarev", group: "Product Management", route: { tab: "revenue" }, surfaces: [{ label: "Revenue Analytics", tab: "revenue" }] },
-      { key: "suprasoc", group: "Experience", route: { tab: "social" }, surfaces: [{ label: "Social", tab: "social" }, { label: "Referrals", tab: "referrals" }] },
-      { key: "suprasub", group: "Live", route: { tab: "billing" }, surfaces: [{ label: "Billing", tab: "billing" }] },
-      { key: "supramkt", group: "Product Management", route: { tab: "marketing-hub" }, surfaces: [{ label: "Marketing Hub", tab: "marketing-hub" }] },
-    ];
-    for (const { key, group, route, surfaces } of expected) {
-      expect(byKey.get(key)?.group).toBe(group);
-      expect(byKey.get(key)?.route).toEqual(route);
-      expect(byKey.get(key)?.surfaces).toEqual(surfaces);
-    }
-    // Run Ledger is shared: SupraRec owns the ledger, SupraLin traces over
-    // it, so both entries name the same surface (see supralab.md §2).
-    expect(byKey.get("supralin")?.surfaces).toContainEqual({ label: "Run Ledger", tab: "ledger" });
   });
 });
 
@@ -409,7 +280,7 @@ describe("BrandPort conformance (issue #6709)", () => {
     badPipeline.pipeline = ["supratap", "no-such-capability"];
     expect(() => validateBrandManifest(badPipeline)).toThrow();
     expect(() => setBrandManifest(badPipeline)).toThrow();
-    expect(getBrandManifest().capabilities).toHaveLength(29);
+    expect(getBrandManifest().capabilities).toHaveLength(15);
     const badStack = JSON.parse(JSON.stringify(ORIGINAL_MANIFEST)) as BrandManifest;
     delete (badStack.capabilities[0] as unknown as Record<string, unknown>).supraStack;
     expect(() => validateBrandManifest(badStack)).toThrow();
@@ -511,20 +382,6 @@ describe("rename drill (issue #6709)", () => {
       ["SupraLin", "RenamedLin"],
       ["SupraSec", "RenamedSec"],
       ["SupraExp", "RenamedExp"],
-      ["SupraRec", "RenamedRec"],
-      ["SupraSet", "RenamedSet"],
-      ["SupraReg", "RenamedReg"],
-      ["SupraPub", "RenamedPub"],
-      ["SupraWho", "RenamedWho"],
-      ["SupraPay", "RenamedPay"],
-      ["SupraVia", "RenamedVia"],
-      ["SupraWay", "RenamedWay"],
-      ["SupraSku", "RenamedSku"],
-      ["SupraRes", "RenamedRes"],
-      ["SupraRev", "RenamedRev"],
-      ["SupraSoc", "RenamedSoc"],
-      ["SupraSub", "RenamedSub"],
-      ["SupraMkt", "RenamedMkt"],
     ];
     let serialized = JSON.stringify(ORIGINAL_MANIFEST);
     for (const [oldName, newName] of replacements) {
@@ -571,19 +428,15 @@ describe("capability map renders SupraStack + unmapped (issue #6709)", () => {
       expect(text).toContain("Security & trust platform");
       expect(text).toContain("CISO");
       expect(text).toContain("Shared runtime — Generic workflow capability #3700");
-      // 29 capabilities render, including the new ones.
+      // 15 capabilities render, including the new one.
       expect(text).toContain("SupraExp");
       expect(text).toContain("SupraSec");
-      expect(text).toContain("SupraRes");
-      expect(text).toContain("SupraSub");
-      expect(text).toContain("29 capabilities");
-      // Unmapped section is empty now: every live nav tab is claimed, so
-      // Agents, Voice Trading Desk, and Stock Hub appear as capability
-      // surfaces (SupraReg, SupraExp, SupraRes), never as unmapped.
+      expect(text).toContain("15 capabilities");
+      // Unmapped section: features with no capability + Stock Hub partial.
       expect(text).toContain("Agents");
       expect(text).toContain("Voice Trading Desk");
       expect(text).toContain("Stock Hub");
-      expect(text).not.toContain("Partial — only its Research view is mapped");
+      expect(text).toContain("Partial — only its Research view is mapped");
       // SecurityHub is claimed by SupraSec, so it appears exactly once
       // (as SupraSec's surface) and never in the unmapped list.
       expect(text.split("SecurityHub").length - 1).toBe(1);

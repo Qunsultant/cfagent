@@ -122,8 +122,8 @@ const STORAGE_ALLOW_LIST: Array<[string, number, string]> = [
   // into src/data/ ports & adapters.
   ["src/actors/cfAgentsAdapter.ts", 1, "permanent — Agents-SDK shim (ADR-out)"],
   ["src/services/receiptSurface.ts", 3, "issue #2543 receipt read-back: meter + tier reads over the sql seam (usage port drops detail_json; no port path exists); #3185 adds the tenant-scoped meter read beside the login read (#4601 keeps the route login-scoped)"],
-  ["src/server/routes/handlers/orchestratorMigration.ts", 3, "issue #2681 orchestrator migration: DO-internal table export/import — sqlite_master discovery, SELECT *, INSERT OR REPLACE; the migration driver must read the source instance's own storage, no port path exists for cross-instance table copy"],
-  ["src/server/routes/handlers/schedules.ts", 3, "issue #1766 nightly retention legs: DO-internal orphan-sweep read (body_r2_key), sqlite_master discovery, and per-table SELECT * for the R2 snapshot; the pass runs inside the DO and reads its own storage, no port path exists for own-instance table dump"],
+  ["src/agents/routes/orchestratorMigration.ts", 3, "issue #2681 orchestrator migration: DO-internal table export/import — sqlite_master discovery, SELECT *, INSERT OR REPLACE; the migration driver must read the source instance's own storage, no port path exists for cross-instance table copy"],
+  ["src/agents/routes/schedules.ts", 3, "issue #1766 nightly retention legs: DO-internal orphan-sweep read (body_r2_key), sqlite_master discovery, and per-table SELECT * for the R2 snapshot; the pass runs inside the DO and reads its own storage, no port path exists for own-instance table dump"],
   // Issue #2437: checkpointed audit-chain verification — one read-only
   // rowid-window SELECT (WHERE rowid > ?) over the DO's own mas_events.
   // No repository port can express a rowid window (the where-language
@@ -201,9 +201,9 @@ const STEP4B_DATA_LAYER_FILES: Array<[string, number]> = [
 /** The step-4a family: zero above-layer sites remain. */
 const STEP4A_SERVICE_FILES = [
   "src/agents/orchestrator/asyncJobs.ts",
-  "src/server/routes/handlers/maintenance.ts",
+  "src/agents/routes/maintenance.ts",
   "src/agentic/chainExecutor.ts",
-  "src/server/routes/handlers/workflowRuns.ts",
+  "src/agents/routes/workflowRuns.ts",
   "src/services/asyncJobGate.ts",
   "src/services/shardJobs.ts",
 ] as const;
@@ -235,9 +235,9 @@ const STEP4A_DATA_LAYER_FILES: Array<[string, number]> = [
 const STEP4D_SERVICE_FILES = [
   "src/services/scheduledReports.ts",
   "src/agents/orchestrator/autopilot.ts",
-  "src/server/routes/handlers/screenerPresets.ts",
-  "src/server/routes/handlers/reports.ts",
-  "src/server/routes/handlers/autopilot.ts",
+  "src/agents/routes/screenerPresets.ts",
+  "src/agents/routes/reports.ts",
+  "src/agents/routes/autopilot.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
   "src/services/reportSemanticIndex.ts",
   "src/services/screenerPresetResolution.ts",
@@ -571,24 +571,8 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_data_providers: { layer: ["src/data/doSqliteProviderConfigAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_data_provider_routes: { layer: ["src/data/doSqliteProviderConfigAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_data_captures: { layer: ["src/data/doSqliteProviderCaptureAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
-  mas_opportunity_scans: {
-    // Issue #6926 — migration 0098's `mas_opportunity_scans`
-    // CREATE TABLE + index live in the D1 catalogue, so
-    // d1Catalogue.ts is a writer of this table in the same
-    // layer-writer kind (DDL statements reproduced there,
-    // applied by the migration runner). Same precedent as
-    // unified_schedules (migration 0092).
-    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"],
-  },
-  mas_discovery_runs: {
-    // Issue #6926 — migration 0099's `mas_discovery_runs`
-    // CREATE TABLE + index live in the D1 catalogue, so
-    // d1Catalogue.ts is a writer of this table in the same
-    // layer-writer kind (DDL statements reproduced there,
-    // applied by the migration runner). Same precedent as
-    // mas_opportunity_scans (migration 0098).
-    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"],
-  },
+  mas_opportunity_scans: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
+  mas_discovery_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_discovery_setup_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_discovery_alerts: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_iv_history: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
@@ -978,11 +962,11 @@ function funnelCallSites(): Array<[string, string, string]> {
  *  the 5b–5d shape). The roots the flag-on paths compose
  *  through are pinned in the STEP5E section below. */
 const STEP5_FUNNEL_SITES: Array<[string, string, string]> = [
-  ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
-  ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
-  ["src/server/routes/handlers/kvWipe.ts", "createStoreKv", "etrade"],
-  ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "etrade"],
-  ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "sessions"],
+  ["src/agents/routes/adminTenantQueues.ts", "listStoreEntries", "sessions"],
+  ["src/agents/routes/adminTenantQueues.ts", "listStoreEntries", "sessions"],
+  ["src/agents/routes/kvWipe.ts", "createStoreKv", "etrade"],
+  ["src/agents/routes/kvWipe.ts", "listStoreEntries", "etrade"],
+  ["src/agents/routes/kvWipe.ts", "listStoreEntries", "sessions"],
   ["src/data/createAuditPorts.ts", "createStoreSender", "sessions"],
   ["src/data/createBucketPorts.ts", "createStoreKv", "<dynamic>"],
   ["src/data/createBucketPorts.ts", "createStoreSender", "<dynamic>"],
@@ -1023,7 +1007,7 @@ const STEP5_FUNNEL_SITES: Array<[string, string, string]> = [
 
 describe("global D-D census: step 5 — SessionStore funnel composition sites (#2432)", () => {
   it("the funnel's composition sites are exactly the pinned set", () => {
-    expect(funnelCallSites()).toEqual([...STEP5_FUNNEL_SITES].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
+    expect(funnelCallSites()).toEqual(STEP5_FUNNEL_SITES);
   });
 });
 
@@ -1083,35 +1067,11 @@ function step5bPortSites(): Array<[string, string, number]> {
 }
 
 const STEP5B_PORT_SITES: Array<[string, string, number]> = [
-  // #7036 (#6803 Memberships family): every
-  // createKvMembershipStore(sessionStore(...)) call site is
-  // re-pointed at the D1 membership factory
-  // wiredMembershipStore, so each of those files gains a
-  // wiredMembershipStore composition site — the same
-  // composition point, now through the D1 factory, no new
-  // funnel and no bypass. auth.ts gains 4 (the four PDP
-  // gateway sites); session.ts drops one sessionFamilyPorts
-  // site (5 -> 4: wiredMembershipStore no longer composes
-  // the DO ports, it composes the D1 family ports).
-  ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
-  ["src/server/routes/handlers/adminTenantQueues.ts", "wiredMembershipStore", 1],
   // Added for issue #6180: the /operators list route and the
   // /operators/remove guard each list the sessions-bucket membership
   // keys via the same listSessionFamilyEntries factory — no new
   // funnel, no bypass (both reuse the existing family listing).
-  ["src/server/routes/handlers/agenticPayments.ts", "listSessionFamilyEntries", 2],
-  ["src/server/routes/handlers/agenticPayments.ts", "wiredMembershipStore", 7],
-  ["src/server/routes/handlers/dataLifecycle.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/handlers/delegations.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/handlers/dlq.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/handlers/kvWipe.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/handlers/orchestratorMigration.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/handlers/platformChannels.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/handlers/platformTenants.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/handlers/platformUsers.ts", "wiredMembershipStore", 2],
-  ["src/server/routes/handlers/schedules.ts", "wiredMembershipStore", 3],
-  ["src/server/routes/handlers/serviceUser.ts", "wiredMembershipStore", 1],
-  ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 1],
+  ["src/agents/routes/agenticPayments.ts", "listSessionFamilyEntries", 2],
   ["src/data/createSessionPorts.ts", "createSessionPorts", 1],
   // Added for issue #6837 (#6803 Sessions family): the D1
   // Sessions-family composition root composes the DO-backed
@@ -1144,9 +1104,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // fallbacks + the non-"" family listing). iaaaLogin.ts drops
   // its single sessionFamilyPorts site the same way (it composes
   // the D1 family ports + the D1 alias kv now).
-  // #7036: 5 -> 4 (wiredMembershipStore composes the D1 family
-  // ports now, not the DO ports).
-  ["src/security/session.ts", "sessionFamilyPorts", 4],
+  ["src/security/session.ts", "sessionFamilyPorts", 5],
   ["src/security/session.ts", "wiredAccessRequestStore", 1],
   ["src/security/session.ts", "wiredMembershipStore", 1],
   // Added for issue #3113 (#945 Q5): the rotation env adapter lists
@@ -1154,7 +1112,6 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // factory — no new funnel, no bypass (rotation reuses the
   // existing family listing).
   ["src/security/sessionRotation.ts", "listSessionFamilyEntries", 1],
-  ["src/server/resolveApiCaller.ts", "wiredMembershipStore", 1],
   // Bumped 3 -> 5 for issue #2688: the role-grants list route adds
   // two list sites in server.ts (membership listing for the grant
   // rows, binding listing for issuer:subject enrichment), using
@@ -1212,18 +1169,12 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // "src/server/routes/privacy.ts".)
   ["src/server/routes/auth.ts", "listSessionFamilyEntries", 24],
   ["src/server/routes/auth.ts", "wiredAccessRequestStore", 1],
-  // #7036: 4 -> 8 (the four PDP gateway sites re-point from
-  // createKvMembershipStore(sessionStore(env)) to
-  // wiredMembershipStore(env)).
-  ["src/server/routes/auth.ts", "wiredMembershipStore", 8],
+  ["src/server/routes/auth.ts", "wiredMembershipStore", 4],
   // #6151 S4 (2026-11-23): the nav-admin config read composes
   // listSessionFamilyEntries once (membership listing for the
   // allow-list target picker, same factory as auth.ts's
   // membership-listing site — no new funnel, no bypass).
   ["src/server/routes/nav.ts", "listSessionFamilyEntries", 1],
-  // #7036: the nav membership-store site re-points to
-  // wiredMembershipStore(env).
-  ["src/server/routes/nav.ts", "wiredMembershipStore", 1],
   // #5169 (2026-11-17): the OTel archive routes compose
   // wiredMembershipStore once, following the IAAA admin pattern.
   ["src/server/routes/otelArchive.ts", "wiredMembershipStore", 1],
@@ -1235,19 +1186,11 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // #6101 (step 5, 2026-11-26): the run-ledger-reconcile route died
   // with the projector — its site goes with it; 6 -> 5.
   ["src/server/routes/privacy.ts", "wiredMembershipStore", 5],
-  // #7036: the queue (3), trading (1), agent-schedule-capability
-  // (1), ledger (1), and provider-connections (1)
-  // membership-store sites re-point to wiredMembershipStore.
-  ["src/server/routes/queue.ts", "wiredMembershipStore", 3],
-  ["src/server/routes/trading.ts", "wiredMembershipStore", 1],
-  ["src/services/agentScheduleCapability.ts", "wiredMembershipStore", 1],
-  ["src/services/cfpayLedger.ts", "wiredMembershipStore", 1],
-  ["src/services/providerConnections.ts", "wiredMembershipStore", 1],
 ];
 
 describe("global D-D census: step 5b — session family port composition sites (#2433)", () => {
   it("the family's factories compose ports at exactly the pinned sites", () => {
-    expect(step5bPortSites()).toEqual([...STEP5B_PORT_SITES].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
+    expect(step5bPortSites()).toEqual(STEP5B_PORT_SITES);
   });
 
   it("sessions-bucket funnel use outside the factories is exactly the named remainder", () => {
@@ -1266,15 +1209,15 @@ describe("global D-D census: step 5b — session family port composition sites (
       ([f, , bucket]) => bucket === "sessions" && !factories.has(f),
     );
     expect(rest).toEqual([
-      ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
-      ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
-      ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "sessions"],
+      ["src/agents/routes/adminTenantQueues.ts", "listStoreEntries", "sessions"],
+      ["src/agents/routes/adminTenantQueues.ts", "listStoreEntries", "sessions"],
+      ["src/agents/routes/kvWipe.ts", "listStoreEntries", "sessions"],
       // #3251 (O1): the audit root's listStoreEntries site retired —
       // its list seam is the family's own `audit-list` op on the
       // same shared createStoreSender.
       ["src/data/createAuditPorts.ts", "createStoreSender", "sessions"],
       ["src/security/iaaaAuditStore.ts", "createStoreSender", "sessions"],
-    ].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
+    ]);
   });
 });
 
@@ -1349,15 +1292,15 @@ describe("global D-D census: step 5c — token family port composition sites (#2
         !factories.has(f),
     );
     expect(rest).toEqual([
-      ["src/server/routes/handlers/kvWipe.ts", "createStoreKv", "etrade"],
-      ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "etrade"],
+      ["src/agents/routes/kvWipe.ts", "createStoreKv", "etrade"],
+      ["src/agents/routes/kvWipe.ts", "listStoreEntries", "etrade"],
       // Step 5e (#2436): the residual-bucket family's
       // composition root serves the etrade bucket too (the
       // #1245 renewal ClaimPort) from its one shared builder,
       // so its two sites classify "<dynamic>" here.
       ["src/data/createBucketPorts.ts", "createStoreKv", "<dynamic>"],
       ["src/data/createBucketPorts.ts", "createStoreSender", "<dynamic>"],
-    ].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
+    ]);
   });
 });
 
@@ -1425,10 +1368,10 @@ describe("global D-D census: step 5d — audit log family port composition sites
       ([f, , bucket]) => bucket === "sessions" && !factories.has(f),
     );
     expect(rest).toEqual([
-      ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
-      ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
-      ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "sessions"],
-    ].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
+      ["src/agents/routes/adminTenantQueues.ts", "listStoreEntries", "sessions"],
+      ["src/agents/routes/adminTenantQueues.ts", "listStoreEntries", "sessions"],
+      ["src/agents/routes/kvWipe.ts", "listStoreEntries", "sessions"],
+    ]);
   });
 });
 
@@ -1549,8 +1492,8 @@ describe("global D-D census: step 5e — residual bucket family port composition
     pairs.sort((a, b) => a.join("|").localeCompare(b.join("|")));
     expect(pairs).toEqual([
       ["src/agents/orchestrator.ts", "../data/durableKv"],
-      ["src/server/routes/handlers/adminTenantQueues.ts", "../../../data/durableKv"],
-      ["src/server/routes/handlers/kvWipe.ts", "../../../data/durableKv"],
+      ["src/agents/routes/adminTenantQueues.ts", "../../data/durableKv"],
+      ["src/agents/routes/kvWipe.ts", "../../data/durableKv"],
       ["src/agents/scheduled-agent.ts", "../data/durableKv"],
       ["src/agents/social/briefStore.ts", "../../data/durableKv"],
       ["src/agents/social/durableStores.ts", "../../data/durableKv"],
@@ -1602,7 +1545,7 @@ describe("global D-D census: step 5e — residual bucket family port composition
       ["tests/step5a_characterization_2432.test.ts", "../src/data/durableKv"],
       ["tests/store_op_metrics_v2_1819.test.ts", "../src/data/durableKv"],
       ["tests/store_op_metrics.test.ts", "../src/data/durableKv"],
-    ].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
+    ]);
   });
 
   it("the SessionStore class holds zero storage-exec sites; its data-layer adapter holds exactly 2", () => {
