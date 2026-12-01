@@ -14,7 +14,7 @@
  *
  * Test seam: PIPELINE_DISPATCHER_SEAMS on env carries
  * `{ control?, startWorkflow?, workflowStatus?, dispatcher? }` — the
- * composition seams of ScheduledTasksPipelineContext, plus a whole-
+ * composition seams of ScheduledTasksPipelineDeps, plus a whole-
  * dispatcher override for suites that fake the control plane
  * itself (the *_job_tools suites mirror the plane over an
  * in-memory control harness, as they faked the DO stub before
@@ -68,7 +68,7 @@ import {
   stopPipelineChainStage,
   type PipelineCompletionNote,
   type PipelineRunOutcome,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "./scheduledTasksPipeline";
 import type { JobPipelineControl } from "../services/jobPipelineEngine";
 import type { JobDefinition, JobInstanceRecord } from "../data/jobPipelinePorts";
@@ -92,8 +92,8 @@ import type {
 /** The test-only seams, carried on env (never set in production). */
 export interface PipelineDispatcherSeams {
   control?: JobPipelineControl;
-  startWorkflow?: ScheduledTasksPipelineContext["startWorkflow"];
-  workflowStatus?: ScheduledTasksPipelineContext["workflowStatus"];
+  startWorkflow?: ScheduledTasksPipelineDeps["startWorkflow"];
+  workflowStatus?: ScheduledTasksPipelineDeps["workflowStatus"];
   /** Whole-dispatcher override (see the module header). */
   dispatcher?: PipelineDispatcher;
 }
@@ -121,22 +121,22 @@ export function readPipelineDispatcherSeams(env: Env): PipelineDispatcherSeams {
 export interface PipelineDispatcher {
   runPipelineJob(
     jobId: string,
-    opts?: Parameters<typeof runPipelineJob>[2],
+    opts?: Parameters<typeof runPipelineJob>[4],
   ): Promise<PipelineRunOutcome>;
   pausePipelineJob(jobId: string): Promise<JobInstanceRecord>;
   getPipelineJobStatus(jobId: string): Promise<JobStatusView>;
   resumePipelineJob(
     jobId: string,
-    opts?: Parameters<typeof resumePipelineJob>[2],
+    opts?: Parameters<typeof resumePipelineJob>[4],
   ): Promise<PipelineRunOutcome>;
   runPipelineStage(
     jobId: string,
-    opts?: Parameters<typeof runPipelineStage>[2],
+    opts?: Parameters<typeof runPipelineStage>[4],
   ): Promise<PipelineRunOutcome>;
   cancelPipelineJob(jobId: string): Promise<JobInstanceRecord>;
   retryPipelineJob(
     jobId: string,
-    opts?: Parameters<typeof retryPipelineJob>[2],
+    opts?: Parameters<typeof retryPipelineJob>[4],
   ): Promise<PipelineRunOutcome>;
   configurePipelineJob(jobId: string, patch: unknown): Promise<JobDefinition>;
   getFeedJobSurfaceStatus(jobId: string): Promise<FeedJobSurfaceView>;
@@ -151,15 +151,15 @@ export interface PipelineDispatcher {
   listDeliverJobSurfaceStatuses(): Promise<DeliverJobSurfaceView[]>;
   runPipelineChain(
     jobId: string,
-    opts?: Parameters<typeof runPipelineChain>[2],
+    opts?: Parameters<typeof runPipelineChain>[4],
   ): Promise<PipelineRunOutcome>;
   resumePipelineChain(
     jobId: string,
-    opts?: Parameters<typeof resumePipelineChain>[2],
+    opts?: Parameters<typeof resumePipelineChain>[4],
   ): Promise<PipelineRunOutcome>;
   retryPipelineChain(
     jobId: string,
-    opts?: Parameters<typeof retryPipelineChain>[2],
+    opts?: Parameters<typeof retryPipelineChain>[4],
   ): Promise<PipelineRunOutcome>;
   getPipelineChainSurfaceStatus(jobId: string): Promise<PipelineChainSurfaceView>;
   listPipelineChainSurfaceStatuses(): Promise<PipelineChainSurfaceView[]>;
@@ -167,7 +167,7 @@ export interface PipelineDispatcher {
   definePipelineJobFromSpec(
     specId: string,
     jobId: string,
-    opts?: Parameters<typeof definePipelineJobFromSpec>[3],
+    opts?: Parameters<typeof definePipelineJobFromSpec>[5],
   ): Promise<{ jobId: string; name: string; version: number; stages: number }>;
   setPipelineJobExecutionMode(
     jobId: string,
@@ -208,7 +208,7 @@ export interface PipelineDispatcher {
   cancelPipelineChainStage(jobId: string, stage: string): Promise<JobInstanceRecord>;
   startPipelineJobDispatch(
     jobId: string,
-    opts?: Parameters<typeof startPipelineJobDispatch>[2],
+    opts?: Parameters<typeof startPipelineJobDispatch>[4],
   ): Promise<PipelineDispatchStart>;
   awaitPipelineJobDispatchOutcome(
     jobId: string,
@@ -217,7 +217,7 @@ export interface PipelineDispatcher {
   ): Promise<PipelineWorkflowDispatchOutcome>;
   startPipelineJobWorkflow(
     jobId: string,
-    opts?: Parameters<typeof startPipelineJobWorkflow>[2],
+    opts?: Parameters<typeof startPipelineJobWorkflow>[4],
   ): Promise<{ instanceId: string }>;
   recordPipelineCompletion(note: PipelineCompletionNote): Promise<void>;
   listPipelineCompletions(jobId?: string): Promise<PipelineCompletionNote[]>;
@@ -234,56 +234,56 @@ export interface PipelineDispatcher {
 export function getPipelineDispatcher(env: Env): PipelineDispatcher {
   const seams = readSeams(env);
   if (seams.dispatcher) return seams.dispatcher;
-  const ctx: ScheduledTasksPipelineContext = {
+  const ctx: ScheduledTasksPipelineDeps = {
     env,
     ...(seams.control ? { control: seams.control } : {}),
     ...(seams.startWorkflow ? { startWorkflow: seams.startWorkflow } : {}),
     ...(seams.workflowStatus ? { workflowStatus: seams.workflowStatus } : {}),
   };
   return {
-    runPipelineJob: (jobId, opts) => runPipelineJob(ctx, jobId, opts),
-    pausePipelineJob: (jobId) => pausePipelineJob(ctx, jobId),
-    getPipelineJobStatus: (jobId) => getPipelineJobStatus(ctx, jobId),
-    resumePipelineJob: (jobId, opts) => resumePipelineJob(ctx, jobId, opts),
-    runPipelineStage: (jobId, opts) => runPipelineStage(ctx, jobId, opts),
-    cancelPipelineJob: (jobId) => cancelPipelineJob(ctx, jobId),
-    retryPipelineJob: (jobId, opts) => retryPipelineJob(ctx, jobId, opts),
-    configurePipelineJob: (jobId, patch) => configurePipelineJob(ctx, jobId, patch),
-    getFeedJobSurfaceStatus: (jobId) => getFeedJobSurfaceStatus(ctx, jobId),
-    listFeedJobSurfaceStatuses: () => listFeedJobSurfaceStatuses(ctx),
-    getEnrichJobSurfaceStatus: (jobId) => getEnrichJobSurfaceStatus(ctx, jobId),
-    listEnrichJobSurfaceStatuses: () => listEnrichJobSurfaceStatuses(ctx),
-    getAnalyzeJobSurfaceStatus: (jobId) => getAnalyzeJobSurfaceStatus(ctx, jobId),
-    listAnalyzeJobSurfaceStatuses: () => listAnalyzeJobSurfaceStatuses(ctx),
-    getGenerateJobSurfaceStatus: (jobId) => getGenerateJobSurfaceStatus(ctx, jobId),
-    listGenerateJobSurfaceStatuses: () => listGenerateJobSurfaceStatuses(ctx),
-    getDeliverJobSurfaceStatus: (jobId) => getDeliverJobSurfaceStatus(ctx, jobId),
-    listDeliverJobSurfaceStatuses: () => listDeliverJobSurfaceStatuses(ctx),
-    runPipelineChain: (jobId, opts) => runPipelineChain(ctx, jobId, opts),
-    resumePipelineChain: (jobId, opts) => resumePipelineChain(ctx, jobId, opts),
-    retryPipelineChain: (jobId, opts) => retryPipelineChain(ctx, jobId, opts),
-    getPipelineChainSurfaceStatus: (jobId) => getPipelineChainSurfaceStatus(ctx, jobId),
-    listPipelineChainSurfaceStatuses: () => listPipelineChainSurfaceStatuses(ctx),
-    getPipelineRunStages: (jobIds) => getPipelineRunStages(ctx, jobIds),
+    runPipelineJob: (jobId, opts) => runPipelineJob(undefined, undefined, ctx, jobId, opts),
+    pausePipelineJob: (jobId) => pausePipelineJob(undefined, undefined, ctx, jobId),
+    getPipelineJobStatus: (jobId) => getPipelineJobStatus(undefined, undefined, ctx, jobId),
+    resumePipelineJob: (jobId, opts) => resumePipelineJob(undefined, undefined, ctx, jobId, opts),
+    runPipelineStage: (jobId, opts) => runPipelineStage(undefined, undefined, ctx, jobId, opts),
+    cancelPipelineJob: (jobId) => cancelPipelineJob(undefined, undefined, ctx, jobId),
+    retryPipelineJob: (jobId, opts) => retryPipelineJob(undefined, undefined, ctx, jobId, opts),
+    configurePipelineJob: (jobId, patch) => configurePipelineJob(undefined, undefined, ctx, jobId, patch),
+    getFeedJobSurfaceStatus: (jobId) => getFeedJobSurfaceStatus(undefined, undefined, ctx, jobId),
+    listFeedJobSurfaceStatuses: () => listFeedJobSurfaceStatuses(undefined, undefined, ctx),
+    getEnrichJobSurfaceStatus: (jobId) => getEnrichJobSurfaceStatus(undefined, undefined, ctx, jobId),
+    listEnrichJobSurfaceStatuses: () => listEnrichJobSurfaceStatuses(undefined, undefined, ctx),
+    getAnalyzeJobSurfaceStatus: (jobId) => getAnalyzeJobSurfaceStatus(undefined, undefined, ctx, jobId),
+    listAnalyzeJobSurfaceStatuses: () => listAnalyzeJobSurfaceStatuses(undefined, undefined, ctx),
+    getGenerateJobSurfaceStatus: (jobId) => getGenerateJobSurfaceStatus(undefined, undefined, ctx, jobId),
+    listGenerateJobSurfaceStatuses: () => listGenerateJobSurfaceStatuses(undefined, undefined, ctx),
+    getDeliverJobSurfaceStatus: (jobId) => getDeliverJobSurfaceStatus(undefined, undefined, ctx, jobId),
+    listDeliverJobSurfaceStatuses: () => listDeliverJobSurfaceStatuses(undefined, undefined, ctx),
+    runPipelineChain: (jobId, opts) => runPipelineChain(undefined, undefined, ctx, jobId, opts),
+    resumePipelineChain: (jobId, opts) => resumePipelineChain(undefined, undefined, ctx, jobId, opts),
+    retryPipelineChain: (jobId, opts) => retryPipelineChain(undefined, undefined, ctx, jobId, opts),
+    getPipelineChainSurfaceStatus: (jobId) => getPipelineChainSurfaceStatus(undefined, undefined, ctx, jobId),
+    listPipelineChainSurfaceStatuses: () => listPipelineChainSurfaceStatuses(undefined, undefined, ctx),
+    getPipelineRunStages: (jobIds) => getPipelineRunStages(undefined, undefined, ctx, jobIds),
     definePipelineJobFromSpec: (specId, jobId, opts) =>
-      definePipelineJobFromSpec(ctx, specId, jobId, opts),
-    setPipelineJobExecutionMode: (jobId, mode) => setPipelineJobExecutionMode(ctx, jobId, mode),
-    recordStageEvent: (event) => recordStageEvent(ctx, event),
-    listStageEvents: (runId) => listStageEvents(ctx, runId),
+      definePipelineJobFromSpec(undefined, undefined, ctx, specId, jobId, opts),
+    setPipelineJobExecutionMode: (jobId, mode) => setPipelineJobExecutionMode(undefined, undefined, ctx, jobId, mode),
+    recordStageEvent: (event) => recordStageEvent(undefined, undefined, ctx, event),
+    listStageEvents: (runId) => listStageEvents(undefined, undefined, ctx, runId),
     controlPipelineStage: (jobId, stage, operation, opts) =>
-      controlPipelineStage(ctx, jobId, stage, operation, opts),
-    replayPipelineRun: (jobId, runId, opts) => replayPipelineRun(ctx, jobId, runId, opts),
-    stopPipelineChainStage: (jobId, stage) => stopPipelineChainStage(ctx, jobId, stage),
+      controlPipelineStage(undefined, undefined, ctx, jobId, stage, operation, opts),
+    replayPipelineRun: (jobId, runId, opts) => replayPipelineRun(undefined, undefined, ctx, jobId, runId, opts),
+    stopPipelineChainStage: (jobId, stage) => stopPipelineChainStage(undefined, undefined, ctx, jobId, stage),
     resumePipelineChainStage: (jobId, stage, opts) =>
-      resumePipelineChainStage(ctx, jobId, stage, opts),
-    cancelPipelineChainStage: (jobId, stage) => cancelPipelineChainStage(ctx, jobId, stage),
-    startPipelineJobDispatch: (jobId, opts) => startPipelineJobDispatch(ctx, jobId, opts),
+      resumePipelineChainStage(undefined, undefined, ctx, jobId, stage, opts),
+    cancelPipelineChainStage: (jobId, stage) => cancelPipelineChainStage(undefined, undefined, ctx, jobId, stage),
+    startPipelineJobDispatch: (jobId, opts) => startPipelineJobDispatch(undefined, undefined, ctx, jobId, opts),
     awaitPipelineJobDispatchOutcome: (jobId, dispatchId, residency) =>
-      awaitPipelineJobDispatchOutcome(ctx, jobId, dispatchId, residency),
-    startPipelineJobWorkflow: (jobId, opts) => startPipelineJobWorkflow(ctx, jobId, opts),
-    recordPipelineCompletion: (note) => handlePipelineCompletion(ctx, note),
-    listPipelineCompletions: (jobId) => listPipelineCompletions(ctx, jobId),
-    fireCompletionSchedules: (event) => fireCompletionSchedules(ctx, event),
-    listPipelineJobs: () => listPipelineJobs(ctx),
+      awaitPipelineJobDispatchOutcome(undefined, undefined, ctx, jobId, dispatchId, residency),
+    startPipelineJobWorkflow: (jobId, opts) => startPipelineJobWorkflow(undefined, undefined, ctx, jobId, opts),
+    recordPipelineCompletion: (note) => handlePipelineCompletion(undefined, undefined, ctx, note),
+    listPipelineCompletions: (jobId) => listPipelineCompletions(undefined, undefined, ctx, jobId),
+    fireCompletionSchedules: (event) => fireCompletionSchedules(undefined, undefined, ctx, event),
+    listPipelineJobs: () => listPipelineJobs(undefined, undefined, ctx),
   };
 }

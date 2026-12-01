@@ -77,8 +77,8 @@ import { gateSlackRequest } from "../security/webhookSecurity";
 import { BrowserAgent } from "./browserAgent";
 import {
   handleTradingIntegrationsRoutes,
-  type TradingIntegrationsRouteContext,
-} from "../server/routes/handlers/tradingIntegrations";
+  type TradingIntegrationsRouteDeps,
+} from "./routes/tradingIntegrations";
 import type { NLQSchedulingPort } from "./nlq/types";
 import { auditEventPort } from "../data/createAuditEventPorts";
 import type { AgentName, AuditEvent } from "../types";
@@ -197,7 +197,7 @@ export class SlackAgent extends PortThink {
    * THIS class hosts it — the same handler the production
    * server.ts forwards reach on OrchestratorAgent instances.
    */
-  private tradingRouteContext(): TradingIntegrationsRouteContext {
+  private tradingRouteContext(): TradingIntegrationsRouteDeps {
     return {
       env: this.env,
       getOrm: () => this.getOrm(),
@@ -364,13 +364,7 @@ export class SlackAgent extends PortThink {
         headers: { "Content-Type": contentType },
         body,
       });
-      const handled = await handleTradingIntegrationsRoutes(
-        delegated,
-        new URL(delegated.url),
-        targetPath,
-        this.sessionKey(),
-        this.tradingRouteContext()
-      );
+      const handled = await handleTradingIntegrationsRoutes(undefined, undefined, this.tradingRouteContext(), delegated, new URL(delegated.url), targetPath, this.sessionKey());
       if (handled) return handled;
       return Response.json({ error: `Not Found: ${path}` }, { status: 404 });
     }

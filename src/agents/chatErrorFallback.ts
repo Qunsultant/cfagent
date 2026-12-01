@@ -19,16 +19,17 @@ import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { NLQExecutionDeps } from "./nlq/types";
+import type { UniversalEnvContext } from "../config/environment";
+import type { ExecutionContext } from "../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/chatErrorFallback",
 });
 
-export interface ChatErrorFallbackContext {
+export interface ChatErrorFallbackDeps {
   env: Env;
   orm: DatabaseORM;
-  sessionId: string;
   /** Audit sink; the agent attribution is the caller's orchestrator. */
   audit: (type: string, payload: Record<string, unknown>) => void;
   scanRunStore: ScanRunStore;
@@ -49,11 +50,19 @@ export interface ChatErrorFallbackContext {
  * WebSocket chat streams; POST /api/chat returns it as JSON instead.
  */
 export async function buildChatErrorFallback(
-  ctx: ChatErrorFallbackContext,
+  // #6983: the composed pair leads every handler signature. This
+  // function reads no mode values and no identity, so the pair is
+  // unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ChatErrorFallbackDeps,
+  sessionId: string,
   streamErr: unknown,
   userText: string,
   userLogin: string
 ): Promise<string> {
+  void execution;
+  void universal;
   const aspect = resolveErrorAspect(streamErr);
   logAspectEvent({
     aspect: "ChatStream",
@@ -62,22 +71,22 @@ export async function buildChatErrorFallback(
     level: "error",
     error: aspect.message,
     metadata: { userText, userLogin },
-    audit: (e, _c, p) => ctx.audit(e, p),
+    audit: (e, _c, p) => deps.audit(e, p),
   });
-  ctx.audit("stream.error", { code: aspect.code, error: aspect.message });
+  deps.audit("stream.error", { code: aspect.code, error: aspect.message });
 
   // Attempt deterministic query execution (e.g. Stock Screener or Research query)
   let deterministicSection = "";
   if (userText && userText.trim().length > 0) {
     try {
       const { result } = await executeNaturalLanguageQuery(
-        ctx.orm,
-        ctx.sessionId,
+        deps.orm,
+        sessionId,
         userText,
-        ctx.env,
+        deps.env,
         userLogin,
         undefined,
-        { scanRunStore: ctx.scanRunStore, profileStore: ctx.profileStore, schedulingPort: ctx.schedulingPort, agentScheduleCapability: ctx.agentScheduleCapability, stockScreenPort: ctx.stockScreenPort }
+        { scanRunStore: deps.scanRunStore, profileStore: deps.profileStore, schedulingPort: deps.schedulingPort, agentScheduleCapability: deps.agentScheduleCapability, stockScreenPort: deps.stockScreenPort }
       );
       if (result && result.status !== "error") {
         if (Array.isArray(result.rows) && result.rows.length > 0) {
