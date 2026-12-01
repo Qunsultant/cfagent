@@ -87,14 +87,14 @@ describe("deploy.yml — secret sync (#590)", () => {
   it("runs secrets in their own non-blocking job after the code deploy", () => {
     const job = section("\n  sync-secrets:", "\n  # ── Step 3:");
     expect(job).toContain("continue-on-error: true");
-    expect(job).toContain("needs: [load-environment, deploy, promote]");
+    expect(job).toContain("needs: [load-environment, deploy]");
     expect(job).toContain("timeout-minutes: 20");
   });
 
   it("keeps the code deploy job free of secret pushes", () => {
     const deploy = section("\n  deploy:", "\n  # ── Step 2b:");
     expect(deploy).toContain("node scripts/ci/deploy-worker.mjs");
-    expect(workerUploader).toContain("wrangler versions upload");
+    expect(workerUploader).toContain("wrangler deploy");
     expect(deploy).not.toContain("source scripts/ci/put-secret.sh");
   });
 

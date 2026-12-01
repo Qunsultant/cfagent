@@ -7,6 +7,8 @@ const deploy = read(".github/workflows/deploy.yml");
 const selfHeal = read(".github/workflows/ci-failure-self-heal.yml");
 const audit = read(".github/workflows/dependency-audit.yml");
 const rollout = JSON.parse(read("config/deployment-rollout.json")) as {
+  _comment: string;
+  enabled: boolean;
   canaryPercent: number;
   canaryObservationSeconds: number;
 };
@@ -46,7 +48,7 @@ describe("CICD optimization #6941", () => {
 
   it("uses configured Node versions and keeps the existing required check name static", () => {
     expect(ci.match(/node-version-file: \.nvmrc/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(deploy.match(/node-version-file: \.nvmrc/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(deploy.match(/node-version-file: \.nvmrc/g)?.length).toBeGreaterThanOrEqual(2);
     expect(ci).toContain("name: Test & Build (Node 22) [PROD]");
     expect(ci).not.toContain("name: Test & Build (Node 22) [${{ needs.load-environment.outputs.target_env }}]");
   });
@@ -68,22 +70,21 @@ describe("CICD optimization #6941", () => {
     expect(deploy).toContain("DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}");
   });
 
-  it("uses the configured canary window, validates the candidate and rolls back failures", () => {
+  it("keeps versioned canary rollout disabled until distinct URLs and metrics exist", () => {
+    expect(rollout.enabled).toBe(false);
     expect(rollout).toMatchObject({ canaryPercent: 10, canaryObservationSeconds: 900 });
-    expect(deploy).toContain("config/deployment-rollout.json");
-    expect(deploy).toContain('npx wrangler versions deploy "$CANDIDATE_VERSION_ID@${CANARY_PERCENT}%"');
-    expect(deploy).toContain('run: sleep "$OBSERVATION_SECONDS"');
-    expect(deploy.match(/run: sleep "\$OBSERVATION_SECONDS"/g)).toHaveLength(1);
-    expect(deploy).not.toContain("sleep 900");
+    expect(rollout._comment).toContain("#7034");
+    expect(deploy).not.toContain("config/deployment-rollout.json");
+    expect(deploy).not.toContain("versions upload");
+    expect(deploy).not.toContain("versions deploy");
+    expect(deploy).not.toContain("Observe canary");
+    expect(deploy).not.toContain("Cloudflare-Workers-Version-Overrides");
+    expect(deploy).not.toContain("\n  promote:");
+    expect(deploy).not.toContain("\n  rollback:");
     expect(deploy).toContain("EXPECTED_DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}");
     expect(deploy).toContain("EXPECTED_COMMIT: ${{ needs.load-environment.outputs.deploy_commit_short }}");
-    expect(deploy).toContain('run: npx wrangler rollback "$PREVIOUS_VERSION_ID"');
-    expect(deploy).toContain("D1 data and Durable Object state");
-    expect(deploy).toContain("Schema migrations must remain backward-compatible");
-    const promotion = workflowSection(deploy, "\n  promote:", "\n  rollback:");
-    expect(promotion).toContain("needs.qa-smoke.result == 'success'");
-    expect(promotion).toContain('"$CANDIDATE_VERSION_ID@100%"');
     const deployJob = workflowSection(deploy, "\n  deploy:", "\n  # ── Step 2b:");
+    expect(deployJob).toContain("run: node scripts/ci/deploy-worker.mjs");
     expect(deployJob).not.toContain("secrets.ET_API_KEY");
     expect(deployJob).not.toContain("secrets.ET_API_SECRET");
   });

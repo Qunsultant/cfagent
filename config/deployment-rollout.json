@@ -1,5 +1,6 @@
 {
-  "_comment": "Production Worker rollout settings. Canary exposure and observation time are reviewed deployment policy.",
+  "_comment": "Reserved rollout settings are disabled until #7034 implements separate candidate/stable URLs with version-specific metrics.",
+  "enabled": false,
   "canaryPercent": 10,
   "canaryObservationSeconds": 900
 }

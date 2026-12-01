@@ -120,4 +120,10 @@ describe("client-bundle marker wiring (#3891)", () => {
     expect(smoke).toContain("checkClientBundle");
     expect(smoke).toContain("deployed client bundle");
   });
+
+  it("uses the supplied URL directly until distinct version URLs are available", () => {
+    const smoke = readFileSync("scripts/qa-smoke.mjs", "utf8");
+    expect(smoke).not.toContain("Cloudflare-Workers-Version-Overrides");
+    expect(smoke).not.toContain("EXPECTED_VERSION_ID");
+  });
 });

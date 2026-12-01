@@ -6,9 +6,8 @@ concurrency:
   group: production-deploy
   cancel-in-progress: false
 
-# Canary rollback restores Worker code only; D1 data and Durable Object state
-# are not rolled back. Schema migrations must remain backward-compatible with
-# both the previous and candidate Worker versions.
+# Versioned canary rollout is deferred until #7034 provides distinct candidate
+# and stable URLs with version-specific metrics.
 # Runner pin: ubuntu-24.04 everywhere below. ubuntu-latest began migrating
 # toward Ubuntu 26 and segfaulted deploys (exit 139, #596). Pin until a
 # runner migration is a deliberate, tested change.
@@ -49,8 +48,6 @@ jobs:
       deploy_sha: ${{ steps.read-env.outputs.deploy_sha }}
       deploy_commit_short: ${{ steps.read-env.outputs.deploy_commit_short }}
       deploy_allowed: ${{ steps.read-env.outputs.deploy_allowed }}
-      canary_percent: ${{ steps.read-env.outputs.canary_percent }}
-      canary_observation_seconds: ${{ steps.read-env.outputs.canary_observation_seconds }}
     permissions:
       contents: read
     steps:
@@ -60,7 +57,6 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
           sparse-checkout: |
-            config/deployment-rollout.json
             src/config/environment.config.json
 
       - name: Read Active Environment from Config or Input
@@ -98,22 +94,10 @@ jobs:
             exit 1
           fi
           echo "Active target environment: $TARGET_ENV"
-          CANARY_PERCENT=$(jq -er '.canaryPercent' config/deployment-rollout.json)
-          CANARY_OBSERVATION_SECONDS=$(jq -er '.canaryObservationSeconds' config/deployment-rollout.json)
-          if ! [[ "$CANARY_PERCENT" =~ ^[1-9][0-9]?$ ]] || [ "$CANARY_PERCENT" -gt 99 ]; then
-            echo "::error::canaryPercent must be an integer from 1 to 99."
-            exit 1
-          fi
-          if ! [[ "$CANARY_OBSERVATION_SECONDS" =~ ^[1-9][0-9]*$ ]]; then
-            echo "::error::canaryObservationSeconds must be a positive integer."
-            exit 1
-          fi
           echo "target_env=$TARGET_ENV" >> $GITHUB_OUTPUT
           echo "deploy_sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
           echo "deploy_commit_short=${DEPLOY_SHA:0:8}" >> "$GITHUB_OUTPUT"
           echo "deploy_allowed=true" >> "$GITHUB_OUTPUT"
-          echo "canary_percent=$CANARY_PERCENT" >> "$GITHUB_OUTPUT"
-          echo "canary_observation_seconds=$CANARY_OBSERVATION_SECONDS" >> "$GITHUB_OUTPUT"
 
   # ── Step 2: build & deploy using secrets from the GitHub Environment ──
   deploy:
@@ -125,10 +109,7 @@ jobs:
     needs: load-environment
     if: needs.load-environment.outputs.deploy_allowed == 'true'
     outputs:
-      worker_name: ${{ steps.versions.outputs.worker_name }}
-      version_id: ${{ steps.versions.outputs.version_id }}
-      previous_version_id: ${{ steps.versions.outputs.previous_version_id }}
-      client_asset: ${{ steps.versions.outputs.client_asset }}
+      client_asset: ${{ steps.client.outputs.client_asset }}
     environment: ${{ needs.load-environment.outputs.target_env }}
     permissions:
       contents: read
@@ -237,55 +218,23 @@ jobs:
             echo "vector-memory index already exists"
           fi
 
-      - name: Upload Worker version
+      - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-version-output.json
-        run: |
-          # Upload without routing traffic; the rollout jobs own traffic changes.
-          node scripts/ci/deploy-worker.mjs
+        run: node scripts/ci/deploy-worker.mjs
 
-      - name: Capture current deployment and uploaded version
-        id: versions
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-version-output.json
+      - name: Capture built client asset
+        id: client
         run: |
           set -euo pipefail
-          WORKER_NAME=$(jq -er 'select(.type == "version-upload") | .worker_name' "$WRANGLER_OUTPUT_FILE_PATH")
-          VERSION_ID=$(jq -er 'select(.type == "version-upload") | .version_id' "$WRANGLER_OUTPUT_FILE_PATH")
-          DEPLOYMENTS=$(curl --fail --silent --show-error \
-            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER_NAME/deployments")
-          PREVIOUS_VERSION_ID=$(jq -er '
-            .result.deployments[0].versions
-            | if length == 1 and .[0].percentage == 100 then .[0].version_id
-              else error("active deployment is not a single 100% version; refusing an unsafe rollout")
-              end
-          ' <<<"$DEPLOYMENTS")
           CLIENT_ASSET=$(sed -n 's/.*src="\([^"]*\.js\)".*/\1/p' dist/index.html | head -n 1)
           if [ -z "$CLIENT_ASSET" ]; then
             echo "::error::Could not identify the built client entry asset."
             exit 1
           fi
-          echo "worker_name=$WORKER_NAME" >> "$GITHUB_OUTPUT"
-          echo "version_id=$VERSION_ID" >> "$GITHUB_OUTPUT"
-          echo "previous_version_id=$PREVIOUS_VERSION_ID" >> "$GITHUB_OUTPUT"
           echo "client_asset=$CLIENT_ASSET" >> "$GITHUB_OUTPUT"
 
-      - name: Start configured canary
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          CANDIDATE_VERSION_ID: ${{ steps.versions.outputs.version_id }}
-          PREVIOUS_VERSION_ID: ${{ steps.versions.outputs.previous_version_id }}
-          CANARY_PERCENT: ${{ needs.load-environment.outputs.canary_percent }}
-        run: |
-          set -euo pipefail
-          PREVIOUS_PERCENT=$((100 - CANARY_PERCENT))
-          npx wrangler versions deploy "$CANDIDATE_VERSION_ID@${CANARY_PERCENT}%" "$PREVIOUS_VERSION_ID@${PREVIOUS_PERCENT}%" -y
 
   # ── Step 2b: sync Worker secrets (issue #590) ─────────────────────────
   # A separate, non-blocking job on purpose: the Worker code is already
@@ -294,7 +243,7 @@ jobs:
   sync-secrets:
     runs-on: ubuntu-24.04
     name: Sync Worker secrets [${{ needs.load-environment.outputs.target_env }}]
-    needs: [load-environment, deploy, promote]
+    needs: [load-environment, deploy]
     environment: ${{ needs.load-environment.outputs.target_env }}
     timeout-minutes: 20
     continue-on-error: true
@@ -609,7 +558,7 @@ jobs:
   tag-release:
     runs-on: ubuntu-24.04
     name: Tag Release
-    needs: [load-environment, deploy, promote]
+    needs: [load-environment, deploy]
     permissions:
       contents: write
     if: needs.load-environment.outputs.deploy_allowed == 'true'
@@ -711,11 +660,6 @@ jobs:
       group: qa-smoke
       cancel-in-progress: false
     steps:
-      - name: Observe canary before smoke testing
-        env:
-          OBSERVATION_SECONDS: ${{ needs.load-environment.outputs.canary_observation_seconds }}
-        run: sleep "$OBSERVATION_SECONDS"
-
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -741,71 +685,4 @@ jobs:
           EXPECTED_COMMIT: ${{ needs.load-environment.outputs.deploy_commit_short }}
           EXPECTED_DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}
           EXPECTED_CLIENT_ASSET: ${{ needs.deploy.outputs.client_asset }}
-          EXPECTED_VERSION_ID: ${{ needs.deploy.outputs.version_id }}
-          WORKER_NAME: ${{ needs.deploy.outputs.worker_name }}
         run: node scripts/qa-smoke.mjs
-
-  promote:
-    runs-on: ubuntu-24.04
-    name: Promote verified Worker version
-    needs: [load-environment, deploy, qa-smoke]
-    if: needs.load-environment.outputs.deploy_allowed == 'true' && needs.qa-smoke.result == 'success'
-    timeout-minutes: 15
-    environment: ${{ needs.load-environment.outputs.target_env }}
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout deployed commit
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ needs.load-environment.outputs.deploy_sha }}
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .nvmrc
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Promote candidate to 100%
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          CANDIDATE_VERSION_ID: ${{ needs.deploy.outputs.version_id }}
-        run: npx wrangler versions deploy "$CANDIDATE_VERSION_ID@100%" -y
-
-  rollback:
-    runs-on: ubuntu-24.04
-    name: Roll back failed canary
-    needs: [load-environment, deploy, qa-smoke, promote]
-    if: >-
-      always() &&
-      needs.load-environment.outputs.deploy_allowed == 'true' &&
-      needs.deploy.outputs.previous_version_id != '' &&
-      (needs.deploy.result == 'failure' || needs.qa-smoke.result == 'failure' || needs.promote.result == 'failure')
-    timeout-minutes: 15
-    environment: ${{ needs.load-environment.outputs.target_env }}
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout deployed commit
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ needs.load-environment.outputs.deploy_sha }}
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .nvmrc
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Roll back to previous Worker version
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          PREVIOUS_VERSION_ID: ${{ needs.deploy.outputs.previous_version_id }}
-          DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}
-        run: npx wrangler rollback "$PREVIOUS_VERSION_ID" --message "Automatic rollback after failed canary for $DEPLOY_SHA"
