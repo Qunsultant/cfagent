@@ -112,7 +112,7 @@ describe("payment assurance live routes (issue #2059)", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ mode: "coverage" }),
     });
-    const res = await handlePaymentAssuranceLiveRoutes(noLogin, new URL(noLogin.url), "/api/assurance/payment-workflow/start", undefined, { env });
+    const res = await handlePaymentAssuranceLiveRoutes(undefined, undefined, { env }, noLogin, new URL(noLogin.url), "/api/assurance/payment-workflow/start", undefined);
     expect(res?.status).toBe(401);
     expect(b.created).toHaveLength(0);
   });

@@ -195,7 +195,7 @@ describe("the options canonical leg (#4060)", () => {
       },
       agentCtx: { storage: { sql: new MockSqlStorage() } },
     };
-    const deps = generateStepDepsForScheduledAgent(ctx as never);
+    const deps = generateStepDepsForScheduledAgent(undefined, undefined, ctx as never);
     expect(deps.canonicalReportStore).not.toBeNull();
     expect(deps.canonicalReportStore?.ownerLogin).toBe("service-user");
     const storage = memoryStorage();

@@ -190,13 +190,7 @@ async function postComparison(ctx: ReturnType<typeof makeRouteCtx>) {
     headers: { "x-user-login": USER, "content-type": "application/json" },
     body: JSON.stringify(COMPARISON_REQUEST),
   });
-  const response = await handleEtradeOptionsRoutes(
-    request,
-    new URL(request.url),
-    "/trading/options/comparison",
-    "session-1",
-    ctx,
-  );
+  const response = await handleEtradeOptionsRoutes(undefined, undefined, ctx, request, new URL(request.url), "/trading/options/comparison", "session-1");
   expect(response).not.toBeNull();
   return response!;
 }

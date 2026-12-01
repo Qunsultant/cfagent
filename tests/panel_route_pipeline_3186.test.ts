@@ -23,8 +23,8 @@ vi.mock("../src/services/optionsAuthFreshness", async (importOriginal) => {
 
 import {
   handleEtradeOptionsRoutes,
-  type EtradeOptionsRouteContext,
-} from "../src/server/routes/handlers/etradeOptions";
+  type EtradeOptionsRouteDeps,
+} from "../src/agents/routes/etradeOptions";
 import { DynamicOptionsScreener } from "../src/trading";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -128,19 +128,13 @@ describe("manual panel route through the pipeline (#3186 step 3e)", () => {
       agentCtx: { storage: { ...storage, sql } },
       ensureTables: () => sql,
       getScreenerAgent: () => fakeAgent,
-    } as unknown as EtradeOptionsRouteContext;
+    } as unknown as EtradeOptionsRouteDeps;
     const request = new Request(`https://agent.internal${path}`, {
       method: "POST",
       headers: { "x-user-login": "tester", "content-type": "application/json" },
       body: JSON.stringify(panelBody),
     });
-    const response = await handleEtradeOptionsRoutes(
-      request,
-      new URL(`https://agent.internal${path}`),
-      path,
-      "sess-panel-3186",
-      ctx,
-    );
+    const response = await handleEtradeOptionsRoutes(undefined, undefined, ctx, request, new URL(`https://agent.internal${path}`), path, "sess-panel-3186");
     return { response, storage };
   }
 

@@ -755,8 +755,8 @@ describe("bundle route candidate normalization (Phase 6)", () => {
 import { shouldFireResearchTick } from "../src/services/researchScheduleGuard";
 import {
   handleScreenerResearchRoutes,
-  type ScreenerResearchRouteContext,
-} from "../src/server/routes/handlers/screenerResearch";
+  type ScreenerResearchRouteDeps,
+} from "../src/agents/routes/screenerResearch";
 import { listReselectionProposals } from "../src/services/strategyBankReselection";
 
 const req = (method: string, path: string, body?: unknown, headers?: Record<string, string>) =>
@@ -770,7 +770,7 @@ const req = (method: string, path: string, body?: unknown, headers?: Record<stri
   });
 const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
-function routeCtx(overrides: Partial<ScreenerResearchRouteContext> = {}, settings = new Map<string, string>()) {
+function routeCtx(overrides: Partial<ScreenerResearchRouteDeps> = {}, settings = new Map<string, string>()) {
   const sql = makeSql();
   const orm = new DatabaseORM(sql as any);
   const ctx = {
@@ -785,7 +785,7 @@ function routeCtx(overrides: Partial<ScreenerResearchRouteContext> = {}, setting
     }),
     env: {},
     ...overrides,
-  } as unknown as ScreenerResearchRouteContext;
+  } as unknown as ScreenerResearchRouteDeps;
   return { ctx, orm, sql, settings };
 }
 
@@ -796,12 +796,12 @@ describe("screening activity + controls routes (Phase 6)", () => {
     const { ctx, orm } = routeCtx();
     recordScreeningActivity(orm as any, { userLogin: "alice", kind: "delivery", summary: "Bundle delivered to slack." });
     recordScreeningActivity(orm as any, { userLogin: "bob", kind: "delivery", summary: "Bob's delivery." });
-    const res = await handleScreenerResearchRoutes(req("GET", "/screening/activity", undefined, { "x-user-login": "alice" }), urlOf("/screening/activity"), "/screening/activity", "s1", ctx);
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screening/activity", undefined, { "x-user-login": "alice" }), urlOf("/screening/activity"), "/screening/activity", "s1");
     expect(res).not.toBeNull();
     const body = await (res as Response).json();
     expect(body.feed).toHaveLength(1);
     expect(body.feed[0].summary).toContain("Bundle delivered");
-    const resBob = await handleScreenerResearchRoutes(req("GET", "/screening/activity", undefined, { "x-user-login": "bob" }), urlOf("/screening/activity"), "/screening/activity", "s1", ctx);
+    const resBob = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screening/activity", undefined, { "x-user-login": "bob" }), urlOf("/screening/activity"), "/screening/activity", "s1");
     const bodyBob = await (resBob as Response).json();
     expect(bodyBob.feed).toHaveLength(1);
     expect(bodyBob.feed[0].summary).toContain("Bob");
@@ -809,14 +809,11 @@ describe("screening activity + controls routes (Phase 6)", () => {
 
   it("GET /screening/controls reports defaults; POST flips pause + stage and records the change", async () => {
     const { ctx, orm, settings } = routeCtx();
-    const get1 = await handleScreenerResearchRoutes(req("GET", "/screening/controls", undefined, { "x-user-login": "alice" }), urlOf("/screening/controls"), "/screening/controls", "s1", ctx);
+    const get1 = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screening/controls", undefined, { "x-user-login": "alice" }), urlOf("/screening/controls"), "/screening/controls", "s1");
     const body1 = await (get1 as Response).json();
     expect(body1).toMatchObject({ rolloutStage: "internal", scheduledPaused: false, channelsEnabled: false, weightsV2Ranking: false, nlqFitDiscovery: true });
 
-    const post = await handleScreenerResearchRoutes(
-      req("POST", "/screening/controls", { scheduledPaused: true, rolloutStage: "paper" }, { "x-user-login": "alice" }),
-      urlOf("/screening/controls"), "/screening/controls", "s1", ctx
-    );
+    const post = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/controls", { scheduledPaused: true, rolloutStage: "paper" }, { "x-user-login": "alice" }), urlOf("/screening/controls"), "/screening/controls", "s1");
     expect((post as Response).status).toBe(200);
     const body2 = await (post as Response).json();
     expect(body2).toMatchObject({ rolloutStage: "paper", scheduledPaused: true });
@@ -828,10 +825,7 @@ describe("screening activity + controls routes (Phase 6)", () => {
 
   it("POST /screening/controls rejects an invalid rollout stage", async () => {
     const { ctx } = routeCtx();
-    const post = await handleScreenerResearchRoutes(
-      req("POST", "/screening/controls", { rolloutStage: "everywhere" }, { "x-user-login": "alice" }),
-      urlOf("/screening/controls"), "/screening/controls", "s1", ctx
-    );
+    const post = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/controls", { rolloutStage: "everywhere" }, { "x-user-login": "alice" }), urlOf("/screening/controls"), "/screening/controls", "s1");
     expect((post as Response).status).toBe(400);
   });
 });

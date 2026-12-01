@@ -27,7 +27,7 @@ import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { TradingPlatformRegistry } from "../src/trading";
 import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { handleBrokerOrderRoutes, type BrokerOrderRouteContext } from "../src/server/routes/handlers/brokerOrders";
+import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/agents/routes/brokerOrders";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
 
@@ -134,7 +134,7 @@ describe("#4670 — the neutral route serves the selected broker", () => {
       body: JSON.stringify(body),
     });
 
-  function ctx(): BrokerOrderRouteContext {
+  function ctx(): BrokerOrderRouteDeps {
     return {
       env: {} as any,
       getOrm: () => ({ trades: { findMany: () => [] }, getSql: () => new MockSqlStorage() }) as any,
@@ -147,7 +147,7 @@ describe("#4670 — the neutral route serves the selected broker", () => {
       incrementAutopilotOrdersToday: vi.fn(),
       schedule: async () => ({ id: "sched-1" }) as any,
       cancelSchedule: async () => true,
-    } as BrokerOrderRouteContext;
+    } as BrokerOrderRouteDeps;
   }
 
   const path = "/broker/order/replace";

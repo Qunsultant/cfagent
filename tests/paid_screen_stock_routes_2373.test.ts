@@ -294,13 +294,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
   it("flag ON + async + uncovered → payment workflow submitted, no screener, no scan", async () => {
     const payment = paymentBinding();
     const { audits, ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true, email: EMAIL }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true, email: EMAIL }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -343,13 +337,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
     coveredAccount();
     const payment = paymentBinding();
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true, email: EMAIL }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true, email: EMAIL }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.status).toBe("payment_started");
@@ -366,13 +354,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
   it("flag ON + async + no email + uncovered → 400 checkout_email_required, no payment workflow started", async () => {
     const payment = paymentBinding();
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.code).toBe("checkout_email_required");
@@ -383,13 +365,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
     grantAccount();
     const payment = paymentBinding();
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.status).toBe("payment_started");
@@ -402,13 +378,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
     freeRunState.used = 3;
     const payment = paymentBinding();
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(202);
     expect(payment.creates).toHaveLength(1);
     expect(payment.creates[0].params.email).toBe("");
@@ -419,13 +389,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
     freeRunState.used = 10;
     const payment = paymentBinding();
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.code).toBe("checkout_email_required");
@@ -436,13 +400,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
     storeState.commercialBound = false;
     const payment = paymentBinding();
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.code).toBe("checkout_email_required");
@@ -456,13 +414,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
     storeState.dataProviderId = "yahoo";
     const payment = paymentBinding();
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true, email: EMAIL }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true, email: EMAIL }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(409);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.code).toBe("FAILURE_PROVIDER_MISMATCH");
@@ -476,13 +428,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
     storeState.brokerId = "alpaca";
     const payment = paymentBinding();
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true, email: EMAIL }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true, email: EMAIL }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(202);
     expect(payment.creates).toHaveLength(1);
     expect(payment.creates[0].params.screenerCommand.provider).toBe("etrade");
@@ -492,13 +438,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
   it("flag ON + sync (no async) → the goal route's 402, no free run", async () => {
     const payment = paymentBinding();
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { email: EMAIL }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { email: EMAIL }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(402);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.error).toBe("monetization_enabled_workflow_required");
@@ -509,13 +449,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
     storeState.commercialBound = false;
     const payment = paymentBinding();
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true, email: EMAIL }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true, email: EMAIL }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(503);
     expect(payment.creates).toHaveLength(0);
   });
@@ -523,13 +457,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
   it("flag ON + async + payment-workflow start failure → 503, no run started", async () => {
     const payment = paymentBinding({ failCreate: true });
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true, email: EMAIL }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true, email: EMAIL }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(503);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.error).toMatch(/Payment workflow could not start/);
@@ -538,13 +466,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
   it("flag ON + listings branch → never reaches the payment stage", async () => {
     const payment = paymentBinding();
     const { ctx } = etradeCtx(envFor(payment, true), throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("GET", "/api/etrade/screen?mode=listings"),
-      urlOf("/api/etrade/screen?mode=listings"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("GET", "/api/etrade/screen?mode=listings"), urlOf("/api/etrade/screen?mode=listings"), "/api/etrade/screen", "s");
     // The stubbed service has no listings engine, so the branch fails
     // visibly (via the handler catch) — the pin is what it is NOT:
     // no payment submission, no payment_started, and NOT the seam's
@@ -565,13 +487,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
     const agent = cannedAgent();
     (agent as any).runScreen = vi.fn((agent as any).runScreen);
     const { ctx } = etradeCtx(env, agent);
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", { async: true }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", { async: true }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     // Issue #4278 removed the broker-null sync fallthrough: the
     // sync branch runs through the one engine seam, and the seam
     // cannot start without a workflow binding — so the run answers
@@ -587,13 +503,7 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
     const agent = cannedAgent();
     const { ctx } = etradeCtx(envFor(payment, false), agent);
     (ctx as any).runStockScreenViaEngine = delegateSeamFake((agent as any).runScreen);
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", {}),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", {}), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(200);
     expect(payment.creates).toHaveLength(0);
   });
@@ -607,13 +517,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
   it("flag ON + async + uncovered → payment workflow submitted, no screener, no scan", async () => {
     const payment = paymentBinding();
     const { audits, ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("POST", "/api/market-data/screen", { async: true, email: EMAIL }),
-      urlOf("/api/market-data/screen"),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true, email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -641,13 +545,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
     coveredAccount();
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("POST", "/api/market-data/screen", { async: true, email: EMAIL }),
-      urlOf("/api/market-data/screen"),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true, email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
     expect(res!.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.status).toBe("payment_started");
@@ -659,13 +557,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
   it("flag ON + GET async=1 with email in the query → payment_started (email from query)", async () => {
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("GET", `/api/market-data/screen?async=1&email=${encodeURIComponent(EMAIL)}`),
-      urlOf(`/api/market-data/screen?async=1&email=${encodeURIComponent(EMAIL)}`),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("GET", `/api/market-data/screen?async=1&email=${encodeURIComponent(EMAIL)}`), urlOf(`/api/market-data/screen?async=1&email=${encodeURIComponent(EMAIL)}`), "/api/market-data/screen", "s");
     expect(res!.status).toBe(202);
     expect(payment.creates).toHaveLength(1);
     expect(payment.creates[0].params.email).toBe(EMAIL);
@@ -678,13 +570,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
   it("flag ON + async + no email + uncovered → 400 checkout_email_required, no payment workflow started", async () => {
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("POST", "/api/market-data/screen", { async: true }),
-      urlOf("/api/market-data/screen"),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.code).toBe("checkout_email_required");
@@ -696,13 +582,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
     freeRunState.used = 0;
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("POST", "/api/market-data/screen", { async: true }),
-      urlOf("/api/market-data/screen"),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
     expect(res!.status).toBe(202);
     expect(payment.creates).toHaveLength(1);
     expect(payment.creates[0].params.email).toBe("");
@@ -717,13 +597,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
     storeState.dataProviderId = "etrade";
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("POST", "/api/market-data/screen", { async: true, email: EMAIL }),
-      urlOf("/api/market-data/screen"),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true, email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
     expect(res!.status).toBe(409);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.code).toBe("FAILURE_PROVIDER_MISMATCH");
@@ -736,13 +610,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
     storeState.dataProviderId = "yahoo";
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("POST", "/api/market-data/screen", { async: true, email: EMAIL }),
-      urlOf("/api/market-data/screen"),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true, email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
     expect(res!.status).toBe(202);
     expect(payment.creates).toHaveLength(1);
     expect(payment.creates[0].params.screenerCommand.provider).toBe("yahoo");
@@ -751,13 +619,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
   it("flag ON + GET async=1 with no email + uncovered → 400 checkout_email_required", async () => {
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("GET", "/api/market-data/screen?async=1"),
-      urlOf("/api/market-data/screen?async=1"),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("GET", "/api/market-data/screen?async=1"), urlOf("/api/market-data/screen?async=1"), "/api/market-data/screen", "s");
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.code).toBe("checkout_email_required");
@@ -767,13 +629,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
   it("flag ON + sync (no async) → the goal route's 402, no free run", async () => {
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("POST", "/api/market-data/screen", { email: EMAIL }),
-      urlOf("/api/market-data/screen"),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
     expect(res!.status).toBe(402);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.error).toBe("monetization_enabled_workflow_required");
@@ -783,13 +639,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
   it("flag ON + async + payment-workflow start failure → 503, no run started", async () => {
     const payment = paymentBinding({ failCreate: true });
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("POST", "/api/market-data/screen", { async: true, email: EMAIL }),
-      urlOf("/api/market-data/screen"),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true, email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
     expect(res!.status).toBe(503);
     expect(payment.creates).toHaveLength(0);
   });
@@ -799,13 +649,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
     const agent = cannedAgent();
     const { ctx } = marketCtx(envFor(payment, false), agent);
     (ctx as any).runStockScreenViaEngine = delegateSeamFake((agent as any).runScreen);
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("POST", "/api/market-data/screen", {}),
-      urlOf("/api/market-data/screen"),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", {}), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
     expect(res!.status).toBe(200);
     expect(payment.creates).toHaveLength(0);
   });
@@ -821,18 +665,12 @@ describe("ND screenMode under #2373 Slice A", () => {
     const env = envFor(payment, true);
     env.SCREENER_ND_MODE = "on";
     const { ctx } = etradeCtx(env, throwingAgent());
-    const res = await handleEtradeBrokerRoutes(
-      req("POST", "/api/etrade/screen", {
+    const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/etrade/screen", {
         async: true,
         email: EMAIL,
         screenMode: "non-deterministic",
         screenIntent: "find oversold bounces",
-      }),
-      urlOf("/api/etrade/screen"),
-      "/api/etrade/screen",
-      "s",
-      ctx,
-    );
+      }), urlOf("/api/etrade/screen"), "/api/etrade/screen", "s");
     expect(res!.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.status).toBe("payment_started");
@@ -846,18 +684,12 @@ describe("ND screenMode under #2373 Slice A", () => {
     const env = envFor(payment, true);
     env.SCREENER_ND_MODE = "on";
     const { ctx } = marketCtx(env, throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(
-      req("POST", "/api/market-data/screen", {
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", {
         async: true,
         email: EMAIL,
         screenMode: "non-deterministic",
         screenIntent: "find oversold bounces",
-      }),
-      urlOf("/api/market-data/screen"),
-      "/api/market-data/screen",
-      "s",
-      ctx,
-    );
+      }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
     expect(res!.status).toBe(202);
     expect(payment.creates).toHaveLength(1);
     expect(payment.creates[0].params.screenerCommand.screenMode).toBe("non-deterministic");

@@ -15,7 +15,7 @@ import {
   executeAsyncJob,
   getAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter, type JobRunRecord } from "../src/data/createJobRunRecordPorts";
@@ -124,8 +124,8 @@ export interface ServeCaptures {
   history: Map<string, unknown>;
 }
 
-function makeCtx(sql: FakeSql, captures?: ServeCaptures): AsyncJobsContext {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+function makeCtx(sql: FakeSql, captures?: ServeCaptures): AsyncJobsDeps {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   // Issue #3264: the record path needs a canonical seam, an outcome
   // sink, and DO history — all captured so the tests can assert the
   // run was recorded, not just that serve skipped.
@@ -166,7 +166,7 @@ function makeCtx(sql: FakeSql, captures?: ServeCaptures): AsyncJobsContext {
     }),
     reportDispatchHitlEnabled: () => false,
     createScreenerConfirmation: () => "rc_unused",
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
 const optionsOutcome = (over: Partial<ScreenerRunOutcome> = {}): ScreenerRunOutcome => ({
@@ -192,13 +192,13 @@ async function runServe(outcome: ScreenerRunOutcome): Promise<{
   const sql = new FakeSql();
   const captures: ServeCaptures = { canonical: [], history: new Map<string, unknown>() };
   const ctx = makeCtx(sql, captures);
-  const { jobId } = await submitAsyncJob(ctx, {
+  const { jobId } = await submitAsyncJob(undefined, undefined, ctx, {
     capability: "followup.report",
     payload: { outcome, userLogin: "alice" },
   } as never);
-  await executeAsyncJob(ctx, { jobId });
+  await executeAsyncJob(undefined, undefined, ctx, { jobId });
   return {
-    serve: getAsyncJob(ctx, jobId),
+    serve: getAsyncJob(undefined, undefined, ctx, jobId),
     deliveries: sql.rows("mas_async_jobs").filter((r) => r.capability === "followup.deliver"),
     canonical: captures.canonical,
     // #6101: the outcome row lives in D1 now (the same d1 the

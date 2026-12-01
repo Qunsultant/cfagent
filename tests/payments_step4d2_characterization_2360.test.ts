@@ -47,8 +47,8 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   handlePaymentsRoutes,
-  type PaymentsRouteContext,
-} from "../src/server/routes/handlers/payments";
+  type PaymentsRouteDeps,
+} from "../src/agents/routes/payments";
 import { AGENT_DIDS, getUserDid } from "../src/agents/did";
 import { SETTLEMENT_OWNER_HEADER } from "../src/payments/draftOwners";
 import { PaymentGatewayService } from "../src/services/payments";
@@ -137,7 +137,7 @@ interface AuditRow {
 function makeCtx(
   storage: SqliteRouteStorage,
   envOverrides: Record<string, unknown> = {}
-): { ctx: PaymentsRouteContext; audits: AuditRow[] } {
+): { ctx: PaymentsRouteDeps; audits: AuditRow[] } {
   const audits: AuditRow[] = [];
   const ctx = {
     env: {
@@ -158,31 +158,25 @@ function makeCtx(
     audit: (type: string, agent: string, payload: Record<string, unknown>) => {
       audits.push({ type, agent, payload });
     },
-  } as unknown as PaymentsRouteContext;
+  } as unknown as PaymentsRouteDeps;
   return { ctx, audits };
 }
 
 const call = (
-  ctx: PaymentsRouteContext,
+  ctx: PaymentsRouteDeps,
   method: string,
   path: string,
   body?: unknown,
   headers: Record<string, string> = {}
 ) =>
-  handlePaymentsRoutes(
-    new Request(`https://agent.internal${path}`, {
+  handlePaymentsRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
       method,
       headers: {
         ...(body !== undefined ? { "content-type": "application/json" } : {}),
         ...headers,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
-    }),
-    new URL(`https://agent.internal${path}`),
-    path.split("?")[0],
-    SESSION,
-    ctx
-  );
+    }), new URL(`https://agent.internal${path}`), path.split("?")[0], SESSION);
 
 const auditsOf = (audits: AuditRow[], type: string) =>
   audits.filter((a) => a.type === type);
@@ -306,7 +300,7 @@ describe("immediate create — the ledger INSERT (#2360 characterization)", () =
 });
 
 describe("immediate confirm — the draft SELECT and the two status UPDATEs (#2360 characterization)", () => {
-  async function createViaRoute(storage: SqliteRouteStorage, ctx: PaymentsRouteContext) {
+  async function createViaRoute(storage: SqliteRouteStorage, ctx: PaymentsRouteDeps) {
     const res = await call(ctx, "POST", "/payments/create", {
       amount: 25,
       customer: "Acme Corp",
@@ -568,15 +562,14 @@ describe("webhook settlement — the existence probes and the settle UPDATE (#23
     });
 
   const signedWebhook = async (
-    ctx: PaymentsRouteContext,
+    ctx: PaymentsRouteDeps,
     draftId: string,
     headers: Record<string, string> = {}
   ) => {
     const body = stripeBody(draftId);
     const ts = Math.floor(Date.now() / 1000);
     const v1 = await computeHmacSha256Hex(WH_SECRET, `${ts}.${body}`);
-    return handlePaymentsRoutes(
-      new Request("https://agent.internal/payments/webhook?provider=stripe", {
+    return handlePaymentsRoutes(undefined, undefined, ctx, new Request("https://agent.internal/payments/webhook?provider=stripe", {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -584,12 +577,7 @@ describe("webhook settlement — the existence probes and the settle UPDATE (#23
           ...headers,
         },
         body,
-      }),
-      new URL("https://agent.internal/payments/webhook?provider=stripe"),
-      "/payments/webhook",
-      SESSION,
-      ctx
-    );
+      }), new URL("https://agent.internal/payments/webhook?provider=stripe"), "/payments/webhook", SESSION);
   };
 
   it("settles a locally held draft: status completed, updated_at bumped, settled_webhook audit", async () => {
@@ -683,20 +671,14 @@ describe("webhook settlement — the existence probes and the settle UPDATE (#23
     const { ctx } = makeCtx(storage);
     storage.seed({ id: "pay_wh_sig" });
     const body = stripeBody("pay_wh_sig");
-    const res = await handlePaymentsRoutes(
-      new Request("https://agent.internal/payments/webhook?provider=stripe", {
+    const res = await handlePaymentsRoutes(undefined, undefined, ctx, new Request("https://agent.internal/payments/webhook?provider=stripe", {
         method: "POST",
         headers: {
           "content-type": "application/json",
           "stripe-signature": "t=1,v1=deadbeef",
         },
         body,
-      }),
-      new URL("https://agent.internal/payments/webhook?provider=stripe"),
-      "/payments/webhook",
-      SESSION,
-      ctx
-    );
+      }), new URL("https://agent.internal/payments/webhook?provider=stripe"), "/payments/webhook", SESSION);
     expect(res!.status).toBe(401);
     expect(storage.row("pay_wh_sig").status).toBe("pending_checkout");
   });
@@ -723,7 +705,7 @@ describe("audit-gate enforcement (#3156)", () => {
     const { ctx, audits } = makeCtx(storage);
     // No policy port on this ctx: the gate fails closed (owner
     // directive 2026-11-04 — store-unreachable blocks).
-    const blockedCtx = { ...ctx, getAuditPolicyPort: undefined } as PaymentsRouteContext;
+    const blockedCtx = { ...ctx, getAuditPolicyPort: undefined } as PaymentsRouteDeps;
     storage.seed({ id: "pay_gate1", checkout_url: "" });
     const res = await call(blockedCtx, "POST", "/payments/confirm", {
       draftId: "pay_gate1",
@@ -745,7 +727,7 @@ describe("audit-gate enforcement (#3156)", () => {
     });
     const storage = new SqliteRouteStorage();
     const { ctx, audits } = makeCtx(storage);
-    const blockedCtx = { ...ctx, getAuditPolicyPort: undefined } as PaymentsRouteContext;
+    const blockedCtx = { ...ctx, getAuditPolicyPort: undefined } as PaymentsRouteDeps;
     storage.seed({ id: "cap_gate", gateway_ref: "cap_gate", status: "authorized" });
     const res = await call(blockedCtx, "POST", "/payments/capture", {
       orderId: "cap_gate",

@@ -29,7 +29,7 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-import { handleBrokerOptionsRoutes, type BrokerOptionsRouteContext } from "../src/server/routes/handlers/brokerOptions";
+import { handleBrokerOptionsRoutes, type BrokerOptionsRouteDeps } from "../src/agents/routes/brokerOptions";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 
@@ -134,7 +134,7 @@ describe("screening runs over any source (#3272)", () => {
 });
 
 describe("the neutral screen route serves the selected broker (#3272)", () => {
-  function ctx(): BrokerOptionsRouteContext {
+  function ctx(): BrokerOptionsRouteDeps {
     return {
       env: { APP_ENV: "TEST" } as any,
       getOrm: () => undefined,
@@ -175,7 +175,7 @@ describe("the neutral screen route serves the selected broker (#3272)", () => {
 
   it("screens with the selected broker and names it", async () => {
     const { request, url } = post({ filter: { underlyingSymbols: ["AAPL"] } });
-    const res = await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
@@ -190,7 +190,7 @@ describe("the neutral screen route serves the selected broker (#3272)", () => {
     try {
       (BROKER_CATALOG.alpaca.supports as { optionChains: boolean }).optionChains = false;
       const { request, url } = post({ filter: { underlyingSymbols: ["AAPL"] } });
-      const res = await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+      const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
       expect(res!.status).toBe(501);
       const body = await res!.json();
       expect(body).toMatchObject({ code: "provider_unsupported", broker: "alpaca" });
@@ -204,7 +204,7 @@ describe("the neutral screen route serves the selected broker (#3272)", () => {
   it("refuses when the platform omits the chains method at runtime", async () => {
     getPlatform.mockImplementation(() => ({}) as any);
     const { request, url } = post({ filter: { underlyingSymbols: ["AAPL"] } });
-    const res = await handleBrokerOptionsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(501);
     expect((await res!.json()).code).toBe("provider_unsupported");
   });
@@ -212,10 +212,10 @@ describe("the neutral screen route serves the selected broker (#3272)", () => {
   it("keeps the screen off the single-symbol paths and GET", async () => {
     const url = new URL("https://example.test/api/broker/options/screen");
     const get = new Request(url.toString(), { method: "GET" });
-    expect(await handleBrokerOptionsRoutes(get, url, url.pathname, "sid", ctx())).toBeNull();
+    expect(await handleBrokerOptionsRoutes(undefined, undefined, ctx(), get, url, url.pathname, "sid")).toBeNull();
 
     const other = new URL("https://example.test/api/broker/options/nope");
     const otherReq = new Request(other.toString(), { method: "POST", body: "{}" });
-    expect(await handleBrokerOptionsRoutes(otherReq, other, other.pathname, "sid", ctx())).toBeNull();
+    expect(await handleBrokerOptionsRoutes(undefined, undefined, ctx(), otherReq, other, other.pathname, "sid")).toBeNull();
   });
 });

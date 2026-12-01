@@ -467,19 +467,13 @@ describe("mergeRunSummaries folds a scan into its ledger row (#4259)", () => {
 describe("GET /workflow-runs folds a scan into its ledger row (#4259)", () => {
   it("lists one run — the ledger run with the scan's documents", async () => {
     const sql = new MockSqlStorage();
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => sql as any,
         userLogin: "analyst",
         env: {},
         jobRunRecordReader: async () => [ledgerRecord()],
         scanRunReader: async () => [scanSummary()],
-      } as any,
-    );
+      } as any, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     const ledgerId = d1JobRunRecordId(ledgerRecord());
@@ -494,19 +488,13 @@ describe("GET /workflow-runs folds a scan into its ledger row (#4259)", () => {
 
   it("an unlinked scan still shows as its own run", async () => {
     const sql = new MockSqlStorage();
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => sql as any,
         userLogin: "analyst",
         env: {},
         jobRunRecordReader: async () => [ledgerRecord()],
         scanRunReader: async () => [scanSummary({ workflowId: "run-other", asyncJobId: null })],
-      } as any,
-    );
+      } as any, new Request("https://agent.internal/workflow-runs", { method: "GET" }), new URL("https://agent.internal/workflow-runs"), "/workflow-runs", "session-1");
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     expect(data.runs.some((r: any) => r.runId === "scan-4259")).toBe(true);
@@ -609,18 +597,12 @@ describe("GET /api/runs/details resolves an absorbed run by scan id (#4259, D1-o
     const projected = await audit.listReports("primary", { limit: 10 });
     expect(projected).toHaveLength(1);
     expect(projected[0].linkedJobRunId).toBe(d1JobRunRecordId(ledgerRecord()));
-    const res = await handleReportsRoutes(
-      new Request("https://x/api/runs/details?runId=scan-4259", {
-        headers: { "x-user-login": "alice" },
-      }),
-      new URL("https://x/api/runs/details?runId=scan-4259"),
-      "/api/runs/details",
-      null,
-      {
+    const res = await handleReportsRoutes(undefined, undefined, {
         ensureTables: () => sql as any,
         env: env as never,
-      } as any,
-    );
+      } as any, new Request("https://x/api/runs/details?runId=scan-4259", {
+        headers: { "x-user-login": "alice" },
+      }), new URL("https://x/api/runs/details?runId=scan-4259"), "/api/runs/details", null);
     expect(res!.status).toBe(200);
     const data = (await res!.json()) as any;
     expect(data.detail.runId).toBe("options-screen");

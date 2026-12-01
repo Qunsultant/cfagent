@@ -18,7 +18,7 @@
  *    the default by name instead of placing a silent day order.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { handleBrokerOrderRoutes, type BrokerOrderRouteContext } from "../src/server/routes/handlers/brokerOrders";
+import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/agents/routes/brokerOrders";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 import { MockD1Database } from "./mock-d1";
@@ -54,7 +54,7 @@ function makeStore(initial: Row[] = []) {
   };
 }
 
-const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteContext =>
+const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteDeps =>
   ({
     env: {} as never,
     getOrm: () => ({ trades: store.trades }) as never,
@@ -67,14 +67,14 @@ const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteContext =
     incrementAutopilotOrdersToday: vi.fn(),
     schedule: async () => ({ id: "sched-1" }) as never,
     cancelSchedule: async () => true,
-  }) as BrokerOrderRouteContext;
+  }) as BrokerOrderRouteDeps;
 
 /**
  * Issue #5100 (F3 of #5094): the route refuses unbound previews and
  * executions, so the chain test builds its context on a
  * D1 (AGENT_DB) store with alice's Alpaca paper stock account bound.
  */
-async function boundCtx(store: ReturnType<typeof makeStore>): Promise<BrokerOrderRouteContext> {
+async function boundCtx(store: ReturnType<typeof makeStore>): Promise<BrokerOrderRouteDeps> {
   const env = { AGENT_DB: new MockD1Database() } as never;
   await upsertAccountBinding(env as never, "alice", {
     broker: "alpaca",
@@ -83,7 +83,7 @@ async function boundCtx(store: ReturnType<typeof makeStore>): Promise<BrokerOrde
     scope: "tenant",
     accountId: "PA-900",
   });
-  return { ...baseCtx(store), env } as BrokerOrderRouteContext;
+  return { ...baseCtx(store), env } as BrokerOrderRouteDeps;
 }
 
 const req = (path: string, body: unknown, login = "alice") =>
