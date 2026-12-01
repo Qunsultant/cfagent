@@ -9,7 +9,7 @@ import {
 } from "../src/config/curatedStockUniverse";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import curatedJson from "../src/config/curatedStockUniverse.json";
-import envConfig from "../environment.config.json";
+import envConfig from "../src/config/environment.config.json";
 
 describe("Externalized Curated Stock Universe", () => {
   afterEach(() => {

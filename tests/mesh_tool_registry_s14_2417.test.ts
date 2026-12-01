@@ -392,7 +392,7 @@ describe("live status evidence — non-command families (#2417)", () => {
     expect(
       (wrangler["vars"] as Record<string, unknown>)["AI_SEARCH_INSTANCE"],
     ).toBeUndefined();
-    const fileConfig = JSON.parse(read("environment.config.json")) as {
+    const fileConfig = JSON.parse(read("src/config/environment.config.json")) as {
       defaults?: { aiSearch?: { instance?: unknown } };
     };
     expect(fileConfig.defaults?.aiSearch?.instance).toBe("screener-search");

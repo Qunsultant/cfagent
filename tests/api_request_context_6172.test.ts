@@ -97,6 +97,10 @@ import type { ExecutionContext } from "../src/security/executionContext";
 import type { SessionData } from "../src/types";
 import type { Env } from "../src/types";
 import type { PlatformContextResult } from "../src/security/platformContext";
+import {
+  resolveUniversalContext,
+  type UniversalEnvContext,
+} from "../src/config/environment";
 import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
 import { sessionStore } from "../src/security/session";
 import worker from "../src/server";
@@ -121,6 +125,13 @@ function fakeContext(over: Partial<ExecutionContext> = {}): ExecutionContext {
   };
 }
 
+function fakeEnv(context: ExecutionContext): UniversalEnvContext {
+  return resolveUniversalContext({} as Env, {
+    principalId: context.principalId,
+    executionContext: context,
+  });
+}
+
 function fakeSession(over: Partial<SessionData> = {}): SessionData {
   return {
     githubLogin: "octocat",
@@ -142,6 +153,7 @@ function fakeResolvedResult(context: ExecutionContext): PlatformContextResult {
   return {
     ok: true,
     context,
+    env: fakeEnv(context),
     broker: "alpaca",
     screenProvider: "alpaca",
     tier: "Free",
@@ -183,9 +195,11 @@ function liveRecorder(): { recorder: OtelMetricsRecorder } {
 describe("requestExecutionContext carrier", () => {
   it("round-trips the outcome for the same request object", () => {
     const req = new Request("https://agent.internal/api/x");
+    const context = fakeContext();
     const outcome: ApiRequestContextOutcome = {
       outcome: "resolved",
-      context: fakeContext(),
+      context,
+      env: fakeEnv(context),
     };
     setRequestExecutionContext(req, outcome);
     expect(requestExecutionContext(req)).toBe(outcome);
@@ -194,9 +208,11 @@ describe("requestExecutionContext carrier", () => {
   it("is isolated per request object", () => {
     const a = new Request("https://agent.internal/api/a");
     const b = new Request("https://agent.internal/api/b");
+    const context = fakeContext();
     setRequestExecutionContext(a, {
       outcome: "resolved",
-      context: fakeContext(),
+      context,
+      env: fakeEnv(context),
     });
     expect(requestExecutionContext(b)).toBeUndefined();
     expect(requestExecutionContext(a)?.outcome).toBe("resolved");
@@ -241,6 +257,8 @@ describe("establishApiRequestContext boundary", () => {
       taskId: "http:4bf92f3577b34da6a3ce929d0e0e4736",
     });
     let captured: unknown = null;
+    const resolved = fakeResolvedResult(context);
+    if (!resolved.ok) throw new Error("expected resolved");
     const { outcome, refusal } = await establishApiRequestContext(req, env, {
       authenticate: async () => ({
         session: fakeSession(),
@@ -248,16 +266,17 @@ describe("establishApiRequestContext boundary", () => {
       }),
       resolve: async (_sources, input) => {
         captured = input;
-        return fakeResolvedResult(context);
+        return resolved;
       },
     });
-    expect(outcome).toEqual({ outcome: "resolved", context });
+    expect(outcome).toEqual({ outcome: "resolved", context, env: resolved.env });
     expect(refusal).toBeNull();
     // The carrier holds the IDENTICAL context object the resolver
     // returned — not a copy, not a re-derived slice.
     expect(requestExecutionContext(req)).toEqual({
       outcome: "resolved",
       context,
+      env: resolved.env,
     });
     const input = captured as Record<string, unknown>;
     expect(input.principalId).toBe("user-1");
@@ -396,7 +415,7 @@ describe("withRequestObservability reads the carried context", () => {
       {
         sinkFor: () => sink,
         nowMs: () => 5000,
-        contextForRequest: () => ({ outcome: "resolved", context }),
+        contextForRequest: () => ({ outcome: "resolved", context, env: fakeEnv(context) }),
         onRequestObserved: (obs) => {
           observed = obs;
         },
@@ -546,14 +565,16 @@ describe("handleSloRoutes reads the carried context for its audit base", () => {
   it("with a carried context the audit names the context's tenant, principal, and correlation", async () => {
     const auditEvents: Array<Record<string, unknown>> = [];
     const req = new Request(`https://agent.internal${OTEL_SLO_ROUTE}`);
+    const context = fakeContext({
+      tenantId: "tenant-ctx",
+      principalId: "user-ctx",
+      initiatingPrincipalId: "user-ctx",
+      correlationId: "corr-ctx",
+    });
     setRequestExecutionContext(req, {
       outcome: "resolved",
-      context: fakeContext({
-        tenantId: "tenant-ctx",
-        principalId: "user-ctx",
-        initiatingPrincipalId: "user-ctx",
-        correlationId: "corr-ctx",
-      }),
+      context,
+      env: fakeEnv(context),
     });
     const res = await handleSloRoutes(
       req,
