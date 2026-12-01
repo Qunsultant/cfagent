@@ -58,7 +58,7 @@ function auditEtradeConfigError(context: McpToolContext, switchName: string, res
   context.audit(etradeConfigErrorEvent(), "trading", {
     switch: switchName,
     raw: resolved.raw,
-    level: resolved.level,
+    level: resolved.source,
     failedClosedTo: resolved.mode,
   });
 }
