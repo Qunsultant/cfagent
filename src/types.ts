@@ -1,5 +1,9 @@
 import type { NormalizedTimeInForce } from "./trading";
 
+// Env fields marked "#6720 unread (kept for reference)" are declared but never read
+// via `env.*` in src/ (survey read-site inventory, #6718 decision, owner ruling
+// 2026-11-28: comment them). They are commented out, not deleted, so the names
+// and their documentation stay for reference; the runtime bindings still exist.
 export interface Env {
   ASSETS: Fetcher;
   AI: Ai;
@@ -29,28 +33,28 @@ export interface Env {
   // OTEL_INGEST_TOKEN is a secret (wrangler secret put), never
   // in wrangler.jsonc and never in the repo; without it the
   // external OTLP ingestion HTTP surface is disabled (404).
-  OTEL_ENABLED?: string;
-  OTEL_SDK_DISABLED?: string;
-  OTEL_LOGS_EXPORTER?: string;
-  OTEL_METRICS_EXPORTER?: string;
-  OTEL_TRACES_EXPORTER?: string;
-  OTEL_DOMAIN_J1J7_ENABLED?: string;
-  OTEL_DOMAIN_J1J7_LEVEL?: string;
-  OTEL_DOMAIN_J1J7_SAMPLING?: string;
+  // #6720 unread (kept for reference): OTEL_ENABLED?: string;
+  // #6720 unread (kept for reference): OTEL_SDK_DISABLED?: string;
+  // #6720 unread (kept for reference): OTEL_LOGS_EXPORTER?: string;
+  // #6720 unread (kept for reference): OTEL_METRICS_EXPORTER?: string;
+  // #6720 unread (kept for reference): OTEL_TRACES_EXPORTER?: string;
+  // #6720 unread (kept for reference): OTEL_DOMAIN_J1J7_ENABLED?: string;
+  // #6720 unread (kept for reference): OTEL_DOMAIN_J1J7_LEVEL?: string;
+  // #6720 unread (kept for reference): OTEL_DOMAIN_J1J7_SAMPLING?: string;
   // Issue #5138 — one switch per destination (Analytics Engine
   // sink, R2 OTLP export, console sink). Optional so code is safe
   // before they are set; absence means the config-file / built-in
   // defaults apply (all ON in the file, OFF built-in).
   OTEL_DESTINATION_ANALYTICS_ENGINE_ENABLED?: string;
-  OTEL_DESTINATION_R2_ENABLED?: string;
+  // #6720 unread (kept for reference): OTEL_DESTINATION_R2_ENABLED?: string;
   OTEL_DESTINATION_CONSOLE_ENABLED?: string;
   OTEL_INGEST_TOKEN?: string;
   // Issue #5169 — the R2 archive list limits (page size, max
   // objects per page). Optional so code is safe before they are
   // set; absence means the config-file / built-in defaults
   // apply (50 / 500).
-  OTEL_ARCHIVE_PAGE_SIZE?: string;
-  OTEL_ARCHIVE_MAX_OBJECTS?: string;
+  // #6720 unread (kept for reference): OTEL_ARCHIVE_PAGE_SIZE?: string;
+  // #6720 unread (kept for reference): OTEL_ARCHIVE_MAX_OBJECTS?: string;
   // Issue #5164 (S10) — the Grafana Cloud OTLP backend switch
   // (OTEL_BACKEND_ENABLED) and request timeout
   // (OTEL_BACKEND_REQUEST_TIMEOUT_MS), plus the service name
@@ -66,12 +70,12 @@ export interface Env {
   // `wrangler secret put` works as a manual fallback), never
   // in wrangler.jsonc and never in the repo; without it the
   // backend stays disabled (the free-tier path carries on).
-  OTEL_BACKEND_ENABLED?: string;
-  OTEL_BACKEND_REQUEST_TIMEOUT_MS?: string;
-  OTEL_SERVICE_NAME?: string;
-  OTEL_EXPORTER_OTLP_PROTOCOL?: string;
-  OTEL_BACKEND_ENDPOINT?: string;
-  OTEL_BACKEND_INSTANCE_ID?: string;
+  // #6720 unread (kept for reference): OTEL_BACKEND_ENABLED?: string;
+  // #6720 unread (kept for reference): OTEL_BACKEND_REQUEST_TIMEOUT_MS?: string;
+  // #6720 unread (kept for reference): OTEL_SERVICE_NAME?: string;
+  // #6720 unread (kept for reference): OTEL_EXPORTER_OTLP_PROTOCOL?: string;
+  // #6720 unread (kept for reference): OTEL_BACKEND_ENDPOINT?: string;
+  // #6720 unread (kept for reference): OTEL_BACKEND_INSTANCE_ID?: string;
   GRAFANA_CLOUD_API_KEY?: string;
   // Issue #6216 — the deploy-time host version: the git SHA of the
   // deployed commit, injected by the deploy workflow into
@@ -84,7 +88,7 @@ export interface Env {
   // gate can fire. Optional so code is safe before the injection
   // lands; absence means the version is unknown (the pre-#6216
   // behaviour) and the gate refuses a stillborn re-arm on unknown.
-  CF_DEPLOY_VERSION?: string;
+  // #6720 unread (kept for reference): CF_DEPLOY_VERSION?: string;
   // Issue #5083 (S4) — the alerting switches (master, Slack,
   // email, free-tier guard). Optional so code is safe before
   // they are set; absence means the config-file / built-in
@@ -106,8 +110,8 @@ export interface Env {
   // report §3.2 config shape. The platform delivers failed messages
   // to the DLQ automatically; no code sends to these bindings (they
   // exist so DLQ inspection tooling can bind the queues).
-  SCREENER_EVENTS_DLQ?: Queue<unknown>;
-  SCREENER_DELIVERY_DLQ?: Queue<unknown>;
+  // #6720 unread (kept for reference): SCREENER_EVENTS_DLQ?: Queue<unknown>;
+  // #6720 unread (kept for reference): SCREENER_DELIVERY_DLQ?: Queue<unknown>;
   // Issue #3534 (Pipeline J1): the job-pipeline pub/sub queue.
   // Optional so code is safe before the binding propagates;
   // absence is the named state job_pipeline_queue_not_configured
@@ -128,14 +132,14 @@ export interface Env {
     getValue?(flag: string, defaultValue: unknown, context?: Record<string, unknown>): Promise<unknown>;
   };
   FEATURE_SCREENER?: string;
-  FEATURE_OPTIONS_RESEARCH?: string;
-  FEATURE_AUTOPILOT?: string;
-  FEATURE_TRADING_ORDERS?: string;
-  FEATURE_VOICE_TRADING?: string;
-  FEATURE_SOCIAL_PUBLISHING?: string;
-  FEATURE_NLQ?: string;
-  FEATURE_PAYMENTS?: string;
-  FEATURE_SCHEDULES?: string;
+  // #6720 unread (kept for reference): FEATURE_OPTIONS_RESEARCH?: string;
+  // #6720 unread (kept for reference): FEATURE_AUTOPILOT?: string;
+  // #6720 unread (kept for reference): FEATURE_TRADING_ORDERS?: string;
+  // #6720 unread (kept for reference): FEATURE_VOICE_TRADING?: string;
+  // #6720 unread (kept for reference): FEATURE_SOCIAL_PUBLISHING?: string;
+  // #6720 unread (kept for reference): FEATURE_NLQ?: string;
+  // #6720 unread (kept for reference): FEATURE_PAYMENTS?: string;
+  // #6720 unread (kept for reference): FEATURE_SCHEDULES?: string;
   FEATURE_FLAGS?: string;
   // The OrchestratorAgent Durable Object binding. Issue #2570
   // finished the G0 rename on the binding side: this is the one
@@ -170,7 +174,7 @@ export interface Env {
   AI_SEARCH?: AiSearchNamespace;
   // Issue #2223 (AiSearchAgent): the instance name the namespace
   // path searches (env.AI_SEARCH.get(AI_SEARCH_INSTANCE)).
-  AI_SEARCH_INSTANCE?: string;
+  // #6720 unread (kept for reference): AI_SEARCH_INSTANCE?: string;
   // Issue #2223 (AiSearchAgent): the instance's public MCP endpoint
   // URL (…search.ai.cloudflare.com/mcp) for the MCP path. Additive
   // config, and DELIBERATELY UNSET in production (owner decision,
@@ -243,9 +247,9 @@ export interface Env {
   // src/services/copilotVoiceBackend.ts; empty/absent ⇒ no env
   // layer. Rollback is editing the entry and redeploying.
   COPILOT_VOICE_BACKEND?: string;
-  APP_NAME: string;
-  GITHUB_CLIENT_ID: string;
-  GITHUB_CLIENT_SECRET: string;
+  // #6720 unread (kept for reference): APP_NAME: string;
+  // #6720 unread (kept for reference): GITHUB_CLIENT_ID: string;
+  // #6720 unread (kept for reference): GITHUB_CLIENT_SECRET: string;
   // #5060 (AG-6) — the memory bridge between mas_memory, mas_learnings,
   // and Vectorize. A durable fact (explicit prefix, stable past the age
   // floor) becomes a learning and is embedded for recall; the run is
@@ -288,8 +292,8 @@ export interface Env {
   // (Cloudflare dashboard or `wrangler secret put`), NEVER committed
   // to the repo or to wrangler.jsonc. Enablement (adding "google" to
   // IAAA_ENABLED_PROVIDERS) is a separate owner step after these exist.
-  GOOGLE_CLIENT_ID?: string;
-  GOOGLE_CLIENT_SECRET?: string;
+  // #6720 unread (kept for reference): GOOGLE_CLIENT_ID?: string;
+  // #6720 unread (kept for reference): GOOGLE_CLIENT_SECRET?: string;
   // #2686 Apple-as-plugin — Apple Sign in credentials. Optional:
   // Apple login only exists as a wired provider, and its adapter
   // fails closed when these are absent. They are owner-set secrets
@@ -300,10 +304,10 @@ export interface Env {
   // src/security/appleClientSecret.ts), so there is no stored
   // secret to expire. Enablement (adding "apple" to
   // IAAA_ENABLED_PROVIDERS) is a separate owner step after these exist.
-  APPLE_CLIENT_ID?: string;
-  APPLE_TEAM_ID?: string;
-  APPLE_KEY_ID?: string;
-  APPLE_PRIVATE_KEY?: string;
+  // #6720 unread (kept for reference): APPLE_CLIENT_ID?: string;
+  // #6720 unread (kept for reference): APPLE_TEAM_ID?: string;
+  // #6720 unread (kept for reference): APPLE_KEY_ID?: string;
+  // #6720 unread (kept for reference): APPLE_PRIVATE_KEY?: string;
   APP_BASE_URL: string;
   SESSION_SECRET: string;
   // #945 Wiring Phase 1 — config-gated enablement. Both optional; absence
@@ -311,7 +315,7 @@ export interface Env {
   // is a config change only: unset IAAA_WIRING_ENABLED (or remove a
   // provider from IAAA_ENABLED_PROVIDERS). No code change, no secret.
   // IAAA_WIRING_ENABLED: "1" or "true" (case-insensitive) = on; anything else = off.
-  IAAA_WIRING_ENABLED?: string;
+  // #6720 unread (kept for reference): IAAA_WIRING_ENABLED?: string;
   // Issue #2444 — wired session freshness gate (DO request meter).
   // Milliseconds a cached wired session may be served without a fresh
   // store read. Default 30s when unset; "0" disables gating (the
@@ -320,14 +324,14 @@ export interface Env {
   // item) — the window value needs owner/CISO sign-off before merge.
   // NOTE: removing this var does NOT disable gating (the code default
   // is 30s); only "0" disables it.
-  IAAA_WIRED_FRESHNESS_MS?: string;
+  // #6720 unread (kept for reference): IAAA_WIRED_FRESHNESS_MS?: string;
   // Issue #3155 (Q9) — default grant lifetime in days for
   // non-platform-scope bindings without an explicit expiry. Adopted
   // initial value 90. Unlike the freshness gate, "0" does NOT disable
   // the default (it resolves to 90): unbounded tenant grants are
   // what the default exists to prevent. Rollback is restoring "90"
   // (or any positive integer) and redeploying — no code change.
-  IAAA_GRANT_DEFAULT_EXPIRY_DAYS?: string;
+  // #6720 unread (kept for reference): IAAA_GRANT_DEFAULT_EXPIRY_DAYS?: string;
   // Issue #2419 — externalized polling cadences (AOP). All optional;
   // absence means the pollingConfig defaults apply. Values are
   // milliseconds, except CHAT_AUTO_REFRESH_FLOOR_S (seconds, matching
@@ -352,14 +356,14 @@ export interface Env {
   // absence means the TICKER_PUSH_INTERVAL_SECONDS default (5s)
   // applies. Changing this value changes live tick cadence and is a
   // product call. Rollback is unsetting the var and redeploying.
-  TICKER_PUSH_INTERVAL_S?: string;
+  // #6720 unread (kept for reference): TICKER_PUSH_INTERVAL_S?: string;
   // Issue #4237 — TickerAgent missed-push threshold, in missed
   // intervals. Optional; absence means the
   // TICKER_PUSH_STALE_AFTER_INTERVALS default (2) applies. Changing
   // this value changes when the Schedules home shows a missed push,
   // never the feed itself. Rollback is unsetting the var and
   // redeploying.
-  TICKER_PUSH_STALE_AFTER_INTERVALS?: string;
+  // #6720 unread (kept for reference): TICKER_PUSH_STALE_AFTER_INTERVALS?: string;
   // #1169 S2 — flag-gated corpus serving. Same idiom as IAAA above:
   // "1"/"true"/"on" (case-insensitive) = on; absence = OFF. S2 shipped
   // default-off (the var was deliberately not in wrangler.jsonc);
@@ -446,7 +450,7 @@ export interface Env {
   // not-configured outcome on the report row and never fails the
   // store. Rollback is unsetting the var — no code change, no data
   // migration.
-  AI_SEARCH_REPORT_INDEXING_ENABLED?: string;
+  // #6720 unread (kept for reference): AI_SEARCH_REPORT_INDEXING_ENABLED?: string;
   // #3345 — flag-gated corpus indexing into the AI Search instance.
   // Same idiom as AI_SEARCH_REPORT_INDEXING_ENABLED above:
   // "1"/"true"/"on" (case-insensitive) = on; absence = OFF. The var
@@ -458,7 +462,7 @@ export interface Env {
   // failing the write or the sync; see
   // src/services/corpusAiSearchIndex.ts). Rollback is unsetting
   // the var — no code change, no data migration.
-  AI_SEARCH_CORPUS_INDEXING_ENABLED?: string;
+  // #6720 unread (kept for reference): AI_SEARCH_CORPUS_INDEXING_ENABLED?: string;
   // #3391 — Stock Copilot (Alpaca paper) master switch. Same idiom as
   // the flags above: "1"/"true"/"on" (case-insensitive) = on; absence
   // = OFF. The var is deliberately NOT in wrangler.jsonc: the copilot
@@ -502,10 +506,10 @@ export interface Env {
   STOCK_COPILOT_AUTO_ALIGN_MODE?: string;
   STOCK_COPILOT_IGNORE_SESSIONS?: string;
   STOCK_COPILOT_FORCE_ALL_SESSIONS?: string;
-  STOCK_COPILOT_AROUND_THE_CLOCK?: string;
+  // #6720 unread (kept for reference): STOCK_COPILOT_AROUND_THE_CLOCK?: string;
   // Comma-separated provider ids. Default when wiring is on: "github".
   // An id with no registered adapter is ignored, never a fallback.
-  IAAA_ENABLED_PROVIDERS?: string;
+  // #6720 unread (kept for reference): IAAA_ENABLED_PROVIDERS?: string;
   // #945 Wiring Phase 2b-part1 — tenant for IAAA audit attribution.
   // Optional and owner-set. In Phase 2b-part1, when unset (or blank),
   // the logout audit hook was DORMANT. In the GitHub end-to-end
@@ -523,7 +527,7 @@ export interface Env {
   // membership, including the legitimate owner. Activation = set
   // IAAA_BOOTSTRAP_ADMINS + IAAA_TENANT_ID + this flag, redeploy;
   // rollback = unset this flag, redeploy. No code change.
-  IAAA_PDP_ENABLED?: string;
+  // #6720 unread (kept for reference): IAAA_PDP_ENABLED?: string;
   // #945 Wiring Phase 2b-part2 — bootstrap admin list for membership
   // provisioning. Optional, comma-separated. Each entry is either a
   // bare internal user id (UUID) or a provider subject in
@@ -534,19 +538,19 @@ export interface Env {
   // only from an admin-only setup path (never from a route or a
   // login path), and granting tenant-admin only — never
   // platform-admin. See src/security/iaaaBootstrap.ts.
-  IAAA_BOOTSTRAP_ADMINS?: string;
+  // #6720 unread (kept for reference): IAAA_BOOTSTRAP_ADMINS?: string;
   // Issue #6236 — stale-identity cleanup mode: "execute" deletes
   // provably-stale alias rows / reverse-index entries; anything
   // else (including unset or invalid) fails closed to "dry-run"
   // (inventory only, deletes nothing). See
   // src/security/iaaaStaleCleanup.ts.
-  IAAA_STALE_CLEANUP_MODE?: string;
+  // #6720 unread (kept for reference): IAAA_STALE_CLEANUP_MODE?: string;
   // Issue #6238 — membership-index repair mode: "execute" rewrites
   // per-user membership indexes from the full record scan;
   // anything else (including unset or invalid) fails closed to
   // "dry-run" (report only, writes nothing). See
   // src/security/iaaaMembershipStore.ts.
-  IAAA_MEMBERSHIP_INDEX_REPAIR_MODE?: string;
+  // #6720 unread (kept for reference): IAAA_MEMBERSHIP_INDEX_REPAIR_MODE?: string;
   // #1185 / #1066 — explicit service identity for unattended work
   // (worker scheduled()/queue() and session-less entry points).
   // Optional, owner-set, and NON-secret: a login id the owner authorizes
@@ -557,8 +561,8 @@ export interface Env {
   // dispatch fails closed (logged skip), never a hardcoded fallback.
   // Resolved in src/security/serviceIdentity.ts (getServiceUserLogin).
   SERVICE_USER_LOGIN?: string;
-  MAS_MAX_STEPS?: string;
-  AI_MODEL?: string;
+  // #6720 unread (kept for reference): MAS_MAX_STEPS?: string;
+  // #6720 unread (kept for reference): AI_MODEL?: string;
   // #1741 — AI Gateway routing (plain vars, owner-set, non-secret).
   // AI_GATEWAY_ID: Cloudflare AI Gateway id; when set, every model
   // built by getWorkersAIModel routes through it (rate limiting,
@@ -575,9 +579,9 @@ export interface Env {
   // OUTBOUND_RATE_LIMIT_MAX_WAIT_MS: bounded wait for a token per
   // acquire in ms (optional; default 10000; 0 = fail fast with a typed
   // OutboundRateLimitError instead of waiting).
-  ETRADE_OUTBOUND_RPM?: string;
-  ALPACA_OUTBOUND_RPM?: string;
-  LLM_OUTBOUND_RPM?: string;
+  // #6720 unread (kept for reference): ETRADE_OUTBOUND_RPM?: string;
+  // #6720 unread (kept for reference): ALPACA_OUTBOUND_RPM?: string;
+  // #6720 unread (kept for reference): LLM_OUTBOUND_RPM?: string;
   OUTBOUND_RATE_LIMIT_MAX_WAIT_MS?: string;
   // Issue #6278 — the pipeline policy's per-fetch timeout budget
   // in ms (optional; default 15000 — see
@@ -639,7 +643,7 @@ export interface Env {
   // (run > session > user > global env > built-in) and the
   // enforcement exclusions (x-user-login gate, webhook social-port
   // withholding) live in src/config/nlqModes.ts.
-  NLQ_MODE?: string;
+  // #6720 unread (kept for reference): NLQ_MODE?: string;
   // #2530 — ONE switch for the screener workflow's
   // non-deterministic mode (non-secret, owner-set, same
   // pattern as NLQ_MODE). Values "on" | "off" (case-insensitive,
@@ -653,7 +657,7 @@ export interface Env {
   // NOT set a production value: flipping it on is an owner
   // action gated on CISO review of the prompt-injection
   // surface (#2530 acceptance item 4).
-  SCREENER_ND_MODE?: string;
+  // #6720 unread (kept for reference): SCREENER_ND_MODE?: string;
   // Issue #2567 — the stuck-running alert threshold, in minutes
   // (non-secret, owner-set, same pattern as the other mode vars).
   // A mas_async_jobs row still `running` past the threshold
@@ -675,7 +679,7 @@ export interface Env {
   // audited as knowledge.config_error — never silently treated as the
   // other contract. Resolution order (run > session > user > global
   // env > built-in) lives in src/config/knowledgeMemoryModes.ts.
-  KNOWLEDGE_MODE?: string;
+  // #6720 unread (kept for reference): KNOWLEDGE_MODE?: string;
   // MEMORY_READ_MODE: "capped" | "uncapped" (case-insensitive, padded
   // values accepted). Governs the memory READ CAP ONLY (never
   // remember/delete/clear). Built-in default = the calling surface's
@@ -698,7 +702,7 @@ export interface Env {
   // + audited as jobs.config_error. Resolution order (run > session
   // > user > global env > built-in) lives in
   // src/config/asyncJobModes.ts.
-  HTTP_DELIVERY_MODE?: string;
+  // #6720 unread (kept for reference): HTTP_DELIVERY_MODE?: string;
   // #4171/#6715 — feed-job residency selection (non-secret,
   // owner-set). FEED_JOB_RESIDENCY: "workflow" (R2, the
   // preferred default) | "host" (R1) | "in-memory" (R3),
@@ -725,7 +729,7 @@ export interface Env {
   // deliberately does NOT set a production value for either switch:
   // production values are an owner action. Rollback is unsetting the
   // var and redeploying.
-  JOB_LIST_ENVELOPE?: string;
+  // #6720 unread (kept for reference): JOB_LIST_ENVELOPE?: string;
   // #1725 (parent #1717, slice (e)) — EIGHT quote switches
   // (non-secret, owner-set, same pattern as PAYMENTS_FLOW_MODE).
   // QUOTE_EXPIRY_MODE: "honour" | "continuity" (M2). Built-in
@@ -787,12 +791,12 @@ export interface Env {
   // NOT set production values: production values are an owner action.
   // Rollback is unsetting the var and redeploying. The E04 execute
   // gate is NOT a switch and has no env var.
-  ETRADE_SCAN_MODE?: string;
-  ETRADE_QUOTE_MODE?: string;
-  ETRADE_PREVIEW_MODE?: string;
-  ETRADE_POSITIONS_MODE?: string;
-  ETRADE_STATUS_MODE?: string;
-  ETRADE_DISCOVERY_MODE?: string;
+  // #6720 unread (kept for reference): ETRADE_SCAN_MODE?: string;
+  // #6720 unread (kept for reference): ETRADE_QUOTE_MODE?: string;
+  // #6720 unread (kept for reference): ETRADE_PREVIEW_MODE?: string;
+  // #6720 unread (kept for reference): ETRADE_POSITIONS_MODE?: string;
+  // #6720 unread (kept for reference): ETRADE_STATUS_MODE?: string;
+  // #6720 unread (kept for reference): ETRADE_DISCOVERY_MODE?: string;
   // #1727 (parent #1717, slice (g)) — SEVEN market-data switches
   // (non-secret, owner-set, same pattern as PAYMENTS_FLOW_MODE).
   // MARKET_DATA_QUOTE_MODE: "mcp" | "rest" (F01). MARKET_DATA_FUNDAMENTALS_MODE:
@@ -811,13 +815,13 @@ export interface Env {
   // lives in src/config/marketDataModes.ts. This slice deliberately does
   // NOT set production values: production values are an owner action.
   // Rollback is unsetting the var and redeploying.
-  MARKET_DATA_QUOTE_MODE?: string;
-  MARKET_DATA_FUNDAMENTALS_MODE?: string;
-  MARKET_DATA_RESEARCH_MODE?: string;
-  MARKET_DATA_BARS_MODE?: string;
-  MARKET_DATA_SNAPSHOT_MODE?: string;
-  ALPACA_READS_MODE?: string;
-  ALPACA_ORDER_MODE?: string;
+  // #6720 unread (kept for reference): MARKET_DATA_QUOTE_MODE?: string;
+  // #6720 unread (kept for reference): MARKET_DATA_FUNDAMENTALS_MODE?: string;
+  // #6720 unread (kept for reference): MARKET_DATA_RESEARCH_MODE?: string;
+  // #6720 unread (kept for reference): MARKET_DATA_BARS_MODE?: string;
+  // #6720 unread (kept for reference): MARKET_DATA_SNAPSHOT_MODE?: string;
+  // #6720 unread (kept for reference): ALPACA_READS_MODE?: string;
+  // #6720 unread (kept for reference): ALPACA_ORDER_MODE?: string;
   // #1733 (parent #1717, slice (m)) — ONE audit-write switch
   // (non-secret, owner-set, same pattern as PAYMENTS_FLOW_MODE).
   // AUDIT_WRITE_MODE: "legacy" | "strict" (R04). legacy = each
@@ -831,7 +835,7 @@ export interface Env {
   // src/config/restTwinsModes.ts. This slice deliberately does NOT
   // set a production value: production values are an owner action.
   // Rollback is unsetting the var and redeploying.
-  AUDIT_WRITE_MODE?: string;
+  // #6720 unread (kept for reference): AUDIT_WRITE_MODE?: string;
   // #1728 (parent #1717, slice (h)) — SIX agentic-payments +
   // premium-gating switches (non-secret, owner-set, same pattern as
   // PAYMENTS_FLOW_MODE). PAYMENTS_CREATE_MODE: "mcp" | "rest" (P-1).
@@ -854,12 +858,12 @@ export interface Env {
   // P-2 facade success-flag gap (follow-up), premium verification /
   // prices / channels / identity / capture, or any single-surface
   // route (capture, webhook, dids, agentic ledger, stock-signals).
-  PAYMENTS_CREATE_MODE?: string;
-  PAYMENTS_CONFIRM_MODE?: string;
-  PAYMENTS_TRANSACTIONS_MODE?: string;
-  AGENTIC_WALLET_MODE?: string;
-  PREMIUM_SCREENER_MODE?: string;
-  PREMIUM_RESEARCH_MODE?: string;
+  // #6720 unread (kept for reference): PAYMENTS_CREATE_MODE?: string;
+  // #6720 unread (kept for reference): PAYMENTS_CONFIRM_MODE?: string;
+  // #6720 unread (kept for reference): PAYMENTS_TRANSACTIONS_MODE?: string;
+  // #6720 unread (kept for reference): AGENTIC_WALLET_MODE?: string;
+  // #6720 unread (kept for reference): PREMIUM_SCREENER_MODE?: string;
+  // #6720 unread (kept for reference): PREMIUM_RESEARCH_MODE?: string;
   // #1729 (parent #1717, slice (i)) — ONE goal-chain switch
   // (non-secret, owner-set, same pattern as PAYMENTS_FLOW_MODE).
   // GOAL_COMPILE_MODE: "auto" | "fresh" (G01 goal.compile).
@@ -877,7 +881,7 @@ export interface Env {
   // posture, chain.run's inline-only posture, AgentDB tenant
   // sourcing, or any AgentDB read source — all pinned, see
   // src/config/goalChainModes.ts.
-  GOAL_COMPILE_MODE?: string;
+  // #6720 unread (kept for reference): GOAL_COMPILE_MODE?: string;
   // #1767 (parent #1717, slice F-37/F-38) — ONE schema-migration
   // switch (non-secret, owner-set, same pattern as
   // PAYMENTS_FLOW_MODE).
@@ -913,7 +917,7 @@ export interface Env {
   STRIPE_MCP_SERVER_URL?: string;
   PAYPAL_MCP_SERVER_URL?: string;
   LEMONSQUEEZY_MCP_SERVER_URL?: string;
-  EXTERNAL_PAYMENTS_MCP_URL?: string;
+  // #6720 unread (kept for reference): EXTERNAL_PAYMENTS_MCP_URL?: string;
   // Externalized Environment Configuration (TEST / PROD)
   APP_ENV?: string;
   ENVIRONMENT?: string;
@@ -947,7 +951,7 @@ export interface Env {
   ALPACA_LIVE_API_KEY?: string;
   ALPACA_LIVE_SECRET_KEY?: string;
   ALPACA_LIVE_URL?: string;
-  ALPACA_MARKET_URL?: string;
+  // #6720 unread (kept for reference): ALPACA_MARKET_URL?: string;
   ALPACA_API_KEY_ID?: string;
   ALPACA_API_SECRET_KEY?: string;
   ALPACA_BASE_URL?: string;
@@ -976,13 +980,13 @@ export interface Env {
    * named here, then unset (a refusal, never "unlimited"). See
    * src/trading/limits.ts — the names are derived there, never repeated.
    */
-  TRADING_LIMIT_MAX_NOTIONAL_PER_TICKER?: string;
-  TRADING_LIMIT_MAX_OPEN_ORDERS_PER_TICKER?: string;
-  TRADING_LIMIT_MAX_OPEN_ORDERS_TOTAL?: string;
-  TRADING_LIMIT_MAX_RUNGS_PER_LADDER?: string;
-  TRADING_LIMIT_MAX_DAILY_ORDERS?: string;
-  TRADING_LIMIT_MAX_DAILY_NOTIONAL?: string;
-  TRADING_LIMIT_CANCEL_MAX_COUNT?: string;
+  // #6720 unread (kept for reference): TRADING_LIMIT_MAX_NOTIONAL_PER_TICKER?: string;
+  // #6720 unread (kept for reference): TRADING_LIMIT_MAX_OPEN_ORDERS_PER_TICKER?: string;
+  // #6720 unread (kept for reference): TRADING_LIMIT_MAX_OPEN_ORDERS_TOTAL?: string;
+  // #6720 unread (kept for reference): TRADING_LIMIT_MAX_RUNGS_PER_LADDER?: string;
+  // #6720 unread (kept for reference): TRADING_LIMIT_MAX_DAILY_ORDERS?: string;
+  // #6720 unread (kept for reference): TRADING_LIMIT_MAX_DAILY_NOTIONAL?: string;
+  // #6720 unread (kept for reference): TRADING_LIMIT_CANCEL_MAX_COUNT?: string;
   /** Issue #3888: session window bounds the ladder engine honours (ET, "HH:MM"). */
   TRADING_SESSION_START?: string;
   TRADING_SESSION_END?: string;
@@ -996,11 +1000,11 @@ export interface Env {
    * otherwise iex) — the ALPACA_OPTIONS_FEED pattern for stocks.
    */
   ALPACA_STOCKS_FEED?: string;
-  YFINANCE_API_ENDPOINT?: string;
-  MARKET_DATA_PROVIDER?: "alpaca" | "yfinance" | "hybrid";
+  // #6720 unread (kept for reference): YFINANCE_API_ENDPOINT?: string;
+  // #6720 unread (kept for reference): MARKET_DATA_PROVIDER?: "alpaca" | "yfinance" | "hybrid";
   // Cloudflare Email Service & Email Agent Configuration
   EMAIL?: any;
-  EMAIL_SECRET?: string;
+  // #6720 unread (kept for reference): EMAIL_SECRET?: string;
   EMAIL_AGENT_ADDRESS?: string;
   // Cloudflare Slack Agent Configuration (#3974)
   //
@@ -1021,12 +1025,12 @@ export interface Env {
   // SLACK_VERIFICATION_TOKEN (deprecated by Slack — request signing is
   // the verification path, and this token must not be added as a
   // second one).
-  SLACK_APP_ID?: string;
-  SLACK_APP_TOKEN?: string;
+  // #6720 unread (kept for reference): SLACK_APP_ID?: string;
+  // #6720 unread (kept for reference): SLACK_APP_TOKEN?: string;
   SLACK_CLIENT_ID?: string;
   SLACK_CLIENT_SECRET?: string;
   SLACK_SIGNING_SECRET?: string;
-  SLACK_VERIFICATION_TOKEN?: string;
+  // #6720 unread (kept for reference): SLACK_VERIFICATION_TOKEN?: string;
   SLACK_BOT_TOKEN?: string;
   SLACK_WEBHOOK_URL?: string;
   /**
@@ -1040,9 +1044,9 @@ export interface Env {
   SLACK_CHANNEL?: string;
   SCREENER_SLACK_CHANNEL?: string;
   // Cloudflare Voice Agent Configuration
-  DEEPGRAM_API_KEY?: string;
-  ELEVENLABS_API_KEY?: string;
-  VOICE_AGENT_MODEL?: string;
+  // #6720 unread (kept for reference): DEEPGRAM_API_KEY?: string;
+  // #6720 unread (kept for reference): ELEVENLABS_API_KEY?: string;
+  // #6720 unread (kept for reference): VOICE_AGENT_MODEL?: string;
   // Cloudflare Agentic Payments (x402 & Machine Payments Protocol - MPP)
   X402_NETWORK?: string;
   X402_RECIPIENT_ADDRESS?: string;
@@ -1053,8 +1057,8 @@ export interface Env {
   // Cloudflare Wallets — native paidTool / withX402 binding for OptionsScannerMCP
   // https://blog.cloudflare.com/wallets/
   CF_WALLET_RECIPIENT?: string;    // 0x... USDC recipient address
-  CF_WALLET_NETWORK?: string;      // "base-sepolia" (test) | "base" (prod)
-  CF_WALLET_FACILITATOR?: string;  // https://x402.org/facilitator (default)
+  // #6720 unread (kept for reference): CF_WALLET_NETWORK?: string;      // "base-sepolia" (test) | "base" (prod)
+  // #6720 unread (kept for reference): CF_WALLET_FACILITATOR?: string;  // https://x402.org/facilitator (default)
   // Cloudflare Browser Rendering & Puppeteer
   BROWSER?: Fetcher;
   // Webhooks Configuration (TradingView, E*TRADE Alerts, Outbound)
@@ -1078,7 +1082,7 @@ export interface Env {
   // EMAIL_TO_ALLOWED_DOMAINS), NOT a credential. Unmapped senders are
   // refused; trade tier additionally requires a DKIM/SPF pass on the
   // message. Parsed by parseEmailPrincipals (src/trading/channels/intake).
-  CHANNEL_EMAIL_PRINCIPALS?: string;
+  // #6720 unread (kept for reference): CHANNEL_EMAIL_PRINCIPALS?: string;
   // Nightly mas_messages retention window in days (issue #255, part of
   // #143). Default 90. A value <= 0 disables the retention pass entirely.
   MAS_MESSAGES_RETENTION_DAYS?: string;
@@ -1100,61 +1104,61 @@ export interface Env {
   // state, so the fail-closed direction is ON).
   RETENTION_SNAPSHOT_ENABLED?: string;
   // Cloudflare Vectorize & AI Search
-  VECTORIZE?: any;
+  // #6720 unread (kept for reference): VECTORIZE?: any;
   // Optional / backward-compatible bindings
-  KV?: KVNamespace;
+  // #6720 unread (kept for reference): KV?: KVNamespace;
   BROWSER_AGENT?: DurableObjectNamespace;
   SLACK_AGENT?: DurableObjectNamespace;
   // Issue #2253 — SandboxAgent DO (fleet registration; no production
   // caller yet — bindings first, the #2215 posture).
   SANDBOX_AGENT?: DurableObjectNamespace;
-  TASKS_AGENT?: DurableObjectNamespace;
-  MEMORY_AGENT?: DurableObjectNamespace;
+  // #6720 unread (kept for reference): TASKS_AGENT?: DurableObjectNamespace;
+  // #6720 unread (kept for reference): MEMORY_AGENT?: DurableObjectNamespace;
   RESEARCH_AGENT?: DurableObjectNamespace;
   REPORT_ASSET_AGENT?: DurableObjectNamespace;
   TRADING_AGENT?: DurableObjectNamespace;
   /** Bearer token required on A2A dispatch POSTs (#291 A5). Unset = dispatch disabled (fail closed). Since S16 (#2426) this is the TRANSITIONAL shared fallback: it authenticates only surfaces whose per-agent credential (below) is unset, and is removed once every surface carries its own. */
-  A2A_API_TOKEN?: string;
+  // #6720 unread (kept for reference): A2A_API_TOKEN?: string;
   /** Outbound cfpay A2A bearer token (#2053): cfagent as A2A client to
    * cfpay, read by `getCfpayConfig` in src/services/cfpayA2A.ts.
    * Direction-explicit: this name cannot be read as the inbound
    * dispatch token, and it never enables inbound dispatch. */
-  CFPAY_OUTBOUND_TOKEN?: string;
+  // #6720 unread (kept for reference): CFPAY_OUTBOUND_TOKEN?: string;
   /** Deprecated transitional fallback for the outbound cfpay A2A token,
    * superseded by CFPAY_OUTBOUND_TOKEN (#2053). Kept only until the
    * new Worker secret is proven live; retired by a later
    * owner-directed removal, never by silent deletion. Never an
    * inbound token. */
-  DASHBOARD_API_KEY_IS_A2A_TOKEN?: string;
+  // #6720 unread (kept for reference): DASHBOARD_API_KEY_IS_A2A_TOKEN?: string;
   /** Pre-existing third fallback for the outbound cfpay A2A token
    * (#2053), read only after CFPAY_OUTBOUND_TOKEN and the deprecated
    * fallback above. */
-  CFPAY_A2A_TOKEN?: string;
+  // #6720 unread (kept for reference): CFPAY_A2A_TOKEN?: string;
   // Per-agent A2A mesh credentials (S16, #2426): one optional Worker
   // secret per A2A surface, verified at the edge by
   // src/a2a/meshCredentials.ts. A surface whose secret is set accepts
   // ONLY that credential; a surface without one falls back to the
   // shared A2A_API_TOKEN transitionally. Owner-set in production;
   // never a value in code or config files.
-  A2A_TOKEN_ORCHESTRATOR?: string;
-  A2A_TOKEN_SEARCH?: string;
-  A2A_TOKEN_TASKS?: string;
-  A2A_TOKEN_MEMORY?: string;
-  A2A_TOKEN_NLQ?: string;
-  A2A_TOKEN_PAYMENTS?: string;
-  A2A_TOKEN_TRADING?: string;
-  A2A_TOKEN_AISEARCH?: string;
-  A2A_TOKEN_SCREENER?: string;
-  A2A_TOKEN_SCHEDULED?: string;
-  A2A_TOKEN_RESEARCH?: string;
-  A2A_TOKEN_REPORT_ASSET?: string;
-  A2A_TOKEN_BROWSER?: string;
-  A2A_TOKEN_SLACK?: string;
-  A2A_TOKEN_SANDBOX?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_ORCHESTRATOR?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_SEARCH?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_TASKS?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_MEMORY?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_NLQ?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_PAYMENTS?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_TRADING?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_AISEARCH?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_SCREENER?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_SCHEDULED?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_RESEARCH?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_REPORT_ASSET?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_BROWSER?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_SLACK?: string;
+  // #6720 unread (kept for reference): A2A_TOKEN_SANDBOX?: string;
   /** HMAC key for keyed DID attestation (S16, #2426): a Worker secret the owner sets. When set, attestation call sites that thread it produce real HMAC-SHA256 proofs that verifyDidAttestation can verify; unset (or unthreaded), proofs are honestly labelled unkeyed content labels. Never a value in code or config files. */
   DID_ATTESTATION_KEY?: string;
   /** Dedicated Bearer token for POST /api/qa/investigate when no app session exists (#1754). Unset = the service-token path denies (fail closed); the session path is unaffected. Deliberately distinct from A2A_API_TOKEN. */
-  QA_INVESTIGATE_TOKEN?: string;
+  // #6720 unread (kept for reference): QA_INVESTIGATE_TOKEN?: string;
   /** Trade approval workflow binding (#291 T3b). */
   TRADE_WORKFLOW?: Workflow;
   /** Payment workflow binding (#2014). */
