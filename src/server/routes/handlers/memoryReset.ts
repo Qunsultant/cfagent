@@ -19,33 +19,36 @@
  * context — this module never touches OrchestratorAgent internals.
  *
  * Handlers that used OrchestratorAgent private helpers/state receive them via
- * the explicit MemoryResetRouteContext parameter; there are no new globals
+ * the explicit MemoryResetRouteDeps parameter; there are no new globals
  * and no back-references into the class.
  */
 
-import type { AgentName } from "../../../types";
-import { DatabaseORM, type SqlStorage } from "../../../orm";
-import type { MemoryRecord } from "../../../types";
+import type { AgentName } from "../../types";
+import { DatabaseORM, type SqlStorage } from "../../orm";
+import type { MemoryRecord } from "../../types";
 import { runRestTool } from "./restToolBridge";
 import {
   MEMORY_READ_MODE_SWITCH,
   applyMemoryReadCap,
-  levelsForMemory,
   memoryConfigErrorEvent,
   resolveMemoryReadMode,
-  type MemoryScopedModes,
-} from "../../../config/knowledgeMemoryModes";
+  type MemoryReadMode,
+} from "../../config/knowledgeMemoryModes";
+import { levelsFromOutcome } from "../../config/modeSwitch";
+import { universalModesOf } from "../../config/universalModes";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/memoryReset",
+  component: "agents/routes/memoryReset",
 });
 
 /** The subset of OrchestratorAgent surface the memory/reset handlers need. */
-export interface MemoryResetRouteContext {
+export interface MemoryResetRouteDeps {
   ensureTables?: () => SqlStorage;
   /**
    * #1723: Worker env for the MEMORY_READ_MODE env level on GET
@@ -53,12 +56,6 @@ export interface MemoryResetRouteContext {
    * Populated by the orchestrator call site.
    */
   env?: { MEMORY_READ_MODE?: unknown; AGENT_DB?: unknown };
-  /**
-   * #1723: optional session/user carriers for MEMORY_READ_MODE on GET
-   * /memory (run = the `?mode=` query param). Populated by the
-   * execution-context owner; unset carriers fall through to env.
-   */
-  scopedMemoryModes?: MemoryScopedModes;
   /**
    * #1644: ORM accessor for command execution. Optional — routes without
    * it build a DatabaseORM over ensureTables() (same tables, no seeding).
@@ -81,17 +78,56 @@ export interface MemoryResetRouteContext {
 }
 
 /**
+ * #6983: resolves MEMORY_READ_MODE from the composed section
+ * (run `?mode=` over the section's session/user/env/file levels)
+ * with the route's legacy "capped". An invalid winning value fails
+ * closed to "capped" and is logged + audited as memory.config_error
+ * with the same payload the route audited before. A caller with no
+ * composed universal (the Worker API, a test) falls back to an
+ * env-only resolution with identical answers.
+ */
+function memoryReadModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: MemoryResetRouteDeps,
+  run: unknown,
+): MemoryReadMode {
+  const section = universalModesOf(
+    universal,
+    deps.env as Record<string, unknown> | undefined,
+  ).knowledgeMemory.memoryRead;
+  const resolved = resolveMemoryReadMode(levelsFromOutcome(section, run), "capped");
+  if (resolved.invalid) {
+    structuredLog.error("memoryReset.memory_read_mode_config_invalid", {
+      message: `[memory] invalid ${MEMORY_READ_MODE_SWITCH} value ${JSON.stringify(resolved.raw)} — failing closed to "capped"`,
+      setting: MEMORY_READ_MODE_SWITCH,
+      value: resolved.raw ?? "",
+      resolved: "capped",
+    });
+    deps.audit(memoryConfigErrorEvent(), "orchestrator", {
+      setting: MEMORY_READ_MODE_SWITCH,
+      value: resolved.raw ?? "",
+      resolved: "capped",
+    });
+  }
+  return resolved.mode;
+}
+
+/**
  * Handles the memory + reset routes. Returns a Response on match, null when
  * no memory/reset path matches (the orchestrator then continues its
  * sequential matching).
  */
 export async function handleMemoryResetRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MemoryResetRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: MemoryResetRouteContext
 ): Promise<Response | null> {
+  void execution;
   // Persistent Memory facts endpoint
   // #1644: memory reads/writes execute through the manage_session_memory
   // command. The route keeps its contract as presentation: the read cap
@@ -105,41 +141,25 @@ export async function handleMemoryResetRoutes(
   // forward its carriers into the command call, so an invalid value
   // is audited exactly once, here.
   if (path.endsWith("/memory")) {
-    const orm = ctx.getOrm?.() ?? (ctx.ensureTables ? new DatabaseORM(ctx.ensureTables()) : (undefined as unknown as DatabaseORM));
+    const orm = deps.getOrm?.() ?? (deps.ensureTables ? new DatabaseORM(deps.ensureTables()) : (undefined as unknown as DatabaseORM));
     const toolParts = {
       orm,
-      env: ctx.env,
+      env: deps.env,
       sessionId,
       audit: (type: string, agent: unknown, payload: Record<string, unknown>) =>
-        ctx.audit(type, agent as AgentName, payload),
+        deps.audit(type, agent as AgentName, payload),
     };
     if (request.method === "GET") {
       try {
         const out = (await runRestTool("manage_session_memory", { action: "list" }, toolParts)) as {
           memories: Array<{ key: string; value: string; updatedAt: string }>;
         };
-        const resolved = resolveMemoryReadMode(
-          levelsForMemory(
-            ctx.scopedMemoryModes,
-            url.searchParams.get("mode") ?? undefined,
-            ctx.env?.MEMORY_READ_MODE
-          ),
-          "capped"
+        const resolved = memoryReadModeFromSection(
+          universal,
+          deps,
+          url.searchParams.get("mode") ?? undefined,
         );
-        if (resolved.invalid) {
-          structuredLog.error("memoryReset.memory_read_mode_config_invalid", {
-            message: `[memory] invalid ${MEMORY_READ_MODE_SWITCH} value ${JSON.stringify(resolved.raw)} — failing closed to "capped"`,
-            setting: MEMORY_READ_MODE_SWITCH,
-            value: resolved.raw ?? "",
-            resolved: "capped",
-          });
-          ctx.audit(memoryConfigErrorEvent(), "orchestrator", {
-            setting: MEMORY_READ_MODE_SWITCH,
-            value: resolved.raw ?? "",
-            resolved: "capped",
-          });
-        }
-        const memories: MemoryRecord[] = applyMemoryReadCap(out.memories, resolved.mode).map((m) => ({
+        const memories: MemoryRecord[] = applyMemoryReadCap(out.memories, resolved).map((m) => ({
           key: String(m.key),
           value: String(m.value),
           updatedAt: String(m.updatedAt),
@@ -155,10 +175,10 @@ export async function handleMemoryResetRoutes(
         const key = url.searchParams.get("key");
         if (key) {
           await runRestTool("manage_session_memory", { action: "delete", key }, toolParts);
-          ctx.audit("memory.deleted", "memory", { key });
+          deps.audit("memory.deleted", "memory", { key });
         } else {
           await runRestTool("manage_session_memory", { action: "clear" }, toolParts);
-          ctx.audit("memory.cleared", "memory", {});
+          deps.audit("memory.cleared", "memory", {});
         }
         return Response.json({ success: true });
       } catch (err) {
@@ -215,19 +235,19 @@ export async function handleMemoryResetRoutes(
   // Clear active conversation transcript and reset session state
   if ((path.endsWith("/clear") || path.endsWith("/reset")) && (request.method === "POST" || request.method === "DELETE" || request.method === "GET")) {
     try {
-      ctx.ensureTables?.();
-      ctx.abortAllRequests("Session reset requested by user");
-      ctx.resetTurnState();
-      await ctx.clearConversationMessages();
+      deps.ensureTables?.();
+      deps.abortAllRequests("Session reset requested by user");
+      deps.resetTurnState();
+      await deps.clearConversationMessages();
       const purge = url.searchParams.get("purge") !== "false";
       if (purge) {
         // #2345: the purge is the message port's session delete
         // now — the raw DELETE that used to run here is retired.
-        const orm = ctx.getOrm?.() ?? (ctx.ensureTables ? new DatabaseORM(ctx.ensureTables()) : undefined);
+        const orm = deps.getOrm?.() ?? (deps.ensureTables ? new DatabaseORM(deps.ensureTables()) : undefined);
         orm?.messages.deleteBySessionId(sessionId);
-        ctx.audit("history.purged", "orchestrator", {});
+        deps.audit("history.purged", "orchestrator", {});
       } else {
-        ctx.audit("history.cleared", "orchestrator", {});
+        deps.audit("history.cleared", "orchestrator", {});
       }
       return Response.json({
         success: true,

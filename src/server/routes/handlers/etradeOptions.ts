@@ -25,15 +25,15 @@
  * block (slice #359-09 did the same for handleEnvironmentSwitch): it is
  * called only by the two strategy routes owned by this module.
  *
- * Handlers receive OrchestratorAgent state via EtradeOptionsRouteContext
+ * Handlers receive OrchestratorAgent state via EtradeOptionsRouteDeps
  * (no new globals; requestedEnv passes through the context).
  */
 
-import { optionsFeedProviderStamp } from "../../../services/optionsProviderContext";
+import { optionsFeedProviderStamp } from "../../services/optionsProviderContext";
 import { unauthenticatedResponse } from "./routeIdentity";
 import { executeOptionsRegenerate } from "./optionsRegenerate";
 import type { AgentContext } from "agents";
-import { ETradeService } from "../../../services/etrade";
+import { ETradeService } from "../../services/etrade";
 import {
   DynamicOptionsScreener,
   buildStrategyReportInput,
@@ -54,7 +54,7 @@ import {
   defaultRegistry,
   REQUESTED_STRATEGY_NAMES,
   type StrategyRequest,
-} from "../../../trading";
+} from "../../trading";
 import {
   parseOptionsDiscoveryRequest,
   parseOptionsScreenRequest,
@@ -63,24 +63,24 @@ import {
   normalizeViewedRecommendationBody,
   noViewComparisonError,
   strategyRecordControlFields,
-} from "../../../trading";
-import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../../../config/etapiConfig";
-import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
-import { resolveAiModelName } from "../../../agents/model";
-import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../../types";
-import type { DatabaseORM, SqlStorage } from "../../../orm";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
-import { deliverGatedSlack } from "../../../services/gatedSlackDelivery";
-import { screenerOutcomeFromRunResult } from "../../../services/screenerFollowups";
-import { type PanelDiscoveryResult } from "../../../services/recommendationKernel";
+} from "../../trading";
+import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../../config/etapiConfig";
+import { isDemoCalibratedChainsEnabled } from "../../config/demoMode";
+import { resolveAiModelName } from "../model";
+import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../types";
+import type { DatabaseORM, SqlStorage } from "../../orm";
+import type { ScreenerAgent } from "../screener-agent";
+import { deliverGatedSlack } from "../../services/gatedSlackDelivery";
+import { screenerOutcomeFromRunResult } from "../../services/screenerFollowups";
+import { type PanelDiscoveryResult } from "../../services/recommendationKernel";
 import {
   runComparePanelViaPipeline,
   runManualPanelViaPipeline,
-} from "../../../workflows/manualPanelScreen";
-import type { OptionsStageStorage } from "../../../workflows/optionsScreenPorts";
-import { buildComparisonQuestion, kernelSnapshotFromDataSnapshot, listComparisonOutcomes, type ProductionComparisonDeps } from "../../../services/comparisonRunner";
-import { runPanelComparison } from "../../../services/comparisonHostDispatch";
-import { getSymbolEventCalendar, toEventCalendarInfo } from "../../../services/eventCalendar";
+} from "../../workflows/manualPanelScreen";
+import type { OptionsStageStorage } from "../../workflows/optionsScreenPorts";
+import { buildComparisonQuestion, kernelSnapshotFromDataSnapshot, listComparisonOutcomes, type ProductionComparisonDeps } from "../../services/comparisonRunner";
+import { runPanelComparison } from "../../services/comparisonHostDispatch";
+import { getSymbolEventCalendar, toEventCalendarInfo } from "../../services/eventCalendar";
 import {
   handleOptionsLatestRuns,
   handleOptionsScansList,
@@ -109,21 +109,23 @@ import {
 } from "./etradeOptionsScreen";
 import { runNoViewStrategies } from "./etradeOptionsNoView";
 import { serveDiscoveryReport } from "./etradeOptionsDiscoveryReport";
-import { recordStrategyScreenRun } from "../../../services/optionsServeRecord";
-import { resolveTenantBroker } from "../../../services/tenantProviders";
-import { panelAuthResponse } from "../../../services/optionsAuthFreshness";
-import { resolveTenantProviders } from "../../../services/tenantProviders";
+import { recordStrategyScreenRun } from "../../services/optionsServeRecord";
+import { resolveTenantBroker } from "../../services/tenantProviders";
+import { panelAuthResponse } from "../../services/optionsAuthFreshness";
+import { resolveTenantProviders } from "../../services/tenantProviders";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/etradeOptions",
+  component: "agents/routes/etradeOptions",
 });
 
 /** The subset of OrchestratorAgent surface the E*TRADE options handlers need. */
-export interface EtradeOptionsRouteContext {
+export interface EtradeOptionsRouteDeps {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
   /** Issue #1123: set when this request is executed as an async job —
@@ -133,12 +135,12 @@ export interface EtradeOptionsRouteContext {
    *  the tracked follow-up pipeline. Preferred over inline delivery
    *  whenever the host provides it. */
   scheduleScreenerFollowups?: (
-    outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("../../services/screenerFollowups").ScreenerRunOutcome,
     userLogin: string,
   ) => Promise<void>;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
   getOrm?: () => DatabaseORM;
-  /** Durable Object agent context (owner: OrchestratorAgent - was `this.ctx`),
+  /** Durable Object agent context (owner: OrchestratorAgent - was `this.deps`),
    * used for the SqlStorage-backed stores. */
   agentCtx?: AgentContext;
   /** Table initializer (owner: OrchestratorAgent - was `this.ensureTables()`). */
@@ -255,20 +257,25 @@ export async function handleOptionsStrategyRecommend(
  * absent or unknown.
  */
 export async function handleEtradeOptionsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: EtradeOptionsRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: EtradeOptionsRouteContext
 ): Promise<Response | null> {
-  const sql = ctx.ensureTables?.() as SqlStorage;
+  void execution;
+  void universal;
+  const sql = deps.ensureTables?.() as SqlStorage;
 
     // Issue #223: latest autonomous options-analysis runs. Results were only
     // ever visible in the live broadcast; the scheduler now keeps the last 20
     // runs in DO storage so the panel can render what actually ran.
     // server.ts strips the /api prefix, so the DO sees /options/latest.
     if (path.endsWith("/options/latest") && request.method === "GET") {
-      return handleOptionsLatestRuns(ctx);
+      return handleOptionsLatestRuns(deps);
     }
 
     // Real E*TRADE REST API: Option Chains
@@ -286,8 +293,8 @@ export async function handleEtradeOptionsRoutes(
         // #291 T5c: resolved through the platform registry (the chains
         // read is a verbatim client passthrough on the platform contract);
         // one instance serves the call and its #155 error read.
-        const broker = await resolveTenantBroker(ctx.env);
-        const etrade = TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, ctx.requestedEnv);
+        const broker = await resolveTenantBroker(deps.env);
+        const etrade = TradingPlatformRegistry.getPlatform(broker, deps.env, deps.getOrm?.() as DatabaseORM, userLogin, deps.requestedEnv);
         const chain = await etrade.getOptionChains?.({
           symbol,
           expiryYear,
@@ -319,12 +326,12 @@ export async function handleEtradeOptionsRoutes(
     // /trading/options/recommend — one logic owner, byte-identical contract.
     if (path.endsWith("/etrade/options/strategy") && request.method === "POST") {
       return handleOptionsStrategyRecommend(request, {
-        orm: ctx.getOrm?.() as DatabaseORM,
-        env: ctx.env,
+        orm: deps.getOrm?.() as DatabaseORM,
+        env: deps.env,
         sessionKey: sessionId,
-        requestedEnv: ctx.requestedEnv,
+        requestedEnv: deps.requestedEnv,
         // Issue #1661: DO blob handle for full capture on this leg.
-        storage: ctx.agentCtx?.storage,
+        storage: deps.agentCtx?.storage,
       });
     }
 
@@ -337,8 +344,8 @@ export async function handleEtradeOptionsRoutes(
         if (!userLogin) return unauthenticatedResponse();
         // #291 T5c: registry-resolved platform (verbatim passthrough
         // reads); the #155 error read stays on this same instance.
-        const broker = await resolveTenantBroker(ctx.env);
-        const etrade = TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, ctx.requestedEnv);
+        const broker = await resolveTenantBroker(deps.env);
+        const etrade = TradingPlatformRegistry.getPlatform(broker, deps.env, deps.getOrm?.() as DatabaseORM, userLogin, deps.requestedEnv);
         const dates = (await etrade.getOptionExpireDates?.(symbol, expiryType)) ?? [];
         if (dates.length === 0) {
           // Issue #155: distinguish an upstream failure (client error
@@ -357,43 +364,43 @@ export async function handleEtradeOptionsRoutes(
 
     // Persisted opportunity scan runs (issue #27): list -> diff -> by-id
     if (path.endsWith("/etrade/options/scans") && request.method === "GET") {
-      return handleOptionsScansList(request, url, sessionId, sql, ctx);
+      return handleOptionsScansList(request, url, sessionId, sql, deps);
     }
 
     if (path.endsWith("/etrade/options/scans/diff") && request.method === "GET") {
-      return handleOptionsScansDiff(request, url, sessionId, sql, ctx.env);
+      return handleOptionsScansDiff(request, url, sessionId, sql);
     }
 
     const scanRunIdMatch = path.match(/\/etrade\/options\/scans\/([^/]+)$/);
     if (scanRunIdMatch && request.method === "GET") {
-      return handleOptionsScanRunById(request, sessionId, sql, scanRunIdMatch, ctx.env);
+      return handleOptionsScanRunById(request, sessionId, sql, scanRunIdMatch);
     }
 
     // Issue #2180: discovery run report downloads (keys recorded on the
     // canonical row by the publish seam).
     if (path.endsWith("/discovery/report.pdf") && request.method === "GET") {
-      return serveDiscoveryReport(request, ctx, "pdf");
+      return serveDiscoveryReport(request, deps, "pdf");
     }
     if (path.endsWith("/discovery/report.xlsx") && request.method === "GET") {
-      return serveDiscoveryReport(request, ctx, "xlsx");
+      return serveDiscoveryReport(request, deps, "xlsx");
     }
     if (path.endsWith("/discovery/report.csv") && request.method === "GET") {
-      return serveDiscoveryReport(request, ctx, "csv");
+      return serveDiscoveryReport(request, deps, "csv");
     }
 
     // Persisted scheduled-discovery runs (issue #126, PR-E)
     if (path.endsWith("/etrade/options/discovery-runs") && request.method === "GET") {
-      return handleOptionsDiscoveryRunsList(request, url, sessionId, sql, ctx);
+      return handleOptionsDiscoveryRunsList(request, url, sessionId, sql, deps);
     }
 
     const discoveryRunIdMatch = path.match(/\/etrade\/options\/discovery-runs\/([^/]+)$/);
     if (discoveryRunIdMatch && request.method === "GET") {
-      return handleOptionsDiscoveryRunById(request, sessionId, sql, discoveryRunIdMatch, ctx);
+      return handleOptionsDiscoveryRunById(request, sessionId, sql, discoveryRunIdMatch, deps);
     }
 
     // IV history (issue #15)
     if (path.endsWith("/etrade/options/iv-history") && request.method === "GET") {
-      return handleOptionsIvHistory(url, ctx, sql);
+      return handleOptionsIvHistory(url, deps, sql);
     }
 
     // Saved strategy profiles (issue #28)
@@ -436,15 +443,15 @@ export async function handleEtradeOptionsRoutes(
         retrievedExpirations: [],
         usedSyntheticChains: false,
       };
-      const orm = ctx.getOrm?.() as DatabaseORM;
+      const orm = deps.getOrm?.() as DatabaseORM;
       const cached = !forceRefresh ? orm.getOptionsChain(symbol) : null;
 
       try {
         const userLogin = request.headers.get("x-user-login");
         if (!userLogin) return unauthenticatedResponse();
-        const etrade = new ETradeService(orm, ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(orm, deps.env, userLogin, deps.requestedEnv);
         return await executeLlmIdeasEvaluation({
-          ctx, orm, etrade, userLogin, symbol, question, cached, retrievedChains, state,
+          ctx: deps, orm, etrade, userLogin, symbol, question, cached, retrievedChains, state,
         });
       } catch (err) {
         const error = err instanceof Error ? err.message : "Failed to retrieve complete E*TRADE option data.";
@@ -470,7 +477,7 @@ export async function handleEtradeOptionsRoutes(
         return Response.json({
           error,
           mode: "llm_evaluation_of_quant_candidates",
-          llm: { status: "error", model: resolveAiModelName(ctx.env), error },
+          llm: { status: "error", model: resolveAiModelName(deps.env), error },
           llmInput: fallbackLlmInput,
           retrievedData: {
             symbol,
@@ -508,20 +515,20 @@ export async function handleEtradeOptionsRoutes(
         const strategyRequest = body as StrategyRequest;
         const userLogin = request.headers.get("x-user-login");
         if (!userLogin) return unauthenticatedResponse();
-        const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, deps.requestedEnv);
         // Issue #3186 step 3e: the compare route runs through the one panel pipeline.
         const result = await runComparePanelViaPipeline({
           userLogin,
           strategyRequest,
           riskProfile: body.riskProfile,
           alternatives: body.alternatives,
-          dataAgent: new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await etrade.getUniverseDeps?.(ctx.agentCtx?.storage))),
-          storage: ctx.agentCtx?.storage as unknown as OptionsStageStorage | undefined,
-          getSql: ctx.agentCtx?.storage?.sql ? () => ctx.agentCtx!.storage.sql : undefined,
-          // Issue #6101: thread ctx.env so the engine run record lands in D1 — without it
+          dataAgent: new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await etrade.getUniverseDeps?.(deps.agentCtx?.storage))),
+          storage: deps.agentCtx?.storage as unknown as OptionsStageStorage | undefined,
+          getSql: deps.agentCtx?.storage?.sql ? () => deps.agentCtx!.storage.sql : undefined,
+          // Issue #6101: thread deps.env so the engine run record lands in D1 — without it
           // the settlement gets the fail-closed unbound recorder and the route answers 500.
-          env: ctx.env,
-          queue: ctx.env.SCREENER_EVENTS ?? null,
+          env: deps.env,
+          queue: deps.env.SCREENER_EVENTS ?? null,
         });
         const poolByType = new Map<string, { type: string; label: string; generated: number; bestScore: number }>();
         for (const c of result.strategies.candidates) {
@@ -539,7 +546,7 @@ export async function handleEtradeOptionsRoutes(
         };
 
         if (path.endsWith("/trading/options/compare")) {
-          return rankOptionsCompareCandidates(ctx, strategyRequest, body, result, common);
+          return rankOptionsCompareCandidates(deps, strategyRequest, body, result, common);
         }
 
       } catch (err) {
@@ -554,7 +561,7 @@ export async function handleEtradeOptionsRoutes(
         return Response.json({ error: "runId query parameter is required." }, { status: 400 });
       }
       try {
-        const outcomes = listComparisonOutcomes(ctx.getOrm?.() as DatabaseORM, runId);
+        const outcomes = listComparisonOutcomes(deps.getOrm?.() as DatabaseORM, runId);
         return Response.json({ runId, outcomes });
       } catch (err) {
         return Response.json({ error: err instanceof Error ? err.message : "Failed to read comparison outcomes." }, { status: 500 });
@@ -579,8 +586,8 @@ export async function handleEtradeOptionsRoutes(
       try {
         const userLogin = request.headers.get("x-user-login");
         if (!userLogin) return unauthenticatedResponse();
-        const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, ctx.requestedEnv);
-        const dataAgent = new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await etrade.getUniverseDeps?.(ctx.agentCtx?.storage)));
+        const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, deps.requestedEnv);
+        const dataAgent = new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await etrade.getUniverseDeps?.(deps.agentCtx?.storage)));
         const banded = resolvePanelFetchBands(parsedDiscovery.value.request, parsedDiscovery.value.farDated);
         const s = await dataAgent.loadSnapshot(banded.request);
         // The shared snapshot mapping (comparisonRunner.ts), without
@@ -610,8 +617,8 @@ export async function handleEtradeOptionsRoutes(
           buildFn: (contracts, request) => riskAgent.buildStrategies(contracts, request as StrategyRequest),
           rankFn: (candidates, request, profile) => recommender.rank(candidates, request as unknown as StrategyRequest, profile),
           screenFn: (candidates, filter) => riskAgent.screenStrategies(candidates, filter),
-          env: ctx.env,
-          ledgerSql: ctx.getOrm?.() as DatabaseORM,
+          env: deps.env,
+          ledgerSql: deps.getOrm?.() as DatabaseORM,
         };
         // Issue #4896: the comparison dispatches through the
         // shared panel dispatch — the workflow host when the
@@ -622,15 +629,15 @@ export async function handleEtradeOptionsRoutes(
         // local fetch above stays on every path, since the
         // response envelope needs the snapshot's fields.
         const comparison = await runPanelComparison({
-          env: ctx.env,
-          requestedEnv: ctx.requestedEnv,
+          env: deps.env,
+          requestedEnv: deps.requestedEnv,
           userLogin,
           brokerId: "etrade",
           request: banded.request,
           riskProfile: parsedDiscovery.value.riskProfile ?? "balanced",
           strategyFilter: parsedDiscovery.value.strategyFilter,
           coreArgs,
-          storageSql: ctx.agentCtx?.storage?.sql,
+          storageSql: deps.agentCtx?.storage?.sql,
         });
         const { artifact, generationNotes } = comparison;
         return Response.json({
@@ -651,12 +658,12 @@ export async function handleEtradeOptionsRoutes(
 
     if (path.endsWith("/trading/options/recommend") && request.method === "POST") {
       return handleOptionsStrategyRecommend(request, {
-        orm: ctx.getOrm?.() as DatabaseORM,
-        env: ctx.env,
+        orm: deps.getOrm?.() as DatabaseORM,
+        env: deps.env,
         sessionKey: sessionId,
-        requestedEnv: ctx.requestedEnv,
+        requestedEnv: deps.requestedEnv,
         // Issue #1661: DO blob handle for full capture on this leg.
-        storage: ctx.agentCtx?.storage,
+        storage: deps.agentCtx?.storage,
       });
     }
 
@@ -700,7 +707,7 @@ export async function handleEtradeOptionsRoutes(
         alternatives?: number;
       }) | null;
       // Issue #2600: no-view bodies run in the sibling module (null = viewed).
-      const noViewResponse = await runNoViewStrategies(ctx, request, body as Record<string, unknown> | null, path, isBestTrade);
+      const noViewResponse = await runNoViewStrategies(deps, request, body as Record<string, unknown> | null, path, isBestTrade);
       if (noViewResponse) return noViewResponse;
       // Issue #959: the discovery request validates through the ONE
       // shared schema (src/trading/screeningSchemas.ts) — the request
@@ -714,11 +721,11 @@ export async function handleEtradeOptionsRoutes(
       try {
         const userLogin = request.headers.get("x-user-login");
         if (!userLogin) return unauthenticatedResponse();
-        const blocked = await panelAuthResponse(ctx.env, userLogin, ctx.requestedEnv);
+        const blocked = await panelAuthResponse(deps.env, userLogin, deps.requestedEnv);
         if (blocked) return blocked;
-        const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, ctx.requestedEnv);
+        const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, deps.requestedEnv);
         // Consolidation C4 (#1329): Recommendation Kernel facade
-        const dataAgent = new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await etrade.getUniverseDeps?.(ctx.agentCtx?.storage)));
+        const dataAgent = new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await etrade.getUniverseDeps?.(deps.agentCtx?.storage)));
         const banded = resolvePanelFetchBands(parsedDiscovery.value.request, parsedDiscovery.value.farDated);
         const t0 = Date.now();
         // Issue #3186 step 3e: the manual panel route runs through the
@@ -731,10 +738,10 @@ export async function handleEtradeOptionsRoutes(
           riskProfile: parsedDiscovery.value.riskProfile,
           alternatives: parsedDiscovery.value.alternatives,
           dataAgent,
-          storage: ctx.agentCtx?.storage as unknown as OptionsStageStorage | undefined,
-          getSql: ctx.agentCtx?.storage?.sql ? () => ctx.agentCtx!.storage.sql : undefined,
-          env: ctx.env,
-          queue: ctx.env.SCREENER_EVENTS ?? null,
+          storage: deps.agentCtx?.storage as unknown as OptionsStageStorage | undefined,
+          getSql: deps.agentCtx?.storage?.sql ? () => deps.agentCtx!.storage.sql : undefined,
+          env: deps.env,
+          queue: deps.env.SCREENER_EVENTS ?? null,
         });
         const discoverPanelDurationMs = Date.now() - t0;
         const common = {
@@ -758,12 +765,12 @@ export async function handleEtradeOptionsRoutes(
           generatedAt: new Date().toISOString(),
         });
         const t1 = Date.now();
-        const strategyArtifacts = await ctx.getScreenerAgent?.(userLogin).generateAndStoreStrategyReport(strategyReportInput);
+        const strategyArtifacts = await deps.getScreenerAgent?.(userLogin).generateAndStoreStrategyReport(strategyReportInput);
         const artifactLinks = strategyReportArtifactLinks(strategyArtifacts);
         // Slice 1: stamp tenant provider/broker into provenance (fail-open etrade/etrade).
-        await recordStrategyScreenRun(ctx.getOrm?.() as DatabaseORM, {
+        await recordStrategyScreenRun(deps.getOrm?.() as DatabaseORM, {
           ...strategyArtifacts,
-          ...optionsFeedProviderStamp(await resolveTenantProviders(ctx.env)),
+          ...optionsFeedProviderStamp(await resolveTenantProviders(deps.env)),
           userLogin,
           symbol: parsedDiscovery.value.request.symbol,
           trigger: "manual",
@@ -775,7 +782,7 @@ export async function handleEtradeOptionsRoutes(
           screen: result.snapshot.screen,
           contracts: result.snapshot.contracts,
           dataSource: result.snapshot.dataSource,
-          asyncJobId: ctx.asyncJobId,
+          asyncJobId: deps.asyncJobId,
           // Issue #2600: run record carries all four controls.
           ...strategyRecordControlFields({
             strategyMode: parsedDiscovery.value.strategyMode,
@@ -792,7 +799,7 @@ export async function handleEtradeOptionsRoutes(
           discoverPanelDurationMs,
         },
         // Issue #6101 — the strategy outcome folds onto D1.
-        { env: ctx.env, userLogin });
+        { env: deps.env, userLogin });
         if (isBestTrade) {
           return Response.json({ bestTrade: result.bestTrade, evaluations: result.legacy?.evaluations, nameLedger: result.legacy?.nameLedger, ...common, ...artifactLinks });
         }
@@ -858,27 +865,27 @@ export async function handleEtradeOptionsRoutes(
         const screenUniverseLabel = parsedScreen.value.universe;
         const screenEmailTo = parsedScreen.value.emailTo;
 
-        const broker = await resolveTenantBroker(ctx.env);
+        const broker = await resolveTenantBroker(deps.env);
         const brokerPlatform = broker !== "etrade"
-          ? TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, ctx.requestedEnv)
+          ? TradingPlatformRegistry.getPlatform(broker, deps.env, deps.getOrm?.() as DatabaseORM, userLogin, deps.requestedEnv)
           : null;
         const chainSource = brokerPlatform ? platformChainSource(brokerPlatform) : null;
-        const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, ctx.requestedEnv);
-        const universeDeps = await etrade.getUniverseDeps?.(ctx.agentCtx?.storage);
+        const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, deps.requestedEnv);
+        const universeDeps = await etrade.getUniverseDeps?.(deps.agentCtx?.storage);
         const screener = new DynamicOptionsScreener(chainSource ?? etrade.client, undefined, universeDeps);
-        return await executeOptionsScreen({ ctx, userLogin, screener, screenFilter, screenPushToSlack, screenSlackChannel, screenUniverseLabel, screenEmailTo, deferDelivery: Boolean(ctx.asyncJobId), broker });
+        return await executeOptionsScreen({ ctx: deps, userLogin, screener, screenFilter, screenPushToSlack, screenSlackChannel, screenUniverseLabel, screenEmailTo, deferDelivery: Boolean(deps.asyncJobId), broker });
       } catch (err) {
         const error = err instanceof Error ? err.message : "Options screening failed";
-        if (!ctx.asyncJobId && (filter.pushToSlack === true || filter.pushToSlack === "true" || filter.pushToSlack === "1")) {
-          if (ctx.scheduleScreenerFollowups) {
+        if (!deps.asyncJobId && (filter.pushToSlack === true || filter.pushToSlack === "true" || filter.pushToSlack === "1")) {
+          if (deps.scheduleScreenerFollowups) {
             // Issue #1123 S5a: the failure joins the tracked pipeline
             // (failed main-job record + failed notifications).
-            await ctx.scheduleScreenerFollowups(
-              screenerOutcomeFromRunResult("options", { success: false, error, thesis: filter.universe }, ctx.env.APP_BASE_URL),
+            await deps.scheduleScreenerFollowups(
+              screenerOutcomeFromRunResult("options", { success: false, error, thesis: filter.universe }, deps.env.APP_BASE_URL),
               request.headers.get("x-user-login") as string,
             );
           } else {
-            const sent = await deliverGatedSlack(ctx.env, {
+            const sent = await deliverGatedSlack(deps.env, {
               userLogin,
               channel: filter.slackChannel,
               text: `⚠️ Options Contract Screen FAILED — ${(filter.underlyingSymbols || []).join(", ") || filter.universe || "selected underlyings"}\nError: ${error}`,
@@ -897,7 +904,7 @@ export async function handleEtradeOptionsRoutes(
     // Issue #2603: regenerate a stored options run. Sibling of the unified
     // route: the request is rebuilt server-side from the stored record.
     if (path.endsWith("/trading/options/regenerate") && request.method === "POST") {
-      return executeOptionsRegenerate({ request, sessionId, ctx });
+      return executeOptionsRegenerate({ request, sessionId, ctx: deps });
     }
 
     // Omnichannel Unified Options Intelligence Endpoint
@@ -930,7 +937,7 @@ export async function handleEtradeOptionsRoutes(
           ...(parsedUnified.value.slackChannel !== undefined ? { slackChannel: parsedUnified.value.slackChannel } : {}),
         };
 
-        return await executeUnifiedOptions({ request, sessionId, ctx, reqData });
+        return await executeUnifiedOptions({ request, sessionId, ctx: deps, reqData });
       } catch (err) {
         return Response.json({ error: err instanceof Error ? err.message : "Unified options query failed" }, { status: 500 });
       }
@@ -948,15 +955,15 @@ export async function handleEtradeOptionsRoutes(
           }
           return Response.json({
             success: true,
-            environment: ctx.requestedEnv,
-            config: getEtapiConfig(ctx.env, ctx.requestedEnv),
+            environment: deps.requestedEnv,
+            config: getEtapiConfig(deps.env, deps.requestedEnv),
             message: body.reset ? "Reset configuration to environment defaults" : "Runtime configuration overrides applied",
           });
         }
         return Response.json({
           success: true,
-          environment: ctx.requestedEnv,
-          config: getEtapiConfig(ctx.env, ctx.requestedEnv),
+          environment: deps.requestedEnv,
+          config: getEtapiConfig(deps.env, deps.requestedEnv),
         });
       } catch (err) {
         return Response.json({ error: err instanceof Error ? err.message : "Failed to access options configuration" }, { status: 500 });
@@ -965,10 +972,10 @@ export async function handleEtradeOptionsRoutes(
 
     // Issue #653: strategy candidate review endpoints.
     if (path.endsWith("/options/strategy-reviews") && request.method === "GET") {
-      return handleOptionsStrategyReviewsList(url, ctx);
+      return handleOptionsStrategyReviewsList(url, deps);
     }
     if (path.endsWith("/options/strategy-reviews/decide") && request.method === "POST") {
-      return handleOptionsStrategyReviewsDecide(request, ctx);
+      return handleOptionsStrategyReviewsDecide(request, deps);
     }
 
   return null;

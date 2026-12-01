@@ -46,19 +46,19 @@
  */
 
 import type { AgentContext } from "agents";
-import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
-import { createEvidenceSatellitePorts } from "../../../data/createEvidenceSatellitePorts";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createAsyncJobPorts } from "../../data/createAsyncJobPorts";
+import { createEvidenceSatellitePorts } from "../../data/createEvidenceSatellitePorts";
+import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import {
   auditScheduleControlBeforeWrite,
   auditScheduleControlRefusal,
   resolveScheduleControlCaller,
 } from "./schedules";
-import type { AuditStore } from "../../../security/iaaaAudit";
-import type { Env } from "../../../types";
-import type { SqlStorage } from "../../../data/repositoryPorts";
-import { DO_DML_CATALOGUE } from "../../../data/schemaComponent/doDmlCatalogue";
-import { executeDoDml } from "../../../data/schemaComponent/doDmlExecutor";
+import type { AuditStore } from "../../security/iaaaAudit";
+import type { Env } from "../../types";
+import type { SqlStorage } from "../../data/repositoryPorts";
+import { DO_DML_CATALOGUE } from "../../data/schemaComponent/doDmlCatalogue";
+import { executeDoDml } from "../../data/schemaComponent/doDmlExecutor";
 import {
   buildCombinedCatalogue,
   executeDoLeg,
@@ -69,9 +69,11 @@ import {
   selectSteps,
   UNCREATABLE_LAYERS,
   verifyRecreate,
-} from "../../../data/schemaComponent/recreateRunner";
+} from "../../data/schemaComponent/recreateRunner";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface MaintenanceRouteContext {
+export interface MaintenanceRouteDeps {
   /** Durable Object agent context (owner: OrchestratorAgent). */
   agentCtx: AgentContext;
   /** Worker environment (owner: OrchestratorAgent — was `this.env`).
@@ -97,9 +99,9 @@ export interface MaintenanceRouteContext {
     { userLogin: string; environment?: "TEST" | "PROD" } | undefined
   >;
   /** Injectable alias KV for the login→internal-id lookup (tests). */
-  flagAliasKv?: import("../../../security/kvResilience").KvLike;
+  flagAliasKv?: import("../../security/kvResilience").KvLike;
   /** Injectable membership store for the platform-admin probe (tests). */
-  flagMembershipStore?: import("../../../security/authorization").MembershipStore;
+  flagMembershipStore?: import("../../security/authorization").MembershipStore;
   /**
    * Issue #6503 step 9 (G2) — test seam: use this IAAA audit store
    * instead of createWiredAuditStore(env) for the audit-before-write
@@ -143,9 +145,9 @@ function countRows(sql: unknown, query: string): number {
  * partial.
  */
 function handleEventsExport(
-  ctx: MaintenanceRouteContext,
+  deps: MaintenanceRouteDeps,
 ): Response {
-  const sql = ctx.agentCtx.storage.sql;
+  const sql = deps.agentCtx.storage.sql;
   try {
     const rows = Array.from(
       (sql as { exec: (q: string) => Iterable<unknown> }).exec(
@@ -196,7 +198,7 @@ function handleEventsExport(
  */
 async function handleRecreateSchema(
   request: Request,
-  ctx: MaintenanceRouteContext,
+  deps: MaintenanceRouteDeps,
 ): Promise<Response> {
   const plan = resolveRecreatePlan();
   const legPlan = planForLeg(plan, "do");
@@ -225,7 +227,7 @@ async function handleRecreateSchema(
         );
       }
     }
-    const sql = ctx.agentCtx.storage.sql;
+    const sql = deps.agentCtx.storage.sql;
     const exec = (sql as { exec: (q: string) => Iterable<unknown> }).exec;
     const probe = {
       query: async (query: string) =>
@@ -277,7 +279,7 @@ async function handleRecreateSchema(
       expectedModelForLeg(plan, "do"),
       after,
     );
-    ctx.audit("maintenance.schema.recreated", "orchestrator", {
+    deps.audit("maintenance.schema.recreated", "orchestrator", {
       leg: "do",
       outcome: report.outcome,
       executed: report.executed.length,
@@ -305,20 +307,25 @@ async function handleRecreateSchema(
 }
 
 export async function handleMaintenanceRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MaintenanceRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: MaintenanceRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   if (path.endsWith("/maintenance/events-export") && request.method === "GET") {
-    return handleEventsExport(ctx);
+    return handleEventsExport(deps);
   }
   if (
     path.endsWith("/maintenance/recreate-schema") &&
     request.method === "POST"
   ) {
-    return handleRecreateSchema(request, ctx);
+    return handleRecreateSchema(request, deps);
   }
   if (
     !path.endsWith("/maintenance/clear-table") ||
@@ -351,7 +358,7 @@ export async function handleMaintenanceRoutes(
       );
     }
 
-    const sql = ctx.agentCtx.storage.sql;
+    const sql = deps.agentCtx.storage.sql;
     const confirm = body.confirm === true;
     const clearable = table as ClearableTable;
 
@@ -400,19 +407,19 @@ export async function handleMaintenanceRoutes(
     let clearCaller: Awaited<ReturnType<typeof resolveScheduleControlCaller>> | null = null;
     if (clearable !== "mas_async_jobs") {
       const caller = await resolveScheduleControlCaller(request, {
-        env: ctx.env ?? ({} as Env),
+        env: deps.env ?? ({} as Env),
         getScreenerExecutionContext:
-          ctx.getScreenerExecutionContext ?? (async () => undefined),
-        ...(ctx.flagAliasKv ? { flagAliasKv: ctx.flagAliasKv } : {}),
-        ...(ctx.flagMembershipStore
-          ? { flagMembershipStore: ctx.flagMembershipStore }
+          deps.getScreenerExecutionContext ?? (async () => undefined),
+        ...(deps.flagAliasKv ? { flagAliasKv: deps.flagAliasKv } : {}),
+        ...(deps.flagMembershipStore
+          ? { flagMembershipStore: deps.flagMembershipStore }
           : {}),
       });
       clearCaller = caller;
       const auditDeps = {
-        env: ctx.env ?? ({} as Env),
-        auditStore: ctx.auditStore,
-        audit: ctx.audit,
+        env: deps.env ?? ({} as Env),
+        auditStore: deps.auditStore,
+        audit: deps.audit,
       };
       if (caller.kind === "unauthenticated") {
         const reason = "Unauthorized: a signed-in session is required to clear tables.";
@@ -552,7 +559,7 @@ export async function handleMaintenanceRoutes(
       };
     } else {
       scope = "instance";
-      const store = createD1UnifiedSchedulePorts({ d1: ctx.env?.AGENT_DB }).unifiedSchedules;
+      const store = createD1UnifiedSchedulePorts({ d1: deps.env?.AGENT_DB }).unifiedSchedules;
       wouldDelete = (await store.listByState("paused")).length;
       runDelete = async () => {
         // #3123: the wipe clears paused records only — the unified
@@ -583,7 +590,7 @@ export async function handleMaintenanceRoutes(
     // keeps its after-write funnel annotation only.
     if (clearCaller) {
       const clearAuditRefusal = await auditScheduleControlBeforeWrite(
-        { env: ctx.env ?? ({} as Env), auditStore: ctx.auditStore },
+        { env: deps.env ?? ({} as Env), auditStore: deps.auditStore },
         clearCaller,
         "maintenance.table.cleared",
         clearable,
@@ -592,7 +599,7 @@ export async function handleMaintenanceRoutes(
     }
 
     await runDelete();
-    ctx.audit("maintenance.table.cleared", "orchestrator", {
+    deps.audit("maintenance.table.cleared", "orchestrator", {
       table: clearable,
       scope,
       deletedCount: wouldDelete,

@@ -60,15 +60,15 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { base64ToBytes } from "../../../services/reportBlobStore";
-import { createBlobStore } from "../../../services/blobStoreR2Adapter";
+import { base64ToBytes } from "../../services/reportBlobStore";
+import { createBlobStore } from "../../services/blobStoreR2Adapter";
 import {
   runCorpusIntegrityCheck,
   runCorpusSync,
   shouldFireCorpusSyncTick,
   CORPUS_SYNC_LAST_RUN_KEY,
   type CorpusSyncResult,
-} from "../../../services/corpusSync";
+} from "../../services/corpusSync";
 // Issue #3527 S5 — the corpus sync is a registered scheduled job
 // now: its outcomes record into the same #2037 sink + #1333 run
 // store as the other tick jobs. Helpers live below the context
@@ -77,41 +77,41 @@ import {
   recordScheduledJobOutcome,
   scheduledJobOutcomeStoreFromAuditEvents,
   type ScheduledJobOutcomeInput,
-} from "../../../observability/scheduledJobOutcomes";
-import { parseTraceparent } from "../../../observability/observabilityPorts";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+} from "../../observability/scheduledJobOutcomes";
+import { parseTraceparent } from "../../observability/observabilityPorts";
+import { auditEventPort } from "../../data/createAuditEventPorts";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/knowledgeCorpus",
+  component: "agents/routes/knowledgeCorpus",
 });
-import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
-import type { Env } from "../../../types";
-import type { JobOutcomeTrigger } from "../../../services/jobOutcomes";
-import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { resolveActorAttribution } from "../../../security/backgroundAttribution";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
+import { resolveScheduledJobAlertThreshold } from "../../config/scheduledJobAlert";
+import { postSlackText, resourceSlackPost } from "../resourceGoals";
+import type { SlackDeliveryEnv } from "../social/delivery";
+import type { Env } from "../../types";
+import type { JobOutcomeTrigger } from "../../services/jobOutcomes";
+import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { resolveActorAttribution } from "../../security/backgroundAttribution";
+import { getServiceUserLogin } from "../../security/serviceIdentity";
 import {
   corpusIndexingStateForPublishOutcome,
   runCorpusAiSearchIndexBackfill,
-} from "../../../services/corpusAiSearchIndex";
-import { publishDocument } from "../../../services/documentPublish";
+} from "../../services/corpusAiSearchIndex";
+import { publishDocument } from "../../services/documentPublish";
 import {
   settingReadFromSql,
   settingWriteFromSql,
-} from "../../../services/screeningFlags";
-import type { SqlStorage } from "../../../orm";
+} from "../../services/screeningFlags";
+import type { SqlStorage } from "../../orm";
 // Issue #1169 (S4-4): the seed manifest is a checked-in repo file;
 // JSON imports are the established idiom (cf.
 // researchEvaluationDatasets.ts importing evaluations/*/manifest.json).
 // Entries are mapped to SeedManifestEntry below; the manifest itself
 // is never rewritten by this route.
-import seedManifest from "../../../../docs/knowledge-corpus-seed-manifest.json";
+import seedManifest from "../../../docs/knowledge-corpus-seed-manifest.json";
 import {
   putKnowledgeDoc,
   getKnowledgeDoc,
@@ -119,7 +119,7 @@ import {
   parseKnowledgeBucketKey,
   KnowledgeCorpusError,
   type KnowledgeCategory,
-} from "../../../services/knowledgeCorpus";
+} from "../../services/knowledgeCorpus";
 // Issue #1169 (S2, cross-cutting: externalized messages): every
 // NEW serving-route message comes from the aspects catalog —
 // never an inline literal. The shared 401 body is the one
@@ -128,14 +128,16 @@ import {
 import {
   KNOWLEDGE_ERROR_CATALOG,
   KnowledgeErrorCode,
-} from "../../../aspects/errorCodes";
+} from "../../aspects/errorCodes";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 interface BlobStorage {
   get<T>(key: string): Promise<T | undefined>;
   put(key: string, value: unknown): Promise<void>;
 }
 
-export interface KnowledgeCorpusRouteContext {
+export interface KnowledgeCorpusRouteDeps {
   env: {
     REPORTS_BUCKET?: R2Bucket;
     KNOWLEDGE_SERVING_ENABLED?: string;
@@ -163,7 +165,7 @@ export interface KnowledgeCorpusRouteContext {
   userLogin: string;
   /**
    * Report store (the orchestrator mount passes
-   * this.ctx.storage.sql). Optional so older callers keep working;
+   * this.deps.storage.sql). Optional so older callers keep working;
    * the corpus-sync branch skips honestly when it is absent.
    */
   sql?: SqlStorage;
@@ -203,7 +205,7 @@ function badRequest(message: string): Response {
  * dispatch) is never changed by it.
  */
 async function recordCorpusSyncOutcome(
-  ctx: KnowledgeCorpusRouteContext,
+  deps: KnowledgeCorpusRouteDeps,
   sessionId: string,
   input: Omit<ScheduledJobOutcomeInput, "job">
 ): Promise<void> {
@@ -211,18 +213,18 @@ async function recordCorpusSyncOutcome(
     await recordScheduledJobOutcome(
       {
         store: scheduledJobOutcomeStoreFromAuditEvents(
-          () => auditEventPort(ctx.env as unknown as { AGENT_DB?: unknown }),
+          () => auditEventPort(deps.env as unknown as { AGENT_DB?: unknown }),
           sessionId,
         ),
         alert: async (text: string) => {
           await postSlackText({
             post: resourceSlackPost,
-            env: ctx.env as unknown as SlackDeliveryEnv,
+            env: deps.env as unknown as SlackDeliveryEnv,
             text,
           });
         },
         threshold: resolveScheduledJobAlertThreshold(
-          ctx.env as unknown as Record<string, unknown>
+          deps.env as unknown as Record<string, unknown>
         ),
       },
       { job: "corpus-sync", ...input }
@@ -233,10 +235,10 @@ async function recordCorpusSyncOutcome(
 }
 
 /** Background dispatch vs manual invocation, by actor attribution. */
-function corpusSyncTrigger(ctx: KnowledgeCorpusRouteContext, request: Request): JobOutcomeTrigger {
+function corpusSyncTrigger(deps: KnowledgeCorpusRouteDeps, request: Request): JobOutcomeTrigger {
   const attribution = resolveActorAttribution(
     request.headers,
-    getServiceUserLogin(ctx.env as unknown as Parameters<typeof getServiceUserLogin>[0])
+    getServiceUserLogin(deps.env as unknown as Parameters<typeof getServiceUserLogin>[0])
   );
   return attribution.actorKind === "background" ? "scheduled" : "manual";
 }
@@ -255,11 +257,11 @@ const CORPUS_SYNC_INCOMPLETE_CODE = "corpus_sync_incomplete";
  * above is its whole trace, exactly as the job idiom draws it.
  */
 async function recordCorpusSyncRun(
-  ctx: KnowledgeCorpusRouteContext,
+  deps: KnowledgeCorpusRouteDeps,
   request: Request,
   result: CorpusSyncResult
 ): Promise<void> {
-  const sql = ctx.sql;
+  const sql = deps.sql;
   if (!sql) return;
   try {
     const deliveryStates: Record<string, string> = {};
@@ -283,7 +285,7 @@ async function recordCorpusSyncRun(
     // row, no projection); best-effort, never fails the corpus
     // sync. An unbound ledger is the named error, logged by the
     // catch below.
-    const ledgerStore = createJobRunRecordAdapter(ctx.env as { AGENT_DB?: unknown });
+    const ledgerStore = createJobRunRecordAdapter(deps.env as { AGENT_DB?: unknown });
     if (!ledgerStore) {
       throw new Error("[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
     }
@@ -291,7 +293,7 @@ async function recordCorpusSyncRun(
       {
         id: `corpus-sync:${result.ranAt}`,
         kind: "corpus",
-        trigger: corpusSyncTrigger(ctx, request),
+        trigger: corpusSyncTrigger(deps, request),
         status: failed ? "failed" : partial ? "partial" : "completed",
         scanned: result.integrity.entries.length,
         matched: present,
@@ -300,7 +302,7 @@ async function recordCorpusSyncRun(
         origin: "corpus-sync",
         createdAt: result.ranAt,
       },
-      resolveIaaaTenant(ctx.env),
+      resolveIaaaTenant(deps.env),
       Date.now(),
     );
   } catch (err) {
@@ -313,12 +315,17 @@ async function recordCorpusSyncRun(
 }
 
 export async function handleKnowledgeCorpusRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: KnowledgeCorpusRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: KnowledgeCorpusRouteContext
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   // Issue #1169 (S2, flag-gated): authenticated corpus-file serving.
   // Flag-OFF returns null here — fall-through, exactly today's
   // behavior (no such route exists). Flag-ON: session gate (shared
@@ -326,7 +333,7 @@ export async function handleKnowledgeCorpusRoutes(
   // key), hash-verified bytes via getKnowledgeDoc (404 when absent
   // or tampered — a hash mismatch is never served, only refused).
   if (path.endsWith("/knowledge/file") && request.method === "GET") {
-    if (!isKnowledgeServingEnabled(ctx.env)) return null;
+    if (!isKnowledgeServingEnabled(deps.env)) return null;
     // Cross-cutting (S2): structured access/denial logs via the
     // repo's console-stream idiom (loggingAspect.ts). Logged:
     // status, reason code, category, truncated hash prefix, byte
@@ -334,7 +341,7 @@ export async function handleKnowledgeCorpusRoutes(
     // or any credential/token value. Denial reasons are categories
     // ("missing"/"malformed"), never the submitted key value.
     try {
-      if (!ctx.userLogin) {
+      if (!deps.userLogin) {
         // No catalog code here: the 401 body is the SHARED
         // unauthenticatedResponse(), not an S2 catalog entry.
         structuredLog.warn("knowledgeCorpus.knowledge_file_denied_unauthenticated", {
@@ -365,9 +372,9 @@ export async function handleKnowledgeCorpusRoutes(
         return badRequest(KNOWLEDGE_ERROR_CATALOG[KnowledgeErrorCode.SERVING_KEY_INVALID].defaultMessage);
       }
       const doc = await getKnowledgeDoc(
-        ctx.env,
-        (ctx.storage as any),
-        ctx.userLogin,
+        deps.env,
+        (deps.storage as any),
+        deps.userLogin,
         `knowledge:${parsed.category}:${parsed.sha256}`
       );
       if (!doc) {
@@ -425,12 +432,12 @@ export async function handleKnowledgeCorpusRoutes(
   // even when the check could not run — ok:false + reason IS the
   // result, never a fabricated pass.
   if (path.endsWith("/knowledge/integrity") && request.method === "GET") {
-    if (!ctx.userLogin) return unauthenticatedResponse();
+    if (!deps.userLogin) return unauthenticatedResponse();
     try {
       const report = await runCorpusIntegrityCheck({
         manifest: SEED_MANIFEST_ENTRIES,
-        recordStore: (ctx.storage as any),
-        bucket: createBlobStore(ctx.env),
+        recordStore: (deps.storage as any),
+        bucket: createBlobStore(deps.env),
       });
       structuredLog.info("knowledgeCorpus.integrity_get_completed", {
         message: `[knowledgeCorpus] integrity GET ok=${report.ok} missing=${report.missing.length} mismatched=${report.mismatched.length} extra=${report.extra.length}`,
@@ -453,7 +460,7 @@ export async function handleKnowledgeCorpusRoutes(
   }
   if (path.endsWith("/knowledge/corpus") && request.method === "POST") {
     try {
-      if (!ctx.userLogin) return unauthenticatedResponse();
+      if (!deps.userLogin) return unauthenticatedResponse();
       let body: Record<string, unknown>;
       try {
         body = (await request.json()) as Record<string, unknown>;
@@ -488,7 +495,7 @@ export async function handleKnowledgeCorpusRoutes(
       } catch {
         return badRequest("Field 'contentBase64' is not valid base64.");
       }
-      const result = await putKnowledgeDoc(ctx.env, (ctx.storage as any), ctx.userLogin, {
+      const result = await putKnowledgeDoc(deps.env, (deps.storage as any), deps.userLogin, {
         title,
         category: category as KnowledgeCategory,
         sourceUrl,
@@ -507,7 +514,7 @@ export async function handleKnowledgeCorpusRoutes(
       // stage composes the same hook as its corpus executor,
       // and the response renders the stage outcome in the
       // corpus state vocabulary, unchanged.
-      const publish = publishDocument(ctx.env, {
+      const publish = publishDocument(deps.env, {
         kind: "corpus",
         documentId: result.meta.r2Key,
         meta: result.meta,
@@ -552,16 +559,16 @@ export async function handleKnowledgeCorpusRoutes(
   // (integrity executed) so a run that could not check retries on
   // the next tick instead of advancing the marker.
   if (path.endsWith("/knowledge/corpus-sync") && request.method === "POST") {
-    if (!ctx.userLogin) return unauthenticatedResponse();
+    if (!deps.userLogin) return unauthenticatedResponse();
     // Issue #3527 S5: every dispatch of this registered job —
     // fired, guard-skipped, or honestly unable to run — records
     // its outcome in the system sink; only an actual run adds a
     // #1333 run row. Recording never changes the responses below.
     const traceId =
       parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
-    const sql = ctx.sql;
+    const sql = deps.sql;
     if (!sql) {
-      await recordCorpusSyncOutcome(ctx, sessionId, {
+      await recordCorpusSyncOutcome(deps, sessionId, {
         outcome: "skipped",
         traceId,
         reason: "report-store-unavailable",
@@ -578,7 +585,7 @@ export async function handleKnowledgeCorpusRoutes(
       readSetting(CORPUS_SYNC_LAST_RUN_KEY)
     );
     if (!decision.fire) {
-      await recordCorpusSyncOutcome(ctx, sessionId, {
+      await recordCorpusSyncOutcome(deps, sessionId, {
         outcome: "skipped",
         traceId,
         reason: decision.reason,
@@ -592,8 +599,8 @@ export async function handleKnowledgeCorpusRoutes(
     }
     const result = await runCorpusSync({
       manifest: SEED_MANIFEST_ENTRIES,
-      recordStore: (ctx.storage as any),
-      bucket: createBlobStore(ctx.env),
+      recordStore: (deps.storage as any),
+      bucket: createBlobStore(deps.env),
       // Issue #3345: sync also backfills the corpus items-API
       // bridge — per-item indexing state rides the sync result
       // (and therefore the Corpus tab, which renders sync results).
@@ -602,17 +609,17 @@ export async function handleKnowledgeCorpusRoutes(
       // (POST /trading/reports/index-backfill-sweep) under its own
       // weekly guard + marker.
       corpusIndex: () =>
-        runCorpusAiSearchIndexBackfill(ctx.env, {
+        runCorpusAiSearchIndexBackfill(deps.env, {
           manifest: SEED_MANIFEST_ENTRIES,
-          recordStore: (ctx.storage as any),
-          bucket: createBlobStore(ctx.env),
+          recordStore: (deps.storage as any),
+          bucket: createBlobStore(deps.env),
         }),
     });
     if (result.completed) {
       settingWriteFromSql(sql)(CORPUS_SYNC_LAST_RUN_KEY, result.ranAt);
     }
     await recordCorpusSyncOutcome(
-      ctx,
+      deps,
       sessionId,
       result.completed
         ? { outcome: "ran", traceId }
@@ -622,7 +629,7 @@ export async function handleKnowledgeCorpusRoutes(
             errorCode: CORPUS_SYNC_INCOMPLETE_CODE,
           }
     );
-    await recordCorpusSyncRun(ctx, request, result);
+    await recordCorpusSyncRun(deps, request, result);
     return Response.json({ success: true, ...result });
   }
   return null;

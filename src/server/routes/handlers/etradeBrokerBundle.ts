@@ -7,29 +7,29 @@
  * no ETradeService — the route's service stays in the original —
  * so the construction ledgers are unaffected.
  */
-import type { EtradeBrokerRouteContext } from "./etradeBroker";
-import { computePortfolioRisk, etradePortfolioRiskSource } from "../../../services/portfolioRisk";
-import { assessPortfolioConcentration } from "../../../services/portfolioConcentration";
-import { resolveSpyPutContract } from "../../../services/hedgeProposals";
+import type { EtradeBrokerRouteDeps } from "./etradeBroker";
+import { computePortfolioRisk, etradePortfolioRiskSource } from "../../services/portfolioRisk";
+import { assessPortfolioConcentration } from "../../services/portfolioConcentration";
+import { resolveSpyPutContract } from "../../services/hedgeProposals";
 import {
   buildRecommendationBundle,
   persistBundleReport,
   type BundleCandidateInput,
   type BundleRouteCandidateBody,
   type RecommendationBundle,
-} from "../../../services/recommendationBundle";
-import { buildScenario, type ScenarioConstraints, type ScenarioShockGrid } from "../../../services/goalScenarioEngine";
-import type { GoalKind } from "../../../services/goalScenarioStore";
-import type { FalsificationInput } from "../../../services/researchFalsification";
-import type { StrategyCandidate } from "../../../trading";
-import { sharedCorrelationService } from "../../../services/correlationService";
-import { resolveTenantChannelGate } from "../../../services/tenantChannelGate";
-import type { ETradeService } from "../../../services/etrade";
-import type { RepairAnalysis } from "../../../services/repairProposals";
+} from "../../services/recommendationBundle";
+import { buildScenario, type ScenarioConstraints, type ScenarioShockGrid } from "../../services/goalScenarioEngine";
+import type { GoalKind } from "../../services/goalScenarioStore";
+import type { FalsificationInput } from "../../services/researchFalsification";
+import type { StrategyCandidate } from "../../trading";
+import { sharedCorrelationService } from "../../services/correlationService";
+import { resolveTenantChannelGate } from "../../services/tenantChannelGate";
+import type { ETradeService } from "../../services/etrade";
+import type { RepairAnalysis } from "../../services/repairProposals";
 import type {
   ScreeningChannel,
   ScreeningChannelResult,
-} from "../../../services/screeningDelivery";
+} from "../../services/screeningDelivery";
 
 export interface BundleCompletionBody {
   persist?: boolean;
@@ -52,7 +52,7 @@ export interface BundleRouteRequestBody extends BundleCompletionBody {
 }
 
 export async function executeBundleRoute(
-  ctx: EtradeBrokerRouteContext,
+  ctx: EtradeBrokerRouteDeps,
   etrade: ETradeService,
   body: BundleRouteRequestBody,
   candidates: BundleCandidateInput[],
@@ -107,7 +107,7 @@ export async function executeBundleRoute(
  * extra fields appear only when their option was requested).
  */
 export async function completeBundleRoute(
-  ctx: EtradeBrokerRouteContext,
+  ctx: EtradeBrokerRouteDeps,
   args: {
     bundle: RecommendationBundle;
     primarySymbol: string;
@@ -118,7 +118,7 @@ export async function completeBundleRoute(
   const { bundle, primarySymbol, body, userLogin } = args;
   let outcomeId: string | null = null;
   if (body.persist === true) {
-    const { persistRecommendationBundle } = await import("../../../services/recommendationBundle");
+    const { persistRecommendationBundle } = await import("../../services/recommendationBundle");
     const record = persistRecommendationBundle((ctx.getOrm?.() as any), bundle, { userLogin });
     outcomeId = record?.id ?? null;
   }
@@ -130,7 +130,7 @@ export async function completeBundleRoute(
     : null;
   let delivery: ScreeningChannelResult[] | null = null;
   if (Array.isArray(body.deliver?.channels) && body.deliver.channels.length > 0) {
-    const { deliverScreeningContent, formatBundleDelivery, createScreeningDeliverySenders } = await import("../../../services/screeningDelivery");
+    const { deliverScreeningContent, formatBundleDelivery, createScreeningDeliverySenders } = await import("../../services/screeningDelivery");
     const formatted = formatBundleDelivery(bundle);
     // Issue #3169: the tenant channel gate, resolved best-effort
     // (null = ungated, prior behavior — see tenantChannelGate).

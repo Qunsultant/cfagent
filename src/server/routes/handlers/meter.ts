@@ -2,7 +2,7 @@
  * #2041 G-METERING: meter route (POST /api/meter/event).
  *
  * Writes one usage_events row per saga paid run, via the DO usage
- * port (createCanonicalReportStorePorts(ctx.sql).usage) — the same
+ * port (createCanonicalReportStorePorts(deps.sql).usage) — the same
  * port the premium route meters through. The workflow reaches this
  * route endpoint-mediated (recordMeterUsageEvent in
  * src/services/cfpayLedger.ts posts through the ORCHESTRATOR_AGENT
@@ -42,33 +42,35 @@
  * the retry reports duplicate with exactly one row.
  */
 
-import { createCanonicalReportStorePorts } from "../../../data/createCanonicalReportStorePorts";
-import type { CanonicalReportStoreSqlExecutor } from "../../../data/canonicalReportStorePorts";
-import { DuplicateUsageEventError } from "../../../data/canonicalReportStorePorts";
-import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
-import type { StoreTier } from "../../../data/commercialPorts";
-import { resolveMeteredTier } from "../../../services/meteredPaymentGate";
-import { projectUsageEventBestEffort } from "../../../services/usageEventProjectionHooks";
-import type { Env } from "../../../types";
+import { createCanonicalReportStorePorts } from "../../data/createCanonicalReportStorePorts";
+import type { CanonicalReportStoreSqlExecutor } from "../../data/canonicalReportStorePorts";
+import { DuplicateUsageEventError } from "../../data/canonicalReportStorePorts";
+import { createCommercialAdapter } from "../../data/createCommercialPorts";
+import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
+import { resolveEffectiveTier } from "../../data/subscriptionPorts";
+import type { StoreTier } from "../../data/commercialPorts";
+import { resolveMeteredTier } from "../../services/meteredPaymentGate";
+import { projectUsageEventBestEffort } from "../../services/usageEventProjectionHooks";
+import type { Env } from "../../types";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/meter",
+  component: "agents/routes/meter",
 });
 
 
-export interface MeterRouteContext {
+export interface MeterRouteDeps {
   sql: CanonicalReportStoreSqlExecutor;
   env: unknown;
   /**
    * Test seam: override the tier resolver. Defaults to the store
    * resolver below — the same rule the premium route uses
-   * (resolvePremiumTier in src/server/routes/handlers/premium.ts).
+   * (resolvePremiumTier in src/agents/routes/premium.ts).
    */
   resolveTier?: (userLogin: string) => Promise<StoreTier | null>;
 }
@@ -102,12 +104,17 @@ interface MeterEventBody {
 }
 
 export async function handleMeterRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: MeterRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: MeterRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   if (!(path.endsWith("/meter/event") && request.method === "POST")) return null;
   try {
     const body = (await request.json().catch(() => null)) as MeterEventBody | null;
@@ -144,10 +151,10 @@ export async function handleMeterRoutes(
       return Response.json({ error: 'category must be "saga".' }, { status: 400 });
     }
     const tier = await resolveMeteredTier(
-      ctx.resolveTier ?? createMeterTierResolver(ctx.env),
+      deps.resolveTier ?? createMeterTierResolver(deps.env),
       userLogin,
     );
-    const meter = createCanonicalReportStorePorts(ctx.sql).usage;
+    const meter = createCanonicalReportStorePorts(deps.sql).usage;
     meter.ensureSchema();
     const row = {
       id: `use_${receiptId}`,
@@ -169,7 +176,7 @@ export async function handleMeterRoutes(
         // this DO — project it anyway (INSERT OR IGNORE in the
         // mirror): the first attempt's live hook may have missed
         // it, and a retried step is the repair path for it.
-        await projectUsageEventBestEffort({ env: ctx.env as Env, row });
+        await projectUsageEventBestEffort({ env: deps.env as Env, row });
         return Response.json({ id: row.id, duplicate: true }, { status: 201 });
       }
       throw err;
@@ -181,7 +188,7 @@ export async function handleMeterRoutes(
     // sourceInstance is unknown here — the route carries no
     // instance label — so the mirror row records null; the
     // reconcile sweep labels its own instance.
-    await projectUsageEventBestEffort({ env: ctx.env as Env, row });
+    await projectUsageEventBestEffort({ env: deps.env as Env, row });
     return Response.json({ id: row.id, duplicate: false }, { status: 201 });
   } catch (err) {
     // #5606 (G-3): no raw store text reaches the caller; the

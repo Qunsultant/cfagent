@@ -5,18 +5,20 @@
  *   GET /api/jobs/:jobId/status              whole job + per-sub-job roll-up
  *   GET /api/jobs/:jobId/stages/:stageId     one sub-job (stageId, kind or node path)
  *
- * Both read the engine's own status view through `ctx.readJobStatus`
+ * Both read the engine's own status view through `deps.readJobStatus`
  * (production: the ScheduledAgent door; tests: a fake) — one stage
  * source, no second read mechanism. An unknown job refuses by name with
  * a 404; an unknown or ambiguous stage refuses with the stages that do
  * exist, never a silent null.
  */
-import type { JobStatusView } from "../../../services/jobPipelineEngine";
+import type { JobStatusView } from "../../services/jobPipelineEngine";
 import {
   buildJobStatusReport,
   resolveSubJob,
   type JobStatusReport,
-} from "../../../services/jobStageStatus";
+} from "../../services/jobStageStatus";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 export type JobStageOperation = "run" | "rerun" | "stop" | "resume" | "cancel";
 
@@ -41,7 +43,7 @@ export interface JobRunReplayResult {
   stage?: string;
 }
 
-export interface JobStatusRouteContext {
+export interface JobStatusRouteDeps {
   /** The engine's status view for one job id, or null when no such job exists. */
   readJobStatus: (jobId: string) => Promise<JobStatusView | null>;
   /**
@@ -101,16 +103,21 @@ export function jobStatusPayload(report: JobStatusReport): Record<string, unknow
 }
 
 export async function handleJobStatusRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: JobStatusRouteDeps,
   request: Request,
   url: URL,
   path: string,
-  ctx: JobStatusRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const replayMatch = request.method === "POST" ? REPLAY_PATH.exec(path) : null;
   if (replayMatch) {
     const jobId = decode(replayMatch[1]);
     const runId = decode(replayMatch[2]);
-    if (!ctx.replayJobRun) {
+    if (!deps.replayJobRun) {
       return Response.json(
         {
           error: `Replay for job "${jobId}" is unavailable: this surface has no control door configured.`,
@@ -121,7 +128,7 @@ export async function handleJobStatusRoutes(
     try {
       // Issue #6400 — one stage of this run, or the run whole.
       const stage = url.searchParams.get("stage") ?? undefined;
-      return Response.json(await ctx.replayJobRun(jobId, runId, stage));
+      return Response.json(await deps.replayJobRun(jobId, runId, stage));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       // The refusals are the contract: an unknown run or job is 404; a
@@ -140,7 +147,7 @@ export async function handleJobStatusRoutes(
   const controlMatch = request.method === "POST" ? CONTROL_PATH.exec(path) : null;
   if (controlMatch) {
     const jobId = decode(controlMatch[1]);
-    if (!ctx.controlJobStage) {
+    if (!deps.controlJobStage) {
       return Response.json(
         {
           error: `Stage control for job "${jobId}" is unavailable: this surface has no control door configured.`,
@@ -149,7 +156,7 @@ export async function handleJobStatusRoutes(
       );
     }
     try {
-      const result = await ctx.controlJobStage(
+      const result = await deps.controlJobStage(
         jobId,
         decode(controlMatch[2]),
         controlMatch[3] as JobStageOperation,
@@ -177,7 +184,7 @@ export async function handleJobStatusRoutes(
   const jobId = decode((stageMatch ?? statusMatch)![1]);
   let view: JobStatusView | null;
   try {
-    view = await ctx.readJobStatus(jobId);
+    view = await deps.readJobStatus(jobId);
   } catch (error) {
     return Response.json(
       {

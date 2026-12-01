@@ -12,18 +12,18 @@
  * original inline block returned.
  */
 
-import { ETradeSlackTradingService, decodeOrderPriceSource, type NormalizedTimeInForce } from "../../../trading";
-import { ETradeBrowserService } from "../../../services/browserAgent";
+import { ETradeSlackTradingService, decodeOrderPriceSource, type NormalizedTimeInForce } from "../../trading";
+import { ETradeBrowserService } from "../../services/browserAgent";
 import { orderPayloadHash } from "./orderPayloadHash";
-import type { EtradeBrokerRouteContext } from "./etradeBroker";
-import type { PolicyVerdict } from "../../../services/riskPolicyEngine";
+import type { EtradeBrokerRouteDeps } from "./etradeBroker";
+import type { PolicyVerdict } from "../../services/riskPolicyEngine";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/etradeBrokerOrders",
+  component: "agents/routes/etradeBrokerOrders",
 });
 
 /**
@@ -35,7 +35,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * dispatcher did.
  */
 export async function completeEtradeOrderRejection(args: {
-  ctx: EtradeBrokerRouteContext;
+  ctx: EtradeBrokerRouteDeps;
   orderId: string;
   userDid: string;
   existingRecord: any;
@@ -64,7 +64,7 @@ export async function completeEtradeOrderRejection(args: {
 }
 
 export async function completeEtradeOrderPreview(args: {
-  ctx: EtradeBrokerRouteContext;
+  ctx: EtradeBrokerRouteDeps;
   sessionId: string;
   preview: any;
   userLogin: string;
@@ -189,7 +189,7 @@ export async function completeEtradeOrderPreview(args: {
 }
 
 export async function completeEtradeOrderExecution(args: {
-  ctx: EtradeBrokerRouteContext;
+  ctx: EtradeBrokerRouteDeps;
   sessionId: string;
   body: any;
   orderId: string;

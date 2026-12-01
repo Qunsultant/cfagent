@@ -13,12 +13,12 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { resolveEnvironmentConfig } from "../../../config/environment";
-import { getValidTokens, etradeIdentityFromLogin } from "../../../security/etradeOAuth";
-import { ETradeRestClient } from "../../../trading";
-import type { EtradeBrokerRouteContext } from "./etradeBroker";
+import { resolveEnvironmentConfig } from "../../config/environment";
+import { getValidTokens, etradeIdentityFromLogin } from "../../security/etradeOAuth";
+import { ETradeRestClient } from "../../trading";
+import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 
-export async function handleEtradeDiagnostics(request: Request, sessionId: string, ctx: EtradeBrokerRouteContext, requestedEnv: "TEST" | "PROD" | undefined): Promise<Response> {
+export async function handleEtradeDiagnostics(request: Request, sessionId: string, ctx: EtradeBrokerRouteDeps, requestedEnv: "TEST" | "PROD" | undefined): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
