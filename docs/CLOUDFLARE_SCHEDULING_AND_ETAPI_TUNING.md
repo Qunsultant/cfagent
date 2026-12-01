@@ -182,7 +182,7 @@ The interactive UI is available in the options trading hub via [`src/client/opti
 
 ## Part 2: ETAPI Engine Tuning & Quantitative Scoring Calibration
 
-All tuning parameters are externalized in [`environment.config.json`](file:///c:/Users/spr9s/cfagent/environment.config.json) and dynamically managed via [`src/config/etapiConfig.ts`](file:///c:/Users/spr9s/cfagent/src/config/etapiConfig.ts).
+All tuning parameters are externalized in [`environment.config.json`](file:///c:/Users/spr9s/cfagent/src/config/environment.config.json) and dynamically managed via [`src/config/etapiConfig.ts`](file:///c:/Users/spr9s/cfagent/src/config/etapiConfig.ts).
 
 ### 2.1 Screener Engine Tuning (`screener`)
 
@@ -286,7 +286,7 @@ System operators can tune all parameters without modifying configuration files o
    - Screener Engine & DTE Windows.
    - Strategy Score Weights & Black-Scholes Risk-Free Rate.
 3. Clicking **Save Configuration** persists the parameters into Durable Object SQLite storage (`mas_memory`) via `POST /api/config/etapi`, immediately taking effect across all running agents.
-4. Clicking **Reset Defaults** reloads baseline values from [`environment.config.json`](file:///c:/Users/spr9s/cfagent/environment.config.json).
+4. Clicking **Reset Defaults** reloads baseline values from [`environment.config.json`](file:///c:/Users/spr9s/cfagent/src/config/environment.config.json).
 
 ---
 

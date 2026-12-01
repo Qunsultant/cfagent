@@ -6,7 +6,7 @@ This document provides system administrators and quantitative operators with the
 
 ## Part 1: Administrative Configuration Tiers
 
-All configuration settings are externalized into [`environment.config.json`](file:///c:/Users/spr9s/cfagent/environment.config.json) and dynamically loaded via [`src/config/etapiConfig.ts`](file:///c:/Users/spr9s/cfagent/src/config/etapiConfig.ts). Settings are prioritized into **5 distinct operational tiers** to provide system administrators with clear operational hierarchy.
+All configuration settings are externalized into [`environment.config.json`](file:///c:/Users/spr9s/cfagent/src/config/environment.config.json) and dynamically loaded via [`src/config/etapiConfig.ts`](file:///c:/Users/spr9s/cfagent/src/config/etapiConfig.ts). Settings are prioritized into **5 distinct operational tiers** to provide system administrators with clear operational hierarchy.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
