@@ -2,7 +2,13 @@
 
 **Status:** Capability document, 2026-11-30. Issue: #6963.
 **Capability map:** [`supralab.md`](supralab.md) (SupraLab/SupraHub naming and how the
-fifteen capabilities relate). **Execution-tree slice:**
+twenty-three capabilities relate). **One-ledger contract:** [`suprarec.md`](suprarec.md).
+**One-configuration contract:** [`supraset.md`](supraset.md).
+**One-registry contract:** [`suprareg.md`](suprareg.md).
+**One-delivery/publishing contract:** [`suprapub.md`](suprapub.md).
+**Execution-context carrier:** [`suprawho.md`](suprawho.md).
+**Ingress discipline:** [`supravia.md`](supravia.md).
+**Ways of working:** [`supraway.md`](supraway.md). **Execution-tree slice:**
 [`supraflo-exe.md`](supraflo-exe.md) (one execution tree per run, the id convention).
 **Program tracking:** [`supraflo-r2-parity.md`](supraflo-r2-parity.md) (#6783).
 **Engine account (linked neighbour):**
@@ -16,15 +22,19 @@ landed is marked with its issue.
 
 SupraFlo is the entire workflow capability of SupraHub: durable, controllable
 execution of every job family as data — define once, run in a chosen residency,
-pause/resume/cancel/retry/replay with one ledger (`supralab.md` §2).
+pause/resume/cancel/retry/replay with one ledger (`supralab.md` §2; the ledger
+contract is SupraRec's, [`suprarec.md`](suprarec.md)).
 
 - **j-stack** names only the core inside SupraFlo: the `JobPipelineControl`
   engine (`src/services/jobPipelineEngine.ts`), the stage runner
   (`src/workflows/stageRunnerPlan.ts`, `stageRunnerCheckpoint.ts`), journal
   ports, and aspects (retry, observability hooks). The whole capability is never
   called j-stack.
-- SupraFlo is the **only executor**. SupraTik decides when work fires
-  ([`supratik.md`](supratik.md)); SupraQue carries signals; neither executes.
+- SupraFlo is the **only executor**. SupraVia admits work through explicit
+  routes and doors ([`supravia.md`](supravia.md)); SupraWho carries the
+  validated execution context ([`suprawho.md`](suprawho.md)); SupraTik decides
+  when work fires ([`supratik.md`](supratik.md)); SupraQue carries signals;
+  none of those executes.
   A workflow step must not call an agent unless the stage itself is
   agent-backed (owner rule 2026-11-27; enforced registry-wide since #6699,
   `tests/workflow_residency_no_agent_calls_6699.test.ts`).
@@ -69,7 +79,7 @@ context disambiguates.
 
 **Directive (owner, 2026-11-27):** build residency for one host first — the
 workflow runtime (R2) — fully end-to-end to parity (definition, dispatch,
-execution, journal/checkpoints, lifecycle controls, records/ledger,
+execution, journal/checkpoints, lifecycle controls, SupraRec records/ledger,
 observability, UX/API/MCP surfaces, live proof). R1/DO residency is low
 priority; no capability counts as done on R1 evidence. Any job must be runnable
 on any residency by configuration, with R2 the preferred default.
@@ -88,7 +98,7 @@ sequenceDiagram
     participant Host as JobPipelineWorkflow (R2)
     participant Engine as JobPipelineControl
     participant Step as Stage step (step.do)
-    participant D1 as D1 ledger/checkpoints
+    participant D1 as SupraRec ledger/checkpoints (D1)
     Door->>Host: dispatch run (spec + run input)
     Host->>Engine: run job definition
     Engine->>Step: invoke stage node
@@ -102,7 +112,9 @@ sequenceDiagram
 - **One definition path.** Job specs live in
   `src/config/jobDefinitionCatalog.ts` (validated on load, addressable by id +
   version) and are defined/stored through the job-definition API into D1.
-  Catalogue→D1 seeding and UX stage editing are #6897 (open).
+  Registered identities, catalogues, vocabulary/pickers, and step registration
+  are SupraReg's contract ([`suprareg.md`](suprareg.md)). Catalogue→D1 seeding
+  and UX stage editing are #6897 (open).
 - **Stage kinds:** feed, enrich, analyze, generate, store, deliver, serve,
   evaluate. Every producing stage is followed by a real `store.apply` stage
   (#6833): recording is a stage, never a display synthesis. The stock screener
@@ -110,17 +122,21 @@ sequenceDiagram
   deliver→store (#6895 added deliver→store, which verifies delivery evidence
   through its D1 dataset port).
 - **Every stage records its own work** — inputs, outputs, counts, artifact
-  refs, timing, status — in its stage record/checkpoint (D1 is the one place
-  for checkpoint/run/stage records; the R2 bucket holds report/format bodies
-  only, linked from D1). Analysis output must not live only in the report
-  payload.
+  refs, timing, status — in its stage record/checkpoint. SupraFlo writes those
+  records; SupraRec owns the one-ledger contract they must satisfy
+  ([`suprarec.md`](suprarec.md)): D1 is the one place for checkpoint/run/stage
+  records, and the R2 bucket holds report/format bodies only, linked from D1.
+  Analysis output must not live only in the report payload.
 - **Execution tree and ids:** [`supraflo-exe.md`](supraflo-exe.md) — one tree
   per run, colon-segment ids, stage identity from the platform execution-tree
   convention.
 - **Exec modes** have four axes — concurrency, pacing, delivery, shape — set at
   the definition root and overridable per node
-  (`src/services/jobPipelineConfig.ts`). Combinatorial conformance across
-  controls × dispatch × exec modes is #6910 (open).
+  (`src/services/jobPipelineConfig.ts`). The named operating-pattern catalogue
+  over dispatch/residency/exec-mode/determinism variations is SupraWay
+  ([`supraway.md`](supraway.md)); SupraFlo executes the chosen way.
+  Combinatorial conformance across controls × dispatch × exec modes is #6910
+  (open).
 - **Lifecycle** is engine-owned on every residency: run, pause, resume, cancel,
   retry, replay, rerun, restart, stop, settle. Resume continues the same run
   from its checkpoint under the pinned definition version; retry starts a new
@@ -130,15 +146,20 @@ sequenceDiagram
 
 ## 4. Delivery
 
-Delivery resolves per run by precedence — envelope (door/schedule payload) >
-settings > env > default, first set wins — for one email recipient and one
-Slack channel under independent toggles (`resolveManualDelivery`,
-`src/services/pipelinePolicy.ts`). Job definitions cannot carry their own
-channel enables. Absent configuration produces a named skip state
-(`deliverSkipReason`), never silence. Per-stage delivery notifications are
-#6896 (open).
+Delivery is SupraPub's one publishing path ([`suprapub.md`](suprapub.md)).
+SupraFlo runs the deliver stage; SupraPub owns channel outcomes, duplicate
+suppression, deliver→store evidence, and named skips. Delivery resolves per
+run by precedence — envelope (door/schedule payload) > settings > env >
+default, first set wins — for one email recipient and one Slack channel under
+independent toggles (`resolveManualDelivery`, `src/services/pipelinePolicy.ts`).
+Job definitions cannot carry their own channel enables. Absent configuration
+produces a named skip state (`deliverSkipReason`), never silence. Per-stage
+delivery notifications are #6896 (open).
 
 ## 5. Configuration
+
+Configuration is SupraSet's one-configuration contract
+([`supraset.md`](supraset.md)); SupraFlo consumes resolved values.
 
 **Rule (owner, 2026-11-30): zero config in code.** No configuration constant,
 definition, default, or parameter may live in executable code; code contains
@@ -172,7 +193,8 @@ exercise are named with their covering job.
 The bespoke screener step family (`enrich.screener`/`analyze.screener`) still
 runs in the spec; deleting it in favour of generic steps/ports is #5828 (open).
 Async-job execution converged onto the engine via #6554; retiring the
-`mas_async_jobs` row as a second ledger is #5769 (open).
+`mas_async_jobs` row as a second ledger is #5769 (open) under SupraRec's
+one-ledger contract.
 
 ## 7. Standalone boundary
 

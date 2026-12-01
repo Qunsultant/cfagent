@@ -1,0 +1,164 @@
+# SupraVia — the one ingress discipline
+
+**Status:** Capability document, 2026-12-01. Issue: #7013.
+**Capability map:** [`supralab.md`](supralab.md). **Explicit-route programme:**
+#6924 (open).
+
+Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
+
+SupraVia owns ingress: the gates through which work, requests, and signals
+enter SupraHub. A request enters through a named door — an explicit Worker
+route, a mesh door, a chat/MCP/API door, a schedule door, or an event door —
+with its origin named and its caller resolved before dispatch. There is no
+anonymous catch-all entrance and no door that executes work by itself.
+
+SupraVia answers **Where** a request enters and **Whence** it came. SupraWho
+carries who the caller is; SupraFlo executes after dispatch; SupraTik decides
+scheduled firing; SupraQue carries signals after ingress; SupraExp renders the
+human surface that may call a door.
+
+## 1. Ingress contract
+
+1. **Every API call is explicit.** An API request is served only by an
+   explicit method+path Worker route. Unmatched `/api/*` paths fail closed in
+   the Worker with 401/404 JSON; they are never forwarded to a Durable Object
+   catch-all.
+2. **Doors dispatch, they do not execute.** A mesh/chat/MCP/API door validates
+   input, resolves caller/context, applies door gates, and dispatches into
+   SupraFlo or a registered capability surface. Execution semantics belong to
+   the dispatched capability.
+3. **Origin is named.** Ingress records the door and dispatch mode that
+   admitted the work: manual, triggered, scheduled, copilot, autopilot, MCP,
+   chat, webhook, or event origin as applicable. A later reader must be able
+   to tell where the work entered and whence it came.
+4. **Caller resolution happens at the gate.** The Worker resolves the API
+   caller before dispatch and strips client-supplied identity headers it
+   replaces with verified caller facts. Client-supplied identifiers are
+   requests to be checked, not facts.
+5. **Legacy suffix dispatch is retirement surface.** DO `path.endsWith`
+   chains are not an API surface under SupraVia. Remaining families are
+   route-gap work under #6924 until each method+path is explicit.
+
+## 2. Ingress today
+
+### Explicit Worker routes
+
+`src/server/routes/core.ts` is the Worker ingress sequence. Explicit Worker
+route families run before the fail-closed `/api/*` terminus. Examples landed
+under #6924:
+
+- pipeline-policy settings: `GET/POST /api/trading/settings/pipeline-policy`
+  (#6914);
+- broker order routes: exactly `POST /api/broker/order/preview|execute|cancel`
+  (#6920), routing-only where drafts remain DO-resident execution state;
+- enrichment routes: exactly the six method+path pairs in `ENRICHMENT_ROUTES`
+  (#6921), routing-only where the enrichment store remains DO-resident.
+
+`POST /api/chat` is explicitly routed to the OrchestratorAgent conversational
+turn after caller resolution, without an `/api/*` catch-all. Unmatched
+`/api/*` paths fail closed in the Worker.
+
+### Mesh, chat, and MCP doors
+
+Mesh doors are named entry paths for chat turns and external MCP callers. The
+stock screen door, options strategy door, Stock Copilot door, stage-control
+door, config door, and PaymentsAgent door each validate their input shape,
+carry acting identity, apply door-specific gates, and dispatch into the same
+engine/capability surfaces other doors use. A mesh door is a third entry path
+into existing machinery, not a parallel implementation of it.
+
+MCP ingress resolves the validated ExecutionContext once at entry where wired
+and threads acting login into tool context. Chat ingress uses the same doors
+through the chat turn's tool loopback. Door refusals are coded by name —
+unknown mode, missing intent, unavailable non-deterministic mode, missing
+receipt email, budget refusal — rather than silent downgrade.
+
+### Schedule and event ingress
+
+SupraTik fires schedules into SupraFlo; the schedule door is ingress for
+time-based dispatch, while cadence ownership remains SupraTik's. SupraQue
+delivers event triggers into SupraFlo; event ingress names the signal origin,
+while in-flight carriage remains SupraQue's. A schedule or event that enters
+through SupraVia still needs a registered job/definition (SupraReg) and a
+SupraWho context where acting identity is required.
+
+## 3. Landed vs open
+
+**Landed on main:**
+
+- Worker `/api/*` fail-closed terminus: unmatched API paths return 401/404 in
+  the Worker and never reach a DO catch-all.
+- #6914, #6920, and #6921 explicit-route families.
+- Mesh/chat/MCP doors for stock/options screens, Stock Copilot, stage
+  control, config, and payments budget reads, dispatching into existing
+  engine/capability surfaces.
+
+**Open:**
+
+- #6924 remains open. Remaining explicit-route families include #6916
+  reports/report-dispatch/run details, #6917 job definitions/controls, #6918
+  research/screening/adaptation, #6919 options reads, #6922 maintenance,
+  #6923 misc/chat-activity/setup-catalog, and #6942 broker order drafts read.
+- Routing-only explicit routes do not claim in-Worker execution where the
+  underlying store/execution state remains DO-resident; that execution move
+  follows the D1 estate programme.
+- Legacy DO `path.endsWith` handlers remain in the codebase as retirement
+  surface until their families are explicit Worker routes. SupraVia names
+  them non-conforming ingress, not a second route discipline.
+
+## 4. Boundaries
+
+- **SupraVia vs SupraWho:** SupraVia resolves the caller at the gate and
+  carries SupraWho context inward. The door is where/whence; the context is
+  who/by whom/whom/whose.
+- **SupraVia vs SupraFlo:** SupraVia admits and dispatches. SupraFlo executes
+  and owns lifecycle controls after dispatch.
+- **SupraVia vs SupraTik:** SupraTik owns cadence. A scheduled firing enters
+  through SupraVia's schedule door with dispatch mode recorded.
+- **SupraVia vs SupraQue:** SupraQue carries signals in flight. SupraVia owns
+  the entry gate and origin naming for event ingress.
+- **SupraVia vs SupraExp:** SupraExp renders GUI/Chat/Voice surfaces. Those
+  surfaces call SupraVia doors; rendering is not ingress ownership.
+- **SupraVia vs SupraPay:** a paid door may invoke SupraPay gates before
+  dispatch. SupraVia owns entry; SupraPay owns whether the paid action may be
+  charged/covered.
+
+## 5. W answers
+
+SupraVia answers **Where** and **Whence**. That span is legitimate: an ingress
+capability exists to name both the entry gate and the origin admitted through
+it, while execution, identity policy, cadence, and signal carriage remain with
+their owners.
+
+
+## Platform qualities, products, and features
+
+This capability is independently configurable through SupraSet and independently
+deployable as a platform in a multi-Worker environment by boundary: its products,
+features, configuration, records, and deployment seams are named here so it can be
+configured, deployed, scaled, secured, reused, and maintained without duplicating
+another capability's implementation. Current deployment state remains as stated in
+the landed-vs-open section above.
+
+**Complete enumeration scope:** every product surface in this capability's contract
+on main is listed below. Finite code/registry lists are enumerated in full. Registry
+data rows remain single-sourced in their code/config reader and are enumerated by
+that reader's validation, not copied into this document as a second list.
+
+| Product | Complete features | Evidence |
+|---|---|---|
+| Worker explicit-route ingress | Explicit method+path routes before fail-closed terminus; unmatched `/api/*` returns 401/404 JSON in Worker; never DO catch-all | `src/server/routes/core.ts` |
+| Pipeline-policy routes | `GET /api/trading/settings/pipeline-policy`; `POST /api/trading/settings/pipeline-policy` | #6914 |
+| Broker order routes | `POST /api/broker/order/preview`; `POST /api/broker/order/execute`; `POST /api/broker/order/cancel`; routing-only where drafts remain DO-resident | #6920 |
+| Enrichment routes | `GET /api/enrichment/status`; `GET /api/enrichment/runs`; `GET /api/enrichment/runs/:id`; `POST /api/enrichment/run`; `POST /api/enrichment/killswitch`; `GET /api/enrichment/calibration` | `ENRICHMENT_ROUTES`, #6921 |
+| Chat route | `POST /api/chat` explicitly routed to `/chat` after caller resolution; server-set `x-user-login`/`x-principal-kind`; no `/api/*` catch-all | `src/server/routes/core.ts` |
+| Mesh doors | Stock screen door; options strategy door; Stock Copilot door; options stage-control door; research config door; PaymentsAgent budget/overview door; coded refusals for unknown mode, missing intent, ND unavailable, missing receipt email, budget refusal | `src/agents/orchestrator/mesh*Door.ts`, `meshDoors.ts` |
+| MCP/API doors | MCP entry context resolution; API caller resolution; client identity headers replaced by verified caller facts; door dispatch into existing engine/capability surfaces | `src/mcps/openaimp/*`, `src/server/resolveApiCaller.ts` |
+| Schedule/event doors | SupraTik schedule firing enters as scheduled/triggered dispatch; SupraQue event trigger enters with origin named; registered job/definition required | `supratik.md`, `JOB_RUN_TRIGGERS` |
+| Route-gap retirement surface | #6916 reports/run details; #6917 job definitions/controls; #6918 research/screening/adaptation; #6919 options reads; #6922 maintenance; #6923 misc; #6942 broker order drafts read — open | #6924 |
+
+**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+around the one capability boundary above, secure by fail-closed named refusals,
+scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
+through the one definition/implementation rule, and maintainable through the
+landed-vs-open evidence in this document.

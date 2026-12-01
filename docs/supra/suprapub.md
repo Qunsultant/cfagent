@@ -1,0 +1,176 @@
+# SupraPub — the one delivery/publishing capability
+
+**Status:** Capability document, 2026-12-01. Issue: #7013.
+**Capability map:** [`supralab.md`](supralab.md). **Execution account:**
+[`supraflo.md`](supraflo.md). **Record home:** [`suprarec.md`](suprarec.md).
+
+Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
+
+SupraPub owns the one delivery/publishing path for run outputs: resolving
+whether a completed run output should be published, sending it through the
+configured channels, and recording the outcome as evidence. A delivery is
+complete only when its channel outcomes are recorded; a skipped delivery is
+complete only when its named skip reason is recorded. Silence is neither.
+
+SupraPub publishes run outputs. SupraExp renders and gathers the human UX.
+That boundary is explicit: SupraPub may deliver to Slack, email, webhook, or
+a UX surface as a channel outcome, but the UX shell, panels, approvals queue,
+and interactive gathering remain SupraExp.
+
+## 1. What SupraPub owns
+
+| Publishing fact | SupraPub rule |
+|---|---|
+| Channel resolution | Resolve requested/configured channels from the run envelope and SupraSet configuration before sending. |
+| Channel outcome | Record each `(report, channel)` pair as `delivered`, `failed`, `not_configured`, or `already_delivered`. |
+| Named skip | When no channel is deliverable, record a coded skip reason; never fail the run merely because delivery was not configured, and never call it delivered. |
+| Duplicate suppression | A pair already delivered for the same generated input is not sent again; resume/retry delivers only incomplete pairs. |
+| Evidence | Delivery outcomes persist in the delivery dataset and, in the screener spec, are verified by the following store stage as checkpointed stage evidence. |
+
+SupraPub does not generate the report (SupraFlo generate stage), store the
+canonical report body as the ledger home (SupraRec), decide allocation or
+risk, or render the product UX (SupraExp).
+
+## 2. Publishing path today
+
+### Delivery resolution
+
+Manual/panel delivery resolves through `resolveManualDelivery`
+(`src/services/pipelinePolicy.ts`):
+
+```text
+request envelope > settings > env > default
+```
+
+Slack and email are independent toggles. A channel delivers only when it is
+requested and configured: email needs a resolved recipient; Slack needs a
+resolved transport/channel; webhook needs a named URL. Recipient allowlist
+and tenant verification still gate the actual send at delivery time.
+
+When no channel is deliverable, SupraPub records one coded skip reason:
+
+- `followups_disabled`
+- `delivery_opted_out`
+- `email_recipient_not_configured`
+- `slack_transport_not_configured`
+- `delivery_not_configured`
+- `delivery_not_requested`
+- `duplicate_suppressed`
+
+#6761 landed this resolver and named-skip discipline for manual/panel stock
+delivery defaults.
+
+### Deliver stage and dataset
+
+The generic deliver step is `deliver.apply`
+(`src/services/deliverPipelineJobs.ts`). A deliver job consumes the generate
+job's persisted generated dataset; it does not fetch live data and does not
+re-render reports. It delivers each persisted report over configured channels
+and persists per-channel outcomes through the delivery-dataset port
+(`src/data/deliveryDatasetPorts.ts`).
+
+Each channel record names its channel, non-secret target, formats carried,
+status, coded error where applicable, scrubbed failure message, and detail.
+The delivery artifact records requested/received/failed tallies and the exact
+generated input lineage it consumed. A failed channel retries independently;
+a not-configured channel is recorded `not_configured`, never dressed up as
+delivered; an already-delivered pair is recorded `already_delivered` without
+calling the sender again.
+
+### Deliver → store evidence
+
+In the stock screener spec v4, `deliver` is followed by `store.apply` with
+`storeOf: "deliver"` (#6895). That store stage verifies the delivery artifact
+through its D1 dataset port and records channels delivered/skipped, reports
+delivered, and suppressed claims as its own checkpointed stage output.
+
+This is the SupraPub/SupraRec seam: SupraPub produces the publishing outcome;
+the store stage records that outcome into SupraRec's stage-record contract.
+Run detail therefore shows delivery evidence from a real stage, not from a
+display synthesis or a channel log scrape.
+
+## 3. Boundaries
+
+- **SupraPub vs SupraQue:** SupraQue carries signals in flight: triggers,
+  stage events, queues, and DLQs. SupraPub owns publication semantics for run
+  outputs: channel resolution, send outcome, duplicate suppression, and named
+  skips. A signal arriving is not a publication outcome.
+- **SupraPub vs SupraExp:** SupraExp owns GUI/Chat/Voice/Notifications as the
+  human surface and renders delivery state for the user. SupraPub owns
+  publishing a run output to Slack/email/webhook/store-backed channels and
+  recording whether that publication happened. A UX notification surface may
+  display a SupraPub outcome; it does not replace the outcome record.
+- **SupraPub vs SupraSet:** SupraSet resolves delivery toggles, recipients,
+  channels, and notification policy. SupraPub consumes that resolution and
+  records the result.
+- **SupraPub vs SupraFlo:** SupraFlo runs the deliver stage under lifecycle
+  controls. SupraPub defines what counts as delivered, failed,
+  not-configured, already-delivered, or skipped.
+- **SupraPub vs SupraTik:** SupraTik may fire a schedule that dispatches a
+  deliver job. Scheduling the job is not publishing the output.
+
+## 4. Landed vs open
+
+**Landed:**
+
+- #6761 — manual/panel delivery defaults from settings/env with named skip
+  states.
+- #6833 — recording becomes real store stages in the screener spec.
+- #6895 — deliver → store: delivery evidence verified and recorded as a real
+  stage.
+- Generic `deliver.apply` jobs and the delivery-dataset port with
+  per-channel outcomes and resume duplicate suppression.
+
+**Open:**
+
+- #6896 — per-stage delivery notifications (`feed → store → deliver` pattern
+  for every stage) are not built. SupraPub today covers run-output delivery
+  and the deliver stage evidence above; it does not claim per-stage
+  notifications for every stage.
+- Delivery configuration consolidation remains part of SupraSet/#6899 where
+  values still resolve through legacy carriers or code defaults.
+
+## 5. Relationships
+
+- **SupraFlo → SupraPub:** a completed generate/store chain hands persisted
+  outputs to the deliver stage.
+- **SupraSet → SupraPub:** resolved toggles/recipients/channels determine
+  which channels are requested and configured.
+- **SupraPub → SupraRec:** delivery outcomes and skip reasons become run
+  evidence through the delivery dataset and store-stage checkpoint.
+- **SupraPub → SupraExp:** delivery state is rendered for the human by
+  SupraExp; SupraExp gathers operator choices that may become a later run's
+  envelope.
+- **SupraQue → SupraPub:** event/queue signals may trigger or carry delivery
+  work, but the publication outcome remains SupraPub's record.
+
+
+## Platform qualities, products, and features
+
+This capability is independently configurable through SupraSet and independently
+deployable as a platform in a multi-Worker environment by boundary: its products,
+features, configuration, records, and deployment seams are named here so it can be
+configured, deployed, scaled, secured, reused, and maintained without duplicating
+another capability's implementation. Current deployment state remains as stated in
+the landed-vs-open section above.
+
+**Complete enumeration scope:** every product surface in this capability's contract
+on main is listed below. Finite code/registry lists are enumerated in full. Registry
+data rows remain single-sourced in their code/config reader and are enumerated by
+that reader's validation, not copied into this document as a second list.
+
+| Product | Complete features | Evidence |
+|---|---|---|
+| Manual delivery resolver | Precedence envelope > settings > env > default; Slack/email independent toggles; email recipient requirement; Slack transport/channel requirement; webhook URL requirement; recipient allowlist/tenant verification at send; skip reasons `followups_disabled`, `delivery_opted_out`, `email_recipient_not_configured`, `slack_transport_not_configured`, `delivery_not_configured`, `delivery_not_requested`, `duplicate_suppressed` | `resolveManualDelivery`, #6761 |
+| Deliver stage (`deliver.apply`) | Consumes persisted generated dataset; does not fetch live data; does not re-render reports; delivers each persisted report over configured channels; persists per-channel outcomes; independent failed-channel retry | `src/services/deliverPipelineJobs.ts` |
+| Delivery channel record | `channel`, `status` (`delivered`, `failed`, `not_configured`, `already_delivered`), non-secret `target`, `formats`, `codedError`, scrubbed `errorMessage`, `detail`; already-delivered does not call sender again | `src/data/deliveryDatasetPorts.ts` |
+| Delivery report/artifact | Report `kind`, `title`, channel records; artifact `id`, `jobId`, `generateJobId`, upstream lineage, requested/received/failed tallies, coded error/message; summary reportsDelivered, channelsDelivered, channelsAlreadyDelivered, channelsFailed, channelsNotConfigured | `src/data/deliveryDatasetPorts.ts` |
+| Deliver→store evidence | `store.apply` with `storeOf: "deliver"`; verifies delivery artifact through D1 dataset port; records channels delivered/skipped, reports delivered, suppressed claims as checkpointed stage output | #6895 |
+| Notification policy surface | Pipeline notification channels Slack/email/webhook and events `started`, `completed`, `partial`, `failed`, `blocked`, `held`, `delivered` as SupraSet-resolved inputs | `src/services/pipelinePolicy.ts` |
+| Per-stage notifications | Not built; open target only | #6896 |
+
+**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+around the one capability boundary above, secure by fail-closed named refusals,
+scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
+through the one definition/implementation rule, and maintainable through the
+landed-vs-open evidence in this document.
