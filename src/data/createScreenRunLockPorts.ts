@@ -17,7 +17,7 @@
  * compile time), never this root.
  */
 import {
-  resolveSchemaMigrationModeFromEnv,
+  resolveSchemaMigrationMode,
   schemaMigrationConfigErrorEvent,
   type SchemaMigrationMode,
 } from "../config/schemaMigrationModes";
@@ -59,7 +59,7 @@ export function createScreenRunLockPort(
 ): ScreenRunLockPort {
   let mode: SchemaMigrationMode = options.schemaMigrationMode ?? "legacy";
   if (options.schemaMigrationMode === undefined && options.env !== undefined) {
-    const resolved = resolveSchemaMigrationModeFromEnv(options.env);
+    const resolved = resolveSchemaMigrationMode({ env: options.env?.SCHEMA_MIGRATION_MODE });
     if (resolved.invalid) {
       // #3515 S3 batch 7 — env-constructed sink (#5587): the host env
       // carries the binding, so the misconfiguration event reaches
