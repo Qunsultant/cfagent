@@ -116,6 +116,7 @@ maintainable.
 | SupraLin | Safety & Audit | Lineage, observability, audit trace over SupraRec records | The trace from decision to record | Observes and traces; never executes and does not own the run ledger (SupraRec) |
 | SupraSec | Safety & Audit | Security and trust: identity, access, membership, policy enforcement, threat detection | Identity, membership, policy state, access control | Guards the platform; security findings cannot be overruled by an agent seeking release (platforms.md §2, CISO) |
 | SupraExp | Experience | The UX platform: the human-facing surface of SupraHub — GUI, Chat, Voice, Notifications — composed from one shell, one primitive set, one token system, under one control plane (see [`superexp.md`](superexp.md)) | Products (compositions), channels, the agentic UX surface, the approvals queue as human-in-the-loop | Renders and gathers; executes nothing (SupraFlo), decides nothing about when work fires (SupraTik) or allocation (SupraCap); risk refusals are SupraPre's, shown by name, never overridden |
+| SupraSku | Product Management | Products as managed items: product master, product codes, lifecycle (propose/build/optimize/retire), product↔capability mapping (see [`suprasku.md`](suprasku.md), [`product-master.md`](product-master.md)) | The product master and product codes | Executes nothing; answers what products exist and which capabilities each exercises |
 
 ## 3. Relationship matrix
 
@@ -134,6 +135,7 @@ maintainable.
 | Who observes? | Emits stage events | — | Carries stage events | SupraLin observes/traces over SupraRec records; SupraAud judges performance; SupraExp renders lineage and verdicts for the human |
 | Who decides when? | No | Yes (cadence) | On event arrival | SupraCap decides allocation timing within its mandate |
 | What does failure look like? | Named run failure in the ledger | Missed/late tick, visible in schedule state | DLQ entry, named | SupraPre refusal by name; never silent |
+| What products exist, and which capabilities does each exercise? | — | — | — | SupraSku (product master, [`product-master.md`](product-master.md)) |
 
 ### Directed edges
 
@@ -161,6 +163,7 @@ maintainable.
 - SupraKno → reports/search → SupraExp; SupraAud → verdicts → SupraExp; SupraLin → lineage/observability → SupraExp
 - SupraPre → risk refusals, by name → SupraExp (shown, never overridden)
 - SupraSec → identity/access → SupraExp (sign-in gates every surface)
+- SupraSku → product master/codes → every capability (what products exist, which capabilities each exercises)
 
 Non-edges: SupraTik never executes; SupraQue never executes; SupraExp never executes. Scheduling and queues
 are doors/carriers into SupraFlo, not alternative executors; the UX renders and gathers, it is not an executor.
