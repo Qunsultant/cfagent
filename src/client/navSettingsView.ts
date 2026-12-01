@@ -4,12 +4,13 @@
  * Home: `?tab=nav-settings`. Sub-route scheme, following the app's
  * existing `?tab=` + `?view=` deep-link pattern (`src/client/router.ts`
  * `parseViewFromSearch`, same idiom as `dataHubView.ts`):
- * `?tab=nav-settings&view=broker|environment|data-provider|display|ticker|navigation`.
+ * `?tab=nav-settings&view=broker|data-provider|display|ticker|navigation`.
  *
  * - `view=broker` (default): the broker picker (BrokerDynamicMenu
- *   Broker Selection section).
- * - `view=environment`: Environment & Connection — mode toggle, sync,
- *   connect, and the account & asset-class binding selector.
+ *   Broker Selection section) plus the Environment & Connection
+ *   controls — mode toggle, sync, connect, and the account &
+ *   asset-class binding selector (merged into Broker in #6938; the
+ *   retired `view=environment` deep link falls back to `broker`).
  * - `view=data-provider`: the data-source picker.
  * - `view=display`: Preferences & Interface minus Pipeline — theme,
  *   layout, font scale, policy mode, auto-refresh, report
@@ -29,7 +30,6 @@ export const NAV_SETTINGS_TAB = "nav-settings";
 /** The Settings home's views, in strip order. */
 export type NavSettingsView =
   | "broker"
-  | "environment"
   | "data-provider"
   | "display"
   | "ticker"
@@ -37,7 +37,6 @@ export type NavSettingsView =
 
 export const NAV_SETTINGS_VIEWS: readonly NavSettingsView[] = [
   "broker",
-  "environment",
   "data-provider",
   "display",
   "ticker",
@@ -46,7 +45,6 @@ export const NAV_SETTINGS_VIEWS: readonly NavSettingsView[] = [
 
 export const NAV_SETTINGS_VIEW_LABELS: Record<NavSettingsView, string> = {
   broker: "Broker",
-  environment: "Environment & Connection",
   "data-provider": "Data provider",
   display: "Display",
   ticker: "Ticker",
@@ -63,6 +61,8 @@ export function isNavSettingsView(value: unknown): value is NavSettingsView {
 /**
  * Canonicalize a raw `?view=` value: an unknown or missing view falls
  * back to `broker`. Never throws, never returns an invalid view.
+ * (The retired `view=environment` deep link falls back here too —
+ * #6938 merged Environment & Connection into the Broker view.)
  */
 export function normalizeNavSettingsView(value: unknown): NavSettingsView {
   if (isNavSettingsView(value)) return value;

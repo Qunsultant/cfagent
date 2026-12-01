@@ -64,13 +64,15 @@ export interface NavSettingsPageProps {
 /**
  * Navigation Settings (issues 3696 S1 + 3697 S2, subs of epic 3695).
  *
- * Sub-tabbed since #6147 S4 (item 9): six sub-tabs with their own URLs
+ * Sub-tabbed since #6147 S4 (item 9): five sub-tabs with their own URLs
  * (`?tab=nav-settings&view=<id>`, registry in `navSettingsView.ts`),
  * only the active sub-tab renders — the same pattern as DataHubHome.
- * Broker, Environment & Connection, Data provider, Display, and
- * Ticker are one BrokerDynamicMenu each (`variant="page"`,
- * `pageSection` gating); Navigation is this page's own Presets +
- * Visible tabs sections. The floating settings menu is unchanged.
+ * Broker (which since #6938 also carries the Environment & Connection
+ * controls — mode, sync, connection status, binding selector), Data
+ * provider, Display, and Ticker are one BrokerDynamicMenu each
+ * (`variant="page"`, `pageSection` gating); Navigation is this page's
+ * own Presets + Visible tabs sections. The floating settings menu is
+ * unchanged.
  *
  * Nav presets + visible tabs ONLY — per-product settings live in the
  * header Settings menu, not here. Presets are computed from the
@@ -135,7 +137,7 @@ export function NavSettingsPage({
   return (
     <PageTemplate
       title="Settings"
-      scopeNote="Manage broker, environment, display, ticker, and navigation visibility settings."
+      scopeNote="Manage broker, display, ticker, and navigation visibility settings."
     >
       <PageSection>
         <Tabs<NavSettingsView>
@@ -156,20 +158,6 @@ export function NavSettingsPage({
               {...settingsMenuProps}
               variant="page"
               pageSection="broker"
-            />
-          )}
-        </TabPanel>
-
-        <TabPanel
-          idBase="nav-settings"
-          tabId="environment"
-          active={deepLink.view === "environment"}
-        >
-          {settingsMenuProps && (
-            <BrokerDynamicMenu
-              {...settingsMenuProps}
-              variant="page"
-              pageSection="environment"
             />
           )}
         </TabPanel>

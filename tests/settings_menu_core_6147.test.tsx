@@ -9,8 +9,10 @@
  *   stacked above it — and NO rule in the frozen `styles.deprecated.css`.
  * - Item 3: the rendered picker shows IBKR as a disabled pill carrying
  *   its reason, and the header still renders the brand wrapper.
- * - Item 4: the rendered section order is Broker → Environment &
- *   Connection → Data provider.
+ * - Item 4: the rendered section order is Broker → Data provider —
+ *   the Broker sub-tab also carries the Environment & Connection
+ *   controls since #6938 (the retired `view=environment` deep link
+ *   falls back to Broker).
  *
  * Render harness follows tests/dynamic_settings_page_3828.test.tsx
  * (NavSettingsPage, page variant, server render — no effects run).
@@ -89,18 +91,18 @@ describe("Issue #6147 (S1) — settings menu core: header, IBKR picker, section 
     );
   });
 
-  it("6147-S1-P15: sections render Broker, then Environment & Connection, then Data provider — one per sub-tab, in strip order", () => {
+  it("6147-S1-P15: sections render Broker, then Data provider — Broker also carries Environment & Connection, one per sub-tab, in strip order", () => {
     // S4: the three S1 sections no longer stack on one page — each
     // renders in its own sub-tab, and the strip orders them Broker →
-    // Environment & Connection → Data provider (then Display, Ticker,
-    // Navigation).
+    // Data provider (then Display, Ticker, Navigation). #6938 merged
+    // the Environment & Connection controls into the Broker view, so
+    // the Broker view renders both sections.
     const strip = renderSettingsPage();
     const labels = [
       ...strip.matchAll(/<span class="ui-tab-label">([^<]+)<\/span>/g),
     ].map((m) => m[1]);
     expect(labels).toEqual([
       "Broker",
-      "Environment &amp; Connection",
       "Data provider",
       "Display",
       "Ticker",
@@ -109,9 +111,17 @@ describe("Issue #6147 (S1) — settings menu core: header, IBKR picker, section 
     expect(renderSettingsPage("/?tab=nav-settings&view=broker")).toContain(
       "<span>Broker</span>",
     );
+    expect(renderSettingsPage("/?tab=nav-settings&view=broker")).toContain(
+      "<span>Environment &amp; Connection</span>",
+    );
+    // The retired `view=environment` deep link falls back to Broker,
+    // which renders the Environment & Connection controls itself.
     expect(
       renderSettingsPage("/?tab=nav-settings&view=environment"),
     ).toContain("<span>Environment &amp; Connection</span>");
+    expect(
+      renderSettingsPage("/?tab=nav-settings&view=environment"),
+    ).toContain("broker-select-pills");
     expect(
       renderSettingsPage("/?tab=nav-settings&view=data-provider"),
     ).toContain("<span>Data provider</span>");

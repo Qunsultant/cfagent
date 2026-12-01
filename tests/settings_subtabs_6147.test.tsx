@@ -2,12 +2,15 @@
 /**
  * Issue #6147 (S4, item 9) — Settings page sub-tabs per area.
  *
- * The page no longer stacks every section: six sub-tabs with their own
+ * The page no longer stacks every section: five sub-tabs with their own
  * URLs (`?tab=nav-settings&view=<id>`), only the active sub-tab
- * renders. Mapping (plan §1.9): Broker, Environment & Connection,
- * Data provider, Display (Preferences & Interface minus Pipeline —
- * Pipeline left the menu entirely in S3; Ads & Partner Deals goes in
- * Display), Ticker, Navigation (Presets + Visible tabs).
+ * renders. Mapping (plan §1.9, as merged by #6938 item 1): Broker
+ * (which also carries the Environment & Connection controls — mode,
+ * sync, connection status, binding selector; the retired
+ * `view=environment` deep link falls back to Broker), Data provider,
+ * Display (Preferences & Interface minus Pipeline — Pipeline left
+ * the menu entirely in S3; Ads & Partner Deals goes in Display),
+ * Ticker, Navigation (Presets + Visible tabs).
  *
  * Render harness follows tests/settings_menu_core_6147.test.tsx
  * (NavSettingsPage, page variant, server render — no effects run;
@@ -60,10 +63,9 @@ function stripLabels(html: string): string[] {
 }
 
 describe("Issue #6147 (S4) — settings sub-tabs", () => {
-  it("6147-S4-P21: the view registry lists the six sub-tabs in order, with labels", () => {
+  it("6147-S4-P21: the view registry lists the five sub-tabs in order, with labels", () => {
     expect([...NAV_SETTINGS_VIEWS]).toEqual([
       "broker",
-      "environment",
       "data-provider",
       "display",
       "ticker",
@@ -71,16 +73,19 @@ describe("Issue #6147 (S4) — settings sub-tabs", () => {
     ]);
     expect(NAV_SETTINGS_VIEW_LABELS).toEqual({
       broker: "Broker",
-      environment: "Environment & Connection",
       "data-provider": "Data provider",
       display: "Display",
       ticker: "Ticker",
       navigation: "Navigation",
     });
     expect(isNavSettingsView("broker")).toBe(true);
+    // #6938: the Environment view retired — it is no longer a view,
+    // and its deep link falls back to Broker like any unknown view.
+    expect(isNavSettingsView("environment")).toBe(false);
     expect(isNavSettingsView("pipeline-policy")).toBe(false);
     expect(isNavSettingsView("nope")).toBe(false);
     expect(normalizeNavSettingsView("ticker")).toBe("ticker");
+    expect(normalizeNavSettingsView("environment")).toBe("broker");
     expect(normalizeNavSettingsView("nope")).toBe("broker");
     expect(normalizeNavSettingsView(undefined)).toBe("broker");
     expect(parseNavSettingsDeepLink("?tab=nav-settings&view=display")).toEqual({
@@ -94,12 +99,11 @@ describe("Issue #6147 (S4) — settings sub-tabs", () => {
     });
   });
 
-  it("6147-S4-P22: the page renders a tablist with all six tabs, in registry order", () => {
+  it("6147-S4-P22: the page renders a tablist with all five tabs, in registry order", () => {
     const html = renderPage();
     expect(html).toContain('role="tablist"');
     expect(stripLabels(html)).toEqual([
       "Broker",
-      "Environment &amp; Connection",
       "Data provider",
       "Display",
       "Ticker",
@@ -107,13 +111,17 @@ describe("Issue #6147 (S4) — settings sub-tabs", () => {
     ]);
   });
 
-  it("6147-S4-P23: only the active sub-tab renders — default is Broker", () => {
+  it("6147-S4-P23: only the active sub-tab renders — default is Broker, which also carries Environment & Connection", () => {
     const html = renderPage();
     // Broker section (and the persistent header) render…
     expect(html).toContain("broker-select-pills");
     expect(html).toContain("broker-brand-title");
+    // …and since #6938 the Broker view also renders the merged
+    // Environment & Connection controls (mode, sync, connection,
+    // binding selector) directly below the Broker section…
+    expect(html).toContain("<span>Environment &amp; Connection</span>");
+    expect(html).toContain("account-binding-selector");
     // …nothing else does.
-    expect(html).not.toContain("<span>Environment &amp; Connection</span>");
     expect(html).not.toContain("<span>Data provider</span>");
     expect(html).not.toContain("<span>Preferences &amp; Interface</span>");
     expect(html).not.toContain("ticker-tape-section");
@@ -122,10 +130,15 @@ describe("Issue #6147 (S4) — settings sub-tabs", () => {
   });
 
   it("6147-S4-P24: each sub-tab renders its own section and no other", () => {
+    // #6938: the retired `view=environment` deep link falls back to
+    // Broker — and the Broker view now renders the Environment &
+    // Connection controls itself, so the fallback page shows both
+    // sections and no other.
     const env = renderPage("/?tab=nav-settings&view=environment");
+    expect(env).toContain("broker-select-pills");
     expect(env).toContain("<span>Environment &amp; Connection</span>");
+    expect(env).toContain("account-binding-selector");
     expect(env).toContain("broker-brand-title");
-    expect(env).not.toContain("broker-select-pills");
     expect(env).not.toContain("<span>Data provider</span>");
 
     const data = renderPage("/?tab=nav-settings&view=data-provider");
@@ -175,12 +188,15 @@ describe("Issue #6147 (S4) — settings sub-tabs", () => {
     expect(html).toContain("Open Navigation Settings");
   });
 
-  it("6147-S4-P27: the binding badge's Change goes to the Environment tab in page variant", () => {
-    // S4 moves the binding selector onto the Environment sub-tab, so
-    // the header badge can no longer scroll to it from the Broker
-    // tab — it navigates there instead. The floating menu still
-    // scrolls (all sections are in the DOM there).
-    expect(MENU_SRC).toContain('navigateToTab("nav-settings", "environment")');
+  it("6147-S4-P27: the binding badge's Change goes to the Broker tab in page variant", () => {
+    // #6938 merged the binding selector into the Broker view, so the
+    // header badge navigates to Broker (not Environment) from any
+    // other sub-tab — and scrolls when already on Broker. The
+    // floating menu still scrolls (all sections are in the DOM there).
+    expect(MENU_SRC).toContain('navigateToTab("nav-settings", "broker")');
+    expect(MENU_SRC).not.toContain(
+      'navigateToTab("nav-settings", "environment")',
+    );
     const html = renderPage();
     expect(html).toContain(
       'title="Change the active account binding in Settings"',
