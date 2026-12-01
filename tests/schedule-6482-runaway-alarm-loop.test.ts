@@ -127,6 +127,7 @@ import {
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
 import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { upsertAccountBinding } from "../src/services/accountBindings";
 
 /** A D1 ledger for the run-record assertions: the store + the env that carries it. */
 function ledgerD1() {
@@ -1145,8 +1146,11 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
     const scheduleEveryCalls: unknown[] = [];
     const scheduleCalls: unknown[] = [];
     // The success path reaches the E*TRADE token preflight (#3655):
-    // seed a bound paper account + live tokens for venus, the same
-    // shape as tests/schedules_create_route.test.ts.
+    // seed live tokens for venus, the same shape as
+    // tests/schedules_create_route.test.ts. The bound paper account
+    // itself is seeded into D1 by seedEtradeBroker below (#6874:
+    // the create route reads bindings from D1 now, the old DO
+    // account_bindings seed is dead).
     const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
     for (const environment of ["TEST", "PROD"]) {
       seedSession(
@@ -1161,14 +1165,6 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
         }),
       );
     }
-    seedSession(
-      "account_bindings",
-      "acctbind:v1:venus",
-      JSON.stringify([
-        { broker: "etrade", mode: "paper", accountType: "stock", scope: "tenant", accountId: "ET-123" },
-        { broker: "etrade", mode: "paper", accountType: "options", scope: "tenant", accountId: "ET-123" },
-      ]),
-    );
     const mockD1 = new MockD1Database();
     const ctx: Record<string, unknown> = {
       env: { APP_ENV: "TEST", SESSION_STORE: sessionStoreNs, AGENT_DB: mockD1 },
@@ -1186,7 +1182,8 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
         return { id: `new-${scheduleEveryCalls.length}`, callback, payload };
       },
       // TEST (not PROD): the success path resolves the paper binding
-      // (etrade:paper:stock:schedule) from the seeded session store.
+      // (etrade:paper:stock:schedule) from the D1 store seeded by
+      // seedEtradeBroker below (#6874).
       getScreenerExecutionContext: async () => ({ userLogin: "venus", environment: "TEST" }),
       getOrm: () => ({}),
       autonomousMarketScreen: async () => {},
@@ -1220,6 +1217,16 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
       brokerId: "etrade",
       dataProviderId: DEFAULT_TENANT_PROVIDERS.dataProviderId,
     });
+    // #6874: bindings moved from the SessionStore DO to D1 — the
+    // create route reads D1 now, so seed the bound E*TRADE paper
+    // account there (same stock + options pair as the old DO seed).
+    const env = { AGENT_DB: mockD1 } as never;
+    for (const binding of [
+      { broker: "etrade", mode: "paper", accountType: "stock", scope: "tenant", accountId: "ET-123" },
+      { broker: "etrade", mode: "paper", accountType: "options", scope: "tenant", accountId: "ET-123" },
+    ] as const) {
+      await upsertAccountBinding(env, "venus", binding);
+    }
   }
 
   function d1Store(mockD1: MockD1Database) {

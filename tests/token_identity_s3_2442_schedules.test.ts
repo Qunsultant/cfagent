@@ -46,6 +46,7 @@ import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
+import { upsertAccountBinding } from "../src/services/accountBindings";
 
 const LOGIN = "s3user";
 const INTERNAL_ID = "user-s3-1";
@@ -74,7 +75,12 @@ async function makeAgent(seeds: Array<{ ns: string; key: string; value: unknown 
   const agent: any = Object.create(ScheduledAgent.prototype);
   agent.ctx = ctx;
   const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  for (const s of seeds) seedSession(s.ns, s.key, s.value);
+  // #6874: bindings moved from the SessionStore DO to D1 — the
+  // create route reads D1 now, so an `account_bindings` seed entry
+  // is interpreted as a D1 seed below, not written to the DO.
+  for (const s of seeds) {
+    if (s.ns !== "account_bindings") seedSession(s.ns, s.key, s.value);
+  }
   agent.env = {
     APP_ENV: "TEST",
     SESSION_STORE: sessionStoreNs,
@@ -98,6 +104,16 @@ async function makeAgent(seeds: Array<{ ns: string; key: string; value: unknown 
       "INSERT OR REPLACE INTO agent_tenant_settings (tenant_id, ads_enabled, updated_at_ms, broker_id) VALUES ('primary', 0, ?, 'etrade')",
     )
     .run(Date.now());
+  if (seeds.some((s) => s.ns === "account_bindings")) {
+    // #6874: seed the bound E*TRADE paper account into D1 (same
+    // stock + options pair as the old DO seed).
+    for (const binding of [
+      { broker: "etrade", mode: "paper", accountType: "stock", scope: "tenant", accountId: "ET-123" },
+      { broker: "etrade", mode: "paper", accountType: "options", scope: "tenant", accountId: "ET-123" },
+    ] as const) {
+      await upsertAccountBinding(agent.env, LOGIN, binding);
+    }
+  }
   agent.schedule = async (when: any, callback: string, payload: any, options: any) => {
     return { id: "real-schedule-1", callback, payload };
   };
@@ -137,6 +153,8 @@ function aliasSeeds() {
 // Issue #5100 (F3 of #5094): creation of an account-scoped schedule
 // refuses when the tenant has no binding — the success-path tests seed
 // the bound E*TRADE paper account under the trusted login.
+// makeAgent interprets this entry as a D1 seed (#6874); it is never
+// written to the SessionStore DO.
 function bindingSeeds() {
   return [
     {

@@ -53,6 +53,7 @@ vi.mock("agents", () => {
 });
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
+import { upsertAccountBinding } from "../src/services/accountBindings";
 import { MockSqlStorage } from "./mock-sql";
 
 /** Minimal D1Database stand-in over node:sqlite (same as the #6503 repro). */
@@ -170,20 +171,11 @@ describe("POST /api/schedules/create (#111)", () => {
       `etrade:token:TEST:${authenticatedLogin}`,
       storedTestTokens
     );
-    if (bound) {
-      // Issue #5100 (F3 of #5094): creation of an account-scoped
-      // schedule refuses when the tenant has no binding, so the
-      // success-path tests seed the bound E*TRADE paper account.
-      // Seeded raw (the read path JSON-parses the stored array).
-      seedSession(
-        "account_bindings",
-        `acctbind:v1:${authenticatedLogin}`,
-        JSON.stringify([
-          { broker: "etrade", mode: "paper", accountType: "stock", scope: "tenant", accountId: "ET-123" },
-          { broker: "etrade", mode: "paper", accountType: "options", scope: "tenant", accountId: "ET-123" },
-        ])
-      );
-    }
+    // Issue #5100 (F3 of #5094): creation of an account-scoped
+    // schedule refuses when the tenant has no binding — the bound
+    // E*TRADE paper account is seeded into D1 below (#6874: the
+    // create route reads D1 now, the old DO account_bindings
+    // seed is dead), only when `bound` is set.
     agent.env = {
       APP_ENV: "TEST",
       SESSION_STORE: sessionStoreNs,
@@ -205,6 +197,17 @@ describe("POST /api/schedules/create (#111)", () => {
         "INSERT OR REPLACE INTO agent_tenant_settings (tenant_id, ads_enabled, updated_at_ms, broker_id) VALUES ('primary', 0, ?, 'etrade')",
       )
       .run(Date.now());
+    if (bound) {
+      // #6874: bindings moved from the SessionStore DO to D1 — the
+      // create route reads D1 now, so seed the bound E*TRADE paper
+      // account there (same stock + options pair as the old DO seed).
+      for (const binding of [
+        { broker: "etrade", mode: "paper", accountType: "stock", scope: "tenant", accountId: "ET-123" },
+        { broker: "etrade", mode: "paper", accountType: "options", scope: "tenant", accountId: "ET-123" },
+      ] as const) {
+        await upsertAccountBinding(agent.env, authenticatedLogin, binding);
+      }
+    }
     agent.schedule = async (when: any, callback: string, payload: any, options: any) => {
       scheduleCalls.push([when, callback, payload, options]);
       return { id: `real-schedule-${scheduleCalls.length}`, callback, payload };
