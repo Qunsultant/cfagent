@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 638 fails;
+ *  - the resolver definition total above its baselined 639 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -270,8 +270,8 @@
  * Issue #6799 adds the feed-job resolvers and universe-index resolver
  * (+3) and retires stale resolveScheduleBranch (-1). Issue #6983
  * consolidates the mode walks and composed mode sections; this combined
- * baseline is 638 after the observed retirements and additions.
- * Issue #6983 (2026-12-01) moves the baseline 639 → 636 with TWO new
+ * baseline is 639 after the observed retirements and additions.
+ * Issue #6983 (2026-12-01) moves the baseline 640 → 637 with TWO new
  * rows and FIVE retired rows: `resolveSwitchWalk` and
  * `resolveSwitchWithRun` (`src/config/modeSwitch.ts`, standalone,
  * CANONICAL) — the single home for the mode-switch ordered walk
@@ -286,12 +286,12 @@
  * wrapper stays: it is the family's log-closure adapter over the
  * generic walk, not a walk copy.
  * Disposition: CANONICAL — one walk, one home.
- * Issue #6983 (2026-12-01, registry slice) moves the baseline 636 → 635
+ * Issue #6983 (2026-12-01, registry slice) moves the baseline 637 → 636
  * by retiring the env-only twin `resolveScreenerNdGateFromEnv`
  * (screenerModes, CANONICAL); its callers now resolve through
  * `resolveScreenerNdGate` directly, and the registry's file/runtime
  * source split renames "default" to "builtin" with no new rows.
- * Issue #6983 (2026-12-01, composer slice) moves the baseline 633 → 634
+ * Issue #6983 (2026-12-01, composer slice) moves the baseline 636 → 637
  * with ONE new row: `resolveUniversalModes`
  * (`src/config/universalModes.ts`, standalone, CANONICAL) — the single
  * home for the composed mode sections (one ResolvedSwitch per switch
@@ -1028,9 +1028,9 @@ const EXCLUDED_CONST_NONFN: Array<[string, string]> = [
 ];
 
 /** Distinct questions: a RANGE, never asserted exact (`copies-and-overlaps.md` §5). */
-const QUESTION_RANGE_LOW = 282;
+const QUESTION_RANGE_LOW = 283;
 const QUESTION_CENTRAL_ESTIMATE = 306;
-const QUESTION_RANGE_HIGH = 317;
+const QUESTION_RANGE_HIGH = 318;
 
 /** `scripts/` resolver: the one known CI lint helper (excluded from production). */
 const SCRIPTS_BASELINE: Array<[string, string]> = [
@@ -1441,10 +1441,14 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  residency switch, + `resolveDiscreteJobAwaitTimeoutMs` / `resolveDiscreteJobPollMs`, the
     //  dispatch bounds, + `resolveLifecycleEmailTier`, the digest tier resolver's new home).
     //  #3827 moves 637 → 639 with TWO new rows (`resolveUserClass`, the user-class derivation,
-    //  + `resolveEffectiveFlags`, the per-class effective-flag resolver).)
-    //  #6989 adds resolveLoginByUserId; #6799 adds the feed-job and
-    //  universe-index resolvers and retires resolveScheduleBranch.
-    //  #6983 consolidates mode resolvers across the shared registry.
+    //  + `resolveEffectiveFlags`, the per-class effective-flag resolver).
+    //  #6989 adds resolveLoginByUserId; #6799 adds feed-job resolvers and
+    //  retires resolveScheduleBranch; #6983 consolidates mode resolvers.
+    //  #6983 moves 640 → 637 with TWO new rows (`resolveSwitchWalk` / `resolveSwitchWithRun`, the
+    //  one generic mode-switch walk) and FIVE retired rows (four per-family `resolveSwitch` copies
+    //  + the env-only twin `resolveSchemaMigrationModeFromEnv`); the registry slice then moves
+    //  637 → 636 by retiring the env-only twin `resolveScreenerNdGateFromEnv`; the composer slice
+    //  moves 636 → 637 with ONE new row (`resolveUniversalModes`, the composed mode sections).
     expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(322);
     expect(baselineTotal - QUESTION_RANGE_LOW).toBe(357);
   });
