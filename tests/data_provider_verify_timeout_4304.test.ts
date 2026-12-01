@@ -45,8 +45,8 @@ import {
 } from "../src/trading/dataProviders/lifecycle";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
-} from "../src/server/routes/handlers/dataProviders";
+  type DataProviderRoutesDeps,
+} from "../src/agents/routes/dataProviders";
 import type { Env } from "../src/types";
 import {
   FEED_JOB_CODES,
@@ -60,7 +60,7 @@ import {
 import {
   ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 
 afterEach(() => {
@@ -221,9 +221,9 @@ describe("verify timeout: the bound is a named env knob (#4304, #4312 idiom)", (
 });
 
 describe("verify timeout: the route resolves the knob and returns the code (#4304)", () => {
-  function makeRouteCtx(sql: MockSqlStorage, overrides: Partial<DataProviderRoutesContext> = {}) {
+  function makeRouteCtx(sql: MockSqlStorage, overrides: Partial<DataProviderRoutesDeps> = {}) {
     const auditRows: Array<{ type: string; agent: string; payload: Record<string, unknown> }> = [];
-    const ctx: DataProviderRoutesContext = {
+    const ctx: DataProviderRoutesDeps = {
       env: {} as Env,
       sql,
       userLogin: ACTOR,
@@ -237,14 +237,14 @@ describe("verify timeout: the route resolves the knob and returns the code (#430
     return { ctx, auditRows };
   }
 
-  function callRoute(ctx: DataProviderRoutesContext, method: string, path: string, body?: unknown): Promise<Response> {
+  function callRoute(ctx: DataProviderRoutesDeps, method: string, path: string, body?: unknown): Promise<Response> {
     const url = new URL(`https://agent.internal${path}`);
     const request = new Request(url, {
       method,
       headers: body !== undefined ? { "Content-Type": "application/json" } : {},
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    return handleDataProviderRoutes(request, url, path, "session-1", ctx) as Promise<Response>;
+    return handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1") as Promise<Response>;
   }
 
   it("POST /data-providers/etrade/verify with a never-resolving probe and a 100ms knob returns 409 with code FEED_VERIFY_TIMEOUT, and the record stays configured", async () => {
@@ -306,7 +306,7 @@ const isoAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 interface RecoveryHarness {
   db: DatabaseSync;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
 
@@ -330,7 +330,7 @@ function makeRecoveryHarness(): RecoveryHarness {
     getOrm: () => {
       throw new Error("no orm in 4304 harness");
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { db, ctx, audits };
 }
 
@@ -406,7 +406,7 @@ describe("host-death orphan semantics: the deadline covers hangs, settlement cov
       payloadJson: feedRunPayload(),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 2, failed: 2, rearmed: 1 });
 
     const rows = allRows(h.db);

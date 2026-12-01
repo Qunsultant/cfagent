@@ -36,7 +36,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import {
   handleDataLifecycleRoutes,
-  type DataLifecycleRouteContext,
+  type DataLifecycleRouteDeps,
   type DataLifecycleKvStores,
 } from "../src/server/routes/handlers/dataLifecycle";
 import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
@@ -188,13 +188,7 @@ function makeInstance(): FakeInstance {
       const url = new URL(req.url);
       const path = url.pathname;
       if (path.endsWith("/maintenance/recreate-schema")) {
-        const res = await handleMaintenanceRoutes(
-          req,
-          url,
-          path,
-          "sess-1",
-          { agentCtx: { storage: { sql: makeSql(db) } } as any, audit: inst.audit },
-        );
+        const res = await handleMaintenanceRoutes(undefined, undefined, { agentCtx: { storage: { sql: makeSql(db) } } as any, audit: inst.audit }, req, url, path, "sess-1");
         return res ?? Response.json({ error: "no route" }, { status: 404 });
       }
       return Response.json({ error: "unknown instance path" }, { status: 404 });
@@ -209,7 +203,7 @@ interface World {
   instances: Map<string, FakeInstance>;
   auditStore: AuditStore;
   funnel: ReturnType<typeof vi.fn>;
-  ctx: DataLifecycleRouteContext;
+  ctx: DataLifecycleRouteDeps;
 }
 
 async function grant(
@@ -230,7 +224,7 @@ async function grant(
 }
 
 async function makeWorld(
-  overrides: Partial<DataLifecycleRouteContext> = {},
+  overrides: Partial<DataLifecycleRouteDeps> = {},
   envExtra: Record<string, unknown> = {},
 ): Promise<World> {
   const sessions = new Map<string, string>();
@@ -280,7 +274,7 @@ async function makeWorld(
     AGENT_DB: d1,
     ...envExtra,
   };
-  const ctx: DataLifecycleRouteContext = {
+  const ctx: DataLifecycleRouteDeps = {
     env: env as any,
     audit: funnel,
     commercial: null,
@@ -301,7 +295,7 @@ async function makeWorld(
 }
 
 async function call(
-  ctx: DataLifecycleRouteContext,
+  ctx: DataLifecycleRouteDeps,
   path: string,
   method: string,
   login: string | null = OP,
@@ -316,7 +310,7 @@ async function call(
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
   const url = new URL(`https://worker.test${path}`);
-  const res = await handleDataLifecycleRoutes(req, url, url.pathname, "sess-1", ctx);
+  const res = await handleDataLifecycleRoutes(undefined, undefined, ctx, req, url, url.pathname, "sess-1");
   if (!res) throw new Error(`route did not match ${path}`);
   return { status: res.status, body: (await res.json()) as any };
 }

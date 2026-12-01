@@ -30,7 +30,7 @@ import {
   executeAsyncJob,
   getAsyncJob,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
 import { MockD1Database } from "./mock-d1";
@@ -139,8 +139,8 @@ function makeCtx(
   env: Record<string, unknown>,
   delivered: Array<{ channel: string; artifacts: unknown }>,
   notified: Array<{ channel: string; text: string }> = [],
-): AsyncJobsContext {
-  const storage = sql as unknown as AsyncJobsContext["agentCtx"]["storage"]["sql"];
+): AsyncJobsDeps {
+  const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
     // #6102: the followup.deliver blocking audit writes to D1 now —
     // bind a fresh mock per ctx (a null port fails the job).
@@ -179,18 +179,18 @@ function makeCtx(
     deliverySuppressor: createDeliverySuppressor(
       createSqlDeliverySuppressionStore(() => sql as unknown as SqlStorage),
     ),
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
-async function runChain(ctx: AsyncJobsContext, sql: FakeSql): Promise<void> {
-  const main = await submitAsyncJob(ctx, {
+async function runChain(ctx: AsyncJobsDeps, sql: FakeSql): Promise<void> {
+  const main = await submitAsyncJob(undefined, undefined, ctx, {
     capability: "http.request",
     payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
   });
-  await executeAsyncJob(ctx, { jobId: (main as { jobId: string }).jobId });
+  await executeAsyncJob(undefined, undefined, ctx, { jobId: (main as { jobId: string }).jobId });
   const reportRow = sql.rows.find((r) => r.capability === "followup.report");
   expect(reportRow).toBeTruthy();
-  await executeAsyncJob(ctx, { jobId: String(reportRow?.job_id) });
+  await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
 }
 
 describe("one delivery bridge (#2913)", () => {
@@ -209,8 +209,8 @@ describe("one delivery bridge (#2913)", () => {
     for (const d of deliveries) {
       expect(d.parent_job_id).toBe(mainRow?.job_id);
       expect(d.job_kind).toBe("delivery");
-      await executeAsyncJob(ctx, { jobId: String(d.job_id) });
-      const rec = getAsyncJob(ctx, String(d.job_id));
+      await executeAsyncJob(undefined, undefined, ctx, { jobId: String(d.job_id) });
+      const rec = getAsyncJob(undefined, undefined, ctx, String(d.job_id));
       expect(rec?.status).toBe("completed");
       expect(rec?.result).toMatchObject({ status: "sent", channel: d.channel });
     }
@@ -231,7 +231,7 @@ describe("one delivery bridge (#2913)", () => {
       pdfKeys: [],
     };
     const ctx1 = makeCtx(sql, { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" }, delivered);
-    const first = await submitAsyncJob(ctx1, {
+    const first = await submitAsyncJob(undefined, undefined, ctx1, {
       capability: "followup.deliver",
       payload: { outcome, userLogin: "alice", channel: "slack", artifacts: [] },
       parentJobId: "main-1",
@@ -239,12 +239,12 @@ describe("one delivery bridge (#2913)", () => {
       channel: "slack",
       displayName: "Deliver by Slack",
     });
-    await executeAsyncJob(ctx1, { jobId: String((first as { jobId: string }).jobId) });
+    await executeAsyncJob(undefined, undefined, ctx1, { jobId: String((first as { jobId: string }).jobId) });
     expect(delivered.map((d) => d.channel)).toEqual(["slack"]);
 
     // Restart: a brand-new context + suppressor object, same SQL store.
     const ctx2 = makeCtx(sql, { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" }, delivered);
-    const second = await submitAsyncJob(ctx2, {
+    const second = await submitAsyncJob(undefined, undefined, ctx2, {
       capability: "followup.deliver",
       payload: { outcome, userLogin: "alice", channel: "slack", artifacts: [] },
       parentJobId: "main-1",
@@ -252,8 +252,8 @@ describe("one delivery bridge (#2913)", () => {
       channel: "slack",
       displayName: "Deliver by Slack",
     });
-    await executeAsyncJob(ctx2, { jobId: String((second as { jobId: string }).jobId) });
-    const rec = getAsyncJob(ctx2, String((second as { jobId: string }).jobId));
+    await executeAsyncJob(undefined, undefined, ctx2, { jobId: String((second as { jobId: string }).jobId) });
+    const rec = getAsyncJob(undefined, undefined, ctx2, String((second as { jobId: string }).jobId));
     expect(rec?.status).toBe("completed");
     expect(rec?.result).toMatchObject({ status: "skipped" });
     expect(String((rec?.result as { reason?: string }).reason)).toContain("Duplicate delivery suppressed");
@@ -278,7 +278,7 @@ describe("one delivery bridge (#2913)", () => {
       SCREENER_WEBHOOK_URL: "https://example.com/hook",
     }, delivered);
     for (const channel of ["slack", "webhook"]) {
-      const job = await submitAsyncJob(ctx, {
+      const job = await submitAsyncJob(undefined, undefined, ctx, {
         capability: "followup.deliver",
         payload: { outcome, userLogin: "alice", channel, artifacts: [] },
         parentJobId: "main-1",
@@ -286,7 +286,7 @@ describe("one delivery bridge (#2913)", () => {
         channel,
         displayName: `Deliver by ${channel}`,
       });
-      await executeAsyncJob(ctx, { jobId: String((job as { jobId: string }).jobId) });
+      await executeAsyncJob(undefined, undefined, ctx, { jobId: String((job as { jobId: string }).jobId) });
     }
     expect(delivered.map((d) => d.channel)).toEqual(["slack", "webhook"]);
   });

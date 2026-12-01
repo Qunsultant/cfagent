@@ -101,8 +101,8 @@ import { getVerificationEvidence } from "../src/trading/dataProviders/lifecycle"
 import {
   handleDataProviderRoutes,
   buildDataProviderVerifier,
-  type DataProviderRoutesContext,
-} from "../src/server/routes/handlers/dataProviders";
+  type DataProviderRoutesDeps,
+} from "../src/agents/routes/dataProviders";
 import type { Env } from "../src/types";
 
 // ---------------------------------------------------------------------------
@@ -1181,7 +1181,7 @@ describe("public adapter", () => {
 // ---------------------------------------------------------------------------
 
 describe("public registration and lifecycle", () => {
-  function routeCtx(sql: MockSqlStorage, env: Env): DataProviderRoutesContext {
+  function routeCtx(sql: MockSqlStorage, env: Env): DataProviderRoutesDeps {
     return {
       env,
       sql,
@@ -1191,7 +1191,7 @@ describe("public registration and lifecycle", () => {
   }
 
   async function callRoute(
-    ctx: DataProviderRoutesContext,
+    ctx: DataProviderRoutesDeps,
     method: string,
     path: string,
     body?: unknown
@@ -1202,7 +1202,7 @@ describe("public registration and lifecycle", () => {
       headers: body !== undefined ? { "Content-Type": "application/json" } : {},
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    return (await handleDataProviderRoutes(request, url, path, "session-1", ctx)) as Response;
+    return (await handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1")) as Response;
   }
 
   it("GET /data-providers: the public adapter is registered-available with its capabilities; nothing resolves while seeded", async () => {

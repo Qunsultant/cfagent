@@ -379,12 +379,7 @@ describe("#6760 route linkage: the absorbed engine record joins its canonical ro
 
     const requested: string[] = [];
     const sql = new MockSqlStorage();
-    const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs?limit=50", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs?limit=50"),
-      "/workflow-runs",
-      "session-1",
-      {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
         ensureTables: () => sql,
         userLogin: "analyst",
         env,
@@ -397,8 +392,7 @@ describe("#6760 route linkage: the absorbed engine record joins its canonical ro
             [STOCK_JOB_ID, { stages: views, checkpointRunId: runId, checkpointKind: "original" }],
           ]);
         },
-      },
-    );
+      }, new Request("https://agent.internal/workflow-runs?limit=50", { method: "GET" }), new URL("https://agent.internal/workflow-runs?limit=50"), "/workflow-runs", "session-1");
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     // The parent's engine job id was read even though its D1 record

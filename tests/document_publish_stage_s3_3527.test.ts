@@ -249,8 +249,7 @@ describe("A1. upload route characterization (#3527 S3)", () => {
     env: Record<string, unknown>,
     storage = makeStorage()
   ) {
-    return handleKnowledgeCorpusRoutes(
-      new Request("https://agent.internal/knowledge/corpus", {
+    return handleKnowledgeCorpusRoutes(undefined, undefined, { env, storage, userLogin: "tester" } as any, new Request("https://agent.internal/knowledge/corpus", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -260,12 +259,7 @@ describe("A1. upload route characterization (#3527 S3)", () => {
           contentType: "text/html",
           contentBase64: b64(HTML_BYTES),
         }),
-      }),
-      new URL("https://agent.internal/knowledge/corpus"),
-      "/knowledge/corpus",
-      "s1",
-      { env, storage, userLogin: "tester" } as any
-    );
+      }), new URL("https://agent.internal/knowledge/corpus"), "/knowledge/corpus", "s1");
   }
 
   it("flag OFF -> 201, indexing.state not-configured, ZERO uploads, meta body unchanged", async () => {

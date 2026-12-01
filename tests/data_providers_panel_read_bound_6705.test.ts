@@ -15,7 +15,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
+  type DataProviderRoutesDeps,
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
 import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
@@ -51,7 +51,7 @@ function emptyDoor(counters: Record<string, number>): FeedPipelineDoorLike {
   } as unknown as FeedPipelineDoorLike;
 }
 
-function makeCtx(door: FeedPipelineDoorLike): DataProviderRoutesContext {
+function makeCtx(door: FeedPipelineDoorLike): DataProviderRoutesDeps {
   const sql = new MockSqlStorage();
   seedProviderConfigs(sql);
   return {
@@ -64,15 +64,9 @@ function makeCtx(door: FeedPipelineDoorLike): DataProviderRoutesContext {
   };
 }
 
-function callList(ctx: DataProviderRoutesContext): Promise<Response> {
+function callList(ctx: DataProviderRoutesDeps): Promise<Response> {
   const url = new URL("https://agent.internal/data-providers");
-  return handleDataProviderRoutes(
-    new Request(url),
-    url,
-    url.pathname,
-    "session-1",
-    ctx,
-  ) as Promise<Response>;
+  return handleDataProviderRoutes(undefined, undefined, ctx, new Request(url), url, url.pathname, "session-1") as Promise<Response>;
 }
 
 describe("Data Providers panel read bound (#6705)", () => {

@@ -8,7 +8,7 @@ import {
   resolvePlatformIdentity,
   toPlatformIdentityView,
 } from "../src/services/platformIdentity";
-import { handlePlatformUsersRoutes, type PlatformUsersRouteContext } from "../src/server/routes/handlers/platformUsers";
+import { handlePlatformUsersRoutes, type PlatformUsersRouteDeps } from "../src/agents/routes/platformUsers";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";
@@ -136,7 +136,7 @@ describe("Issue #4600 — current tenant resolution across three tenant authorit
       putMembership: async () => {},
       revokeMembership: async () => false,
     };
-    const ctx: PlatformUsersRouteContext = {
+    const ctx: PlatformUsersRouteDeps = {
       env: { IAAA_TENANT_ID: "env-default-should-never-win" } as unknown as Env,
       audit: vi.fn(),
       commercial,
@@ -149,15 +149,9 @@ describe("Issue #4600 — current tenant resolution across three tenant authorit
         list: async () => ({ keys: [], list_complete: true }),
       },
     };
-    const res = await handlePlatformUsersRoutes(
-      new Request("https://agent.test/api/admin/platform-users/me", {
+    const res = await handlePlatformUsersRoutes(undefined, undefined, ctx, new Request("https://agent.test/api/admin/platform-users/me", {
         headers: { "x-user-login": "alice" },
-      }),
-      new URL("https://agent.test/api/admin/platform-users/me"),
-      "/api/admin/platform-users/me",
-      "s-1",
-      ctx,
-    );
+      }), new URL("https://agent.test/api/admin/platform-users/me"), "/api/admin/platform-users/me", "s-1");
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as Record<string, unknown>;
     expect(body.tenantId).toBe("tenant-commercial");

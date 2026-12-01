@@ -47,7 +47,7 @@ import {
   handleDataLifecycleRoutes,
   TENANT_CLEAN_TARGETS,
   PLATFORM_CLEAN_TARGETS,
-  type DataLifecycleRouteContext,
+  type DataLifecycleRouteDeps,
   type DataLifecycleKvStores,
 } from "../src/server/routes/handlers/dataLifecycle";
 import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
@@ -209,12 +209,7 @@ function makeInstance(kv: KvLike, membershipStore: MembershipStore): FakeInstanc
         });
       }
       if (path.endsWith("/maintenance/clear-table")) {
-        const res = await handleMaintenanceRoutes(
-          req,
-          url,
-          path,
-          "sess-1",
-          {
+        const res = await handleMaintenanceRoutes(undefined, undefined, {
             agentCtx: { storage: { sql: makeSql(db) } } as any,
             audit: inst.audit,
             auditStore: instanceAuditStore,
@@ -225,8 +220,7 @@ function makeInstance(kv: KvLike, membershipStore: MembershipStore): FakeInstanc
             getScreenerExecutionContext: async () => undefined,
             flagAliasKv: kv,
             flagMembershipStore: membershipStore,
-          },
-        );
+          }, req, url, path, "sess-1");
         return res ?? Response.json({ error: "no route" }, { status: 404 });
       }
       return Response.json({ error: "unknown instance path" }, { status: 404 });
@@ -250,7 +244,7 @@ interface World {
   auditStore: AuditStore;
   instances: Map<string, FakeInstance>;
   funnel: ReturnType<typeof vi.fn>;
-  ctx: DataLifecycleRouteContext;
+  ctx: DataLifecycleRouteDeps;
 }
 
 const OP = "op";
@@ -278,7 +272,7 @@ async function grant(
 }
 
 async function makeWorld(
-  overrides: Partial<DataLifecycleRouteContext> = {},
+  overrides: Partial<DataLifecycleRouteDeps> = {},
   envExtra: Record<string, unknown> = {},
 ): Promise<World> {
   const sessions = new Map<string, string>();
@@ -362,7 +356,7 @@ async function makeWorld(
     IAAA_BOOTSTRAP_ADMINS: `platform:${OP_ID}`,
     ...envExtra,
   };
-  const ctx: DataLifecycleRouteContext = {
+  const ctx: DataLifecycleRouteDeps = {
     env: env as any,
     audit: funnel,
     commercial,
@@ -383,7 +377,7 @@ async function makeWorld(
 }
 
 async function call(
-  ctx: DataLifecycleRouteContext,
+  ctx: DataLifecycleRouteDeps,
   path: string,
   method: string,
   login: string | null = OP,
@@ -398,15 +392,9 @@ async function call(
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
   const url = new URL(`https://worker.test${path}`);
-  const res = await handleDataLifecycleRoutes(
-    req,
-    url,
-    // The production dispatch passes url.pathname (no query
+  const res = await handleDataLifecycleRoutes(undefined, undefined, ctx, req, url, // The production dispatch passes url.pathname (no query
     // string); the query lives on the URL object.
-    url.pathname,
-    "sess-1",
-    ctx,
-  );
+    url.pathname, "sess-1");
   if (!res) throw new Error(`route did not match ${path}`);
   return { status: res.status, body: (await res.json()) as any };
 }

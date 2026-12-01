@@ -50,7 +50,7 @@ import {
 } from "../src/services/jobPipelineSteps";
 import {
   deliverStepDepsForScheduledAgent,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import type { SqlStorage } from "../src/orm";
 import type { Env } from "../src/types";
@@ -105,8 +105,8 @@ function makeHostContext(env: Partial<Env> = {}) {
   };
   const ctx = {
     env: env as Env,
-    agentCtx: agentCtx as unknown as ScheduledTasksPipelineContext["agentCtx"],
-  } satisfies ScheduledTasksPipelineContext;
+    agentCtx: agentCtx as unknown as ScheduledTasksPipelineDeps["agentCtx"],
+  } satisfies ScheduledTasksPipelineDeps;
   return { ctx, sql };
 }
 function generatedInput(
@@ -460,14 +460,14 @@ describe("deliver suppression, re-homed (#3943)", () => {
 
   it("the host injects a suppressor backed by the durable claims table", async () => {
     const { ctx, sql } = makeHostContext();
-    const deps = deliverStepDepsForScheduledAgent(ctx);
+    const deps = deliverStepDepsForScheduledAgent(undefined, undefined, ctx);
     expect(deps.suppressor).toBeDefined();
     const suppressor = deps.suppressor as DeliverySuppressor;
     expect(suppressor.tryClaim("run-1", "slack")).toBe(true);
     // A second deps object built from the same host sees the
     // claim — the store is the host's durable table, not a
     // fresh in-memory set.
-    const again = deliverStepDepsForScheduledAgent(ctx);
+    const again = deliverStepDepsForScheduledAgent(undefined, undefined, ctx);
     expect((again.suppressor as DeliverySuppressor).wasClaimed("run-1", "slack")).toBe(
       true,
     );

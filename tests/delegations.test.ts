@@ -7,15 +7,15 @@
  * 403. Creation is PDP-checked through Slice 3 (the delegator
  * must hold every delegated permission in the tenant).
  *
- * RED FIRST: written against src/server/routes/handlers/delegations.ts
+ * RED FIRST: written against src/agents/routes/delegations.ts
  * before that module exists. Mirrors the serviceUser route test
  * harness (memory membership store + alias KV seed).
  */
 import { describe, it, expect, vi } from "vitest";
 import {
   handleDelegationRoutes,
-  type DelegationRouteContext,
-} from "../src/server/routes/handlers/delegations";
+  type DelegationRouteDeps,
+} from "../src/agents/routes/delegations";
 import {
   createMemoryMembershipStore,
   type Membership,
@@ -77,7 +77,7 @@ function membership(userId: string, role: "tenant-admin" | "member"): Membership
 }
 
 interface CtxBundle {
-  ctx: DelegationRouteContext;
+  ctx: DelegationRouteDeps;
   audit: ReturnType<typeof vi.fn>;
   memberships: MembershipStore;
   delegations: DelegationStore;
@@ -104,7 +104,7 @@ function makeCtx(opts: {
         ? aliasSeed(opts.aliasLogin, opts.aliasId ?? CALLER_ID)
         : {},
     ),
-  } as unknown as DelegationRouteContext;
+  } as unknown as DelegationRouteDeps;
   return { ctx, audit, memberships, delegations, grants };
 }
 
@@ -113,7 +113,7 @@ async function seedCaller(bundle: CtxBundle, role: "tenant-admin" | "member"): P
 }
 
 function call(
-  ctx: DelegationRouteContext,
+  ctx: DelegationRouteDeps,
   path: string,
   method: string,
   body?: Record<string, unknown>,
@@ -124,7 +124,7 @@ function call(
     headers: { "content-type": "application/json", ...headers },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDelegationRoutes(request, new URL(request.url), path, "session-1", ctx);
+  return handleDelegationRoutes(undefined, undefined, ctx, request, new URL(request.url), path, "session-1");
 }
 
 function callerHeaders(): Record<string, string> {

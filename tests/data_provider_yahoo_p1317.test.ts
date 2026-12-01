@@ -63,8 +63,8 @@ import { DataProviderRegistry } from "../src/trading/dataProviders/registry";
 import { runDataProviderConformance } from "../src/trading/dataProviders/conformance";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
-} from "../src/server/routes/handlers/dataProviders";
+  type DataProviderRoutesDeps,
+} from "../src/agents/routes/dataProviders";
 import { MockSqlStorage } from "./mock-sql";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { IMarketDataProvider } from "../src/patterns/interfaces";
@@ -336,20 +336,14 @@ describe("lifecycle + routes: yahoo verifies, enables, and serves with health", 
     });
     await adapter.getQuote!("AAPL", RUN);
 
-    const ctx: DataProviderRoutesContext = {
+    const ctx: DataProviderRoutesDeps = {
       env: {} as Env,
       sql: sql as never,
       userLogin: "tester",
       recordAudit: () => ({ id: "audit-1", type: "t", agent: "a", payload: {}, created_at: "" }) as never,
     };
     const request = new Request("https://agent.internal/data-providers", { method: "GET" });
-    const res = (await handleDataProviderRoutes(
-      request,
-      new URL("https://agent.internal/data-providers"),
-      "/data-providers",
-      "session-1",
-      ctx
-    )) as Response;
+    const res = (await handleDataProviderRoutes(undefined, undefined, ctx, request, new URL("https://agent.internal/data-providers"), "/data-providers", "session-1")) as Response;
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     const yahoo = body.providers.find((p: any) => p.id === "yahoo");

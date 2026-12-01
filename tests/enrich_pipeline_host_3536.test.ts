@@ -19,7 +19,7 @@ import {
   dispatchEnrichAfterFeedCompletion,
   pipelineEnrichJobIds,
   type PipelineCompletionNote,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import {
   createD1JobRunRecordDb,
@@ -56,8 +56,8 @@ function makeHostContext(env: Partial<Env> = {}) {
   };
   const ctx = {
     env: { AGENT_DB: d1 as unknown as Env["AGENT_DB"], ...env } as Env,
-    agentCtx: agentCtx as unknown as ScheduledTasksPipelineContext["agentCtx"],
-  } satisfies ScheduledTasksPipelineContext;
+    agentCtx: agentCtx as unknown as ScheduledTasksPipelineDeps["agentCtx"],
+  } satisfies ScheduledTasksPipelineDeps;
   return { ctx, sql, d1 };
 }
 
@@ -117,7 +117,7 @@ describe("the feed → enrich host hand-off (#3536)", () => {
     // residency by default — this host-plane assertion opts the
     // context into PIPELINE_JOB_RESIDENCY=host.
     const { ctx, d1 } = makeHostContext({ PIPELINE_JOB_RESIDENCY: "host" });
-    await expect(dispatchEnrichAfterFeedCompletion(ctx, note())).resolves.toBeUndefined();
+    await expect(dispatchEnrichAfterFeedCompletion(undefined, undefined, ctx, note())).resolves.toBeUndefined();
     const records = await pollRecords(d1, ENRICH_ID);
     expect(records).toHaveLength(1);
     expect(records[0].system).toBe("job-pipeline");
@@ -129,7 +129,7 @@ describe("the feed → enrich host hand-off (#3536)", () => {
 
   it("a failed feed run dispatches nothing", async () => {
     const { ctx, d1 } = makeHostContext();
-    await dispatchEnrichAfterFeedCompletion(ctx, note({ state: "failed" }));
+    await dispatchEnrichAfterFeedCompletion(undefined, undefined, ctx, note({ state: "failed" }));
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
     // Give any (incorrect) dispatch a chance to land, then assert absence.
     await new Promise((r) => setTimeout(r, 250));
@@ -138,7 +138,7 @@ describe("the feed → enrich host hand-off (#3536)", () => {
 
   it("an enrich job's own completion does not cascade", async () => {
     const { ctx, d1 } = makeHostContext();
-    await dispatchEnrichAfterFeedCompletion(ctx, note({ jobId: ENRICH_ID }));
+    await dispatchEnrichAfterFeedCompletion(undefined, undefined, ctx, note({ jobId: ENRICH_ID }));
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
     await new Promise((r) => setTimeout(r, 250));
     expect(await store.listByJob(ENRICH_ID, 5)).toHaveLength(0);
@@ -147,7 +147,7 @@ describe("the feed → enrich host hand-off (#3536)", () => {
   it("an unknown job's completion dispatches nothing and never throws", async () => {
     const { ctx } = makeHostContext();
     await expect(
-      dispatchEnrichAfterFeedCompletion(ctx, note({ jobId: "no-such-job" })),
+      dispatchEnrichAfterFeedCompletion(undefined, undefined, ctx, note({ jobId: "no-such-job" })),
     ).resolves.toBeUndefined();
   });
 });

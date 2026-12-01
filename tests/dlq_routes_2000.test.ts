@@ -8,7 +8,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
-import { handleDlqRoutes, type DlqRouteContext } from "../src/server/routes/handlers/dlq";
+import { handleDlqRoutes, type DlqRouteDeps } from "../src/agents/routes/dlq";
 
 const ENVELOPE = {
   specversion: "1.0",
@@ -30,11 +30,11 @@ function req(path: string, init: { method?: string; login?: string; body?: unkno
   });
 }
 
-function call(path: string, request: Request, ctx: DlqRouteContext) {
-  return handleDlqRoutes(request, new URL(`https://worker.test${path}`), path, "session-1", ctx);
+function call(path: string, request: Request, ctx: DlqRouteDeps) {
+  return handleDlqRoutes(undefined, undefined, ctx, request, new URL(`https://worker.test${path}`), path, "session-1");
 }
 
-function ctx(over: Partial<DlqRouteContext> = {}): DlqRouteContext {
+function ctx(over: Partial<DlqRouteDeps> = {}): DlqRouteDeps {
   return {
     env: { COMMERCIAL_STORE_OPERATORS: "op1" },
     store: new InMemoryDeadLetterStoreAdapter(),
