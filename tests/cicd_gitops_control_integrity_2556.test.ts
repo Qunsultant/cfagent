@@ -64,7 +64,7 @@ describe("GitOps Control Integrity & Redundancy Reduction (#2556)", () => {
     expect(loadEnvironmentSection).toContain("github.event.workflow_run.head_repository.full_name == github.repository");
     expect(loadEnvironmentSection).toContain("github.event.workflow_run.head_branch == 'main'");
 
-    const qaSmokeSection = content.split("\n  qa-smoke:")[1]?.split("\n  promote:")[0] ?? "";
+    const qaSmokeSection = content.split("\n  qa-smoke:")[1] ?? "";
     expect(qaSmokeSection).toContain("needs.load-environment.outputs.deploy_allowed == 'true'");
 
     const tagReleaseSection = content.split("\n  tag-release:")[1]?.split("\n  qa-smoke:")[0] ?? "";

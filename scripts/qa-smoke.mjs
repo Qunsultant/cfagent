@@ -19,15 +19,6 @@ const API_KEY = process.env.DASHBOARD_API_KEY || "";
 // the endpoint answers 401 and postInvestigationComment logs [WARN]
 // (the smoke still passes — only the AI-diagnosis comment is lost).
 const QA_INVESTIGATE_TOKEN = process.env.QA_INVESTIGATE_TOKEN || "";
-const EXPECTED_VERSION_ID = process.env.EXPECTED_VERSION_ID || "";
-const WORKER_NAME = process.env.WORKER_NAME || "";
-
-function versionOverrideHeaders() {
-  if (!EXPECTED_VERSION_ID || !WORKER_NAME) return {};
-  return {
-    "Cloudflare-Workers-Version-Overrides": `${WORKER_NAME}="${EXPECTED_VERSION_ID}"`,
-  };
-}
 
 /**
  * Issue #3891 — assert the deployed client bundle is the one this deploy
@@ -46,8 +37,6 @@ export async function checkClientBundle({
   baseUrl,
   expectedAsset,
   expectedCommit,
-  expectedVersionId = "",
-  workerName = "",
   maxAttempts = 10,
   delayMs = 30000,
   sleepFn = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -57,10 +46,7 @@ export async function checkClientBundle({
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     let res;
     try {
-      const headers = expectedVersionId && workerName
-        ? { headers: { "Cloudflare-Workers-Version-Overrides": `${workerName}="${expectedVersionId}"` } }
-        : undefined;
-      res = headers ? await fetchFn(url, headers) : await fetchFn(url);
+      res = await fetchFn(url);
     } catch (err) {
       detail = `fetch failed: ${err.message}`;
       if (attempt < maxAttempts) await sleepFn(delayMs);
@@ -107,7 +93,6 @@ async function fetchJson(url, opts = {}) {
     ...opts,
     headers: {
       "Content-Type": "application/json",
-      ...versionOverrideHeaders(),
       ...(opts.headers || {}),
     },
   });
@@ -149,8 +134,6 @@ async function main() {
         baseUrl: BASE_URL,
         expectedAsset,
         expectedCommit,
-        expectedVersionId: EXPECTED_VERSION_ID,
-        workerName: WORKER_NAME,
       });
       record("deployed client bundle", bundle.ok, bundle.detail);
     } catch (err) {
