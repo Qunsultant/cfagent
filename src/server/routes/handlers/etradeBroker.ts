@@ -4,7 +4,7 @@
  * quote/order/positions/portfolio-risk/hedge/orders blocks and the account
  * activity block, exported as handleEtradeBrokerRoutes and
  * handleEtradeBrokerActivityRoutes. Each returns a Response on a match, else
- * null. Route context arrives via EtradeBrokerRouteContext; no new globals.
+ * null. Route context arrives via EtradeBrokerRouteDeps; no new globals.
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
@@ -18,35 +18,34 @@ import {
   handleEnvironmentSwitch,
 } from "./brokerEnvironment";
 export { publishManualScreenerRun } from "./etradeBrokerPublish";
-import { ETradeThinkHarness } from "../../../services/thinkHarness";
-import { TradingPlatformRegistry, fetchQuoteLiveStrict } from "../../../trading";
-import type { AutopilotRouteContext } from "./autopilot";
+import { ETradeThinkHarness } from "../../services/thinkHarness";
+import { TradingPlatformRegistry, fetchQuoteLiveStrict } from "../../trading";
+import type { AutopilotRouteDeps } from "./autopilot";
 // #4654/#4656: draft→placement terms, shared with the neutral route.
 import { deriveOrderExecutionTerms } from "./orderExecutionTerms";
 import { markDraftCancelledIfPresent } from "./brokerOrders";
-import { resolveEnvironmentConfig } from "../../../config/environment";
-import { generateHedgeProposals } from "../../../services/hedgeProposals";
-import { normalizeBundleCandidates } from "../../../services/recommendationBundle";
+import { resolveEnvironmentConfig } from "../../config/environment";
+import { generateHedgeProposals } from "../../services/hedgeProposals";
+import { normalizeBundleCandidates } from "../../services/recommendationBundle";
 import { executeBundleRoute, type BundleRouteRequestBody } from "./etradeBrokerBundle";
 import { orderPayloadHash, parseStrategyOrder } from "./orderPayloadHash";
-import type { ScreeningChannel, ScreeningChannelResult } from "../../../services/screeningDelivery";
-import { ETradeService } from "../../../services/etrade";
-import { etradeIdentityFromLogin } from "../../../security/etradeOAuth";
-import { getUserDid } from "../../../agents/did";
+import type { ScreeningChannel, ScreeningChannelResult } from "../../services/screeningDelivery";
+import { ETradeService } from "../../services/etrade";
+import { etradeIdentityFromLogin } from "../../security/etradeOAuth";
+import { getUserDid } from "../did";
 import {
   checkEtradeExecuteGate,
   checkEtradeExecuteImmutability,
   etradeGateErrorResponse,
-} from "../../../services/etradeExecutionGate";
-import { resolveEtradeRestSwitch } from "../../../config/etradeModes";
-import { admitScreenModeSelection } from "../../../workflows/screenerWorkflowRoutes";
-import { buildStockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
-import type { AgentName, Env } from "../../../types";
-import type { DatabaseORM } from "../../../orm";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
+} from "../../services/etradeExecutionGate";
+import { admitScreenModeSelection } from "../../workflows/screenerWorkflowRoutes";
+import { buildStockScreenRunSpec } from "../../workflows/stockScreenRunSpec";
+import type { AgentName, Env } from "../../types";
+import type { DatabaseORM } from "../../orm";
+import type { ScreenerAgent } from "../screener-agent";
 import { handleEtradeDiagnostics } from "./etradeBrokerDiagnostics";
-import type { CandidateGreekContribution } from "../../../services/portfolioRisk";
-import type { SizingCandidate } from "../../../services/positionSizing";
+import type { CandidateGreekContribution } from "../../services/portfolioRisk";
+import type { SizingCandidate } from "../../services/positionSizing";
 import {
   getPortfolioRiskReport,
   evaluatePostTradeTotalsForCandidate,
@@ -56,7 +55,7 @@ import {
 } from "./etradeBrokerPortfolioRisk";
 import { extractCheckoutEmail, submitPaidStockScreenOrNull } from "./paidStockScreenSeam";
 import { executeEtradeScreen, executeEtradeScreenListings } from "./etradeBrokerScreen";
-import { etradePositionsMcpEnvelope, etradeQuoteMcp, etradePreviewLocal } from "./etradeBrokerModes";
+import { etradeModeFromSection, etradePositionsMcpEnvelope, etradeQuoteMcp, etradePreviewLocal } from "./etradeBrokerModes";
 import {
   completeEtradeOrderPreview,
   completeEtradeOrderExecution,
@@ -73,11 +72,13 @@ import type {
   OrderIntent,
   PolicyVerdict,
   PolicyVerdictAttestation,
-} from "../../../services/riskPolicyEngine";
+} from "../../services/riskPolicyEngine";
 import type { Schedule } from "agents";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the E*TRADE broker handlers need. */
-export interface EtradeBrokerRouteContext {
+export interface EtradeBrokerRouteDeps {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
   /** Issue #1123: set when this request is executed as an async job —
@@ -89,7 +90,7 @@ export interface EtradeBrokerRouteContext {
    *  deliveries + notifications). Preferred over the inline
    *  publishers whenever the host provides it. */
   scheduleScreenerFollowups?: (
-    outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("../../services/screenerFollowups").ScreenerRunOutcome,
     userLogin: string,
   ) => Promise<void>;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
@@ -99,7 +100,7 @@ export interface EtradeBrokerRouteContext {
   /** Issue #2482: settings writer for the persisted environment selection (optional; the switch fails closed without it). */
   writeSetting?(key: string, value: string): void;
   /** #3471: settings-change notifier (see brokerEnvironment.ts). */
-  notifySettingsChanged?: import("../../../agents/settingsWebhookNotify").SettingsChangeNotifier;
+  notifySettingsChanged?: import("../settingsWebhookNotify").SettingsChangeNotifier;
   /** Audit writer (owner: OrchestratorAgent - was `this.audit`). */
   audit(
     type: string,
@@ -116,7 +117,7 @@ export interface EtradeBrokerRouteContext {
    * tests inject a fake. The field exists only so a test can
    * substitute the seam — it never selects a different engine.
    */
-  runStockScreenViaEngine?: import("../../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
+  runStockScreenViaEngine?: import("../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
   /** Canonical-copy screener persistence (owner: OrchestratorAgent - was `this.persistScreenerReportCanonical`). */
   persistScreenerReportCanonical(result: {
     timestamp: string;
@@ -137,8 +138,8 @@ export interface EtradeBrokerRouteContext {
     pareto?: unknown;
   }): Promise<void>;
   /** Autopilot policy evaluation (owner: OrchestratorAgent - was `this.evaluateAndRecordAutopilotVerdict`).
-   *  Reuses AutopilotRouteContext's member (incl. the #5100 `binding` param) — #2943 cap. */
-  evaluateAndRecordAutopilotVerdict?: AutopilotRouteContext["evaluateAndRecordAutopilotVerdict"];
+   *  Reuses AutopilotRouteDeps's member (incl. the #5100 `binding` param) — #2943 cap. */
+  evaluateAndRecordAutopilotVerdict?: AutopilotRouteDeps["evaluateAndRecordAutopilotVerdict"];
   /** Autopilot state (owner: OrchestratorAgent - was `this.getAutopilotState()`). */
   getAutopilotState(): { running: boolean };
   /** Autopilot order counter (owner: OrchestratorAgent - was `this.incrementAutopilotOrdersToday()`). */
@@ -147,8 +148,6 @@ export interface EtradeBrokerRouteContext {
   schedule(when: number, callback: string, payload: any): Promise<Schedule>;
   /** SDK schedule cancellation (owner: OrchestratorAgent - was `this.cancelSchedule`). */
   cancelSchedule(id: string): Promise<boolean>;
-  /** #1726: optional session/user carriers for the E*TRADE switches. */
-  scopedEtradeModes?: import("../../../config/etradeModes").EtradeScopedModes;
 }
 
 /**
@@ -166,32 +165,35 @@ export interface EtradeBrokerRouteContext {
  * (the orchestrator then continues its sequential matching).
  */
 export async function handleEtradeBrokerRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: EtradeBrokerRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: EtradeBrokerRouteContext
 ): Promise<Response | null> {
-  const orm = () => ctx.getOrm?.() as any;
+  const orm = () => deps.getOrm?.() as any;
   // Environment & E*TRADE Trading APIs
 
   // Issue #2482: broker data resolves from the persisted per-login
   const requestedEnv: "TEST" | "PROD" | undefined =
-    resolveBrokerEnvironmentFromSettings(ctx.readSettingRaw, ctx.env);
+    resolveBrokerEnvironmentFromSettings(deps.readSettingRaw, deps.env);
 
   // Issue #314: the advertised /api/broker/etrade/environment spelling
   // Issue #2482: POST persists the selection; GET reads it back.
   if (path.endsWith("/environment/switch") && request.method === "POST") {
-    return handleEnvironmentSwitch(request, ctx);
+    return handleEnvironmentSwitch(execution, universal, deps, request);
   }
   if (path.endsWith("/broker/etrade/environment") && request.method === "POST") {
-    return handleEnvironmentSwitch(request, ctx);
+    return handleEnvironmentSwitch(execution, universal, deps, request);
   }
   if (path.endsWith("/environment/switch") && request.method === "GET") {
-    return handleBrokerEnvironmentGet(ctx);
+    return handleBrokerEnvironmentGet(deps);
   }
   if (path.endsWith("/broker/etrade/environment") && request.method === "GET") {
-    return handleBrokerEnvironmentGet(ctx);
+    return handleBrokerEnvironmentGet(deps);
   }
 
   // Broker status & account metadata
@@ -200,8 +202,8 @@ export async function handleEtradeBrokerRoutes(
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
       // #1726 E06: mcp ignores env override.
-      const statusMode = resolveEtradeRestSwitch(ctx, "status", url.searchParams.get("mode"), "rest");
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, statusMode === "mcp" ? undefined : requestedEnv);
+      const statusMode = etradeModeFromSection(universal, deps, "status", url.searchParams.get("mode"), "rest");
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, statusMode === "mcp" ? undefined : requestedEnv);
       const status = await etrade.getStatusAsync();
       return Response.json(status);
     } catch (err) {
@@ -211,7 +213,7 @@ export async function handleEtradeBrokerRoutes(
 
   // Real E*TRADE REST API Diagnostics
   if (path.endsWith("/etrade/diagnostics") && request.method === "GET") {
-    return handleEtradeDiagnostics(request, sessionId, ctx, requestedEnv);
+    return handleEtradeDiagnostics(request, sessionId, deps, requestedEnv);
   }
 
   if (path.endsWith("/etrade/accounts") && request.method === "GET") {
@@ -219,10 +221,10 @@ export async function handleEtradeBrokerRoutes(
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
       // #1726 E06: mcp discovery envelope.
-      const discoveryMode = resolveEtradeRestSwitch(ctx, "discovery", url.searchParams.get("mode"), "rest");
+      const discoveryMode = etradeModeFromSection(universal, deps, "discovery", url.searchParams.get("mode"), "rest");
       // Issue #2441: resolve the route-trusted login to its session
-      const identity = await etradeIdentityFromLogin(ctx.env, userLogin);
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv, undefined, { identity });
+      const identity = await etradeIdentityFromLogin(deps.env, userLogin);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv, undefined, { identity });
       const accounts = await etrade.fetchAccountsRemote();
       if (accounts.length === 0) {
         // Issue #243: an empty list with a recorded client error is an
@@ -281,8 +283,8 @@ export async function handleEtradeBrokerRoutes(
       // stock-screen provider, refuses here with nothing started.
       // Runs before the listings branch: the claims bind the whole
       // route, not just the screened path.
-      const { resolveManualScreenProviders } = await import("../../../services/tenantProviders");
-      const screenProviders = await resolveManualScreenProviders(ctx.env, {
+      const { resolveManualScreenProviders } = await import("../../services/tenantProviders");
+      const screenProviders = await resolveManualScreenProviders(deps.env, {
         providerId: (filters as { providerId?: unknown }).providerId,
         brokerId: (filters as { brokerId?: unknown }).brokerId,
       });
@@ -290,12 +292,12 @@ export async function handleEtradeBrokerRoutes(
       const tenantProvider = screenProviders.provider;
       // Issue #2530: dual-mode fields (distinct from the E01
       // `mode` switch below): ND refuses 400 before any path.
-      const modeSelection = admitScreenModeSelection(ctx.env, request.method, filters, url.searchParams, { asyncRequested, readSettingRaw: ctx.readSettingRaw });
+      const modeSelection = admitScreenModeSelection(deps.env, request.method, filters, url.searchParams, { asyncRequested, readSettingRaw: deps.readSettingRaw });
       if (!modeSelection.ok) {
         return Response.json({ error: modeSelection.error }, { status: 400 });
       }
       // #1726 E01: listings in etradeBrokerScreen.ts.
-      const screenMode = resolveEtradeRestSwitch(ctx, "scan", request.method === "POST" ? (filters as { mode?: unknown }).mode : url.searchParams.get("mode"), "screened");
+      const screenMode = etradeModeFromSection(universal, deps, "scan", request.method === "POST" ? (filters as { mode?: unknown }).mode : url.searchParams.get("mode"), "screened");
       if (modeSelection.screenMode && screenMode === "listings") {
         return Response.json(
           { error: "screenMode \"non-deterministic\" runs only as an async workflow screen (scan path), not on listings." },
@@ -303,8 +305,8 @@ export async function handleEtradeBrokerRoutes(
         );
       }
       if (screenMode === "listings") {
-        const listingsEtrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
-        return await executeEtradeScreenListings({ ctx, etrade: listingsEtrade, filters });
+        const listingsEtrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
+        return await executeEtradeScreenListings({ ctx: deps, etrade: listingsEtrade, filters });
       }
       // Issue #2809: the body (POST) or assembled params (GET)
       // validate through the ONE shared stock-screen schema via
@@ -313,7 +315,7 @@ export async function handleEtradeBrokerRoutes(
       // was already admitted above (before the listings branch),
       // so it is passed in rather than re-admitted here.
       const specResult = buildStockScreenRunSpec({
-        env: ctx.env,
+        env: deps.env,
         method: request.method,
         rawFilters: filters,
         query: url.searchParams,
@@ -332,7 +334,7 @@ export async function handleEtradeBrokerRoutes(
       // unchanged. The `listings` branch above returns before
       // spec building, so it never reaches the payment stage.
       const paid = await submitPaidStockScreenOrNull({
-        env: ctx.env,
+        env: deps.env,
         userLogin,
         checkoutEmail,
         spec: specResult.spec,
@@ -340,14 +342,14 @@ export async function handleEtradeBrokerRoutes(
         // paid seam's F9 route-vs-selection check.
         routeProvider: "etrade",
         ...(requestedEnv !== undefined ? { environment: requestedEnv } : {}),
-        readSettingRaw: ctx.readSettingRaw,
+        readSettingRaw: deps.readSettingRaw,
         auditType: "etrade.screen_payment_started",
         auditAgent: "trading",
-        audit: ctx.audit,
+        audit: deps.audit,
       });
       if (paid) return paid;
-      const agent = ctx.getScreenerAgent?.(userLogin);
-      return await executeEtradeScreen({ ctx, sessionId, requestedEnv, userLogin, agent, spec: specResult.spec });
+      const agent = deps.getScreenerAgent?.(userLogin);
+      return await executeEtradeScreen({ ctx: deps, sessionId, requestedEnv, userLogin, agent, spec: specResult.spec });
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to screen equities" }, { status: 500 });
     }
@@ -357,7 +359,7 @@ export async function handleEtradeBrokerRoutes(
   if (path.endsWith("/etrade/quote") && request.method === "GET") {
     try {
       // #1726 E02: mcp in etradeBrokerModes.ts.
-      const quoteMode = resolveEtradeRestSwitch(ctx, "quote", url.searchParams.get("mode"), "rest");
+      const quoteMode = etradeModeFromSection(universal, deps, "quote", url.searchParams.get("mode"), "rest");
       const rawSym = quoteMode === "mcp" ? (url.searchParams.get("symbol") || "") : (url.searchParams.get("symbol") || "NVDA");
       const symbol = rawSym.toUpperCase().trim() || (quoteMode === "mcp" ? "" : "NVDA");
       const userLogin = request.headers.get("x-user-login");
@@ -367,12 +369,12 @@ export async function handleEtradeBrokerRoutes(
         if (!symbol) {
           return Response.json({ error: "symbol is required" }, { status: 400 });
         }
-        quote = await etradeQuoteMcp({ ctx, userLogin, symbol });
+        quote = await etradeQuoteMcp({ ctx: deps, userLogin, symbol });
       } else {
         // #291 Q3: registry-resolved platform + the LIVE_STRICT policy.
-        const platform = TradingPlatformRegistry.getPlatform("etrade", ctx.env, ctx.getOrm?.() as DatabaseORM, userLogin, requestedEnv);
+        const platform = TradingPlatformRegistry.getPlatform("etrade", deps.env, deps.getOrm?.() as DatabaseORM, userLogin, requestedEnv);
         quote = await fetchQuoteLiveStrict(platform, symbol, {
-          isLive: resolveEnvironmentConfig(ctx.env, requestedEnv).isLive,
+          isLive: resolveEnvironmentConfig(deps.env, requestedEnv).isLive,
         });
       }
       return Response.json(quote, {
@@ -420,8 +422,8 @@ export async function handleEtradeBrokerRoutes(
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
       // #1726 E03: local in etradeBrokerModes.ts.
-      const previewMode = resolveEtradeRestSwitch(ctx, "preview", body.mode, "broker");
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
+      const previewMode = etradeModeFromSection(universal, deps, "preview", body.mode, "broker");
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       if (previewMode === "local") {
         if (optionLegs && optionLegs.length > 0) {
           return Response.json({ error: "Local preview rejects option legs; use broker preview." }, { status: 400 });
@@ -441,7 +443,7 @@ export async function handleEtradeBrokerRoutes(
         strategyNetDebit: body.strategyNetDebit !== undefined ? Number(body.strategyNetDebit) : undefined,
       });
 
-      return await completeEtradeOrderPreview({ ctx, sessionId, preview, userLogin, requestedEnv });
+      return await completeEtradeOrderPreview({ ctx: deps, sessionId, preview, userLogin, requestedEnv });
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to preview trade order" }, { status: 500 });
     }
@@ -469,7 +471,7 @@ export async function handleEtradeBrokerRoutes(
       // #1726 E04: shared gate.
       let existingRecord: any;
       try {
-        existingRecord = checkEtradeExecuteGate(ctx.getOrm?.() as DatabaseORM, { orderId, authorizerDid: userDid });
+        existingRecord = checkEtradeExecuteGate(deps.getOrm?.() as DatabaseORM, { orderId, authorizerDid: userDid });
       } catch (gateErr) {
         const gateResponse = etradeGateErrorResponse(gateErr);
         if (gateResponse) return gateResponse;
@@ -479,7 +481,7 @@ export async function handleEtradeBrokerRoutes(
       // Handle user rejection / cancellation immediately (tail in
       // etradeBrokerOrders.ts).
       if (decision === "rejected") {
-        return await completeEtradeOrderRejection({ ctx, orderId, userDid, existingRecord });
+        return await completeEtradeOrderRejection({ ctx: deps, orderId, userDid, existingRecord });
       }
 
       // Strict Immutability Verification (shared gate module).
@@ -514,7 +516,7 @@ export async function handleEtradeBrokerRoutes(
       // ./etradeBrokerAutopilot.ts under #3515 S3 (the #359 50,000 B
       // dispatcher ceiling); behavior unchanged.
       const autopilot = await evaluateAutopilotExecutionVerdict({
-        ctx,
+        ctx: deps,
         userLogin,
         requestedEnv,
         sessionId,
@@ -531,8 +533,8 @@ export async function handleEtradeBrokerRoutes(
       if (autopilot.response) return autopilot.response;
       const executionVerdict = autopilot.verdict;
 
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
-      return await completeEtradeOrderExecution({ ctx, sessionId, body, orderId, decision, userLogin, userDid, existingRecord, symbol, action, quantity, orderType, limitPrice, stopPrice, timeInForce, strategyOrder, executionVerdict, executor: etrade });
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
+      return await completeEtradeOrderExecution({ ctx: deps, sessionId, body, orderId, decision, userLogin, userDid, existingRecord, symbol, action, quantity, orderType, limitPrice, stopPrice, timeInForce, strategyOrder, executionVerdict, executor: etrade });
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to execute trade order" }, { status: 500 });
     }
@@ -544,8 +546,8 @@ export async function handleEtradeBrokerRoutes(
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
       // #1726 E05: mcp in etradeBrokerModes.ts.
-      const positionsMode = resolveEtradeRestSwitch(ctx, "positions", url.searchParams.get("mode"), "rest");
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
+      const positionsMode = etradeModeFromSection(universal, deps, "positions", url.searchParams.get("mode"), "rest");
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       if (positionsMode === "mcp") {
         return Response.json(await etradePositionsMcpEnvelope(etrade));
       }
@@ -561,7 +563,7 @@ export async function handleEtradeBrokerRoutes(
     try {
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       return Response.json(await getPortfolioRiskReport(etrade));
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to compute portfolio risk" }, { status: 500 });
@@ -578,7 +580,7 @@ export async function handleEtradeBrokerRoutes(
       }
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       return Response.json(await evaluatePostTradeTotalsForCandidate(etrade, body.candidate));
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to evaluate post-trade totals" }, { status: 500 });
@@ -595,7 +597,7 @@ export async function handleEtradeBrokerRoutes(
       const body = (await request.json().catch(() => ({}))) as { candidateSymbol?: string };
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       return Response.json(await assessPortfolioConcentrationForCandidate(etrade, body.candidateSymbol));
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to assess concentration" }, { status: 500 });
@@ -613,7 +615,7 @@ export async function handleEtradeBrokerRoutes(
       }
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       return Response.json(await sizeCandidateForPortfolio(etrade, body.candidate));
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to size candidate" }, { status: 500 });
@@ -647,13 +649,13 @@ export async function handleEtradeBrokerRoutes(
       }
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
-      const { generateRepairProposals } = await import("../../../services/repairProposals");
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
+      const { generateRepairProposals } = await import("../../services/repairProposals");
       const repairAnalysis = await generateRepairProposals(etrade).catch(() => null);
 
       // C5 (#1361): completion lives in etradeBrokerBundle (the #995
       // split pattern) so this file stays under the #359 50 KB target.
-      return executeBundleRoute(ctx, etrade, body, normalized.candidates, repairAnalysis, userLogin);
+      return executeBundleRoute(deps, etrade, body, normalized.candidates, repairAnalysis, userLogin);
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to build recommendation bundle" }, { status: 500 });
     }
@@ -674,7 +676,7 @@ export async function handleEtradeBrokerRoutes(
       }
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const harness = new ETradeThinkHarness(ctx.getOrm?.() as DatabaseORM, ctx.env);
+      const harness = new ETradeThinkHarness(deps.getOrm?.() as DatabaseORM, deps.env);
       const result = await harness.evaluateTradeWithThinking({
         symbol: body.symbol.toUpperCase(),
         action: body.action,
@@ -694,7 +696,7 @@ export async function handleEtradeBrokerRoutes(
     try {
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       const analysis = await generateHedgeProposals(etrade);
       return Response.json(analysis);
     } catch (err) {
@@ -709,8 +711,8 @@ export async function handleEtradeBrokerRoutes(
     try {
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
-      const { generateRepairProposals } = await import("../../../services/repairProposals");
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
+      const { generateRepairProposals } = await import("../../services/repairProposals");
       const analysis = await generateRepairProposals(etrade);
       return Response.json(analysis);
     } catch (err) {
@@ -721,7 +723,7 @@ export async function handleEtradeBrokerRoutes(
   // Order History & Trade Audit Ledger
   if (path.endsWith("/etrade/orders") && request.method === "GET") {
     try {
-      const orm = ctx.getOrm?.() as DatabaseORM;
+      const orm = deps.getOrm?.() as DatabaseORM;
       const trades = orm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
       // Issue #1703 (A3-a): each listed draft carries its payload
       // version, computed server-side from the stored fields — the same
@@ -741,7 +743,7 @@ export async function handleEtradeBrokerRoutes(
     try {
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       const status = url.searchParams.get("status") || undefined;
       const marker = url.searchParams.get("marker") || undefined;
       const count = url.searchParams.get("count") ? Number(url.searchParams.get("count")) : undefined;
@@ -771,10 +773,10 @@ export async function handleEtradeBrokerRoutes(
       }
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       const result = await etrade.cancelOrderRemote(orderId);
-      if (result.success) markDraftCancelledIfPresent(ctx, orderId);
-      ctx.audit("etrade.order_cancelled", "trading", { orderId, success: result.success });
+      if (result.success) markDraftCancelledIfPresent(deps, orderId);
+      deps.audit("etrade.order_cancelled", "trading", { orderId, success: result.success });
       return Response.json(result, { status: result.success ? 200 : 400 });
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to cancel order" }, { status: 500 });
@@ -791,16 +793,21 @@ export async function handleEtradeBrokerRoutes(
  * sequential matching).
  */
 export async function handleEtradeBrokerActivityRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: EtradeBrokerRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: EtradeBrokerRouteContext
 ): Promise<Response | null> {
-  const orm = () => ctx.getOrm?.() as any;
+  void execution;
+  void universal;
+  const orm = () => deps.getOrm?.() as any;
   // Issue #2482: same single source as the broker block.
   const requestedEnv: "TEST" | "PROD" | undefined =
-    resolveBrokerEnvironmentFromSettings(ctx.readSettingRaw, ctx.env);
+    resolveBrokerEnvironmentFromSettings(deps.readSettingRaw, deps.env);
 
   // Real E*TRADE REST API: Account Transactions
   if (path.endsWith("/etrade/transactions") && request.method === "GET") {
@@ -809,8 +816,8 @@ export async function handleEtradeBrokerActivityRoutes(
       if (!userLogin) return unauthenticatedResponse();
       // Issue #2441: alias-record identity for the portfolio read (see
       // the accounts route above).
-      const identity = await etradeIdentityFromLogin(ctx.env, userLogin);
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv, undefined, { identity });
+      const identity = await etradeIdentityFromLogin(deps.env, userLogin);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv, undefined, { identity });
       const startDate = url.searchParams.get("startDate") || undefined;
       const endDate = url.searchParams.get("endDate") || undefined;
       const sortOrder = (url.searchParams.get("sortOrder") as "ASC" | "DESC") || undefined;
@@ -840,8 +847,8 @@ export async function handleEtradeBrokerActivityRoutes(
       if (!userLogin) return unauthenticatedResponse();
       // Issue #2441: alias-record identity for the portfolio read (see
       // the accounts route above).
-      const identity = await etradeIdentityFromLogin(ctx.env, userLogin);
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv, undefined, { identity });
+      const identity = await etradeIdentityFromLogin(deps.env, userLogin);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv, undefined, { identity });
       const details = await etrade.fetchTransactionDetails(transactionId, undefined, storeId);
       if (!details) {
         // Issue #517: null + recorded client error = upstream failure,
@@ -866,8 +873,8 @@ export async function handleEtradeBrokerActivityRoutes(
       if (!userLogin) return unauthenticatedResponse();
       // Issue #2441: alias-record identity for the portfolio read (see
       // the accounts route above).
-      const identity = await etradeIdentityFromLogin(ctx.env, userLogin);
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv, undefined, { identity });
+      const identity = await etradeIdentityFromLogin(deps.env, userLogin);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv, undefined, { identity });
       const category = url.searchParams.get("category") || undefined;
       const status = (url.searchParams.get("status") as "READ" | "UNREAD" | "DELETED") || undefined;
       const count = url.searchParams.get("count") ? Number(url.searchParams.get("count")) : undefined;
@@ -894,8 +901,8 @@ export async function handleEtradeBrokerActivityRoutes(
       if (!userLogin) return unauthenticatedResponse();
       // Issue #2441: alias-record identity for the portfolio read (see
       // the accounts route above).
-      const identity = await etradeIdentityFromLogin(ctx.env, userLogin);
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv, undefined, { identity });
+      const identity = await etradeIdentityFromLogin(deps.env, userLogin);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv, undefined, { identity });
       const details = await etrade.fetchAlertDetails(alertId);
       if (!details) {
         // Issue #517: null + recorded client error = upstream failure,
@@ -918,7 +925,7 @@ export async function handleEtradeBrokerActivityRoutes(
       const alertId = path.split("/etrade/alerts/")[1].split("/")[0].split("?")[0];
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       const result = await etrade.deleteAlert(alertId);
       return Response.json(result, { status: result.success ? 200 : 400 });
     } catch (err) {
@@ -932,7 +939,7 @@ export async function handleEtradeBrokerActivityRoutes(
       const search = url.searchParams.get("search") || url.searchParams.get("q") || "";
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
-      const etrade = new ETradeService(ctx.getOrm?.() as DatabaseORM, ctx.env, userLogin, requestedEnv);
+      const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       const items = await etrade.lookupProduct(search);
       if (items.length === 0) {
         // Issue #243: empty + recorded client error = upstream failure,
@@ -955,16 +962,16 @@ export async function handleEtradeBrokerActivityRoutes(
 
   // Issue #706: learning store endpoints.
   if (path.endsWith("/learnings") && request.method === "GET") {
-    return handleLearningsList(request, url, ctx);
+    return handleLearningsList(request, url, deps);
   }
   if (path.endsWith("/learnings") && request.method === "POST") {
-    return handleLearningsCreate(request, ctx);
+    return handleLearningsCreate(request, deps);
   }
 
   // Issue #705: reflection job trigger. The weekly guard lives in
   // runReflection (Sunday-only, idempotent per week).
   if (path.endsWith("/reflection/run") && request.method === "POST") {
-    return handleReflectionRun(ctx);
+    return handleReflectionRun(deps);
   }
 
   return null;

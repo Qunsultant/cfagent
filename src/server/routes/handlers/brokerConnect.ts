@@ -20,9 +20,9 @@
  * Errors are outcome-coded through the single catalog — no raw upstream body, no
  * invented message, no code that a resolver cannot render (#3197).
  */
-import type { Env } from "../../../types";
-import type { DatabaseORM } from "../../../orm";
-import { codedMessage, getOutcome } from "../../../outcomes/outcomeAspects";
+import type { Env } from "../../types";
+import type { DatabaseORM } from "../../orm";
+import { codedMessage, getOutcome } from "../../outcomes/outcomeAspects";
 // Issue #290: the trading boundary index is the only path out of src/trading.
 import {
   alpacaTradingSide,
@@ -34,19 +34,21 @@ import {
   storeAlpacaCredentials,
   verifyAlpacaAccount,
   type AlpacaSide,
-} from "../../../trading";
+} from "../../trading";
 import { resolveTradeEnvironmentFromSettings } from "./brokerEnvironment";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { getPublicConnectionStatus } from "../../../security/publicOAuth";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { getPublicConnectionStatus } from "../../security/publicOAuth";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/brokerConnect",
+  component: "agents/routes/brokerConnect",
 });
 
-export interface BrokerConnectRouteContext {
+export interface BrokerConnectRouteDeps {
   env: Env;
   getOrm: () => DatabaseORM | undefined;
   readSettingRaw: (key: string) => string | null | undefined;
@@ -110,13 +112,17 @@ function readCredentials(body: unknown):
  * the adapter, so the pair is proven against the host that will serve it.
  */
 function resolveSide(
-  ctx: BrokerConnectRouteContext,
+  deps: BrokerConnectRouteDeps,
   requested?: string | null,
 ): AlpacaSide {
-  return alpacaTradingSide(ctx.env, resolveEnvironmentFor(ctx, requested));
+  return alpacaTradingSide(deps.env, resolveEnvironmentFor(deps, requested));
 }
 
 export async function handleBrokerConnectRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: BrokerConnectRouteDeps,
   request: Request,
   // `url` and `sessionId` keep this handler on the router's delegation signature
   // (the thin-router inventory pins it, #359-17). This route reads neither: the
@@ -124,8 +130,9 @@ export async function handleBrokerConnectRoutes(
   url: URL,
   path: string,
   sessionId: string,
-  ctx: BrokerConnectRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void sessionId;
   const isConnect = path.endsWith("/broker/connect/alpaca");
   const isPublicConnect = path.endsWith("/broker/connect/public");
@@ -137,11 +144,11 @@ export async function handleBrokerConnectRoutes(
   if (!userLogin) return unauthenticatedResponse();
 
   const queryTarget = url.searchParams.get("environment") ?? url.searchParams.get("side");
-  const side = resolveSide(ctx, queryTarget);
+  const side = resolveSide(deps, queryTarget);
 
   if (isConnect && request.method === "GET") {
-    const stored = describeAlpacaCredential(await getAlpacaCredentials(ctx.env, userLogin, side));
-    const resolved = await resolveAlpacaPair(ctx.env, userLogin, side);
+    const stored = describeAlpacaCredential(await getAlpacaCredentials(deps.env, userLogin, side));
+    const resolved = await resolveAlpacaPair(deps.env, userLogin, side);
     return Response.json({
       broker: "alpaca",
       side,
@@ -163,7 +170,7 @@ export async function handleBrokerConnectRoutes(
   // itself never leaves the server — only a 4+4 hint. POST is not
   // handled here: the token paste lives at /api/public/connect.
   if (isPublicConnect && request.method === "GET") {
-    const status = await getPublicConnectionStatus(ctx.env, userLogin);
+    const status = await getPublicConnectionStatus(deps.env, userLogin);
     return Response.json({
       broker: "public",
       configured: status.connected,
@@ -188,10 +195,10 @@ export async function handleBrokerConnectRoutes(
     if ("error" in parsed) return invalidResponse(parsed.error);
 
     const postTarget = parsed.environment ?? parsed.side ?? queryTarget;
-    const targetEnv = resolveEnvironmentFor(ctx, postTarget);
-    const targetSide = resolveSide(ctx, postTarget);
+    const targetEnv = resolveEnvironmentFor(deps, postTarget);
+    const targetSide = resolveSide(deps, postTarget);
 
-    const { baseUrl } = resolveAlpacaTradingBase(ctx.env, targetEnv);
+    const { baseUrl } = resolveAlpacaTradingBase(deps.env, targetEnv);
     const verified = await verifyAlpacaAccount({
       baseUrl,
       keyId: parsed.keyId,
@@ -210,7 +217,7 @@ export async function handleBrokerConnectRoutes(
 
     let stored;
     try {
-      stored = await storeAlpacaCredentials(ctx.env, {
+      stored = await storeAlpacaCredentials(deps.env, {
         userLogin,
         side: targetSide,
         keyId: parsed.keyId,
@@ -267,8 +274,8 @@ export async function handleBrokerConnectRoutes(
   // this router (the token paste lives at /api/public/connect) and
   // must fall through, never revoke another broker's credentials.
   if (!isDisconnect) return null;
-  await revokeAlpacaCredentials(ctx.env, userLogin);
-  const after = await resolveAlpacaPair(ctx.env, userLogin, side);
+  await revokeAlpacaCredentials(deps.env, userLogin);
+  const after = await resolveAlpacaPair(deps.env, userLogin, side);
 
   structuredLog.info("brokerConnect.alpaca_signed_out", {
     message: JSON.stringify({
@@ -297,7 +304,7 @@ export async function handleBrokerConnectRoutes(
 
 /** The raw environment selection, for the same base-URL rule the adapter uses. */
 function resolveEnvironmentFor(
-  ctx: BrokerConnectRouteContext,
+  deps: BrokerConnectRouteDeps,
   explicitEnv?: string | null,
 ): string {
   if (explicitEnv) {
@@ -305,8 +312,8 @@ function resolveEnvironmentFor(
     if (norm === "PROD" || norm === "LIVE") return "PROD";
     if (norm === "TEST" || norm === "PAPER") return "TEST";
   }
-  const readSetting = (key: string) => ctx.readSettingRaw(key) ?? null;
-  return resolveTradeEnvironmentFromSettings(readSetting, ctx.env);
+  const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
+  return resolveTradeEnvironmentFromSettings(readSetting, deps.env);
 }
 
 /** Exported for the pin tests: the code each refusal maps to. */

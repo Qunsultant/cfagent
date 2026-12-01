@@ -25,18 +25,20 @@
  * answered 200 { success: true, jobId, scheduleId }. A store
  * failure is 500 — the Worker-side poster logs it and moves on.
  */
-import { resolveActorAttribution } from "../../../security/backgroundAttribution";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
-import type { Env } from "../../../types";
-import type { SqlStorage } from "../../../orm";
-import { parseCronDispatchRecordPayload } from "../../../services/consolidatedCronEntries";
-import { recordCronDispatchRun } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+import { resolveActorAttribution } from "../../security/backgroundAttribution";
+import { getServiceUserLogin } from "../../security/serviceIdentity";
+import type { Env } from "../../types";
+import type { SqlStorage } from "../../orm";
+import { parseCronDispatchRecordPayload } from "../../services/consolidatedCronEntries";
+import { recordCronDispatchRun } from "../orchestrator/scheduleCallbackRunRecords";
 import {
   createJobRunRecordAdapter,
   resolveLedgerAttribution,
-} from "../../../data/createJobRunRecordPorts";
+} from "../../data/createJobRunRecordPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface CronDispatchRecordRouteContext {
+export interface CronDispatchRecordRouteDeps {
   /** Worker environment (service-login lookup). */
   env: Env;
   /** The orchestrator DO SQLite (owner: OrchestratorAgent). */
@@ -44,12 +46,17 @@ export interface CronDispatchRecordRouteContext {
 }
 
 export async function handleCronDispatchRecordRoute(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: CronDispatchRecordRouteDeps,
   request: Request,
-  ctx: CronDispatchRecordRouteContext,
 ): Promise<Response> {
+  void execution;
+  void universal;
   const attribution = resolveActorAttribution(
     request.headers,
-    getServiceUserLogin(ctx.env),
+    getServiceUserLogin(deps.env),
   );
   if (attribution.actorKind !== "background") {
     return Response.json(
@@ -71,9 +78,9 @@ export async function handleCronDispatchRecordRoute(
     // resolves from the route env); an unbound D1 throws the named
     // error and the route answers 500, as before.
     await recordCronDispatchRun(
-      createJobRunRecordAdapter(ctx.env),
+      createJobRunRecordAdapter(deps.env),
       parsed,
-      resolveLedgerAttribution(ctx.env),
+      resolveLedgerAttribution(deps.env),
     );
   } catch {
     return Response.json(

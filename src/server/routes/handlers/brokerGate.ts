@@ -27,29 +27,36 @@
  * Returns null for every non-gated path, and the orchestrator
  * continues its sequential matching.
  */
-import type { Env } from "../../../types";
+import type { Env } from "../../types";
 import {
   brokerUnavailableResponse,
   brokerStoreUnavailableResponse,
   noBrokerConfiguredResponse,
-} from "../../../services/tenantProviders";
-import { readTenantBrokerSelection } from "../../../services/providerConnections";
+} from "../../services/tenantProviders";
+import { readTenantBrokerSelection } from "../../services/providerConnections";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the broker gate needs. */
-export interface BrokerGateRouteContext {
+export interface BrokerGateRouteDeps {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
 }
 
 export async function handleBrokerGateRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: BrokerGateRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: BrokerGateRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   if (path.includes("/etrade/") && !path.includes("/etrade/options/")) {
-    const read = await readTenantBrokerSelection(ctx.env);
+    const read = await readTenantBrokerSelection(deps.env);
     if (read.status === "store_unavailable") {
       return brokerStoreUnavailableResponse();
     }

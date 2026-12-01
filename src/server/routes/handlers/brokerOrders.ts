@@ -23,14 +23,14 @@
  * stays on the legacy E*TRADE route); remote orders and cancel stay
  * E*TRADE-only. The legacy /api/etrade/* routes are untouched.
  */
-import { orderCapabilitiesFor } from "../../../config/orderCapabilities";
-import { ACCOUNT_BINDING_CONFIG, maskAccountId } from "../../../config/accountBindings";
-import { codedMessage, getOutcome } from "../../../outcomes/outcomeAspects";
+import { orderCapabilitiesFor } from "../../config/orderCapabilities";
+import { ACCOUNT_BINDING_CONFIG, maskAccountId } from "../../config/accountBindings";
+import { codedMessage, getOutcome } from "../../outcomes/outcomeAspects";
 import {
   accountBindingAuditFields,
   resolveValidatedExecutionAccountContext,
   type ExecutionAccountContext,
-} from "../../../services/accountBindings";
+} from "../../services/accountBindings";
 // Issue #4654/#4656: one derivation of the draft's approved terms for both
 // execute routes.
 import { deriveOrderExecutionTerms } from "./orderExecutionTerms";
@@ -45,8 +45,8 @@ import {
   TIME_IN_FORCE_VALUES,
   type BrokerId,
   type NormalizedTimeInForce,
-} from "../../../trading";
-import type { BrokerAccount } from "../../../types";
+} from "../../trading";
+import type { BrokerAccount } from "../../types";
 import { handleBrokerLimitRoutes } from "./brokerLimits";
 import {
   cancelAllOrders,
@@ -56,16 +56,16 @@ import {
   markDraftRowCancelledIfPresent,
   recordCancelOutcome,
   recordScopedCancelOutcome,
-} from "../../../services/orderCancellation";
+} from "../../services/orderCancellation";
 import {
   cancelPortForBroker,
   scopedCancelLedger,
-} from "../../../services/brokerOrderCancel";
-import { createSqlCancelPreviewStore } from "../../../services/cancelPreviewStore";
-import { resolveTradingLimits } from "../../../trading";
-import { resolveTenantBroker } from "../../../services/tenantProviders";
-import type { DatabaseORM } from "../../../orm";
-import type { EtradeBrokerRouteContext } from "./etradeBroker";
+} from "../../services/brokerOrderCancel";
+import { createSqlCancelPreviewStore } from "../../services/cancelPreviewStore";
+import { resolveTradingLimits } from "../../trading";
+import { resolveTenantBroker } from "../../services/tenantProviders";
+import type { DatabaseORM } from "../../orm";
+import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 import { unauthenticatedResponse } from "./routeIdentity";
 import { resolveTradeEnvironmentFromSettings } from "./brokerEnvironment";
 import {
@@ -77,19 +77,19 @@ import {
   checkEtradeExecuteGate,
   checkEtradeExecuteImmutability,
   etradeGateErrorResponse,
-} from "../../../services/etradeExecutionGate";
-import { getUserDid } from "../../../agents/did";
+} from "../../services/etradeExecutionGate";
+import { getUserDid } from "../../agents/did";
 import { parseStrategyOrder, orderPayloadHash } from "./orderPayloadHash";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/brokerOrders",
+  component: "agents/routes/brokerOrders",
 });
 
-export type BrokerOrderRouteContext = EtradeBrokerRouteContext;
+export type BrokerOrderRouteDeps = EtradeBrokerRouteDeps;
 
 /**
  * Issue #3937: the cancel port for the selected broker. The service-port
@@ -145,7 +145,7 @@ function isRoutedBroker(value: unknown): value is RoutedBroker {
  * legacy rows without a stamp are refused with a re-preview message.
  */
 function ensureDraftStored(
-  ctx: BrokerOrderRouteContext,
+  ctx: BrokerOrderRouteDeps,
   sessionId: string,
   preview: any,
   broker: RoutedBroker,
@@ -223,7 +223,7 @@ export async function handleBrokerOrderRoutes(
   url: URL,
   path: string,
   sessionId: string,
-  ctx: BrokerOrderRouteContext,
+  ctx: BrokerOrderRouteDeps,
 ): Promise<Response | null> {
   const requestedEnv: "TEST" | "PROD" | undefined =
     resolveTradeEnvironmentFromSettings(ctx.readSettingRaw, ctx.env);
@@ -231,12 +231,12 @@ export async function handleBrokerOrderRoutes(
   // Issue #3888: the externalized trading limits — one read/change
   // surface, resolved by src/trading/limits.ts so the engine, the
   // tool and the copilot all quote the same configuration.
-  const limitResponse = await handleBrokerLimitRoutes(request, url, path, {
+  const limitResponse = await handleBrokerLimitRoutes(undefined, undefined, {
     env: ctx.env,
     readSettingRaw: (key) => ctx.readSettingRaw(key),
     writeSetting: ctx.writeSetting ? (key, value) => ctx.writeSetting!(key, value) : undefined,
     audit: (type, agent, payload) => ctx.audit(type, agent as never, payload),
-  });
+  }, request, url, path);
   if (limitResponse) return limitResponse;
 
   // Broker-routed order preview

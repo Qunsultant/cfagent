@@ -44,29 +44,32 @@
  *   #2454 merges, on top of these routes.
  */
 
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
+import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
 import {
+  createKvMembershipStore,
   listMembershipsFromEntries,
-} from "../../../security/iaaaMembershipStore";
-import { listStoreEntries } from "../../../data/durableKv";
-import type { DoNamespaceLike } from "../../../data/durableKv";
+} from "../../security/iaaaMembershipStore";
+import { listStoreEntries } from "../../data/durableKv";
+import type { DoNamespaceLike } from "../../data/durableKv";
 import {
   lookupInternalUserIdByLogin,
   lookupLoginByUserId,
-} from "../../../security/iaaaMigration";
-import { sessionStore, wiredMembershipStore } from "../../../security/session";
-import { isLoginShaped } from "../../../security/serviceIdentity";
-import type { Membership, MembershipStore } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
-import type { Env } from "../../../types";
+} from "../../security/iaaaMigration";
+import { sessionStore } from "../../security/session";
+import { isLoginShaped } from "../../security/serviceIdentity";
+import type { Membership, MembershipStore } from "../../security/authorization";
+import type { KvLike } from "../../security/kvResilience";
+import type { Env } from "../../types";
 import {
   isTenantIdShaped,
   listTenantIds,
   resolveTenantLogins,
   tenantMemberIds,
-} from "../../../security/tenantQueueMapping";
+} from "../../security/tenantQueueMapping";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface AdminTenantQueueContext {
+export interface AdminTenantQueueDeps {
   /** Worker env (carries the SESSION_STORE + ORCHESTRATOR_AGENT bindings). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
@@ -102,13 +105,13 @@ function jsonError(error: string, status: number): Response {
 
 async function resolveCaller(
   request: Request,
-  ctx: AdminTenantQueueContext,
+  deps: AdminTenantQueueDeps,
 ): Promise<Caller | Response> {
   const login = request.headers.get("x-user-login") || "";
   if (!isLoginShaped(login)) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
-  const kv = ctx.aliasKv ?? sessionStore(ctx.env);
+  const kv = deps.aliasKv ?? sessionStore(deps.env);
   const internalUserId = await lookupInternalUserIdByLogin(kv, login);
   if (!internalUserId) {
     return jsonError(
@@ -117,7 +120,7 @@ async function resolveCaller(
     );
   }
   const store =
-    ctx.membershipStore ?? wiredMembershipStore(ctx.env);
+    deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env));
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,
@@ -138,12 +141,12 @@ async function resolveCaller(
 }
 
 async function loadAllMemberships(
-  ctx: AdminTenantQueueContext,
+  deps: AdminTenantQueueDeps,
 ): Promise<Membership[] | null> {
-  const entries = ctx.listMembershipEntries
-    ? await ctx.listMembershipEntries()
+  const entries = deps.listMembershipEntries
+    ? await deps.listMembershipEntries()
     : await listStoreEntries({
-        namespace: ctx.env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
+        namespace: deps.env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
         namespaceName: "sessions",
         prefix: "iaaa-membership:",
       });
@@ -152,23 +155,23 @@ async function loadAllMemberships(
 }
 
 async function loadSessionEntries(
-  ctx: AdminTenantQueueContext,
+  deps: AdminTenantQueueDeps,
 ): Promise<Array<{ key: string; value: string }> | null> {
-  if (ctx.listSessionEntries) return ctx.listSessionEntries();
+  if (deps.listSessionEntries) return deps.listSessionEntries();
   return listStoreEntries({
-    namespace: ctx.env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
+    namespace: deps.env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
     namespaceName: "sessions",
     prefix: "",
   });
 }
 
 function instanceStub(
-  ctx: AdminTenantQueueContext,
+  deps: AdminTenantQueueDeps,
   login: string,
 ): InstanceStub | null {
-  if (ctx.fetchInstance) return ctx.fetchInstance(login);
+  if (deps.fetchInstance) return deps.fetchInstance(login);
   const ns = (
-    ctx.env as unknown as {
+    deps.env as unknown as {
       ORCHESTRATOR_AGENT?: {
         idFromName(name: string): unknown;
         get(id: unknown): InstanceStub;
@@ -249,12 +252,17 @@ function toScheduleView(schedules: unknown): Array<{ id: string; callback: strin
 }
 
 export async function handleAdminTenantQueueRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AdminTenantQueueDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: AdminTenantQueueContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void url;
   void sessionId;
   let action: "list" | "resolve" | "dump" | "cancel-all" | "clear-table" | null = null;
@@ -278,10 +286,10 @@ export async function handleAdminTenantQueueRoutes(
     return jsonError("Method not allowed", 405);
   }
   try {
-    const caller = await resolveCaller(request, ctx);
+    const caller = await resolveCaller(request, deps);
     if (caller instanceof Response) return caller;
     if (action === "list") {
-      const memberships = await loadAllMemberships(ctx);
+      const memberships = await loadAllMemberships(deps);
       if (memberships === null) {
         return jsonError("Tenant listing unavailable.", 500);
       }
@@ -304,15 +312,15 @@ export async function handleAdminTenantQueueRoutes(
     if (!isTenantIdShaped(tenantId)) {
       return jsonError("Malformed tenant id.", 400);
     }
-    const memberships = await loadAllMemberships(ctx);
+    const memberships = await loadAllMemberships(deps);
     if (memberships === null) {
       return jsonError("Tenant queue administration unavailable.", 500);
     }
-    const sessionEntries = await loadSessionEntries(ctx);
+    const sessionEntries = await loadSessionEntries(deps);
     if (sessionEntries === null) {
       return jsonError("Tenant queue administration unavailable.", 500);
     }
-    const kv = ctx.aliasKv ?? sessionStore(ctx.env);
+    const kv = deps.aliasKv ?? sessionStore(deps.env);
     const resolution = await resolveTenantLogins({
       memberships,
       tenantId,
@@ -347,7 +355,7 @@ export async function handleAdminTenantQueueRoutes(
     if (action === "dump") {
       const perLogin: Array<Record<string, unknown>> = [];
       for (const login of resolution.resolvedLogins) {
-        const stub = instanceStub(ctx, login);
+        const stub = instanceStub(deps, login);
         if (!stub) {
           perLogin.push({ login, error: "instance unavailable" });
           continue;
@@ -386,7 +394,7 @@ export async function handleAdminTenantQueueRoutes(
     if (action === "cancel-all") {
       const perLogin: Array<Record<string, unknown>> = [];
       for (const login of resolution.resolvedLogins) {
-        const stub = instanceStub(ctx, login);
+        const stub = instanceStub(deps, login);
         if (!stub) {
           perLogin.push({ login, error: "instance unavailable" });
           continue;
@@ -422,7 +430,7 @@ export async function handleAdminTenantQueueRoutes(
           unmappedMembers: resolution.unmappedMembers,
         });
       }
-      ctx.audit("admin.tenant.queues.cancelled.all", "orchestrator", {
+      deps.audit("admin.tenant.queues.cancelled.all", "orchestrator", {
         tenantId,
         adminLogin: caller.login,
         perLogin,
@@ -441,7 +449,7 @@ export async function handleAdminTenantQueueRoutes(
     }
     const perLogin: Array<Record<string, unknown>> = [];
     for (const login of resolution.resolvedLogins) {
-      const stub = instanceStub(ctx, login);
+      const stub = instanceStub(deps, login);
       if (!stub) {
         perLogin.push({ login, error: "instance unavailable" });
         continue;
@@ -480,7 +488,7 @@ export async function handleAdminTenantQueueRoutes(
         unmappedMembers: resolution.unmappedMembers,
       });
     }
-    ctx.audit("admin.tenant.queues.table.cleared", "orchestrator", {
+    deps.audit("admin.tenant.queues.table.cleared", "orchestrator", {
       tenantId,
       adminLogin: caller.login,
       table,

@@ -25,8 +25,10 @@ import { runOptionsPlainScreenViaEngine } from "../../../workflows/optionsScreen
 import { unauthenticatedResponse } from "./routeIdentity";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface BrokerOptionsRouteContext {
+export interface BrokerOptionsRouteDeps {
   env: Env;
   getOrm: () => DatabaseORM | undefined;
   readSettingRaw: (key: string) => string | null | undefined;
@@ -54,12 +56,17 @@ function numParam(raw: unknown): number | undefined {
 }
 
 export async function handleBrokerOptionsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: BrokerOptionsRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: BrokerOptionsRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const wantsChains = path.endsWith("/broker/options/chains");
   const wantsExpiries = path.endsWith("/broker/options/expire-dates");
   const wantsScreen = path.endsWith("/broker/options/screen");
@@ -73,9 +80,9 @@ export async function handleBrokerOptionsRoutes(
   // data plane screens on its own chains - no broker client reaches it.
   if (wantsScreen) {
     const screenBody = ((await request.json().catch(() => ({}))) as any) ?? {};
-    const screenBroker = await resolveTenantBroker(ctx.env);
-    const screenSettings = (key: string) => ctx.readSettingRaw(key) ?? null;
-    const screenEnvironment = resolveBrokerEnvironmentFromSettings(screenSettings, ctx.env);
+    const screenBroker = await resolveTenantBroker(deps.env);
+    const screenSettings = (key: string) => deps.readSettingRaw(key) ?? null;
+    const screenEnvironment = resolveBrokerEnvironmentFromSettings(screenSettings, deps.env);
 
     if (!brokerSupports(screenBroker, "optionChains")) {
       return unsupportedResponse(screenBroker, "Option screening");
@@ -89,8 +96,8 @@ export async function handleBrokerOptionsRoutes(
     }
     const screenPlatform = TradingPlatformRegistry.getPlatform(
       screenBroker,
-      ctx.env,
-      ctx.getOrm(),
+      deps.env,
+      deps.getOrm(),
       screenUserLogin,
       screenEnvironment,
     );
@@ -100,7 +107,7 @@ export async function handleBrokerOptionsRoutes(
     // Issue #4068: the broker screen runs through the one engine-routed
     // plain screen (runOptionsPlainScreenViaEngine) instead of the direct
     // screenOptionsWithSourceRetired4068 call — same screen computation, same result.
-    const result = await runOptionsPlainScreenViaEngine(source, screenBody.filter ?? screenBody, screenUserLogin, getScreenerConfig(ctx.env));
+    const result = await runOptionsPlainScreenViaEngine(source, screenBody.filter ?? screenBody, screenUserLogin, getScreenerConfig(deps.env));
     return Response.json({ broker: screenBroker, environment: screenEnvironment, result });
   }
 
@@ -115,10 +122,10 @@ export async function handleBrokerOptionsRoutes(
     );
   }
 
-  const broker = await resolveTenantBroker(ctx.env);
+  const broker = await resolveTenantBroker(deps.env);
   const userLogin = request.headers.get("x-user-login") || "";
-  const readSetting = (key: string) => ctx.readSettingRaw(key) ?? null;
-  const environment = resolveBrokerEnvironmentFromSettings(readSetting, ctx.env);
+  const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
+  const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
 
   if (wantsChains && !brokerSupports(broker, "optionChains")) {
     return unsupportedResponse(broker, "Option chains");
@@ -127,7 +134,7 @@ export async function handleBrokerOptionsRoutes(
     return unsupportedResponse(broker, "Option expiry dates");
   }
 
-  const platform = TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm(), userLogin, environment);
+  const platform = TradingPlatformRegistry.getPlatform(broker, deps.env, deps.getOrm(), userLogin, environment);
 
   if (wantsExpiries) {
     if (typeof platform.getOptionExpireDates !== "function") {

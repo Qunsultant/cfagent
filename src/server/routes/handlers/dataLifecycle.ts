@@ -77,7 +77,7 @@
  * instances were touched.
  *
  * AUDIT: every confirmed operation audits AFTER its writes,
- * through both the orchestrator funnel (ctx.audit — the
+ * through both the orchestrator funnel (deps.audit — the
  * mas_events idiom of the neighbouring routes) and the AuditLog
  * port via recordAuditEvent over the wired store
  * (createWiredAuditStore — the step-5d family, flag-respecting).
@@ -97,35 +97,36 @@
  * #CDO-mha7
  */
 
-import { IAAA_AUDIT_KEY_PREFIX } from "../../../data/auditLogPorts";
+import { IAAA_AUDIT_KEY_PREFIX } from "../../data/auditLogPorts";
 import { createKvWipeStores } from "./kvWipe";
-import { resolveEnvironmentConfig } from "../../../config/environment";
-import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import type { CommercialStore } from "../../../data/commercialPorts";
-import { createTenantDirectoryAdapter } from "../../../data/createTenantDirectoryPorts";
-import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
-import { createTenantChannelAdapter } from "../../../data/createTenantChannelPorts";
-import { createProfileAdapter } from "../../../data/createProfilePorts";
-import type { UserProfileStore } from "../../../data/profilePorts";
+import { resolveEnvironmentConfig } from "../../config/environment";
+import { createCommercialAdapter } from "../../data/createCommercialPorts";
+import type { CommercialStore } from "../../data/commercialPorts";
+import { createTenantDirectoryAdapter } from "../../data/createTenantDirectoryPorts";
+import type { TenantDirectory } from "../../data/tenantDirectoryPorts";
+import { createTenantChannelAdapter } from "../../data/createTenantChannelPorts";
+import { createProfileAdapter } from "../../data/createProfilePorts";
+import type { UserProfileStore } from "../../data/profilePorts";
 import type {
   TenantChannelStore,
   TenantChannelConfig,
-} from "../../../data/tenantChannelPorts";
+} from "../../data/tenantChannelPorts";
 import {
   createStoreOperatorsAdapter,
   listEffectiveOperatorLogins,
-} from "../../../data/createStoreOperatorsPorts";
-import type { StoreOperators } from "../../../data/storeOperatorsPorts";
+} from "../../data/createStoreOperatorsPorts";
+import type { StoreOperators } from "../../data/storeOperatorsPorts";
 import {
   IAAA_MEMBERSHIP_KEY_PREFIX,
+  createKvMembershipStore,
   listMembershipsFromEntries,
-} from "../../../security/iaaaMembershipStore";
+} from "../../security/iaaaMembershipStore";
 import {
   createMembership,
   type Membership,
   type MembershipStore,
-} from "../../../security/authorization";
-import { provisionBootstrapAdmins } from "../../../security/iaaaBootstrap";
+} from "../../security/authorization";
+import { provisionBootstrapAdmins } from "../../security/iaaaBootstrap";
 import {
   parseBootstrapListWithGenesis,
   platformGenesisMarkerKey,
@@ -133,42 +134,41 @@ import {
   hasNonLivePlatformAdmin,
   holdsPlatformAdmin,
   resolveIaaaTenant,
-} from "../../../security/iaaaGithubEndToEnd";
-import { SESSION_STORE_CONFIG } from "../../../config/sessionStoreConfig";
-import { createKvBindingStore } from "../../../security/iaaaLogin";
+} from "../../security/iaaaGithubEndToEnd";
+import { SESSION_STORE_CONFIG } from "../../config/sessionStoreConfig";
+import { createKvBindingStore } from "../../security/iaaaLogin";
 import {
   applyDefaultGrantExpiry,
   resolveGrantDefaultExpiryDays,
-} from "../../../security/grantRules";
+} from "../../security/grantRules";
 import {
   hasLiveStoreOperatorBinding,
   resolveStoreOperatorAccess,
-} from "../../../security/storeOperatorGate";
-import { migrateStoreOperatorsToMemberships } from "../../../security/storeOperatorMigration";
-import { getInternalUserId } from "../../../security/identityBinding";
+} from "../../security/storeOperatorGate";
+import { migrateStoreOperatorsToMemberships } from "../../security/storeOperatorMigration";
+import { getInternalUserId } from "../../security/identityBinding";
 import {
   lookupInternalUserIdByLogin,
   lookupLoginByUserId,
-} from "../../../security/iaaaMigration";
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import { isLoginShaped } from "../../../security/serviceIdentity";
-import { sessionStore, wiredMembershipStore } from "../../../security/session";
-import { createD1FamilyKvForEnv } from "../../../security/d1GenesisMarkerKv";
+} from "../../security/iaaaMigration";
+import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
+import { isLoginShaped } from "../../security/serviceIdentity";
+import { sessionStore } from "../../security/session";
 import {
   isTenantIdShaped,
   listTenantIds,
   resolveTenantLogins,
   tenantMemberIds,
-} from "../../../security/tenantQueueMapping";
+} from "../../security/tenantQueueMapping";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
   type AuditStore,
-} from "../../../security/iaaaAudit";
-import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
-import { SESSION_STORE_SCHEMA_VERSION } from "../../../security/sessionStore";
-import type { KvLike } from "../../../security/kvResilience";
-import type { Env } from "../../../types";
+} from "../../security/iaaaAudit";
+import { createWiredAuditStore } from "../../security/iaaaAuditStore";
+import { SESSION_STORE_SCHEMA_VERSION } from "../../security/sessionStore";
+import type { KvLike } from "../../security/kvResilience";
+import type { Env } from "../../types";
 import {
   buildCombinedCatalogue,
   d1SchemaProbe,
@@ -182,7 +182,9 @@ import {
   verifyRecreate,
   type LegReport,
   type RecreateStep,
-} from "../../../data/schemaComponent/recreateRunner";
+} from "../../data/schemaComponent/recreateRunner";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 // ---------------------------------------------------------------------------
 // Context + seams
@@ -211,24 +213,7 @@ export interface DataLifecycleKvStores {
  */
 export function createDataLifecycleKvStores(env: Env): DataLifecycleKvStores {
   const base = createKvWipeStores(env);
-  // #7036: puts route through the D1 family kv (membership
-  // record keys -> D1, genesis -> D1, alias -> D1, index
-  // keys -> no-op, everything else -> the DO fallback), so a
-  // membership restore / index repair never writes a live
-  // membership or marker into the DO. Built lazily: an env
-  // without AGENT_DB falls back to the DO kv (the pre-move
-  // behavior) instead of throwing at construction.
-  let familyKv: KvLike | null | undefined;
-  const getFamilyKv = (): KvLike => {
-    if (familyKv === undefined) {
-      try {
-        familyKv = createD1FamilyKvForEnv(env, sessionStore(env));
-      } catch {
-        familyKv = null;
-      }
-    }
-    return familyKv ?? sessionStore(env);
-  };
+  const sessionsKv = sessionStore(env);
   return {
     listSessions: async (prefix) => {
       const keys = await base.listSessions(prefix);
@@ -243,14 +228,14 @@ export function createDataLifecycleKvStores(env: Env): DataLifecycleKvStores {
       return entries;
     },
     getSessionKey: (key) => base.getSessionKey(key),
-    putSessionKey: (key, value) => getFamilyKv().put(key, value),
+    putSessionKey: (key, value) => sessionsKv.put(key, value),
     deleteSessionKey: (key) => base.deleteSessionKey(key),
     listEtrade: (prefix) => base.listEtrade(prefix),
     deleteEtradeKey: (key) => base.deleteEtradeKey(key),
   };
 }
 
-export interface DataLifecycleRouteContext {
+export interface DataLifecycleRouteDeps {
   /** Worker env (SESSION_STORE, AGENT_DB, COMMERCIAL_STORE_OPERATORS, IAAA_*). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
@@ -267,9 +252,9 @@ export interface DataLifecycleRouteContext {
   channels?: TenantChannelStore | null;
   /** Test seam: store operators list (default: AGENT_DB adapter). */
   operators?: Pick<StoreOperators, "listOperators"> | null;
-  /** Test seam: sessions-namespace KV for aliases + genesis + memberships (default: D1 family kv with DO fallback). */
+  /** Test seam: sessions-namespace KV for aliases + the membership store. */
   kv?: KvLike;
-  /** Test seam: membership store (default: D1 store, wiredMembershipStore). */
+  /** Test seam: membership store (default: KV store over kv). */
   membershipStore?: MembershipStore;
   /** Test seam: user profile store (default: D1 profile adapter). */
   profile?: UserProfileStore | null;
@@ -300,45 +285,28 @@ interface ResolvedStores {
   nowMs: () => number;
 }
 
-function resolveStores(ctx: DataLifecycleRouteContext): ResolvedStores {
-  // #7036: the kv routes alias + genesis + membership keys to
-  // D1 and everything else to the DO fallback (bindings,
-  // access requests, audit still live there until their
-  // slices). Built lazily: an env without AGENT_DB falls back
-  // to the DO kv instead of throwing at construction (the
-  // test seam ctx.kv covers most callers anyway).
-  let familyKv: KvLike | null | undefined;
-  const getFamilyKv = (): KvLike => {
-    if (familyKv === undefined) {
-      try {
-        familyKv = createD1FamilyKvForEnv(ctx.env, sessionStore(ctx.env));
-      } catch {
-        familyKv = null;
-      }
-    }
-    return familyKv ?? sessionStore(ctx.env);
-  };
-  const kv = ctx.kv ?? getFamilyKv();
+function resolveStores(deps: DataLifecycleRouteDeps): ResolvedStores {
+  const kv = deps.kv ?? sessionStore(deps.env);
   return {
     commercial:
-      ctx.commercial !== undefined
-        ? ctx.commercial
-        : createCommercialAdapter(ctx.env),
+      deps.commercial !== undefined
+        ? deps.commercial
+        : createCommercialAdapter(deps.env),
     directory:
-      ctx.directory !== undefined
-        ? ctx.directory
-        : createTenantDirectoryAdapter(ctx.env),
+      deps.directory !== undefined
+        ? deps.directory
+        : createTenantDirectoryAdapter(deps.env),
     channels:
-      ctx.channels !== undefined
-        ? ctx.channels
-        : createTenantChannelAdapter(ctx.env),
+      deps.channels !== undefined
+        ? deps.channels
+        : createTenantChannelAdapter(deps.env),
     kv,
-    membershipStore: ctx.membershipStore ?? wiredMembershipStore(ctx.env),
-    profile: ctx.profile !== undefined ? ctx.profile : createProfileAdapter(ctx.env),
-    stores: ctx.stores ?? createDataLifecycleKvStores(ctx.env),
-    auditStore: ctx.auditStore ?? createWiredAuditStore(ctx.env),
-    iaaaTenantId: ctx.iaaaTenantId ?? resolveIaaaTenant(ctx.env),
-    nowMs: ctx.nowMs ?? (() => Date.now()),
+    membershipStore: deps.membershipStore ?? createKvMembershipStore(kv),
+    profile: deps.profile !== undefined ? deps.profile : createProfileAdapter(deps.env),
+    stores: deps.stores ?? createDataLifecycleKvStores(deps.env),
+    auditStore: deps.auditStore ?? createWiredAuditStore(deps.env),
+    iaaaTenantId: deps.iaaaTenantId ?? resolveIaaaTenant(deps.env),
+    nowMs: deps.nowMs ?? (() => Date.now()),
   };
 }
 
@@ -361,7 +329,7 @@ function jsonError(error: string, status: number): Response {
  */
 async function resolveOperator(
   request: Request,
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
   stores: ResolvedStores,
   opts: { allowBootstrapFounding?: boolean } = {},
 ): Promise<string | Response> {
@@ -375,8 +343,8 @@ async function resolveOperator(
     nowMs: stores.nowMs(),
     kv: stores.kv,
     membershipStore: stores.membershipStore,
-    env: ctx.env as unknown as Record<string, unknown>,
-    operators: ctx.operators,
+    env: deps.env as unknown as Record<string, unknown>,
+    operators: deps.operators,
     allowBootstrapFounding: opts.allowBootstrapFounding,
   });
   if (!access.allowed) {
@@ -390,7 +358,7 @@ async function resolveOperator(
     // migrated to a store-operator membership. Audited best-effort
     // (a failed audit write never converts the allow into a deny).
     try {
-      ctx.audit("data-lifecycle.store-operator-legacy-fallback", "orchestrator", {
+      deps.audit("data-lifecycle.store-operator-legacy-fallback", "orchestrator", {
         login,
         tenantId: stores.iaaaTenantId,
         storeDegraded: access.storeDegraded,
@@ -769,12 +737,12 @@ interface InstanceStub {
 }
 
 function defaultInstanceStub(
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
   login: string,
 ): InstanceStub | null {
-  if (ctx.fetchInstance) return ctx.fetchInstance(login);
+  if (deps.fetchInstance) return deps.fetchInstance(login);
   const ns = (
-    ctx.env as unknown as {
+    deps.env as unknown as {
       ORCHESTRATOR_AGENT?: {
         idFromName(name: string): unknown;
         get(id: unknown): InstanceStub;
@@ -834,7 +802,7 @@ function bodyError(body: Record<string, unknown>, status: number): string {
 
 /** Preview (or execute) the two instance targets over a login set. */
 async function runInstanceTargets(
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
   adminLogin: string,
   tenantId: string | null,
   logins: string[],
@@ -846,7 +814,7 @@ async function runInstanceTargets(
   const queues: Array<{ login: string; count: number; error?: string }> = [];
   const tables: Array<{ login: string; count: number; error?: string }> = [];
   for (const login of logins) {
-    const stub = defaultInstanceStub(ctx, login);
+    const stub = defaultInstanceStub(deps, login);
     if (!stub) {
       queues.push({ login, count: 0, error: "instance unavailable" });
       tables.push({ login, count: 0, error: "instance unavailable" });
@@ -903,7 +871,7 @@ async function runInstanceTargets(
 // ---------------------------------------------------------------------------
 
 async function auditOperation(
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
   stores: ResolvedStores,
   input: {
     action: string;
@@ -914,7 +882,7 @@ async function auditOperation(
     funnelPayload: Record<string, unknown>;
   },
 ): Promise<{ funnel: true; auditLog: { ok: boolean; error?: string } }> {
-  ctx.audit(input.action, "orchestrator", {
+  deps.audit(input.action, "orchestrator", {
     ...input.funnelPayload,
     actorLogin: input.actorLogin,
   });
@@ -1032,7 +1000,7 @@ async function tenantIsKnown(
 }
 
 async function enumerateClean(
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
   stores: ResolvedStores,
   scope: "tenant" | "platform",
   tenantId: string | null,
@@ -1060,7 +1028,7 @@ async function enumerateClean(
   const loginSet = new Set(logins);
 
   const instancePreview = await runInstanceTargets(
-    ctx,
+    deps,
     callerLogin,
     tenantId,
     logins,
@@ -1170,10 +1138,10 @@ function parseCleanScope(
 
 async function handleCleanState(
   request: Request,
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
 ): Promise<Response> {
-  const stores = resolveStores(ctx);
-  const operator = await resolveOperator(request, ctx, stores);
+  const stores = resolveStores(deps);
+  const operator = await resolveOperator(request, deps, stores);
   if (operator instanceof Response) return operator;
   const body = (await request.json().catch(() => null)) as CleanBody | null;
   if (!body || typeof body !== "object") {
@@ -1196,7 +1164,7 @@ async function handleCleanState(
     }
   }
 
-  const enumeration = await enumerateClean(ctx, stores, scope, tenantId, operator);
+  const enumeration = await enumerateClean(deps, stores, scope, tenantId, operator);
   if (enumeration instanceof Response) return enumeration;
 
   if (body.confirm !== true) {
@@ -1239,7 +1207,7 @@ async function handleCleanState(
   // definitions, so the operator's own session is the final
   // record cleared in platform scope).
   const instanceResult = await runInstanceTargets(
-    ctx,
+    deps,
     operator,
     tenantId,
     enumeration.logins,
@@ -1305,7 +1273,7 @@ async function handleCleanState(
     }
   }
 
-  const audit = await auditOperation(ctx, stores, {
+  const audit = await auditOperation(deps, stores, {
     action: "data-lifecycle.clean-state",
     tenantId: tenantId ?? stores.iaaaTenantId,
     actorLogin: operator,
@@ -1334,10 +1302,10 @@ async function handleCleanState(
 async function handleExport(
   request: Request,
   url: URL,
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
 ): Promise<Response> {
-  const stores = resolveStores(ctx);
-  const operator = await resolveOperator(request, ctx, stores);
+  const stores = resolveStores(deps);
+  const operator = await resolveOperator(request, deps, stores);
   if (operator instanceof Response) return operator;
   const scopeParam = url.searchParams.get("scope");
   if (scopeParam !== "tenant" && scopeParam !== "platform") {
@@ -1364,7 +1332,7 @@ async function handleExport(
     }
   }
 
-  const enumeration = await enumerateClean(ctx, stores, scope, tenantId, operator);
+  const enumeration = await enumerateClean(deps, stores, scope, tenantId, operator);
   if (enumeration instanceof Response) return enumeration;
 
   if (scope === "platform") {
@@ -1571,7 +1539,7 @@ interface BootstrapElementReport {
 }
 
 async function checkPlatformBootstrap(
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
   stores: ResolvedStores,
 ): Promise<BootstrapElementReport[]> {
   const elements: BootstrapElementReport[] = [];
@@ -1638,7 +1606,7 @@ async function checkPlatformBootstrap(
   // to log in. A legacy global marker, if one exists, is inert —
   // it gates nothing — and is reported as such, not as a closure.
   const genesisAdmins = parseBootstrapListWithGenesis(
-    resolveEnvironmentConfig(ctx.env).workerSettings.iaaa.bootstrapAdmins,
+    resolveEnvironmentConfig(deps.env).workerSettings.iaaa.bootstrapAdmins,
   );
   const genesisBindingStore = createKvBindingStore(stores.kv);
   const platformIds: string[] = [];
@@ -1699,7 +1667,7 @@ async function checkPlatformBootstrap(
   // parser, which wraps parseBootstrapAdmins and adds the
   // platform: genesis prefix).
   const admins = parseBootstrapListWithGenesis(
-    resolveEnvironmentConfig(ctx.env).workerSettings.iaaa.bootstrapAdmins,
+    resolveEnvironmentConfig(deps.env).workerSettings.iaaa.bootstrapAdmins,
   );
   if (admins.rejected.length > 0) {
     elements.push({
@@ -1730,8 +1698,8 @@ async function checkPlatformBootstrap(
   // migrated to store-operator memberships. The check is a dry run:
   // nothing is minted here; the init handler performs it on confirm.
   const { logins: legacyLogins, storeDegraded } = await listEffectiveOperatorLogins(
-    ctx.env as unknown as Record<string, unknown>,
-    ctx.operators,
+    deps.env as unknown as Record<string, unknown>,
+    deps.operators,
   );
   const preview = await migrateStoreOperatorsToMemberships({
     membershipStore: stores.membershipStore,
@@ -1740,7 +1708,7 @@ async function checkPlatformBootstrap(
     tenantId: stores.iaaaTenantId,
     nowMs: stores.nowMs(),
     defaultExpiryDays: resolveGrantDefaultExpiryDays(
-      resolveEnvironmentConfig(ctx.env).workerSettings.iaaa.grantDefaultExpiryDays,
+      resolveEnvironmentConfig(deps.env).workerSettings.iaaa.grantDefaultExpiryDays,
     ),
     dryRun: true,
   });
@@ -1773,12 +1741,12 @@ async function checkPlatformBootstrap(
 
 async function handlePlatformBootstrapCheck(
   request: Request,
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
 ): Promise<Response> {
-  const stores = resolveStores(ctx);
-  const operator = await resolveOperator(request, ctx, stores, { allowBootstrapFounding: true });
+  const stores = resolveStores(deps);
+  const operator = await resolveOperator(request, deps, stores, { allowBootstrapFounding: true });
   if (operator instanceof Response) return operator;
-  const elements = await checkPlatformBootstrap(ctx, stores);
+  const elements = await checkPlatformBootstrap(deps, stores);
   return Response.json({
     tenantId: stores.iaaaTenantId,
     elements,
@@ -1788,15 +1756,15 @@ async function handlePlatformBootstrapCheck(
 
 async function handlePlatformBootstrapInit(
   request: Request,
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
 ): Promise<Response> {
-  const stores = resolveStores(ctx);
-  const operator = await resolveOperator(request, ctx, stores, { allowBootstrapFounding: true });
+  const stores = resolveStores(deps);
+  const operator = await resolveOperator(request, deps, stores, { allowBootstrapFounding: true });
   if (operator instanceof Response) return operator;
   const body = (await request.json().catch(() => null)) as {
     confirm?: unknown;
   } | null;
-  const elements = await checkPlatformBootstrap(ctx, stores);
+  const elements = await checkPlatformBootstrap(deps, stores);
   if (!body || body.confirm !== true) {
     // A check, not an action: nothing performed, nothing audited.
     return Response.json({
@@ -1811,8 +1779,8 @@ async function handlePlatformBootstrapInit(
   for (const element of elements) {
     if (element.id === "store-operators" && element.state === "missing") {
       const { logins: legacyLogins } = await listEffectiveOperatorLogins(
-        ctx.env as unknown as Record<string, unknown>,
-        ctx.operators,
+        deps.env as unknown as Record<string, unknown>,
+        deps.operators,
       );
       const result = await migrateStoreOperatorsToMemberships({
         membershipStore: stores.membershipStore,
@@ -1821,7 +1789,7 @@ async function handlePlatformBootstrapInit(
         tenantId: stores.iaaaTenantId,
         nowMs: stores.nowMs(),
         defaultExpiryDays: resolveGrantDefaultExpiryDays(
-          resolveEnvironmentConfig(ctx.env).workerSettings.iaaa.grantDefaultExpiryDays,
+          resolveEnvironmentConfig(deps.env).workerSettings.iaaa.grantDefaultExpiryDays,
         ),
       });
       if (result.failed.length > 0) {
@@ -1838,7 +1806,7 @@ async function handlePlatformBootstrapInit(
     }
     if (
       caller.internalUserId !== null &&
-      (await callerIsGenesisEntry(ctx.env, stores, caller.internalUserId))
+      (await callerIsGenesisEntry(deps.env, stores, caller.internalUserId))
     ) {
       const result = await performGenesis(
         stores,
@@ -1862,7 +1830,7 @@ async function handlePlatformBootstrapInit(
   const succeeded = elements.every(
     (e) => e.state === "present" || e.state === "initialized",
   );
-  const audit = await auditOperation(ctx, stores, {
+  const audit = await auditOperation(deps, stores, {
     action: "data-lifecycle.platform-bootstrap",
     tenantId: stores.iaaaTenantId,
     actorLogin: operator,
@@ -1936,10 +1904,10 @@ interface TenantBootstrapBody {
 
 async function handleTenantBootstrap(
   request: Request,
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
 ): Promise<Response> {
-  const stores = resolveStores(ctx);
-  const operator = await resolveOperator(request, ctx, stores, { allowBootstrapFounding: true });
+  const stores = resolveStores(deps);
+  const operator = await resolveOperator(request, deps, stores, { allowBootstrapFounding: true });
   if (operator instanceof Response) return operator;
   const body = (await request.json().catch(() => null)) as
     | TenantBootstrapBody
@@ -2128,7 +2096,7 @@ async function handleTenantBootstrap(
         let operatorFailed: string | null = null;
         if (!alreadyOperator) {
           const expiryDays = resolveGrantDefaultExpiryDays(
-            resolveEnvironmentConfig(ctx.env).workerSettings.iaaa.grantDefaultExpiryDays,
+            resolveEnvironmentConfig(deps.env).workerSettings.iaaa.grantDefaultExpiryDays,
           );
           const bindings = applyDefaultGrantExpiry(
             [{ role: "store-operator", scope: "tenant", grantedBy: "system:bootstrap" }],
@@ -2303,8 +2271,8 @@ async function handleTenantBootstrap(
   // preview (confirm=false) dry-runs the migration; confirm mints.
   {
     const { logins: legacyLogins, storeDegraded } = await listEffectiveOperatorLogins(
-      ctx.env as unknown as Record<string, unknown>,
-      ctx.operators,
+      deps.env as unknown as Record<string, unknown>,
+      deps.operators,
     );
     const result = await migrateStoreOperatorsToMemberships({
       membershipStore: stores.membershipStore,
@@ -2313,7 +2281,7 @@ async function handleTenantBootstrap(
       tenantId,
       nowMs,
       defaultExpiryDays: resolveGrantDefaultExpiryDays(
-        resolveEnvironmentConfig(ctx.env).workerSettings.iaaa.grantDefaultExpiryDays,
+        resolveEnvironmentConfig(deps.env).workerSettings.iaaa.grantDefaultExpiryDays,
       ),
       dryRun: !confirm,
     });
@@ -2375,7 +2343,7 @@ async function handleTenantBootstrap(
   let audit: { funnel: true; auditLog: { ok: boolean; error?: string } } | undefined;
   if (confirm) {
     const caller = await resolveWiredCaller(request, stores);
-    audit = await auditOperation(ctx, stores, {
+    audit = await auditOperation(deps, stores, {
       action: "data-lifecycle.tenant-bootstrap",
       tenantId,
       actorLogin: operator,
@@ -2469,14 +2437,14 @@ async function recreatePreviewTokenFor(
 }
 
 async function enumerateRecreate(
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
   stores: ResolvedStores,
   scope: "tenant" | "platform",
   tenantId: string | null,
   callerLogin: string,
   failedCodes: string[],
 ): Promise<RecreateEnumeration | Response> {
-  const d1 = ctx.env.AGENT_DB;
+  const d1 = deps.env.AGENT_DB;
   if (!d1) {
     return jsonError(
       "AGENT_DB is not bound, so the D1 leg cannot be probed; the recreate is unavailable, not faked.",
@@ -2517,7 +2485,7 @@ async function enumerateRecreate(
   const doPlaneCodes = planForLeg(plan, "do").steps.map((s) => s.code);
   const instances: RecreateInstancePlan[] = [];
   for (const login of logins) {
-    const stub = defaultInstanceStub(ctx, login);
+    const stub = defaultInstanceStub(deps, login);
     if (!stub) {
       instances.push({
         login,
@@ -2582,10 +2550,10 @@ interface RecreateBody {
 
 async function handleRecreate(
   request: Request,
-  ctx: DataLifecycleRouteContext,
+  deps: DataLifecycleRouteDeps,
 ): Promise<Response> {
-  const stores = resolveStores(ctx);
-  const operator = await resolveOperator(request, ctx, stores);
+  const stores = resolveStores(deps);
+  const operator = await resolveOperator(request, deps, stores);
   if (operator instanceof Response) return operator;
   const body = (await request.json().catch(() => null)) as RecreateBody | null;
   if (!body || typeof body !== "object") {
@@ -2612,7 +2580,7 @@ async function handleRecreate(
   }
 
   const enumeration = await enumerateRecreate(
-    ctx,
+    deps,
     stores,
     scope,
     tenantId,
@@ -2673,7 +2641,7 @@ async function handleRecreate(
   // carries the partial truth.
   const plan = resolveRecreatePlan();
   const catalogue = buildCombinedCatalogue();
-  const d1 = ctx.env.AGENT_DB!;
+  const d1 = deps.env.AGENT_DB!;
   let d1Report: LegReport;
   let d1Verification: {
     ok: boolean;
@@ -2724,7 +2692,7 @@ async function handleRecreate(
       });
       continue;
     }
-    const stub = defaultInstanceStub(ctx, instancePlan.login);
+    const stub = defaultInstanceStub(deps, instancePlan.login);
     if (!stub) {
       instanceResults.push({
         login: instancePlan.login,
@@ -2788,7 +2756,7 @@ async function handleRecreate(
     JSON.stringify(result),
   );
 
-  const audit = await auditOperation(ctx, stores, {
+  const audit = await auditOperation(deps, stores, {
     action: "data-lifecycle.recreate",
     tenantId: tenantId ?? stores.iaaaTenantId,
     actorLogin: operator,
@@ -2819,12 +2787,17 @@ async function handleRecreate(
 // ---------------------------------------------------------------------------
 
 export async function handleDataLifecycleRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: DataLifecycleRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string | null,
-  ctx: DataLifecycleRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void url;
   void sessionId;
   // endsWith matching on the dispatch path, the kvWipe idiom:
@@ -2832,22 +2805,22 @@ export async function handleDataLifecycleRoutes(
   // before the DO dispatch (the path is url.pathname — it never
   // carries a query string).
   if (path.endsWith("/data-lifecycle/clean-state") && request.method === "POST") {
-    return handleCleanState(request, ctx);
+    return handleCleanState(request, deps);
   }
   if (path.endsWith("/data-lifecycle/export") && request.method === "GET") {
-    return handleExport(request, url, ctx);
+    return handleExport(request, url, deps);
   }
   if (path.endsWith("/data-lifecycle/bootstrap") && request.method === "GET") {
-    return handlePlatformBootstrapCheck(request, ctx);
+    return handlePlatformBootstrapCheck(request, deps);
   }
   if (path.endsWith("/data-lifecycle/bootstrap") && request.method === "POST") {
-    return handlePlatformBootstrapInit(request, ctx);
+    return handlePlatformBootstrapInit(request, deps);
   }
   if (path.endsWith("/data-lifecycle/tenant-bootstrap") && request.method === "POST") {
-    return handleTenantBootstrap(request, ctx);
+    return handleTenantBootstrap(request, deps);
   }
   if (path.endsWith("/data-lifecycle/recreate") && request.method === "POST") {
-    return handleRecreate(request, ctx);
+    return handleRecreate(request, deps);
   }
   return null;
 }

@@ -18,39 +18,45 @@
  * The extraction keeps that delegation exactly — nothing is inlined here.
  *
  * Handlers that used OrchestratorAgent private helpers/state receive them via
- * the explicit AuditRouteContext parameter; there are no new globals and no
+ * the explicit AuditRouteDeps parameter; there are no new globals and no
  * back-references into the class.
  */
 
-import type { AgentName } from "../../../types";
-import { DatabaseORM, type SqlStorage } from "../../../orm";
-import { codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
-import { requestInvalidResponse } from "../../../api/requestValidation";
+import type { AgentName } from "../../types";
+import { DatabaseORM, type SqlStorage } from "../../orm";
+import { codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
+import { requestInvalidResponse } from "../../api/requestValidation";
 import { runRestTool } from "./restToolBridge";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "../../data/createAuditEventPorts";
 import {
-  resolveAuditWriteRestSwitch,
+  AUDIT_WRITE_MODE_SWITCH,
+  auditConfigErrorEvent,
+  resolveAuditWriteMode,
   validateStrictAuditWrite,
-  type RestTwinsScopedModes,
-} from "../../../config/restTwinsModes";
-import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
-import { settingReadFromSql } from "../../../services/screeningFlags";
+  type AuditWriteMode,
+} from "../../config/restTwinsModes";
+import { levelsFromOutcome } from "../../config/modeSwitch";
+import { universalModesOf } from "../../config/universalModes";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
+import { COMMERCIAL_DEFAULTS } from "../../config/commercialDefaults";
+import { settingReadFromSql } from "../../services/screeningFlags";
 import {
   AUDIT_CHAIN_LAST_VERIFICATION_KEY,
   parseAuditChainVerificationRecord,
-} from "../../../services/auditChainVerification";
+} from "../../services/auditChainVerification";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/audit",
+  component: "agents/routes/audit",
 });
 
 
 /** The subset of OrchestratorAgent surface the audit handlers need. */
-export interface AuditRouteContext {
+export interface AuditRouteDeps {
   ensureTables?: () => SqlStorage;
   /**
    * #1644: ORM accessor for command execution. Optional — routes without
@@ -68,19 +74,43 @@ export interface AuditRouteContext {
     agent: string,
     payload: Record<string, unknown>
   ): Promise<{ id: string; type: string; agent: string; payload: Record<string, unknown>; created_at: string }>;
-  /** #1733: Worker env for the AUDIT_WRITE_MODE global-env level (optional — unset falls through to legacy). */
+  /**
+   * #6983: raw Worker env, the boundary raw-env seam — the AGENT_DB
+   * binding (the D1 event port) and the runRestTool env have no
+   * UniversalEnvContext field. Mode values do NOT come from here;
+   * they come from the composed section (universal.modes.restTwins).
+   */
   env?: unknown;
-  /** #1733: optional session/user carriers for AUDIT_WRITE_MODE (run comes from body `mode` / query `?mode=`). Populated by the execution-context owner; unset carriers fall through to env. See src/config/restTwinsModes.ts. */
-  scopedAuditModes?: RestTwinsScopedModes;
 }
 
-/** #1733: adapts this module's route context to the restTwinsModes switch host (the ctx audit type is narrower than the host's, so it is wrapped rather than passed through). */
-function auditSwitchHost(ctx: AuditRouteContext) {
-  return {
-    scopedAuditModes: ctx.scopedAuditModes,
-    env: ctx.env,
-    audit: (type: string, agent: any, payload: Record<string, unknown>) => ctx.audit(type, agent, payload),
-  };
+/**
+ * #6983: resolves the audit-write switch from the composed section
+ * (run body `mode` / query `?mode=` over the section's session/user/
+ * env/file levels) with the route's legacy. An invalid winning value
+ * fails closed to legacy and audits audit.config_error with the same
+ * payload the RestSwitch host wrapper audited. The section is resolved
+ * at the boundary; a caller with no composed universal (the Worker
+ * API, a test) falls back to an env-only resolution.
+ */
+function auditWriteModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: AuditRouteDeps,
+  run: unknown,
+): AuditWriteMode {
+  const section = universalModesOf(
+    universal,
+    deps.env as Record<string, unknown> | undefined,
+  ).restTwins.auditWrite;
+  const resolved = resolveAuditWriteMode(levelsFromOutcome(section, run), "legacy");
+  if (resolved.invalid) {
+    deps.audit(auditConfigErrorEvent(), "orchestrator", {
+      switch: AUDIT_WRITE_MODE_SWITCH,
+      raw: resolved.raw,
+      level: resolved.source,
+      failedClosedTo: resolved.mode,
+    });
+  }
+  return resolved.mode;
 }
 
 /** #2371: code candidates from a parsed payload, in precedence order.
@@ -168,12 +198,17 @@ function projectAuditEvent(e: { id: string; type: string; agent: string; payload
  * audit path matches (the orchestrator then continues its sequential matching).
  */
 export async function handleAuditRoutes(
+  // #6983: the handler needs no identity — audit rows are session-scoped
+  // by sessionId — but the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AuditRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: AuditRouteContext
 ): Promise<Response | null> {
+  void execution;
   // Issue #2437: audit-chain verification status (read-only). Returns the
   // persisted last-verification record written by the nightly retention
   // pass, so an operator can see when the chain last verified OK (and up
@@ -184,8 +219,8 @@ export async function handleAuditRoutes(
   // would otherwise swallow this segment.
   if (path.endsWith("/audit/chain-verification") && request.method === "GET") {
     try {
-      const stored = ctx.ensureTables
-        ? settingReadFromSql(ctx.ensureTables())(AUDIT_CHAIN_LAST_VERIFICATION_KEY)
+      const stored = deps.ensureTables
+        ? settingReadFromSql(deps.ensureTables())(AUDIT_CHAIN_LAST_VERIFICATION_KEY)
         : null;
       const record = parseAuditChainVerificationRecord(stored);
       if (!record) {
@@ -216,7 +251,7 @@ export async function handleAuditRoutes(
       // unbound) fails closed — the DO table is frozen pre-cutover
       // history and is never read back here.
       const port = await auditEventPort(
-        ctx.env as unknown as { AGENT_DB?: unknown },
+        deps.env as unknown as { AGENT_DB?: unknown },
       );
       if (!port) {
         return Response.json({ error: "Failed to fetch audit event", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
@@ -262,7 +297,7 @@ export async function handleAuditRoutes(
       const agent = url.searchParams.get("agent") ?? undefined;
       const before = url.searchParams.get("before") ?? url.searchParams.get("to") ?? undefined;
       const after = url.searchParams.get("after") ?? url.searchParams.get("from") ?? undefined;
-      const orm = ctx.getOrm?.() ?? (ctx.ensureTables ? new DatabaseORM(ctx.ensureTables()) : (undefined as unknown as DatabaseORM));
+      const orm = deps.getOrm?.() ?? (deps.ensureTables ? new DatabaseORM(deps.ensureTables()) : (undefined as unknown as DatabaseORM));
       const out = (await runRestTool("get_audit_events", {
         limit: before || after ? 1000 : limit,
         ...(type ? { type } : {}),
@@ -272,9 +307,9 @@ export async function handleAuditRoutes(
       }, {
         orm,
         sessionId,
-        audit: (type, agent, payload) => ctx.audit(type, agent, payload),
+        audit: (type, agent, payload) => deps.audit(type, agent, payload),
         // #6102: the command resolves the D1 event port from env.
-        env: ctx.env,
+        env: deps.env,
       })) as { events: Array<{ id: string; sessionId: string; type: string; agent: string; payload: string; createdAt: string }> };
 
       const parsed = out.events
@@ -304,10 +339,10 @@ export async function handleAuditRoutes(
       // its own defaults (type=autopilot.policy_check,
       // agent=trading) and its 200 shape. Invalid mode fails
       // closed to legacy + audit.config_error (in the resolver).
-      const writeMode = resolveAuditWriteRestSwitch(
-        auditSwitchHost(ctx),
+      const writeMode = auditWriteModeFromSection(
+        universal,
+        deps,
         body?.mode ?? url.searchParams.get("mode"),
-        "legacy"
       );
       if (writeMode === "strict") {
         const validated = validateStrictAuditWrite(
@@ -318,7 +353,7 @@ export async function handleAuditRoutes(
           // #5604: the strict-validation 400 is coded; the message is unchanged.
           return requestInvalidResponse(validated.error);
         }
-        ctx.audit(
+        deps.audit(
           validated.value.type,
           validated.value.agent as AgentName | "judge" | "nlq" | "orchestrator",
           validated.value.payload
@@ -328,7 +363,7 @@ export async function handleAuditRoutes(
       const type = String(body.type || "autopilot.policy_check");
       const agent = (body.agent || "trading") as AgentName | "judge" | "nlq" | "orchestrator";
       const payload = (body.payload && typeof body.payload === "object") ? body.payload : body;
-      ctx.audit(type, agent, payload);
+      deps.audit(type, agent, payload);
       return Response.json({ success: true, message: "Audit event recorded" });
     } catch (err) {
       // #5606 (G-3): no raw store text reaches the client;
@@ -359,17 +394,17 @@ export async function handleAuditRoutes(
       // EVERY mode — the switch never loosens it. Validation is the
       // shared port helper (byte-identical messages and bounds to
       // the inline code it replaces).
-      resolveAuditWriteRestSwitch(
-        auditSwitchHost(ctx),
+      auditWriteModeFromSection(
+        universal,
+        deps,
         body?.mode ?? url.searchParams.get("mode"),
-        "legacy"
       );
       const validated = validateStrictAuditWrite(body, "orchestrator");
       if (!validated.ok) {
         // #5604: the strict-validation 400 is coded; the message is unchanged.
         return requestInvalidResponse(validated.error);
       }
-      const record = await ctx.recordAudit(validated.value.type, validated.value.agent, validated.value.payload);
+      const record = await deps.recordAudit(validated.value.type, validated.value.agent, validated.value.payload);
       return Response.json(record, { status: 201 });
     } catch (err) {
       // #5606 (G-3): no raw store text reaches the client;

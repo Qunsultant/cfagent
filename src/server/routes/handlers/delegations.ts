@@ -34,7 +34,7 @@
  *   Revoking an already-revoked delegation is an idempotent
  *   no-op that changes and emits nothing.
  * - Audit: every actual create and every actual revoke emits
- *   one event through the orchestrator audit funnel (ctx.audit).
+ *   one event through the orchestrator audit funnel (deps.audit).
  *   Reads (list) emit nothing.
  * - Enforcement, stated plainly: these routes mint the
  *   delegation records; the agent-access gate enforces them at
@@ -43,30 +43,33 @@
  *   agent grant backs an invocation through that gate.
  */
 
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { isLoginShaped } from "../../../security/serviceIdentity";
-import { sessionStore, wiredMembershipStore } from "../../../security/session";
+import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
+import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
+import { isLoginShaped } from "../../security/serviceIdentity";
+import { sessionStore } from "../../security/session";
 import {
   createDelegation,
   revokeDelegation,
   type DelegationStore,
-} from "../../../security/delegation";
+} from "../../security/delegation";
 import {
   createKvAgentGrantStore,
   createKvDelegationStore,
   parseAgentIdentityId,
   revokeGrantsForDelegation,
   type AgentGrantStore,
-} from "../../../security/agentAccess";
+} from "../../security/agentAccess";
 import {
   PERMISSIONS,
   type MembershipStore,
   type Permission,
-} from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
-import type { Env } from "../../../types";
+} from "../../security/authorization";
+import type { KvLike } from "../../security/kvResilience";
+import type { Env } from "../../types";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface DelegationRouteContext {
+export interface DelegationRouteDeps {
   /** Worker env (carries the SESSION_STORE binding). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
@@ -109,7 +112,7 @@ interface Caller {
 /** Shared gate: wired session only, never a service token. */
 export async function resolveDelegationCaller(
   request: Request,
-  ctx: DelegationRouteContext,
+  deps: DelegationRouteDeps,
 ): Promise<Caller | Response> {
   // Service-token callers never administer delegations: tokens
   // never administer tokens or the authority derived from them.
@@ -120,7 +123,7 @@ export async function resolveDelegationCaller(
   if (!isLoginShaped(login)) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
-  const kv = ctx.aliasKv ?? sessionStore(ctx.env);
+  const kv = deps.aliasKv ?? sessionStore(deps.env);
   const internalUserId = await lookupInternalUserIdByLogin(kv, login);
   if (!internalUserId) {
     return jsonError(
@@ -131,15 +134,15 @@ export async function resolveDelegationCaller(
   return {
     login,
     internalUserId,
-    membershipStore: ctx.membershipStore ?? wiredMembershipStore(ctx.env),
-    delegationStore: ctx.delegationStore ?? createKvDelegationStore(sessionStore(ctx.env)),
-    grantStore: ctx.grantStore ?? createKvAgentGrantStore(sessionStore(ctx.env)),
+    membershipStore: deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env)),
+    delegationStore: deps.delegationStore ?? createKvDelegationStore(sessionStore(deps.env)),
+    grantStore: deps.grantStore ?? createKvAgentGrantStore(sessionStore(deps.env)),
   };
 }
 
 async function createDelegationRoute(
   caller: Caller,
-  ctx: DelegationRouteContext,
+  deps: DelegationRouteDeps,
   body: Record<string, unknown>,
 ): Promise<Response> {
   const delegate = body.delegateAgentId;
@@ -207,7 +210,7 @@ async function createDelegationRoute(
   if (!result.ok) {
     return Response.json({ error: result.error, code: result.code }, { status: 400 });
   }
-  ctx.audit("delegation.created", "orchestrator", {
+  deps.audit("delegation.created", "orchestrator", {
     delegationId: result.delegation.id,
     delegator: caller.internalUserId,
     delegateAgentId: result.delegation.delegateAgentId,
@@ -223,7 +226,7 @@ async function listDelegationsRoute(caller: Caller): Promise<Response> {
 
 async function revokeDelegationRoute(
   caller: Caller,
-  ctx: DelegationRouteContext,
+  deps: DelegationRouteDeps,
   body: Record<string, unknown>,
 ): Promise<Response> {
   const delegationId =
@@ -252,7 +255,7 @@ async function revokeDelegationRoute(
     delegationId,
     nowMs,
   );
-  ctx.audit("delegation.revoked", "orchestrator", {
+  deps.audit("delegation.revoked", "orchestrator", {
     delegationId,
     delegator: caller.internalUserId,
     grantsRevoked,
@@ -261,12 +264,17 @@ async function revokeDelegationRoute(
 }
 
 export async function handleDelegationRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: DelegationRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: DelegationRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void url;
   void sessionId;
   let action: "create" | "revoke" | "list" | null = null;
@@ -286,16 +294,16 @@ export async function handleDelegationRoutes(
     return jsonError("Method not allowed", 405);
   }
   try {
-    const caller = await resolveDelegationCaller(request, ctx);
+    const caller = await resolveDelegationCaller(request, deps);
     if (caller instanceof Response) return caller;
     if (action === "list") {
       return listDelegationsRoute(caller);
     }
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     if (action === "create") {
-      return createDelegationRoute(caller, ctx, body);
+      return createDelegationRoute(caller, deps, body);
     }
-    return revokeDelegationRoute(caller, ctx, body);
+    return revokeDelegationRoute(caller, deps, body);
   } catch {
     return jsonError("Delegation administration unavailable.", 500);
   }

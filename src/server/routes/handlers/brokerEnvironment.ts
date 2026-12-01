@@ -25,8 +25,10 @@
  * unit on its own. etradeBroker.ts delegates to it.
  */
 
-import type { Env } from "../../../types";
-import type { SettingsChangeNotifier } from "../../../agents/settingsWebhookNotify";
+import type { Env } from "../../types";
+import type { SettingsChangeNotifier } from "../settingsWebhookNotify";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 export const BROKER_ENVIRONMENT_SETTING_KEY = "etrade:environment";
 
@@ -111,7 +113,7 @@ export const resolveTradeEnvironmentFromSettings = resolveSharedTradingEnvironme
  * success while storing nothing. The worker env is required so the
  * GET path applies the same deployment default as the data routes.
  */
-export interface BrokerEnvironmentSwitchContext {
+export interface BrokerEnvironmentSwitchDeps {
   readSettingRaw(key: string): string | null;
   writeSetting?(key: string, value: string): void;
   env: Partial<Env>;
@@ -128,9 +130,9 @@ export interface BrokerEnvironmentSwitchContext {
 }
 
 /** Issue #2482: read the current selection (GET on either spelling). */
-export function handleBrokerEnvironmentGet(ctx: BrokerEnvironmentSwitchContext): Response {
+export function handleBrokerEnvironmentGet(deps: BrokerEnvironmentSwitchDeps): Response {
   return Response.json({
-    environment: resolveBrokerEnvironmentFromSettings(ctx.readSettingRaw, ctx.env),
+    environment: resolveBrokerEnvironmentFromSettings(deps.readSettingRaw, deps.env),
   });
 }
 
@@ -145,28 +147,33 @@ export function handleBrokerEnvironmentGet(ctx: BrokerEnvironmentSwitchContext):
  * never again return success while storing nothing.
  */
 export async function handleEnvironmentSwitch(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: BrokerEnvironmentSwitchDeps,
   request: Request,
-  ctx: BrokerEnvironmentSwitchContext,
 ): Promise<Response> {
+  void execution;
+  void universal;
   try {
     const body = (await request.json().catch(() => ({}))) as any;
     const requested = String(body.environment || "PROD").toUpperCase().trim();
     if (requested === "TEST" || requested === "PROD") {
-      if (!ctx.writeSetting) {
+      if (!deps.writeSetting) {
         return Response.json(
           { error: "Environment persistence unavailable." },
           { status: 500 },
         );
       }
-      ctx.writeSetting(BROKER_ENVIRONMENT_SETTING_KEY, requested);
+      deps.writeSetting(BROKER_ENVIRONMENT_SETTING_KEY, requested);
       // Issue #3471: the write has committed — notify the caller's
       // own instance (the session login server.ts stamps on the
       // request). No login, no instance to notify: the write still
       // stands and the observe floor owns convergence.
       const login = request.headers.get("x-user-login")?.trim();
-      if (ctx.notifySettingsChanged && login) {
+      if (deps.notifySettingsChanged && login) {
         try {
-          ctx.notifySettingsChanged({
+          deps.notifySettingsChanged({
             kind: "mode_changed",
             login,
             changedAt: new Date().toISOString(),
