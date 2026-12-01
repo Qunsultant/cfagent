@@ -150,13 +150,14 @@ async function seedMember(
 
 async function seedAccount(
   world: World,
-  overrides: { login?: string; tier?: string; tierSource?: string } = {},
+  overrides: { login?: string; tier?: string; tierSource?: string; creditsUSD?: number } = {},
 ): Promise<void> {
   await world.commercial.upsertAccount({
     userId: overrides.login ?? "user-1",
     tenantId: "tenant-a",
     tier: overrides.tier ?? "Free",
     tierSource: overrides.tierSource ?? "operator",
+    ...(overrides.creditsUSD !== undefined ? { creditsUSD: overrides.creditsUSD } : {}),
   });
 }
 
@@ -736,5 +737,56 @@ describe("expandPresetKey + gating helpers (#6151 S2)", () => {
     ]);
     expect(normalizeProductMenuMapping(undefined)).toEqual([]);
     expect(normalizeProductMenuMapping("junk")).toEqual([]);
+  });
+});
+
+describe("GET /api/platform/nav-availability user class (#3827)", () => {
+  it("returns free-with-credits for a Free account holding credits", async () => {
+    const world = makeWorld();
+    await seedMember(world);
+    await seedAccount(world, { tier: "Free", creditsUSD: 25 });
+    const sessionId = await mintSession(world);
+    const res = await callNav(world, sessionId);
+    expect(res?.status).toBe(200);
+    const body = (await res?.json()) as Record<string, unknown>;
+    expect(body.tier).toBe("Free");
+    expect(body.userClass).toBe("free-with-credits");
+  });
+
+  it("returns free for a Free account with no credits", async () => {
+    const world = makeWorld();
+    await seedMember(world);
+    await seedAccount(world, { tier: "Free", creditsUSD: 0 });
+    const sessionId = await mintSession(world);
+    const res = await callNav(world, sessionId);
+    expect(res?.status).toBe(200);
+    const body = (await res?.json()) as Record<string, unknown>;
+    expect(body.tier).toBe("Free");
+    expect(body.userClass).toBe("free");
+  });
+
+  it("returns pay-per-use for a PayPerUse account regardless of credits", async () => {
+    const world = makeWorld();
+    await seedMember(world);
+    await seedAccount(world, { tier: "PayPerUse", creditsUSD: 100 });
+    const sessionId = await mintSession(world);
+    const res = await callNav(world, sessionId);
+    expect(res?.status).toBe(200);
+    const body = (await res?.json()) as Record<string, unknown>;
+    expect(body.tier).toBe("PayPerUse");
+    expect(body.userClass).toBe("pay-per-use");
+  });
+
+  it("returns subscribed for a Subscribed account with an active subscription", async () => {
+    const world = makeWorld();
+    await seedMember(world);
+    await seedAccount(world, { tier: "Subscribed", tierSource: "subscription" });
+    await seedSubscription(world);
+    const sessionId = await mintSession(world);
+    const res = await callNav(world, sessionId);
+    expect(res?.status).toBe(200);
+    const body = (await res?.json()) as Record<string, unknown>;
+    expect(body.tier).toBe("Subscribed");
+    expect(body.userClass).toBe("subscribed");
   });
 });

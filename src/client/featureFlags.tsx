@@ -5,6 +5,8 @@ import React from "react";
 import type { FeatureFlag } from "../config/featureFlags";
 import type { NavTabId } from "./components/NavigationMenu";
 import { Badge, Card, CardHeader } from "./components/ui";
+import { getCachedPlatformContext } from "./platformContextStore";
+import { resolveEffectiveFlags } from "./featureFlagClasses";
 
 declare global {
   interface Window {
@@ -51,16 +53,28 @@ export const TAB_TO_FEATURE_MAP: Partial<Record<NavTabId, FeatureFlag>> = {
 /**
  * Reads initial feature flags injected by the server on page load (window.__FEATURES__),
  * falling back to screener-enabled default if not injected (e.g. dev server).
+ *
+ * Issue #3827: the injected flags are then narrowed by the caller's
+ * user class — the platform context (fetched once at Chat.tsx
+ * bootstrap) carries the class, and the class's grant from
+ * configuration decides which products the class sees. No class yet
+ * (context not loaded) or a class with no grant entry means the
+ * global flags unchanged: today's behaviour is the default. Every
+ * gate below reads through this function, so the class applies to
+ * tabs and product surfaces alike with no call-site change. The
+ * server routes remain the enforcement point for the global flag.
  */
 export function getClientFeatureFlags(): Record<string, boolean> {
-  if (typeof window !== "undefined" && window.__FEATURES__ && typeof window.__FEATURES__ === "object") {
-    return window.__FEATURES__;
-  }
-  return {
-    screener: true,
-    options_screener: true,
-    schedules: true,
-  };
+  const globalFlags =
+    typeof window !== "undefined" && window.__FEATURES__ && typeof window.__FEATURES__ === "object"
+      ? window.__FEATURES__
+      : {
+          screener: true,
+          options_screener: true,
+          schedules: true,
+        };
+  const userClass = getCachedPlatformContext()?.userClass ?? null;
+  return resolveEffectiveFlags(userClass, globalFlags);
 }
 
 /**

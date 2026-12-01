@@ -1,0 +1,35 @@
+{
+  "classes": {
+    "free-with-credits": {
+      "grants": [
+        "screener",
+        "options_screener",
+        "payment_assurance"
+      ]
+    }
+  },
+  "note": "Issue #3827: per-class product grants for feature flags. A class with an entry sees exactly its granted flags, ANDed with the global flags \u2014 a global OFF always wins, so a grant can only hide, never show. A class with no entry follows the global flags unchanged (today's behaviour). The free-with-credits set mirrors the product-surface flags the shipped defaults turn ON (screener + options_screener via defaults.features in src/config/environment.config.json; payment_assurance is default-ON since #2054), so shipping this slice changes nothing visible for the class under the shipped defaults. The set is the operator's call: edit this file, no code change. Verify the live Flagship dashboard's ON set against this list before relying on it \u2014 any globally-ON product missing here hides from the class. The unlimited-free grant (#3245) does not change the class; its push is #6152.",
+  "productSurfaceFlags": [
+    "screener",
+    "schedules",
+    "options_screener",
+    "options_contract_screen",
+    "options_strategy_panel",
+    "options_best_trade",
+    "options_compare",
+    "options_llm_ideas",
+    "options_llm_evaluate",
+    "options_discovery",
+    "options_scheduled",
+    "options_flows",
+    "options_iv_history",
+    "broker_panel_contract",
+    "autopilot",
+    "trading_orders",
+    "voice_trading",
+    "social_publishing",
+    "nlq",
+    "payments",
+    "payment_assurance"
+  ]
+}
