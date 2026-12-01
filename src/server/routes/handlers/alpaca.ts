@@ -19,7 +19,7 @@
  * Group 2 (between the /market-data/research block and the /market-data/compare block):
  * the alpaca-named market-data routes (the non-alpaca /market-data/quote, /market-data/fundamentals,
  * /market-data/bars, /market-data/research and /market-data/compare blocks moved to slice
- * #359-14's market-data research module — src/server/routes/handlers/marketDataResearch.ts) —
+ * #359-14's market-data research module — src/agents/routes/marketDataResearch.ts) —
  *   GET         /market-data/snapshot
  *   GET         /market-data/alpaca/account
  *   GET         /market-data/alpaca/positions
@@ -29,28 +29,41 @@
  * Every handler ends with an explicit `return null` - never undefined.
  *
  * Handlers that used OrchestratorAgent state receive it via the explicit
- * AlpacaRouteContext parameter; there are no new globals and no
+ * AlpacaRouteDeps parameter; there are no new globals and no
  * back-references into the class. Audit events stay funneled through the
- * single-owner recordAudit() via ctx.audit (no behavior change to audit
+ * single-owner recordAudit() via deps.audit (no behavior change to audit
  * semantics). Alpaca credential handling is byte-identical — the module
  * constructs MarketDataResearchService exactly as the inline blocks did.
  */
 
-import { MarketDataResearchService } from "../../../services/marketDataResearch";
-import { codedMessage } from "../../../outcomes/outcomeAspects";
-import type { AgentName, Env } from "../../../types";
+import { MarketDataResearchService } from "../../services/marketDataResearch";
+import { codedMessage } from "../../outcomes/outcomeAspects";
+import type { AgentName, Env } from "../../types";
 import {
-  resolveMarketDataRestSwitch,
+  ALPACA_ORDER_MODE_SWITCH,
+  ALPACA_READS_MODE_SWITCH,
+  MARKET_DATA_SNAPSHOT_MODE_SWITCH,
+  marketDataConfigErrorEvent,
   marketDataSnapshotAudit,
   marketDataReadsAuditEvent,
   normalizeMarketDataOrderInput,
   marketDataOrderAuditEvent,
   marketDataOrderAuditPayload,
-} from "../../../config/marketDataModes";
+  resolveAlpacaOrderMode,
+  resolveAlpacaReadsMode,
+  resolveMarketDataSnapshotMode,
+  type AlpacaOrderMode,
+  type AlpacaReadsMode,
+  type MarketDataSnapshotMode,
+} from "../../config/marketDataModes";
+import { levelsFromOutcome } from "../../config/modeSwitch";
+import { universalModesOf } from "../../config/universalModes";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the alpaca handlers need. */
-export interface AlpacaRouteContext {
-  /** Worker environment (owner: OrchestratorAgent - was `ctx.env`). */
+export interface AlpacaRouteDeps {
+  /** Worker environment (owner: OrchestratorAgent - was `deps.env`). */
   env: Env;
   /** Single-owner audit funnel (owner: OrchestratorAgent.recordAudit - was `this.audit`). */
   audit(
@@ -58,8 +71,6 @@ export interface AlpacaRouteContext {
     agent: AgentName | "judge" | "nlq" | "orchestrator",
     payload: Record<string, unknown>
   ): void;
-  /** #1727: optional session/user carriers for the market-data switches (run comes from query `?mode=` / body `mode`, global env from `env`). Populated by the execution-context owner; unset carriers fall through to env. See src/config/marketDataModes.ts. */
-  scopedMarketDataModes?: import("../../../config/marketDataModes").MarketDataScopedModes;
 }
 
 /**
@@ -83,25 +94,103 @@ function withAlpacaOutcome<T extends { success: boolean; message?: string }>(
   return { ...result, message: outcome.error, error: outcome.error, code: outcome.code };
 }
 
-/** #1727: adapts this module's route context to the marketDataModes switch host (the ctx audit type is narrower than the host's, so it is wrapped rather than passed through). */
-function marketDataSwitchHost(ctx: AlpacaRouteContext) {
-  return {
-    scopedMarketDataModes: ctx.scopedMarketDataModes,
-    env: ctx.env,
-    audit: (type: string, agent: any, payload: Record<string, unknown>) => ctx.audit(type, agent, payload),
+/**
+ * #6983: resolves one market-data switch for a route from the composed
+ * section (run `?mode=` / body `mode` over the section's session/user/
+ * env/file levels) with the route's legacy. An invalid winning value
+ * fails closed to the legacy and is audited as market_data.config_error
+ * (agent "trading", the alpaca family's audit category) with the same
+ * payload the RestSwitch host wrapper audited. A caller with no composed
+ * universal (the Worker API, a test) falls back to an env-only
+ * resolution with identical answers.
+ */
+function marketDataModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: AlpacaRouteDeps,
+  key: "snapshot",
+  run: unknown,
+  legacy: MarketDataSnapshotMode,
+): MarketDataSnapshotMode;
+function marketDataModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: AlpacaRouteDeps,
+  key: "reads",
+  run: unknown,
+  legacy: AlpacaReadsMode,
+): AlpacaReadsMode;
+function marketDataModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: AlpacaRouteDeps,
+  key: "order",
+  run: unknown,
+  legacy: AlpacaOrderMode,
+): AlpacaOrderMode;
+function marketDataModeFromSection(
+  universal: UniversalEnvContext | undefined,
+  deps: AlpacaRouteDeps,
+  key: "snapshot" | "reads" | "order",
+  run: unknown,
+  legacy: string,
+): string {
+  const section = universalModesOf(
+    universal,
+    deps.env as unknown as Record<string, unknown> | undefined,
+  ).marketData;
+  const auditInvalid = (
+    resolved: { mode: string; invalid: boolean; raw?: string; source: string },
+    envVar: string,
+  ): void => {
+    if (resolved.invalid) {
+      deps.audit(marketDataConfigErrorEvent(), "trading", {
+        switch: envVar,
+        raw: resolved.raw,
+        level: resolved.source,
+        failedClosedTo: resolved.mode,
+      });
+    }
   };
+  switch (key) {
+    case "snapshot": {
+      const resolved = resolveMarketDataSnapshotMode(
+        levelsFromOutcome(section.snapshot, run),
+        legacy as MarketDataSnapshotMode,
+      );
+      auditInvalid(resolved, MARKET_DATA_SNAPSHOT_MODE_SWITCH);
+      return resolved.mode;
+    }
+    case "reads": {
+      const resolved = resolveAlpacaReadsMode(
+        levelsFromOutcome(section.alpacaReads, run),
+        legacy as AlpacaReadsMode,
+      );
+      auditInvalid(resolved, ALPACA_READS_MODE_SWITCH);
+      return resolved.mode;
+    }
+    case "order": {
+      const resolved = resolveAlpacaOrderMode(
+        levelsFromOutcome(section.alpacaOrder, run),
+        legacy as AlpacaOrderMode,
+      );
+      auditInvalid(resolved, ALPACA_ORDER_MODE_SWITCH);
+      return resolved.mode;
+    }
+  }
 }
 
 /**
  * Alpaca Trading API v2 Endpoints. Invoked from routeRequest at the exact position the original blocks occupied (after the watchlists delegation); returns a Response when one of the /trading/alpaca paths matches, or null to continue sequential matching.
  */
 export async function handleAlpacaTradingRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AlpacaRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: AlpacaRouteContext
 ): Promise<Response | null> {
+  void execution;
   // ==========================================
   // Alpaca Trading API v2 Endpoints
   // ==========================================
@@ -116,20 +205,20 @@ export async function handleAlpacaTradingRoutes(
   if (path.endsWith("/trading/alpaca/order") && request.method === "POST") {
     try {
       const body = (await request.json().catch(() => ({}))) as any;
-      const orderMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "order", body.mode, "trading");
+      const orderMode = marketDataModeFromSection(universal, deps, "order", body.mode, "trading");
       const normalized = normalizeMarketDataOrderInput(body, orderMode);
 
       if (!normalized.symbol || !String(normalized.symbol).trim()) {
         return Response.json({ error: "Stock symbol is required" }, { status: 400 });
       }
 
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       // Issue #3782: the REST caller supplies the limit price in the
       // request body, so the placement declares user provenance for
       // the guard in placeOrder.
       const orderResult = await marketDataResearch.placeAlpacaOrder({ ...normalized, priceSource: { kind: "user" } });
 
-      ctx.audit(marketDataOrderAuditEvent(orderMode), "trading", marketDataOrderAuditPayload(orderMode, normalized, orderResult));
+      deps.audit(marketDataOrderAuditEvent(orderMode), "trading", marketDataOrderAuditPayload(orderMode, normalized, orderResult));
       return Response.json(orderResult);
     } catch (err: any) {
       return Response.json({ error: err.message || "Failed to place Alpaca order" }, { status: 500 });
@@ -142,12 +231,12 @@ export async function handleAlpacaTradingRoutes(
   // (queried) audit; #1733 keeps the twin default question.
   if (path.endsWith("/trading/alpaca/account") && request.method === "GET") {
     try {
-      const readsMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "reads", url.searchParams.get("mode"), "none");
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const readsMode = marketDataModeFromSection(universal, deps, "reads", url.searchParams.get("mode"), "none");
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const account = await marketDataResearch.getAlpacaAccount();
       const event = marketDataReadsAuditEvent(readsMode, "account");
       if (event) {
-        ctx.audit(event, "trading", {
+        deps.audit(event, "trading", {
           success: account.success,
           accountId: account.account?.id,
           buyingPower: account.account?.buying_power,
@@ -163,12 +252,12 @@ export async function handleAlpacaTradingRoutes(
   // Get Alpaca Open Positions
   if (path.endsWith("/trading/alpaca/positions") && request.method === "GET") {
     try {
-      const readsMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "reads", url.searchParams.get("mode"), "none");
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const readsMode = marketDataModeFromSection(universal, deps, "reads", url.searchParams.get("mode"), "none");
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const positions = await marketDataResearch.getAlpacaPositions();
       const event = marketDataReadsAuditEvent(readsMode, "positions");
       if (event) {
-        ctx.audit(event, "trading", {
+        deps.audit(event, "trading", {
           success: positions.success,
           count: positions.positions?.length || 0,
           symbols: positions.positions?.map((p: any) => p.symbol) || [],
@@ -183,13 +272,13 @@ export async function handleAlpacaTradingRoutes(
   // Get Alpaca Orders List
   if (path.endsWith("/trading/alpaca/orders") && request.method === "GET") {
     try {
-      const readsMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "reads", url.searchParams.get("mode"), "none");
+      const readsMode = marketDataModeFromSection(universal, deps, "reads", url.searchParams.get("mode"), "none");
       const status = (url.searchParams.get("status") || "open") as any;
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const orders = await marketDataResearch.getAlpacaOrders(status);
       const event = marketDataReadsAuditEvent(readsMode, "orders");
       if (event) {
-        ctx.audit(event, "trading", {
+        deps.audit(event, "trading", {
           status,
           count: orders.orders?.length || 0,
         });
@@ -206,12 +295,16 @@ export async function handleAlpacaTradingRoutes(
  * Alpaca-named market-data routes. Invoked from routeRequest at the exact position the original blocks occupied (between /market-data/research and /market-data/compare); returns a Response when one of the alpaca market-data paths matches, or null to continue sequential matching.
  */
 export async function handleAlpacaMarketDataRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AlpacaRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: AlpacaRouteContext
 ): Promise<Response | null> {
+  void execution;
   // Alpaca real-time market snapshot & NBBO spread
   // #1727 F03: snapshot mode (run `?mode=` > session > user > env
   // > rest legacy). mcp = required symbol (400 when missing) +
@@ -219,15 +312,15 @@ export async function handleAlpacaMarketDataRoutes(
   // alpaca.snapshot_queried audit.
   if ((path.endsWith("/market-data/snapshot") || path.endsWith("/foss/snapshot")) && request.method === "GET") {
     try {
-      const snapshotMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "snapshot", url.searchParams.get("mode"), "rest");
+      const snapshotMode = marketDataModeFromSection(universal, deps, "snapshot", url.searchParams.get("mode"), "rest");
       const symbol = snapshotMode === "mcp" ? (url.searchParams.get("symbol") || "") : (url.searchParams.get("symbol") || "NVDA");
       if (snapshotMode === "mcp" && !symbol.trim()) {
         return Response.json({ error: "symbol is required" }, { status: 400 });
       }
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const snapshot = await marketDataResearch.getAlpacaSnapshot(symbol);
       const [event, payload] = marketDataSnapshotAudit(snapshotMode, symbol, snapshot);
-      ctx.audit(event, "trading", payload);
+      deps.audit(event, "trading", payload);
       return Response.json(snapshot);
     } catch (err) {
       return Response.json(alpacaUpstreamOutcome(), { status: 500 });
@@ -239,12 +332,12 @@ export async function handleAlpacaMarketDataRoutes(
   // *_queried audit). mcp selects the *.query audit, none silences.
   if ((path.endsWith("/market-data/alpaca/account") || path.endsWith("/foss/alpaca/account")) && request.method === "GET") {
     try {
-      const readsMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "reads", url.searchParams.get("mode"), "rest");
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const readsMode = marketDataModeFromSection(universal, deps, "reads", url.searchParams.get("mode"), "rest");
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const result = await marketDataResearch.getAlpacaAccount();
       const event = marketDataReadsAuditEvent(readsMode, "account");
       if (event) {
-        ctx.audit(event, "trading", {
+        deps.audit(event, "trading", {
           success: result.success,
           accountId: result.account?.id,
           buyingPower: result.account?.buying_power,
@@ -260,12 +353,12 @@ export async function handleAlpacaMarketDataRoutes(
   // Alpaca Trading v2: Portfolio Positions with Agentic Tracing
   if ((path.endsWith("/market-data/alpaca/positions") || path.endsWith("/foss/alpaca/positions")) && request.method === "GET") {
     try {
-      const readsMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "reads", url.searchParams.get("mode"), "rest");
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const readsMode = marketDataModeFromSection(universal, deps, "reads", url.searchParams.get("mode"), "rest");
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const result = await marketDataResearch.getAlpacaPositions();
       const event = marketDataReadsAuditEvent(readsMode, "positions");
       if (event) {
-        ctx.audit(event, "trading", {
+        deps.audit(event, "trading", {
           success: result.success,
           count: result.positions?.length || 0,
           symbols: result.positions?.map((p: any) => p.symbol) || [],
@@ -280,13 +373,13 @@ export async function handleAlpacaMarketDataRoutes(
   // Alpaca Trading v2: Order History Ledger with Agentic Tracing
   if ((path.endsWith("/market-data/alpaca/orders") || path.endsWith("/foss/alpaca/orders")) && request.method === "GET") {
     try {
-      const readsMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "reads", url.searchParams.get("mode"), "rest");
+      const readsMode = marketDataModeFromSection(universal, deps, "reads", url.searchParams.get("mode"), "rest");
       const status = (url.searchParams.get("status") || "open") as "open" | "closed" | "all";
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       const result = await marketDataResearch.getAlpacaOrders(status);
       const event = marketDataReadsAuditEvent(readsMode, "orders");
       if (event) {
-        ctx.audit(event, "trading", {
+        deps.audit(event, "trading", {
           status,
           count: result.orders?.length || 0,
         });
@@ -306,20 +399,20 @@ export async function handleAlpacaMarketDataRoutes(
   if ((path.endsWith("/market-data/alpaca/order") || path.endsWith("/foss/alpaca/order")) && request.method === "POST") {
     try {
       const body = (await request.json().catch(() => ({}))) as any;
-      const orderMode = resolveMarketDataRestSwitch(marketDataSwitchHost(ctx), "order", body.mode, "market-data");
+      const orderMode = marketDataModeFromSection(universal, deps, "order", body.mode, "market-data");
       const normalized = normalizeMarketDataOrderInput(body, orderMode);
 
       if (!normalized.symbol || !String(normalized.symbol).trim()) {
         return Response.json({ error: "Symbol is required" }, { status: 400 });
       }
 
-      const marketDataResearch = new MarketDataResearchService(ctx.env);
+      const marketDataResearch = new MarketDataResearchService(deps.env);
       // Issue #3782: the REST caller supplies the limit price in the
       // request body, so the placement declares user provenance for
       // the guard in placeOrder.
       const result = await marketDataResearch.placeAlpacaOrder({ ...normalized, priceSource: { kind: "user" } });
 
-      ctx.audit(marketDataOrderAuditEvent(orderMode), "trading", marketDataOrderAuditPayload(orderMode, normalized, result));
+      deps.audit(marketDataOrderAuditEvent(orderMode), "trading", marketDataOrderAuditPayload(orderMode, normalized, result));
 
       return Response.json(result);
     } catch (err) {

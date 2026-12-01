@@ -31,11 +31,13 @@ import { TradingPlatformRegistry, brokerSupports } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { isFeatureEnabled } from "../../../config/featureFlags";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The flag that owns this surface (#2853). */
 export const BROKER_PANEL_CONTRACT_FLAG = "broker_panel_contract";
 
-export interface BrokerReadsRouteContext {
+export interface BrokerReadsRouteDeps {
   env: Env;
   getOrm: () => DatabaseORM | undefined;
   readSettingRaw: (key: string) => string | null | undefined;
@@ -124,12 +126,17 @@ function featureDisabledResponse(): Response {
 }
 
 export async function handleBrokerReadsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: BrokerReadsRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: BrokerReadsRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const wantsAccounts = path.endsWith("/broker/accounts");
   const wantsPositions = path.endsWith("/broker/positions");
   const wantsStatus = path.endsWith("/broker/status");
@@ -151,14 +158,14 @@ export async function handleBrokerReadsRoutes(
   if (request.method !== "GET") return null;
 
   // Flag first: a disabled surface must not touch the broker at all.
-  if (!(await isFeatureEnabled(ctx.env, BROKER_PANEL_CONTRACT_FLAG))) {
+  if (!(await isFeatureEnabled(deps.env, BROKER_PANEL_CONTRACT_FLAG))) {
     return featureDisabledResponse();
   }
 
-  const broker = await resolveTenantBroker(ctx.env);
+  const broker = await resolveTenantBroker(deps.env);
   const userLogin = request.headers.get("x-user-login") || "";
-  const readSetting = (key: string) => ctx.readSettingRaw(key) ?? null;
-  const environment = resolveBrokerEnvironmentFromSettings(readSetting, ctx.env);
+  const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
+  const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
 
   // Status and quote do not share the accounts/positions capability gate.
   if (wantsAccounts || wantsPositions) {
@@ -195,7 +202,7 @@ export async function handleBrokerReadsRoutes(
     }
   }
 
-  const platform = TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm(), userLogin, environment);
+  const platform = TradingPlatformRegistry.getPlatform(broker, deps.env, deps.getOrm(), userLogin, environment);
 
   if (wantsAccounts) {
     if (typeof platform.getAccounts !== "function") {

@@ -19,29 +19,34 @@
  * scan (handler export to the next export) sees exactly the
  * two conditions in this file, in order.
  */
-import { resolveDlqDepthAlertThreshold } from "../../../config/dlqDepthAlert";
-import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema, type DeadLetterStoreDb } from "../../../data/createDeadLetterStorePorts";
-import { maybeAlertDlqDepth } from "../../../messaging/dlqDepthAlert";
-import { replayDeadLetter, type ReplaySender } from "../../../messaging/deadLetterReplay";
-import type { DeadLetterStore } from "../../../messaging/deadLetterStorePorts";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
+import { resolveDlqDepthAlertThreshold } from "../../config/dlqDepthAlert";
+import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema, type DeadLetterStoreDb } from "../../data/createDeadLetterStorePorts";
+import { maybeAlertDlqDepth } from "../../messaging/dlqDepthAlert";
+import { replayDeadLetter, type ReplaySender } from "../../messaging/deadLetterReplay";
+import type { DeadLetterStore } from "../../messaging/deadLetterStorePorts";
+import { postSlackText, resourceSlackPost } from "../resourceGoals";
+import type { SlackDeliveryEnv } from "../social/delivery";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { sessionStore, wiredMembershipStore } from "../../../security/session";
-import type { MembershipStore } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
-import type { Env } from "../../../types";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { resolveStoreOperatorAccess } from "../../security/storeOperatorGate";
+import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { sessionStore } from "../../security/session";
+import type { MembershipStore } from "../../security/authorization";
+import type { KvLike } from "../../security/kvResilience";
+import type { Env } from "../../types";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/dlq",
+  component: "agents/routes/dlq",
 });
 
-export interface DlqRouteContext {
+/** #6983: the subset of OrchestratorAgent surface the DLQ routes need. Raw env stays
+ * in Deps (AGENT_DB + queue bindings have no UniversalEnvContext field). */
+export interface DlqRouteDeps {
   env: unknown;
   /** Test seam: production builds the store from env.AGENT_DB. */
   store?: DeadLetterStore | null;
@@ -69,7 +74,7 @@ async function isDlqOperator(env: unknown, login: string | null): Promise<boolea
   let membershipStore: MembershipStore | undefined;
   try {
     kv = sessionStore(env as Env);
-    membershipStore = wiredMembershipStore(env as Env);
+    membershipStore = createKvMembershipStore(kv);
   } catch {
     kv = undefined;
     membershipStore = undefined;
@@ -100,12 +105,17 @@ function sendersFromEnv(env: unknown): Record<string, ReplaySender> {
 }
 
 export async function handleDlqRoutes(
+  // #6983: the composed pair leads every handler signature; unused here.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: DlqRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: DlqRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void url;
   void sessionId;
   // Issue #4588: the Worker strips the /api prefix before forwarding
@@ -113,10 +123,10 @@ export async function handleDlqRoutes(
   // endsWith on the tail also matches the unstripped form.
   if (path.endsWith("/ops/dlq/records") && request.method === "GET") {
     const login = request.headers.get("x-user-login")?.trim() || null;
-    if (!(await isDlqOperator(ctx.env, login))) {
+    if (!(await isDlqOperator(deps.env, login))) {
       return new Response("Forbidden: store operator required.", { status: 403 });
     }
-    const store = ctx.store ?? createDeadLetterStoreAdapter(ctx.env as { AGENT_DB?: unknown });
+    const store = deps.store ?? createDeadLetterStoreAdapter(deps.env as { AGENT_DB?: unknown });
     if (!store) return json({ error: "Dead-letter store is not bound." }, 503);
     try {
       const db = (store as { db?: DeadLetterStoreDb }).db;
@@ -142,10 +152,10 @@ export async function handleDlqRoutes(
   }
   if (path.endsWith("/ops/dlq/replay") && request.method === "POST") {
     const login = request.headers.get("x-user-login")?.trim() || null;
-    if (!(await isDlqOperator(ctx.env, login))) {
+    if (!(await isDlqOperator(deps.env, login))) {
       return new Response("Forbidden: store operator required.", { status: 403 });
     }
-    const store = ctx.store ?? createDeadLetterStoreAdapter(ctx.env as { AGENT_DB?: unknown });
+    const store = deps.store ?? createDeadLetterStoreAdapter(deps.env as { AGENT_DB?: unknown });
     if (!store) return json({ error: "Dead-letter store is not bound." }, 503);
     try {
       const db = (store as { db?: DeadLetterStoreDb }).db;
@@ -157,7 +167,7 @@ export async function handleDlqRoutes(
     if (!body || typeof body.recordId !== "string" || !body.recordId) {
       return json({ error: "recordId is required." }, 400);
     }
-    const senders = ctx.senders ?? sendersFromEnv(ctx.env);
+    const senders = deps.senders ?? sendersFromEnv(deps.env);
     // Issue #3907: same {error}-JSON guarantee as the records
     // branch above — a replay failure never surfaces as a bare 500.
     let result;
@@ -180,13 +190,13 @@ export async function handleDlqRoutes(
     // next landing. Never fails the replay response.
     try {
       const sendAlert =
-        ctx.sendAlert ??
+        deps.sendAlert ??
         (async (text: string) => {
-          await postSlackText({ post: resourceSlackPost, env: ctx.env as SlackDeliveryEnv, text });
+          await postSlackText({ post: resourceSlackPost, env: deps.env as SlackDeliveryEnv, text });
         });
       await maybeAlertDlqDepth({
         store,
-        threshold: resolveDlqDepthAlertThreshold(ctx.env as Record<string, unknown>),
+        threshold: resolveDlqDepthAlertThreshold(deps.env as Record<string, unknown>),
         sendAlert,
         nowMs: Date.now(),
       });

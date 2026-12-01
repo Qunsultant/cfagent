@@ -11,14 +11,16 @@
  * the caller's context — the module only knows before/after.
  */
 
-import type { Env } from "../../../types";
+import type { Env } from "../../types";
 import {
   TRADING_LIMIT_KEYS,
   applyTradingLimitChange,
   resolveTradingLimits,
-} from "../../../trading";
+} from "../../trading";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface BrokerLimitRouteContext {
+export interface BrokerLimitRouteDeps {
   env: Partial<Env>;
   readSettingRaw(key: string): string | null;
   writeSetting?(key: string, value: string): void;
@@ -26,19 +28,24 @@ export interface BrokerLimitRouteContext {
 }
 
 export async function handleBrokerLimitRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: BrokerLimitRouteDeps,
   request: Request,
   url: URL,
   path: string,
-  ctx: BrokerLimitRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   if (!path.endsWith("/broker/limits")) return null;
 
   if (request.method === "GET") {
     const symbol = url.searchParams.get("symbol");
     const snapshot = resolveTradingLimits({
       symbol,
-      env: ctx.env,
-      readSetting: (key) => ctx.readSettingRaw(key),
+      env: deps.env,
+      readSetting: (key) => deps.readSettingRaw(key),
     });
     return Response.json({ brokerLimits: snapshot });
   }
@@ -49,8 +56,8 @@ export async function handleBrokerLimitRoutes(
       key: body.key,
       value: body.value,
       symbol: body.symbol === undefined || body.symbol === null ? null : String(body.symbol),
-      readSetting: (key) => ctx.readSettingRaw(key),
-      writeSetting: ctx.writeSetting ? (key, value) => ctx.writeSetting!(key, value) : undefined,
+      readSetting: (key) => deps.readSettingRaw(key),
+      writeSetting: deps.writeSetting ? (key, value) => deps.writeSetting!(key, value) : undefined,
     });
 
     if (!result.ok) {
@@ -60,7 +67,7 @@ export async function handleBrokerLimitRoutes(
       );
     }
 
-    ctx.audit?.("trading.limit_changed", "trading", {
+    deps.audit?.("trading.limit_changed", "trading", {
       key: result.change.key,
       symbol: result.change.symbol,
       before: result.change.before,
@@ -72,8 +79,8 @@ export async function handleBrokerLimitRoutes(
 
     const snapshot = resolveTradingLimits({
       symbol: result.change.symbol,
-      env: ctx.env,
-      readSetting: (key) => ctx.readSettingRaw(key),
+      env: deps.env,
+      readSetting: (key) => deps.readSettingRaw(key),
     });
     return Response.json({ change: result.change, brokerLimits: snapshot });
   }

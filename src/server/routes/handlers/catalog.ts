@@ -47,19 +47,21 @@ import {
   type CatalogEntryInput,
   type CatalogEntryStatus,
   type CatalogGates,
-} from "../../../data/catalogPorts";
+} from "../../data/catalogPorts";
 import {
   CATALOG_FILE_DEFINITIONS,
   FILE_DEFINITION_IDS,
   getLayer,
-} from "../../../data/catalogDefinitions";
-import { buildCatalogPorts } from "../../../data/createCatalogPorts";
-import { CatalogService } from "../../../services/catalogService";
-import type { Env } from "../../../types";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+} from "../../data/catalogDefinitions";
+import { buildCatalogPorts } from "../../data/createCatalogPorts";
+import { CatalogService } from "../../services/catalogService";
+import type { Env } from "../../types";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface these handlers need. */
-export interface CatalogRouteContext {
+export interface CatalogRouteDeps {
   env: Env;
   getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
 }
@@ -143,12 +145,17 @@ function isGatesObject(value: unknown): value is CatalogGates {
  * sequential matching).
  */
 export async function handleCatalogRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: CatalogRouteDeps,
   request: Request,
   url: URL,
   path: string,
   _sessionId: string,
-  ctx: CatalogRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   // Live shape (issue #6604 follow-up): the Worker strips the
   // "/api" prefix before forwarding to this agent
   // (src/server/routes/core.ts: subPath = path.replace(/^\/api/, "")),
@@ -170,7 +177,7 @@ export async function handleCatalogRoutes(
 
   // Fail closed: without the instance's verified login context
   // there is no "own instance" to read or write.
-  const executionContext = await ctx
+  const executionContext = await deps
     .getScreenerExecutionContext()
     .catch(() => undefined);
   const userLogin = executionContext?.userLogin;
@@ -181,7 +188,7 @@ export async function handleCatalogRoutes(
   let service: CatalogService;
   try {
     const ports = await buildCatalogPorts(
-      ctx.env as { AGENT_DB?: unknown; CATALOG_D1_ENABLED?: string },
+      deps.env as { AGENT_DB?: unknown; CATALOG_D1_ENABLED?: string },
     );
     if (!ports) {
       return Response.json(

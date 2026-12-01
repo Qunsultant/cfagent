@@ -18,22 +18,22 @@
  * other handler is preserved by the two call sites.
  *
  * Handlers that used OrchestratorAgent private helpers/state receive them
- * via the explicit AdsRevenueReferralsRouteContext parameter; there are no
+ * via the explicit AdsRevenueReferralsRouteDeps parameter; there are no
  * new globals and no back-references into the class.
  */
 
-import type { AdRecord, AgentName, CategoryRecord, ExternalAdRecord } from "../../../types";
-import type { Env } from "../../../types";
-import type { MarketplacePorts } from "../../../data/marketplacePorts";
-import { buildMarketplacePorts } from "../../../data/buildMarketplacePorts";
-import type { DatabaseORM, SqlStorage } from "../../../orm";
+import type { AdRecord, AgentName, CategoryRecord, ExternalAdRecord } from "../../types";
+import type { Env } from "../../types";
+import type { MarketplacePorts } from "../../data/marketplacePorts";
+import { buildMarketplacePorts } from "../../data/buildMarketplacePorts";
+import type { DatabaseORM, SqlStorage } from "../../orm";
 import { runRestTool } from "./restToolBridge";
-import { resolveAdsTier, resolveServerAdsConfig } from "../../../services/adsTier";
-import { resolveEnvironmentConfig } from "../../../config/environment";
-import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
+import { resolveAdsTier, resolveServerAdsConfig } from "../../services/adsTier";
+import { resolveEnvironmentConfig } from "../../config/environment";
+import { createCommercialAdapter } from "../../data/createCommercialPorts";
+import { COMMERCIAL_DEFAULTS } from "../../config/commercialDefaults";
+import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
+import { resolveEffectiveTier } from "../../data/subscriptionPorts";
 import {
   ADS_REVENUE_SWITCHES,
   adsRevenueConfigErrorEvent,
@@ -48,25 +48,27 @@ import {
   externalAdImpressionEarnings,
   externalAdListOptions,
   externalAdUpdatePatch,
-  levelsForDomain,
   referralCreateValues,
   referralListOptions,
   resolveAdsRevenueMode,
   type AdsRevenueDomain,
   type AdsRevenueMode,
-  type AdsRevenueScopedModes,
-} from "../../../config/adsRevenueModes";
+} from "../../config/adsRevenueModes";
+import { levelsFromOutcome } from "../../config/modeSwitch";
+import { universalModesOf } from "../../config/universalModes";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/adsRevenueReferrals",
+  component: "agents/routes/adsRevenueReferrals",
 });
 
 /** The subset of OrchestratorAgent surface the ads/revenue/referrals handlers need. */
-export interface AdsRevenueReferralsRouteContext {
+export interface AdsRevenueReferralsRouteDeps {
   getOrm?(): DatabaseORM | undefined;
   ensureTables?(): SqlStorage | undefined;
   audit(
@@ -87,46 +89,51 @@ export interface AdsRevenueReferralsRouteContext {
    * #1721: global-env fallback for the three switches (passed from the
    * orchestrator's Worker env). Optional so existing test literals
    * keep typechecking; unset env falls through to the built-in
-   * "route" default.
+   * "rest" default.
    */
   env?: {
     CATEGORIES_MODE?: unknown;
     REFERRALS_MODE?: unknown;
     EXTERNAL_ADS_MODE?: unknown;
   };
-  /**
-   * #1721: session/user carriers for the three switches, populated by
-   * the execution-context owner. Unset carriers fall through to env.
-   */
-  scopedModes?: AdsRevenueScopedModes;
 }
 
 /**
- * #1721: resolves one switch for a REST request in run > session >
- * user > env > builtin order. Run = body `mode`, else `?mode=`.
- * An invalid winning value fails closed to "route" and is logged +
- * audited as `<domain>.config_error` before the request proceeds.
+ * #6983: resolves one switch for a REST request from the composed
+ * section (run = body `mode`, else `?mode=`, over the section's
+ * session/user/env/file levels). An invalid winning value fails closed
+ * to "rest" and is logged + audited as `<domain>.config_error` with the
+ * same payload the route audited before. A caller with no composed
+ * universal (the Worker API, a test) falls back to an env-only
+ * resolution with identical answers.
  */
 function resolveRouteMode(
-  ctx: AdsRevenueReferralsRouteContext,
+  universal: UniversalEnvContext | undefined,
+  deps: AdsRevenueReferralsRouteDeps,
   domain: AdsRevenueDomain,
   run: unknown
 ): AdsRevenueMode {
   const switchName = ADS_REVENUE_SWITCHES[domain];
   const resolved = resolveAdsRevenueMode(
-    levelsForDomain(ctx.scopedModes, domain, run, ctx.env?.[switchName])
+    levelsFromOutcome(
+      universalModesOf(
+        universal,
+        deps.env as Record<string, unknown> | undefined,
+      ).adsRevenue[domain],
+      run,
+    ),
   );
   if (resolved.invalid) {
     structuredLog.error("adsRevenueReferrals.ads_revenue_mode_config_invalid", {
-      message: `[ads-revenue] invalid ${switchName} value ${JSON.stringify(resolved.raw)} — failing closed to "route"`,
+      message: `[ads-revenue] invalid ${switchName} value ${JSON.stringify(resolved.raw)} — failing closed to "rest"`,
       setting: switchName,
       value: resolved.raw ?? "",
-      resolved: "route",
+      resolved: "rest",
     });
-    ctx.audit(adsRevenueConfigErrorEvent(domain), "orchestrator", {
+    deps.audit(adsRevenueConfigErrorEvent(domain), "orchestrator", {
       setting: switchName,
       value: resolved.raw ?? "",
-      resolved: "route",
+      resolved: "rest",
     });
   }
   return resolved.mode;
@@ -153,17 +160,17 @@ function runModeOf(body: unknown, url: URL): unknown {
  * attribute.
  *
  * - tier: the store record's tier when one exists for the verified
- *   login (the store is the record; ctx is a claim, so the store
- *   wins on disagreement), otherwise ctx.viewerTier via
+ *   login (the store is the record; deps is a claim, so the store
+ *   wins on disagreement), otherwise deps.viewerTier via
  *   resolveAdsTier. Only the exact value "Subscribed" suppresses.
  * - tenantAdsEnabled: the tenant's system-wide ads flag (tenant off
  *   beats tier — no ads for anyone in that tenant). Absent = true.
  *
  * Fail direction is SERVE: no verified login, no env, or any store
- * failure returns the ctx tier + enabled (the server lists are the
+ * failure returns the deps tier + enabled (the server lists are the
  * enforcement boundary, and a store blip must not blank ads for
  * every Free user — nor invent a tier nobody holds). A populated
- * Subscribed ctx tier still suppresses on store failure, since
+ * Subscribed deps tier still suppresses on store failure, since
  * that claim comes from trusted server code, not the caller.
  * Ads reads never ensure the schema.
  *
@@ -179,16 +186,16 @@ function runModeOf(body: unknown, url: URL): unknown {
  */
 async function resolveAdsViewer(
   request: Request,
-  ctx: AdsRevenueReferralsRouteContext,
+  deps: AdsRevenueReferralsRouteDeps,
 ): Promise<{ tier: "Free" | "Subscribed"; tenantAdsEnabled: boolean }> {
-  const ctxTier = resolveAdsTier(ctx.viewerTier);
+  const ctxTier = resolveAdsTier(deps.viewerTier);
   const serve = { tier: ctxTier, tenantAdsEnabled: true };
   const login = (request.headers.get("x-user-login") ?? "").trim() || null;
-  // The ctx env type is narrowed for #1721, but the orchestrator
+  // The deps env type is narrowed for #1721, but the orchestrator
   // passes the full Worker env at runtime — the cast recovers it.
   // D1 is shared across instances, so the handler reads it
   // directly: no canonical-instance hop.
-  const env = ctx.env as unknown as { AGENT_DB?: unknown } | undefined;
+  const env = deps.env as unknown as { AGENT_DB?: unknown } | undefined;
   if (!login || !env) {
     return serve;
   }
@@ -220,24 +227,28 @@ async function resolveAdsViewer(
 
 async function isAdsSuppressed(
   request: Request,
-  ctx: AdsRevenueReferralsRouteContext,
+  deps: AdsRevenueReferralsRouteDeps,
 ): Promise<boolean> {
-  const viewer = await resolveAdsViewer(request, ctx);
+  const viewer = await resolveAdsViewer(request, deps);
   return !viewer.tenantAdsEnabled || viewer.tier === "Subscribed";
 }
 
 export async function handleAdsRevenueReferralsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AdsRevenueReferralsRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: AdsRevenueReferralsRouteContext
 ): Promise<Response | null> {
+  void execution;
   // Referral Categories ORM Management API
   // #1721: value contract switched by CATEGORIES_MODE (default route);
   // list ordering is identical in both modes (sort_order ASC).
   if (path.endsWith("/categories")) {
-    const mp = await (ctx.getOrm?.()?.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }, ctx.ensureTables?.() as SqlStorage));
+    const mp = await (deps.getOrm?.()?.marketplacePorts((deps.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((deps.env ?? {}) as unknown as { AGENT_DB?: unknown }, deps.ensureTables?.() as SqlStorage));
 
     if (request.method === "GET") {
       try {
@@ -257,7 +268,7 @@ export async function handleAdsRevenueReferralsRoutes(
     if (request.method === "POST") {
       try {
         const body = (await request.json().catch(() => ({}))) as Partial<CategoryRecord> & { id?: string; mode?: unknown };
-        const mode = resolveRouteMode(ctx, "categories", runModeOf(body, url));
+        const mode = resolveRouteMode(universal, deps, "categories", runModeOf(body, url));
         const name = (body.name || "").trim();
         if (!name) {
           return Response.json({ error: "Category name is required" }, { status: 400 });
@@ -276,7 +287,7 @@ export async function handleAdsRevenueReferralsRoutes(
             updatedAt: now,
           });
           category = updated || existing;
-          ctx.audit("category.updated", "orchestrator", { id: category.id, name: category.name });
+          deps.audit("category.updated", "orchestrator", { id: category.id, name: category.name });
         } else {
           const slug = categoryCreateSlug(name, body.slug, mode);
           const id = categoryCreateId(slug, name, undefined, mode);
@@ -289,7 +300,7 @@ export async function handleAdsRevenueReferralsRoutes(
             createdAt: now,
             updatedAt: now,
           });
-          ctx.audit("category.created", "orchestrator", { id, name });
+          deps.audit("category.created", "orchestrator", { id, name });
         }
 
         return Response.json({ success: true, category });
@@ -306,13 +317,13 @@ export async function handleAdsRevenueReferralsRoutes(
 
     if (request.method === "DELETE") {
       try {
-        const mode = resolveRouteMode(ctx, "categories", runModeOf(null, url));
+        const mode = resolveRouteMode(universal, deps, "categories", runModeOf(null, url));
         const id = url.searchParams.get("id");
         if (!id) {
           return Response.json({ error: "Category id is required" }, { status: 400 });
         }
         await mp.categories.delete(id);
-        ctx.audit("category.deleted", "orchestrator", { id });
+        deps.audit("category.deleted", "orchestrator", { id });
         // #1721: mcp-mode envelope mirrors the command (deleted flag +
         // id); route mode keeps the bare {success: true}.
         return mode === "mcp"
@@ -336,10 +347,10 @@ export async function handleAdsRevenueReferralsRoutes(
   if (path.endsWith("/revenue") && request.method === "GET") {
     try {
       const summary = await runRestTool("get_revenue_summary", {}, {
-        orm: ctx.getOrm?.(),
+        orm: deps.getOrm?.(),
         sessionId,
-        env: ctx.env,
-        audit: (type, agent, payload) => ctx.audit(type, agent, payload),
+        env: deps.env,
+        audit: (type, agent, payload) => deps.audit(type, agent, payload),
       });
       return Response.json(summary);
     } catch (err) {
@@ -357,17 +368,17 @@ export async function handleAdsRevenueReferralsRoutes(
   // #1721: value contract switched by EXTERNAL_ADS_MODE (default
   // route: cpm 15.0 / cpc 1.25, initial impression, 3dp/2dp rounding).
   if (path.endsWith("/external-ads")) {
-    const mp = await (ctx.getOrm?.()?.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }, ctx.ensureTables?.() as SqlStorage));
+    const mp = await (deps.getOrm?.()?.marketplacePorts((deps.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((deps.env ?? {}) as unknown as { AGENT_DB?: unknown }, deps.ensureTables?.() as SqlStorage));
 
     if (request.method === "GET") {
       // Issue #2022: a Subscribed caller is served nothing — the
       // list is the enforcement boundary, so no read and no count
       // happens for that caller. Free callers are unaffected.
-      if (await isAdsSuppressed(request, ctx)) {
+      if (await isAdsSuppressed(request, deps)) {
         return Response.json({ count: 0, ads: [] });
       }
       try {
-        const mode = resolveRouteMode(ctx, "externalAds", runModeOf(null, url));
+        const mode = resolveRouteMode(universal, deps, "externalAds", runModeOf(null, url));
         const ads = await mp.externalAds.findMany(externalAdListOptions(mode));
         return Response.json({ count: ads.length, ads });
       } catch (err) {
@@ -384,7 +395,7 @@ export async function handleAdsRevenueReferralsRoutes(
     if (request.method === "POST") {
       try {
         const body = (await request.json().catch(() => ({}))) as Partial<ExternalAdRecord> & { id?: string; mode?: unknown };
-        const mode = resolveRouteMode(ctx, "externalAds", runModeOf(body, url));
+        const mode = resolveRouteMode(universal, deps, "externalAds", runModeOf(body, url));
         const title = (body.title || "").trim();
         const targetUrl = (body.targetUrl || "").trim();
         if (!title || !targetUrl) {
@@ -407,7 +418,7 @@ export async function handleAdsRevenueReferralsRoutes(
           }
           const updated = await mp.externalAds.update(body.id, externalAdUpdatePatch(existing, body));
           ad = updated || existing;
-          ctx.audit("external_ad.updated", "orchestrator", { id: ad.id, title: ad.title });
+          deps.audit("external_ad.updated", "orchestrator", { id: ad.id, title: ad.title });
         } else {
           const id = externalAdCreateId(body.network, mode);
           const values = externalAdCreateValues(title, body, mode);
@@ -418,7 +429,7 @@ export async function handleAdsRevenueReferralsRoutes(
             ...values,
             createdAt: now,
           });
-          ctx.audit("external_ad.created", "orchestrator", { id, title });
+          deps.audit("external_ad.created", "orchestrator", { id, title });
         }
 
         return Response.json({ success: true, ad });
@@ -437,15 +448,15 @@ export async function handleAdsRevenueReferralsRoutes(
   if (path.endsWith("/external-ads/impression") && request.method === "POST") {
     // Issue #2022: no impression is ever recorded for a Subscribed
     // caller — nothing was served to them, so nothing counts.
-    if (await isAdsSuppressed(request, ctx)) {
+    if (await isAdsSuppressed(request, deps)) {
       return Response.json({ success: false });
     }
     try {
       const body = (await request.json().catch(() => ({}))) as { id?: string; mode?: unknown };
-      const mode = resolveRouteMode(ctx, "externalAds", runModeOf(body, url));
+      const mode = resolveRouteMode(universal, deps, "externalAds", runModeOf(body, url));
       const id = body.id;
       if (id) {
-        const mp = await (ctx.getOrm?.()?.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }, ctx.ensureTables?.() as SqlStorage));
+        const mp = await (deps.getOrm?.()?.marketplacePorts((deps.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((deps.env ?? {}) as unknown as { AGENT_DB?: unknown }, deps.ensureTables?.() as SqlStorage));
         const ad = await mp.externalAds.findById(id);
         if (ad) {
           const newImpressions = ad.impressions + 1;
@@ -471,15 +482,15 @@ export async function handleAdsRevenueReferralsRoutes(
 
   if (path.endsWith("/external-ads/click") && request.method === "POST") {
     // Issue #2022: no click is ever recorded for a Subscribed caller.
-    if (await isAdsSuppressed(request, ctx)) {
+    if (await isAdsSuppressed(request, deps)) {
       return Response.json({ success: false });
     }
     try {
       const body = (await request.json().catch(() => ({}))) as { id?: string; mode?: unknown };
-      const mode = resolveRouteMode(ctx, "externalAds", runModeOf(body, url));
+      const mode = resolveRouteMode(universal, deps, "externalAds", runModeOf(body, url));
       const id = body.id;
       if (id) {
-        const mp = await (ctx.getOrm?.()?.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }, ctx.ensureTables?.() as SqlStorage));
+        const mp = await (deps.getOrm?.()?.marketplacePorts((deps.env ?? {}) as unknown as { AGENT_DB?: unknown }) ?? buildMarketplacePorts((deps.env ?? {}) as unknown as { AGENT_DB?: unknown }, deps.ensureTables?.() as SqlStorage));
         const ad = await mp.externalAds.findById(id);
         if (ad) {
           const newClicks = ad.clicks + 1;
@@ -488,7 +499,7 @@ export async function handleAdsRevenueReferralsRoutes(
             clicks: newClicks,
             earnings: newEarnings,
           });
-          ctx.audit("external_ad.clicked", "orchestrator", { id, clicks: newClicks, earnings: newEarnings });
+          deps.audit("external_ad.clicked", "orchestrator", { id, clicks: newClicks, earnings: newEarnings });
           return Response.json({ success: true, clicks: newClicks, earnings: newEarnings });
         }
         if (mode === "mcp") {
@@ -512,18 +523,22 @@ export async function handleAdsRevenueReferralsRoutes(
  * position between the /memory block and the payments block.
  */
 export async function handleReferralsAdsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AdsRevenueReferralsRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: AdsRevenueReferralsRouteContext
 ): Promise<Response | null> {
+  void execution;
   // Referrals & Affiliate Links endpoint
   // #1721: value contract switched by REFERRALS_MODE (default route:
   // "AI & Dev Tools" / "Community referral reward", created_at DESC
   // LIMIT 100). No referral update path exists on either surface and
   // this slice adds none — a POST body id is ignored, as before.
-  ctx.ensureTables?.();
+  deps.ensureTables?.();
   // #2345: referrals + sponsored ads serve through the
   // marketplace ports — the raw statements over the
   // ensureTables() handle that used to live in this handler
@@ -534,14 +549,14 @@ export async function handleReferralsAdsRoutes(
   // marketplace tables (banner-config) keep not touching the
   // ORM at all, exactly as before.
   const marketplace = () =>
-    ctx.getOrm?.()?.marketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }) ??
-    buildMarketplacePorts((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }, ctx.ensureTables?.() as SqlStorage);
+    deps.getOrm?.()?.marketplacePorts((deps.env ?? {}) as unknown as { AGENT_DB?: unknown }) ??
+    buildMarketplacePorts((deps.env ?? {}) as unknown as { AGENT_DB?: unknown }, deps.ensureTables?.() as SqlStorage);
 
   if (path.endsWith("/referrals")) {
     const mp = await marketplace();
     if (request.method === "GET") {
       try {
-        const mode = resolveRouteMode(ctx, "referrals", runModeOf(null, url));
+        const mode = resolveRouteMode(universal, deps, "referrals", runModeOf(null, url));
         const options = referralListOptions(mode);
         const referrals = await mp.referrals.findMany({
           orderBy: options.orderBy,
@@ -568,7 +583,7 @@ export async function handleReferralsAdsRoutes(
           rewardText?: string;
           mode?: unknown;
         };
-        const mode = resolveRouteMode(ctx, "referrals", runModeOf(body, url));
+        const mode = resolveRouteMode(universal, deps, "referrals", runModeOf(body, url));
         const title = (body.title || "").trim();
         const targetUrl = (body.url || "").trim();
         const { category, rewardText } = referralCreateValues(body, mode);
@@ -590,7 +605,7 @@ export async function handleReferralsAdsRoutes(
           signups: 0,
           createdAt: now,
         });
-        ctx.audit("referral.created", "orchestrator", { id, title, targetUrl });
+        deps.audit("referral.created", "orchestrator", { id, title, targetUrl });
         return Response.json({
           success: true,
           referral: { id, userLogin: sessionId, title, url: targetUrl, category, rewardText, clicks: 0, signups: 0, createdAt: now },
@@ -608,7 +623,7 @@ export async function handleReferralsAdsRoutes(
 
     if (request.method === "DELETE") {
       try {
-        const mode = resolveRouteMode(ctx, "referrals", runModeOf(null, url));
+        const mode = resolveRouteMode(universal, deps, "referrals", runModeOf(null, url));
         const id = url.searchParams.get("id");
         // #1721: mcp mode maps the command's missing-id throw to 400.
         if (mode === "mcp" && !id) {
@@ -616,7 +631,7 @@ export async function handleReferralsAdsRoutes(
         }
         if (id) {
           await mp.referrals.delete(id);
-          ctx.audit("referral.deleted", "orchestrator", { id });
+          deps.audit("referral.deleted", "orchestrator", { id });
         }
         // #1721: mcp-mode envelope echoes the id like the command;
         // no `deleted` flag is claimed in this envelope (unlike
@@ -641,7 +656,7 @@ export async function handleReferralsAdsRoutes(
     const mp = await marketplace();
     try {
       const body = (await request.json().catch(() => ({}))) as { id?: string; mode?: unknown };
-      const mode = resolveRouteMode(ctx, "referrals", runModeOf(body, url));
+      const mode = resolveRouteMode(universal, deps, "referrals", runModeOf(body, url));
       if (mode === "mcp") {
         // MCP missing-id / not-found semantics, HTTP-mapped.
         if (!body.id) {
@@ -743,7 +758,7 @@ export async function handleReferralsAdsRoutes(
   // Subscribed allows nothing. The client ANDs this with local
   // preference; the server lists remain the enforcement boundary.
   if (path.endsWith("/ads/banner-config") && request.method === "GET") {
-    const viewer = await resolveAdsViewer(request, ctx);
+    const viewer = await resolveAdsViewer(request, deps);
     const config = resolveServerAdsConfig(viewer.tier);
     // Issue #6975 (S1): the platform AdSense publisher ID + per-format
     // slot IDs ride on the banner config, so the client renders real
@@ -751,10 +766,7 @@ export async function handleReferralsAdsRoutes(
     // file values are the source; a dashboard-set env var wins.
     // Issue #6974 (S2): the APS publisher ID + slot IDs ride along
     // the same way; empty until the owner enrolls in APS.
-    // Issue #6976 (S3): the Associates tracking ID rides along the
-    // same way; the client tags Amazon links from it, and renders no
-    // tag when it is empty.
-    const ads = resolveEnvironmentConfig(ctx.env as unknown as Partial<Env>).workerSettings.ads;
+    const ads = resolveEnvironmentConfig(deps.env as unknown as Partial<Env>).workerSettings.ads;
     return Response.json({
       ...config,
       adsAllowed: config.adsAllowed && viewer.tenantAdsEnabled,
@@ -766,7 +778,6 @@ export async function handleReferralsAdsRoutes(
       googleAdSlots: ads.googleAdSlots,
       amazonPublisherId: ads.amazonPublisherId,
       amazonAdSlots: ads.amazonAdSlots,
-      associatesTrackingId: ads.associatesTrackingId,
     });
   }
 
@@ -776,7 +787,7 @@ export async function handleReferralsAdsRoutes(
       // Issue #2022: a Subscribed caller is served nothing — before
       // seeding and before the fetch impression increment, so no
       // write and no count happens for that caller.
-      if (await isAdsSuppressed(request, ctx)) {
+      if (await isAdsSuppressed(request, deps)) {
         return Response.json({ count: 0, ads: [] });
       }
       try {
@@ -850,7 +861,7 @@ export async function handleReferralsAdsRoutes(
           clicks: 0,
           createdAt: now,
         });
-        ctx.audit("ad.submitted", "orchestrator", { id, title, sponsor });
+        deps.audit("ad.submitted", "orchestrator", { id, title, sponsor });
         return Response.json({
           success: true,
           ad: { id, title, tagline, sponsor, badge, url: targetUrl, ctaText, accentColor, impressions: 1, clicks: 0, createdAt: now },
@@ -869,7 +880,7 @@ export async function handleReferralsAdsRoutes(
 
   if (path.endsWith("/ads/click") && request.method === "POST") {
     // Issue #2022: no click is ever recorded for a Subscribed caller.
-    if (await isAdsSuppressed(request, ctx)) {
+    if (await isAdsSuppressed(request, deps)) {
       return Response.json({ success: false });
     }
     const mp = await marketplace();
@@ -877,7 +888,7 @@ export async function handleReferralsAdsRoutes(
       const body = (await request.json().catch(() => ({}))) as { id?: string };
       if (body.id) {
         await mp.ads.incrementCounter(body.id, "clicks", 1);
-        ctx.audit("ad.clicked", "orchestrator", { id: body.id });
+        deps.audit("ad.clicked", "orchestrator", { id: body.id });
       }
       return Response.json({ success: true });
     } catch {

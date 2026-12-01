@@ -95,7 +95,7 @@ import {
   COPILOT_CHANNEL_DISABLED,
   isCopilotRegistrationId,
   type CopilotRegistrationId,
-} from "../../../services/copilotChannels";
+} from "../../services/copilotChannels";
 import {
   AGENT_CONFIG_INVALID_VALUE,
   AGENT_CONFIG_PINNED,
@@ -105,9 +105,9 @@ import {
   resolveAgentConfig,
   writeAgentConfigValue,
   type AgentConfigIdentity,
-} from "../../../services/agentConfigRegistry";
-import "../../../services/agentScheduleLoopSettings";
-import { SCREENER_ND_AGENT_CLASS } from "../../../config/screenerModes";
+} from "../../services/agentConfigRegistry";
+import "../../services/agentScheduleLoopSettings";
+import { SCREENER_ND_AGENT_CLASS } from "../../config/screenerModes";
 import {
   isVoiceSurfaceId,
   resolveVoiceBackend,
@@ -115,21 +115,23 @@ import {
   VOICE_STT_MODEL_FAILED,
   VOICE_TTS_MODEL_FAILED,
   type VoiceSurfaceId,
-} from "../../../services/copilotVoiceBackend";
-import { base64ToBytes } from "../../../services/reportBlobStore";
-import { resolveTenantBroker } from "../../../services/tenantProviders";
-import { resolveAiModelName } from "../../../agents/model";
+} from "../../services/copilotVoiceBackend";
+import { base64ToBytes } from "../../services/reportBlobStore";
+import { resolveTenantBroker } from "../../services/tenantProviders";
+import { resolveAiModelName } from "../model";
 import {
   projectCopilotChannelStatuses,
   projectCopilotVoiceBackend,
   projectVoiceBackend,
 } from "./copilotChannelProjection";
 import { channelBrokerRefusal } from "./tradingIntegrations";
-import type { Env } from "../../../types";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { Env } from "../../types";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface this handler needs. */
-export interface CopilotChannelsRouteContext {
+export interface CopilotChannelsRouteDeps {
   env: Env;
   /** The instance's acting identity (settings are per-login). */
   getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
@@ -170,13 +172,13 @@ export interface CopilotChannelsRouteContext {
  */
 async function voiceSurfaceGate(
   surfaceId: VoiceSurfaceId,
-  ctx: CopilotChannelsRouteContext,
+  deps: CopilotChannelsRouteDeps,
 ): Promise<Response | null> {
   if (isCopilotRegistrationId(surfaceId)) {
     const channels = projectCopilotChannelStatuses({
       registrationId: surfaceId,
-      readSettingRaw: ctx.readSettingRaw,
-      env: ctx.env,
+      readSettingRaw: deps.readSettingRaw,
+      env: deps.env,
     });
     if (!channels.voice.effective) {
       return Response.json(
@@ -189,7 +191,7 @@ async function voiceSurfaceGate(
     }
     return null;
   }
-  const selectedBroker = await resolveTenantBroker(ctx.env);
+  const selectedBroker = await resolveTenantBroker(deps.env);
   if (selectedBroker !== "etrade") {
     return channelBrokerRefusal(selectedBroker);
   }
@@ -244,12 +246,17 @@ function agentConfigIdentity(
 }
 
 export async function handleCopilotChannelsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: CopilotChannelsRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: CopilotChannelsRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const isConfigRead =
     path.endsWith("/copilot-channels/config") && request.method === "GET";
   const isConfigWrite =
@@ -281,7 +288,7 @@ export async function handleCopilotChannelsRoutes(
 
   // Fail closed: without the instance's verified login context
   // there is no "own instance" whose switches could resolve.
-  const executionContext = await ctx
+  const executionContext = await deps
     .getScreenerExecutionContext()
     .catch(() => undefined);
   if (!executionContext?.userLogin) {
@@ -318,8 +325,8 @@ export async function handleCopilotChannelsRoutes(
 
     if (isConfigRead) {
       const resolved = resolveAgentConfig(entry, identity, {
-        readSettingRaw: ctx.readSettingRaw,
-        env: ctx.env,
+        readSettingRaw: deps.readSettingRaw,
+        env: deps.env,
       });
       return Response.json({
         entry,
@@ -344,12 +351,12 @@ export async function handleCopilotChannelsRoutes(
     }
     const result = writeAgentConfigValue(
       {
-        readSettingRaw: ctx.readSettingRaw,
-        writeSetting: ctx.writeSetting,
-        audit: ctx.audit
-          ? (type, payload) => ctx.audit?.(type, "orchestrator", payload)
+        readSettingRaw: deps.readSettingRaw,
+        writeSetting: deps.writeSetting,
+        audit: deps.audit
+          ? (type, payload) => deps.audit?.(type, "orchestrator", payload)
           : undefined,
-        env: ctx.env,
+        env: deps.env,
         actor: executionContext.userLogin,
       },
       entry,
@@ -403,13 +410,13 @@ export async function handleCopilotChannelsRoutes(
         registration,
         channels: projectCopilotChannelStatuses({
           registrationId: registration,
-          readSettingRaw: ctx.readSettingRaw,
-          env: ctx.env,
+          readSettingRaw: deps.readSettingRaw,
+          env: deps.env,
         }),
         voiceBackend: projectCopilotVoiceBackend({
           registrationId: registration,
-          readSettingRaw: ctx.readSettingRaw,
-          env: ctx.env,
+          readSettingRaw: deps.readSettingRaw,
+          env: deps.env,
         }),
       });
     }
@@ -431,8 +438,8 @@ export async function handleCopilotChannelsRoutes(
         surface,
         voiceBackend: projectVoiceBackend({
           surfaceId: surface,
-          readSettingRaw: ctx.readSettingRaw,
-          env: ctx.env,
+          readSettingRaw: deps.readSettingRaw,
+          env: deps.env,
         }),
       });
     }
@@ -442,14 +449,14 @@ export async function handleCopilotChannelsRoutes(
   // when the surface itself serves: the surface's availability
   // gate first (named refusal), then the backend gate (503,
   // named — never a silent fallback to webspeech).
-  const gateRefusal = await voiceSurfaceGate(surfaceId, ctx);
+  const gateRefusal = await voiceSurfaceGate(surfaceId, deps);
   if (gateRefusal) return gateRefusal;
   const backend = resolveVoiceBackend({
     surfaceId,
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
-  if (backend.backend !== "model" || !ctx.env.AI) {
+  if (backend.backend !== "model" || !deps.env.AI) {
     return Response.json(
       {
         error: VOICE_BACKEND_UNAVAILABLE,
@@ -471,13 +478,13 @@ export async function handleCopilotChannelsRoutes(
   // The Workers AI binding's run surface, narrowed to the two
   // speech models' input/output shapes.
   const aiRun = (
-    ctx.env.AI as unknown as {
+    deps.env.AI as unknown as {
       run: (
         model: string,
         inputs: Record<string, unknown>,
       ) => Promise<Record<string, unknown>>;
     }
-  ).run.bind(ctx.env.AI);
+  ).run.bind(deps.env.AI);
 
   if (isVoiceStt) {
     const audioBase64 =
@@ -497,7 +504,7 @@ export async function handleCopilotChannelsRoutes(
         { status: 400 },
       );
     }
-    const model = resolveAiModelName(ctx.env, "voiceStt");
+    const model = resolveAiModelName(deps.env, "voiceStt");
     try {
       const result = await aiRun(model, { audio: Array.from(audioBytes) });
       const text = typeof result?.text === "string" ? result.text.trim() : "";
@@ -522,7 +529,7 @@ export async function handleCopilotChannelsRoutes(
       { status: 400 },
     );
   }
-  const model = resolveAiModelName(ctx.env, "voiceTts");
+  const model = resolveAiModelName(deps.env, "voiceTts");
   try {
     const result = await aiRun(model, { prompt: text });
     const audioBase64 =

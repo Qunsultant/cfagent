@@ -23,37 +23,39 @@
  * names or provider-neutral names.
  */
 
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import type { FeatureFlagPort } from "../../../features/featureFlagPorts";
-import { ENRICHMENT_ALPACA_FLAG } from "../../../enrichment/enrichmentPorts";
+import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
+import type { FeatureFlagPort } from "../../features/featureFlagPorts";
+import { ENRICHMENT_ALPACA_FLAG } from "../../enrichment/enrichmentPorts";
 import {
   buildEnrichmentCalibrationProposal,
   enrichmentLoopStopped,
   resolveEnrichmentSelection,
   toEnrichmentKillswitchEnvelope,
   type EnrichmentKillswitchState,
-} from "../../../enrichment/enrichmentPorts";
+} from "../../enrichment/enrichmentPorts";
 import {
   runEnrichment,
   type EnrichmentMarketData,
-} from "../../../enrichment/enrichmentService";
+} from "../../enrichment/enrichmentService";
 import {
   SqlEnrichmentStore,
   type EnrichmentSqlExecutor,
-} from "../../../data/doSqliteEnrichmentAdapter";
-import type { EnrichmentRunRecord } from "../../../enrichment/enrichmentPorts";
-import { defaultBreakerRegistry } from "../../../breakers/createBreakerPorts";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { writeEnvelopeToSink } from "../../../observability/observabilityPorts";
-import { isAdaptationHalted } from "../../../services/adaptationAudit";
-import type { MessageEnvelope } from "../../../messaging/messagingPorts";
+} from "../../data/doSqliteEnrichmentAdapter";
+import type { EnrichmentRunRecord } from "../../enrichment/enrichmentPorts";
+import { defaultBreakerRegistry } from "../../breakers/createBreakerPorts";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { writeEnvelopeToSink } from "../../observability/observabilityPorts";
+import { isAdaptationHalted } from "../../services/adaptationAudit";
+import type { MessageEnvelope } from "../../messaging/messagingPorts";
 // Boundary import: the pre-existing Yahoo/Alpaca provider service.
 // This slice consumes it; it does not rename it (the full rename
 // sweep is a recorded follow-up, not a blind find-replace here).
-import { MarketDataResearchService } from "../../../services/marketDataResearch";
-import type { Env } from "../../../types";
+import { MarketDataResearchService } from "../../services/marketDataResearch";
+import type { Env } from "../../types";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface EnrichmentRouteContext {
+export interface EnrichmentRouteDeps {
   env: Env;
   sql: EnrichmentSqlExecutor;
   userLogin: string;
@@ -79,7 +81,7 @@ export interface EnrichmentRouteStore {
   recordRun(run: EnrichmentRunRecord): Promise<void> | void;
   listRuns(limit?: number): Promise<EnrichmentRunRecord[]> | EnrichmentRunRecord[];
   getRun(id: string): Promise<EnrichmentRunRecord | null> | EnrichmentRunRecord | null;
-  qualitySummary(limit?: number): import("../../../enrichment/enrichmentPorts").EnrichmentQualitySummary;
+  qualitySummary(limit?: number): import("../../enrichment/enrichmentPorts").EnrichmentQualitySummary;
   getKillswitchState(): EnrichmentKillswitchState;
   setKillswitch(state: EnrichmentKillswitchState, setBy: string, reason: string): EnrichmentKillswitchState;
 }
@@ -147,12 +149,17 @@ function summarizeRun(r: EnrichmentRunRecord) {
 }
 
 export async function handleEnrichmentRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: EnrichmentRouteDeps,
   request: Request,
   url: URL,
   path: string,
   _sessionId: string,
-  ctx: EnrichmentRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const isStatus = path === "/enrichment/status";
   const isRuns = path === "/enrichment/runs";
   const runIdMatch = path.match(/^\/enrichment\/runs\/([^/]+)$/);
@@ -162,35 +169,35 @@ export async function handleEnrichmentRoutes(
   if (!isStatus && !isRuns && !runIdMatch && !isRun && !isKillswitch && !isCalibration) {
     return null;
   }
-  if (!ctx.userLogin) return unauthorized();
+  if (!deps.userLogin) return unauthorized();
 
   const store =
-    ctx.store ?? new SqlEnrichmentStore(ctx.sql, ctx.recordAudit);
+    deps.store ?? new SqlEnrichmentStore(deps.sql, deps.recordAudit);
   const killswitchState = store.getKillswitchState();
   const globalHalted =
-    ctx.globalHalted ?? isAdaptationHalted(ctx.sql as never);
+    deps.globalHalted ?? isAdaptationHalted(deps.sql as never);
   const stopped = enrichmentLoopStopped({
     killswitchThrown: killswitchState === "halted",
     globalHalted,
   });
   const emit: (envelope: MessageEnvelope) => void | Promise<void> =
-    ctx.emit ??
+    deps.emit ??
     (async (envelope) => {
       try {
-        await writeEnvelopeToSink(createObservabilitySink(ctx.env), envelope);
+        await writeEnvelopeToSink(createObservabilitySink(deps.env), envelope);
       } catch {
         // Best-effort: emission never fails a run or a switch change.
       }
     });
-  const flagPort = ctx.flagPort ?? createFeatureFlagPort(ctx.env);
+  const flagPort = deps.flagPort ?? createFeatureFlagPort(deps.env);
   const alpacaFlagOn = await flagPort.isEnabled(ENRICHMENT_ALPACA_FLAG);
-  const marketData = ctx.marketData ?? defaultMarketData(ctx.env);
+  const marketData = deps.marketData ?? defaultMarketData(deps.env);
   const selection = resolveEnrichmentSelection({
     alpacaFlagOn,
     alpacaConfigured: marketData.isAlpacaConfigured(),
   });
   const breakerSnapshots =
-    ctx.breakerSnapshots ??
+    deps.breakerSnapshots ??
     (() =>
       defaultBreakerRegistry()
         .snapshots()
@@ -263,7 +270,7 @@ export async function handleEnrichmentRoutes(
         store,
         breakerSnapshots,
         emit,
-        nowMs: ctx.nowMs,
+        nowMs: deps.nowMs,
       });
       return Response.json({ ok: true, stopped: record.stopped, run: summarizeRun(record) });
     } catch (err) {
@@ -282,19 +289,19 @@ export async function handleEnrichmentRoutes(
       return badRequest('state must be "halted" or "clear".');
     }
     const reason = typeof body.reason === "string" ? body.reason : "";
-    const next = store.setKillswitch(state, ctx.userLogin, reason);
+    const next = store.setKillswitch(state, deps.userLogin, reason);
     try {
       await emit(
         toEnrichmentKillswitchEnvelope({
           state: next,
-          setBy: ctx.userLogin,
-          atMs: ctx.nowMs ? ctx.nowMs() : Date.now(),
+          setBy: deps.userLogin,
+          atMs: deps.nowMs ? deps.nowMs() : Date.now(),
         }),
       );
     } catch {
       // Best-effort: the state change + audit already landed.
     }
-    return Response.json({ ok: true, state: next, setBy: ctx.userLogin });
+    return Response.json({ ok: true, state: next, setBy: deps.userLogin });
   }
 
   if (isCalibration && request.method === "GET") {

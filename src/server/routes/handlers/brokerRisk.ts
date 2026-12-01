@@ -39,8 +39,10 @@ import { sharedCorrelationService } from "../../../services/correlationService";
 import { sizeCandidateAgainstPortfolio, type SizingCandidate } from "../../../services/positionSizing";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
 import { BROKER_PANEL_CONTRACT_FLAG } from "./brokerReads";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface BrokerRiskRouteContext {
+export interface BrokerRiskRouteDeps {
   env: Env;
   getOrm: () => DatabaseORM | undefined;
   readSettingRaw: (key: string) => string | null | undefined;
@@ -94,12 +96,17 @@ function failedResponse(broker: string, reason: string): Response {
 }
 
 export async function handleBrokerRiskRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: BrokerRiskRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: BrokerRiskRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const wantsReport = path.endsWith("/broker/portfolio-risk");
   const wantsEvaluate = path.endsWith("/broker/portfolio-risk/evaluate");
   const wantsCorrelation = path.endsWith("/broker/portfolio-risk/correlation");
@@ -112,22 +119,22 @@ export async function handleBrokerRiskRoutes(
     return null;
   }
 
-  if (!(await isFeatureEnabled(ctx.env, BROKER_PANEL_CONTRACT_FLAG))) {
+  if (!(await isFeatureEnabled(deps.env, BROKER_PANEL_CONTRACT_FLAG))) {
     return featureDisabledResponse();
   }
 
   const userLogin = request.headers.get("x-user-login") || "";
   if (!userLogin) return unauthenticatedResponse();
 
-  const broker = await resolveTenantBroker(ctx.env);
+  const broker = await resolveTenantBroker(deps.env);
   // Declared capability first: an unsupported broker must not be constructed.
   if (!brokerSupports(broker, "portfolioRisk")) {
     return unsupportedResponse(broker);
   }
 
-  const readSetting = (key: string) => ctx.readSettingRaw(key) ?? null;
-  const environment = resolveBrokerEnvironmentFromSettings(readSetting, ctx.env);
-  const platform = TradingPlatformRegistry.getPlatform(broker, ctx.env, ctx.getOrm(), userLogin, environment);
+  const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
+  const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
+  const platform = TradingPlatformRegistry.getPlatform(broker, deps.env, deps.getOrm(), userLogin, environment);
   const source = platformPortfolioRiskSource(platform);
   if (!source) {
     // The catalogue said yes but the platform cannot supply the three reads the

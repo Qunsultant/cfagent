@@ -25,31 +25,33 @@
  * the E*TRADE listings branch are deliberately out of scope — they are separate
  * data paths, not quote gathers.
  */
-import type { Env } from "../../../types";
-import type { DatabaseORM } from "../../../orm";
-import type { NasdaqStockListing } from "../../../services/nasdaqListings";
+import type { Env } from "../../types";
+import type { DatabaseORM } from "../../orm";
+import type { NasdaqStockListing } from "../../services/nasdaqListings";
 import {
   brokerSupports,
   gatherQuotes,
   isStockScreenProvider,
   resolveUniverseSymbols,
   type StockScreenProvider,
-} from "../../../trading";
-import { defaultUniverseId } from "../../../config/defaultUniverse";
-import { resolveTenantBroker } from "../../../services/tenantProviders";
+} from "../../trading";
+import { defaultUniverseId } from "../../config/defaultUniverse";
+import { resolveTenantBroker } from "../../services/tenantProviders";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
+import type { ScreenerAgent } from "../screener-agent";
 import {
   runStockScreenViaEngine,
   type RunStockScreenViaEngine,
-} from "../../../workflows/runStockScreenViaEngine";
-import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
-import { workflowStatusUrl, WorkflowError } from "../../../workflows/workflowPorts";
-import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
-import { readPipelineSettings, resolveManualDelivery } from "../../../services/pipelinePolicy";
-import { quotaExceededDetails } from "../../../security/userRequestQuota";
+} from "../../workflows/runStockScreenViaEngine";
+import type { StockScreenRunSpec } from "../../workflows/stockScreenRunSpec";
+import { workflowStatusUrl, WorkflowError } from "../../workflows/workflowPorts";
+import { screenAlreadyRunningDetails } from "../../services/screenInFlight";
+import { readPipelineSettings, resolveManualDelivery } from "../../services/pipelinePolicy";
+import { quotaExceededDetails } from "../../security/userRequestQuota";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface BrokerScreenRouteContext {
+export interface BrokerScreenRouteDeps {
   env: Env;
   getOrm?: () => DatabaseORM | undefined;
   readSettingRaw?: (key: string) => string | null | undefined;
@@ -91,12 +93,17 @@ function traceFailures(result: {
 }
 
 export async function handleBrokerScreenRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: BrokerScreenRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: BrokerScreenRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   if (!path.endsWith("/broker/screen")) return null;
   if (request.method !== "POST") return null;
 
@@ -158,9 +165,9 @@ export async function handleBrokerScreenRoutes(
     );
   }
 
-  const broker = await resolveTenantBroker(ctx.env);
-  const readSetting = (key: string) => ctx.readSettingRaw?.(key) ?? null;
-  const environment = resolveBrokerEnvironmentFromSettings(readSetting, ctx.env);
+  const broker = await resolveTenantBroker(deps.env);
+  const readSetting = (key: string) => deps.readSettingRaw?.(key) ?? null;
+  const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
 
   if (!brokerSupports(broker, "quote")) {
     return Response.json(
@@ -212,7 +219,7 @@ export async function handleBrokerScreenRoutes(
   // Issue #6761: the broker hand-built spec resolves the same
   // manual delivery defaults as buildStockScreenRunSpec.
   const resolvedDelivery = resolveManualDelivery(
-    ctx.env as unknown as Record<string, unknown>,
+    deps.env as unknown as Record<string, unknown>,
     readPipelineSettings(readSetting),
     {},
   );
@@ -238,11 +245,11 @@ export async function handleBrokerScreenRoutes(
     },
     userLogin,
   };
-  const agent = ctx.getScreenerAgent?.(userLogin);
+  const agent = deps.getScreenerAgent?.(userLogin);
   let outcome;
   try {
-    outcome = await (ctx.runStockScreenViaEngine ?? runStockScreenViaEngine)({
-      env: ctx.env,
+    outcome = await (deps.runStockScreenViaEngine ?? runStockScreenViaEngine)({
+      env: deps.env,
       spec,
       userLogin,
       environment,

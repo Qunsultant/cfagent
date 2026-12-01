@@ -4,7 +4,7 @@
  * move - no behavior change. Slice #359-07 deliberately left this block
  * inline; this FINAL slice of the #359 orchestrator breakup extracts it,
  * leaving routeRequest a thin ordered dispatcher over
- * src/server/routes/handlers/.
+ * src/agents/routes/.
  *
  * Owns the agentic-payments block (invoked at the EXACT original position
  * in routeRequest's sequential matching sequence, between the payments
@@ -56,97 +56,111 @@
  * auto-approve-limit path still falls through, as before).
  *
  * Handlers that used OrchestratorAgent state receive it via the explicit
- * AgenticPaymentsRouteContext parameter; there are no new globals and no
+ * AgenticPaymentsRouteDeps parameter; there are no new globals and no
  * back-references into the class. The limit-update audit event stays
  * funneled through the single-owner audit() via the context.
  */
 
-import { ETradeAgenticPaymentService } from "../../../services/agenticPayments";
-import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
-import { deterministicSpanId } from "../../../observability/meshTrace";
+import { ETradeAgenticPaymentService } from "../../services/agenticPayments";
+import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
+import { deterministicSpanId } from "../../observability/meshTrace";
 import {
   aggregateCfpayRevenue,
   buildCfpayChargeTransaction,
   buildCfpayCreditTransaction,
   cfpayLedgerSessionId,
   isCfpayLedgerRow,
-} from "../../../services/cfpayLedger";
+} from "../../services/cfpayLedger";
 import {
   buildLedgerTransaction,
   deriveBudgetGuardState,
   findPaymentsAgentRowByKey,
   isPaymentsAgentRow,
   toPaymentRecord,
-} from "../../../payments/ledger";
-import { AGENT_DIDS } from "../../../agents/did";
-import type { DatabaseORM } from "../../../orm";
-import type { AgentName, Env } from "../../../types";
+} from "../../payments/ledger";
+import { AGENT_DIDS } from "../did";
+import type { DatabaseORM } from "../../orm";
+import type { AgentName, Env } from "../../types";
 import {
+  AGENTIC_WALLET_MODE_SWITCH,
+  PAYMENTS_CONFIRM_MODE_SWITCH,
+  PAYMENTS_CREATE_MODE_SWITCH,
+  PAYMENTS_TRANSACTIONS_MODE_SWITCH,
+  PREMIUM_RESEARCH_MODE_SWITCH,
+  PREMIUM_SCREENER_MODE_SWITCH,
   paymentsConfigErrorEvent,
-  resolvePaymentsSwitchByKey,
+  resolveAgenticWalletMode,
+  resolvePaymentsConfirmMode,
+  resolvePaymentsCreateMode,
+  resolvePaymentsTransactionsMode,
+  resolvePremiumResearchMode,
+  resolvePremiumScreenerMode,
+  type PaymentsModeScopeLevels,
   type PaymentsModeValues,
-  type PaymentsScopedModes,
   type PaymentsSurfaceMode,
-} from "../../../config/agenticPaymentsModes";
+  type ResolvedPaymentsSwitch,
+} from "../../config/agenticPaymentsModes";
+import { levelsFromOutcome } from "../../config/modeSwitch";
+import { universalModesOf } from "../../config/universalModes";
 import {
   buildPaymentWorkflowParams,
   deliverPaymentVerifiedViaHost,
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
   type PaymentWorkflowHost,
-} from "../../../services/paymentWorkflowSubmission";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
-import { cfpayA2AOperation, getCfpayConfig } from "../../../services/cfpayA2A";
-import { NATIVE_PAYMENT_DISCLOSURE } from "../../../services/nativeMonetization";
+} from "../../services/paymentWorkflowSubmission";
+import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
+import { auditEventPort } from "../../data/createAuditEventPorts";
+import { cfpayA2AOperation, getCfpayConfig } from "../../services/cfpayA2A";
+import { NATIVE_PAYMENT_DISCLOSURE } from "../../services/nativeMonetization";
 import {
   deriveNetworkMarker,
   resolveBrowserPaymentScope,
   type StripeDisplayMode,
-} from "../../../services/checkoutDisplay";
-import { createCheckoutPorts, type CheckoutEnv } from "../../../services/createCheckoutPorts";
-import { isCheckoutPortGuardError } from "../../../services/checkoutPortErrors";
-import { createBillingCheckoutPorts, type BillingCheckoutEnv } from "../../../services/createBillingCheckoutPorts";
-import { createBillingPorts, type BillingEnv } from "../../../services/createBillingPorts";
-import { StripePaymentStrategy } from "../../../patterns/paymentStrategies";
+} from "../../services/checkoutDisplay";
+import { createCheckoutPorts, type CheckoutEnv } from "../../services/createCheckoutPorts";
+import { isCheckoutPortGuardError } from "../../services/checkoutPortErrors";
+import { createBillingCheckoutPorts, type BillingCheckoutEnv } from "../../services/createBillingCheckoutPorts";
+import { createBillingPorts, type BillingEnv } from "../../services/createBillingPorts";
+import { StripePaymentStrategy } from "../../patterns/paymentStrategies";
 
-import { PRICE_FAMILIES, PROPOSED_SEED_PRICES, assertCataloguePriceFamily, assertPriceFamily, type PriceEntry, type PriceFamily } from "../../../data/priceCataloguePorts";
+import { PRICE_FAMILIES, PROPOSED_SEED_PRICES, assertCataloguePriceFamily, assertPriceFamily, type PriceEntry, type PriceFamily } from "../../data/priceCataloguePorts";
 import {
   createPriceCatalogueAdapter,
   ensurePriceCatalogueSchema,
-} from "../../../data/createPriceCataloguePorts";
+} from "../../data/createPriceCataloguePorts";
 import {
   createStoreOperatorsAdapter,
   ensureStoreOperatorsSchema,
   parseEnvOperators,
-} from "../../../data/createStoreOperatorsPorts";
+} from "../../data/createStoreOperatorsPorts";
 import {
   createFreeRunCounterAdapter,
   ensureFreeRunCounterSchema,
-} from "../../../data/createFreeRunCounterPorts";
-import { FREE_RUN_FAMILIES } from "../../../data/freeRunCounterPorts";
+} from "../../data/createFreeRunCounterPorts";
+import { FREE_RUN_FAMILIES } from "../../data/freeRunCounterPorts";
 import {
   createFreeAccessGrantAdapter,
   ensureFreeAccessGrantSchema,
-} from "../../../data/createFreeAccessGrantPorts";
-import { assertFreeAccessGrantInput } from "../../../data/freeAccessGrantPorts";
+} from "../../data/createFreeAccessGrantPorts";
+import { assertFreeAccessGrantInput } from "../../data/freeAccessGrantPorts";
 import {
   createReferralCodeAdapters,
   ensureReferralCodeSchema,
   type ReferralCodeAdapters,
-} from "../../../data/createReferralCodePorts";
+} from "../../data/createReferralCodePorts";
 import {
   assertReferralCodeIssuer,
   assertReferralCodeKind,
   isTenantAdminForTenant,
   type ReferralCodeIssuer,
-} from "../../../data/referralCodePorts";
-import { createApprovedFreeQuotaAdapter } from "../../../data/createApprovedFreeQuotaPorts";
+} from "../../data/referralCodePorts";
+import { createApprovedFreeQuotaAdapter } from "../../data/createApprovedFreeQuotaPorts";
 import {
   APPROVED_FREE_QUOTA_FAMILIES,
   ApprovedFreeQuotaError,
   approvedFreeQuotaPeriodKey,
-} from "../../../data/approvedFreeQuotaPorts";
+} from "../../data/approvedFreeQuotaPorts";
 // logAspectEvent is imported once below (main's #3572 claim-before-credit
 // block) — the slice's duplicate import here was removed in the rebase
 // onto 33f741a4 to avoid TS2300.
@@ -154,51 +168,51 @@ import {
   assertOperatorLogin,
   type EffectiveOperatorEntry,
   type StoreOperatorEntry,
-} from "../../../data/storeOperatorsPorts";
-import { buildScenario, GOAL_TAXONOMY } from "../../../services/goalScenarioEngine";
-import { buildGoalScreenCommand } from "../../../services/goalScreenWorkflowSubmission";
+} from "../../data/storeOperatorsPorts";
+import { buildScenario, GOAL_TAXONOMY } from "../../services/goalScenarioEngine";
+import { buildGoalScreenCommand } from "../../services/goalScreenWorkflowSubmission";
 import {
   createCommercialAdapter,
   ensureCommercialSchema,
-} from "../../../data/createCommercialPorts";
+} from "../../data/createCommercialPorts";
 import {
   createJournalAdapter,
   ensureJournalSchema,
-} from "../../../data/createJournalPorts";
+} from "../../data/createJournalPorts";
 import {
   createNativeLedgerAdapter,
   ensureNativeLedgerSchema,
-} from "../../../data/createNativeLedgerPorts";
+} from "../../data/createNativeLedgerPorts";
 import {
   mapBundlePurchaseToJournalEntries,
   mapChargeToJournalEntries,
   mapRedemptionToJournalEntries,
   mapSubscriptionPurchaseToJournalEntries,
   mapTopUpToJournalEntries,
-} from "../../../data/journalPorts";
-import { postJournalBestEffort } from "../../../services/journalPosting";
-import type { D1CommercialAdapter } from "../../../data/d1CommercialAdapter";
+} from "../../data/journalPorts";
+import { postJournalBestEffort } from "../../services/journalPosting";
+import type { D1CommercialAdapter } from "../../data/d1CommercialAdapter";
 import {
   assertUnlimitedFreeGrant,
   isUnlimitedFreeGrantActive,
   toCommercialAccount,
   type StoreTier,
-} from "../../../data/commercialPorts";
+} from "../../data/commercialPorts";
 import {
   createSubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../../../data/createSubscriptionPorts";
+} from "../../data/createSubscriptionPorts";
 import {
   createBillingPolicyAdapter,
   ensureBillingPolicySchema,
-} from "../../../data/createBillingPolicyPorts";
-import type { D1BillingPolicyAdapter } from "../../../data/d1BillingPolicyAdapter";
+} from "../../data/createBillingPolicyPorts";
+import type { D1BillingPolicyAdapter } from "../../data/d1BillingPolicyAdapter";
 import {
   createBillingCustomerAdapter,
   ensureBillingCustomerSchema,
-} from "../../../data/createBillingCustomerPorts";
-import type { D1BillingCustomerAdapter } from "../../../data/d1BillingCustomerAdapter";
-import { annualPriceUSD, assertBillingPolicyPartial } from "../../../data/billingPolicyPorts";
+} from "../../data/createBillingCustomerPorts";
+import type { D1BillingCustomerAdapter } from "../../data/d1BillingCustomerAdapter";
+import { annualPriceUSD, assertBillingPolicyPartial } from "../../data/billingPolicyPorts";
 import {
   applyBillingWebhookEvent,
   cancelBillingAtPeriodEnd,
@@ -207,138 +221,138 @@ import {
   isBillingManaged,
   recordBillingSubscription,
   type BillingWebhookEvent,
-} from "../../../services/billingService";
+} from "../../services/billingService";
 import {
   createRefundPorts,
   ensureRefundSchema,
   type RefundPorts,
-} from "../../../data/createRefundPorts";
-import { REFUND_POLICY_COPY } from "../../../data/refundPorts";
+} from "../../data/createRefundPorts";
+import { REFUND_POLICY_COPY } from "../../data/refundPorts";
 import {
   createSubscriptionPaymentResolver,
   decideRefund,
   executeRefund,
   requestRefund,
-} from "../../../services/refundService";
-import { createPayPerRunPaymentResolver, createBundlePaymentResolver } from "../../../services/refundPaymentIntent";
-import { PaymentGatewayService } from "../../../services/payments";
+} from "../../services/refundService";
+import { createPayPerRunPaymentResolver, createBundlePaymentResolver } from "../../services/refundPaymentIntent";
+import { PaymentGatewayService } from "../../services/payments";
 import {
   codedMessage,
   resolveOutcome,
   BusinessError,
-} from "../../../outcomes/outcomeAspects";
-import { logAspectEvent } from "../../../aspects/loggingAspect";
+} from "../../outcomes/outcomeAspects";
+import { logAspectEvent } from "../../aspects/loggingAspect";
 import {
   confirmChannelPurchase,
   mintChannelPurchase,
   reconcileChannel,
   type CfpayChannelClient,
-} from "../../../services/cfpayChannel";
+} from "../../services/cfpayChannel";
 import {
   createTopUpDraftAdapter,
   ensureTopUpSchema,
-} from "../../../data/createTopUpPorts";
-import type { D1TopUpAdapter } from "../../../data/d1TopUpAdapter";
+} from "../../data/createTopUpPorts";
+import type { D1TopUpAdapter } from "../../data/d1TopUpAdapter";
 import {
   assertTopUpAmountUSD,
   assertTopUpRail,
   TopUpClaimRefusedError,
-} from "../../../data/topUpPorts";
+} from "../../data/topUpPorts";
 import {
   createProductBundleAdapter,
   ensureProductBundleSchema,
-} from "../../../data/createProductBundlePorts";
-import type { D1ProductBundleAdapter } from "../../../data/d1ProductBundleAdapter";
+} from "../../data/createProductBundlePorts";
+import type { D1ProductBundleAdapter } from "../../data/d1ProductBundleAdapter";
 import {
   assertBundle,
   isBundlePriceApproved,
-} from "../../../data/productBundles";
+} from "../../data/productBundles";
 import {
   createChannelDraftAdapter,
   ensureChannelSchema,
-} from "../../../data/createCfpayChannelPorts";
-import type { ChannelDraft } from "../../../data/cfpayChannelPorts";
-import type { D1SubscriptionAdapter } from "../../../data/d1SubscriptionAdapter";
-import { isPlanPriceApproved, resolveEffectiveTier, resolveTierTransition, type SubscriptionPlanRecord } from "../../../data/subscriptionPorts";
+} from "../../data/createCfpayChannelPorts";
+import type { ChannelDraft } from "../../data/cfpayChannelPorts";
+import type { D1SubscriptionAdapter } from "../../data/d1SubscriptionAdapter";
+import { isPlanPriceApproved, resolveEffectiveTier, resolveTierTransition, type SubscriptionPlanRecord } from "../../data/subscriptionPorts";
 import {
   NO_ACCOUNT_PAID_MESSAGE,
   resolveEffectiveTenantId,
   resolvePlatformIdentity,
   toPlatformIdentityView,
-} from "../../../services/platformIdentity";
+} from "../../services/platformIdentity";
 import {
   readUsageBilling,
   USAGE_BILLING_DEFAULT_LIMIT,
-} from "../../../services/usageBillingSurface";
-import { ensureUsageEventsTable } from "../../../services/scheduledReports";
-import { activateSubscription, grantSubscription, assertPlanEffectiveAndApprovedForSegment } from "../../../services/subscriptionActivation";
-import { activateTrialSubscription, trialStartedMessage } from "../../../services/trialSubscriptionActivation";
+} from "../../services/usageBillingSurface";
+import { ensureUsageEventsTable } from "../../services/scheduledReports";
+import { activateSubscription, grantSubscription, assertPlanEffectiveAndApprovedForSegment } from "../../services/subscriptionActivation";
+import { activateTrialSubscription, trialStartedMessage } from "../../services/trialSubscriptionActivation";
 import {
   createProductAdapter,
   ensureProductSchema,
-} from "../../../data/createProductPorts";
-import type { D1ProductAdapter } from "../../../data/d1ProductAdapter";
-import { FREE_PRODUCT_ID, assertProductRank, perRunProductId, resolveEffectiveVersion } from "../../../data/productPorts";
-import { moveSubscriptionToVersion, runBulkMove, setAccountSegment } from "../../../services/versionMoves";
-import { createD1BatchRunner } from "../../../data/d1BatchRunner";
+} from "../../data/createProductPorts";
+import type { D1ProductAdapter } from "../../data/d1ProductAdapter";
+import { FREE_PRODUCT_ID, assertProductRank, perRunProductId, resolveEffectiveVersion } from "../../data/productPorts";
+import { moveSubscriptionToVersion, runBulkMove, setAccountSegment } from "../../services/versionMoves";
+import { createD1BatchRunner } from "../../data/d1BatchRunner";
 import {
   createOfferSuppressionAdapter,
   ensureOfferSuppressionSchema,
-} from "../../../data/createOfferSuppressionPorts";
-import { assertOfferTrigger, type OfferTrigger } from "../../../data/offerSuppressionPorts";
-import { parseOfferContext, resolveOffer } from "../../../services/upgradeOffers";
+} from "../../data/createOfferSuppressionPorts";
+import { assertOfferTrigger, type OfferTrigger } from "../../data/offerSuppressionPorts";
+import { parseOfferContext, resolveOffer } from "../../services/upgradeOffers";
 import {
   createRunsPackAdapters,
   ensureRunsPackSchema,
   type RunsPackAdapters,
-} from "../../../data/createRunsPackPorts";
+} from "../../data/createRunsPackPorts";
 import {
   assertRunsPackPriceUSD,
   assertRunsPackRail,
   assertRunsPackRuns,
   RunsPackClaimRefusedError,
   type RunsPackVersion,
-} from "../../../data/runsPackPorts";
-import { activateRunsPack } from "../../../services/runsPackActivation";
+} from "../../data/runsPackPorts";
+import { activateRunsPack } from "../../services/runsPackActivation";
 import {
   createLifecycleAdapter,
   ensureLifecycleSchema,
-} from "../../../data/createLifecyclePorts";
-import type { D1LifecycleAdapter } from "../../../data/d1LifecycleAdapter";
+} from "../../data/createLifecyclePorts";
+import type { D1LifecycleAdapter } from "../../data/d1LifecycleAdapter";
 import {
   applyUnsubscribe,
   sendDailyDigest,
   sendWelcomeBestEffort,
   signUnsubscribeToken,
   type EmailSender,
-} from "../../../services/lifecycleEmail";
+} from "../../services/lifecycleEmail";
 import {
   createLifecycleEmailSender,
   resolveLifecycleEmailTier,
-} from "../../../services/lifecycleDigestPass";
-import { digestDayKey, expiredBalanceFor } from "../../../data/lifecyclePorts";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { grantMembership } from "../../../security/iaaaMembershipStore";
-import { listSessionFamilyEntries, sessionStore, wiredMembershipStore } from "../../../security/session";
+} from "../../services/lifecycleDigestPass";
+import { digestDayKey, expiredBalanceFor } from "../../data/lifecyclePorts";
+import { getServiceUserLogin } from "../../security/serviceIdentity";
+import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
+import { createKvMembershipStore, grantMembership } from "../../security/iaaaMembershipStore";
+import { listSessionFamilyEntries, sessionStore } from "../../security/session";
 import {
   invalidatePlatformContextForLogin,
   invalidatePlatformContextForPrincipal,
-} from "../../../security/platformContextInvalidate";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+} from "../../security/platformContextInvalidate";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import {
   canGrantRole,
   type MembershipStore,
-} from "../../../security/authorization";
-import { removeRoleBinding } from "../../../security/roleGrants";
+} from "../../security/authorization";
+import { removeRoleBinding } from "../../security/roleGrants";
 import {
   findLiveStoreOperatorBinding,
   listLiveStoreOperatorMemberships,
   resolveStoreOperatorAccess,
-} from "../../../security/storeOperatorGate";
-import { observeLedgerWriteContext } from "../../../security/commercialExecutionContext";
-import { authorizeLedgerWrite } from "../../../security/serviceDispatch";
-import type { KvLike } from "../../../security/kvResilience";
+} from "../../security/storeOperatorGate";
+import { observeLedgerWriteContext } from "../../security/commercialExecutionContext";
+import { authorizeLedgerWrite } from "../../security/serviceDispatch";
+import type { KvLike } from "../../security/kvResilience";
 import {
   issueReferralCode,
   publicCodeView,
@@ -348,38 +362,40 @@ import {
   ReferralCodeInvalidError,
   ReferralCodeRuleUnavailableError,
   ReferralCodeScopeRefusedError,
-} from "../../../services/referralCodes";
+} from "../../services/referralCodes";
 import {
   convertReferralCreditsForRunPartial,
   recordFirstPaidRunEarning,
-} from "../../../services/referralCredits";
+} from "../../services/referralCredits";
 import {
   applyBankedExtensions,
   grantTrialExtension,
   trialExtensionSummary,
-} from "../../../services/referralTrialExtensions";
-import { createWorkflowPorts, type WorkflowEnv } from "../../../workflows/createWorkflowPorts";
-import { tryStartScreenerWorkflow } from "../../../workflows/screenerWorkflowRoutes";
-import type { WorkflowJobCommand } from "../../../workflows/workflowPorts";
+} from "../../services/referralTrialExtensions";
+import { createWorkflowPorts, type WorkflowEnv } from "../../workflows/createWorkflowPorts";
+import { tryStartScreenerWorkflow } from "../../workflows/screenerWorkflowRoutes";
+import type { WorkflowJobCommand } from "../../workflows/workflowPorts";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/agenticPayments",
+  component: "agents/routes/agenticPayments",
 });
 
-import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
+import { COMMERCIAL_DEFAULTS } from "../../config/commercialDefaults";
 import {
   COMMERCIAL_ROUTE_SUFFIXES,
   commercialBarePath,
   commercialRouteById,
   extractCatalogParams,
   matchCatalogRoute,
-} from "../../../data/commercialUrlCatalog";
+} from "../../data/commercialUrlCatalog";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 /** The subset of OrchestratorAgent surface the agentic-payments handlers need. */
-export interface AgenticPaymentsRouteContext {
+export interface AgenticPaymentsRouteDeps {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
   /**
@@ -394,31 +410,30 @@ export interface AgenticPaymentsRouteContext {
    * Issue #3307: test seams for the referral-code tenant-admin
    * path (the adminTenantQueues.ts precedent). Production reads
    * the SessionStore KV; tests inject an in-memory KV + store.
-   * Absent → sessionStore(ctx.env). Any failure building or
+   * Absent → sessionStore(deps.env). Any failure building or
    * reading them fails the tenant-admin check closed (403).
    */
   referralCodeAliasKv?: KvLike;
-  /** Test seam: use this store instead of the D1 membership store. */
+  /** Test seam: use this store instead of the SessionStore KV membership store. */
   referralCodeMembershipStore?: MembershipStore;
   /**
    * Issue #5477 (GAP-5): test seam for the ExecutionContext observe
    * path on the ledger write-through routes (the referral-code
-   * precedent above). Production reads the D1 membership store;
-   * tests inject a memory store. Absent →
-   * wiredMembershipStore(ctx.env). The observe helper never throws,
-   * so a store failure degrades to an observation error, never a
-   * request failure.
+   * precedent above). Production reads the SessionStore KV; tests
+   * inject a memory store. Absent → sessionStore(deps.env). The
+   * observe helper never throws, so a store failure degrades to an
+   * observation error, never a request failure.
    */
   executionContextMembershipStore?: MembershipStore;
   /**
    * Issue #6180: test seams for the store-operator membership check
    * (the referral-code precedent above). Production reads the
    * SessionStore KV; tests inject an in-memory KV + store. Absent →
-   * sessionStore(ctx.env). Any failure building or reading them
+   * sessionStore(deps.env). Any failure building or reading them
    * degrades to the legacy operator lists, never a request failure.
    */
   storeOperatorAliasKv?: KvLike;
-  /** Test seam: use this store instead of the D1 membership store (#6180). */
+  /** Test seam: use this store instead of the SessionStore KV membership store (#6180). */
   storeOperatorMembershipStore?: MembershipStore;
   /**
    * Issue #6180: test seam for membership enumeration (GET /operators
@@ -436,61 +451,60 @@ export interface AgenticPaymentsRouteContext {
     agent: AgentName | "judge" | "nlq" | "orchestrator",
     payload: Record<string, unknown>
   ): void;
-  /**
-   * #1728: optional session/user carriers for the wallet switch
-   * (run comes from the per-request `mode` / `?mode=`, global env
-   * from `env`). Populated by the execution-context owner; unset
-   * carriers fall through to env. See
-   * src/config/agenticPaymentsModes.ts.
-   */
-  scopedPaymentsModes?: PaymentsScopedModes;
 }
 
 /**
- * #1728: resolves the wallet switch for a route in run > session >
- * user > env > builtin order. An invalid winning value fails closed
- * to the route legacy and is logged + audited as payment.config_error
- * (agent "payments").
+ * #6983: resolves the wallet switch for a route from the composed
+ * section (run = per-request `mode` / `?mode=` over the section's
+ * session/user/env/file levels) with the route's legacy. An invalid
+ * winning value fails closed to the route legacy and is logged +
+ * audited as payment.config_error (agent "payments") with the same
+ * payload the route audited before. A caller with no composed
+ * universal (the Worker API, a test) falls back to an env-only
+ * resolution with identical answers.
  */
 function resolveAgenticRouteMode(
-  ctx: AgenticPaymentsRouteContext,
+  universal: UniversalEnvContext | undefined,
+  deps: AgenticPaymentsRouteDeps,
   key: keyof PaymentsModeValues,
   run: unknown,
   legacy: PaymentsSurfaceMode
 ): PaymentsSurfaceMode {
-  const envRecord = ctx.env as unknown as Record<string, unknown> | undefined;
-  const { resolved, switchName } = resolvePaymentsSwitchByKey(
-    ctx.scopedPaymentsModes,
-    key,
-    run,
-    envRecord?.[AGENTIC_ROUTE_SWITCH_NAMES[key]],
-    legacy
-  );
+  const section = universalModesOf(
+    universal,
+    deps.env as unknown as Record<string, unknown> | undefined,
+  ).agenticPayments;
+  const table: Record<
+    keyof PaymentsModeValues,
+    {
+      switchName: string;
+      resolve: (levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode) => ResolvedPaymentsSwitch;
+    }
+  > = {
+    create: { switchName: PAYMENTS_CREATE_MODE_SWITCH, resolve: resolvePaymentsCreateMode },
+    confirm: { switchName: PAYMENTS_CONFIRM_MODE_SWITCH, resolve: resolvePaymentsConfirmMode },
+    transactions: { switchName: PAYMENTS_TRANSACTIONS_MODE_SWITCH, resolve: resolvePaymentsTransactionsMode },
+    wallet: { switchName: AGENTIC_WALLET_MODE_SWITCH, resolve: resolveAgenticWalletMode },
+    screener: { switchName: PREMIUM_SCREENER_MODE_SWITCH, resolve: resolvePremiumScreenerMode },
+    research: { switchName: PREMIUM_RESEARCH_MODE_SWITCH, resolve: resolvePremiumResearchMode },
+  };
+  const entry = table[key];
+  const resolved = entry.resolve(levelsFromOutcome(section[key], run), legacy);
   if (resolved.invalid) {
     structuredLog.error("agenticPayments.payments_mode_config_invalid", {
-      message: `[payments] invalid ${switchName} value ${JSON.stringify(resolved.raw)} — failing closed to "${legacy}"`,
-      setting: switchName,
+      message: `[payments] invalid ${entry.switchName} value ${JSON.stringify(resolved.raw)} — failing closed to "${legacy}"`,
+      setting: entry.switchName,
       value: resolved.raw ?? "",
       resolved: legacy,
     });
-    ctx.audit(paymentsConfigErrorEvent(), "payments", {
-      setting: switchName,
+    deps.audit(paymentsConfigErrorEvent(), "payments", {
+      setting: entry.switchName,
       value: resolved.raw ?? "",
       resolved: legacy,
     });
   }
   return resolved.mode;
 }
-
-/** Env var name per switch key (for the env level lookup above). */
-const AGENTIC_ROUTE_SWITCH_NAMES: Record<keyof PaymentsModeValues, string> = {
-  create: "PAYMENTS_CREATE_MODE",
-  confirm: "PAYMENTS_CONFIRM_MODE",
-  transactions: "PAYMENTS_TRANSACTIONS_MODE",
-  wallet: "AGENTIC_WALLET_MODE",
-  screener: "PREMIUM_SCREENER_MODE",
-  research: "PREMIUM_RESEARCH_MODE",
-};
 
 /**
  * Issue #3357: the one coded-outcome response shape for plan / annual /
@@ -527,14 +541,18 @@ function usageBillingCoded(code: string): Response {
  * continues its sequential matching).
  */
 export async function handleAgenticPaymentsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: AgenticPaymentsRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: AgenticPaymentsRouteContext
 ): Promise<Response | null> {
+  void execution;
   const getWorkerSafeOrm = (): DatabaseORM =>
-    ctx.getOrm?.() ??
+    deps.getOrm?.() ??
     ({
       transactions: {
         findMany: () => [],
@@ -558,8 +576,8 @@ export async function handleAgenticPaymentsRoutes(
       // #1728: mode "mcp" adopts the MCP status shape
       // ({success: true, ...status}); mode "rest" (legacy) keeps
       // the raw status.
-      const walletMode = resolveAgenticRouteMode(ctx, "wallet", url.searchParams.get("mode"), "rest");
-      const paymentService = new ETradeAgenticPaymentService(ctx.getOrm?.(), ctx.env, sessionId);
+      const walletMode = resolveAgenticRouteMode(universal, deps, "wallet", url.searchParams.get("mode"), "rest");
+      const paymentService = new ETradeAgenticPaymentService(deps.getOrm?.(), deps.env, sessionId);
       const status = await paymentService.getWalletStatus();
       return Response.json(walletMode === "mcp" ? { success: true, ...status } : status);
     } catch (err: any) {
@@ -582,16 +600,16 @@ export async function handleAgenticPaymentsRoutes(
     route: "record" | "record-cfpay",
   ): Promise<Response | null> => {
     const gate = await authorizeLedgerWrite(
-      ctx.executionContextMembershipStore ??
-        wiredMembershipStore(ctx.env),
+      deps.executionContextMembershipStore ??
+        createKvMembershipStore(sessionStore(deps.env)),
       {
         presentedLogin: request.headers.get("x-user-login"),
-        serviceLogin: getServiceUserLogin(ctx.env),
+        serviceLogin: getServiceUserLogin(deps.env),
         nowMs: Date.now(),
       },
     );
     if (!gate.allowed) {
-      ctx.audit("payments_ledger.gate", "payments", {
+      deps.audit("payments_ledger.gate", "payments", {
         route,
         outcome: "denied",
         reason: gate.reason,
@@ -608,7 +626,7 @@ export async function handleAgenticPaymentsRoutes(
         { status: 403 },
       );
     }
-    ctx.audit("payments_ledger.gate", "payments", {
+    deps.audit("payments_ledger.gate", "payments", {
       route,
       outcome: "allowed",
       principalId: gate.principalId,
@@ -637,11 +655,11 @@ export async function handleAgenticPaymentsRoutes(
       // throws — the request proceeds exactly as without this call.
       await observeLedgerWriteContext({
         getStore: () =>
-          ctx.executionContextMembershipStore ??
-          wiredMembershipStore(ctx.env),
+          deps.executionContextMembershipStore ??
+          createKvMembershipStore(sessionStore(deps.env)),
         request,
         nowMs: Date.now(),
-        audit: (type, payload) => ctx.audit(type, "payments", payload),
+        audit: (type, payload) => deps.audit(type, "payments", payload),
         log: structuredLog,
       });
       const recordDenial = await enforceLedgerWriteGate("record");
@@ -686,7 +704,7 @@ export async function handleAgenticPaymentsRoutes(
         AGENT_DIDS.PAYMENTS
       );
       orm.transactions.create(tx);
-      ctx.audit("payments_agent.recorded", "payments", {
+      deps.audit("payments_agent.recorded", "payments", {
         transactionId: tx.id,
         agentId,
         operation,
@@ -719,7 +737,7 @@ export async function handleAgenticPaymentsRoutes(
       // id; the span is deterministic on the idempotency key
       // so a replayed record converges instead of duplicating.
       if (typeof body.traceId === "string" && /^[0-9a-f]{32}$/.test(body.traceId)) {
-        await recordTraceHopBestEffort(ctx.env, {
+        await recordTraceHopBestEffort(deps.env, {
           traceId: body.traceId,
           spanId: deterministicSpanId(`ledger:${idempotencyKey}`),
           kind: "ledger",
@@ -754,11 +772,11 @@ export async function handleAgenticPaymentsRoutes(
       // throws — the request proceeds exactly as without this call.
       await observeLedgerWriteContext({
         getStore: () =>
-          ctx.executionContextMembershipStore ??
-          wiredMembershipStore(ctx.env),
+          deps.executionContextMembershipStore ??
+          createKvMembershipStore(sessionStore(deps.env)),
         request,
         nowMs: Date.now(),
-        audit: (type, payload) => ctx.audit(type, "payments", payload),
+        audit: (type, payload) => deps.audit(type, "payments", payload),
         log: structuredLog,
       });
       const cfpayDenial = await enforceLedgerWriteGate("record-cfpay");
@@ -806,7 +824,7 @@ export async function handleAgenticPaymentsRoutes(
             })
           : buildCfpayCreditTransaction({ runRequestId, userId, family, priceUSD });
       orm.transactions.create(tx);
-      ctx.audit("payments_cfpay.recorded", "payments", {
+      deps.audit("payments_cfpay.recorded", "payments", {
         transactionId: tx.id,
         runRequestId,
         kind,
@@ -853,7 +871,7 @@ export async function handleAgenticPaymentsRoutes(
       // #6102: the payment payloads live in D1 now; the mapping
       // (object → as-is, string → JSON.parse, else {}) is unchanged.
       const payloadsOf = async (type: string): Promise<Array<Record<string, unknown>>> => {
-        const port = await auditEventPort(ctx.env as unknown as { AGENT_DB?: unknown });
+        const port = await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown });
         if (!port) return [];
         const rows = await port.findMany({ where: { type } });
         return rows.map((e) => {
@@ -927,7 +945,7 @@ export async function handleAgenticPaymentsRoutes(
   // Phase 3 (#6550): the operator list now resolves from
   // environment.config.json via parseEnvOperators; a still-set env
   // var wins. (Blank file/env value -> empty set, as before.)
-  const envOperatorLogins = (): Set<string> => parseEnvOperators(ctx.env);
+  const envOperatorLogins = (): Set<string> => parseEnvOperators(deps.env);
   const envOperators = envOperatorLogins();
   let storeOperatorLogins = new Set<string>();
   // #5611 (G-9): the preload failure is RECORDED, not reported yet.
@@ -942,7 +960,7 @@ export async function handleAgenticPaymentsRoutes(
   // first CI run of this slice.
   let storeOperatorReadError: unknown = null;
   try {
-    const operatorsAdapter = createStoreOperatorsAdapter(ctx.env as { AGENT_DB?: unknown });
+    const operatorsAdapter = createStoreOperatorsAdapter(deps.env as { AGENT_DB?: unknown });
     if (operatorsAdapter) {
       const entries = await operatorsAdapter.listOperators();
       storeOperatorLogins = new Set(entries.map((entry) => entry.login));
@@ -960,12 +978,12 @@ export async function handleAgenticPaymentsRoutes(
   let callerHasStoreOperatorMembership = false;
   if (callerLogin !== null) {
     try {
-      const aliasKv = ctx.storeOperatorAliasKv ?? sessionStore(ctx.env);
+      const aliasKv = deps.storeOperatorAliasKv ?? sessionStore(deps.env);
       const membershipStore =
-        ctx.storeOperatorMembershipStore ?? wiredMembershipStore(ctx.env);
+        deps.storeOperatorMembershipStore ?? createKvMembershipStore(aliasKv);
       const callerAccess = await resolveStoreOperatorAccess({
         login: callerLogin,
-        tenantId: resolveIaaaTenant(ctx.env),
+        tenantId: resolveIaaaTenant(deps.env),
         nowMs: Date.now(),
         kv: aliasKv,
         membershipStore,
@@ -982,7 +1000,7 @@ export async function handleAgenticPaymentsRoutes(
     if (storeOperatorReadError === null || operatorDegradeReported) return;
     operatorDegradeReported = true;
     const err = storeOperatorReadError;
-    // The audit goes through this file's funnel (ctx.audit, agent
+    // The audit goes through this file's funnel (deps.audit, agent
     // "payments") — the IAAA chain (recordAuditEvent) requires a
     // non-empty tenantId and none is known at handler setup, so
     // recording there would fabricate one. Precedents: the
@@ -994,7 +1012,7 @@ export async function handleAgenticPaymentsRoutes(
       message: `[payments] store operator read failed — degrading to env-only operators: ${err instanceof Error ? err.message : String(err)}`,
       error: err instanceof Error ? err.message : String(err),
     });
-    ctx.audit("payments.store_operator_read_failed", "payments", {
+    deps.audit("payments.store_operator_read_failed", "payments", {
       error: err instanceof Error ? err.message : String(err),
       login: commercialLogin(),
       envOperatorCount: envOperators.size,
@@ -1026,7 +1044,7 @@ export async function handleAgenticPaymentsRoutes(
     // #5611 (G-9): this consults the operator list, so it reports a
     // failed preload the same once-per-request way isStoreOperator does.
     reportOperatorDegradeOnce();
-    const storeAdapter = createStoreOperatorsAdapter(ctx.env as { AGENT_DB?: unknown });
+    const storeAdapter = createStoreOperatorsAdapter(deps.env as { AGENT_DB?: unknown });
     const byLogin = new Map<string, EffectiveOperatorEntry>();
     for (const login of [...envOperators].sort()) {
       byLogin.set(login, { login, source: "env", addedBy: null, addedAtMs: null });
@@ -1053,15 +1071,15 @@ export async function handleAgenticPaymentsRoutes(
     // list is the login-addressable surface; the membership stays
     // visible in the Members tab, keyed by its internal id.
     try {
-      const aliasKv = ctx.storeOperatorAliasKv ?? sessionStore(ctx.env);
+      const aliasKv = deps.storeOperatorAliasKv ?? sessionStore(deps.env);
       const entries =
-        (await (ctx.listMembershipEntries
-          ? ctx.listMembershipEntries()
-          : listSessionFamilyEntries(ctx.env, "iaaa-membership:"))) ?? [];
+        (await (deps.listMembershipEntries
+          ? deps.listMembershipEntries()
+          : listSessionFamilyEntries(deps.env, "iaaa-membership:"))) ?? [];
       const membershipRows = await listLiveStoreOperatorMemberships(
         aliasKv,
         entries,
-        resolveIaaaTenant(ctx.env),
+        resolveIaaaTenant(deps.env),
         Date.now(),
       );
       for (const row of membershipRows) {
@@ -1083,14 +1101,14 @@ export async function handleAgenticPaymentsRoutes(
   const canAccessAccount = (login: string | null, userId: string): boolean =>
     login !== null && (login === userId || isStoreOperator(login));
   const requireStore = (): D1CommercialAdapter | Response => {
-    const adapter = createCommercialAdapter(ctx.env as { AGENT_DB?: unknown });
+    const adapter = createCommercialAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
       return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return adapter;
   };
   const requireSubs = (): D1SubscriptionAdapter | Response => {
-    const adapter = createSubscriptionAdapter(ctx.env as { AGENT_DB?: unknown });
+    const adapter = createSubscriptionAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
       return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
@@ -1100,7 +1118,7 @@ export async function handleAgenticPaymentsRoutes(
   // commercial/subscription stores: unbound AGENT_DB is a 503,
   // never a silent fallback.
   const requireProducts = (): D1ProductAdapter | Response => {
-    const adapter = createProductAdapter(ctx.env as { AGENT_DB?: unknown });
+    const adapter = createProductAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
       return Response.json({ error: "Product store unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
@@ -1110,14 +1128,14 @@ export async function handleAgenticPaymentsRoutes(
   // as the commercial/subscription stores: unbound AGENT_DB is a
   // 503, never a silent fallback.
   const requireBillingPolicy = (): D1BillingPolicyAdapter | Response => {
-    const adapter = createBillingPolicyAdapter(ctx.env as { AGENT_DB?: unknown });
+    const adapter = createBillingPolicyAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
       return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return adapter;
   };
   const requireBillingCustomers = (): D1BillingCustomerAdapter | Response => {
-    const adapter = createBillingCustomerAdapter(ctx.env as { AGENT_DB?: unknown });
+    const adapter = createBillingCustomerAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
       return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
@@ -1127,7 +1145,7 @@ export async function handleAgenticPaymentsRoutes(
   // same fail-closed shape as the other commercial stores: unbound
   // AGENT_DB is a 503, never a silent fallback.
   const requireBundles = (): D1ProductBundleAdapter | Response => {
-    const adapter = createProductBundleAdapter(ctx.env as { AGENT_DB?: unknown });
+    const adapter = createProductBundleAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
       return Response.json({ error: "Bundle store unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
@@ -1156,21 +1174,21 @@ export async function handleAgenticPaymentsRoutes(
     return null;
   };
   // Issue #2522: email content selection resolves the effective
-  // tier the same way the premium gate does (src/server/routes/handlers/
+  // tier the same way the premium gate does (src/agents/routes/
   // premium.ts resolvePremiumTier) — two indexed D1 point reads,
   // on send routes only, never on a hot path.
   // Issue #6798 — the resolver lives in the digest module now
   // (resolveLifecycleEmailTier); the route calls it, the
   // DiscreteJobWorkflow executor calls the same function.
   const resolveEmailTier = async (userId: string): Promise<StoreTier> =>
-    resolveLifecycleEmailTier(ctx.env, userId);
+    resolveLifecycleEmailTier(deps.env, userId);
   // Issue #2208: lifecycle store (referral credits, notification
   // preferences, digest guard). Same fail-closed shape as the
   // commercial store: unbound AGENT_DB is a 503, never a silent
   // fallback — except the welcome send, which is best-effort by
   // design (see sendWelcomeBestEffort).
   const requireLifecycle = (): D1LifecycleAdapter | Response => {
-    const adapter = createLifecycleAdapter(ctx.env as { AGENT_DB?: unknown });
+    const adapter = createLifecycleAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
       return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
@@ -1193,20 +1211,20 @@ export async function handleAgenticPaymentsRoutes(
   // (createLifecycleEmailSender); the route calls it, the
   // DiscreteJobWorkflow executor calls the same function.
   const lifecycleSender = (): EmailSender | null =>
-    createLifecycleEmailSender(ctx.env);
+    createLifecycleEmailSender(deps.env);
   // Issue #2208: unsubscribe-token secret (NAME only — the value
   // is a worker secret, never in code). Unbound means digests go
   // out without an unsubscribe link, and the unsubscribe route
   // fails closed (503).
   const unsubscribeSecret = (): string | null => {
-    const raw = (ctx.env as unknown as Record<string, unknown>)["LIFECYCLE_UNSUBSCRIBE_SECRET"];
+    const raw = (deps.env as unknown as Record<string, unknown>)["LIFECYCLE_UNSUBSCRIBE_SECRET"];
     return typeof raw === "string" && raw ? raw : null;
   };
   // Money paths fail CLOSED when the monetization flag is OFF:
   // no checkout is minted and no purchase activates. This mirrors
   // the live-assurance guard (flag OFF → 403).
   const requireMonetization = async (): Promise<Response | null> => {
-    const flagOn = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
+    const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
     if (!flagOn) {
       return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "monetization flag is OFF; subscription purchase is disabled." }, { status: 403 });
     }
@@ -1216,14 +1234,14 @@ export async function handleAgenticPaymentsRoutes(
   // message. Policy reads/writes below are NOT flag-gated:
   // operators configure policy before activation.
   const requireRefundFlag = async (): Promise<Response | null> => {
-    const flagOn = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
+    const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
     if (!flagOn) {
       return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "monetization flag is OFF; refunds are disabled." }, { status: 403 });
     }
     return null;
   };
   const requireRefunds = (): RefundPorts | Response => {
-    const ports = createRefundPorts(ctx.env as { AGENT_DB?: unknown });
+    const ports = createRefundPorts(deps.env as { AGENT_DB?: unknown });
     if (!ports) {
       return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
@@ -1479,7 +1497,7 @@ export async function handleAgenticPaymentsRoutes(
         unlimitedFreeGrant: grantUpdate,
       });
       const transition = resolveTierTransition(previousAccount, previousSubscriptions, record, previousSubscriptions, Date.now());
-      ctx.audit("commercial.account.upserted", "payments", {
+      deps.audit("commercial.account.upserted", "payments", {
         userId: record.id,
         tenantId: record.tenantId,
         tier: record.tier,
@@ -1487,7 +1505,7 @@ export async function handleAgenticPaymentsRoutes(
         newEffectiveTier: transition.newEffectiveTier,
       });
       if (grantUpdate !== undefined) {
-        ctx.audit(
+        deps.audit(
           grantUpdate === null
             ? "commercial.account.unlimited_free_revoked"
             : "commercial.account.unlimited_free_granted",
@@ -1506,7 +1524,7 @@ export async function handleAgenticPaymentsRoutes(
       // unlimited-free grant/revoke writes tier/tierSource) — drop
       // the target's cached facts so the next load sees the fresh
       // values. Best-effort; never fails the upsert.
-      await invalidatePlatformContextForLogin(ctx.env, upsertUserId, "subscription-change");
+      await invalidatePlatformContextForLogin(deps.env, upsertUserId, "subscription-change");
       return Response.json({ code: "SUCCESS_ACCOUNT_UPDATED", record });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -1537,7 +1555,7 @@ export async function handleAgenticPaymentsRoutes(
       const store = requireStore();
       if (store instanceof Response) return store;
       const record = await store.adjustCredits(userId, deltaUSD);
-      ctx.audit("commercial.account.credits_adjusted", "payments", { userId, deltaUSD });
+      deps.audit("commercial.account.credits_adjusted", "payments", { userId, deltaUSD });
       return Response.json({ code: "SUCCESS_ACCOUNT_CREDITS_ADJUSTED", record });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -1569,7 +1587,7 @@ export async function handleAgenticPaymentsRoutes(
   // idempotently (INSERT OR IGNORE seeding, so an operator
   // edit survives).
   const requireFreeRunCounter = async () => {
-    const counter = createFreeRunCounterAdapter(ctx.env as { AGENT_DB?: unknown });
+    const counter = createFreeRunCounterAdapter(deps.env as { AGENT_DB?: unknown });
     if (!counter) {
       return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "Free-run counter unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
@@ -1612,7 +1630,7 @@ export async function handleAgenticPaymentsRoutes(
       // non-negative integer" — both surface as 400 below.
       const runs = await counter.setAllowance({ family: body.family, runs: body.runs });
       const family = typeof body.family === "string" ? body.family : "";
-      ctx.audit("commercial.free_run_allowance.set", "payments", { family, runs, operator: login });
+      deps.audit("commercial.free_run_allowance.set", "payments", { family, runs, operator: login });
       return Response.json({ code: "SUCCESS_FREE_RUN_ALLOWANCE_UPDATED", family, runs });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -1665,7 +1683,7 @@ export async function handleAgenticPaymentsRoutes(
   };
 
   const requireApprovedFreeQuota = async () => {
-    const quota = createApprovedFreeQuotaAdapter(ctx.env as { AGENT_DB?: unknown });
+    const quota = createApprovedFreeQuotaAdapter(deps.env as { AGENT_DB?: unknown });
     if (!quota) {
       return quotaErrorBody("FAILURE_APPROVED_FREE_QUOTA_UNAVAILABLE");
     }
@@ -1763,7 +1781,7 @@ export async function handleAgenticPaymentsRoutes(
         const family = typeof body.family === "string" ? body.family : "";
         const code = "SUCCESS_APPROVED_FREE_QUOTA_UPDATED";
         const message = resolveOutcome(code).businessMessage ?? code;
-        ctx.audit("commercial.approved_free_quota.set", "payments", {
+        deps.audit("commercial.approved_free_quota.set", "payments", {
           family,
           capRuns,
           operator: login,
@@ -1776,7 +1794,7 @@ export async function handleAgenticPaymentsRoutes(
         const settings = await quota.setSettings({ windowKind: body.windowKind, atLimitAction: body.atLimitAction, updatedBy: login });
         const code = "SUCCESS_APPROVED_FREE_QUOTA_UPDATED";
         const message = resolveOutcome(code).businessMessage ?? code;
-        ctx.audit("commercial.approved_free_quota_settings.set", "payments", {
+        deps.audit("commercial.approved_free_quota_settings.set", "payments", {
           ...settings,
           operator: login,
           outcomeCode: code,
@@ -1833,7 +1851,7 @@ export async function handleAgenticPaymentsRoutes(
       const store = requireStore();
       if (store instanceof Response) return store;
       const record = await store.setTenantAdsEnabled(tenantId, body.adsEnabled);
-      ctx.audit("commercial.tenant_settings.set", "payments", { tenantId, adsEnabled: body.adsEnabled });
+      deps.audit("commercial.tenant_settings.set", "payments", { tenantId, adsEnabled: body.adsEnabled });
       return Response.json({ code: "SUCCESS_TENANT_SETTINGS_UPDATED", record });
     } catch (err: any) {
       return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
@@ -1912,7 +1930,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       let monetizationOn: boolean;
       try {
-        monetizationOn = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
+        monetizationOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
       } catch {
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Monetization state unavailable; no run starts." }, { status: 503 });
       }
@@ -1956,7 +1974,7 @@ export async function handleAgenticPaymentsRoutes(
         // The claim itself (primary-key insert) is the atomic guard
         // against two concurrent submissions spending one credit;
         // a lost race falls through to the payment path below.
-        if (!createWorkflowPorts(ctx.env as unknown as WorkflowEnv)) {
+        if (!createWorkflowPorts(deps.env as unknown as WorkflowEnv)) {
           return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Screener workflow port unavailable; credit not redeemed, retry later." }, { status: 503 });
         }
         let redeemed = false;
@@ -1971,16 +1989,16 @@ export async function handleAgenticPaymentsRoutes(
           }
         }
         if (redeemed) {
-          const handle = await tryStartScreenerWorkflow(ctx.env, verifiedCommand, { readSettingRaw: ctx.readSettingRaw });
+          const handle = await tryStartScreenerWorkflow(deps.env, verifiedCommand, { readSettingRaw: deps.readSettingRaw });
           if (!handle) {
             // Residual gap, stated plainly: the credit is claimed
             // but no run started. The audit row below is the
             // operator's re-issue signal; there is no operator
             // credit-issue route yet.
-            ctx.audit("commercial.redeem.start_failed", "payments", { runRequestId, creditRunId: credit.creditRunId, userId: login });
+            deps.audit("commercial.redeem.start_failed", "payments", { runRequestId, creditRunId: credit.creditRunId, userId: login });
             return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Credit redeemed but the screener could not start; an operator must re-issue.", runRequestId, creditRedeemed: true }, { status: 503 });
           }
-          ctx.audit("commercial.credit.redeemed", "payments", { runRequestId, creditRunId: credit.creditRunId, family, userId: login });
+          deps.audit("commercial.credit.redeemed", "payments", { runRequestId, creditRunId: credit.creditRunId, family, userId: login });
           // Issue #2137 follow-ups: record the submission owner
           // (verified session login) so submission-status can
           // enforce owner-only reads. BEST-EFFORT here, like the
@@ -1997,7 +2015,7 @@ export async function handleAgenticPaymentsRoutes(
               runRequestId,
               error: err?.message || "unknown error",
             });
-            ctx.audit("commercial.submission.record_failed", "payments", { runRequestId, workflowId: handle.workflowId, userId: login });
+            deps.audit("commercial.submission.record_failed", "payments", { runRequestId, workflowId: handle.workflowId, userId: login });
           }
           // Issue #2155: project the redemption into the D1 journal
           // (Dr 2000 / Cr 4000 — the replacement run is delivered).
@@ -2013,7 +2031,7 @@ export async function handleAgenticPaymentsRoutes(
           // must not fail a delivered run.
           if (credit.productId && credit.versionId) {
             await postJournalBestEffort(async () => {
-              const adapter = createJournalAdapter(ctx.env as { AGENT_DB?: unknown });
+              const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
               if (!adapter) return null;
               await ensureJournalSchema(adapter.db);
               return adapter;
@@ -2072,7 +2090,7 @@ export async function handleAgenticPaymentsRoutes(
       if (identity.tier !== "Subscribed" || (identity.stored?.includedRuns ?? 0) <= 0) {
         let priceUSD: number | null = null;
         try {
-          const catalogue = createPriceCatalogueAdapter(ctx.env as { AGENT_DB?: unknown });
+          const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
           if (catalogue) priceUSD = await catalogue.getPrice(family);
         } catch {
           priceUSD = null;
@@ -2080,7 +2098,7 @@ export async function handleAgenticPaymentsRoutes(
         if (priceUSD !== null) {
           const commercialCovered = (identity.stored?.creditsUSD ?? 0) >= priceUSD;
           if (!commercialCovered) {
-            const flagOn = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
+            const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
             if (flagOn) {
               const lifecycle = requireLifecycle();
               if (lifecycle instanceof Response) return lifecycle;
@@ -2101,7 +2119,7 @@ export async function handleAgenticPaymentsRoutes(
                   // store row, or the gate would miss the conversion.
                   const refreshed = await store.getAccount(login);
                   if (refreshed) account.creditsUSD = refreshed.creditsUSD;
-                  ctx.audit("commercial.referral.converted", "payments", {
+                  deps.audit("commercial.referral.converted", "payments", {
                     runRequestId,
                     userId: login,
                     redeemedUSD: converted.redeemedUSD,
@@ -2146,7 +2164,7 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       try {
-        const binding = ctx.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined;
+        const binding = deps.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined;
         const started = await startPaymentWorkflowViaBinding(binding, params);
         if (started.workflowId !== runRequestId) {
           // Binding broke the id = runRequestId contract: record
@@ -2161,7 +2179,7 @@ export async function handleAgenticPaymentsRoutes(
               runRequestId,
               error: recordErr?.message || "unknown error",
             });
-            ctx.audit("commercial.submission.record_failed", "payments", { runRequestId, workflowId: started.workflowId, userId: login });
+            deps.audit("commercial.submission.record_failed", "payments", { runRequestId, workflowId: started.workflowId, userId: login });
           }
         }
         // Issue #2657: automatic referral earn, AFTER the payment
@@ -2187,7 +2205,7 @@ export async function handleAgenticPaymentsRoutes(
                 const attribution = await earnLifecycle.getAttribution(login);
                 if (attribution) {
                   if (attribution.tenantId !== tenantId) {
-                    ctx.audit("commercial.referral.earn_failed", "payments", {
+                    deps.audit("commercial.referral.earn_failed", "payments", {
                       runRequestId,
                       referredUserId: login,
                       reason: "attribution tenant mismatch: referral credits never cross tenants",
@@ -2200,7 +2218,7 @@ export async function handleAgenticPaymentsRoutes(
                       tenantId,
                     });
                     if (earning.earnedAtMs >= triggerStartMs) {
-                      ctx.audit("commercial.referral.earned", "payments", {
+                      deps.audit("commercial.referral.earned", "payments", {
                         referrerUserId: earning.referrerUserId,
                         referredUserId: earning.referredUserId,
                         amountUSD: earning.amountUSD,
@@ -2226,14 +2244,14 @@ export async function handleAgenticPaymentsRoutes(
                             },
                           );
                           if (grant.outcome === "cap_refused") {
-                            ctx.audit("commercial.referral.trial_extension_grant_failed", "payments", {
+                            deps.audit("commercial.referral.trial_extension_grant_failed", "payments", {
                               referrerUserId: attribution.referrerUserId,
                               referredUserId: login,
                               runRequestId,
                               reason: "cap refused: daily or monthly extension cap reached",
                             });
                           } else if (grant.extension) {
-                            ctx.audit("commercial.referral.trial_extension_granted", "payments", {
+                            deps.audit("commercial.referral.trial_extension_granted", "payments", {
                               referrerUserId: attribution.referrerUserId,
                               referredUserId: login,
                               runRequestId,
@@ -2249,7 +2267,7 @@ export async function handleAgenticPaymentsRoutes(
                           runRequestId,
                           error: grantErr?.message ?? "unknown error",
                         });
-                        ctx.audit("commercial.referral.trial_extension_grant_failed", "payments", {
+                        deps.audit("commercial.referral.trial_extension_grant_failed", "payments", {
                           referrerUserId: attribution.referrerUserId,
                           referredUserId: login,
                           runRequestId,
@@ -2268,7 +2286,7 @@ export async function handleAgenticPaymentsRoutes(
               runRequestId,
               error: err?.message ?? "unknown error",
             });
-            ctx.audit("commercial.referral.earn_failed", "payments", {
+            deps.audit("commercial.referral.earn_failed", "payments", {
               runRequestId,
               referredUserId: login,
               reason: err?.message ?? "unknown error",
@@ -2315,7 +2333,7 @@ export async function handleAgenticPaymentsRoutes(
       if (submission.userId !== login) {
         return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: this submission belongs to another user." }, { status: 403 });
       }
-      const binding = ctx.env.PAYMENT_WORKFLOW as unknown as { get(id: string): Promise<unknown> } | undefined;
+      const binding = deps.env.PAYMENT_WORKFLOW as unknown as { get(id: string): Promise<unknown> } | undefined;
       if (!binding || typeof binding.get !== "function") {
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment workflow binding is not configured." }, { status: 503 });
       }
@@ -2503,7 +2521,7 @@ export async function handleAgenticPaymentsRoutes(
       // Audit (#1969 acceptance): the record alone answers which code, what
       // happened, for which login — code + message + login + structured fields.
       const created = resolveOutcome("SUCCESS_PLAN_CREATED");
-      ctx.audit("commercial.plan.created", "payments", {
+      deps.audit("commercial.plan.created", "payments", {
         code: created.code,
         message: created.businessMessage,
         login,
@@ -2551,7 +2569,7 @@ export async function handleAgenticPaymentsRoutes(
       if (ensured) return ensured;
       const plan = await subs.approvePlan(planId, login);
       const approved = resolveOutcome("SUCCESS_PLAN_APPROVED");
-      ctx.audit("commercial.plan.approved", "payments", {
+      deps.audit("commercial.plan.approved", "payments", {
         code: approved.code,
         message: approved.businessMessage,
         login,
@@ -2589,7 +2607,7 @@ export async function handleAgenticPaymentsRoutes(
       const ensured = await ensureStores(store, subs);
       if (ensured) return ensured;
       const plan = await subs.deactivatePlan(planId);
-      ctx.audit("commercial.plan.deactivated", "payments", { planId: plan.id });
+      deps.audit("commercial.plan.deactivated", "payments", { planId: plan.id });
       return Response.json({ code: "SUCCESS_PLAN_DEACTIVATED", plan });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -2651,7 +2669,7 @@ export async function handleAgenticPaymentsRoutes(
           return Response.json({ error: `Bundle ${validated.id} already exists.` }, { status: 409 });
         }
       }
-      const catalogue = createPriceCatalogueAdapter(ctx.env as { AGENT_DB?: unknown });
+      const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
       const approvedFamilies = new Set<string>();
       if (catalogue) {
         try {
@@ -2672,7 +2690,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       const bundle = await bundles.createBundle(validated);
       const created = resolveOutcome("SUCCESS_BUNDLE_CREATED");
-      ctx.audit("commercial.bundle.created", "payments", {
+      deps.audit("commercial.bundle.created", "payments", {
         code: created.code,
         message: created.businessMessage,
         login,
@@ -2714,7 +2732,7 @@ export async function handleAgenticPaymentsRoutes(
       if (ensured) return ensured;
       const bundle = await bundles.approveBundle(bundleId, login);
       const approved = resolveOutcome("SUCCESS_BUNDLE_APPROVED");
-      ctx.audit("commercial.bundle.approved", "payments", {
+      deps.audit("commercial.bundle.approved", "payments", {
         code: approved.code,
         message: approved.businessMessage,
         login,
@@ -2750,7 +2768,7 @@ export async function handleAgenticPaymentsRoutes(
       const ensured = await ensureBundleStores(bundles);
       if (ensured) return ensured;
       const bundle = await bundles.deactivateBundle(bundleId);
-      ctx.audit("commercial.bundle.deactivated", "payments", { bundleId: bundle.id });
+      deps.audit("commercial.bundle.deactivated", "payments", { bundleId: bundle.id });
       return Response.json({ bundle });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -2824,7 +2842,7 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
-      const ports = createBillingCheckoutPorts(ctx.env as unknown as BillingCheckoutEnv);
+      const ports = createBillingCheckoutPorts(deps.env as unknown as BillingCheckoutEnv);
       if (!ports) {
         return Response.json({ error: "Billing checkout is not configured (Stripe)." }, { status: 503 });
       }
@@ -2844,7 +2862,7 @@ export async function handleAgenticPaymentsRoutes(
       if (!created.url || !created.id) {
         return Response.json({ error: "Stripe subscription checkout could not be created." }, { status: 503 });
       }
-      ctx.audit("commercial.bundle.billing_checkout_created", "payments", {
+      deps.audit("commercial.bundle.billing_checkout_created", "payments", {
         userId: login,
         tenantId,
         bundleId: bundle.id,
@@ -2932,11 +2950,11 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
-      const ports = createBillingCheckoutPorts(ctx.env as unknown as BillingCheckoutEnv);
+      const ports = createBillingCheckoutPorts(deps.env as unknown as BillingCheckoutEnv);
       if (!ports) {
         return Response.json({ error: "Billing checkout is not configured (Stripe)." }, { status: 503 });
       }
-      const billing = createBillingPorts(ctx.env as unknown as BillingEnv, true);
+      const billing = createBillingPorts(deps.env as unknown as BillingEnv, true);
       if (!billing) {
         return Response.json({ error: "Billing is not configured (Stripe)." }, { status: 503 });
       }
@@ -3037,7 +3055,7 @@ export async function handleAgenticPaymentsRoutes(
         return codedOutcomeResponse("FAILURE_UNEXPECTED_ERROR");
       }
       await customers.recordCustomer({ userId: login, tenantId, stripeCustomerId: evidence.customerId });
-      ctx.audit("commercial.bundle.billing_activated", "payments", {
+      deps.audit("commercial.bundle.billing_activated", "payments", {
         userId: login,
         tenantId,
         bundleId: bundle.id,
@@ -3070,7 +3088,7 @@ export async function handleAgenticPaymentsRoutes(
           updatedAt: nowIso,
         });
       } catch (err) {
-        ctx.audit("commercial.bundle.receipt_row_failed", "payments", {
+        deps.audit("commercial.bundle.receipt_row_failed", "payments", {
           userId: login,
           checkoutRequestId,
           error: err instanceof Error ? err.message : "unknown",
@@ -3081,7 +3099,7 @@ export async function handleAgenticPaymentsRoutes(
       // The RECOGNITION schedule (deferred → earned over the
       // period) is a follow-up slice and is not posted here.
       await postJournalBestEffort(async () => {
-        const adapter = createJournalAdapter(ctx.env as { AGENT_DB?: unknown });
+        const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
         if (!adapter) return null;
         await ensureJournalSchema(adapter.db);
         return adapter;
@@ -3185,7 +3203,7 @@ export async function handleAgenticPaymentsRoutes(
         // segment code — the raw message never reaches the client.
         return codedOutcomeResponse("FAILURE_PLAN_NOT_EFFECTIVE_FOR_SEGMENT");
       }
-      const ports = createCheckoutPorts(ctx.env as unknown as {
+      const ports = createCheckoutPorts(deps.env as unknown as {
         STRIPE_SECRET_KEY?: string;
         STRIPE_TEST_SECRET_KEY?: string;
         STRIPE_LIVE_SECRET_KEY?: string;
@@ -3209,14 +3227,14 @@ export async function handleAgenticPaymentsRoutes(
       if (!created.checkoutUrl || !created.checkoutId) {
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Stripe checkout could not be created." }, { status: 503 });
       }
-      ctx.audit("commercial.subscription.checkout_created", "payments", { userId: login, tenantId, planId: plan.id, checkoutRequestId, checkoutSessionId: created.checkoutId });
+      deps.audit("commercial.subscription.checkout_created", "payments", { userId: login, tenantId, planId: plan.id, checkoutRequestId, checkoutSessionId: created.checkoutId });
       // Issue #3246: an offer acceptance is audit-only metadata on
       // the existing mint — ignored when absent, audited when the
       // client passes a well-formed offerContext. It authorizes
       // nothing and changes no price.
       const offerContext = parseOfferContext(body.offerContext);
       if (offerContext) {
-        ctx.audit("commercial.offer.accepted", "payments", {
+        deps.audit("commercial.offer.accepted", "payments", {
           login,
           tenantId,
           trigger: offerContext.trigger,
@@ -3306,7 +3324,7 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
-      const ports = createCheckoutPorts(ctx.env as unknown as {
+      const ports = createCheckoutPorts(deps.env as unknown as {
         STRIPE_SECRET_KEY?: string;
         STRIPE_TEST_SECRET_KEY?: string;
         STRIPE_LIVE_SECRET_KEY?: string;
@@ -3362,7 +3380,7 @@ export async function handleAgenticPaymentsRoutes(
         // pair runs as one D1 batch unit. AGENT_DB is bound here
         // (requireStore/requireSubs above fail closed otherwise).
         batch: createD1BatchRunner(
-          (ctx.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
+          (deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
         ),
       });
       // The activation creates the row that flips the effective
@@ -3377,7 +3395,7 @@ export async function handleAgenticPaymentsRoutes(
         activatedSubscriptions,
         Date.now(),
       );
-      ctx.audit("commercial.subscription.activated", "payments", {
+      deps.audit("commercial.subscription.activated", "payments", {
         userId: login,
         tenantId,
         planId: plan.id,
@@ -3400,7 +3418,7 @@ export async function handleAgenticPaymentsRoutes(
       // (deferred → earned over the period) is a follow-up slice
       // and is deliberately not posted here.
       await postJournalBestEffort(async () => {
-        const adapter = createJournalAdapter(ctx.env as { AGENT_DB?: unknown });
+        const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
         if (!adapter) return null;
         await ensureJournalSchema(adapter.db);
         return adapter;
@@ -3418,7 +3436,7 @@ export async function handleAgenticPaymentsRoutes(
       // #6151 S1: activation writes the subscription row the tier
       // fact reads — drop the purchaser's cached facts so the next
       // load sees the fresh tier. Best-effort; never fails the purchase.
-      await invalidatePlatformContextForLogin(ctx.env, subscription.userId, "subscription-change");
+      await invalidatePlatformContextForLogin(deps.env, subscription.userId, "subscription-change");
       return Response.json({ code: "SUCCESS_SUBSCRIPTION_PURCHASED", subscription, account, effectiveTier });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -3448,7 +3466,7 @@ export async function handleAgenticPaymentsRoutes(
   // ================================================================
 
   const requireTopUpDrafts = (): D1TopUpAdapter | Response => {
-    const adapter = createTopUpDraftAdapter(ctx.env as { AGENT_DB?: unknown });
+    const adapter = createTopUpDraftAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
       // Issue #3571 (residual): the store-unavailable failure renders
       // from the catalog, never a hand-written string.
@@ -3462,7 +3480,7 @@ export async function handleAgenticPaymentsRoutes(
   // drafts' require helper. The pack checkout/confirm routes and
   // the pack-version routes all read through this helper.
   const requireRunsPack = (): RunsPackAdapters | Response => {
-    const adapters = createRunsPackAdapters(ctx.env as { AGENT_DB?: unknown });
+    const adapters = createRunsPackAdapters(deps.env as { AGENT_DB?: unknown });
     if (!adapters) {
       return Response.json({ error: "Runs-pack store unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
@@ -3609,7 +3627,7 @@ export async function handleAgenticPaymentsRoutes(
       } catch {
         return topUpCodedResponse("FAILURE_TOP_UP_STORE_UNAVAILABLE", "top_up.checkout", { userLogin: login, rail });
       }
-      const ports = createCheckoutPorts(ctx.env as unknown as CheckoutEnv);
+      const ports = createCheckoutPorts(deps.env as unknown as CheckoutEnv);
       const port = ports?.[rail] ?? null;
       if (!port) {
         throw new BusinessError("FAILURE_TOP_UP_CHECKOUT_UNAVAILABLE");
@@ -3649,7 +3667,7 @@ export async function handleAgenticPaymentsRoutes(
         );
       }
       const checkoutOutcome = resolveOutcome("SUCCESS_TOP_UP_CHECKOUT_CREATED");
-      ctx.audit("commercial.top_up.checkout_created", "payments", {
+      deps.audit("commercial.top_up.checkout_created", "payments", {
         userId: login,
         tenantId,
         topUpRequestId,
@@ -3663,7 +3681,7 @@ export async function handleAgenticPaymentsRoutes(
       // subscription checkout mint above.
       const offerContext = parseOfferContext(body.offerContext);
       if (offerContext) {
-        ctx.audit("commercial.offer.accepted", "payments", {
+        deps.audit("commercial.offer.accepted", "payments", {
           login,
           tenantId,
           trigger: offerContext.trigger,
@@ -3771,7 +3789,7 @@ export async function handleAgenticPaymentsRoutes(
       if (draft.status !== "minted") {
         throw new BusinessError("FAILURE_TOP_UP_REPLAY");
       }
-      const ports = createCheckoutPorts(ctx.env as unknown as CheckoutEnv);
+      const ports = createCheckoutPorts(deps.env as unknown as CheckoutEnv);
       const port = ports?.[draft.rail] ?? null;
       if (!port) {
         throw new BusinessError("FAILURE_TOP_UP_CHECKOUT_UNAVAILABLE");
@@ -3850,7 +3868,7 @@ export async function handleAgenticPaymentsRoutes(
       // login). The claim is the confirm step whose outcome the
       // credited / claim-stuck audits close.
       const claimedOutcome = resolveOutcome("SUCCESS_TOP_UP_CLAIMED");
-      ctx.audit("commercial.top_up.claimed", "payments", {
+      deps.audit("commercial.top_up.claimed", "payments", {
         userId: login,
         tenantId: draft.tenantId,
         topUpRequestId: draft.id,
@@ -3884,7 +3902,7 @@ export async function handleAgenticPaymentsRoutes(
           // signals (#1969 acceptance) — the same code the route
           // throws immediately below.
           const stuckOutcome = resolveOutcome("FAILURE_TOP_UP_RECONCILE_REQUIRED");
-          ctx.audit("commercial.top_up.claim_stuck", "payments", {
+          deps.audit("commercial.top_up.claim_stuck", "payments", {
             userId: login,
             tenantId: draft.tenantId,
             topUpRequestId: draft.id,
@@ -3935,7 +3953,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       void marked;
       const creditedOutcome = resolveOutcome("SUCCESS_TOP_UP_CREDITED");
-      ctx.audit("commercial.top_up.credited", "payments", {
+      deps.audit("commercial.top_up.credited", "payments", {
         userId: login,
         tenantId: draft.tenantId,
         topUpRequestId: draft.id,
@@ -3958,7 +3976,7 @@ export async function handleAgenticPaymentsRoutes(
       // on any refusal path above (402/403/404/409/503 all return before
       // this point).
       await postJournalBestEffort(async () => {
-        const adapter = createJournalAdapter(ctx.env as { AGENT_DB?: unknown });
+        const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
         if (!adapter) return null;
         await ensureJournalSchema(adapter.db);
         return adapter;
@@ -4055,7 +4073,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       // #2219: the tenant comes from the resolved identity, never the request body.
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
-      const ports = createCheckoutPorts(ctx.env as unknown as CheckoutEnv);
+      const ports = createCheckoutPorts(deps.env as unknown as CheckoutEnv);
       const port = ports?.[rail] ?? null;
       if (!port) {
         throw new BusinessError("FAILURE_RUNS_PACK_UNAVAILABLE");
@@ -4100,7 +4118,7 @@ export async function handleAgenticPaymentsRoutes(
         });
         return runsPackErrorResponse(new BusinessError("FAILURE_UNEXPECTED_ERROR"));
       }
-      ctx.audit("commercial.runs_pack.checkout_created", "payments", {
+      deps.audit("commercial.runs_pack.checkout_created", "payments", {
         userId: login,
         tenantId,
         packRequestId,
@@ -4115,7 +4133,7 @@ export async function handleAgenticPaymentsRoutes(
       // purchase (not the plan or the top-up).
       const offerContext = parseOfferContext(body.offerContext);
       if (offerContext) {
-        ctx.audit("commercial.offer.accepted", "payments", {
+        deps.audit("commercial.offer.accepted", "payments", {
           login,
           tenantId,
           trigger: offerContext.trigger,
@@ -4230,7 +4248,7 @@ export async function handleAgenticPaymentsRoutes(
       if (draft.status !== "minted") {
         throw new BusinessError("FAILURE_RUNS_PACK_REPLAY");
       }
-      const ports = createCheckoutPorts(ctx.env as unknown as CheckoutEnv);
+      const ports = createCheckoutPorts(deps.env as unknown as CheckoutEnv);
       const port = ports?.[draft.rail] ?? null;
       if (!port) {
         throw new BusinessError("FAILURE_RUNS_PACK_UNAVAILABLE");
@@ -4308,7 +4326,7 @@ export async function handleAgenticPaymentsRoutes(
         }
         throw err;
       }
-      ctx.audit("commercial.runs_pack.claimed", "payments", {
+      deps.audit("commercial.runs_pack.claimed", "payments", {
         userId: login,
         tenantId: draft.tenantId,
         packRequestId: draft.id,
@@ -4341,7 +4359,7 @@ export async function handleAgenticPaymentsRoutes(
         try {
           await packs.drafts.releaseClaim(draft.id);
         } catch (releaseErr: any) {
-          ctx.audit("commercial.runs_pack.claim_stuck", "payments", {
+          deps.audit("commercial.runs_pack.claim_stuck", "payments", {
             userId: login,
             tenantId: draft.tenantId,
             packRequestId: draft.id,
@@ -4393,7 +4411,7 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: `Runs pack credited but the draft could not be marked: ${draft.id}.` }, { status: 500 });
       }
       void marked;
-      ctx.audit("commercial.runs_pack.purchased", "payments", {
+      deps.audit("commercial.runs_pack.purchased", "payments", {
         userId: login,
         tenantId: draft.tenantId,
         packRequestId: draft.id,
@@ -4413,7 +4431,7 @@ export async function handleAgenticPaymentsRoutes(
       // Posted only after crediting success, never on any refusal
       // path above (402/403/404/409/503 all return before this point).
       await postJournalBestEffort(async () => {
-        const adapter = createJournalAdapter(ctx.env as { AGENT_DB?: unknown });
+        const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
         if (!adapter) return null;
         await ensureJournalSchema(adapter.db);
         return adapter;
@@ -4463,7 +4481,7 @@ export async function handleAgenticPaymentsRoutes(
   // referrer forced to the caller). Tenant admins do NOT edit
   // rules — rules are platform-wide operator data.
   const requireReferralCodes = async (): Promise<ReferralCodeAdapters | Response> => {
-    const adapters = createReferralCodeAdapters(ctx.env as { AGENT_DB?: unknown });
+    const adapters = createReferralCodeAdapters(deps.env as { AGENT_DB?: unknown });
     if (!adapters) {
       return Response.json({ error: "Referral-code store unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
@@ -4533,11 +4551,11 @@ export async function handleAgenticPaymentsRoutes(
     tenantId: string,
   ): Promise<boolean> => {
     try {
-      const kv = ctx.referralCodeAliasKv ?? sessionStore(ctx.env);
+      const kv = deps.referralCodeAliasKv ?? sessionStore(deps.env);
       const internalUserId = await lookupInternalUserIdByLogin(kv, login);
       if (!internalUserId) return false;
       const store =
-        ctx.referralCodeMembershipStore ?? wiredMembershipStore(ctx.env);
+        deps.referralCodeMembershipStore ?? createKvMembershipStore(sessionStore(deps.env));
       const memberships = await store.getMembershipsByUser(internalUserId);
       return isTenantAdminForTenant(memberships, tenantId, Date.now());
     } catch {
@@ -4580,7 +4598,7 @@ export async function handleAgenticPaymentsRoutes(
       const codes = await requireReferralCodes();
       if (codes instanceof Response) return codes;
       const rule = await codes.rules.upsertRule(body);
-      ctx.audit("commercial.referral_code.rule_upserted", "payments", {
+      deps.audit("commercial.referral_code.rule_upserted", "payments", {
         productId: rule.productId,
         issuer: rule.issuer,
         active: rule.active,
@@ -4664,7 +4682,7 @@ export async function handleAgenticPaymentsRoutes(
           nowMs: Date.now(),
         },
       );
-      ctx.audit("commercial.referral_code.issued", "payments", {
+      deps.audit("commercial.referral_code.issued", "payments", {
         codeId: issued.code.id,
         productId,
         kind,
@@ -4716,7 +4734,7 @@ export async function handleAgenticPaymentsRoutes(
       const revoked = await codes.codes.revokeCode(codeId, Date.now());
       if (!revoked) return Response.json({ error: `Unknown referral code ${codeId}.` }, { status: 404 });
       if (before.revokedAtMs === null) {
-        ctx.audit("commercial.referral_code.revoked", "payments", {
+        deps.audit("commercial.referral_code.revoked", "payments", {
           codeId,
           productId: revoked.productId,
           issuerLogin: revoked.issuerLogin,
@@ -4765,7 +4783,7 @@ export async function handleAgenticPaymentsRoutes(
       // a failed ensure) skips attribution — it never fails the
       // redemption (design D8).
       let lifecycle: D1LifecycleAdapter | null = null;
-      const lifecycleAdapter = createLifecycleAdapter(ctx.env as { AGENT_DB?: unknown });
+      const lifecycleAdapter = createLifecycleAdapter(deps.env as { AGENT_DB?: unknown });
       if (lifecycleAdapter) {
         const lifecycleEnsured = await ensureLifecycle(lifecycleAdapter);
         lifecycle = lifecycleEnsured ? null : lifecycleAdapter;
@@ -4785,7 +4803,7 @@ export async function handleAgenticPaymentsRoutes(
           nowMs: Date.now(),
         },
       );
-      ctx.audit("commercial.referral_code.redeemed", "payments", {
+      deps.audit("commercial.referral_code.redeemed", "payments", {
         codeId: result.redemption.codeId,
         productId: result.redemption.productId,
         redeemerLogin: login,
@@ -4808,7 +4826,7 @@ export async function handleAgenticPaymentsRoutes(
       // redeemer + runs let an operator reconcile) and answer
       // 500 — never a silent success, never a silent retry.
       if (err instanceof ReferralCodeCreditStuckError) {
-        ctx.audit("commercial.referral_code.credit_stuck", "payments", {
+        deps.audit("commercial.referral_code.credit_stuck", "payments", {
           codeId: err.codeId,
           redeemerLogin: err.redeemerLogin,
           runsGranted: err.runsGranted,
@@ -4870,7 +4888,7 @@ export async function handleAgenticPaymentsRoutes(
           nowMs: Date.now(),
         },
       );
-      ctx.audit("commercial.referral_code.issued", "payments", {
+      deps.audit("commercial.referral_code.issued", "payments", {
         codeId: issued.code.id,
         productId,
         kind: "referral",
@@ -4906,7 +4924,7 @@ export async function handleAgenticPaymentsRoutes(
       const revoked = await codes.codes.revokeCode(codeId, Date.now());
       if (!revoked) return Response.json({ error: `Unknown referral code ${codeId}.` }, { status: 404 });
       if (before.revokedAtMs === null) {
-        ctx.audit("commercial.referral_code.revoked", "payments", {
+        deps.audit("commercial.referral_code.revoked", "payments", {
           codeId,
           productId: revoked.productId,
           issuerLogin: revoked.issuerLogin,
@@ -4986,7 +5004,7 @@ export async function handleAgenticPaymentsRoutes(
         // pair runs as one D1 batch unit (AGENT_DB bound here —
         // requireStore/requireSubs above fail closed otherwise).
         batch: createD1BatchRunner(
-          (ctx.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
+          (deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
         ),
       });
       const grantedSubscriptions = await subs.listSubscriptions(userId);
@@ -4997,7 +5015,7 @@ export async function handleAgenticPaymentsRoutes(
         grantedSubscriptions,
         Date.now(),
       );
-      ctx.audit("commercial.subscription.granted", "payments", {
+      deps.audit("commercial.subscription.granted", "payments", {
         userId,
         tenantId: subscription.tenantId,
         planId: plan.id,
@@ -5093,7 +5111,7 @@ export async function handleAgenticPaymentsRoutes(
             );
             bankedDaysApplied = applied.daysApplied;
             if (applied.daysApplied > 0) {
-              ctx.audit("commercial.referral.trial_extension_applied", "payments", {
+              deps.audit("commercial.referral.trial_extension_applied", "payments", {
                 userId: login,
                 subscriptionId: subscription.id,
                 daysApplied: applied.daysApplied,
@@ -5102,7 +5120,7 @@ export async function handleAgenticPaymentsRoutes(
           }
         }
       } catch (applyErr: any) {
-        ctx.audit("commercial.referral.trial_extension_apply_failed", "payments", {
+        deps.audit("commercial.referral.trial_extension_apply_failed", "payments", {
           userId: login,
           subscriptionId: subscription.id,
           reason: applyErr?.message ?? "unknown error",
@@ -5116,7 +5134,7 @@ export async function handleAgenticPaymentsRoutes(
         activatedSubscriptions,
         Date.now(),
       );
-      ctx.audit("commercial.subscription.trial_activated", "payments", {
+      deps.audit("commercial.subscription.trial_activated", "payments", {
         userId: login,
         tenantId,
         planId: plan.id,
@@ -5238,7 +5256,7 @@ export async function handleAgenticPaymentsRoutes(
         // must never see.
         return codedOutcomeResponse("FAILURE_PLAN_NOT_EFFECTIVE_FOR_SEGMENT");
       }
-      const ports = createBillingCheckoutPorts(ctx.env as unknown as BillingCheckoutEnv);
+      const ports = createBillingCheckoutPorts(deps.env as unknown as BillingCheckoutEnv);
       if (!ports) {
         // Issue #4692: Stripe unconfigured is its own coded outcome.
         return codedOutcomeResponse("FAILURE_BILLING_STRIPE_NOT_CONFIGURED");
@@ -5266,7 +5284,7 @@ export async function handleAgenticPaymentsRoutes(
         // outcome — it is not a configuration gap.
         return codedOutcomeResponse("FAILURE_BILLING_CHECKOUT_SESSION_INVALID");
       }
-      ctx.audit("commercial.subscription.billing_checkout_created", "payments", {
+      deps.audit("commercial.subscription.billing_checkout_created", "payments", {
         userId: login,
         tenantId,
         planId: plan.id,
@@ -5351,11 +5369,11 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
-      const ports = createBillingCheckoutPorts(ctx.env as unknown as BillingCheckoutEnv);
+      const ports = createBillingCheckoutPorts(deps.env as unknown as BillingCheckoutEnv);
       if (!ports) {
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Billing checkout is not configured (Stripe)." }, { status: 503 });
       }
-      const billing = createBillingPorts(ctx.env as unknown as BillingEnv, true);
+      const billing = createBillingPorts(deps.env as unknown as BillingEnv, true);
       if (!billing) {
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Billing is not configured (Stripe)." }, { status: 503 });
       }
@@ -5418,7 +5436,7 @@ export async function handleAgenticPaymentsRoutes(
         activatedSubscriptions,
         Date.now(),
       );
-      ctx.audit("commercial.subscription.billing_activated", "payments", {
+      deps.audit("commercial.subscription.billing_activated", "payments", {
         userId: login,
         tenantId,
         planId: plan.id,
@@ -5436,7 +5454,7 @@ export async function handleAgenticPaymentsRoutes(
       // The RECOGNITION schedule (deferred → earned over the
       // period) is a follow-up slice and is not posted here.
       await postJournalBestEffort(async () => {
-        const adapter = createJournalAdapter(ctx.env as { AGENT_DB?: unknown });
+        const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
         if (!adapter) return null;
         await ensureJournalSchema(adapter.db);
         return adapter;
@@ -5480,7 +5498,7 @@ export async function handleAgenticPaymentsRoutes(
           updatedAt: nowIso,
         });
       } catch (err) {
-        ctx.audit("commercial.subscription.receipt_row_failed", "payments", {
+        deps.audit("commercial.subscription.receipt_row_failed", "payments", {
           userId: login,
           checkoutRequestId,
           error: err instanceof Error ? err.message : "unknown",
@@ -5509,7 +5527,7 @@ export async function handleAgenticPaymentsRoutes(
   // 200 not-applied (Stripe must not retry a well-formed but unmatchable event forever). A
   // provider retrieve 404 → provider null (the service then reports unknown/missing, still 200);
   // any other retrieve failure → 503 so Stripe retries. D1 is shared, so there is no
-  // canonical-instance hop: the handler builds the store adapters straight from ctx.env.AGENT_DB.
+  // canonical-instance hop: the handler builds the store adapters straight from deps.env.AGENT_DB.
   // Dunning-notice SENDING is out of scope here: a failed renewal marks past_due, and the notice
   // schedule (policy) is applied by a later slice.
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.billingWebhook) && request.method === "POST") {
@@ -5517,7 +5535,7 @@ export async function handleAgenticPaymentsRoutes(
       const rawBody = await request.text();
       let verification;
       try {
-        verification = await new PaymentGatewayService(ctx.env).verifyWebhookSignature("stripe", rawBody, request.headers);
+        verification = await new PaymentGatewayService(deps.env).verifyWebhookSignature("stripe", rawBody, request.headers);
       } catch {
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Webhook verification unavailable." }, { status: 503 });
       }
@@ -5536,9 +5554,9 @@ export async function handleAgenticPaymentsRoutes(
       const providerSubscriptionId = isInvoiceEvent
         ? (typeof eventObject.subscription === "string" ? eventObject.subscription : "")
         : (typeof eventObject.id === "string" ? eventObject.id : "");
-      const flagOn = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
+      const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
       if (!flagOn) {
-        ctx.audit("commercial.billing.webhook", "payments", {
+        deps.audit("commercial.billing.webhook", "payments", {
           type: eventType,
           providerSubscriptionId,
           applied: false,
@@ -5546,7 +5564,7 @@ export async function handleAgenticPaymentsRoutes(
         });
         return Response.json({ code: "FAILURE_COMMERCIAL_FLAG_OFF", applied: false, reason: "billing_flag_off" });
       }
-      const billing = createBillingPorts(ctx.env as unknown as BillingEnv, true);
+      const billing = createBillingPorts(deps.env as unknown as BillingEnv, true);
       if (!billing) {
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Billing is not configured (Stripe)." }, { status: 503 });
       }
@@ -5600,7 +5618,7 @@ export async function handleAgenticPaymentsRoutes(
         policy: policyValue,
         nowMs: Date.now(),
       });
-      ctx.audit("commercial.billing.webhook", "payments", {
+      deps.audit("commercial.billing.webhook", "payments", {
         type: eventType,
         providerSubscriptionId,
         applied: result.applied,
@@ -5613,7 +5631,7 @@ export async function handleAgenticPaymentsRoutes(
       // fails the webhook.
       if (result.applied && result.subscription) {
         await invalidatePlatformContextForLogin(
-          ctx.env,
+          deps.env,
           result.subscription.userId,
           "subscription-change",
         );
@@ -5673,7 +5691,7 @@ export async function handleAgenticPaymentsRoutes(
       const policyUpdated = resolveOutcome("SUCCESS_BILLING_POLICY_UPDATED");
       if (partial.annualDiscountPct !== undefined) {
         const discountUpdated = resolveOutcome("SUCCESS_ANNUAL_DISCOUNT_UPDATED");
-        ctx.audit("commercial.billing.policy_set", "payments", {
+        deps.audit("commercial.billing.policy_set", "payments", {
           code: discountUpdated.code,
           message: discountUpdated.businessMessage,
           login,
@@ -5684,7 +5702,7 @@ export async function handleAgenticPaymentsRoutes(
       } else if (partial.offerRules !== undefined) {
         // Issue #3246: the offer-rules change is audited the same way.
         const rulesUpdated = resolveOutcome("SUCCESS_OFFER_RULES_UPDATED");
-        ctx.audit("commercial.billing.policy_set", "payments", {
+        deps.audit("commercial.billing.policy_set", "payments", {
           code: rulesUpdated.code,
           message: rulesUpdated.businessMessage,
           login,
@@ -5693,7 +5711,7 @@ export async function handleAgenticPaymentsRoutes(
           policy: updated,
         });
       } else {
-        ctx.audit("commercial.billing.policy_set", "payments", {
+        deps.audit("commercial.billing.policy_set", "payments", {
           code: policyUpdated.code,
           message: policyUpdated.businessMessage,
           login,
@@ -5761,7 +5779,7 @@ export async function handleAgenticPaymentsRoutes(
   });
 
   const requireChannelConfig = (): NonNullable<ReturnType<typeof getCfpayConfig>> | Response => {
-    const config = getCfpayConfig(ctx.env);
+    const config = getCfpayConfig(deps.env);
     if (!config) {
       return new Response(
         JSON.stringify({
@@ -5802,7 +5820,7 @@ export async function handleAgenticPaymentsRoutes(
         updatedAt: nowIso,
       });
     } catch (err) {
-      ctx.audit("commercial.channel.receipt_row_failed", "payments", {
+      deps.audit("commercial.channel.receipt_row_failed", "payments", {
         userLogin: draft.userLogin,
         draftId: draft.id,
         error: err instanceof Error ? err.message : "unknown",
@@ -5811,7 +5829,7 @@ export async function handleAgenticPaymentsRoutes(
   };
 
 const requireChannelMonetization = async (): Promise<Response | null> => {
-    const flagOn = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
+    const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
     if (!flagOn) {
       return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "monetization flag is OFF; cfpay channel purchases are disabled." }, { status: 403 });
     }
@@ -5828,11 +5846,11 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
     if (configOrError instanceof Response) return configOrError;
     try {
       const body = (await request.json().catch(() => null)) as { family?: unknown; email?: unknown } | null;
-      const store = createCommercialAdapter(ctx.env as { AGENT_DB?: unknown });
-      const subs = createSubscriptionAdapter(ctx.env as { AGENT_DB?: unknown });
-      const policyAdapter = createBillingPolicyAdapter(ctx.env as { AGENT_DB?: unknown });
-      const catalogue = createPriceCatalogueAdapter(ctx.env as { AGENT_DB?: unknown });
-      const drafts = createChannelDraftAdapter(ctx.env as { AGENT_DB?: unknown });
+      const store = createCommercialAdapter(deps.env as { AGENT_DB?: unknown });
+      const subs = createSubscriptionAdapter(deps.env as { AGENT_DB?: unknown });
+      const policyAdapter = createBillingPolicyAdapter(deps.env as { AGENT_DB?: unknown });
+      const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
+      const drafts = createChannelDraftAdapter(deps.env as { AGENT_DB?: unknown });
       if (!store || !subs || !policyAdapter || !catalogue || !drafts) {
         return new Response(JSON.stringify({ error: "Store is not available." }), { status: 503, headers: { "content-type": "application/json" } });
       }
@@ -5861,7 +5879,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           family: body?.family,
         },
       );
-      ctx.audit("commercial.channel.checkout_created", "payments", {
+      deps.audit("commercial.channel.checkout_created", "payments", {
         userLogin: login,
         draftId: result.draft.id,
         family: result.draft.family,
@@ -5892,9 +5910,9 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           : (() => {
               throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
             })();
-      const store = createCommercialAdapter(ctx.env as { AGENT_DB?: unknown });
-      const subs = createSubscriptionAdapter(ctx.env as { AGENT_DB?: unknown });
-      const drafts = createChannelDraftAdapter(ctx.env as { AGENT_DB?: unknown });
+      const store = createCommercialAdapter(deps.env as { AGENT_DB?: unknown });
+      const subs = createSubscriptionAdapter(deps.env as { AGENT_DB?: unknown });
+      const drafts = createChannelDraftAdapter(deps.env as { AGENT_DB?: unknown });
       if (!store || !subs || !drafts) {
         return new Response(JSON.stringify({ error: "Store is not available." }), { status: 503, headers: { "content-type": "application/json" } });
       }
@@ -5922,12 +5940,12 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
             return { userId, creditsUSD: record.creditsUSD };
           },
           recordTransaction: recordChannelTransactionBestEffort,
-          audit: (type, payload) => ctx.audit(type, "payments", payload),
+          audit: (type, payload) => deps.audit(type, "payments", payload),
           nowMs: Date.now(),
         },
         { userLogin: login, channelRequestId },
       );
-      ctx.audit("commercial.channel.fulfilled", "payments", {
+      deps.audit("commercial.channel.fulfilled", "payments", {
         userLogin: login,
         draftId: result.draft.id,
         family: result.draft.family,
@@ -5952,7 +5970,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       return new Response(JSON.stringify({ error: "Forbidden." }), { status: 403, headers: { "content-type": "application/json" } });
     }
     try {
-      const drafts = createChannelDraftAdapter(ctx.env as { AGENT_DB?: unknown });
+      const drafts = createChannelDraftAdapter(deps.env as { AGENT_DB?: unknown });
       if (!drafts) {
         return new Response(JSON.stringify({ error: "Store is not available." }), { status: 503, headers: { "content-type": "application/json" } });
       }
@@ -5977,13 +5995,13 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
     const configOrError = requireChannelConfig();
     if (configOrError instanceof Response) return configOrError;
     try {
-      const drafts = createChannelDraftAdapter(ctx.env as { AGENT_DB?: unknown });
+      const drafts = createChannelDraftAdapter(deps.env as { AGENT_DB?: unknown });
       if (!drafts) {
         return new Response(JSON.stringify({ error: "Store is not available." }), { status: 503, headers: { "content-type": "application/json" } });
       }
       await ensureChannelSchema(drafts.db);
       const result = await reconcileChannel({ drafts, cfpay: channelClientFor(configOrError) });
-      ctx.audit("commercial.channel.reconciled", "payments", {
+      deps.audit("commercial.channel.reconciled", "payments", {
         userLogin: login,
         verdict: result.verdict,
         localFulfilledCount: result.local.count,
@@ -6067,7 +6085,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // period_end (fail-safe toward preserving access).
       let downgradeTiming: "period_end" | "immediate" = "period_end";
       try {
-        const policyAdapter = createBillingPolicyAdapter(ctx.env as { AGENT_DB?: unknown });
+        const policyAdapter = createBillingPolicyAdapter(deps.env as { AGENT_DB?: unknown });
         if (policyAdapter) {
           const billingPolicy = await policyAdapter.getPolicy();
           if (billingPolicy.downgradeTiming === "immediate") downgradeTiming = "immediate";
@@ -6106,7 +6124,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // replay with neither returns 409. Nothing has been canceled yet,
       // so a bundle-store failure throws to the outer 500, the same fail
       // direction as a subscription-store failure.
-      const bundleAdapter = createProductBundleAdapter(ctx.env as { AGENT_DB?: unknown });
+      const bundleAdapter = createProductBundleAdapter(deps.env as { AGENT_DB?: unknown });
       let liveBundlePurchases: Array<{ id: string }> = [];
       if (bundleAdapter) {
         await ensureProductBundleSchema(bundleAdapter.db);
@@ -6146,7 +6164,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         }
         canceled.sort((a, b) => a.createdAtMs - b.createdAtMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       } else {
-        const billing = createBillingPorts(ctx.env as unknown as BillingEnv, true);
+        const billing = createBillingPorts(deps.env as unknown as BillingEnv, true);
         if (!billing) {
           const remaining = await remainingAfter([]);
           return Response.json(
@@ -6175,7 +6193,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           // the verified partial state (canceled vs remaining), never an all-or-nothing claim.
           const partialIds = billingCanceled.map((s) => s.id);
           const remaining = await remainingAfter(partialIds);
-          ctx.audit("commercial.subscription.cancel_failed", "payments", {
+          deps.audit("commercial.subscription.cancel_failed", "payments", {
             userId: targetUser,
             tenantId,
             tenantScope,
@@ -6253,7 +6271,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // never a claimed change. Immediate cancel truncates access,
       // so the after rows state the truncated tier.
       const cancelSubscriptions = await subs.listSubscriptions(targetUser);
-      ctx.audit("commercial.subscription.canceled", "payments", {
+      deps.audit("commercial.subscription.canceled", "payments", {
         userId: targetUser,
         tenantId,
         tenantScope,
@@ -6311,7 +6329,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       if (!isStoreOperator(login)) {
         return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
-      const flagOn = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
+      const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
       if (!flagOn) {
         return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "monetization flag is OFF; plan changes are disabled." }, { status: 403 });
       }
@@ -6334,7 +6352,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const billingPolicy = await billingPolicyAdapter.getPolicy();
-      const billing = createBillingPorts(ctx.env as unknown as BillingEnv, true);
+      const billing = createBillingPorts(deps.env as unknown as BillingEnv, true);
       if (!billing) {
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Billing plan change is not configured (Stripe)." }, { status: 503 });
       }
@@ -6359,7 +6377,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       const afterAccount = await store.getAccount(changed.record.userId);
       const afterSubscriptions = await subs.listSubscriptions(changed.record.userId);
       const transition = resolveTierTransition(beforeAccount, beforeSubscriptions, afterAccount, afterSubscriptions, Date.now());
-      ctx.audit("commercial.subscription.plan_changed", "payments", {
+      deps.audit("commercial.subscription.plan_changed", "payments", {
         subscriptionId: changed.record.id,
         userId: changed.record.userId,
         fromPlanId: changed.fromPlanId,
@@ -6410,7 +6428,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       let bundlePurchases: unknown[] = [];
       let bundleEntitlements: unknown[] = [];
       try {
-        const bundles = createProductBundleAdapter(ctx.env as { AGENT_DB?: unknown });
+        const bundles = createProductBundleAdapter(deps.env as { AGENT_DB?: unknown });
         if (bundles) {
           bundlePurchases = await bundles.listBundlePurchases(userId);
           bundleEntitlements = await bundles.listBundleEntitlements(userId);
@@ -6456,10 +6474,10 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
     try {
       const login = commercialLogin();
       if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
-      const monetizationEnabled = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
+      const monetizationEnabled = await createFeatureFlagPort(deps.env).isEnabled("monetization");
       let prices: Record<string, number> = { ...PROPOSED_SEED_PRICES };
       try {
-        const catalogue = createPriceCatalogueAdapter(ctx.env as { AGENT_DB?: unknown });
+        const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
         if (catalogue) {
           const entries = await catalogue.getAllPrices();
           if (entries.length > 0) {
@@ -6469,11 +6487,11 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       } catch {
         // Display fallback only (see above): keep the proposed seeds.
       }
-      const envRecord = ctx.env as unknown as Record<string, unknown>;
-      const ports = createCheckoutPorts(ctx.env as unknown as CheckoutEnv);
+      const envRecord = deps.env as unknown as Record<string, unknown>;
+      const ports = createCheckoutPorts(deps.env as unknown as CheckoutEnv);
       let stripeMode: StripeDisplayMode = "unconfigured";
       try {
-        const { apiKey, mode } = new StripePaymentStrategy().resolveApiKey(ctx.env);
+        const { apiKey, mode } = new StripePaymentStrategy().resolveApiKey(deps.env);
         // The MCP-remote path is not a screener card configuration, so
         // a mode without a direct REST key still counts as unconfigured.
         stripeMode = apiKey ? mode : "unconfigured";
@@ -6531,7 +6549,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       if (!isStoreOperator(login)) {
         return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
-      const catalogue = createPriceCatalogueAdapter(ctx.env as { AGENT_DB?: unknown });
+      const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
       if (!catalogue) {
         return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "Price catalogue unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
@@ -6562,7 +6580,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         priceUSD?: unknown;
         approvalStatus?: unknown;
       };
-      const catalogue = createPriceCatalogueAdapter(ctx.env as { AGENT_DB?: unknown });
+      const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
       if (!catalogue) {
         return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "Price catalogue unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
@@ -6585,11 +6603,11 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       let entry = null;
       if (body.priceUSD !== undefined) {
         entry = await catalogue.setPrice({ family: body.family, priceUSD: body.priceUSD });
-        ctx.audit("commercial.price.set", "payments", { family: entry.family, priceUSD: entry.priceUSD });
+        deps.audit("commercial.price.set", "payments", { family: entry.family, priceUSD: entry.priceUSD });
       }
       if (body.approvalStatus === "approved") {
         entry = await catalogue.approvePrice({ family: body.family, approverId: login });
-        ctx.audit("commercial.price.approved", "payments", {
+        deps.audit("commercial.price.approved", "payments", {
           family: entry.family,
           priceUSD: entry.priceUSD,
           approvedBy: entry.approvedBy,
@@ -6662,10 +6680,10 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         // Issue #5605 (G-2): the planId update + audit-row pair
         // runs as one D1 batch unit (AGENT_DB bound here).
         batch: createD1BatchRunner(
-          (ctx.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
+          (deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
         ),
       });
-      ctx.audit("commercial.product.move", "payments", {
+      deps.audit("commercial.product.move", "payments", {
         userId: result.subscription.userId,
         subscriptionId: result.subscription.id,
         fromVersionId: result.fromVersionId,
@@ -6731,7 +6749,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         movedBy: login as string,
         reason,
       });
-      ctx.audit("commercial.account.segment.set", "payments", {
+      deps.audit("commercial.account.segment.set", "payments", {
         userId,
         previousSegment: result.previousSegment,
         segment: result.segment,
@@ -6810,8 +6828,8 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       if (products instanceof Response) return products;
       const subs = requireSubs();
       if (subs instanceof Response) return subs;
-      const catalogue = createPriceCatalogueAdapter(ctx.env as { AGENT_DB?: unknown });
-      const packs = createRunsPackAdapters(ctx.env as { AGENT_DB?: unknown });
+      const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
+      const packs = createRunsPackAdapters(deps.env as { AGENT_DB?: unknown });
       const listed = await products.listProducts();
       const withVersions = [];
       for (const product of listed) {
@@ -6852,7 +6870,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const product = await products.createProduct(body);
-      ctx.audit("commercial.product.created", "payments", {
+      deps.audit("commercial.product.created", "payments", {
         productId: product.id,
         name: product.name,
         kind: product.kind,
@@ -6888,7 +6906,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
   // ensures run for every bound adapter, so a fresh DB derives
   // instead of throwing on missing tables.
   const bindOfferPorts = async () => {
-    const env = ctx.env as { AGENT_DB?: unknown };
+    const env = deps.env as { AGENT_DB?: unknown };
     const store = createCommercialAdapter(env);
     const subs = createSubscriptionAdapter(env);
     const products = createProductAdapter(env);
@@ -6974,8 +6992,8 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       const runRequestId =
         typeof body.runRequestId === "string" && body.runRequestId ? body.runRequestId : undefined;
       const ports = await bindOfferPorts();
-      const flagOn = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
-      const checkoutPorts = createCheckoutPorts(ctx.env as unknown as CheckoutEnv);
+      const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
+      const checkoutPorts = createCheckoutPorts(deps.env as unknown as CheckoutEnv);
       const topUpAvailable =
         checkoutPorts !== null && (checkoutPorts.card !== null || checkoutPorts.x402 !== null);
       const payload = await resolveOffer({
@@ -6990,7 +7008,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       if (payload.eligible) {
         const account = ports.store ? await ports.store.getAccount(login) : null;
         const shown = resolveOutcome("SUCCESS_OFFER_RESOLVED");
-        ctx.audit("commercial.offer.shown", "payments", {
+        deps.audit("commercial.offer.shown", "payments", {
           login,
           tenantId: account?.tenantId ?? login,
           trigger,
@@ -7029,8 +7047,8 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         }
       }
       const ports = await bindOfferPorts();
-      const flagOn = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
-      const checkoutPorts = createCheckoutPorts(ctx.env as unknown as CheckoutEnv);
+      const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
+      const checkoutPorts = createCheckoutPorts(deps.env as unknown as CheckoutEnv);
       const topUpAvailable =
         checkoutPorts !== null && (checkoutPorts.card !== null || checkoutPorts.x402 !== null);
       const payload = await resolveOffer({
@@ -7081,7 +7099,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           return codedOutcomeResponse("FAILURE_OFFER_DISMISS_INVALID");
         }
       }
-      const env = ctx.env as { AGENT_DB?: unknown };
+      const env = deps.env as { AGENT_DB?: unknown };
       const store = createCommercialAdapter(env);
       const policy = createBillingPolicyAdapter(env);
       const suppressions = createOfferSuppressionAdapter(env);
@@ -7096,7 +7114,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       const suppressedUntilMs = nowMs + rules.dismissCooldownDays * 86400000;
       const account = await store.getAccount(login);
       const dismissed = resolveOutcome("SUCCESS_OFFER_DISMISSED");
-      ctx.audit("commercial.offer.dismissed", "payments", {
+      deps.audit("commercial.offer.dismissed", "payments", {
         login,
         tenantId: account?.tenantId ?? login,
         trigger,
@@ -7165,7 +7183,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       const oldRank = existing.rank;
       const updated = await products.setProductRank(productId, rank);
       const ranked = resolveOutcome("SUCCESS_PRODUCT_RANK_UPDATED");
-      ctx.audit("commercial.product.rank.set", "payments", {
+      deps.audit("commercial.product.rank.set", "payments", {
         productId,
         oldRank,
         newRank: rank,
@@ -7196,8 +7214,8 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       if (products instanceof Response) return products;
       const subs = requireSubs();
       if (subs instanceof Response) return subs;
-      const catalogue = createPriceCatalogueAdapter(ctx.env as { AGENT_DB?: unknown });
-      const packs = createRunsPackAdapters(ctx.env as { AGENT_DB?: unknown });
+      const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
+      const packs = createRunsPackAdapters(deps.env as { AGENT_DB?: unknown });
       const product = await products.getProduct(productId);
       if (!product) return Response.json({ error: `No product ${productId}.` }, { status: 404 });
       const segment = url.searchParams.get("segment") ?? undefined;
@@ -7272,7 +7290,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           effectiveFromMs: body.effectiveFromMs,
           effectiveToMs: body.effectiveToMs,
         });
-        ctx.audit("commercial.runs_pack.version.created", "payments", {
+        deps.audit("commercial.runs_pack.version.created", "payments", {
           productId: product.id,
           versionId: version.id,
           version: version.version,
@@ -7351,7 +7369,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         featuresJson,
         stripePriceId,
       });
-      ctx.audit("commercial.product.version.created", "payments", {
+      deps.audit("commercial.product.version.created", "payments", {
         productId: product.id,
         versionId: plan.id,
         version: plan.version,
@@ -7417,7 +7435,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           return Response.json({ error: `No version ${versionId} for product ${productId}.` }, { status: 404 });
         }
         const version = await packs.versions.approveVersion(versionId, login);
-        ctx.audit("commercial.runs_pack.version.approved", "payments", {
+        deps.audit("commercial.runs_pack.version.approved", "payments", {
           login,
           versionId: version.id,
           productId: version.productId,
@@ -7431,7 +7449,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       }
       const plan = await subs.approvePlan(versionId, login);
       const approved = resolveOutcome("SUCCESS_PLAN_APPROVED");
-      ctx.audit("commercial.plan.approved", "payments", {
+      deps.audit("commercial.plan.approved", "payments", {
         code: approved.code,
         message: approved.businessMessage,
         login,
@@ -7493,7 +7511,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           return Response.json({ error: `No version ${versionId} for product ${productId}.` }, { status: 404 });
         }
         const version = await packs.versions.deactivateVersion(versionId);
-        ctx.audit("commercial.runs_pack.version.deactivated", "payments", {
+        deps.audit("commercial.runs_pack.version.deactivated", "payments", {
           versionId: version.id,
           productId: version.productId,
         });
@@ -7504,7 +7522,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         return Response.json({ error: `No version ${versionId} for product ${productId}.` }, { status: 404 });
       }
       const plan = await subs.deactivatePlan(versionId);
-      ctx.audit("commercial.plan.deactivated", "payments", { planId: plan.id });
+      deps.audit("commercial.plan.deactivated", "payments", { planId: plan.id });
       return Response.json({ plan });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -7535,7 +7553,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       if (!productId) return Response.json({ error: "productId is required." }, { status: 400 });
       const products = requireProducts();
       if (products instanceof Response) return products;
-      const catalogue = createPriceCatalogueAdapter(ctx.env as { AGENT_DB?: unknown });
+      const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
       if (!catalogue) {
         return Response.json({ error: "Price catalogue unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
@@ -7596,7 +7614,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           { status: 400 },
         );
       }
-      const catalogue = createPriceCatalogueAdapter(ctx.env as { AGENT_DB?: unknown });
+      const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
       if (!catalogue) {
         return Response.json({ error: "Price catalogue unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
@@ -7606,7 +7624,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const entry = await catalogue.createVersion({ family, priceUSD, segment, effectiveFromMs, effectiveToMs });
-      ctx.audit("commercial.price.set", "payments", { family: entry.family, priceUSD: entry.priceUSD });
+      deps.audit("commercial.price.set", "payments", { family: entry.family, priceUSD: entry.priceUSD });
       return Response.json({ entry });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -7692,11 +7710,11 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         // move so each customer's pair runs as one D1 batch unit
         // (AGENT_DB bound here).
         batch: createD1BatchRunner(
-          (ctx.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
+          (deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
         ),
       });
       if (!dryRun && result.bulkMove) {
-        ctx.audit("commercial.product.bulk_move", "payments", {
+        deps.audit("commercial.product.bulk_move", "payments", {
           bulkMoveId: result.bulkMove.id,
           productId,
           segmentScope: result.bulkMove.segmentScope,
@@ -7832,17 +7850,17 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // grant route's machinery, not a store row. The caller must
       // hold grant power for the role (tenant-admin); a bare
       // store-operator cannot mint operators.
-      const tenantId = resolveIaaaTenant(ctx.env);
+      const tenantId = resolveIaaaTenant(deps.env);
       const nowMs = Date.now();
       if (
-        ctx.storeOperatorAliasKv === undefined &&
-        (ctx.env as unknown as Record<string, unknown>).SESSION_STORE === undefined
+        deps.storeOperatorAliasKv === undefined &&
+        (deps.env as unknown as Record<string, unknown>).SESSION_STORE === undefined
       ) {
         return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "Operator membership store unavailable: SESSION_STORE is not bound." }, { status: 503 });
       }
-      const aliasKv = ctx.storeOperatorAliasKv ?? sessionStore(ctx.env);
+      const aliasKv = deps.storeOperatorAliasKv ?? sessionStore(deps.env);
       const membershipStore =
-        ctx.storeOperatorMembershipStore ?? wiredMembershipStore(ctx.env);
+        deps.storeOperatorMembershipStore ?? createKvMembershipStore(aliasKv);
       const callerId = login === null ? null : await lookupInternalUserIdByLogin(aliasKv, login);
       if (login === null || callerId === null) {
         return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: granting store-operator requires a wired session identity." }, { status: 403 });
@@ -7872,7 +7890,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // A store row already makes the target effective; add is
       // idempotent for it (today's behavior). The migration step
       // owns row-to-membership conversion.
-      const adapter = createStoreOperatorsAdapter(ctx.env as { AGENT_DB?: unknown });
+      const adapter = createStoreOperatorsAdapter(deps.env as { AGENT_DB?: unknown });
       if (adapter) {
         try {
           await ensureStoreOperatorsSchema(adapter.db);
@@ -7899,13 +7917,13 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
       }
       const minted = granted.membership.roleBindings.find((b) => b.role === "store-operator");
-      ctx.audit("commercial.operator.added", "payments", { operatorLogin: target, operatorInternalUserId: targetId, addedBy: login, via: "membership" });
+      deps.audit("commercial.operator.added", "payments", { operatorLogin: target, operatorInternalUserId: targetId, addedBy: login, via: "membership" });
       // #6151 S1: the grant changes the target's PDP decisions —
       // drop their cached context facts so the next load
       // re-resolves. Best-effort; never fails the grant. (This
       // route does not rotate sessions, unlike the role-grants
       // route, so the invalidate is the only cache clear here.)
-      await invalidatePlatformContextForPrincipal(ctx.env, targetId, "role-change");
+      await invalidatePlatformContextForPrincipal(deps.env, targetId, "role-change");
       return Response.json({
         code: "SUCCESS_OPERATOR_ADDED",
         operator: {
@@ -7948,17 +7966,17 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // exists. The caller must hold grant power for the role
       // (tenant-admin); a bare store-operator cannot revoke
       // operators.
-      const tenantId = resolveIaaaTenant(ctx.env);
+      const tenantId = resolveIaaaTenant(deps.env);
       const nowMs = Date.now();
       if (
-        ctx.storeOperatorAliasKv === undefined &&
-        (ctx.env as unknown as Record<string, unknown>).SESSION_STORE === undefined
+        deps.storeOperatorAliasKv === undefined &&
+        (deps.env as unknown as Record<string, unknown>).SESSION_STORE === undefined
       ) {
         return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "Operator membership store unavailable: SESSION_STORE is not bound." }, { status: 503 });
       }
-      const aliasKv = ctx.storeOperatorAliasKv ?? sessionStore(ctx.env);
+      const aliasKv = deps.storeOperatorAliasKv ?? sessionStore(deps.env);
       const membershipStore =
-        ctx.storeOperatorMembershipStore ?? wiredMembershipStore(ctx.env);
+        deps.storeOperatorMembershipStore ?? createKvMembershipStore(aliasKv);
       const callerId = login === null ? null : await lookupInternalUserIdByLogin(aliasKv, login);
       if (login === null || callerId === null) {
         return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: revoking store-operator requires a wired session identity." }, { status: 403 });
@@ -7984,7 +8002,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
               membership: foundBinding.membership,
               bindingIndex: foundBinding.membership.roleBindings.indexOf(foundBinding.binding),
             };
-      const adapter = createStoreOperatorsAdapter(ctx.env as { AGENT_DB?: unknown });
+      const adapter = createStoreOperatorsAdapter(deps.env as { AGENT_DB?: unknown });
       let storeEntries: StoreOperatorEntry[] = [];
       if (adapter) {
         try {
@@ -8017,9 +8035,9 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       }
       try {
         const entries =
-          (await (ctx.listMembershipEntries
-            ? ctx.listMembershipEntries()
-            : listSessionFamilyEntries(ctx.env, "iaaa-membership:"))) ?? [];
+          (await (deps.listMembershipEntries
+            ? deps.listMembershipEntries()
+            : listSessionFamilyEntries(deps.env, "iaaa-membership:"))) ?? [];
         const rows = await listLiveStoreOperatorMemberships(aliasKv, entries, tenantId, nowMs);
         for (const row of rows) {
           if (row.internalUserId !== targetId) otherHolders++;
@@ -8050,7 +8068,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           await membershipStore.put(result.membership);
         }
       }
-      ctx.audit("commercial.operator.removed", "payments", { operatorLogin: target, operatorInternalUserId: targetId, addedBy: login, via: bindingToRemove ? "membership" : "store" });
+      deps.audit("commercial.operator.removed", "payments", { operatorLogin: target, operatorInternalUserId: targetId, addedBy: login, via: bindingToRemove ? "membership" : "store" });
       return Response.json({ code: "SUCCESS_OPERATOR_REMOVED", removed: target });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -8110,7 +8128,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       const paymentRef = typeof body.originalPaymentRef === "string" ? body.originalPaymentRef : "";
       if (paymentRef && body.kind !== "bundle") {
         try {
-          const bundles = createProductBundleAdapter(ctx.env as { AGENT_DB?: unknown });
+          const bundles = createProductBundleAdapter(deps.env as { AGENT_DB?: unknown });
           if (bundles) {
             await ensureProductBundleSchema(bundles.db);
             const bundlePurchase = await bundles.findBundlePurchaseByPaymentRef(paymentRef);
@@ -8125,7 +8143,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
             }
           }
         } catch {
-          ctx.audit("commercial.bundle.refund_check_unavailable", "payments", {
+          deps.audit("commercial.bundle.refund_check_unavailable", "payments", {
             originalPaymentRef: paymentRef,
           });
         }
@@ -8144,7 +8162,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         if (bundles instanceof Response) return bundles;
         const ensuredBundles = await ensureBundleStores(bundles);
         if (ensuredBundles) return ensuredBundles;
-        const billing = createBillingPorts(ctx.env as unknown as BillingEnv, true);
+        const billing = createBillingPorts(deps.env as unknown as BillingEnv, true);
         resolver = createBundlePaymentResolver(bundles, billing);
       }
       const record = await requestRefund(
@@ -8162,7 +8180,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           family: body.family,
         },
       );
-      ctx.audit("commercial.refund.requested", "payments", {
+      deps.audit("commercial.refund.requested", "payments", {
         refundId: record.id,
         userId: record.userId,
         kind: record.kind,
@@ -8211,7 +8229,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         { refundStore: ports.store },
         { refundId, decision: body.decision, approverLogin: login, note: typeof body.note === "string" ? body.note : undefined },
       );
-      ctx.audit("commercial.refund.decided", "payments", {
+      deps.audit("commercial.refund.decided", "payments", {
         refundId: record.id,
         decision: body.decision,
         approverLogin: login,
@@ -8241,7 +8259,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       if (!isStoreOperator(login)) {
         return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
-      const flagOn = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
+      const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
       if (!flagOn) {
         return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "monetization flag is OFF; refunds are disabled." }, { status: 403 });
       }
@@ -8265,7 +8283,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         executeRefund: async (params: {
           transactionId: string; amount: number; gateway: "stripe"; gatewayRef: string; userLogin: string; reason: string;
         }) => {
-          const service = new PaymentGatewayService(ctx.env);
+          const service = new PaymentGatewayService(deps.env);
           const res = await service.executeRefund(params);
           return { success: res.success, refundId: res.refundId, amountRefunded: res.amountRefunded, message: res.message };
         },
@@ -8292,7 +8310,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // subscription + pay-per-run halves are wired and a bundle
       // execution records the honest consequence instead of a
       // revocation.
-      const nativeLedger = createNativeLedgerAdapter(ctx.env as { AGENT_DB?: unknown });
+      const nativeLedger = createNativeLedgerAdapter(deps.env as { AGENT_DB?: unknown });
       if (nativeLedger) {
         await ensureNativeLedgerSchema(nativeLedger.db);
       }
@@ -8300,14 +8318,14 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       const payPerRunResolver = nativeLedger
         ? createPayPerRunPaymentResolver(nativeLedger)
         : null;
-      const bundleStore = createProductBundleAdapter(ctx.env as { AGENT_DB?: unknown });
+      const bundleStore = createProductBundleAdapter(deps.env as { AGENT_DB?: unknown });
       if (bundleStore) {
         await ensureProductBundleSchema(bundleStore.db);
       }
       const bundleResolver = bundleStore
         ? createBundlePaymentResolver(
             bundleStore,
-            createBillingPorts(ctx.env as unknown as BillingEnv, flagOn),
+            createBillingPorts(deps.env as unknown as BillingEnv, flagOn),
           )
         : null;
       const sourceResolver = {
@@ -8331,7 +8349,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           // refund for the same run.
           failureCreditLookup: {
             hasFailureCredit: async (runRequestId: string) => {
-              const native = createNativeLedgerAdapter(ctx.env as { AGENT_DB?: unknown });
+              const native = createNativeLedgerAdapter(deps.env as { AGENT_DB?: unknown });
               if (native) {
                 await ensureNativeLedgerSchema(native.db);
                 if (await native.findRow(runRequestId, "credit")) return true;
@@ -8345,7 +8363,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           gateway,
           postJournal: (entries) =>
             postJournalBestEffort(async () => {
-              const adapter = createJournalAdapter(ctx.env as { AGENT_DB?: unknown });
+              const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
               if (!adapter) return null;
               try {
                 await ensureJournalSchema(adapter.db);
@@ -8369,7 +8387,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
             Date.now(),
           )
         : null;
-      ctx.audit("commercial.refund.executed", "payments", {
+      deps.audit("commercial.refund.executed", "payments", {
         refundId: record.id,
         gatewayRefundId: record.gatewayRefundId,
         amountUSD: record.amountUSD,
@@ -8471,7 +8489,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
       try {
         const policy = await ports.policy.setPolicy(body);
-        ctx.audit("commercial.refund.policy.set", "payments", { policy });
+        deps.audit("commercial.refund.policy.set", "payments", { policy });
         return Response.json({ code: "SUCCESS_REFUND_POLICY_UPDATED", policy });
       } catch (err: any) {
         return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID") }, { status: 400 });
@@ -8513,7 +8531,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       }
       try {
         const policy = await ports.policy.setKindApproval(body.kind, body.approved, login);
-        ctx.audit("commercial.refund.policy.approved", "payments", {
+        deps.audit("commercial.refund.policy.approved", "payments", {
           kind: body.kind,
           approved: body.approved,
           approverLogin: login,
@@ -8609,8 +8627,8 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       if (ownershipSubmission.userId !== login) {
         return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: this submission belongs to another user." }, { status: 403 });
       }
-      const envRecord = ctx.env as unknown as Record<string, unknown>;
-      const ports = createCheckoutPorts(ctx.env as unknown as CheckoutEnv);
+      const envRecord = deps.env as unknown as Record<string, unknown>;
+      const ports = createCheckoutPorts(deps.env as unknown as CheckoutEnv);
       if (!ports) return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment verification is temporarily unavailable." }, { status: 503 });
       // Resolve the card session + family from the checkout_created
       // audit trail when the caller did not supply a session id.
@@ -8648,7 +8666,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // informational paths below may omit the amount instead.
       const resolvePrice = async (): Promise<number | null> => {
         if (!family) return null;
-        const catalogue = createPriceCatalogueAdapter(ctx.env as { AGENT_DB?: unknown });
+        const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
         if (!catalogue) return null;
         try {
           const price = await catalogue.getPrice(family);
@@ -8662,7 +8680,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         state: string,
         rail: "stripe" | "x402",
       ) => {
-        const binding = ctx.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined;
+        const binding = deps.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined;
         if (!binding || typeof binding.get !== "function") {
           return Response.json({ code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED", runRequestId, paid: true, delivered: false, state, paymentUrl: null, rail });
         }
@@ -8838,7 +8856,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
   if (path.endsWith("/payments/agentic/ledger/budget-state") && request.method === "GET") {
     try {
       const agentId = url.searchParams.get("agentId");
-      const state = deriveBudgetGuardState(ctx.getOrm?.()?.transactions?.findMany() ?? [], agentId);
+      const state = deriveBudgetGuardState(deps.getOrm?.()?.transactions?.findMany() ?? [], agentId);
       return Response.json({ code: "SUCCESS_BUDGET_STATE_READ", agentId, state });
     } catch (err: any) {
       return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
@@ -8874,19 +8892,19 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
 
   // Agentic Auto-Approve Limit (HITL threshold)
   if (path.endsWith("/payments/agentic/auto-approve-limit") || path.includes("/payments/agentic/auto-approve-limit")) {
-    const paymentService = new ETradeAgenticPaymentService(ctx.getOrm?.(), ctx.env, sessionId);
+    const paymentService = new ETradeAgenticPaymentService(deps.getOrm?.(), deps.env, sessionId);
     if (request.method === "GET") {
       // #1728: mode "mcp" adopts the MCP status shape (the full
       // wallet status, which carries autoApproveLimitUSD); mode
       // "rest" (legacy) keeps {autoApproveLimitUSD, network}.
-      const walletMode = resolveAgenticRouteMode(ctx, "wallet", url.searchParams.get("mode"), "rest");
+      const walletMode = resolveAgenticRouteMode(universal, deps, "wallet", url.searchParams.get("mode"), "rest");
       if (walletMode === "mcp") {
         const status = await paymentService.getWalletStatus();
         return Response.json({ code: "SUCCESS_AUTO_APPROVE_LIMIT_READ", success: true, ...status });
       }
       return Response.json({ code: "SUCCESS_AUTO_APPROVE_LIMIT_READ", 
         autoApproveLimitUSD: paymentService.getAutoApproveLimit(),
-        network: ctx.env.X402_NETWORK || "base-sepolia",
+        network: deps.env.X402_NETWORK || "base-sepolia",
       });
     }
     if (request.method === "POST") {
@@ -8897,13 +8915,13 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         // Only the RESPONSE SHAPE is switchable: mode "mcp" returns
         // the MCP set_limit shape (with the message string); mode
         // "rest" (legacy) returns {success, autoApproveLimitUSD}.
-        const walletMode = resolveAgenticRouteMode(ctx, "wallet", body.mode, "rest");
+        const walletMode = resolveAgenticRouteMode(universal, deps, "wallet", body.mode, "rest");
         const limit = Number(body.limitUSD !== undefined ? body.limitUSD : body.limit);
         if (isNaN(limit) || limit < 0) {
           return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "Invalid limitUSD. Must be non-negative number." }, { status: 400 });
         }
         paymentService.setAutoApproveLimit(limit);
-        ctx.audit("agentic_payment.limit_updated", "payments", { limitUSD: limit });
+        deps.audit("agentic_payment.limit_updated", "payments", { limitUSD: limit });
         if (walletMode === "mcp") {
           return Response.json({ code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED", 
             success: true,
@@ -9044,7 +9062,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           { status: 400 },
         );
       }
-      ctx.audit("commercial.referral.rules_updated", "payments", {
+      deps.audit("commercial.referral.rules_updated", "payments", {
         earnAmountUSD: rules.earnAmountUSD,
         vestingDelayMs: rules.vestingDelayMs,
         redemptionScope: rules.redemptionScope,
@@ -9099,7 +9117,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         referredUserId: body.referredUserId,
         tenantId: body.tenantId,
       });
-      ctx.audit("commercial.referral.earned", "payments", {
+      deps.audit("commercial.referral.earned", "payments", {
         referrerUserId: earning.referrerUserId,
         referredUserId: earning.referredUserId,
         amountUSD: earning.amountUSD,
@@ -9127,13 +9145,13 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           extension = grant.extension;
           extensionOutcome = grant.outcome;
           if (grant.outcome === "cap_refused") {
-            ctx.audit("commercial.referral.trial_extension_grant_failed", "payments", {
+            deps.audit("commercial.referral.trial_extension_grant_failed", "payments", {
               referrerUserId: body.referrerUserId,
               referredUserId: body.referredUserId,
               reason: "cap refused: daily or monthly extension cap reached",
             });
           } else if (grant.extension) {
-            ctx.audit("commercial.referral.trial_extension_granted", "payments", {
+            deps.audit("commercial.referral.trial_extension_granted", "payments", {
               referrerUserId: body.referrerUserId,
               referredUserId: body.referredUserId,
               daysGranted: grant.extension.daysGranted,
@@ -9142,7 +9160,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
           }
         }
       } catch (grantErr: any) {
-        ctx.audit("commercial.referral.trial_extension_grant_failed", "payments", {
+        deps.audit("commercial.referral.trial_extension_grant_failed", "payments", {
           referrerUserId: body.referrerUserId,
           referredUserId: body.referredUserId,
           reason: grantErr?.message ?? "unknown error",
@@ -9184,7 +9202,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         referredUserId: body.referredUserId,
         tenantId: body.tenantId,
       });
-      ctx.audit("commercial.referral.attributed", "payments", {
+      deps.audit("commercial.referral.attributed", "payments", {
         referrerUserId: attribution.referrerUserId,
         referredUserId: attribution.referredUserId,
         tenantId: attribution.tenantId,
@@ -9210,7 +9228,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
   // a purchase. No money artifacts: no checkout, no
   // journal/ledger/claim writes.
   const requireFreeAccessGrant = async () => {
-    const adapter = createFreeAccessGrantAdapter(ctx.env as { AGENT_DB?: unknown });
+    const adapter = createFreeAccessGrantAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
       return Response.json({ error: "Free-access grant store unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
@@ -9264,17 +9282,17 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       const { granted, replaced } = await grants.grant({ ...validated, nowMs: Date.now() });
       // Audit the replace pair in order: the revoked row first,
       // then the new grant. Audit failure follows the #3245
-      // upsert convention: synchronous ctx.audit, unguarded —
+      // upsert convention: synchronous deps.audit, unguarded —
       // a failure throws into the catch below.
       if (replaced) {
-        ctx.audit("commercial.free_access.revoked", "payments", {
+        deps.audit("commercial.free_access.revoked", "payments", {
           userId,
           tenantId: targetAccount.tenantId,
           revokedBy: login,
           kind: replaced.kind,
         });
       }
-      ctx.audit("commercial.free_access.granted", "payments", {
+      deps.audit("commercial.free_access.granted", "payments", {
         userId,
         tenantId: targetAccount.tenantId,
         grantedBy: login,
@@ -9330,7 +9348,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       if (!revoked) {
         return Response.json({ error: `No active free-access grant for user ${userId}.` }, { status: 404 });
       }
-      ctx.audit("commercial.free_access.revoked", "payments", {
+      deps.audit("commercial.free_access.revoked", "payments", {
         userId,
         tenantId: targetAccount.tenantId,
         revokedBy: login,
@@ -9444,7 +9462,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       const sender = lifecycleSender();
       if (!sender) return Response.json({ code: "FAILURE_LIFECYCLE_EMAIL_NOT_SENT", sent: false, reason: "no-email-transport" });
       let preferences;
-      const lifecycle = createLifecycleAdapter(ctx.env as { AGENT_DB?: unknown });
+      const lifecycle = createLifecycleAdapter(deps.env as { AGENT_DB?: unknown });
       if (lifecycle && typeof body.tenantId === "string" && body.tenantId) {
         try {
           await ensureLifecycleSchema(lifecycle.db);
@@ -9567,7 +9585,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.lifecycleDigestRunDue) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      const serviceLogin = getServiceUserLogin(ctx.env);
+      const serviceLogin = getServiceUserLogin(deps.env);
       if (!login || !serviceLogin || login !== serviceLogin) {
         return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: service identity required." }, { status: 401 });
       }
@@ -9606,8 +9624,8 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // content provider, and marks the day itself. The route only
       // dispatches and returns a queued receipt; a dispatch failure
       // is a 500 with NO marker (retry next tick).
-      const { startDiscreteJob } = await import("../../../services/discreteJobDispatch");
-      const { instanceId } = await startDiscreteJob(ctx.env, "lifecycle-digest", {
+      const { startDiscreteJob } = await import("../../services/discreteJobDispatch");
+      const { instanceId } = await startDiscreteJob(deps.env, "lifecycle-digest", {
         itemsByUser,
         trigger: "scheduled",
       });
