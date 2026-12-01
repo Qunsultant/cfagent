@@ -2,6 +2,8 @@ import React from "react";
 import { adAccentPalette } from "../../designTokens";
 import { Badge, Card, CardHeader, Grid, Select, Button, TextInput, PageSection, PageShell, FieldShell, Tabs, TabPanel, Notice } from "../../components/ui";
 import { useUrlSyncedTabs } from "../../useUrlSyncedTabs";
+import { AssociatesAdCard } from "../../AssociatesAdCard";
+import { isAmazonUrl, isValidAssociatesTrackingId } from "../../associates";
 import type { AdItem } from "../types";
 
 export interface AdsTabProps {
@@ -19,6 +21,16 @@ export interface AdsTabProps {
   newAdTitle: string;
   newAdUrl: string;
   savingAd: boolean;
+  /** Issue #6976 (S3): the Associates tracking ID from the banner
+   * config. Optional: absent on older callers and in tests that
+   * construct the props by hand — an absent ID means no tag renders
+   * anywhere, and Amazon-URL offers render as generic cards. */
+  associatesTrackingId?: string;
+  /** Issue #6976 (S3): click tracking through the existing /ads click
+   * endpoint, without opening a window — the Associates card's CTA
+   * is a real anchor that navigates itself. Optional alongside the
+   * tracking ID; the card only renders when both are present. */
+  onTrackAdClick?: (ad: AdItem) => void;
   setNewAdColor: React.Dispatch<React.SetStateAction<string>>;
   setNewAdCta: React.Dispatch<React.SetStateAction<string>>;
   setNewAdSponsor: React.Dispatch<React.SetStateAction<string>>;
@@ -45,7 +57,7 @@ const isAdsTab = (v: unknown): v is AdsTabId => v === "offers" || v === "submit"
  * and survive only as the submit form's accent Select options (S-U4
  * #4820): no card, badge, or button renders a per-ad color anymore.
  */
-export function AdsTab({adFormError, adFormSuccess, ads, adsLoading, fetchAds, handleAdClick, handleCreateAd, newAdColor, newAdCta, newAdSponsor, newAdTagline, newAdTitle, newAdUrl, savingAd, setNewAdColor, setNewAdCta, setNewAdSponsor, setNewAdTagline, setNewAdTitle, setNewAdUrl, param = "view"}: AdsTabProps) {
+export function AdsTab({adFormError, adFormSuccess, ads, adsLoading, fetchAds, handleAdClick, handleCreateAd, newAdColor, newAdCta, newAdSponsor, newAdTagline, newAdTitle, newAdUrl, savingAd, associatesTrackingId, onTrackAdClick, setNewAdColor, setNewAdCta, setNewAdSponsor, setNewAdTagline, setNewAdTitle, setNewAdUrl, param = "view"}: AdsTabProps) {
   const { activeTab, visitedTabs, handleTabChange } = useUrlSyncedTabs<AdsTabId>({
     param,
     isValid: isAdsTab,
@@ -76,35 +88,51 @@ export function AdsTab({adFormError, adFormSuccess, ads, adsLoading, fetchAds, h
         <TabPanel idBase="ads" tabId="offers" active={activeTab === "offers"} retain={visitedTabs.has("offers")}>
           <PageSection title="Offers">
           <Grid autoFit minColumnWidth="sm" gap="2">
-            {ads.map((ad) => (
-              <Card key={ad.id}>
-                <div className="ui-stack">
-                  <div className="ui-row">
-                    <Badge size="xs" uppercase>
-                      {ad.badge}
-                    </Badge>
-                    <span className="ui-meta-sm">Sponsored by {ad.sponsor}</span>
-                  </div>
+            {ads.map((ad) =>
+              // Issue #6976 (S3): an offer pointing at Amazon renders
+              // as an Associates card — tagged link + FTC disclosure
+              // on every card — but only when a valid tracking ID is
+              // configured. Unconfigured (or a non-Amazon offer), the
+              // offer renders as the generic card, with no tag and no
+              // disclosure.
+              isAmazonUrl(ad.url) &&
+              isValidAssociatesTrackingId(associatesTrackingId) &&
+              onTrackAdClick ? (
+                <AssociatesAdCard
+                  key={ad.id}
+                  ad={ad}
+                  trackingId={associatesTrackingId}
+                  onTrackClick={onTrackAdClick}
+                />
+              ) : (
+                <Card key={ad.id}>
+                  <div className="ui-stack">
+                    <div className="ui-row">
+                      <Badge size="xs" uppercase>
+                        {ad.badge}
+                      </Badge>
+                      <span className="ui-meta-sm">Sponsored by {ad.sponsor}</span>
+                    </div>
 
-                  <CardHeader title={ad.title} />
-                  <p className="ui-meta">{ad.tagline}</p>
+                    <CardHeader title={ad.title} />
+                    <p className="ui-meta">{ad.tagline}</p>
 
-                  <div className="ui-row">
-                    <Badge size="xs" tone="neutral">👁️ {ad.impressions} impressions</Badge>
-                    <Badge size="xs" tone="neutral">🖱️ {ad.clicks} clicks</Badge>
-                  </div>
+                    <div className="ui-row">
+                      <Badge size="xs" tone="neutral">👁️ {ad.impressions} impressions</Badge>
+                      <Badge size="xs" tone="neutral">🖱️ {ad.clicks} clicks</Badge>
+                    </div>
 
-                  <div>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      onClick={() => handleAdClick(ad)}
-                    >
-                      {ad.ctaText}
-                    </Button>
+                    <div>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        onClick={() => handleAdClick(ad)}
+                      >
+                        {ad.ctaText}
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              </Card>
+                </Card>
             ))}
           </Grid>
           </PageSection>

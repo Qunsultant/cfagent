@@ -219,6 +219,9 @@ describe("tier-gated ads, store path (#2658)", () => {
     // ID + slot map the same way — empty until the owner enrolls.
     expect(cfg.amazonPublisherId).toBe("");
     expect(cfg.amazonAdSlots).toEqual({});
+    // Issue #6976 (S3): the banner config carries the Associates
+    // tracking ID the same way — the real ID, from config.
+    expect(cfg.associatesTrackingId).toBe("supralab-20");
   });
 
   it("a PayPerUse tier plus a lapsed subscription is served", async () => {

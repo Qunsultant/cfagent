@@ -344,7 +344,8 @@
       "googleAdSlots": {},
       "adsTxtLines": ["google.com, pub-5564352606596961, DIRECT, f08c47fec0942fa0"],
       "amazonPublisherId": "",
-      "amazonAdSlots": {}
+      "amazonAdSlots": {},
+      "associatesTrackingId": "supralab-20"
     }
   },
   "environments": {
