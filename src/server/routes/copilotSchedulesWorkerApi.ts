@@ -66,17 +66,11 @@ export async function handleCopilotSchedulesWorkerRoutes(
     subPath === "/tenant" ||
     subPath.startsWith("/tenant/")
   ) {
-    const res = await handleReportsRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      {
+    const res = await handleReportsRoutes(undefined, undefined, {
         env,
         userLogin,
         audit: auditFn,
-      } as never,
-    );
+      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
@@ -88,44 +82,26 @@ export async function handleCopilotSchedulesWorkerRoutes(
     // live. Live-alarm arming/cancellation still belongs to the
     // agent host (SupraTik on DO) and fails closed with a named
     // error from the factory — never a route back to the DO.
-    const res = await handleSchedulesRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      createWorkerSchedulesRouteContext({ env, userLogin, audit: auditFn }),
-    );
+    const res = await handleSchedulesRoutes(undefined, undefined, createWorkerSchedulesRouteContext({ env, userLogin, audit: auditFn }), normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
   if (subPath === "/knowledge" || subPath.startsWith("/knowledge/")) {
-    const res = await handleKnowledgeCorpusRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      {
+    const res = await handleKnowledgeCorpusRoutes(undefined, undefined, {
         env,
         userLogin,
         audit: auditFn,
-      } as never,
-    );
+      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
   if (subPath === "/stock-copilot" || subPath.startsWith("/stock-copilot/")) {
-    const res = await handleStockCopilotRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      {
+    const res = await handleStockCopilotRoutes(undefined, undefined, {
         env,
         getScreenerExecutionContext: async () => ({ userLogin }),
         readSettingRaw: () => null,
         audit: auditFn,
-      } as never,
-    );
+      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
@@ -137,46 +113,28 @@ export async function handleCopilotSchedulesWorkerRoutes(
     subPath === "/voice" ||
     subPath.startsWith("/voice/")
   ) {
-    const res = await handleCopilotChannelsRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      {
+    const res = await handleCopilotChannelsRoutes(undefined, undefined, {
         env,
         getScreenerExecutionContext: async () => ({ userLogin }),
         readSettingRaw: () => null,
         audit: auditFn,
-      },
-    );
+      }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
   if (subPath === "/autopilot" || subPath.startsWith("/autopilot/")) {
-    const res = await handleAutopilotRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      {
+    const res = await handleAutopilotRoutes(undefined, undefined, {
         env,
         audit: auditFn,
-      } as never,
-    );
+      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
   if (subPath === "/search" || subPath.startsWith("/search/")) {
-    const res = await handleSearchHubRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      {
+    const res = await handleSearchHubRoutes(undefined, undefined, {
         env,
         audit: auditFn,
-      },
-    );
+      }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
@@ -186,16 +144,10 @@ export async function handleCopilotSchedulesWorkerRoutes(
     subPath === "/mcp" ||
     subPath.startsWith("/mcp/")
   ) {
-    const res = await handleMcpChatNlqRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      {
+    const res = await handleMcpChatNlqRoutes(undefined, undefined, {
         env,
         audit: auditFn,
-      } as never,
-    );
+      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 

@@ -74,45 +74,47 @@ export async function handleOpsAuditWorkerRoutes(
   };
 
   if (subPath === "/audit" || subPath.startsWith("/audit/")) {
-    const res = await handleAuditRoutes(normalizedRequest, normalizedUrl, subPath, sessionId, {
+    // #6983: the Worker API has no composed pair; the handler resolves
+    // the audit-write mode env-only from deps.env.
+    const res = await handleAuditRoutes(undefined, undefined, {
       env: env as unknown as Record<string, unknown>,
       audit: auditFn,
       recordAudit,
-    });
+    }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
   if (subPath === "/ids/resolve") {
-    const res = await handleIdResolveRoutes(normalizedRequest, normalizedUrl, subPath, sessionId, {
+    const res = await handleIdResolveRoutes(undefined, undefined, {
       db: (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB,
-    });
+    }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
   if (subPath === "/workflow-runs") {
-    const res = await handleWorkflowRunsRoutes(normalizedRequest, normalizedUrl, subPath, sessionId, {
+    const res = await handleWorkflowRunsRoutes(undefined, undefined, {
       userLogin,
       env,
-    });
+    }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
   if (subPath === "/memory") {
-    const res = await handleMemoryResetRoutes(normalizedRequest, normalizedUrl, subPath, sessionId, {
+    const res = await handleMemoryResetRoutes(undefined, undefined, {
       env: env as unknown as { MEMORY_READ_MODE?: unknown; AGENT_DB?: unknown },
       audit: auditFn,
       abortAllRequests: () => {},
       resetTurnState: () => {},
       clearConversationMessages: async () => {},
-    });
+    }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
   if (subPath === "/schema/tables" || subPath === "/schema/query") {
-    const res = await handleSchemaRoutes(normalizedRequest, normalizedUrl, subPath, sessionId, {
+    const res = await handleSchemaRoutes(undefined, undefined, {
       env,
       audit: auditFn,
-    });
+    }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 

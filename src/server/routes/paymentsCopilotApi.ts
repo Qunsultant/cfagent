@@ -31,11 +31,5 @@ export async function handlePaymentsCopilotWorkerRoutes(
 
   const { userLogin, normalizedRequest } = auth;
   // paymentAssuranceLive.ts matches `/api/assurance/payment-workflow/*` unstripped.
-  return handlePaymentAssuranceLiveRoutes(
-    normalizedRequest,
-    url,
-    path,
-    userLogin,
-    { env },
-  );
+  return handlePaymentAssuranceLiveRoutes(undefined, undefined, { env }, normalizedRequest, url, path, userLogin);
 }

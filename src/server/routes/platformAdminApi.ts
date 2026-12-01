@@ -91,33 +91,21 @@ export async function handlePlatformAdminWorkerRoutes(
 
   const handlers: Array<() => Promise<Response | null>> = [
     () =>
-      handleDlqRoutes(normalizedRequest, subUrl, subPath, userLogin, { env }),
+      handleDlqRoutes(undefined, undefined, { env }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handlePlatformUsersRoutes(normalizedRequest, subUrl, subPath, userLogin, {
+      handlePlatformUsersRoutes(undefined, undefined, {
         env,
         audit,
-      }),
+      }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handlePlatformTenantRoutes(normalizedRequest, subUrl, subPath, userLogin, {
+      handlePlatformTenantRoutes(undefined, undefined, {
         env,
         audit,
-      }),
+      }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handlePlatformAccountRoutes(
-        normalizedRequest,
-        subUrl,
-        subPath,
-        userLogin,
-        { env, audit },
-      ),
+      handlePlatformAccountRoutes(undefined, undefined, { env, audit }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handlePlatformChannelRoutes(
-        normalizedRequest,
-        subUrl,
-        subPath,
-        userLogin,
-        { env, audit },
-      ),
+      handlePlatformChannelRoutes(undefined, undefined, { env, audit }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
       handleAccountBindingRoutes(
         normalizedRequest,
@@ -127,34 +115,28 @@ export async function handlePlatformAdminWorkerRoutes(
         { env },
       ),
     () =>
-      handleServiceUserRoutes(normalizedRequest, subUrl, subPath, userLogin, {
+      handleServiceUserRoutes(undefined, undefined, {
         env,
         audit,
-      }),
+      }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
       // delegations.ts matches `/api/iaaa/delegations*` unstripped.
-      handleDelegationRoutes(normalizedRequest, url, path, userLogin, {
+      handleDelegationRoutes(undefined, undefined, {
         env,
         audit,
-      }),
+      }, normalizedRequest, url, path, userLogin),
     () =>
-      handleAdminTenantQueueRoutes(
-        normalizedRequest,
-        subUrl,
-        subPath,
-        userLogin,
-        { env, audit },
-      ),
+      handleAdminTenantQueueRoutes(undefined, undefined, { env, audit }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handleKvWipeRoutes(normalizedRequest, subUrl, subPath, userLogin, {
+      handleKvWipeRoutes(undefined, undefined, {
         env,
         audit,
-      }),
+      }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handleDataLifecycleRoutes(normalizedRequest, subUrl, subPath, userLogin, {
+      handleDataLifecycleRoutes(undefined, undefined, {
         env,
         audit,
-      }),
+      }, normalizedRequest, subUrl, subPath, userLogin),
   ];
 
   for (const run of handlers) {

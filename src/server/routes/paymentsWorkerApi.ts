@@ -57,42 +57,24 @@ export async function handlePaymentsWorkerRoutes(
   const normalizedUrl = new URL(normalizedRequest.url);
   const auditFn = createWorkerAuditFn(env, sessionId);
 
-  const paymentsRes = await handlePaymentsRoutes(
-    normalizedRequest,
-    normalizedUrl,
-    subPath,
-    sessionId,
-    {
+  const paymentsRes = await handlePaymentsRoutes(undefined, undefined, {
       env,
       audit: auditFn,
       getAuditPolicyPort: () => createEnsuredAuditPolicyAdapter(env as { AGENT_DB?: unknown }),
-    },
-  );
+    }, normalizedRequest, normalizedUrl, subPath, sessionId);
   if (paymentsRes) return paymentsRes;
 
-  const agenticRes = await handleAgenticPaymentsRoutes(
-    normalizedRequest,
-    normalizedUrl,
-    subPath,
-    sessionId,
-    {
+  const agenticRes = await handleAgenticPaymentsRoutes(undefined, undefined, {
       env,
       audit: auditFn,
       getAuditPolicyPort: () => createEnsuredAuditPolicyAdapter(env as { AGENT_DB?: unknown }),
-    } as never,
-  );
+    } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
   if (agenticRes) return agenticRes;
 
   if (subPath === "/premium" || subPath.startsWith("/premium/")) {
-    const premiumRes = await handlePremiumRoutes(
-      normalizedRequest,
-      normalizedUrl,
-      subPath,
-      sessionId,
-      {
+    const premiumRes = await handlePremiumRoutes(undefined, undefined, {
         env,
-      },
-    );
+      }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (premiumRes) return premiumRes;
   }
 
