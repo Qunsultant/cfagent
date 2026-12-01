@@ -64,7 +64,10 @@ import { makeLedgerStub } from "./ledger-stub";
 import type { YahooDailyBar } from "../src/trading/technicals";
 
 const CALLER = { userLogin: "test-user", principalKind: "session" as const };
-const HUNT_ENV = { AGENT_DB: {} } as never;
+// Issue #6734 — the Hono route writes its run record to D1, so the
+// test env carries a real mock D1 (a bare {} has no prepare and the
+// record write would fail the request closed).
+const HUNT_ENV = { AGENT_DB: new MockD1Database() } as never;
 const NOW = new Date("2026-11-23T12:00:00.000Z");
 
 function makeCtx() {
@@ -153,7 +156,7 @@ describe("one loader: the scheduled path (#6733)", () => {
   it("runs the hunt through loadHuntCloses and stays entries-only", async () => {
     mockDipBars();
     const agent = makeAgent();
-    const result = await agent.huntOpportunities(NOW);
+    const { result } = await agent.huntOpportunities(NOW, "scheduled");
 
     expect(result.scanned).toBe(2);
     expect(result.skipped).toBe(1);
@@ -203,7 +206,7 @@ describe("one loader: the scheduled path (#6733)", () => {
   it("the Hono API path and the scheduled path return the same result for the same bars", async () => {
     mockDipBars();
     const agent = makeAgent();
-    const scheduled = await agent.huntOpportunities(NOW);
+    const { result: scheduled } = await agent.huntOpportunities(NOW, "scheduled");
 
     mockDipBars();
     const honoRes = await handleHuntApiRoutes(
@@ -248,8 +251,8 @@ describe("one loader: the scheduled path (#6733)", () => {
   it("replay parity: two scheduled runs over the same bars are identical", async () => {
     mockDipBars();
     const agent = makeAgent();
-    const first = await agent.huntOpportunities(NOW);
-    const second = await agent.huntOpportunities(NOW);
+    const { result: first } = await agent.huntOpportunities(NOW, "scheduled");
+    const { result: second } = await agent.huntOpportunities(NOW, "scheduled");
     const { asOf: _firstAsOf, ...firstRest } = first;
     const { asOf: _secondAsOf, ...secondRest } = second;
     expect(secondRest).toEqual(firstRest);
@@ -259,7 +262,7 @@ describe("one loader: the scheduled path (#6733)", () => {
     // A direct call pins the loader's own contract (the scheduled
     // handler and the Hono route both delegate to this function).
     mockDipBars();
-    const closes = await loadHuntCloses({ AGENT_DB: {} }, NOW);
+    const { closes } = await loadHuntCloses({ AGENT_DB: {} }, NOW);
     expect([...closes.keys()].sort()).toEqual(["AAAA", "BBBB", "CCCC"]);
     expect(closes.get("AAAA")).toEqual([...Array(14).fill(100), 98]);
   });
@@ -269,7 +272,7 @@ describe("one loader: the scheduled path (#6733)", () => {
     const agent = makeAgent();
     let message = "";
     try {
-      await agent.huntOpportunities(NOW);
+      await agent.huntOpportunities(NOW, "scheduled");
     } catch (err) {
       message = err instanceof Error ? err.message : String(err);
     }
@@ -284,7 +287,7 @@ describe("one loader: the scheduled path (#6733)", () => {
       undefined as never,
     );
     const agent = makeAgent();
-    await expect(agent.huntOpportunities(NOW)).rejects.toThrow(
+    await expect(agent.huntOpportunities(NOW, "scheduled")).rejects.toThrow(
       /opportunity_hunt_no_bars/,
     );
   });
@@ -292,7 +295,7 @@ describe("one loader: the scheduled path (#6733)", () => {
   it("fails named when the persisted copy is stale", async () => {
     mockBars(new Map([["AAAA", bars(Array(15).fill(100))]]), true);
     const agent = makeAgent();
-    await expect(agent.huntOpportunities(NOW)).rejects.toThrow(
+    await expect(agent.huntOpportunities(NOW, "scheduled")).rejects.toThrow(
       /opportunity_hunt_no_bars/,
     );
   });

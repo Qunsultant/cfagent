@@ -4055,6 +4055,21 @@
           "name": "trace_id",
           "type": "TEXT",
           "pk": 0
+        },
+        {
+          "name": "rules_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "bars_as_of",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "bars_stale",
+          "type": "INTEGER",
+          "pk": 0
         }
       ],
       "constraints": {}

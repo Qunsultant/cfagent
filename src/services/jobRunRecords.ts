@@ -72,6 +72,10 @@ const SYSTEMS: readonly string[] = [
   // (Qunsultant/cfagent#3723); the S5 restamp in `buildCronDispatchRecord`
   // is retained as-is (explicit system, zero behavior change).
   "worker-cron",
+  // Issue #6734 — the Worker API route writes its hunt run records
+  // through the D1 recorder with this system (the route's own
+  // execution host, distinct from the Worker-cron dispatcher).
+  "worker-api",
 ];
 const OUTCOMES: readonly string[] = ["success", "failure", "skipped"];
 const TRIGGERS: readonly string[] = [
@@ -251,6 +255,18 @@ export function buildJobRunRecord(input: JobRunRecordInput): JobRunRecord {
     ...(input.sessionId !== undefined ? { sessionId: input.sessionId } : {}),
     ...(input.correlationId !== undefined ? { correlationId: input.correlationId } : {}),
     ...(input.traceId !== undefined ? { traceId: input.traceId } : {}),
+    // Issue #6734: the hunt run's counts + provenance (migration
+    // 0096). The builder is the explicit field list — a field not
+    // listed here never reaches the store, however the caller
+    // stamps it — so the hunt's fields ride here, the same
+    // conditional-spread pattern as the provenance above. (The
+    // #6006 outcome facts ride the fold path, not this builder.)
+    ...(input.codedError !== undefined ? { codedError: input.codedError } : {}),
+    ...(input.scanned !== undefined ? { scanned: input.scanned } : {}),
+    ...(input.matched !== undefined ? { matched: input.matched } : {}),
+    ...(input.rules !== undefined ? { rules: input.rules } : {}),
+    ...(input.barsAsOf !== undefined ? { barsAsOf: input.barsAsOf } : {}),
+    ...(input.barsStale !== undefined ? { barsStale: input.barsStale } : {}),
   };
 }
 

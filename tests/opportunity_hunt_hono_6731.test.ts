@@ -69,7 +69,10 @@ import {
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
 
 const CALLER = { userLogin: "test-user", principalKind: "session" as const };
-const HUNT_ENV = { AGENT_DB: {} } as never;
+// Issue #6734 — the routes write their run records to D1, so the
+// test env carries a real mock D1 (a bare {} has no prepare and the
+// record write would fail the request closed).
+const HUNT_ENV = { AGENT_DB: new MockD1Database() } as never;
 
 const doCtx: OpportunityHuntRouteContext = {
   env: HUNT_ENV,
@@ -487,7 +490,10 @@ describe("Worker mount (issue #6731)", () => {
     const path = "/api/opportunity-hunt/run";
     const res = await handleCoreLateRoutes(
       huntReq("POST", path),
-      { ENVIRONMENT: "TEST" } as never,
+      // Issue #6734 — the route writes its run record to D1, so
+      // the env carries a real mock D1 (an unbound env fails the
+      // request closed by design — the #6102 fail-closed rule).
+      { ENVIRONMENT: "TEST", AGENT_DB: new MockD1Database() } as never,
       new URL(`https://agent.openaimp.com${path}`),
       path,
     );

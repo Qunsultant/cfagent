@@ -200,6 +200,9 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   // user_request_quota_charges + user_request_quota_overrides +
   // 1 index): 4 statements.
   97: "e652dde16157fb86a63c953477d64fb429685a86f6587ac6fd5e3b480fdc1fdb",
+  // #6734 adds migration 0098 (the hunt run record rules + bars
+  // columns: rules_json, bars_as_of, bars_stale): 3 statements.
+  98: "319934affda37eb8f06a5c88f42afc42ce5ebe5411c72b7a0f9dde141dda09a1",
 };
 
 /** Per-version statement counts, measured from the base runner. */
@@ -332,6 +335,8 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   // user_request_quota_charges + user_request_quota_overrides +
   // 1 index): 4 statements.
   97: 4,
+  // #6734 adds migration 0098 (3 job_run_records ALTERs): 3 statements.
+  98: 3,
 };
 
 /** The 19 seed-DML statements, exact text, measured from the base runner. */
@@ -383,7 +388,7 @@ function expectedD1Model(): SchemaModel {
 }
 
 describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
-  it("catalogues all 331 runner statements: 312 schema + 19 seed", () => {
+  it("catalogues all 334 runner statements: 315 schema + 19 seed", () => {
     const catalogue = buildD1Catalogue();
     // #5086 adds migration 0070 (otel_config_overrides table): 224 → 225.
     // #4767 adds migrations 0071/0072 (4 D1 ALTERs): 225 → 229.
@@ -419,9 +424,10 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #6699 adds migration 0097 (mas_delivery_claims +
     // user_request_quota_charges + user_request_quota_overrides +
     // 1 index): 327 → 331.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(331);
-    expect(catalogue.size()).toBe(331);
-    expect(catalogue.byKind("schema").length).toBe(312);    expect(catalogue.byKind("seed").length).toBe(19);
+    // #6734 adds migration 0098 (3 job_run_records ALTERs): 331 → 334.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(334);
+    expect(catalogue.size()).toBe(334);
+    expect(catalogue.byKind("schema").length).toBe(315);    expect(catalogue.byKind("seed").length).toBe(19);
     const verbs = new Map<string, number>();
     const classify = (statement: string): string => {
       const upper = statement.trim().toUpperCase();
@@ -456,7 +462,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // CREATE TABLE 124 → 127, CREATE INDEX 77 → 78.
     // #6101 adds migration 0093 (run-record identity columns: 5
     // ALTERs + the carrier-table drop): ALTER 88 → 93, DROP 2 → 3.
-    expect(verbs.get("ALTER TABLE")).toBe(93);    expect(verbs.get("DROP TABLE")).toBe(3);
+    // #6734 adds migration 0098 (3 job_run_records ALTERs):
+    // ALTER 93 → 96.
+    expect(verbs.get("ALTER TABLE")).toBe(96);    expect(verbs.get("DROP TABLE")).toBe(3);
     expect(verbs.get("INSERT OR IGNORE")).toBe(14);
     expect(verbs.get("INSERT INTO")).toBe(2);
     expect(verbs.get("UPDATE")).toBe(3);
@@ -482,8 +490,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // 3 indexes).
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes).
     // #6699 adds migration 0097 (claims + quota D1 tables).
+    // #6734 adds migration 0098 (the hunt run record rules + bars columns).
     expect(versions).toEqual(
-      Array.from({ length: 97 }, (_, i) => i + 1),
+      Array.from({ length: 98 }, (_, i) => i + 1),
     );    const allCodes = new Set<string>();
     for (const version of versions) {
       const codes = D1_MIGRATION_CODES[version];

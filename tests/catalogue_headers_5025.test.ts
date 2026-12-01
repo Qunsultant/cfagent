@@ -70,7 +70,9 @@ describe("#5025 schemaComponent barrel & membership store naming", () => {
     // Union: 316.
     // #6768 adds migration 0095 (agent_mcp_settings + agent_mcp_jobs + 2 indexes): D1 316 → 320.
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes): D1 320 → 327.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(331);
+    // #6699 adds migration 0097 (workflow claims/quota: 3 tables + 1 index): D1 327 → 331.
+    // #6734 adds migration 0098 (3 job_run_records ALTERs): D1 331 → 334.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(334);
     expect(ORM_CATALOGUE_ENTRIES.length).toBe(35);
     // Issue #6167 adds 1 remainder entry (mas_async_jobs.host_version):
     // 64 → 65. Issue #5100 (F3 of #5094) adds 13 remainder entries (4

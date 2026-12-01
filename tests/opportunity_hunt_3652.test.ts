@@ -78,6 +78,15 @@ const DIP = [...Array(20).fill(100), 97];
 
 const asMap = (entries: Record<string, number[]>) => new Map(Object.entries(entries));
 
+/** Issue #6734 — the loader's return: closes plus the bars metadata. */
+const asBars = (entries: Record<string, number[]>) => ({
+  closes: asMap(entries),
+  universe: "nasdaq100",
+  asOf: "2026-11-19T12:00:00.000Z",
+  stale: false,
+  ageSeconds: 60,
+});
+
 describe("search.opportunity_hunt is registered (#3652)", () => {
   it("the search catalog entry lists the operation alongside search.query", () => {
     const search = OPERATION_CATALOG.find((e) => e.agent === "search");
@@ -161,6 +170,7 @@ describe("executeOpportunityHunt (#3652)", () => {
   it("fails with a named reason when the bar source throws", async () => {
     await expect(
       executeOpportunityHunt({
+        trigger: "manual",
         loadCloses: async () => {
           throw new Error("boom");
         },
@@ -170,13 +180,23 @@ describe("executeOpportunityHunt (#3652)", () => {
 
   it("fails with a named reason when no bars are available", async () => {
     await expect(
-      executeOpportunityHunt({ loadCloses: async () => new Map() }),
+      executeOpportunityHunt({
+        trigger: "manual",
+        loadCloses: async () => ({
+          closes: new Map(),
+          universe: null,
+          asOf: null,
+          stale: false,
+          ageSeconds: null,
+        }),
+      }),
     ).rejects.toThrow(/opportunity_hunt_no_bars/);
   });
 
   it("returns the hunt over a readable source", async () => {
-    const result = await executeOpportunityHunt({
-      loadCloses: async () => asMap({ DDD: DIP }),
+    const { result } = await executeOpportunityHunt({
+      trigger: "manual",
+      loadCloses: async () => asBars({ DDD: DIP }),
     });
     expect(result.setups.length).toBe(3);
   });
@@ -202,13 +222,22 @@ describe("the opportunity-hunt tick (#3652)", () => {
     const agent: any = new (ScheduledAgent as any)(ctx, makeEnv());
     const summary = "Opportunity hunt: 0 setup(s) across 2 symbol(s) — none";
     const spy = vi.spyOn(agent, "huntOpportunities").mockResolvedValue({
-      scanned: 2,
-      skipped: 0,
-      setups: [],
-      summary,
-      asOf: "2026-11-19T12:00:00.000Z",
-      holdingsStatus: { available: false, reason: "holdings_not_loaded" },
-      seriesBySymbol: {},
+      result: {
+        scanned: 2,
+        skipped: 0,
+        setups: [],
+        summary,
+        asOf: "2026-11-19T12:00:00.000Z",
+        holdingsStatus: { available: false, reason: "holdings_not_loaded" },
+        seriesBySymbol: {},
+      },
+      // Issue #6734 — the branch destructures { result, bars }.
+      bars: {
+        universe: "nasdaq100",
+        asOf: "2026-11-19T12:00:00.000Z",
+        stale: false,
+        ageSeconds: 60,
+      },
     });
 
     const tick = await agent.onCron({ forceGoalId: "opportunity-hunt" });

@@ -2326,6 +2326,13 @@ export const jobRunRecords = sqliteTable("job_run_records", {
   xlsxKey: text("xlsx_key"),
   csvKey: text("csv_key"),
   reportUrl: text("report_url"),
+  /** Issue #6734 — the rule references the run executed (JSON array
+   * of { ruleId, ruleVersion, parameters }; null = the run recorded
+   * before the catalog named its rules) and the bars it read: the
+   * artifact's asOf + whether it was stale at read time. */
+  rulesJson: text("rules_json"),
+  barsAsOf: text("bars_as_of"),
+  barsStale: integer("bars_stale"),
   errorText: text("error_text"),
   detail: text("detail"),
   descriptor: text("descriptor"),

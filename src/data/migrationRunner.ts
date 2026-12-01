@@ -1826,6 +1826,22 @@ export const MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA: DataMigration = {
   sql: d1MigrationSql(97),
 };
 
+/**
+ * Migration 0098 — the hunt run record's rule references + bars
+ * provenance on D1 (#6734): rules_json (the rules the run executed,
+ * null until the catalog lands, #6605 step 5), bars_as_of + bars_stale
+ * (the bars the run read, at read time). Nullable additive columns on
+ * job_run_records; pre-#6734 rows read null, never backfilled.
+ * Numbered 0098 on rebase: main claimed 0097 for the workflow
+ * claims/quota family (#6699) while this slice was in flight
+ * (0096 was the Sessions family, #6837, at the first rebase).
+ */
+export const MIGRATION_0098_HUNT_RUN_RECORD_RULES_BARS: DataMigration = {
+  version: 98,
+  name: "0098_hunt_run_record_rules_bars",
+  sql: d1MigrationSql(98),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -1923,6 +1939,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0095_MCP_SETTINGS_AND_JOBS,
   MIGRATION_0096_IAAA_SESSIONS,
   MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA,
+  MIGRATION_0098_HUNT_RUN_RECORD_RULES_BARS,
 ];
 
 function splitStatements(sqlText: string): string[] {

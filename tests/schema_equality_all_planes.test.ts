@@ -195,7 +195,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #6768 adds migration 0095 (2 tables + 2 indexes): 546 → 550 entries.
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes): 550 → 557 entries.
     // #6699 adds migration 0097 (3 D1 tables + 1 index): 557 → 561 entries.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(561);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // #6734 adds migration 0098 (3 job_run_records ALTERs): 561 → 564 entries.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(564);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -277,7 +278,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // each one statement): 561 → 568.
     // #6699 adds migration 0097 (3 D1 tables + 1 index, each one
     // statement): 568 → 572.
-    expect(executedStatements).toBe(572);
+    // #6734 adds migration 0098 (3 job_run_records ALTERs, each one
+    // statement): 572 → 575.
+    expect(executedStatements).toBe(575);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(isEmptyDiff(diff)).toBe(true);
@@ -330,7 +333,11 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // catalogue order (the harness sorts them by column name).
     // #6101 adds five more D1-only ALTERs (migration 0093, the
     // identity columns) that the DO CREATE also wipes: sixteen.
+    // #6734 adds three more D1-only ALTERs (migration 0098, the
+    // rules + bars columns) that the DO CREATE also wipes: nineteen.
     expect(diff.missingColumns).toEqual([
+      { table: "job_run_records", column: "bars_as_of" },
+      { table: "job_run_records", column: "bars_stale" },
       { table: "job_run_records", column: "coded_error" },
       { table: "job_run_records", column: "correlation_id" },
       { table: "job_run_records", column: "csv_key" },
@@ -341,6 +348,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
       { table: "job_run_records", column: "platform_id" },
       { table: "job_run_records", column: "projected_at_ms" },
       { table: "job_run_records", column: "report_url" },
+      { table: "job_run_records", column: "rules_json" },
       { table: "job_run_records", column: "scanned" },
       { table: "job_run_records", column: "session_id" },
       { table: "job_run_records", column: "tenant_id" },

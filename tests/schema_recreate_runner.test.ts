@@ -166,7 +166,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // each one step): 560 → 567.
     // #6699 adds migration 0097 (3 D1 tables + 1 index, each one step):
     // 567 → 571.
-    expect(p.steps).toHaveLength(571);
+    // #6734 adds migration 0098 (3 job_run_records ALTERs):
+    // 571 → 574.
+    expect(p.steps).toHaveLength(574);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -226,7 +228,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // each one step): 560 → 567.
     // #6699 adds migration 0097 (3 D1 tables + 1 index, each one step):
     // 567 → 571.
-    expect(harness).toHaveLength(571);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    // #6734 adds migration 0098 (3 job_run_records ALTERs):
+    // 571 → 574.
+    expect(harness).toHaveLength(574);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -425,7 +429,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // all selected on a fresh D1 leg): 319 → 326.
     // #6699 adds migration 0097 (3 D1 tables + 1 index, all selected on
     // a fresh D1 leg): 326 → 330.
-    expect(selected.schema).toHaveLength(330);
+    // #6734 adds migration 0098 (3 job_run_records ALTERs, all selected
+    // on a fresh D1 leg): 330 → 333.
+    expect(selected.schema).toHaveLength(333);
     expect(selected.seeds).toHaveLength(19);
     // #6101's 0093 adds 1 skipped D1 step: the carriers DROP is
     // unselected on a fresh D1 leg (nothing to drop — the CREATE leg

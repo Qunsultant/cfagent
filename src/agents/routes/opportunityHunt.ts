@@ -42,11 +42,16 @@ import { isFeatureEnabled } from "../../config/featureFlags";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
 import { BROKER_PANEL_CONTRACT_FLAG } from "./brokerReads";
 import {
+  buildHuntRunRecordInput,
   executeOpportunityHunt,
   loadHuntCloses,
+  type HuntBarsMeta,
   type OpportunityHuntHoldingsStatus,
   type OpportunityHuntResult,
 } from "../../services/opportunityHunt";
+import { jobRunRecorderFromEnv } from "../../data/createJobRunRecordPorts";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
 import { getPdfAsset } from "../report-asset-agent";
 
 /** The storage-key prefix for hunt report PDFs. The download route
@@ -186,6 +191,33 @@ export async function handleOpportunityHuntRoutes(
 ): Promise<Response | null> {
   // Issue 6273: on-demand hunt run for the Stock Hub sub-tab.
   if (path.endsWith("/opportunity-hunt/run") && request.method === "POST") {
+    // Issue #6734 — the frozen fallback still records its runs
+    // (same shape as the Worker route): a direct DO call that
+    // left no trace would break the "every hunt run writes one
+    // ledger row" KPI the same way the Worker route did before
+    // this slice. No behavior change to the hunt itself — the
+    // record + logs are the only additions.
+    const userLogin = request.headers.get("x-user-login") || undefined;
+    // Issue #6734 — ctx.env is unknown (the route context carries
+    // it untyped); the sink + recorder take the optional-key env
+    // shape, so the cast names the keys they read, nothing more.
+    const env = ctx.env as {
+      AGENT_DB?: unknown;
+      IAAA_TENANT_ID?: unknown;
+      PLATFORM_ID?: unknown;
+      OBSERVABILITY?: unknown;
+      OTEL_DESTINATION_ANALYTICS_ENGINE_ENABLED?: unknown;
+      OTEL_DESTINATION_CONSOLE_ENABLED?: unknown;
+    };
+    const logger = createStructuredLogger(
+      createObservabilitySink(env),
+      {
+        component: "opportunity-hunt",
+        ...(userLogin ? { actorId: userLogin } : {}),
+      },
+    );
+    const recorder = jobRunRecorderFromEnv(env);
+    const started = new Date().toISOString();
     try {
       const now = new Date();
       // Issue 6406 — the tenant's holdings ride into the evaluation so exit
@@ -195,13 +227,67 @@ export async function handleOpportunityHuntRoutes(
         request,
         ctx,
       );
-      const result = await executeOpportunityHunt({
-        now: () => now,
-        loadCloses: () => loadHuntCloses(ctx.env, now),
-        holdings,
-        holdingsStatus,
-      });
-      return Response.json({ ok: true, ...result });
+      try {
+        const { result, bars } = await executeOpportunityHunt({
+          now: () => now,
+          trigger: "manual",
+          loadCloses: () => loadHuntCloses(ctx.env, now),
+          holdings,
+          holdingsStatus,
+          logger,
+        });
+        try {
+          await recorder.recordRun({
+            ...buildHuntRunRecordInput({
+              result,
+              bars,
+              started,
+              finished: new Date().toISOString(),
+              triggeredBy: "manual",
+              ...(userLogin !== undefined ? { userId: userLogin } : {}),
+            }),
+            system: "worker-api",
+          });
+        } catch (recordErr) {
+          const recordMessage =
+            recordErr instanceof Error ? recordErr.message : String(recordErr);
+          return Response.json(
+            {
+              ok: false,
+              code: "opportunity_hunt_record_failed",
+              error: `opportunity_hunt_record_failed: ${recordMessage}`,
+            },
+            { status: 500 },
+          );
+        }
+        return Response.json({ ok: true, ...result });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const code = message.split(":")[0] || "opportunity_hunt_failed";
+        try {
+          await recorder.recordRun({
+            ...buildHuntRunRecordInput({
+              result: null,
+              bars: (err as { bars?: HuntBarsMeta }).bars ?? null,
+              started,
+              finished: new Date().toISOString(),
+              triggeredBy: "manual",
+              ...(userLogin !== undefined ? { userId: userLogin } : {}),
+              error: message,
+            }),
+            system: "worker-api",
+          });
+        } catch (recordErr) {
+          const recordMessage =
+            recordErr instanceof Error ? recordErr.message : String(recordErr);
+          logger.error(
+            "opportunity_hunt.record_failed",
+            { trigger: "manual", error: recordMessage },
+            { errorCode: "opportunity_hunt_record_failed" },
+          );
+        }
+        return Response.json({ ok: false, code, error: message }, { status: 500 });
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       const code = message.split(":")[0] || "opportunity_hunt_failed";

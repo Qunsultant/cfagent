@@ -107,8 +107,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  iaaa_user_login_counts + 3 indexes. */
 /** #6699 (migration 0097) re-seeds it: D1 delivery-claims and quota
  *  tables (already in the combined union) + the quota scope index. */
+/** #6734 (migration 0098) re-seeds it: the hunt run record rules +
+ *  bars columns (rules_json, bars_as_of, bars_stale) on
+ *  job_run_records. */
 export const COMBINED_FIXTURE_SHA256 =
-  "ef99855c79e6447479a88f16d87f935e59380f12fa513c16ce5e7c15432acbd8";
+  "82652aad6fa01f9e0e4679270e3b20e5b10b636df8b8e90e41b2127a429c0139";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
