@@ -122,6 +122,7 @@ const revenueProps: RevenueTabProps = {
     showSponsorSpotlight: false,
     showAdNetworkStrip: false,
     showGoogleAdUnits: true,
+    showAmazonAdUnits: false,
     tabVisibility: { referrals: true, ads: true },
   },
   ads: [],

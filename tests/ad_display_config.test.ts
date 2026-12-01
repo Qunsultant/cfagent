@@ -42,6 +42,7 @@ describe("per-tab ad display configuration", () => {
     expect(DEFAULT_AD_BANNER_CONFIG.showSponsorSpotlight).toBe(false);
     expect(DEFAULT_AD_BANNER_CONFIG.showAdNetworkStrip).toBe(false);
     expect(DEFAULT_AD_BANNER_CONFIG.showGoogleAdUnits).toBe(false);
+    expect(DEFAULT_AD_BANNER_CONFIG.showAmazonAdUnits).toBe(false);
     expect(Object.values(DEFAULT_AD_BANNER_CONFIG.tabVisibility).every((v) => v === false)).toBe(true);
   });
 });

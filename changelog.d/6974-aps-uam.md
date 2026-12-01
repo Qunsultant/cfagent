@@ -1,0 +1,2 @@
+### Added
+- Amazon Publisher Services (APS) UAM tag, config-driven and off until enrolled: `amazonPublisherId` + `amazonAdSlots` in the `ads` config (env override `APS_PUBLISHER_ID`), `AmazonAdUnit` rendering the APS slot with test config and the house fallback otherwise, and `"amazon"` in the ad-network enum. No APS enrollment exists yet, so no live Amazon inventory renders; bid fetching hands off to the Google Ad Manager follow-on.

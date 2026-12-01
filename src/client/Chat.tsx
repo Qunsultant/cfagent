@@ -665,7 +665,7 @@ export function Chat({ user }: { user: User }) {
   const [externalAdsLoading, setExternalAdsLoading] = useState(false);
   const [activeExtAdIndex, setActiveExtAdIndex] = useState(0);
   const [newExtTitle, setNewExtTitle] = useState("");
-  const [newExtNetwork, setNewExtNetwork] = useState<"direct" | "ethicalads" | "carbon" | "adsense" | "google">("google");
+  const [newExtNetwork, setNewExtNetwork] = useState<"direct" | "ethicalads" | "carbon" | "adsense" | "google" | "amazon">("google");
   const [newExtPlacement, setNewExtPlacement] = useState<"header_leaderboard" | "in_stream" | "footer_deck" | "sidebar">("header_leaderboard");
   const [newExtTagline, setNewExtTagline] = useState("");
   const [newExtUrl, setNewExtUrl] = useState("");
@@ -684,6 +684,14 @@ export function Chat({ user }: { user: User }) {
   // never from local state — platform config, not user input.
   const googlePublisherId = serverAdsConfig?.googlePublisherId ?? "";
   const googleSlotId = serverAdsConfig?.googleAdSlots?.[googleAdFormat] ?? "";
+
+  // Amazon Ads & APS state (issue #6974 S2): same shape as the Google
+  // block above. The ReferralsTab mount uses the responsive slot; no
+  // toggle exists yet, so the enabled flag stays true (server tier
+  // gating still applies through the banner config).
+  const [amazonAdsEnabled] = useState(true);
+  const amazonPublisherId = serverAdsConfig?.amazonPublisherId ?? "";
+  const amazonSlotId = serverAdsConfig?.amazonAdSlots?.["responsive"] ?? "";
 
   // Social sharing state
   const [discordCopied, setDiscordCopied] = useState(false);
@@ -1472,6 +1480,9 @@ export function Chat({ user }: { user: User }) {
           googleAdsEnabled,
           googlePublisherId,
           googleSlotId,
+          amazonAdsEnabled,
+          amazonPublisherId,
+          amazonSlotId,
           handleCopyDiscordEmbed,
           handleCopyPersonalRef,
           handleCopyRefDiscordEmbed,
@@ -1734,6 +1745,8 @@ export function Chat({ user }: { user: User }) {
             <span className="ext-network-badge">
               {externalAds[activeExtAdIndex].network === "google" || externalAds[activeExtAdIndex].network === "adsense"
                 ? "🌐 Google Ads"
+                : externalAds[activeExtAdIndex].network === "amazon"
+                ? "🛒 Amazon Ads"
                 : externalAds[activeExtAdIndex].network === "ethicalads"
                 ? "🛡️ EthicalAds"
                 : externalAds[activeExtAdIndex].network === "carbon"

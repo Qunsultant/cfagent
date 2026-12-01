@@ -215,6 +215,10 @@ describe("tier-gated ads, store path (#2658)", () => {
     // ID + slot map from the server ads config.
     expect(cfg.googlePublisherId).toBe("ca-pub-5564352606596961");
     expect(cfg.googleAdSlots).toEqual({});
+    // Issue #6974 (S2): the banner config carries the APS publisher
+    // ID + slot map the same way — empty until the owner enrolls.
+    expect(cfg.amazonPublisherId).toBe("");
+    expect(cfg.amazonAdSlots).toEqual({});
   });
 
   it("a PayPerUse tier plus a lapsed subscription is served", async () => {
@@ -249,6 +253,7 @@ describe("tier-gated ads, store path (#2658)", () => {
     expect(cfg.tier).toBe("Subscribed");
     expect(cfg.adsAllowed).toBe(false);
     expect(cfg.googleUnitsAllowed).toBe(false);
+    expect(cfg.amazonUnitsAllowed).toBe(false);
     expect(cfg.sponsorSpotlightAllowed).toBe(false);
     expect(cfg.adNetworkStripAllowed).toBe(false);
     expect(await (await callB(adsCtx, "GET", "/ads", "u1"))?.json()).toEqual({ count: 0, ads: [] });

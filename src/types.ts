@@ -1364,7 +1364,7 @@ export interface CategoryRecord {
 export interface ExternalAdRecord {
   id: string;
   name: string;
-  network: "direct" | "ethicalads" | "carbon" | "adsense" | "google";
+  network: "direct" | "ethicalads" | "carbon" | "adsense" | "google" | "amazon";
   placement: "header_leaderboard" | "in_stream" | "footer_deck" | "sidebar";
   title: string;
   tagline: string;

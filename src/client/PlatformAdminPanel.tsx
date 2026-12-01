@@ -163,6 +163,21 @@ export function AdsSection({
                 onChange={(v) => onToggleOption("showGoogleAdUnits", v === "on")}
               />
             </Flex>
+
+            <Flex align="center" justify="between" gap="2">
+              <span className="ui-label">Amazon Ad Units:</span>
+              <PillGroup
+                ariaLabel="Amazon Ad Units"
+                size="sm"
+                variant="default"
+                options={[
+                  { id: "off", label: "OFF" },
+                  { id: "on", label: "ON" },
+                ]}
+                value={ads.showAmazonAdUnits ? "on" : "off"}
+                onChange={(v) => onToggleOption("showAmazonAdUnits", v === "on")}
+              />
+            </Flex>
           </Stack>
         </Card>
       )}

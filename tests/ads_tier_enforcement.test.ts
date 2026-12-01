@@ -165,12 +165,14 @@ describe("ads tier resolution (#2022)", () => {
     expect(free.tier).toBe("Free");
     expect(free.adsAllowed).toBe(true);
     expect(free.googleUnitsAllowed).toBe(true);
+    expect(free.amazonUnitsAllowed).toBe(true);
     expect(free.sponsorSpotlightAllowed).toBe(true);
     expect(free.adNetworkStripAllowed).toBe(true);
     const sub = resolveServerAdsConfig("Subscribed");
     expect(sub.tier).toBe("Subscribed");
     expect(sub.adsAllowed).toBe(false);
     expect(sub.googleUnitsAllowed).toBe(false);
+    expect(sub.amazonUnitsAllowed).toBe(false);
     expect(sub.sponsorSpotlightAllowed).toBe(false);
     expect(sub.adNetworkStripAllowed).toBe(false);
   });
@@ -183,6 +185,7 @@ describe("applyServerAdsConfig (#2022)", () => {
     showSponsorSpotlight: true,
     showAdNetworkStrip: true,
     showGoogleAdUnits: true,
+    showAmazonAdUnits: true,
     tabVisibility: { chat: true, referrals: true },
   };
 
@@ -200,6 +203,7 @@ describe("applyServerAdsConfig (#2022)", () => {
     expect(applied.showSponsorSpotlight).toBe(false);
     expect(applied.showAdNetworkStrip).toBe(false);
     expect(applied.showGoogleAdUnits).toBe(false);
+    expect(applied.showAmazonAdUnits).toBe(false);
     expect(applied.tabVisibility).toEqual({ chat: false, referrals: false });
   });
 
@@ -208,10 +212,12 @@ describe("applyServerAdsConfig (#2022)", () => {
       tier: "Free",
       adsAllowed: true,
       googleUnitsAllowed: false,
+      amazonUnitsAllowed: true,
       sponsorSpotlightAllowed: true,
       adNetworkStripAllowed: true,
     });
     expect(applied.showGoogleAdUnits).toBe(false);
+    expect(applied.showAmazonAdUnits).toBe(true);
     expect(applied.showSponsorSpotlight).toBe(true);
     expect(applied.enabled).toBe(true);
   });

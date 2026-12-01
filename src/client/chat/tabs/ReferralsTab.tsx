@@ -1,4 +1,5 @@
 import React from "react";
+import { AmazonAdUnit } from "../../AmazonAdUnit";
 import { GoogleAdUnit } from "../../GoogleAdUnit";
 import { AdBannerConfig } from "../../adBannerConfig";
 import type { CategoryItem } from "../types";
@@ -38,6 +39,9 @@ export interface ReferralsTabProps {
   discordCopied: boolean;
   externalAds: ExternalAdItem[];
   fetchReferrals: () => Promise<void>;
+  amazonAdsEnabled: boolean;
+  amazonPublisherId: string;
+  amazonSlotId: string;
   googleAdsEnabled: boolean;
   googlePublisherId: string;
   googleSlotId: string;
@@ -88,7 +92,7 @@ const isReferralsTab = (v: unknown): v is ReferralsTabId =>
  * no hand-rolled button skins remain. All layout, stats, and forms
  * move to primitives and utilities.
  */
-export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copiedReferral, copiedShareRefId, discordCopied, externalAds, fetchReferrals, googleAdsEnabled, googlePublisherId, googleSlotId, handleCopyDiscordEmbed, handleCopyPersonalRef, handleCopyRefDiscordEmbed, handleCreateReferral, handleDeleteReferral, handleExternalAdClick, handleReferralClick, newRefCategory, newRefReward, newRefTitle, newRefUrl, personalReferralUrl, refFormError, refFormSuccess, referrals, referralsLoading, savingRef, setActiveShareRefId, setNewRefCategory, setNewRefReward, setNewRefTitle, setNewRefUrl, user, param = "view"}: ReferralsTabProps) {
+export function ReferralsTab({activeShareRefId, adBannerConfig, amazonAdsEnabled, amazonPublisherId, amazonSlotId, categories, copiedReferral, copiedShareRefId, discordCopied, externalAds, fetchReferrals, googleAdsEnabled, googlePublisherId, googleSlotId, handleCopyDiscordEmbed, handleCopyPersonalRef, handleCopyRefDiscordEmbed, handleCreateReferral, handleDeleteReferral, handleExternalAdClick, handleReferralClick, newRefCategory, newRefReward, newRefTitle, newRefUrl, personalReferralUrl, refFormError, refFormSuccess, referrals, referralsLoading, savingRef, setActiveShareRefId, setNewRefCategory, setNewRefReward, setNewRefTitle, setNewRefUrl, user, param = "view"}: ReferralsTabProps) {
   const { activeTab, visitedTabs, handleTabChange } = useUrlSyncedTabs<ReferralsTabId>({
     param,
     isValid: isReferralsTab,
@@ -733,6 +737,18 @@ export function ReferralsTab({activeShareRefId, adBannerConfig, categories, copi
               publisherId={googlePublisherId}
               slot={googleSlotId}
               ad={externalAds.find((a) => a.network === "google" || a.network === "adsense") || externalAds[0]}
+              onTrackClick={handleExternalAdClick}
+            />
+          </div>
+        )}
+
+        {adBannerConfig.enabled && adBannerConfig.showAmazonAdUnits && Boolean(adBannerConfig.tabVisibility.referrals) && amazonAdsEnabled && (
+          <div>
+            <AmazonAdUnit
+              format="responsive"
+              publisherId={amazonPublisherId}
+              slot={amazonSlotId}
+              ad={externalAds.find((a) => a.network === "amazon") || externalAds[0]}
               onTrackClick={handleExternalAdClick}
             />
           </div>

@@ -49,7 +49,7 @@ export interface RevenueTabProps {
   newExtCpc: string;
   newExtCpm: string;
   newExtCta: string;
-  newExtNetwork: "direct" | "ethicalads" | "carbon" | "adsense" | "google";
+  newExtNetwork: "direct" | "ethicalads" | "carbon" | "adsense" | "google" | "amazon";
   newExtPlacement: "header_leaderboard" | "in_stream" | "footer_deck" | "sidebar";
   newExtTagline: string;
   newExtTitle: string;
@@ -67,7 +67,7 @@ export interface RevenueTabProps {
   setNewExtCpc: React.Dispatch<React.SetStateAction<string>>;
   setNewExtCpm: React.Dispatch<React.SetStateAction<string>>;
   setNewExtCta: React.Dispatch<React.SetStateAction<string>>;
-  setNewExtNetwork: React.Dispatch<React.SetStateAction<"direct" | "ethicalads" | "carbon" | "adsense" | "google">>;
+  setNewExtNetwork: React.Dispatch<React.SetStateAction<"direct" | "ethicalads" | "carbon" | "adsense" | "google" | "amazon">>;
   setNewExtPlacement: React.Dispatch<React.SetStateAction<"header_leaderboard" | "in_stream" | "footer_deck" | "sidebar">>;
   setNewExtTagline: React.Dispatch<React.SetStateAction<string>>;
   setNewExtTitle: React.Dispatch<React.SetStateAction<string>>;
@@ -297,7 +297,7 @@ export function RevenueTab({adBannerConfig, ads, browseTable, catErrorMsg, catSu
                 <Table
                   columns={[
                     { key: "title", header: "Placement Unit", render: (ad) => (<><strong>{ad.title}</strong><div className="ui-meta-sm">{ad.tagline}</div></>) },
-                    { key: "network", header: "Network", render: (ad) => (<Badge size="xs" tone="neutral">{ad.network === "ethicalads" ? "EthicalAds" : ad.network === "carbon" ? "Carbon" : ad.network === "adsense" ? "AdSense" : "Direct"}</Badge>) },
+                    { key: "network", header: "Network", render: (ad) => (<Badge size="xs" tone="neutral">{ad.network === "ethicalads" ? "EthicalAds" : ad.network === "carbon" ? "Carbon" : ad.network === "adsense" ? "AdSense" : ad.network === "amazon" ? "Amazon" : "Direct"}</Badge>) },
                     { key: "slot", header: "Slot", render: (ad) => <code>{ad.placement}</code> },
                     { key: "cpm", header: "CPM Rate", render: (ad) => <>${ad.cpmRate.toFixed(2)}</> },
                     { key: "cpc", header: "CPC Rate", render: (ad) => <>${ad.cpcRate.toFixed(2)}</> },
@@ -337,6 +337,7 @@ export function RevenueTab({adBannerConfig, ads, browseTable, catErrorMsg, catSu
                           <option value="ethicalads">🛡️ EthicalAds Developer Network</option>
                           <option value="carbon">⚡ Carbon Ads</option>
                           <option value="adsense">🌐 Google AdSense</option>
+                          <option value="amazon">🛒 Amazon Publisher Services</option>
                           <option value="direct">⭐ Direct Sponsor</option>
                         </Select>
                       </FieldShell>

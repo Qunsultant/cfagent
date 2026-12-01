@@ -39,6 +39,8 @@ export interface ServerAdsConfig {
   /** Master allowance: false suppresses every ad surface. */
   adsAllowed: boolean;
   googleUnitsAllowed: boolean;
+  /** Issue #6974 (S2): Amazon APS units follow the same tier rule as the Google units. */
+  amazonUnitsAllowed: boolean;
   sponsorSpotlightAllowed: boolean;
   adNetworkStripAllowed: boolean;
 }
@@ -58,6 +60,7 @@ export function resolveServerAdsConfig(
     tier,
     adsAllowed: allowed,
     googleUnitsAllowed: allowed,
+    amazonUnitsAllowed: allowed,
     sponsorSpotlightAllowed: allowed,
     adNetworkStripAllowed: allowed,
   };
