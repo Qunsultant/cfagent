@@ -8,8 +8,8 @@
  * with zero app change). The CapabilityMapView renders from the port.
  *
  * Pins in this file:
- * - manifest shape: fourteen capabilities in draft order, statuses per
- *   docs/architecture/enterprise/supralab.md §4, pipeline, footer,
+ * - manifest shape: fifteen capabilities in draft order, statuses per
+ *   docs/supra/supralab.md §4, pipeline, footer,
  *   handles, logo, SupraStack mapping, unmapped features.
  * - port conformance: JsonBrandAdapter satisfies the BrandPort contract.
  * - validation: a bad manifest is rejected and the live one survives.
@@ -55,6 +55,7 @@ const CAPABILITY_KEYS = [
   "suprapre",
   "supralin",
   "suprasec",
+  "supraexp",
 ];
 
 afterEach(() => {
@@ -62,7 +63,7 @@ afterEach(() => {
 });
 
 describe("brand manifest (issue #6709)", () => {
-  it("has fourteen capabilities in draft order, with the supralab §4 statuses", () => {
+  it("has fifteen capabilities in draft order, with the supralab §4 statuses", () => {
     const manifest = getBrandManifest();
     expect(manifest.version).toBe(1);
     expect(manifest.capabilities.map((capability) => capability.key)).toEqual(CAPABILITY_KEYS);
@@ -83,6 +84,7 @@ describe("brand manifest (issue #6709)", () => {
       suprapre: "partial",
       supralin: "partial",
       suprasec: "partial",
+      supraexp: "partial",
     });
   });
 
@@ -96,7 +98,7 @@ describe("brand manifest (issue #6709)", () => {
     expect(manifest.platform.name).toBe("SupraHub");
     expect(manifest.platform.shortName).toBe("SupraHub");
     expect(manifest.platform.description).toBe(
-      "The platform — the boundary containing the fourteen capabilities below. It is not a fifteenth capability and not an executor.",
+      "The platform — the boundary containing the fifteen capabilities below. It is not a sixteenth capability and not an executor.",
     );
     expect(manifest.pipeline).toEqual(["supratap", "suprabox", "suprasim", "supraud", "supracap", "supraexe"]);
     expect(manifest.pipelineNote).toBe(
@@ -172,6 +174,10 @@ describe("brand manifest (issue #6709)", () => {
       platform: "Security & trust platform",
       owner: "CISO",
     });
+    expect(byKey.get("supraexp")?.supraStack).toEqual({
+      platform: "Experience platform",
+      owner: "CPO",
+    });
     // Unmapped features: 14 with no capability + Stock Hub partial.
     // SecurityHub is NOT listed — SupraSec claims it (see consistency
     // pin below), so the 15-item draft list loses exactly that one.
@@ -234,8 +240,17 @@ describe("brand manifest (issue #6709)", () => {
     expect(byKey.get("suprasec")?.group).toBe("Safety");
     expect(byKey.get("suprasec")?.route).toEqual({ tab: "security-hub" });
     expect(byKey.get("suprasec")?.surfaces).toEqual([{ label: "SecurityHub", tab: "security-hub" }]);
+    // SupraExp: Experience group, Partial, map-only by design (it renders
+    // every capability's surfaces, so it has no single primary address).
+    expect(byKey.get("supraexp")?.description).toBe(
+      "The UX platform: the human-facing surface of SupraHub — GUI, Chat, Voice, Notifications — composed from one shell, one primitive set, one token system, under one control plane",
+    );
+    expect(byKey.get("supraexp")?.group).toBe("Experience");
+    expect(byKey.get("supraexp")?.tagline).toBe(
+      "The UX platform: the human-facing surface of SupraHub",
+    );
     // Map-only by design: no user surface, no route.
-    for (const key of ["supraque", "suprasyn"]) {
+    for (const key of ["supraque", "suprasyn", "supraexp"]) {
       expect(byKey.get(key)?.route).toBeNull();
       expect(byKey.get(key)?.surfaces).toEqual([]);
     }
@@ -265,7 +280,7 @@ describe("BrandPort conformance (issue #6709)", () => {
     badPipeline.pipeline = ["supratap", "no-such-capability"];
     expect(() => validateBrandManifest(badPipeline)).toThrow();
     expect(() => setBrandManifest(badPipeline)).toThrow();
-    expect(getBrandManifest().capabilities).toHaveLength(14);
+    expect(getBrandManifest().capabilities).toHaveLength(15);
     const badStack = JSON.parse(JSON.stringify(ORIGINAL_MANIFEST)) as BrandManifest;
     delete (badStack.capabilities[0] as unknown as Record<string, unknown>).supraStack;
     expect(() => validateBrandManifest(badStack)).toThrow();
@@ -366,6 +381,7 @@ describe("rename drill (issue #6709)", () => {
       ["SupraPre", "RenamedPre"],
       ["SupraLin", "RenamedLin"],
       ["SupraSec", "RenamedSec"],
+      ["SupraExp", "RenamedExp"],
     ];
     let serialized = JSON.stringify(ORIGINAL_MANIFEST);
     for (const [oldName, newName] of replacements) {
@@ -412,9 +428,10 @@ describe("capability map renders SupraStack + unmapped (issue #6709)", () => {
       expect(text).toContain("Security & trust platform");
       expect(text).toContain("CISO");
       expect(text).toContain("Shared runtime — Generic workflow capability #3700");
-      // 14 capabilities render, including the new one.
+      // 15 capabilities render, including the new one.
+      expect(text).toContain("SupraExp");
       expect(text).toContain("SupraSec");
-      expect(text).toContain("14 capabilities");
+      expect(text).toContain("15 capabilities");
       // Unmapped section: features with no capability + Stock Hub partial.
       expect(text).toContain("Agents");
       expect(text).toContain("Voice Trading Desk");
