@@ -19,15 +19,13 @@
  *    iaaa_user_login_counts (#6812).
  *
  * The D1SessionFamilyAdapter composes these over a D1 db and
- * delegates access-requests / kv to a DO-backed ports object —
- * those families have NOT moved yet (they move in their own
- * slices), so this adapter is a hybrid by design, not a second
- * store. #6989 (#6803): the session family itself (sessions,
- * bindings, aliases, login counts) has no DO path anymore — D1
- * is its only store, and an unbound AGENT_DB is a
- * configuration error, not a fallback. #7036 extends that to
- * memberships and genesis markers: the memberships delegation
- * to the DO ports is gone too.
+ * delegates memberships / access-requests / kv to a DO-backed
+ * ports object — those families have NOT moved yet (they move
+ * in their own slices), so this adapter is a hybrid by design,
+ * not a second store. #6989 (#6803): the session family itself
+ * (sessions, bindings, aliases, login counts) has no DO path
+ * anymore — D1 is its only store, and an unbound AGENT_DB is
+ * a configuration error, not a fallback.
  *
  * Session record shape: the typed columns are the queryable
  * projection (cap, registry, counts); session_json holds the
@@ -68,12 +66,6 @@ import type {
   ResourceUsagePort,
 } from "../telemetry/resourceUsagePorts";
 import { createSessionPorts } from "./createSessionPorts";
-import {
-  createD1MembershipDb,
-  D1GenesisMarkerStore,
-  D1MembershipStore,
-  type IaaaMembershipsDb,
-} from "./d1MembershipAdapter";
 import type {
   IdentityBinding,
   IdentityBindingStore,
@@ -563,29 +555,8 @@ export class D1UserLoginCountsStore {
     return this.ensured;
   }
 
-  /**
-   * Live active-session count for a user: rows with status
-   * "active" that ALSO pass the session expiry rules — the
-   * same rules the row listing applies
-   * (parseLoggedInSessionEntry in iaaaLoggedInUsers.ts):
-   * absolute deadline, lifetime cap, and the idle window for
-   * sessions with recorded activity. D1 has no TTL, so a row
-   * persists past expiry with status still "active"; counting
-   * status alone over-counted idle-expired sessions (#7036:
-   * the panel said "Active sessions: 3" with only 2 rows).
-   * The count reads the row's session_json — the same record
-   * the listing parses — so the two agree on the same inputs.
-   * nowMs defaults to Date.now() (the live count as of now);
-   * recordLogin passes the login time. idleTimeoutMs is the
-   * idle window the listing applies (resolved from the env
-   * override by the caller when one is set); it defaults to
-   * the configured idle timeout.
-   */
-  async activeSessionCount(
-    internalUserId: string,
-    nowMs: number = Date.now(),
-    idleTimeoutMs: number = SESSION_LIMITS.idleTimeoutMs,
-  ): Promise<number> {
+  /** Live active-session count for a user (status active, not revoked). */
+  async activeSessionCount(internalUserId: string): Promise<number> {
     await this.ensure();
     const rows = await this.db
       .select()
@@ -596,28 +567,7 @@ export class D1UserLoginCountsStore {
           eq(iaaaSessions.status, "active"),
         ),
       );
-    let count = 0;
-    for (const row of rows) {
-      const data = rowToSessionData(row);
-      if (!data) continue;
-      const createdMs = data.createdAt;
-      const firstCreatedMs =
-        typeof data.firstCreatedAt === "number" &&
-        Number.isFinite(data.firstCreatedAt)
-          ? data.firstCreatedAt
-          : createdMs;
-      if (nowMs >= createdMs + SESSION_TTL_SECONDS * 1000) continue;
-      if (nowMs >= firstCreatedMs + SESSION_MAX_TTL_SECONDS * 1000) continue;
-      if (
-        typeof data.lastActivityMs === "number" &&
-        Number.isFinite(data.lastActivityMs) &&
-        nowMs >= data.lastActivityMs + idleTimeoutMs
-      ) {
-        continue;
-      }
-      count += 1;
-    }
-    return count;
+    return rows.length;
   }
 
   /**
@@ -628,7 +578,7 @@ export class D1UserLoginCountsStore {
    */
   async recordLogin(internalUserId: string, nowMs: number): Promise<void> {
     await this.ensure();
-    const active = await this.activeSessionCount(internalUserId, nowMs);
+    const active = await this.activeSessionCount(internalUserId);
     const existing = await this.db
       .select()
       .from(iaaaUserLoginCounts)
@@ -655,22 +605,8 @@ export class D1UserLoginCountsStore {
     }
   }
 
-  /**
-   * Read a user's counts, or null when the user has never
-   * logged in. active_sessions is recomputed live on read
-   * (the #2840 cap's live count), so it is set here to the
-   * live count as well — evaluated at nowMs, which defaults
-   * to Date.now() (the live count as of now). Callers that
-   * compare the count with a row listing evaluated at a
-   * controlled time (tests, the logged-in users UI) pass
-   * that time, so the count and the rows agree (#7036: the
-   * count applies the same expiry rules as the row listing).
-   */
-  async get(
-    internalUserId: string,
-    nowMs: number = Date.now(),
-    idleTimeoutMs: number = SESSION_LIMITS.idleTimeoutMs,
-  ): Promise<UserLoginCounts | null> {
+  /** Read a user's counts, or null when the user has never logged in. */
+  async get(internalUserId: string): Promise<UserLoginCounts | null> {
     await this.ensure();
     const rows = await this.db
       .select()
@@ -683,11 +619,7 @@ export class D1UserLoginCountsStore {
       internalUserId: row.internalUserId,
       totalLogins: row.totalLogins,
       totalSessions: row.totalSessions,
-      activeSessions: await this.activeSessionCount(
-        internalUserId,
-        nowMs,
-        idleTimeoutMs,
-      ),
+      activeSessions: await this.activeSessionCount(internalUserId),
       lastLoginAtMs: row.lastLoginAtMs,
     };
   }
@@ -695,14 +627,10 @@ export class D1UserLoginCountsStore {
 
 /**
  * The D1 Sessions-family composition: sessions + bindings +
- * aliases + login counts + memberships + genesis markers over
- * D1, access-requests + kv delegated to a DO-backed ports
- * object (those families have NOT moved yet — they move in
- * their own slices). This is a hybrid by design, not a second
- * store. #7036 (#6803): memberships and genesis markers are
- * D1-only now — the memberships delegation to the DO ports is
- * gone, and an unbound AGENT_DB is a configuration error for
- * them too, never a silent DO fallback.
+ * aliases + login counts over D1, memberships + access-requests
+ * + kv delegated to a DO-backed ports object (those families
+ * have NOT moved yet — they move in their own slices). This is
+ * a hybrid by design, not a second store.
  */
 export class D1SessionFamilyAdapter implements SessionFamilyPorts {
   readonly legacyFallback = false as const;
@@ -710,22 +638,19 @@ export class D1SessionFamilyAdapter implements SessionFamilyPorts {
   readonly bindings: IdentityBindingStore;
   readonly aliases: D1LoginAliasStore;
   readonly loginCounts: D1UserLoginCountsStore;
-  readonly memberships: D1MembershipStore;
-  readonly genesisMarkers: D1GenesisMarkerStore;
+  readonly memberships: SessionFamilyPorts["memberships"];
   readonly accessRequests: SessionFamilyPorts["accessRequests"];
   readonly kv: SessionFamilyPorts["kv"];
 
   constructor(
     db: IaaaSessionsDb,
-    membershipDb: IaaaMembershipsDb,
     doPorts: SessionFamilyPorts,
   ) {
     this.sessions = new D1SessionStore(db);
     this.bindings = new D1IdentityBindingStore(db);
     this.aliases = new D1LoginAliasStore(db);
     this.loginCounts = new D1UserLoginCountsStore(db);
-    this.memberships = new D1MembershipStore(membershipDb);
-    this.genesisMarkers = new D1GenesisMarkerStore(membershipDb);
+    this.memberships = doPorts.memberships;
     this.accessRequests = doPorts.accessRequests;
     this.kv = doPorts.kv;
   }
@@ -733,15 +658,13 @@ export class D1SessionFamilyAdapter implements SessionFamilyPorts {
 
 /**
  * Compose the Sessions family over an env's D1 binding
- * (AGENT_DB) for sessions/bindings/aliases/login-counts/
- * memberships/genesis-markers, delegating access-requests/kv to
- * the DO-backed ports. #6989 (#6803): D1 is the only session
- * store — an unbound AGENT_DB is a configuration error and
- * throws; there is no DO fallback for the session family
- * anymore. #7036 extends that to memberships and genesis
- * markers. This is the composition root for the Sessions path;
- * consumers use the session.ts factories, never this root
- * directly.
+ * (AGENT_DB) for sessions/bindings/aliases/login-counts,
+ * delegating memberships/access-requests/kv to the DO-backed
+ * ports. #6989 (#6803): D1 is the only session store — an
+ * unbound AGENT_DB is a configuration error and throws; there
+ * is no DO fallback for the session family anymore. This is
+ * the composition root for the Sessions path; consumers use
+ * the session.ts factories, never this root directly.
  */
 export function createD1SessionFamilyPorts(
   env: Env,
@@ -757,7 +680,6 @@ export function createD1SessionFamilyPorts(
     );
   }
   const db = createD1SessionDb(env.AGENT_DB);
-  const membershipDb = createD1MembershipDb(env.AGENT_DB);
   const doPorts = createSessionPorts(env, resource);
-  return new D1SessionFamilyAdapter(db, membershipDb, doPorts);
+  return new D1SessionFamilyAdapter(db, doPorts);
 }
