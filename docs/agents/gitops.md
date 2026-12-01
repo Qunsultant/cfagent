@@ -1168,6 +1168,25 @@ Configure checks appropriate to the repository:
 
 Required check names and triggering conditions must be stable and intentional.
 
+### Before opening or readying a PR
+
+Open a draft PR, then run `npm run preflight` from its branch before marking it
+ready. It reads the PR metadata and runs the GitOps Policy Gate, fast gates, all
+configured Vitest shards once, and the same coverage ratchet locally. Use
+`npm run preflight -- --pr <number>` to select a PR explicitly and
+`npm run preflight -- --base <ref>` when the intended base is not the remote
+default branch. The command reports each gate and failed test names, does not
+retry failures, and stops before expensive shards when a fast gate fails. It
+requires the Node major version in `.nvmrc` for a CI-equivalent runtime.
+
+The PR and merge queue remain authoritative: all required gates run on the PR
+head and the merge-group commit. A local pass cannot guarantee provider or
+integration health, and must never be used to bypass a red required check.
+Vitest shard jobs publish concise failed-test summaries and attach their JSON
+reports; coverage aggregation is skipped when its test shards failed so the
+original test failure remains the diagnosis rather than a secondary
+missing-coverage error.
+
 ### Stuck-run detection (issue #4087)
 
 A run that hangs past its deadline is flagged, not left silent: queue entries, workflow runs, and browser tasks hanging past their deadline get flagged visibly (see #3954 for the detection mechanism). The ruleset browser task that died unnoticed after two hours waiting for a sign-in (2026-11-11) is the shape this catches. Flagging only — the retry decision stays with the lane.
