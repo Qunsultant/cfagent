@@ -26,7 +26,7 @@ import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import {
   GOAL_COMPOSITION_STEPS,
   buildScreenerJobDefinition,
-  createScreenerStepRegistry,
+  createScreenerStepRegistryRetired5828,
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
 import { ScreenerAgent } from "../src/agents/screener-agent";
@@ -252,7 +252,7 @@ async function makeHarness(opts: {
     stores,
     runRecorder: jobRunRecorderFromStore(runStore),
     publisher: ports.publisher,
-    steps: createScreenerStepRegistry(deps),
+    steps: createScreenerStepRegistryRetired5828(deps),
     now: () => new Date(T0),
     // The engine mints run ids (run:<ts>-<n>); pin one so the quota
     // run id and the ledger idempotency key are assertable.

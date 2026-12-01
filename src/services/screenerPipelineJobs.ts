@@ -1638,8 +1638,20 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
  * screener steps. Hosts compose this wherever a pipeline control
  * plane is built for screener work — one registry, every
  * residency (the same composition the workflow residency uses).
+ *
+ * @deprecated Issue #5828 ([One engine] #4437 slice 7): retired by
+ * rename, recorded in the deprecation ledger
+ * (docs/architecture/transition/deprecations.md). Superseded by
+ * `registerScreenerSteps(createBuiltinStepRegistry(), deps)` — the
+ * generic builtin step registry (`createBuiltinStepRegistry` in
+ * `src/services/jobPipelineSteps.ts:146`) composed with the screener
+ * steps directly; production hosts already call `registerScreenerSteps`
+ * on their own registry (`src/services/enrichPipelineJobs.ts`).
+ * The function stays, per the no-deletion rule (gitops §22);
+ * deletion needs zero consumers plus an owner decision plus a gate
+ * amendment, and is never part of a program slice.
  */
-export function createScreenerStepRegistry(deps: ScreenerStepDeps): JobStepRegistry {
+export function createScreenerStepRegistryRetired5828(deps: ScreenerStepDeps): JobStepRegistry {
   return registerScreenerSteps(createBuiltinStepRegistry(), deps);
 }
 

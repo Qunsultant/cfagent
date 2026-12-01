@@ -247,7 +247,7 @@ describe("caller pins (#2914)", () => {
       // routes, the scheduled service, the NLQ port, the premium
       // sync path, and the A2A dispatch all run through the one
       // engine seam (runStockScreenViaEngine) now. What remains:
-      // The agent's own internals: definition, wiring, runSharded fan-out.
+      // The agent's own internals: definition, wiring, runShardedRetired5828 fan-out.
       ["src/agents/screener-agent.ts", "agent internals"],
       // Port calls, not agent calls: the NLQ executor calls the stock-screen port.
       ["src/agents/nlq/execution.ts", "port call (stockScreenPort)"],

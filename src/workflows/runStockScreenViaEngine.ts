@@ -1,7 +1,7 @@
 /**
  * Issue #4278 ([One engine] #3550 S3) — the ONE shared seam every
  * direct stock-screen entry routes through instead of calling
- * ScreenerAgent.runScreen / runSharded.
+ * ScreenerAgent.runScreen / runShardedRetired5828.
  *
  * One seam, no per-site reimplementation: start a market screen on
  * the engine and await its collation, mapped back to
@@ -27,7 +27,7 @@
  *      own record; the 429 stands for the sequential second
  *      submitter, which is the case the contract names.
  *   3. Quota charge (#2842): one charge per shard (the direct
- *      runSharded path charged once per universe), run id
+ *      runShardedRetired5828 path charged once per universe), run id
  *      `<jobId>:<shardId>`, tenant partition the run owner's login
  *      (runScreen's #2426 default). A refusal throws before any
  *      start and charges nothing further.
@@ -452,7 +452,7 @@ async function startStockScreenViaEngine(input: RunStockScreenViaEngineInput): P
       throw err;
     }
   }
-  // Gate 3 — quota charge, one per shard (runSharded charged once
+  // Gate 3 — quota charge, one per shard (runShardedRetired5828 charged once
   // per universe). A refusal throws before any start.
   for (const shard of shards) {
     try {

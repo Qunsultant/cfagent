@@ -951,7 +951,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
         timestamp: new Date().toISOString(),
       };
     },
-    async runSharded() {
+    async runShardedRetired5828() {
       throw new Error("not used in these tests");
     },
     async storeOptionsPdf() {

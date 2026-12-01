@@ -868,7 +868,7 @@ is `buildFeedPipelineJobDefinition`
   spec).
 - **One-engine seams:** `runStockScreenViaEngine.ts` (#4278 — the
   one shared seam every direct stock-screen entry routes through
-  instead of calling `ScreenerAgent.runScreen` / `runSharded`)
+  instead of calling `ScreenerAgent.runScreen` / `runShardedRetired5828`)
   and `runGoalScreenViaEngine.ts` (#4279 — the one seam the A2A
   `screener.run_goal_screen` entry routes through).
 

@@ -33,6 +33,16 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-12-01 — #5828 retires runSharded + createScreenerStepRegistry by rename
+
+- Name: `runSharded` → `runShardedRetired5828` (`ScreenerAgent`, `src/agents/screener-agent.ts`)
+- Name: `createScreenerStepRegistry` → `createScreenerStepRegistryRetired5828` (`src/services/screenerPipelineJobs.ts`)
+- Date: 2026-12-01
+- Reason: Issue #5828 ([One engine] #4437 slice 7, sub-issue of #4437). Both names are dead code with zero live callers (verified from code on main `17758adcb`): `runSharded` (issue #270) fanned "ALL" out into per-universe `runScreen` calls on the agent; `createScreenerStepRegistry` was a 3-line wrapper over the generic registry. Per owner direction (2026-12-01) they are retired by rename, not deleted (gitops §22); the code stays in place and working. PARTIAL #5828: the screener.* steps, `buildScreenerJobDefinition`, `ensureScreenerJob`, and `screenLive` stay live — their deletion is blocked on #4437's generic redefinition, which has not happened.
+- Replacement: `runSharded` — sharding is a run property, not a method: the engine branches on `mode.shape === "sharded"` (`src/services/jobPipelineEngine.ts:2283`, refusing with no shard keys at `:2286`); the screener seam assigns the shape from the shard count (`src/services/screenerPipelineJobs.ts:2043`); "ALL" fans out via `shardsForUniverse` (`src/workflows/screenExecutionBroker.ts:75`); screens dispatch through `ensureScreenerJob` (`src/workflows/screenDispatch.ts:320`) onto `JobPipelineWorkflow`. Known behavior difference: quota is charged once per shard now, where the old method charged once per universe (configurable granularity is #5747). `createScreenerStepRegistry` — `registerScreenerSteps(createBuiltinStepRegistry(), deps)`, the generic builtin step registry (`createBuiltinStepRegistry`, `src/services/jobPipelineSteps.ts:146`); production hosts already call `registerScreenerSteps` on their own registry (`src/services/enrichPipelineJobs.ts:617`).
+- Consumers at deprecation: `runShardedRetired5828` — none in live code; five route test files keep a throwing fake under the retired name as a tripwire (`tests/market_data_research_routes_extraction.test.ts`, `tests/paid_screen_stock_routes_2373.test.ts`, `tests/screener_workflow_routes.test.ts`, `tests/screening_schema_parity.test.ts`, `tests/stock_entry_routing_4278.test.ts`). `createScreenerStepRegistryRetired5828` — no production callers; five test files keep calling the retired name (`tests/goal_composition_nodes_6072.test.ts`, `tests/screener_cutover_4192.test.ts`, `tests/screener_deliver_generic_5826.test.ts`, `tests/screener_goal_definition_5873.test.ts`, `tests/screener_substrate_4190.test.ts`).
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-11-29 — #6836 retires the bespoke screener workflow host
 
 - File: `src/workflows/screenerWorkflow.ts` (marked DEPRECATED in place; the workflow class export removed from `src/server.ts` and `src/server/exports.ts`; the workflow binding removed from `wrangler.jsonc` and `src/types.ts`).

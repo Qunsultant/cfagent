@@ -1,7 +1,7 @@
 /**
  * Issue #4278 ([One engine] #3550 S3) — stock entry routing.
  *
- * Every direct ScreenerAgent.runScreen / runSharded call site drives the
+ * Every direct ScreenerAgent.runScreen / runShardedRetired5828 call site drives the
  * engine-routed workflow through the ONE shared seam
  * (src/workflows/runStockScreenViaEngine.ts): start via the broker's
  * spec -> command machinery, pre-start gates (in-flight probe, quota
@@ -23,7 +23,7 @@
  *    contract, persist/deliver finalizers intact (workflow-owned
  *    store/deliver for successes; route finalizers only for failures
  *    the workflow never stored).
- *  - Allow list: no .runScreen( / .runSharded( remains in the routed
+ *  - Allow list: no .runScreen( / .runShardedRetired5828( remains in the routed
  *    files; only the agent internals, the port call in NLQ execution,
  *    and the documented test/in-memory seams keep the call.
  */
@@ -504,8 +504,8 @@ const throwingAgent = {
   runScreen: async () => {
     throw new Error("direct agent.runScreen must not run on a routed entry");
   },
-  runSharded: async () => {
-    throw new Error("direct agent.runSharded must not run on a routed entry");
+  runShardedRetired5828: async () => {
+    throw new Error("direct agent.runShardedRetired5828 must not run on a routed entry");
   },
 } as never;
 
@@ -854,7 +854,7 @@ describe("site: A2A screener.run_screen (#4278)", () => {
   });
 });
 
-describe("allow list: no direct runScreen/runSharded remains in routed files (#4278)", () => {
+describe("allow list: no direct runScreen/runShardedRetired5828 remains in routed files (#4278)", () => {
   it("the routed production files contain no direct agent call", () => {
     const routed = [
       "agents/routes/etradeBrokerScreen.ts",
@@ -867,7 +867,7 @@ describe("allow list: no direct runScreen/runSharded remains in routed files (#4
     for (const file of routed) {
       const text = readFileSync(join("src", file), "utf8");
       expect(text).not.toMatch(/\.runScreen\(/);
-      expect(text).not.toMatch(/\.runSharded\(/);
+      expect(text).not.toMatch(/\.runShardedRetired5828\(/);
     }
   });
 
@@ -893,7 +893,7 @@ describe("allow list: no direct runScreen/runSharded remains in routed files (#4
   it("the seam module itself starts workflows, never the agent", () => {
     const text = readFileSync(join("src", "workflows/runStockScreenViaEngine.ts"), "utf8");
     expect(text).not.toMatch(/\.runScreen\(/);
-    expect(text).not.toMatch(/\.runSharded\(/);
+    expect(text).not.toMatch(/\.runShardedRetired5828\(/);
     expect(text).toContain("createWorkflowPorts");
     expect(text).toContain("buildStockScreenWorkflowCommand");
   });

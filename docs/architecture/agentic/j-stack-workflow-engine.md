@@ -1095,9 +1095,11 @@ on `mode.shape === "sharded"` (`src/services/jobPipelineEngine.ts:2778,
 (`:2781`). The screener seam auto-shards when more than one shard id
 is present (`src/services/screenerPipelineJobs.ts:444`); the
 options-chain family declares sharded when symbols > 1. The old
-`runSharded` method has zero live callers and is dead code, not a
+sharded-run method was retired in place in #5828 (renamed
+`runShardedRetired5828`, marked `@deprecated`, recorded in the
+deprecation ledger); it has zero live callers and is dead code, not a
 sharding mechanism. The one behavior difference from the old method:
-quota is charged once per shard now, where `runSharded` charged once
+quota is charged once per shard now, where the old method charged once
 per universe — making that granularity configurable is #5747.
 
 ### 3.7 Journal modes

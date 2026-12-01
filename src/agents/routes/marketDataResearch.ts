@@ -420,7 +420,7 @@ export async function handleMarketDataCompareScreenRoutes(
       }
       if (universe === "ALL") {
         // Issue #4278: the sharded sync screen runs through the
-        // one engine seam (was agent.runSharded). The workflow's
+        // one engine seam (was agent.runShardedRetired5828). The workflow's
         // own store step owns every SUCCESS shard; a FAILED shard
         // never reached it, so it keeps the #2861 persist-only
         // finalizer (market-data has no deliver step).
