@@ -38,6 +38,7 @@ function payload(overrides: Partial<PlatformContextResponse> = {}): PlatformCont
     personaDefault: "alltabs",
     persona: "non-paid",
     tier: "Free",
+    userClass: "free",
     ...overrides,
   };
 }
@@ -148,5 +149,19 @@ describe("platformContextStore (#6151 S1)", () => {
     await act(async () => {});
     expect(renders.length).toBeGreaterThanOrEqual(3);
     expect(renders[renders.length - 1]).toEqual(payload());
+  });
+
+  it("a payload without the user class is rejected, like any malformed shape (#3827)", async () => {
+    // The endpoint always ships userClass; a payload missing it is
+    // not a context at all — the store keeps whatever was cached
+    // (null on first load) instead of caching a class-less shape
+    // that the flag layer would read as "no class".
+    const { userClass: _dropped, ...withoutClass } = payload();
+    mockFetchOnce(withoutClass);
+    await expect(fetchPlatformContext()).resolves.toBeNull();
+    mockFetchOnce(payload({ userClass: "free-with-credits" }));
+    await expect(fetchPlatformContext()).resolves.toEqual(
+      payload({ userClass: "free-with-credits" }),
+    );
   });
 });

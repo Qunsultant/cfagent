@@ -91,6 +91,10 @@ import {
 } from "../../data/navPresetPorts";
 import { BusinessError } from "../../outcomes/outcomeAspects";
 import type { StoreTier } from "../../data/commercialPorts";
+import {
+  resolveUserClass,
+  type UserClass,
+} from "../../data/commercialPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { authenticateRequest } from "../auth";
@@ -118,6 +122,13 @@ export interface NavAvailabilityResponse {
   personaDefault: string;
   persona: NavPersona;
   tier: StoreTier;
+  /**
+   * Issue #3827 — the caller's feature-flag class, derived
+   * server-side from the effective tier + the account's credit
+   * balance (resolveUserClass). The client applies the class's
+   * grant from configuration; it never derives the class itself.
+   */
+  userClass: UserClass;
 }
 
 /** Stores injected by tests; production builds them from env. */
@@ -602,7 +613,29 @@ async function handleNavAvailability(
   if (request.method !== "GET") return methodNotAllowed();
   const caller = await resolveNavCaller(request, env, "nav-availability", deps);
   if (caller instanceof Response) return caller;
-  const { userId, tenantId, tier, persona, subscriptions, nowMs } = caller;
+  const { userId, tenantId, tier, persona, subscriptions, commercial, nowMs } = caller;
+  // Issue #3827 — the caller's feature-flag class. The tier comes
+  // from the resolution above (passthrough, never re-derived); only
+  // the credit balance is read here, from the same commercial
+  // record the resolution read. This is a store read, not a
+  // per-concern resolver call — the census pin
+  // (tests/platform_context_census_6151.test.ts) counts only
+  // resolveTenantBroker / resolveEffectiveTier. A failed read must
+  // never fail availability: it degrades to zero credits, so the
+  // class falls back to "free" and the surface keeps serving.
+  let creditsUSD = 0;
+  try {
+    const account = await commercial.getAccount(userId);
+    creditsUSD = account?.creditsUSD ?? 0;
+  } catch (err) {
+    const structuredLog = createStructuredLogger(createObservabilitySink(env), {
+      component: "server/routes/nav",
+    });
+    structuredLog.warn("nav.user_class_credits_read_failed", {
+      message: `[nav-availability] commercial read failed; serving the class with zero credits: ${err instanceof Error ? err.message : String(err)}`,
+    });
+  }
+  const userClass = resolveUserClass(tier, creditsUSD);
   const adminConfig = adminConfigStoreFromDeps(deps, env);
   const personaDefault = await effectivePersonaDefaultPresetKey(adminConfig, persona);
   const presets = presetStoreFromDeps(deps, env);
@@ -641,6 +674,7 @@ async function handleNavAvailability(
     personaDefault,
     persona,
     tier,
+    userClass,
   };
   return Response.json(body);
 }

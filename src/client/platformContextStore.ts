@@ -22,7 +22,7 @@
  * `usePlatformContext()`.
  */
 import { useEffect, useSyncExternalStore } from "react";
-import type { StoreTier } from "../data/commercialPorts";
+import type { StoreTier, UserClass } from "../data/commercialPorts";
 
 export interface PlatformContextResponse {
   ok: true;
@@ -31,6 +31,14 @@ export interface PlatformContextResponse {
   personaDefault: string;
   persona: "platform-admin" | "tenant-admin" | "paid" | "non-paid";
   tier: StoreTier;
+  /**
+   * Issue #3827 — the caller's feature-flag class, derived
+   * server-side by the nav-availability endpoint from the effective
+   * tier + the account's credit balance. The client applies the
+   * class's grant from configuration; it never derives the class
+   * itself (the credit balance is not shipped to the client).
+   */
+  userClass: UserClass;
 }
 
 /** The cached context, or null when nothing has loaded yet. */
@@ -72,7 +80,8 @@ function isPlatformContextResponse(value: unknown): value is PlatformContextResp
     Array.isArray((value as { availablePresets?: unknown }).availablePresets) &&
     typeof (value as { personaDefault?: unknown }).personaDefault === "string" &&
     typeof (value as { persona?: unknown }).persona === "string" &&
-    typeof (value as { tier?: unknown }).tier === "string"
+    typeof (value as { tier?: unknown }).tier === "string" &&
+    typeof (value as { userClass?: unknown }).userClass === "string"
   );
 }
 

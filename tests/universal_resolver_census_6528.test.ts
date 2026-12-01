@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 637 fails;
+ *  - the resolver definition total above its baselined 639 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -228,9 +228,19 @@
  * standalone, CANONICAL), the digest tier resolver moved verbatim
  * out of the commercial route's closure so the route and the
  * DiscreteJobWorkflow executor resolve the same tier from one home
- * (the route's own `resolveEmailTier` const remains, still counted
- * in its row — the move adds the home, it does not duplicate the
- * question). Disposition: CANONICAL — four questions, four homes.
+ * Issue #3827 (2026-12-01) moves the baseline 637 → 639 with TWO new
+ * rows: `resolveUserClass` (`src/data/commercialPorts.ts`, standalone,
+ * CANONICAL) — the single home for a NEW question no existing resolver
+ * answers (which product class a user belongs to — subscribed,
+ * pay-per-use, free-with-credits, or free — derived from the commercial
+ * record's tier + creditsUSD; the unlimited-free grant does NOT change
+ * the class; `resolveEffectiveTier` answers the store tier, not the
+ * class) — and `resolveEffectiveFlags`
+ * (`src/client/featureFlagClasses.ts`, standalone, CANONICAL) — the
+ * single home for the effective-flag question (the global flags ANDed
+ * with the class grant from `feature-flag-classes.json`, with
+ * parent-chain inheritance). Disposition: CANONICAL — two questions,
+ * two homes.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -379,6 +389,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/breakers/breakerPorts.ts", "resolveBreakerPolicyFor", "standalone", 1, "CANONICAL"],
   ["src/client/ScreenersHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/StockHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/client/featureFlagClasses.ts", "resolveEffectiveFlags", "standalone", 1, "CANONICAL"],
   ["src/client/options/strategyLibrary.ts", "resolveCatalogStrategyLabels", "standalone", 1, "CANONICAL"],
   ["src/client/pollingConfig.ts", "resolvePollingConfig", "standalone", 1, "CANONICAL"],
   ["src/client/pollingConfig.ts", "resolvePollingConfigFromEnv", "standalone", 1, "CANONICAL"],
@@ -530,6 +541,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/workflowRunsStageRead.ts", "resolveWorkflowRunsStageReadLimit", "standalone", 1, "CANONICAL"],
   ["src/data/auditPolicyPorts.ts", "resolveAuditPolicy", "standalone", 1, "CANONICAL"],
   ["src/data/commercialPorts.ts", "resolveUnlimitedFreeGrantUpdate", "standalone", 1, "CANONICAL"],
+  ["src/data/commercialPorts.ts", "resolveUserClass", "standalone", 1, "CANONICAL"],
   ["src/data/d1QueryLogger.ts", "resolveD1QueryLoggerPolicy", "standalone", 1, "CANONICAL"],
   ["src/data/d1RetryPolicy.ts", "resolveD1RetryPolicy", "standalone", 1, "CANONICAL"],
   ["src/data/doSqliteJobOutcomeAdapter.ts", "resolveDays", "standalone", 1, "DUPLICATE-NAME"],
@@ -1350,7 +1362,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 637 − 320 = 317 … 637 − 285 = 352
+    // Implied copies at the seeded total: 639 − 320 = 319 … 639 − 285 = 354
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1365,9 +1377,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  residency switch, + `resolveResidency`, the dispatch core's slot for it).
     //  #6798 moves 633 → 637 with FOUR new rows (`resolveDiscreteJobResidency`, the discrete-job
     //  residency switch, + `resolveDiscreteJobAwaitTimeoutMs` / `resolveDiscreteJobPollMs`, the
-    //  dispatch bounds, + `resolveLifecycleEmailTier`, the digest tier resolver's new home).)
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(317);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(352);
+    //  dispatch bounds, + `resolveLifecycleEmailTier`, the digest tier resolver's new home).
+    //  #3827 moves 637 → 639 with TWO new rows (`resolveUserClass`, the user-class derivation,
+    //  + `resolveEffectiveFlags`, the per-class effective-flag resolver).)
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(319);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(354);
   });
 
   it("no test-only or scripts-only resolver is counted as production", () => {
@@ -1426,12 +1440,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(637);
+    expect(baselineTotal).toBe(639);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(605);
+    expect(byKind.get("standalone")).toBe(607);
     expect(byKind.get("class-method")).toBe(18);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

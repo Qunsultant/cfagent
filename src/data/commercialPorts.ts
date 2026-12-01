@@ -35,6 +35,28 @@ export type StoreTier = "Free" | "PayPerUse" | "Subscribed";
 export const VALID_TIERS: readonly StoreTier[] = ["Free", "PayPerUse", "Subscribed"];
 
 /**
+ * Issue #3827 — the user class a feature-flag grant keys on.
+ *
+ * Derived from the EFFECTIVE tier + the account's credit balance
+ * (the same record resolveEffectiveTier reads): a Free account
+ * holding credits is "free-with-credits"; a Free account with
+ * none is "free". The unlimited-free grant (#3245) does NOT change
+ * the class — it is an entitlement the gate reads, and pushing it
+ * into the platform context is #6152's slice; a granted account
+ * with zero credits is still "free" here. A negative balance (a
+ * record that should never exist — credits are asserted
+ * non-negative on write) reads as no credits: the class falls back
+ * to "free", never to a wider grant.
+ */
+export type UserClass = "free" | "free-with-credits" | "pay-per-use" | "subscribed";
+
+export function resolveUserClass(tier: StoreTier, creditsUSD: number): UserClass {
+  if (tier === "Subscribed") return "subscribed";
+  if (tier === "PayPerUse") return "pay-per-use";
+  return creditsUSD > 0 ? "free-with-credits" : "free";
+}
+
+/**
  * Who granted a stored Subscribed tier. "operator" = a store
  * operator set it (survives a lapsed subscription); "subscription"
  * = a purchase set it (confers nothing once every subscription
