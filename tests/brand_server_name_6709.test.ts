@@ -38,7 +38,7 @@ describe("server app name reads the BrandPort (issue #6709)", () => {
   });
 
   it("environment.config.json carries no defaults.app.name — the manifest is the only source", () => {
-    const config = JSON.parse(readFileSync("environment.config.json", "utf8")) as {
+    const config = JSON.parse(readFileSync("src/config/environment.config.json", "utf8")) as {
       defaults?: { app?: Record<string, unknown> };
     };
     expect(config.defaults?.app ?? {}).not.toHaveProperty("name");
@@ -49,7 +49,7 @@ describe("server app name reads the BrandPort (issue #6709)", () => {
       "src/config/environment.ts",
       "src/security/githubOAuth.ts",
       "src/server/routes/core.ts",
-      "environment.config.json",
+      "src/config/environment.config.json",
     ]) {
       const source = readFileSync(file, "utf8");
       expect(source, `${file} must not contain NextGenTP`).not.toContain("NextGenTP");
