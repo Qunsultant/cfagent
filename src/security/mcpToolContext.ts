@@ -92,6 +92,7 @@ import {
   type PlatformContextSources,
   type ResolvePlatformContextInput,
 } from "./platformContext";
+import type { UniversalEnvContext } from "../config/environment";
 import type {
   McpPrincipal,
   McpRoleResolver,
@@ -112,7 +113,12 @@ export type McpToolContextDenyCode =
   | "NO_PRINCIPAL";
 
 export type McpToolContextOutcome =
-  | { outcome: "resolved"; context: ExecutionContext }
+  | {
+      outcome: "resolved";
+      context: ExecutionContext;
+      /** Phase 4 (#6714) — the composed pair: the universal env context resolved with the identity context. */
+      env: UniversalEnvContext;
+    }
   | {
       outcome: "denied";
       code: McpToolContextDenyCode;
@@ -334,7 +340,7 @@ export async function establishMcpToolContext(
     principal.login,
   );
   return {
-    outcome: { outcome: "resolved", context: result.context },
+    outcome: { outcome: "resolved", context: result.context, env: result.env },
     refusal: null,
     resolveRoles,
   };

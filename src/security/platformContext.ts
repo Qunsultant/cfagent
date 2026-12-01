@@ -68,6 +68,10 @@
  * decision — including the cache TTL.
  */
 import { PLATFORM_CONTEXT_LIMITS, type PlatformContextCacheLimits } from "../config/platformContext";
+import {
+  resolveUniversalContext,
+  type UniversalEnvContext,
+} from "../config/environment";
 import type { CommercialStore, StoreTier } from "../data/commercialPorts";
 import type { SubscriptionStore } from "../data/subscriptionPorts";
 import {
@@ -182,6 +186,13 @@ export type PlatformContextResult =
       ok: true;
       /** The validated #1078 context — the ONLY context shape. */
       context: ExecutionContext;
+      /**
+       * Phase 4 (#6714) — the one universal env context, resolved
+       * with the identity context: the composed pair. One call
+       * yields identity + config together; the boundaries carry
+       * this pair instead of resolving either half separately.
+       */
+      env: UniversalEnvContext;
       /** Tenant default broker (session fact). */
       broker: BrokerId;
       /** Screen provider (session fact; null when not a screen provider). */
@@ -421,9 +432,32 @@ export async function resolvePlatformContext(
   if (!resolution.ok) {
     return { ok: false, code: resolution.code, error: resolution.error };
   }
+  // Phase 4 (#6714) — the composed pair: the universal env context
+  // joins the validated identity context in the one result. It is
+  // resolved from the same env the broker/provider concerns read,
+  // and it cannot deny (resolveUniversalContext always resolves,
+  // with builtin defaults as the floor), so it joins after the
+  // identity resolution succeeds and never changes a denial.
+  // Tenant ruling: the config tenant and the identity tenant are
+  // separate authorities — the identity tenant is NOT passed as a
+  // universal input override (that would report it as a run-level
+  // override and conflate the two). The pair carries both tenants
+  // side by side (ExecutionContext.tenantId and
+  // UniversalEnvContext.tenant.id). The run's environment, when
+  // the caller set one (runEnvironment), IS the run-level cascade
+  // input, so it is passed as overrideEnv.
+  const env = resolveUniversalContext(
+    sources.env as Partial<Env> | undefined,
+    {
+      principalId: input.principalId,
+      executionContext: resolution.context,
+      overrideEnv: input.runEnvironment,
+    },
+  );
   return {
     ok: true,
     context: resolution.context,
+    env,
     broker: facts.broker,
     screenProvider: facts.screenProvider,
     tier: facts.identity.tier,
