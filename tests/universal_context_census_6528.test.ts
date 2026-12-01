@@ -32,7 +32,7 @@
  * NOT copied from the `3e516f1c` survey — the recount is
  * `~/workspace/6528-recount.md`; the seed reconciliation is
  * `docs/architecture/survey/6528-census-seed.md`):
- * - app-created: 213 = 134 itemized `*Context` rows (this baseline) − 2
+ * - app-created: 211 = 132 itemized `*Context` rows (this baseline) − 2
  *   alias rows (`BrokerOrderRouteContext`, `HuntAppContext` — type aliases,
  *   not shapes) − 2 config-named rows (counted inside the 77 instead) + 1
  *   `PlatformIdentity` (a counted non-`*Context*` name) + 77 config
@@ -84,6 +84,23 @@
  * only the broker tuple), so the carrier is the canonical shape for
  * stamping, defined once at the seam it feeds. The itemized baseline
  * grows 134 → 135 rows.
+ *
+ * Phase 4 (#6714) lowers the baseline 214 → 211:
+ * FIVE rows removed: the 5 `ScreenerExecutionContext` mirrors
+ * (`src/agents/orchestrator.ts`, `src/agents/routes/screenerResearch.ts`,
+ * `src/agents/routes/schedules.ts`, `src/agents/routes/copilotChannels.ts`,
+ * `src/agents/routes/stockCopilot.ts`) — each now imports the canonical
+ * type from `src/agents/orchestrator/scheduleMaintenance.ts`, which
+ * stays as the single definition. The 2 inline shadows
+ * (`reports.ts`, `workspace.ts` / `thinkAdapter.ts`) were anonymous or
+ * loosened shapes, never baseline rows, so they change no count.
+ * TWO rows added: the DO route shell's `DoRoutePlatformContextOutcome`
+ * + `DoRoutePlatformContextDeps` (`src/security/doRoutePlatformContext.ts`,
+ * the third composition boundary) — the same precedent as the API/MCP
+ * boundaries' outcome/deps rows (`ApiRequestContextOutcome` /
+ * `ApiRequestContextDeps`, `McpToolContextOutcome` /
+ * `McpToolContextDeps`). Its `DoRoutePlatformContextDenyCode` is a
+ * §0 deny-code union and lives in EXCLUDED, not counted.
  * - platform-provided: 3 types (Workers `ExecutionContext` at
  *   `scheduled`/`queue`/`email`, `DurableObjectState` at 3 constructors,
  *   Agents-SDK `AgentContext`) — 5 rows in the survey's §1.6 table, 7
@@ -176,14 +193,13 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
 /** Recorded census data (see the header — 78 and 2 are recorded, not recomputed). */
 const RECORDED_CONFIG_TOTAL = 78;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 214;
+const RECORDED_APP_CREATED_TOTAL = 211;
 
 /** [file, name, kind, disposition] — shrink-only baseline (135 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agentic/chainExecutor.ts", "ChainExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/chatErrorFallback.ts", "ChatErrorFallbackContext", "di-ports", "CANONICAL"],
   ["src/agents/mcpAdapter.ts", "AgentScheduleToolContext", "mcp", "CANONICAL"],
-  ["src/agents/orchestrator.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/orchestrator/asyncJobs.ts", "AsyncJobsContext", "di-ports", "CANONICAL"],
   ["src/agents/orchestrator/autopilot.ts", "AutopilotContext", "di-ports", "CANONICAL"],
   ["src/agents/orchestrator/canonicalReportSeed.ts", "CanonicalReportSeedContext", "di-ports", "CANONICAL"],
@@ -228,7 +244,6 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agents/routes/catalog.ts", "CatalogRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/catalog.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/routes/copilotChannels.ts", "CopilotChannelsRouteContext", "route", "CANONICAL"],
-  ["src/agents/routes/copilotChannels.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/routes/cronDispatchRecord.ts", "CronDispatchRecordRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/dataLifecycle.ts", "DataLifecycleRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/dataProviders.ts", "DataProviderRoutesContext", "route", "CANONICAL"],
@@ -260,14 +275,11 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agents/routes/reports.ts", "ReportsRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/scheduledJobOutcome.ts", "ScheduledJobOutcomeRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/schedules.ts", "SchedulesRouteContext", "route", "CANONICAL"],
-  ["src/agents/routes/schedules.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/routes/schema.ts", "SchemaRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/screenerPresets.ts", "ScreenerPresetsRouteContext", "route", "CANONICAL"],
-  ["src/agents/routes/screenerResearch.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/routes/screenerResearch.ts", "ScreenerResearchRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/searchHub.ts", "SearchHubRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/serviceUser.ts", "ServiceUserRouteContext", "route", "CANONICAL"],
-  ["src/agents/routes/stockCopilot.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/routes/stockCopilot.ts", "StockCopilotRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/tradingIntegrations.ts", "TradingIntegrationsRouteContext", "route", "CANONICAL"],
   ["src/agents/routes/watchlists.ts", "WatchlistsRouteContext", "route", "CANONICAL"],
@@ -292,6 +304,8 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/security/commercialExecutionContext.ts", "ObserveLedgerWriteContextInput", "security", "CANONICAL"],
   ["src/security/commercialExecutionContext.ts", "ResolveLedgerWriteContextHeaderInput", "security", "CANONICAL"],
   ["src/security/commercialExecutionContext.ts", "ResolveLedgerWriteContextInput", "security", "CANONICAL"],
+  ["src/security/doRoutePlatformContext.ts", "DoRoutePlatformContextDeps", "security", "CANONICAL"],
+  ["src/security/doRoutePlatformContext.ts", "DoRoutePlatformContextOutcome", "security", "CANONICAL"],
   ["src/security/executionContext.ts", "ExecutionContext", "execution-identity", "CANONICAL"],
   ["src/security/executionContext.ts", "ExecutionContextAuthority", "security", "CANONICAL"],
   ["src/security/executionContext.ts", "ExecutionContextRequestEcho", "security", "CANONICAL"],
@@ -339,6 +353,7 @@ const EXCLUDED: Array<[string, string, Kind, string]> = [
   ["src/security/apiRequestContext.ts", "ApiRequestContextDenyCode", "security", "§0 deny-code union, not listed in the services/security rows (recount §1.3)"],
   ["src/security/commercialExecutionContext.ts", "LedgerWriteContextHeaderResult", "security", "§0 result type, not listed in the services/security rows (recount §1.3)"],
   ["src/security/commercialExecutionContext.ts", "ObserveLedgerWriteContextOutcome", "security", "§0 outcome type, not listed in the services/security rows (recount §1.3)"],
+  ["src/security/doRoutePlatformContext.ts", "DoRoutePlatformContextDenyCode", "security", "§0 deny-code union, not listed in the services/security rows (recount §1.3)"],
   ["src/security/executionContext.ts", "ContextDenyCode", "security", "§0 deny-code union, not listed in the services/security rows (recount §1.3)"],
   ["src/security/executionContext.ts", "EvaluateExecutionContextResult", "security", "§0 result type, not listed in the services/security rows; the losing candidate for the unitemized security 21st (recount §1.1/§1.3)"],
   ["src/security/executionContext.ts", "ExecutionContextMode", "security", "§0 input/result-adjacent union, not listed in the services/security rows (recount §1.3)"],
@@ -358,7 +373,7 @@ const EXCLUDED: Array<[string, string, Kind, string]> = [
   ["src/services/recommendationKernel.ts", "RankingContext", "security", "domain-internal parameter object (recommendation kernel), not a counted context (recount §1.3)"],
   ["src/services/researchGates.ts", "GateContext", "security", "domain-internal parameter object (research gates), not a counted context (recount §1.3)"],
   ["src/services/screenerFollowups.ts", "StageChainPlanContext", "security", "domain-internal parameter object (screener followups), not a counted context (recount §1.3)"],
-  ["src/services/upgradeOffers.ts", "OfferContext", "client-data", "DECISION (see header): server-side mint-route payload input ({ trigger, shownAtMs? }); §0 counts inputs only where listed in the services/security rows, so this second OfferContext is excluded and the total stays 210. The counted OfferContext is the client one (src/client/commercialApi.ts:572). Counting this one would make the total 211."],
+  ["src/services/upgradeOffers.ts", "OfferContext", "client-data", "DECISION (see header): server-side mint-route payload input ({ trigger, shownAtMs? }); §0 counts inputs only where listed in the services/security rows, so this second OfferContext is excluded and the total stays 211. The counted OfferContext is the client one (src/client/commercialApi.ts:572). Counting this one would make the total 212."],
   ["src/trading/dataProviders/contract.ts", "DataRunContext", "security", "domain-internal parameter object (data-provider contract), not a counted context (recount §1.3)"],
   ["src/trading/options/llmIdeas.ts", "ContextLimitedRawOptionsIdeasInput", "security", "§0 input type, not listed in the services/security rows (recount §1.3)"],
   ["src/trading/options/strategies/types.ts", "StrategyContext", "security", "domain-internal parameter object (options strategies), not a counted context (recount §1.3)"],
@@ -749,7 +764,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     expect(CONFIG_JSON_FILES.length).toBe(19);
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
     expect(jsonOnDisk.length).toBe(19);
-    expect(existsSync("environment.config.json")).toBe(true);
+    expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {
       if (!readFileSync(file, "utf-8").includes(name)) missing.push(`${file}: ${name}`);
@@ -770,7 +785,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const [, , , reason] of EXCLUDED) {
       expect(reason.length).toBeGreaterThan(0);
     }
-    expect(BASELINE.length).toBe(135);
-    expect(EXCLUDED.length).toBe(45);
+    expect(BASELINE.length).toBe(132);
+    expect(EXCLUDED.length).toBe(46);
   });
 });

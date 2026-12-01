@@ -1581,6 +1581,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/config/curatedStockUniverse.ts", "yahoo", 1],
   ["src/config/discoveryRankingModes.ts", "etrade", 1],
   ["src/config/environment.ts", "etrade", 56],
+  // #6714 Phase 4: the config file moves from the repo root (outside the
+  // walked src/ + docs/ scope, so it carried no rows) to
+  // src/config/environment.config.json — same content, new path.
+  ["src/config/environment.config.json", "etrade", 6],
+  ["src/config/environment.config.json", "schwab", 1],
+  ["src/config/environment.config.json", "robinhood", 1],
+  ["src/config/environment.config.json", "nasdaq", 2],
   ["src/config/etapiConfig.ts", "etrade", 1],
   ["src/config/etapiConfig.ts", "nasdaq", 2],
   ["src/config/etradeModes.ts", "etrade", 84],

@@ -659,7 +659,7 @@ describe("issue #3738 — production-shaped config (environment.config.json defa
     // vars into environment.config.json
     // (defaults.agent.copilotChannels); the production-shaped env
     // is now built from the file, not the wrangler vars block.
-    const config = JSON.parse(readFileSync("environment.config.json", "utf8")) as {
+    const config = JSON.parse(readFileSync("src/config/environment.config.json", "utf8")) as {
       defaults?: { agent?: { copilotChannels?: unknown } };
     };
     const vars = {
