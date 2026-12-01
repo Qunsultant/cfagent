@@ -77,20 +77,14 @@ async function call(
   body?: unknown,
   auditStore?: AuditStore,
 ) {
-  const res = await handlePlatformChannelRoutes(
-    req(path, method, OPERATOR, body),
-    new URL(`https://worker.test${path}`),
-    path,
-    "session-1",
-    {
+  const res = await handlePlatformChannelRoutes(undefined, undefined, {
       env: { COMMERCIAL_STORE_OPERATORS: "" },
       audit: w.audit,
       auditStore: auditStore ?? w.auditStore,
       channels: w.channels,
       directory: w.directory,
       operators: w.operators,
-    } as never,
-  );
+    } as never, req(path, method, OPERATOR, body), new URL(`https://worker.test${path}`), path, "session-1");
   return { res, body: (await res?.json().catch(() => ({}))) as Record<string, unknown> };
 }
 
@@ -259,22 +253,16 @@ describe("audit-before-write: validation and reads never consult the audit store
     const throwing = vi.fn(() => {
       throw new Error("funnel down");
     });
-    const res = await handlePlatformChannelRoutes(
-      req("/platform-channels/tenant-a/channels", "PATCH", OPERATOR, {
-        channels: { slack: false },
-      }),
-      new URL("https://worker.test/platform-channels/tenant-a/channels"),
-      "/platform-channels/tenant-a/channels",
-      "session-1",
-      {
+    const res = await handlePlatformChannelRoutes(undefined, undefined, {
         env: { COMMERCIAL_STORE_OPERATORS: "" },
         audit: throwing,
         auditStore: w.auditStore,
         channels: w.channels,
         directory: w.directory,
         operators: w.operators,
-      } as never,
-    );
+      } as never, req("/platform-channels/tenant-a/channels", "PATCH", OPERATOR, {
+        channels: { slack: false },
+      }), new URL("https://worker.test/platform-channels/tenant-a/channels"), "/platform-channels/tenant-a/channels", "session-1");
     expect(res?.status).toBe(200);
     await expectChainRecord(w.auditStore, "update-channels");
     expect(await w.channels.getTenantChannels("tenant-a")).toEqual({

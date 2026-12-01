@@ -106,7 +106,7 @@ describe("broker environment resolver (#2482)", () => {
 describe("environment switch persistence (#2482)", () => {
   it("POST persists the selection and echoes it; GET reads it back", async () => {
     const { store, ctx } = stubCtx();
-    const res = await handleEnvironmentSwitch(apiPost("/api/environment/switch", { environment: "TEST" }), ctx);
+    const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "TEST" }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, environment: "TEST" });
     expect(store.get(BROKER_ENVIRONMENT_SETTING_KEY)).toBe("TEST");
@@ -115,7 +115,7 @@ describe("environment switch persistence (#2482)", () => {
     expect(await get.json()).toEqual({ environment: "TEST" });
 
     // A second switch overwrites, it does not append a second source.
-    await handleEnvironmentSwitch(apiPost("/api/broker/etrade/environment", { environment: "PROD" }), ctx);
+    await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/broker/etrade/environment", { environment: "PROD" }));
     expect(store.get(BROKER_ENVIRONMENT_SETTING_KEY)).toBe("PROD");
     expect(store.size).toBe(1);
   });
@@ -139,25 +139,19 @@ describe("environment switch persistence (#2482)", () => {
 
   it("invalid POST 400s and leaves the stored selection untouched", async () => {
     const { store, ctx } = stubCtx({ [BROKER_ENVIRONMENT_SETTING_KEY]: "TEST" });
-    const res = await handleEnvironmentSwitch(
-      apiPost("/api/broker/etrade/environment", { environment: "BOGUS" }),
-      ctx,
-    );
+    const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/broker/etrade/environment", { environment: "BOGUS" }));
     expect(res.status).toBe(400);
     expect(store.get(BROKER_ENVIRONMENT_SETTING_KEY)).toBe("TEST");
   });
 
   it("POST without a settings writer fails closed instead of silent success", async () => {
-    const res = await handleEnvironmentSwitch(
-      apiPost("/api/environment/switch", { environment: "TEST" }),
-      { readSettingRaw: () => null, env: {} },
-    );
+    const res = await handleEnvironmentSwitch(undefined, undefined, { readSettingRaw: () => null, env: {} }, apiPost("/api/environment/switch", { environment: "TEST" }));
     expect(res.status).toBe(500);
   });
 
   it("lowercase input normalizes to the canonical value before persisting", async () => {
     const { store, ctx } = stubCtx();
-    const res = await handleEnvironmentSwitch(apiPost("/api/environment/switch", { environment: "test" }), ctx);
+    const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "test" }));
     expect(await res.json()).toEqual({ success: true, environment: "TEST" });
     expect(store.get(BROKER_ENVIRONMENT_SETTING_KEY)).toBe("TEST");
   });

@@ -35,8 +35,8 @@ const BROKER_SCOPED = [
  * Rows are removed as renames land — never added.
  */
 const ALLOWLIST: Record<string, "broker-specific" | "generic-deferred"> = {
-  EtradeBrokerRouteContext: "broker-specific",
-  EtradeOptionsRouteContext: "broker-specific",
+  EtradeBrokerRouteDeps: "broker-specific",
+  EtradeOptionsRouteDeps: "broker-specific",
   EtradeScopedModes: "broker-specific",
   EtradeTokenCallOptions: "broker-specific",
   EtradeTokenPort: "broker-specific",

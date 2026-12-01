@@ -47,7 +47,7 @@ import {
   createAsyncJobPorts,
   ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { createAsyncJobPorts as createPorts } from "../src/data/createAsyncJobPorts";
 
@@ -81,7 +81,7 @@ const isoAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
 interface Harness {
   db: DatabaseSync;
   sql: ReturnType<typeof makeSql>;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
 
@@ -106,7 +106,7 @@ function makeHarness(): Harness {
     getOrm: () => {
       throw new Error("no orm in 6167 harness");
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   // Create the table now (BASE_DDL carries host_version) so seedRow
   // can set it before the recovery runs.
   (ctx as unknown as { ensureTables: () => unknown }).ensureTables();
@@ -177,7 +177,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
       hostVersion: "v-1",
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     expect(allRows(h.db)).toHaveLength(1);
     const row = rowStatus(h.db, "job-stillborn-same");
@@ -204,7 +204,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
       hostVersion: "v-0",
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
     const rearmed = allRows(h.db).filter((r) => r.job_id !== "job-stillborn-deploy");
     expect(rearmed).toHaveLength(1);
@@ -226,7 +226,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
       hostVersion: "v-1",
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
     expect(allRows(h.db).filter((r) => r.job_id !== "job-progressed-same")).toHaveLength(1);
   });
@@ -244,7 +244,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
       hostVersion: null,
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     const row = rowStatus(h.db, "job-stillborn-unknown");
     expect(row.status).toBe("failed");

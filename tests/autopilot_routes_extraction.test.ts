@@ -18,7 +18,7 @@ import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import {
   handleAutopilotRoutes,
-  type AutopilotRouteContext,
+  type AutopilotRouteDeps,
   type AutopilotState,
 } from "../src/server/routes/handlers/autopilot";
 import { DEFAULT_AUTOPILOT_LIMITS } from "../src/services/riskPolicyEngine";
@@ -70,7 +70,7 @@ const state0: AutopilotState = {
   updatedAt: null,
 };
 
-const baseCtx = (overrides: Partial<AutopilotRouteContext> = {}): AutopilotRouteContext =>
+const baseCtx = (overrides: Partial<AutopilotRouteDeps> = {}): AutopilotRouteDeps =>
   ({
     ensureTables: () => makeSql({}),
     audit: vi.fn(),
@@ -81,7 +81,7 @@ const baseCtx = (overrides: Partial<AutopilotRouteContext> = {}): AutopilotRoute
       attestation: { signature: "sig", keyId: "k1" },
     })),
     ...overrides,
-  }) as AutopilotRouteContext;
+  }) as AutopilotRouteDeps;
 
 const req = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
   new Request(`https://agent.internal${path}`, {
@@ -113,7 +113,7 @@ describe("autopilot route inventory (extraction #368)", () => {
   it("the original inline blocks are gone from orchestrator.ts; the delegation stands in their place", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    expect(dispatchSrc).toContain("handleAutopilotRoutes(request, url, path, sessionId,");
+    expect(dispatchSrc).toContain("handleAutopilotRoutes(execution, universal, ");
     // The extracted module is the sole owner of these blocks now.
     expect(orchSrc).not.toContain('if (path.endsWith("/autopilot") && request.method === "GET") {');
     expect(orchSrc).not.toContain('if (path.endsWith("/autopilot/evaluate") && request.method === "POST") {');
@@ -124,7 +124,7 @@ describe("autopilot route inventory (extraction #368)", () => {
   it("the autopilot blocks remain a single contiguous handler (no second position this slice)", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const calls = [...dispatchSrc.matchAll(/handleAutopilotRoutes\(request, url, path, sessionId,/g)];
+    const calls = [...dispatchSrc.matchAll(/handleAutopilotRoutes\(execution, universal, /g)];
     expect(calls).toHaveLength(1);
   });
 });
@@ -132,15 +132,15 @@ describe("autopilot route inventory (extraction #368)", () => {
 describe("handleAutopilotRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     const ctx = baseCtx();
-    expect(await handleAutopilotRoutes(req("GET", "/api/audit"), new URL("https://x/api/audit"), "/api/audit", "s", ctx)).toBeNull();
-    expect(await handleAutopilotRoutes(req("GET", "/autopilotx"), new URL("https://x/autopilotx"), "/autopilotx", "s", ctx)).toBeNull();
-    expect(await handleAutopilotRoutes(req("DELETE", "/autopilot"), new URL("https://x/autopilot"), "/autopilot", "s", ctx)).toBeNull();
+    expect(await handleAutopilotRoutes(undefined, undefined, ctx, req("GET", "/api/audit"), new URL("https://x/api/audit"), "/api/audit", "s")).toBeNull();
+    expect(await handleAutopilotRoutes(undefined, undefined, ctx, req("GET", "/autopilotx"), new URL("https://x/autopilotx"), "/autopilotx", "s")).toBeNull();
+    expect(await handleAutopilotRoutes(undefined, undefined, ctx, req("DELETE", "/autopilot"), new URL("https://x/autopilot"), "/autopilot", "s")).toBeNull();
   });
 
   it("GET /autopilot returns state, engine tag, and recent verdicts", async () => {
     const rows = [{ id: "v9", symbol: "NVDA", action: "BUY" }];
     const ctx = baseCtx({ ensureTables: () => makeSql({ mas_policy_verdicts: rows }) });
-    const res = await handleAutopilotRoutes(req("GET", "/api/autopilot"), new URL("https://x/api/autopilot"), "/api/autopilot", "s1", ctx);
+    const res = await handleAutopilotRoutes(undefined, undefined, ctx, req("GET", "/api/autopilot"), new URL("https://x/api/autopilot"), "/api/autopilot", "s1");
     expect(res).not.toBeNull();
     const body = await res!.json();
     expect(body.running).toBe(false);
@@ -150,16 +150,16 @@ describe("handleAutopilotRoutes behavior", () => {
 
   it("GET /autopilot tolerates a missing verdicts table (empty list)", async () => {
     const ctx = baseCtx({ ensureTables: () => makeSql({}, { throwOn: ["mas_policy_verdicts"] }) });
-    const res = await handleAutopilotRoutes(req("GET", "/api/autopilot"), new URL("https://x/api/autopilot"), "/api/autopilot", "s1", ctx);
+    const res = await handleAutopilotRoutes(undefined, undefined, ctx, req("GET", "/api/autopilot"), new URL("https://x/api/autopilot"), "/api/autopilot", "s1");
     const body = await res!.json();
     expect(body.recentVerdicts).toEqual([]);
   });
 
   it("POST /autopilot/state validates running and audits the change", async () => {
     const ctx = baseCtx();
-    const bad = await handleAutopilotRoutes(req("POST", "/api/autopilot/state", {}), new URL("https://x"), "/api/autopilot/state", "s1", ctx);
+    const bad = await handleAutopilotRoutes(undefined, undefined, ctx, req("POST", "/api/autopilot/state", {}), new URL("https://x"), "/api/autopilot/state", "s1");
     expect(bad!.status).toBe(400);
-    const ok = await handleAutopilotRoutes(req("POST", "/api/autopilot/state", { running: true }), new URL("https://x"), "/api/autopilot/state", "s1", ctx);
+    const ok = await handleAutopilotRoutes(undefined, undefined, ctx, req("POST", "/api/autopilot/state", { running: true }), new URL("https://x"), "/api/autopilot/state", "s1");
     const body = await ok!.json();
     expect(body.running).toBe(true);
     expect(ctx.writeAutopilotState).toHaveBeenCalledWith({ running: true });
@@ -168,11 +168,11 @@ describe("handleAutopilotRoutes behavior", () => {
 
   it("POST /autopilot/kill-switch applies the default reason and slices it at 200 chars", async () => {
     const ctx = baseCtx();
-    const on = await handleAutopilotRoutes(req("POST", "/api/autopilot/kill-switch", { active: true, reason: "x".repeat(300) }), new URL("https://x"), "/api/autopilot/kill-switch", "s", ctx);
+    const on = await handleAutopilotRoutes(undefined, undefined, ctx, req("POST", "/api/autopilot/kill-switch", { active: true, reason: "x".repeat(300) }), new URL("https://x"), "/api/autopilot/kill-switch", "s");
     const onBody = await on!.json();
     expect(onBody.killSwitch).toBe(true);
     expect(onBody.killSwitchReason!.length).toBe(200);
-    const off = await handleAutopilotRoutes(req("POST", "/api/autopilot/kill-switch", { active: false }), new URL("https://x"), "/api/autopilot/kill-switch", "s", ctx);
+    const off = await handleAutopilotRoutes(undefined, undefined, ctx, req("POST", "/api/autopilot/kill-switch", { active: false }), new URL("https://x"), "/api/autopilot/kill-switch", "s");
     const offBody = await off!.json();
     expect(offBody.killSwitchReason).toBeNull();
     expect(ctx.audit).toHaveBeenCalledWith("autopilot.kill_switch", "trading", expect.objectContaining({ active: false, reason: null }));
@@ -180,7 +180,7 @@ describe("handleAutopilotRoutes behavior", () => {
 
   it("POST /autopilot/limits normalizes limits, stores and audits them", async () => {
     const ctx = baseCtx();
-    const res = await handleAutopilotRoutes(req("POST", "/api/autopilot/limits", { maxOrdersPerDay: 5 }), new URL("https://x"), "/api/autopilot/limits", "s", ctx);
+    const res = await handleAutopilotRoutes(undefined, undefined, ctx, req("POST", "/api/autopilot/limits", { maxOrdersPerDay: 5 }), new URL("https://x"), "/api/autopilot/limits", "s");
     const body = await res!.json();
     expect(body.limits).toBeDefined();
     expect(ctx.audit).toHaveBeenCalledWith("autopilot.limits_updated", "trading", expect.objectContaining({ limits: body.limits }));
@@ -188,20 +188,14 @@ describe("handleAutopilotRoutes behavior", () => {
 
   it("POST /autopilot/evaluate rejects a missing symbol/positive quantity", async () => {
     const ctx = baseCtx();
-    const res = await handleAutopilotRoutes(req("POST", "/api/autopilot/evaluate", { symbol: "", quantity: 0 }), new URL("https://x"), "/api/autopilot/evaluate", "s", ctx);
+    const res = await handleAutopilotRoutes(undefined, undefined, ctx, req("POST", "/api/autopilot/evaluate", { symbol: "", quantity: 0 }), new URL("https://x"), "/api/autopilot/evaluate", "s");
     expect(res!.status).toBe(400);
     expect(ctx.evaluateAndRecordAutopilotVerdict).not.toHaveBeenCalled();
   });
 
   it("POST /autopilot/evaluate delegates to the pipeline and echoes verdict + requestedBy", async () => {
     const ctx = baseCtx({ env: (await boundEnv()) as never });
-    const res = await handleAutopilotRoutes(
-      req("POST", "/api/autopilot/evaluate", { symbol: "aapl", quantity: 10, action: "buy", requestedBy: "qa" }, { "x-user-login": "alice" }),
-      new URL("https://x"),
-      "/api/autopilot/evaluate",
-      "sess-9",
-      ctx
-    );
+    const res = await handleAutopilotRoutes(undefined, undefined, ctx, req("POST", "/api/autopilot/evaluate", { symbol: "aapl", quantity: 10, action: "buy", requestedBy: "qa" }, { "x-user-login": "alice" }), new URL("https://x"), "/api/autopilot/evaluate", "sess-9");
     const body = await res!.json();
     expect(body.verdict.verdictId).toBe("v1");
     expect(body.attestation.signature).toBe("sig");
@@ -213,13 +207,7 @@ describe("handleAutopilotRoutes behavior", () => {
 
   it("POST /autopilot/evaluate unbound is refused with the coded failure (#5100)", async () => {
     const ctx = baseCtx();
-    const res = await handleAutopilotRoutes(
-      req("POST", "/api/autopilot/evaluate", { symbol: "aapl", quantity: 10, action: "buy" }, { "x-user-login": "alice" }),
-      new URL("https://x"),
-      "/api/autopilot/evaluate",
-      "sess-9",
-      ctx
-    );
+    const res = await handleAutopilotRoutes(undefined, undefined, ctx, req("POST", "/api/autopilot/evaluate", { symbol: "aapl", quantity: 10, action: "buy" }, { "x-user-login": "alice" }), new URL("https://x"), "/api/autopilot/evaluate", "sess-9");
     expect(res!.status).toBe(404);
     const body = await res!.json();
     expect(body.code).toBe("FAILURE_ACCOUNT_BINDING_MISSING");

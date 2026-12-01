@@ -26,8 +26,8 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import {
   handleAuditRoutes,
-  type AuditRouteContext,
-} from "../src/server/routes/handlers/audit";
+  type AuditRouteDeps,
+} from "../src/agents/routes/audit";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
@@ -77,14 +77,14 @@ function ctxFor(
   orm: DatabaseORM,
   sql: MockSqlStorage,
   env: { AGENT_DB: MockD1Database },
-): AuditRouteContext {
+): AuditRouteDeps {
   return {
     ensureTables: () => sql,
     getOrm: () => orm,
     audit: vi.fn(),
     recordAudit: vi.fn(),
     env,
-  } as unknown as AuditRouteContext;
+  } as unknown as AuditRouteDeps;
 }
 
 const AUTH_MSG =
@@ -96,7 +96,7 @@ const REPORT_MSG = "The XLSX report could not be generated.";
 describe("audit resolved aspects (#2371, outcome catalog #2381)", () => {
   let orm: DatabaseORM;
   let sql: MockSqlStorage;
-  let ctx: AuditRouteContext;
+  let ctx: AuditRouteDeps;
   let store: D1AuditEventStore;
 
   beforeEach(async () => {
@@ -110,11 +110,13 @@ describe("audit resolved aspects (#2371, outcome catalog #2381)", () => {
 
   async function listEvents() {
     const res = await handleAuditRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("GET", "/api/audit"),
       new URL("https://agent.internal/api/audit"),
       "/api/audit",
       "s1",
-      ctx
     );
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as { events: Array<Record<string, any>> };
@@ -183,11 +185,13 @@ describe("audit resolved aspects (#2371, outcome catalog #2381)", () => {
 
   it("detail resolves a cataloged code", async () => {
     const res = await handleAuditRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("GET", "/api/audit/coded-1"),
       new URL("https://agent.internal/api/audit/coded-1"),
       "/api/audit/coded-1",
       "s1",
-      ctx
     );
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, any>;
@@ -203,11 +207,13 @@ describe("audit resolved aspects (#2371, outcome catalog #2381)", () => {
 
   it("detail passes an unknown code through unresolved without error", async () => {
     const res = await handleAuditRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("GET", "/api/audit/unknown-1"),
       new URL("https://agent.internal/api/audit/unknown-1"),
       "/api/audit/unknown-1",
       "s1",
-      ctx
     );
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, any>;
@@ -217,11 +223,13 @@ describe("audit resolved aspects (#2371, outcome catalog #2381)", () => {
   it("reads never rewrite stored rows", async () => {
     await listEvents();
     await handleAuditRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("GET", "/api/audit/coded-1"),
       new URL("https://agent.internal/api/audit/coded-1"),
       "/api/audit/coded-1",
       "s1",
-      ctx
     );
     // #6102: the stored rows live in D1 now.
     const row = await store.findById("coded-1");

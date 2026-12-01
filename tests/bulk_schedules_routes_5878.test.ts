@@ -2,7 +2,7 @@
  * Issue #5878 — bulk pause / resume / run-now routes: POST
  * /api/schedules/pause, /resume and /trigger with `{ scope }`.
  * Exercised directly against handleSchedulesRoutes with the same
- * stub SchedulesRouteContext as the single-row route tests
+ * stub SchedulesRouteDeps as the single-row route tests
  * (tests/schedules_manage_routes.test.ts): an in-memory schedule
  * map and a MockSqlStorage paused store.
  *
@@ -282,7 +282,7 @@ async function call(method: string, path: string, body?: unknown) {
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const url = new URL(request.url);
-  const res = await handleSchedulesRoutes(request, url, url.pathname, "sess", ctx);
+  const res = await handleSchedulesRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
   return res;
 }
 

@@ -20,11 +20,11 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-import { handleBrokerReadsRoutes, type BrokerReadsRouteContext } from "../src/server/routes/handlers/brokerReads";
+import { handleBrokerReadsRoutes, type BrokerReadsRouteDeps } from "../src/agents/routes/brokerReads";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 
-function ctx(): BrokerReadsRouteContext {
+function ctx(): BrokerReadsRouteDeps {
   return {
     env: { APP_ENV: "TEST", FEATURE_BROKER_PANEL_CONTRACT: "1" } as any,
     getOrm: () => undefined,
@@ -65,7 +65,7 @@ afterEach(() => {
 describe("/broker/status (#3293)", () => {
   it("reports the selected broker's own vocabulary", async () => {
     const { request, url } = get("/broker/status");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
@@ -78,7 +78,7 @@ describe("/broker/status (#3293)", () => {
   it("codes a failed status read and names the broker", async () => {
     getPlatform.mockImplementation(() => ({ getStatus: async () => { throw new Error("upstream down"); } }) as any);
     const { request, url } = get("/broker/status");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(502);
     const body = await res!.json();
     expect(body.code).toBe("BROKER_STATUS_FAILED");
@@ -90,7 +90,7 @@ describe("/broker/status (#3293)", () => {
 describe("/broker/quote (#3293)", () => {
   it("quotes through the selected broker", async () => {
     const { request, url } = get("/broker/quote?symbol=aapl");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
@@ -101,7 +101,7 @@ describe("/broker/quote (#3293)", () => {
 
   it("requires a symbol", async () => {
     const { request, url } = get("/broker/quote");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(400);
     expect((await res!.json()).message).toContain("symbol");
   });
@@ -111,7 +111,7 @@ describe("/broker/quote (#3293)", () => {
     try {
       (BROKER_CATALOG.alpaca.supports as { quote: boolean }).quote = false;
       const { request, url } = get("/broker/quote?symbol=AAPL");
-      const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+      const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
       expect(res!.status).toBe(501);
       expect(await res!.json()).toMatchObject({ code: "provider_unsupported", broker: "alpaca" });
       expect(getPlatform).not.toHaveBeenCalled();
@@ -123,7 +123,7 @@ describe("/broker/quote (#3293)", () => {
   it("codes a failed quote and never returns a zero price", async () => {
     getPlatform.mockImplementation(() => ({ getQuote: async () => { throw new Error("no such symbol"); } }) as any);
     const { request, url } = get("/broker/quote?symbol=NOPE");
-    const res = await handleBrokerReadsRoutes(request, url, url.pathname, "sid", ctx());
+    const res = await handleBrokerReadsRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(502);
     const body = await res!.json();
     expect(body.code).toBe("BROKER_QUOTE_FAILED");

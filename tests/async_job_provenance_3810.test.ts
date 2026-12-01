@@ -25,7 +25,7 @@ import {
   retryFailedChainJobs,
   recoverStaleRunningAsyncJobs,
   submitAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { ensureAsyncJobGateIndexes } from "../src/services/asyncJobGate";
 import type { AsyncJobSubmission } from "../src/types";
@@ -93,7 +93,7 @@ function makeHarness(session = "sess-3810") {
       deliver: async () => ({ ok: true }),
       notify: async () => ({ ok: true }),
     }),
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { db, sql, ctx };
 }
 
@@ -109,10 +109,10 @@ describe("async-job provenance stamping (#3810)", () => {
   it("stamps an explicit trigger + actor + schedule on the row", async () => {
     const { ctx } = makeHarness();
     const submitted = await submitAsyncJob(
-      ctx,
+      undefined, undefined, ctx,
       mcpJob({ trigger: "agent", triggeredBy: "spr9s", scheduleId: null }),
     );
-    const record = getAsyncJob(ctx, submitted.jobId);
+    const record = getAsyncJob(undefined, undefined, ctx, submitted.jobId);
     expect(record).toBeDefined();
     expect(record!.trigger).toBe("agent");
     expect(record!.triggeredBy).toBe("spr9s");
@@ -125,7 +125,7 @@ describe("async-job provenance stamping (#3810)", () => {
   it("falls back to the payload ledgerLinkage for follow-up jobs", async () => {
     const { ctx } = makeHarness();
     const submitted = await submitAsyncJob(
-      ctx,
+      undefined, undefined, ctx,
       {
         capability: "followup.report",
         payload: {
@@ -135,7 +135,7 @@ describe("async-job provenance stamping (#3810)", () => {
         },
       } as unknown as AsyncJobSubmission,
     );
-    const record = getAsyncJob(ctx, submitted.jobId);
+    const record = getAsyncJob(undefined, undefined, ctx, submitted.jobId);
     expect(record!.trigger).toBe("scheduled");
     expect(record!.scheduleId).toBe("goal-7");
   });
@@ -143,7 +143,7 @@ describe("async-job provenance stamping (#3810)", () => {
   it("maps a worker-cron ledger trigger to scheduled", async () => {
     const { ctx } = makeHarness();
     const submitted = await submitAsyncJob(
-      ctx,
+      undefined, undefined, ctx,
       {
         capability: "followup.report",
         payload: {
@@ -153,13 +153,13 @@ describe("async-job provenance stamping (#3810)", () => {
         },
       } as unknown as AsyncJobSubmission,
     );
-    expect(getAsyncJob(ctx, submitted.jobId)!.trigger).toBe("scheduled");
+    expect(getAsyncJob(undefined, undefined, ctx, submitted.jobId)!.trigger).toBe("scheduled");
   });
 
   it("leaves async-chain ledger linkage unmapped — the chain inherits, never guessed", async () => {
     const { ctx } = makeHarness();
     const submitted = await submitAsyncJob(
-      ctx,
+      undefined, undefined, ctx,
       {
         capability: "followup.report",
         payload: {
@@ -169,15 +169,15 @@ describe("async-job provenance stamping (#3810)", () => {
         },
       } as unknown as AsyncJobSubmission,
     );
-    const record = getAsyncJob(ctx, submitted.jobId);
+    const record = getAsyncJob(undefined, undefined, ctx, submitted.jobId);
     expect(record!.trigger).toBeNull();
     expect(record!.scheduleId).toBeNull();
   });
 
   it("leaves the columns NULL when no provenance exists anywhere", async () => {
     const { ctx } = makeHarness();
-    const submitted = await submitAsyncJob(ctx, mcpJob());
-    const record = getAsyncJob(ctx, submitted.jobId);
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, mcpJob());
+    const record = getAsyncJob(undefined, undefined, ctx, submitted.jobId);
     expect(record!.trigger).toBeNull();
     expect(record!.triggeredBy).toBeNull();
     expect(record!.scheduleId).toBeNull();
@@ -185,10 +185,10 @@ describe("async-job provenance stamping (#3810)", () => {
 
   it("keeps the source row's provenance on retry", async () => {
     const { db, ctx } = makeHarness();
-    const submitted = await submitAsyncJob(ctx, mcpJob({ trigger: "agent", triggeredBy: "spr9s" }));
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, mcpJob({ trigger: "agent", triggeredBy: "spr9s" }));
     db.prepare("UPDATE mas_async_jobs SET status = 'failed', error = 'boom' WHERE job_id = ?").run(submitted.jobId);
-    const retried = await retryAsyncJob(ctx, submitted.jobId);
-    const record = getAsyncJob(ctx, retried.jobId);
+    const retried = await retryAsyncJob(undefined, undefined, ctx, submitted.jobId);
+    const record = getAsyncJob(undefined, undefined, ctx, retried.jobId);
     expect(record!.trigger).toBe("agent");
     expect(record!.triggeredBy).toBe("spr9s");
   });
@@ -220,10 +220,10 @@ describe("chain-level bulk retry (#4416)", () => {
         payload: { shard: { stage: "feed", key: symbol }, chain: { chainId, userLogin: "venus", trigger: "scheduled" } },
         chainId,
       }) as unknown as AsyncJobSubmission;
-    const completed = await submitAsyncJob(ctx, shard("AAPL", "chain-9"));
-    const failedA = await submitAsyncJob(ctx, shard("MSFT", "chain-9"));
-    const failedB = await submitAsyncJob(ctx, shard("NVDA", "chain-9"));
-    const otherChain = await submitAsyncJob(ctx, shard("AMZN", "chain-other"));
+    const completed = await submitAsyncJob(undefined, undefined, ctx, shard("AAPL", "chain-9"));
+    const failedA = await submitAsyncJob(undefined, undefined, ctx, shard("MSFT", "chain-9"));
+    const failedB = await submitAsyncJob(undefined, undefined, ctx, shard("NVDA", "chain-9"));
+    const otherChain = await submitAsyncJob(undefined, undefined, ctx, shard("AMZN", "chain-other"));
     db.prepare("UPDATE mas_async_jobs SET status = 'completed' WHERE job_id = ?").run(completed.jobId);
     db.prepare("UPDATE mas_async_jobs SET status = 'failed', error = 'boom' WHERE job_id IN (?, ?)").run(
       failedA.jobId,
@@ -231,7 +231,7 @@ describe("chain-level bulk retry (#4416)", () => {
     );
     db.prepare("UPDATE mas_async_jobs SET status = 'failed', error = 'boom' WHERE job_id = ?").run(otherChain.jobId);
 
-    const result = await retryFailedChainJobs(ctx, "chain-9");
+    const result = await retryFailedChainJobs(undefined, undefined, ctx, "chain-9");
     expect(result.retried).toHaveLength(2);
     expect(result.untouched).toBe(1);
     expect(result.failures).toEqual([]);
@@ -255,8 +255,8 @@ describe("shard-chain re-arm after host death (#4424)", () => {
         },
         chainId: "chain-9",
       }) as unknown as AsyncJobSubmission;
-    const stale = await submitAsyncJob(ctx, shard("AAPL"));
-    const done = await submitAsyncJob(ctx, shard("MSFT"));
+    const stale = await submitAsyncJob(undefined, undefined, ctx, shard("AAPL"));
+    const done = await submitAsyncJob(undefined, undefined, ctx, shard("MSFT"));
     // Issue #6216: the stale shard PROGRESSED before it died — its
     // last activity is 5 minutes after its start, so the stillborn
     // gate (which refuses a re-arm for a dispatch that died on
@@ -270,7 +270,7 @@ describe("shard-chain re-arm after host death (#4424)", () => {
     ).run(stamp, progressed, stale.jobId);
     db.prepare("UPDATE mas_async_jobs SET status = 'completed' WHERE job_id = ?").run(done.jobId);
 
-    const result = await recoverStaleRunningAsyncJobs(ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, ctx);
     expect(result.rearmed).toBe(1);
 
     const rows = db
@@ -302,11 +302,11 @@ describe("orphan attribution (#4418)", () => {
   it("preserves the pre-reap last activity and names the host the platform reports", async () => {
     const { db, ctx } = makeHarness();
     (ctx as unknown as { env: Record<string, unknown> }).env = { CF_VERSION_METADATA: { id: "ver-1" } };
-    const submitted = await submitAsyncJob(ctx, mcpJob({}));
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, mcpJob({}));
     const stamp = "2020-01-01T00:00:00.000Z";
     runningStale(db, submitted.jobId, stamp);
 
-    await recoverStaleRunningAsyncJobs(ctx);
+    await recoverStaleRunningAsyncJobs(undefined, undefined, ctx);
     const row = db
       .prepare("SELECT status, error, last_activity_at FROM mas_async_jobs WHERE job_id = ?")
       .get(submitted.jobId) as { status: string; error: string; last_activity_at: string };
@@ -319,9 +319,9 @@ describe("orphan attribution (#4418)", () => {
 
   it("says host unknown when the platform reports none — never invented", async () => {
     const { db, ctx } = makeHarness();
-    const submitted = await submitAsyncJob(ctx, mcpJob({}));
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, mcpJob({}));
     runningStale(db, submitted.jobId, "2020-01-01T00:00:00.000Z");
-    await recoverStaleRunningAsyncJobs(ctx);
+    await recoverStaleRunningAsyncJobs(undefined, undefined, ctx);
     const row = db.prepare("SELECT error FROM mas_async_jobs WHERE job_id = ?").get(submitted.jobId) as {
       error: string;
     };

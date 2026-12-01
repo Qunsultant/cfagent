@@ -16,8 +16,8 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,
@@ -382,7 +382,7 @@ async function setup(opts: { monetization?: boolean; stripe?: boolean; webhookSe
     env,
     getOrm: () => ({}) as DatabaseORM,
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   const subs = new D1SubscriptionAdapter(subsDb);
   const policy = new D1BillingPolicyAdapter(policyDb);
   const customers = new D1BillingCustomerAdapter(customerDb);
@@ -401,7 +401,7 @@ const req = (method: string, path: string, login: string | null, body?: unknown,
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
@@ -409,7 +409,7 @@ const call = (
   extraHeaders?: Record<string, string>,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body, extraHeaders), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body, extraHeaders), url, url.pathname, "sess-1");
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -667,7 +667,7 @@ describe("billing-checkout route", () => {
     const s = await setup({ monetization: true, stripe: true });
     stubBillingStripe();
     await seedPlanAndPrice(s);
-    const ctxNoDb = { ...s.ctx, env: { ...s.env, AGENT_DB: undefined } } as unknown as AgenticPaymentsRouteContext;
+    const ctxNoDb = { ...s.ctx, env: { ...s.env, AGENT_DB: undefined } } as unknown as AgenticPaymentsRouteDeps;
     const res = await call(ctxNoDb, "POST", "/payments/agentic/commercial/subscription/billing-checkout", "u1", {
       planId: "plan-pro",
       tenantId: "t1",
@@ -854,7 +854,7 @@ describe("billing webhook route", () => {
       body: payload,
     });
     const url = new URL("https://agent.internal/payments/agentic/commercial/billing/webhook");
-    const manualRes = await handleAgenticPaymentsRoutes(manual, url, url.pathname, "sess-1", s.ctx);
+    const manualRes = await handleAgenticPaymentsRoutes(undefined, undefined, s.ctx, manual, url, url.pathname, "sess-1");
     expect(manualRes?.status).toBe(401);
     expect((await s.subs.listSubscriptions("u1"))[0].providerStatus).toBe("active");
   });
@@ -873,7 +873,7 @@ describe("billing webhook route", () => {
         body: payload,
       });
       const url = new URL("https://agent.internal/payments/agentic/commercial/billing/webhook");
-      return handleAgenticPaymentsRoutes(manual, url, url.pathname, "sess-1", s.ctx);
+      return handleAgenticPaymentsRoutes(undefined, undefined, s.ctx, manual, url, url.pathname, "sess-1");
     };
     const updated = await post({
       type: "customer.subscription.updated",
@@ -910,7 +910,7 @@ describe("billing webhook route", () => {
       body: payload,
     });
     const url = new URL("https://agent.internal/payments/agentic/commercial/billing/webhook");
-    const res = await handleAgenticPaymentsRoutes(manual, url, url.pathname, "sess-1", s.ctx);
+    const res = await handleAgenticPaymentsRoutes(undefined, undefined, s.ctx, manual, url, url.pathname, "sess-1");
     expect(res?.status).toBe(200);
     expect((await bodyOf(res)).applied).toBe(false);
     expect((await s.subs.listSubscriptions("u1"))[0].providerStatus).toBe("active");

@@ -103,13 +103,7 @@ describe("order history classifies the real status (#3866)", () => {
   const call = async (pathAndQuery: string) => {
     const [pathname, query = ""] = pathAndQuery.split("?");
     const href = `https://example.com/api${pathname}${query ? `?${query}` : ""}`;
-    return (await handleBrokerReadsRoutes(
-      new Request(href, { headers: { "x-user-login": "owner@openaimp.com" } }),
-      new URL(href),
-      `/api${pathname}`,
-      "session",
-      { env, getOrm: () => undefined, readSettingRaw: () => null },
-    )) as Response | null;
+    return (await handleBrokerReadsRoutes(undefined, undefined, { env, getOrm: () => undefined, readSettingRaw: () => null }, new Request(href, { headers: { "x-user-login": "owner@openaimp.com" } }), new URL(href), `/api${pathname}`, "session")) as Response | null;
   };
 
   it("a rejected accounts read is coded, named, and never a bare 500", async () => {

@@ -40,7 +40,7 @@ import { describe, expect, it } from "vitest";
 import {
   ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 
 /** SqlStorage-shaped executor over node:sqlite (same shim as #2358/#2567). */
@@ -72,7 +72,7 @@ const isoAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 interface Harness {
   db: DatabaseSync;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
 
@@ -96,7 +96,7 @@ function makeHarness(env: Record<string, unknown> = {}): Harness {
     getOrm: () => {
       throw new Error("no orm in 4002 harness");
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   return { db, ctx, audits };
 }
 
@@ -188,7 +188,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       payloadJson: feedRunPayload("yahoo"),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
 
     const error = rowError(h.db, "job-feed-run");
@@ -223,7 +223,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       payloadJson: feedRunPayload("yahoo"),
     });
 
-    await recoverStaleRunningAsyncJobs(h.ctx);
+    await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
 
     const error = rowError(h.db, "job-feed-run");
     expect(error).toContain("yahoo-nasdaq100-quotes");
@@ -245,7 +245,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       payloadJson: feedRunPayload("public"),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
 
     const error = rowError(h.db, "job-feed-run");
@@ -265,7 +265,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       payloadJson: feedRunPayload("public"),
     });
 
-    await recoverStaleRunningAsyncJobs(h.ctx);
+    await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
 
     expect(rowError(h.db, "job-feed-run")).toContain("public-nasdaq100-quotes");
     const failed = h.audits.filter((a) => a.type === "async_job.failed");
@@ -296,7 +296,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       payloadJson: runFeedJobPayload("yahoo sentiment"),
     });
 
-    await recoverStaleRunningAsyncJobs(h.ctx);
+    await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
 
     const error = rowError(h.db, "job-sentiment-run");
     expect(error).toContain("yahoo-nasdaq100-sentiment");
@@ -316,7 +316,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       payloadJson: "{}",
     });
 
-    await recoverStaleRunningAsyncJobs(h.ctx);
+    await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
 
     const error = rowError(h.db, "job-generic");
     expect(error).not.toContain("yahoo-nasdaq100-quotes");
@@ -336,7 +336,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       payloadJson: feedRunPayload("nope"),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
 
     const error = rowError(h.db, "job-unknown-provider");
@@ -374,7 +374,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       }),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
 
     const error = rowError(h.db, "job-feed-jobs-run");
@@ -401,7 +401,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       }),
     });
 
-    await recoverStaleRunningAsyncJobs(h.ctx);
+    await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
 
     const error = rowError(h.db, "job-feed-jobs-retry");
     expect(error).toContain("yahoo-nasdaq100-quotes");
@@ -426,7 +426,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       }),
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
 
     const error = rowError(h.db, "job-feed-jobs-pause");
@@ -451,7 +451,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       }),
     });
 
-    await recoverStaleRunningAsyncJobs(h.ctx);
+    await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
 
     const error = rowError(h.db, "job-feed-jobs-bogus");
     expect(error).not.toContain("yahoo-no-such-job");

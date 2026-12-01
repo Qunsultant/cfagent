@@ -52,7 +52,7 @@ import {
   ensureAsyncJobGraphColumns,
   hostVersionFromEnv,
   recoverStaleRunningAsyncJobs,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { createAsyncJobPorts as createPorts } from "../src/data/createAsyncJobPorts";
 
@@ -90,7 +90,7 @@ const SHA_B = "b".repeat(40);
 interface Harness {
   db: DatabaseSync;
   sql: ReturnType<typeof makeSql>;
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
 
@@ -114,7 +114,7 @@ function makeHarness(env: Record<string, unknown>): Harness {
     getOrm: () => {
       throw new Error("no orm in 6216 harness");
     },
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
   (ctx as unknown as { ensureTables: () => unknown }).ensureTables();
   return { db, sql, ctx, audits };
 }
@@ -221,7 +221,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
       hostVersion: null,
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     expect(allRows(h.db)).toHaveLength(1);
     const row = rowStatus(h.db, "job-stillborn-unknown-both");
@@ -250,7 +250,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
       hostVersion: SHA_A,
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     const row = rowStatus(h.db, "job-stillborn-claim-known");
     expect(row.status).toBe("failed");
@@ -270,7 +270,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
       hostVersion: null,
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     const row = rowStatus(h.db, "job-stillborn-reap-known");
     expect(row.status).toBe("failed");
@@ -290,7 +290,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
       hostVersion: SHA_A,
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 0 });
     const row = rowStatus(h.db, "job-stillborn-same-sha");
     expect(row.status).toBe("failed");
@@ -311,7 +311,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
       hostVersion: SHA_A,
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
     const rearmed = allRows(h.db).filter((r) => r.job_id !== "job-stillborn-changed-sha");
     expect(rearmed).toHaveLength(1);
@@ -333,7 +333,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
       hostVersion: null,
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
     expect(allRows(h.db).filter((r) => r.job_id !== "job-progressed-unknown")).toHaveLength(1);
   });
@@ -354,7 +354,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
       hostVersion: null,
     });
 
-    const result = await recoverStaleRunningAsyncJobs(h.ctx);
+    const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, failed: 1, rearmed: 1 });
     expect(allRows(h.db).filter((r) => r.job_id !== "job-inconsistent-stamps")).toHaveLength(1);
   });

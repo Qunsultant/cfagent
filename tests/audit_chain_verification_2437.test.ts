@@ -21,7 +21,7 @@ import {
   verifyStoredAuditChainAndAlertCheckpointed,
 } from "../src/services/auditChainVerification";
 import { settingReadFromSql, settingWriteFromSql } from "../src/services/screeningFlags";
-import { handleAuditRoutes, type AuditRouteContext } from "../src/server/routes/handlers/audit";
+import { handleAuditRoutes, type AuditRouteDeps } from "../src/agents/routes/audit";
 
 function makeOrm() {
   const sql = new MockSqlStorage();
@@ -284,13 +284,13 @@ describe("checkpoint record parse (#2437)", () => {
 });
 
 describe("GET /api/audit/chain-verification (#2437)", () => {
-  const auditCtx = (sql: MockSqlStorage, orm: DatabaseORM): AuditRouteContext =>
+  const auditCtx = (sql: MockSqlStorage, orm: DatabaseORM): AuditRouteDeps =>
     ({
       ensureTables: () => sql as never,
       getOrm: () => orm,
       audit: vi.fn(),
       recordAudit: vi.fn(),
-    }) as unknown as AuditRouteContext;
+    }) as unknown as AuditRouteDeps;
 
   const get = (path: string) =>
     new Request(`https://agent.internal${path}`, { method: "GET" });
@@ -298,11 +298,13 @@ describe("GET /api/audit/chain-verification (#2437)", () => {
   it("reports never verified when no checkpoint exists", async () => {
     const { sql, orm } = makeOrm();
     const res = await handleAuditRoutes(
+      undefined,
+      undefined,
+      auditCtx(sql, orm),
       get("/api/audit/chain-verification"),
       new URL("https://agent.internal/api/audit/chain-verification"),
       "/api/audit/chain-verification",
       "s1",
-      auditCtx(sql, orm),
     );
     expect((res as Response).status).toBe(200);
     expect(await (res as Response).json()).toEqual({
@@ -317,11 +319,13 @@ describe("GET /api/audit/chain-verification (#2437)", () => {
     orm.events.create(event("a2", "goal_screen.run_failed", { jobId: "j1" }));
     verifyStoredAuditChainAndAlertCheckpointed(sql as never, orm);
     const res = await handleAuditRoutes(
+      undefined,
+      undefined,
+      auditCtx(sql, orm),
       get("/api/audit/chain-verification"),
       new URL("https://agent.internal/api/audit/chain-verification"),
       "/api/audit/chain-verification",
       "s1",
-      auditCtx(sql, orm),
     );
     expect((res as Response).status).toBe(200);
     const body = (await (res as Response).json()) as Record<string, unknown>;
