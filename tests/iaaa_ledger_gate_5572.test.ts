@@ -18,8 +18,8 @@ import {
 } from "../src/security/serviceIdentity";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 import { recordLedgerPayment } from "../src/payments/ledger";
 import { recordCfpayLedgerRow } from "../src/services/cfpayLedger";
@@ -405,7 +405,7 @@ describe("ledger-write handlers — the enforced gate", () => {
     audits: AuditEntry[],
     orm: DatabaseORM,
     env: Record<string, unknown> = { SERVICE_USER_LOGIN: SERVICE_LOGIN },
-  ): AgenticPaymentsRouteContext {
+  ): AgenticPaymentsRouteDeps {
     return {
       env: env as unknown as Env,
       getOrm: () => orm,
@@ -417,11 +417,11 @@ describe("ledger-write handlers — the enforced gate", () => {
         audits.push({ type, payload });
       },
       executionContextMembershipStore: store,
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
   }
 
   async function callRoute(
-    ctx: AgenticPaymentsRouteContext,
+    ctx: AgenticPaymentsRouteDeps,
     path: string,
     body: unknown,
     login: string | null,
@@ -435,13 +435,7 @@ describe("ledger-write handlers — the enforced gate", () => {
       },
       body: JSON.stringify(body),
     });
-    return handleAgenticPaymentsRoutes(
-      request,
-      url,
-      url.pathname,
-      "sess-1",
-      ctx,
-    );
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess-1");
   }
 
   const cfpayBody = {
@@ -762,17 +756,11 @@ describe("legitimate fetchers end-to-end through the real handler", () => {
         audits.push({ type, payload });
       },
       executionContextMembershipStore: store,
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     const stub = {
       fetch: async (req: Request) => {
         const url = new URL(req.url);
-        const res = await handleAgenticPaymentsRoutes(
-          req,
-          url,
-          url.pathname,
-          "sess-1",
-          ctx,
-        );
+        const res = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, req, url, url.pathname, "sess-1");
         return res ?? Response.json({ error: "no route" }, { status: 404 });
       },
     };

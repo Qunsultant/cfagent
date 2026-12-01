@@ -83,8 +83,8 @@ import {
 } from "../src/data/d1JobRunRecordAdapter";
 import {
   handleSchedulesRoutes,
-  type SchedulesRouteContext,
-} from "../src/server/routes/handlers/schedules";
+  type SchedulesRouteDeps,
+} from "../src/agents/routes/schedules";
 import {
   JOB_RUN_RECORD_FIELDS,
   SCHEDULE_UNIFICATION_ANSWERS,
@@ -154,10 +154,9 @@ function makeEnv(mockD1?: MockD1Database) {
     },
     SESSION_STORE: null,
     // Issue #6101 step 9 — the KV "jobRunRecords" key is retired:
-    // fired goals write their runs to the D1 run ledger, so bind
-    // the MockD1 — listJobRuns/getLatestJobRun read the D1 rows
-    // back. (The ORCHESTRATOR_AGENT binding below stays as the env
-    // fixture: the SA still dispatches callbacks through it.)
+    // fired goals post their runs to the shared ledger through
+    // ORCHESTRATOR_AGENT, so bind a fresh in-memory ledger stub —
+    // listJobRuns/getLatestJobRun read the posted runs back.
     ORCHESTRATOR_AGENT: makeLedgerStub().namespace,
     ...(mockD1 ? { AGENT_DB: mockD1 } : {}),
   };
@@ -566,7 +565,7 @@ function stubMembershipStore(adminIds: string[]) {
 }
 
 describe("orchestrator runs routes (#2964)", () => {
-  function baseCtx(overrides: Partial<SchedulesRouteContext> = {}): SchedulesRouteContext {
+  function baseCtx(overrides: Partial<SchedulesRouteDeps> = {}): SchedulesRouteDeps {
     const storage = new SqliteTestStorage();
     return {
       // Issue #6503 — the unified store is D1 only (fail-closed):
@@ -595,23 +594,17 @@ describe("orchestrator runs routes (#2964)", () => {
       flagAliasKv: stubKv({ [ADMIN_LOGIN]: ADMIN_USER_ID }),
       flagMembershipStore: stubMembershipStore([ADMIN_USER_ID]),
       ...overrides,
-    } as unknown as SchedulesRouteContext;
+    } as unknown as SchedulesRouteDeps;
   }
 
-  async function call(ctx: SchedulesRouteContext, path: string, method = "GET") {
-    return handleSchedulesRoutes(
-      new Request(`https://agent.internal${path}`, {
+  async function call(ctx: SchedulesRouteDeps, path: string, method = "GET") {
+    return handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
         method,
         // Issue #6503 step 8 (G1) — the trigger route is a control
         // op: no identity answers 401, so the fixture calls as
         // the platform-admin (see above).
         headers: { "x-user-login": ADMIN_LOGIN },
-      }),
-      new URL(`https://agent.internal${path}`),
-      path,
-      "session-1",
-      ctx,
-    );
+      }), new URL(`https://agent.internal${path}`), path, "session-1");
   }
 
   it("GET /schedules/runs lists recent runs across schedules", async () => {

@@ -211,7 +211,7 @@ async function seedMemory(fake: FakeVectorize) {
 describe("GOAL_COMPILE_MODE resolver (#1729, G01)", () => {
   it("defaults to auto when every level is blank", () => {
     const r = resolveGoalCompileMode({}, "auto");
-    expect(r).toEqual({ mode: "auto", invalid: false, raw: undefined, level: "builtin" });
+    expect(r).toEqual({ mode: "auto", invalid: false, raw: undefined, source: "builtin" });
   });
 
   it("resolves run > session > user > env > builtin, first non-blank wins", () => {
@@ -219,7 +219,7 @@ describe("GOAL_COMPILE_MODE resolver (#1729, G01)", () => {
     expect(resolveGoalCompileMode({ session: "fresh", user: "auto", env: "auto" }, "auto").mode).toBe("fresh");
     expect(resolveGoalCompileMode({ user: "fresh", env: "auto" }, "auto").mode).toBe("fresh");
     expect(resolveGoalCompileMode({ env: "fresh" }, "auto").mode).toBe("fresh");
-    expect(resolveGoalCompileMode({ run: "  ", session: "", env: "fresh" }, "auto").level).toBe("env");
+    expect(resolveGoalCompileMode({ run: "  ", session: "", env: "fresh" }, "auto").source).toBe("env");
   });
 
   it("normalizes case and surrounding whitespace", () => {
@@ -232,7 +232,7 @@ describe("GOAL_COMPILE_MODE resolver (#1729, G01)", () => {
     expect(r.mode).toBe("auto");
     expect(r.invalid).toBe(true);
     expect(r.raw).toBe("bogus");
-    expect(r.level).toBe("run");
+    expect(r.source).toBe("run");
     const nonString = resolveGoalCompileMode({ run: 42 as any }, "auto");
     expect(nonString.invalid).toBe(true);
     expect(nonString.mode).toBe("auto");

@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import {
   handleMaintenanceRoutes,
-  type MaintenanceRouteContext,
-} from "../src/server/routes/handlers/maintenance";
+  type MaintenanceRouteDeps,
+} from "../src/agents/routes/maintenance";
 import type { SqlStorage } from "../src/orm";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
@@ -158,11 +158,11 @@ function makeCtx(db: DatabaseSync, mockD1?: MockD1Database) {
     flagAliasKv: stubKv({ [ADMIN_LOGIN]: ADMIN_USER_ID }),
     flagMembershipStore: stubMembershipStore(),
     ...(mockD1 ? { env: { AGENT_DB: mockD1 } } : {}),
-  } as unknown as MaintenanceRouteContext;
+  } as unknown as MaintenanceRouteDeps;
   return ctx;
 }
 
-async function postClear(ctx: MaintenanceRouteContext, body: Record<string, unknown>, login?: string) {
+async function postClear(ctx: MaintenanceRouteDeps, body: Record<string, unknown>, login?: string) {
   const req = new Request(`https://agent.test${PATH}`, {
     method: "POST",
     headers: {
@@ -171,7 +171,7 @@ async function postClear(ctx: MaintenanceRouteContext, body: Record<string, unkn
     },
     body: JSON.stringify(body),
   });
-  const res = await handleMaintenanceRoutes(req, new URL(`https://agent.test${PATH}`), PATH, "sess-1", ctx);
+  const res = await handleMaintenanceRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${PATH}`), PATH, "sess-1");
   return { status: res!.status, body: (await res!.json()) as any };
 }
 
@@ -383,7 +383,7 @@ describe("POST /api/maintenance/clear-table — platform-admin gate (#6503 step 
   it("mas_async_jobs stays ungated: the WorkflowRunsPanel prune is a legitimate non-admin use", async () => {
     // The prune is session-scoped (the caller's own rows only) and
     // never deletes running rows — see the gate comment in
-    // src/server/routes/handlers/maintenance.ts. Anonymous preview + confirm
+    // src/agents/routes/maintenance.ts. Anonymous preview + confirm
     // still work, exactly as the general-user ledger calls them.
     const ctx = makeCtx(db, mockD1);
     const preview = await postClear(ctx, { table: "mas_async_jobs" });

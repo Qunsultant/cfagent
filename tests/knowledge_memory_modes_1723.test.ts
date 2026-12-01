@@ -46,7 +46,7 @@ import {
   ManageSessionMemoryCommand,
   QueryPlatformKnowledgeCommand,
 } from "../src/mcps/openaimp/commands";
-import { handleMemoryResetRoutes, type MemoryResetRouteContext } from "../src/server/routes/handlers/memoryReset";
+import { handleMemoryResetRoutes, type MemoryResetRouteDeps } from "../src/agents/routes/memoryReset";
 import { readMCPResource } from "../src/mcps/openaimp/index";
 
 afterEach(() => {
@@ -98,24 +98,24 @@ describe("knowledge mode resolver", () => {
   it("blank levels fall back to the calling tool's legacy mode", () => {
     expect(resolveKnowledgeMode({}, "search").mode).toBe("search");
     expect(resolveKnowledgeMode({}, "platform").mode).toBe("platform");
-    expect(resolveKnowledgeMode({}, "search").level).toBe("builtin");
+    expect(resolveKnowledgeMode({}, "search").source).toBe("builtin");
   });
   it("resolution order is run > session > user > env", () => {
     const r = resolveKnowledgeMode(
       { run: "platform", session: "search", user: "search", env: "search" },
       "search"
     );
-    expect(r).toMatchObject({ mode: "platform", level: "run" });
+    expect(r).toMatchObject({ mode: "platform", source: "run" });
     expect(
       resolveKnowledgeMode({ session: "platform", user: "search", env: "search" }, "search")
-    ).toMatchObject({ mode: "platform", level: "session" });
+    ).toMatchObject({ mode: "platform", source: "session" });
     expect(resolveKnowledgeMode({ user: "platform", env: "search" }, "search")).toMatchObject({
       mode: "platform",
-      level: "user",
+      source: "user",
     });
     expect(resolveKnowledgeMode({ env: "platform" }, "search")).toMatchObject({
       mode: "platform",
-      level: "env",
+      source: "env",
     });
   });
   it("values are case-insensitive and whitespace-tolerant", () => {
@@ -123,7 +123,7 @@ describe("knowledge mode resolver", () => {
   });
   it("an invalid winning value fails closed to legacy with no fall-through", () => {
     const r = resolveKnowledgeMode({ run: "bogus", env: "platform" }, "search");
-    expect(r).toMatchObject({ mode: "search", invalid: true, level: "run", raw: "bogus" });
+    expect(r).toMatchObject({ mode: "search", invalid: true, source: "run", raw: "bogus" });
   });
   it("levelsForKnowledge wires scoped carriers + run + env", () => {
     expect(levelsForKnowledge({ session: "platform", user: "search" }, undefined, "search")).toEqual({
@@ -276,7 +276,7 @@ const makeMemoryOrm = (n: number) => {
   };
 };
 
-const routeCtx = (orm: any, overrides: Partial<MemoryResetRouteContext> = {}) =>
+const routeCtx = (orm: any, overrides: Partial<MemoryResetRouteDeps> = {}) =>
   ({
     ensureTables: () => ({ exec: vi.fn() }),
     getOrm: () => orm,
@@ -285,12 +285,12 @@ const routeCtx = (orm: any, overrides: Partial<MemoryResetRouteContext> = {}) =>
     resetTurnState: vi.fn(),
     clearConversationMessages: vi.fn(async () => {}),
     ...overrides,
-  }) as unknown as MemoryResetRouteContext;
+  }) as unknown as MemoryResetRouteDeps;
 
 const callRoute = (
   method: string,
   path: string,
-  ctx: MemoryResetRouteContext,
+  ctx: MemoryResetRouteDeps,
   body?: unknown
 ) => {
   const init: RequestInit = { method };
@@ -300,22 +300,22 @@ const callRoute = (
   }
   const req = new Request(`https://agent.internal${path}`, init);
   const url = new URL(`https://agent.internal${path}`);
-  return handleMemoryResetRoutes(req, url, url.pathname, "sess-1723", ctx);
+  return handleMemoryResetRoutes(undefined, undefined, ctx, req, url, url.pathname, "sess-1723");
 };
 
 describe("memory read mode resolver", () => {
   it("blank levels fall back to the surface legacy cap", () => {
-    expect(resolveMemoryReadMode({}, "capped")).toMatchObject({ mode: "capped", level: "builtin" });
-    expect(resolveMemoryReadMode({}, "uncapped")).toMatchObject({ mode: "uncapped", level: "builtin" });
+    expect(resolveMemoryReadMode({}, "capped")).toMatchObject({ mode: "capped", source: "builtin" });
+    expect(resolveMemoryReadMode({}, "uncapped")).toMatchObject({ mode: "uncapped", source: "builtin" });
     expect(MEMORY_READ_CAP).toBe(100);
   });
   it("resolution order is run > session > user > env; invalid fails closed, no fall-through", () => {
     expect(resolveMemoryReadMode({ run: "capped", env: "uncapped" }, "uncapped")).toMatchObject({
       mode: "capped",
-      level: "run",
+      source: "run",
     });
     const bad = resolveMemoryReadMode({ run: "bogus", env: "capped" }, "uncapped");
-    expect(bad).toMatchObject({ mode: "uncapped", invalid: true, level: "run" });
+    expect(bad).toMatchObject({ mode: "uncapped", invalid: true, source: "run" });
     expect(levelsForMemory({ session: "capped" }, undefined, "uncapped")).toEqual({
       run: undefined,
       session: "capped",
@@ -418,10 +418,10 @@ describe("REST /memory under MEMORY_READ_MODE + new POST remember", () => {
 
 describe("scope boundaries (no merge into corpus, no new store)", () => {
   it("corpus routes stay independent of the search switch and of the memory command", () => {
-    const corpus = readFileSync("src/server/routes/handlers/knowledgeCorpus.ts", "utf8");
+    const corpus = readFileSync("src/agents/routes/knowledgeCorpus.ts", "utf8");
     expect(corpus).not.toContain("KNOWLEDGE_MODE");
     expect(corpus).not.toContain("knowledge_search");
-    const memoryRoute = readFileSync("src/server/routes/handlers/memoryReset.ts", "utf8");
+    const memoryRoute = readFileSync("src/agents/routes/memoryReset.ts", "utf8");
     expect(memoryRoute).toContain('runRestTool("manage_session_memory", { action: "remember"');
     expect(memoryRoute).not.toMatch(/CREATE TABLE/i);
   });

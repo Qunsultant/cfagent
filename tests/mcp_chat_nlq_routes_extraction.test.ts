@@ -2,7 +2,7 @@
  * Issue #359-02: characterization for the MCP + chat + NLQ route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handlers in
- * src/server/routes/handlers/mcpChatNlq.ts — the matching order in routeRequest is
+ * src/agents/routes/mcpChatNlq.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the same 3 (path, method) pairs in
  * the same sequence as the original inline blocks; and (b) the extracted
  * entry point's behavior with a mock context: each moved path responds as
@@ -31,14 +31,14 @@ vi.mock("../src/agents/nlq", async (importOriginal) => {
 
 import {
   handleMcpChatNlqRoutes,
-  type McpChatNlqRouteContext,
-} from "../src/server/routes/handlers/mcpChatNlq";
+  type McpChatNlqRouteDeps,
+} from "../src/agents/routes/mcpChatNlq";
 import { executeNaturalLanguageQuery } from "../src/agents/nlq";
 import { MockD1Database } from "./mock-d1";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
-const baseCtx = (overrides: Partial<McpChatNlqRouteContext> = {}): McpChatNlqRouteContext =>
+const baseCtx = (overrides: Partial<McpChatNlqRouteDeps> = {}): McpChatNlqRouteDeps =>
   ({
     getOrm: () => ({}) as any,
     getStorageSql: () => ({}),
@@ -69,7 +69,7 @@ const baseCtx = (overrides: Partial<McpChatNlqRouteContext> = {}): McpChatNlqRou
     buildChatErrorFallback: vi.fn(async () => "fallback text"),
     nlqSchedulingPort: () => ({}),
     ...overrides,
-  }) as McpChatNlqRouteContext;
+  }) as McpChatNlqRouteDeps;
 
 const req = (method: string, path: string, body?: unknown, headers?: Record<string, string>) =>
   new Request(`https://agent.internal${path}`, {
@@ -83,7 +83,7 @@ const req = (method: string, path: string, body?: unknown, headers?: Record<stri
 
 describe("mcp/chat/nlq route inventory (extraction #364)", () => {
   it("the 3 route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/mcpChatNlq.ts");
+    const moduleSrc = src("agents/routes/mcpChatNlq.ts");
     const markers = [
       'path.endsWith("/mcp")',
       '(path === "/chat" || path === "/api/chat") && request.method === "POST"',
@@ -101,13 +101,13 @@ describe("mcp/chat/nlq route inventory (extraction #364)", () => {
   it("the original inline blocks are gone from orchestrator.ts; the delegation stands in their place", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    expect(dispatchSrc).toContain("handleMcpChatNlqRoutes(request, url, path, sessionId,");
+    expect(dispatchSrc).toContain("handleMcpChatNlqRoutes(execution, universal, ");
     // Distinctive comments that headed the inline blocks before extraction.
     expect(orchSrc).not.toContain("// Model Context Protocol (MCP) Server Endpoint (JSON-RPC 2.0 & Discovery)");
     expect(orchSrc).not.toContain('if (path.endsWith("/mcp")) {');
     expect(orchSrc).not.toContain('if (path.endsWith("/nlq") && request.method === "POST") {');
     // The extracted module is the sole owner of chat/nlq now; /mcp returns null (#6771).
-    const moduleSrc = src("server/routes/handlers/mcpChatNlq.ts");
+    const moduleSrc = src("agents/routes/mcpChatNlq.ts");
     expect(moduleSrc).toContain('if (path.endsWith("/mcp"))');
     expect(moduleSrc).toContain("// Issue #312: the advertised POST /api/chat.");
   });
@@ -138,14 +138,14 @@ describe("handleMcpChatNlqRoutes behavior", () => {
     ];
     for (const [method, path] of cases) {
       const url = new URL(`https://agent.internal${path}`);
-      expect(await handleMcpChatNlqRoutes(req(method, path), url, path, "sess", ctx)).toBeNull();
+      expect(await handleMcpChatNlqRoutes(undefined, undefined, ctx, req(method, path), url, path, "sess")).toBeNull();
     }
   });
 
   it("GET /mcp serves the discovery document", async () => {
     const ctx = baseCtx();
     const url = new URL("https://agent.internal/mcp");
-    expect(await handleMcpChatNlqRoutes(req("GET", "/mcp"), url, "/mcp", "sess", ctx)).toBeNull();
+    expect(await handleMcpChatNlqRoutes(undefined, undefined, ctx, req("GET", "/mcp"), url, "/mcp", "sess")).toBeNull();
     const { handleWorkerOpenaimpMcpRequest } = await import("../src/mcps/openaimp/workerHandler");
     const res = await handleWorkerOpenaimpMcpRequest({
       request: req("GET", "/mcp"),
@@ -263,7 +263,7 @@ describe("handleMcpChatNlqRoutes behavior", () => {
   it("POST /api/chat 400s without a final user message", async () => {
     const ctx = baseCtx();
     const url = new URL("https://agent.internal/api/chat");
-    const res = await handleMcpChatNlqRoutes(req("POST", "/api/chat", {}), url, "/api/chat", "sess", ctx);
+    const res = await handleMcpChatNlqRoutes(undefined, undefined, ctx, req("POST", "/api/chat", {}), url, "/api/chat", "sess");
     expect(res!.status).toBe(400);
     expect(((await res!.json()) as any).error).toContain("non-empty array");
   });
@@ -279,13 +279,7 @@ describe("handleMcpChatNlqRoutes behavior", () => {
     const ctx = baseCtx({ getMessages, recordMessage, runAgenticChatTurn: runTurn, audit });
     const url = new URL("https://agent.internal/api/chat");
     const path = "/api/chat";
-    const res = await handleMcpChatNlqRoutes(
-      req("POST", path, { messages: [{ role: "user", content: "hi there" }] }, { "x-user-login": "alice" }),
-      url,
-      path,
-      "sess",
-      ctx
-    );
+    const res = await handleMcpChatNlqRoutes(undefined, undefined, ctx, req("POST", path, { messages: [{ role: "user", content: "hi there" }] }, { "x-user-login": "alice" }), url, path, "sess");
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.reply).toBe("assistant reply");
@@ -318,13 +312,7 @@ describe("handleMcpChatNlqRoutes behavior", () => {
     }));
     const ctx = baseCtx({ runAgenticChatTurn: runTurn });
     const url = new URL("https://agent.internal/api/chat");
-    await handleMcpChatNlqRoutes(
-      req("POST", "/api/chat", { messages: [{ role: "user", content: "hi" }] }, { "x-user-login": "alice" }),
-      url,
-      "/api/chat",
-      "sess",
-      ctx
-    );
+    await handleMcpChatNlqRoutes(undefined, undefined, ctx, req("POST", "/api/chat", { messages: [{ role: "user", content: "hi" }] }, { "x-user-login": "alice" }), url, "/api/chat", "sess");
     expect(runTurn.mock.calls[0][0].userLogin).toBe("alice");
   });
 
@@ -335,13 +323,7 @@ describe("handleMcpChatNlqRoutes behavior", () => {
       }),
     });
     const url = new URL("https://agent.internal/api/chat");
-    const res = await handleMcpChatNlqRoutes(
-      req("POST", "/api/chat", { messages: [{ role: "user", content: "hi" }] }, { "x-user-login": "alice" }),
-      url,
-      "/api/chat",
-      "sess",
-      ctx
-    );
+    const res = await handleMcpChatNlqRoutes(undefined, undefined, ctx, req("POST", "/api/chat", { messages: [{ role: "user", content: "hi" }] }, { "x-user-login": "alice" }), url, "/api/chat", "sess");
     const body = (await res!.json()) as any;
     expect(body).toEqual({ reply: "fallback text", fallback: true, streaming: false });
   });
@@ -349,7 +331,7 @@ describe("handleMcpChatNlqRoutes behavior", () => {
   it("POST /nlq 400s without a query", async () => {
     const ctx = baseCtx();
     const url = new URL("https://agent.internal/nlq");
-    const res = await handleMcpChatNlqRoutes(req("POST", "/nlq", {}), url, "/nlq", "sess", ctx);
+    const res = await handleMcpChatNlqRoutes(undefined, undefined, ctx, req("POST", "/nlq", {}), url, "/nlq", "sess");
     expect(res!.status).toBe(400);
     expect(((await res!.json()) as any).error).toBe("Query parameter is required");
   });
@@ -361,13 +343,7 @@ describe("handleMcpChatNlqRoutes behavior", () => {
     const schedulingPort = { id: "port" };
     const ctx = baseCtx({ audit, nlqSchedulingPort: () => schedulingPort as any });
     const url = new URL("https://agent.internal/nlq");
-    const res = await handleMcpChatNlqRoutes(
-      req("POST", "/nlq", { query: "  show me trades  " }, { "x-user-login": "bob" }),
-      url,
-      "/nlq",
-      "sess",
-      ctx
-    );
+    const res = await handleMcpChatNlqRoutes(undefined, undefined, ctx, req("POST", "/nlq", { query: "  show me trades  " }, { "x-user-login": "bob" }), url, "/nlq", "sess");
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.domain).toBe("test");

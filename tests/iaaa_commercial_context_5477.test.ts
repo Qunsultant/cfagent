@@ -22,8 +22,8 @@ import {
 import { serviceUserInternalUserId } from "../src/security/serviceIdentity";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 import { recordCfpayLedgerRow } from "../src/services/cfpayLedger";
 import type { Env, TransactionRecord } from "../src/types";
@@ -791,7 +791,7 @@ describe("handler observe wiring", () => {
     store: MembershipStore,
     audits: Array<{ type: string; payload: Record<string, unknown> }>,
     orm: DatabaseORM,
-  ): AgenticPaymentsRouteContext {
+  ): AgenticPaymentsRouteDeps {
     return {
       // #5572: the ledger gate requires the service identity, so the
       // observe harness presents it; the observe assertions below
@@ -806,7 +806,7 @@ describe("handler observe wiring", () => {
         audits.push({ type, payload });
       },
       executionContextMembershipStore: store,
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
   }
 
   async function headerFor(
@@ -830,7 +830,7 @@ describe("handler observe wiring", () => {
   }
 
   const callRoute = (
-    ctx: AgenticPaymentsRouteContext,
+    ctx: AgenticPaymentsRouteDeps,
     path: string,
     body: unknown,
     headerValue: string | null,
@@ -849,13 +849,7 @@ describe("handler observe wiring", () => {
       },
       body: JSON.stringify(body),
     });
-    return handleAgenticPaymentsRoutes(
-      request,
-      url,
-      url.pathname,
-      "sess-1",
-      ctx,
-    );
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess-1");
   };
 
   const cfpayBody = {

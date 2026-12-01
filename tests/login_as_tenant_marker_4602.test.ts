@@ -11,8 +11,8 @@ import {
 } from "../src/services/platformIdentity";
 import {
   handlePlatformTenantRoutes,
-  type PlatformTenantRouteContext,
-} from "../src/server/routes/handlers/platformTenants";
+  type PlatformTenantRouteDeps,
+} from "../src/agents/routes/platformTenants";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 
@@ -32,24 +32,18 @@ describe("Issue #4602 — login-as-tenant namespace marker", () => {
   it("rejects real tenant creation using the reserved 'login:' prefix so a login string can never collide with a real tenant", async () => {
     const commercial = new InMemoryCommercialAdapter();
     const directory = new InMemoryTenantDirectoryAdapter();
-    const ctx: PlatformTenantRouteContext = {
+    const ctx: PlatformTenantRouteDeps = {
       env: { COMMERCIAL_STORE_OPERATORS: "op1" } as unknown as { AGENT_DB?: unknown },
       commercial,
       directory,
       operators: { listOperators: async () => [] },
     };
 
-    const rejected = await handlePlatformTenantRoutes(
-      new Request("https://worker.test/platform-tenants", {
+    const rejected = await handlePlatformTenantRoutes(undefined, undefined, ctx, new Request("https://worker.test/platform-tenants", {
         method: "POST",
         headers: { "x-user-login": "op1", "content-type": "application/json" },
         body: JSON.stringify({ tenantId: "login:alice" }),
-      }),
-      new URL("https://worker.test/platform-tenants"),
-      "/platform-tenants",
-      "s-1",
-      ctx,
-    );
+      }), new URL("https://worker.test/platform-tenants"), "/platform-tenants", "s-1");
     expect(rejected?.status).toBe(400);
     const body = (await rejected?.json()) as { error: string };
     expect(body.error).toContain("login:");

@@ -2,7 +2,7 @@
  * Issue #359-06: characterization for the memory + reset route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/server/routes/handlers/memoryReset.ts — the matching order in routeRequest is
+ * src/agents/routes/memoryReset.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the delegation call site
  * in orchestrator.ts — one call site, between the autopilot handler and the
@@ -24,8 +24,8 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   handleMemoryResetRoutes,
-  type MemoryResetRouteContext,
-} from "../src/server/routes/handlers/memoryReset";
+  type MemoryResetRouteDeps,
+} from "../src/agents/routes/memoryReset";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -39,7 +39,7 @@ const makeSql = (queries: Record<string, (...args: unknown[]) => unknown>) =>
     },
   }) as any;
 
-const baseCtx = (overrides: Partial<MemoryResetRouteContext> = {}): MemoryResetRouteContext =>
+const baseCtx = (overrides: Partial<MemoryResetRouteDeps> = {}): MemoryResetRouteDeps =>
   ({
     ensureTables: () => makeSql({}),
     audit: vi.fn(),
@@ -47,7 +47,7 @@ const baseCtx = (overrides: Partial<MemoryResetRouteContext> = {}): MemoryResetR
     resetTurnState: vi.fn(),
     clearConversationMessages: vi.fn(async () => {}),
     ...overrides,
-  }) as MemoryResetRouteContext;
+  }) as MemoryResetRouteDeps;
 
 const req = (method: string, path: string) =>
   new Request(`https://agent.internal${path}`, { method });
@@ -56,7 +56,7 @@ const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
 describe("memory/reset route inventory (extraction #369)", () => {
   it("the route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/memoryReset.ts");
+    const moduleSrc = src("agents/routes/memoryReset.ts");
     const markers = [
       'path.endsWith("/memory")',
       'request.method === "GET"',
@@ -75,7 +75,7 @@ describe("memory/reset route inventory (extraction #369)", () => {
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    expect(dispatchSrc).toContain("handleMemoryResetRoutes(request, url, path, sessionId,");
+    expect(dispatchSrc).toContain("handleMemoryResetRoutes(execution, universal, ");
     // Distinctive comments that headed the inline blocks before extraction.
     expect(orchSrc).not.toContain("// Persistent Memory facts endpoint");
     expect(orchSrc).not.toContain("// Clear active conversation transcript and reset session state");
@@ -87,20 +87,20 @@ describe("memory/reset route inventory (extraction #369)", () => {
       expect(orchSrc, `inline condition should be gone: ${cond}`).not.toContain(cond);
     }
     // The extracted module is the sole owner of these blocks now.
-    const moduleSrc = src("server/routes/handlers/memoryReset.ts");
+    const moduleSrc = src("agents/routes/memoryReset.ts");
     expect(moduleSrc).toContain("// Persistent Memory facts endpoint");
     expect(moduleSrc).toContain("// Clear active conversation transcript and reset session state");
     // Single call site.
-    const calls = [...dispatchSrc.matchAll(/handleMemoryResetRoutes\(request, url, path, sessionId,/g)];
+    const calls = [...dispatchSrc.matchAll(/handleMemoryResetRoutes\(execution, universal, /g)];
     expect(calls).toHaveLength(1);
   });
 
   it("the delegation sits between the autopilot and referrals+ads handlers (delegation-call landmarks, #405)", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
-    const myIdx = dispatchSrc.indexOf("handleMemoryResetRoutes(request, url, path, sessionId,");
-    const autopilotIdx = dispatchSrc.indexOf("handleAutopilotRoutes(request, url, path, sessionId,");
-    const referralsIdx = dispatchSrc.indexOf("handleReferralsAdsRoutes(request, url, path, sessionId,");
+    const myIdx = dispatchSrc.indexOf("handleMemoryResetRoutes(execution, universal, ");
+    const autopilotIdx = dispatchSrc.indexOf("handleAutopilotRoutes(execution, universal, ");
+    const referralsIdx = dispatchSrc.indexOf("handleReferralsAdsRoutes(execution, universal, ");
     expect(autopilotIdx).toBeGreaterThan(-1);
     expect(referralsIdx).toBeGreaterThan(-1);
     expect(myIdx, "memory/reset delegation must follow the autopilot handler").toBeGreaterThan(autopilotIdx);
@@ -111,13 +111,13 @@ describe("memory/reset route inventory (extraction #369)", () => {
 describe("handleMemoryResetRoutes behavior", () => {
   it("returns null for paths it does not own (orchestrator keeps routing)", async () => {
     const ctx = baseCtx();
-    expect(await handleMemoryResetRoutes(req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s", ctx)).toBeNull();
-    expect(await handleMemoryResetRoutes(req("POST", "/memoryx"), urlOf("/memoryx"), "/memoryx", "s", ctx)).toBeNull();
+    expect(await handleMemoryResetRoutes(undefined, undefined, ctx, req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s")).toBeNull();
+    expect(await handleMemoryResetRoutes(undefined, undefined, ctx, req("POST", "/memoryx"), urlOf("/memoryx"), "/memoryx", "s")).toBeNull();
     // #1723: POST /api/memory is NO LONGER a fall-through — it is the new
     // remember route (same command, transport + envelope only). An
     // empty-body POST is a 400, not a null fall-through; the old pin
     // asserting null here is superseded by this slice.
-    const postRes = await handleMemoryResetRoutes(req("POST", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s", ctx);
+    const postRes = await handleMemoryResetRoutes(undefined, undefined, ctx, req("POST", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s");
     expect(postRes).not.toBeNull();
     expect(postRes!.status).toBe(400);
     expect(ctx.audit).not.toHaveBeenCalled();
@@ -129,7 +129,7 @@ describe("handleMemoryResetRoutes behavior", () => {
       { key: "k2", value: "v2", updated_at: "2026-10-19T06:00:00Z" },
     ];
     const ctx = baseCtx({ ensureTables: () => makeSql({ mas_memory: () => rows }) });
-    const res = await handleMemoryResetRoutes(req("GET", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s", ctx);
+    const res = await handleMemoryResetRoutes(undefined, undefined, ctx, req("GET", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s");
     expect(res).not.toBeNull();
     const body = await res!.json();
     expect(body).toEqual({
@@ -152,13 +152,7 @@ describe("handleMemoryResetRoutes behavior", () => {
           },
         }),
     });
-    const res = await handleMemoryResetRoutes(
-      req("DELETE", "/api/memory?key=k9"),
-      urlOf("/api/memory?key=k9"),
-      "/api/memory",
-      "s",
-      ctx
-    );
+    const res = await handleMemoryResetRoutes(undefined, undefined, ctx, req("DELETE", "/api/memory?key=k9"), urlOf("/api/memory?key=k9"), "/api/memory", "s");
     expect(res).not.toBeNull();
     expect(await res!.json()).toEqual({ success: true });
     expect(seen.some((s) => s.q.includes("DELETE FROM mas_memory WHERE key = ?") && s.p[0] === "k9")).toBe(true);
@@ -176,7 +170,7 @@ describe("handleMemoryResetRoutes behavior", () => {
           },
         }),
     });
-    const res = await handleMemoryResetRoutes(req("DELETE", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s", ctx);
+    const res = await handleMemoryResetRoutes(undefined, undefined, ctx, req("DELETE", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s");
     expect(res).not.toBeNull();
     expect(await res!.json()).toEqual({ success: true });
     expect(seen.some((q) => q.trim() === "DELETE FROM mas_memory")).toBe(true);
@@ -194,7 +188,7 @@ describe("handleMemoryResetRoutes behavior", () => {
           },
         }),
     });
-    const res = await handleMemoryResetRoutes(req("POST", "/api/reset"), urlOf("/api/reset"), "/api/reset", "sess-1", ctx);
+    const res = await handleMemoryResetRoutes(undefined, undefined, ctx, req("POST", "/api/reset"), urlOf("/api/reset"), "/api/reset", "sess-1");
     expect(res).not.toBeNull();
     const body = await res!.json();
     expect(body.success).toBe(true);
@@ -217,13 +211,7 @@ describe("handleMemoryResetRoutes behavior", () => {
           },
         }),
     });
-    const res = await handleMemoryResetRoutes(
-      req("POST", "/api/reset?purge=false"),
-      urlOf("/api/reset?purge=false"),
-      "/api/reset",
-      "sess-1",
-      ctx
-    );
+    const res = await handleMemoryResetRoutes(undefined, undefined, ctx, req("POST", "/api/reset?purge=false"), urlOf("/api/reset?purge=false"), "/api/reset", "sess-1");
     expect(res).not.toBeNull();
     const body = await res!.json();
     expect(body.message).toContain("preserved");
@@ -233,7 +221,7 @@ describe("handleMemoryResetRoutes behavior", () => {
 
   it("GET /clear matches too (method set preserved verbatim)", async () => {
     const ctx = baseCtx();
-    const res = await handleMemoryResetRoutes(req("GET", "/api/clear"), urlOf("/api/clear"), "/api/clear", "sess-1", ctx);
+    const res = await handleMemoryResetRoutes(undefined, undefined, ctx, req("GET", "/api/clear"), urlOf("/api/clear"), "/api/clear", "sess-1");
     expect(res).not.toBeNull();
     expect((await res!.json()).success).toBe(true);
     expect(ctx.abortAllRequests).toHaveBeenCalled();

@@ -63,7 +63,7 @@ describe("job-tree outcome hook (#1333)", () => {
       deliveryId: "sched:sp100:2026-10-24",
     };
     const ctx = makeCtx(sql);
-    await recordScreenerRunMainJob(ctx, outcome, "alice");
+    await recordScreenerRunMainJob(undefined, undefined, ctx, outcome, "alice");
     const rows = await createJobRunRecordAdapter({ AGENT_DB: ctx.d1 })!.listRecent(10);
     expect(rows).toHaveLength(1);
     expect(rows[0].jobId).toBe("sched:sp100:2026-10-24");
@@ -86,7 +86,7 @@ describe("job-tree outcome hook (#1333)", () => {
       thesis: "NASDAQ100",
     };
     const ctx = makeCtx(sql);
-    await recordScreenerRunMainJob(ctx, outcome, "alice");
+    await recordScreenerRunMainJob(undefined, undefined, ctx, outcome, "alice");
     const rows = await createJobRunRecordAdapter({ AGENT_DB: ctx.d1 })!.listRecent(10);
     expect(rows).toHaveLength(1);
     expect(rows[0].outcome).toBe("failure");

@@ -46,7 +46,7 @@ import {
 } from "../src/services/agenticPayments";
 import type { MeteredGateOptions } from "../src/services/meteredPaymentGate";
 import { buildCoveredCallEvent } from "../src/services/meteredPaymentGate";
-import { premiumMeteredGateOptions, type PremiumRouteContext } from "../src/server/routes/handlers/premium";
+import { premiumMeteredGateOptions, type PremiumRouteDeps } from "../src/agents/routes/premium";
 import type { X402ClaimVerifier } from "../src/services/x402Verifier";
 import type { UsageEventPort, InsertUsageEventRow } from "../src/data/canonicalReportStorePorts";
 import { DatabaseORM } from "../src/orm";
@@ -430,7 +430,7 @@ async function seedSubscription(
 }
 
 function premiumOptions(env: Env, request: Request) {
-  const ctx = { env, sql: undefined, getOrm: () => undefined } as unknown as PremiumRouteContext;
+  const ctx = { env, sql: undefined, getOrm: () => undefined } as unknown as PremiumRouteDeps;
   return premiumMeteredGateOptions(ctx, request, TRADING_PAID_SERVICES.OPTIONS_SCREENER.id);
 }
 

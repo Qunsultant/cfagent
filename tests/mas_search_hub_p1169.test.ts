@@ -102,25 +102,19 @@ const callMas = (
   opts: { login?: string | null; sql?: unknown; env?: Record<string, unknown>; sessionId?: string } = {}
 ) => {
   const login = opts.login === undefined ? "tester" : opts.login;
-  return handleSearchHubRoutes(
-    new Request("https://agent.internal/api/search/mas", {
+  return handleSearchHubRoutes(undefined, undefined, {
+      env: (opts.env ?? bindingEnv([{ title: "Doc A", snippet: "Alpha." }])) as any,
+      userLogin: login ?? "",
+      sql: opts.sql as any,
+      audit: () => {},
+    } as any, new Request("https://agent.internal/api/search/mas", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(login ? { "x-user-login": login } : {}),
       },
       body: JSON.stringify(body),
-    }),
-    new URL("https://agent.internal/api/search/mas"),
-    "/api/search/mas",
-    opts.sessionId ?? "sess-mas-1",
-    {
-      env: (opts.env ?? bindingEnv([{ title: "Doc A", snippet: "Alpha." }])) as any,
-      userLogin: login ?? "",
-      sql: opts.sql as any,
-      audit: () => {},
-    } as any
-  );
+    }), new URL("https://agent.internal/api/search/mas"), "/api/search/mas", opts.sessionId ?? "sess-mas-1");
 };
 
 describe("#1169 S4-2 MAS search hub route", () => {
@@ -149,16 +143,7 @@ describe("#1169 S4-2 MAS search hub route", () => {
   });
 
   it("merged shape: report chunks first, then index chunks, capped at 5", async () => {
-    const res = await handleSearchHubRoutes(
-      new Request("https://agent.internal/api/search/mas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-user-login": "tester" },
-        body: JSON.stringify({ query: "screen" }),
-      }),
-      new URL("https://agent.internal/api/search/mas"),
-      "/api/search/mas",
-      "sess-mas-merged",
-      {
+    const res = await handleSearchHubRoutes(undefined, undefined, {
         env: bindingEnv([
           { title: "Index 1", snippet: "One." },
           { title: "Index 2", snippet: "Two." },
@@ -168,8 +153,11 @@ describe("#1169 S4-2 MAS search hub route", () => {
         userLogin: "tester",
         sql: stubSql(REPORT_ROWS) as any,
         audit: () => {},
-      } as any
-    );
+      } as any, new Request("https://agent.internal/api/search/mas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-user-login": "tester" },
+        body: JSON.stringify({ query: "screen" }),
+      }), new URL("https://agent.internal/api/search/mas"), "/api/search/mas", "sess-mas-merged");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = await res!.json();
@@ -184,17 +172,11 @@ describe("#1169 S4-2 MAS search hub route", () => {
   });
 
   it("upstream failure surfaces local reports honestly, resultsFound true", async () => {
-    const res = await handleSearchHubRoutes(
-      new Request("https://agent.internal/api/search/mas", {
+    const res = await handleSearchHubRoutes(undefined, undefined, { env: bindingEnv("throw") as any, userLogin: "tester", sql: stubSql(REPORT_ROWS) as any, audit: () => {} } as any, new Request("https://agent.internal/api/search/mas", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-login": "tester" },
         body: JSON.stringify({ query: "screen" }),
-      }),
-      new URL("https://agent.internal/api/search/mas"),
-      "/api/search/mas",
-      "sess-mas-local",
-      { env: bindingEnv("throw") as any, userLogin: "tester", sql: stubSql(REPORT_ROWS) as any, audit: () => {} } as any
-    );
+      }), new URL("https://agent.internal/api/search/mas"), "/api/search/mas", "sess-mas-local");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = await res!.json();
@@ -210,17 +192,11 @@ describe("#1169 S4-2 MAS search hub route", () => {
   });
 
   it("total failure returns the error shape with no stub content", async () => {
-    const res = await handleSearchHubRoutes(
-      new Request("https://agent.internal/api/search/mas", {
+    const res = await handleSearchHubRoutes(undefined, undefined, { env: bindingEnv("throw") as any, userLogin: "tester", sql: stubSql([]) as any, audit: () => {} } as any, new Request("https://agent.internal/api/search/mas", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-login": "tester" },
         body: JSON.stringify({ query: "options risk" }),
-      }),
-      new URL("https://agent.internal/api/search/mas"),
-      "/api/search/mas",
-      "sess-mas-total",
-      { env: bindingEnv("throw") as any, userLogin: "tester", sql: stubSql([]) as any, audit: () => {} } as any
-    );
+      }), new URL("https://agent.internal/api/search/mas"), "/api/search/mas", "sess-mas-total");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = await res!.json();
@@ -232,16 +208,7 @@ describe("#1169 S4-2 MAS search hub route", () => {
   });
 
   it("flag-off passthrough: the route adds no provenance fields itself", async () => {
-    const res = await handleSearchHubRoutes(
-      new Request("https://agent.internal/api/search/mas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-user-login": "tester" },
-        body: JSON.stringify({ query: "plain doc query" }),
-      }),
-      new URL("https://agent.internal/api/search/mas"),
-      "/api/search/mas",
-      "sess-mas-flagoff",
-      {
+    const res = await handleSearchHubRoutes(undefined, undefined, {
         // Phase 3 (#6550): KNOWLEDGE_SERVING_ENABLED lives in
         // environment.config.json (ON in production), so the hub
         // now annotates chunks with indexingState. This test pins
@@ -251,8 +218,11 @@ describe("#1169 S4-2 MAS search hub route", () => {
         userLogin: "tester",
         sql: stubSql([]) as any,
         audit: () => {},
-      } as any
-    );
+      } as any, new Request("https://agent.internal/api/search/mas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-user-login": "tester" },
+        body: JSON.stringify({ query: "plain doc query" }),
+      }), new URL("https://agent.internal/api/search/mas"), "/api/search/mas", "sess-mas-flagoff");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = await res!.json();
