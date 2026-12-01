@@ -29,7 +29,7 @@ import {
 } from "../src/data/productAccess";
 import {
   runStockScreenViaDoor,
-  type MeshScreenDoorContext,
+  type MeshScreenDoorDeps,
   type MeshScreenDoorSeams,
 } from "../src/agents/orchestrator/meshScreenDoor";
 import { getAgentByClass } from "../src/agents/registry";
@@ -40,7 +40,7 @@ import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import {
   persistScreenerReportCanonical,
-  type ReportDispatchContext,
+  type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
 import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
 import type {
@@ -315,7 +315,7 @@ function screenFullResult(universe: string) {
 interface DoorHarness {
   startedCommands: WorkflowJobCommand[];
   seams: MeshScreenDoorSeams;
-  ctx: MeshScreenDoorContext;
+  ctx: MeshScreenDoorDeps;
 }
 
 function makeDoorHarness(): DoorHarness {
@@ -329,7 +329,7 @@ function makeDoorHarness(): DoorHarness {
   const reportCtx = {
     env: { AGENT_DB: d1 },
     ensureTables: () => sql,
-  } as unknown as ReportDispatchContext;
+  } as unknown as ReportDispatchDeps;
   const deps: ScreenerWorkflowDeps = {
     screenRunner: {
       runScreen: async (req) => {
@@ -351,8 +351,8 @@ function makeDoorHarness(): DoorHarness {
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        reportCtx,
-        payload as Parameters<typeof persistScreenerReportCanonical>[1],
+        undefined, undefined, reportCtx,
+        payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
     deliverOutcome: async () => {},
@@ -383,7 +383,7 @@ function makeDoorHarness(): DoorHarness {
     env: { AGENT_DB: d1 },
     ensureTables: () => sql,
     ...seams,
-  } as unknown as MeshScreenDoorContext;
+  } as unknown as MeshScreenDoorDeps;
   return { startedCommands, seams, ctx };
 }
 
@@ -394,7 +394,7 @@ describe("chat-path workflow start (product level, #2468 §3 acceptance)", () =>
     ]);
     expect(access.chat?.command).toBe("run_stock_screen");
     const { startedCommands, ctx } = makeDoorHarness();
-    const result = await runStockScreenViaDoor(ctx, LOGIN, {
+    const result = await runStockScreenViaDoor(undefined, undefined, ctx, LOGIN, {
       universe: "NASDAQ100",
     });
     const parents = startedCommands.filter(
@@ -410,7 +410,7 @@ describe("chat-path workflow start (product level, #2468 §3 acceptance)", () =>
   it("a missing acting login refuses before any workflow start", async () => {
     const { startedCommands, ctx } = makeDoorHarness();
     await expect(
-      runStockScreenViaDoor(ctx, undefined, { universe: "NASDAQ100" }),
+      runStockScreenViaDoor(undefined, undefined, ctx, undefined, { universe: "NASDAQ100" }),
     ).rejects.toThrow();
     expect(startedCommands).toHaveLength(0);
   });

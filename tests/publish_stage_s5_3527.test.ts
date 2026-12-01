@@ -396,13 +396,7 @@ describe("B. corpus sync route recording (#3527 S5)", () => {
   }
 
   function callSync(ctx: Record<string, unknown>, headers: Record<string, string> = {}) {
-    return handleKnowledgeCorpusRoutes(
-      new Request("https://agent.internal/knowledge/corpus-sync", { method: "POST", headers }),
-      new URL("https://agent.internal/knowledge/corpus-sync"),
-      "/knowledge/corpus-sync",
-      "s1",
-      ctx as any
-    );
+    return handleKnowledgeCorpusRoutes(undefined, undefined, ctx as any, new Request("https://agent.internal/knowledge/corpus-sync", { method: "POST", headers }), new URL("https://agent.internal/knowledge/corpus-sync"), "/knowledge/corpus-sync", "s1");
   }
 
   const backgroundHeaders = {
@@ -575,16 +569,10 @@ describe("C. reports sweep route recording (#3527 S5)", () => {
   }
 
   function callSweep(ctx: Record<string, unknown>, headers: Record<string, string> = { "x-user-login": "tester" }) {
-    return handleReportsRoutes(
-      new Request("https://agent.internal/trading/reports/index-backfill-sweep", {
+    return handleReportsRoutes(undefined, undefined, ctx as any, new Request("https://agent.internal/trading/reports/index-backfill-sweep", {
         method: "POST",
         headers,
-      }),
-      new URL("https://agent.internal/trading/reports/index-backfill-sweep"),
-      "/trading/reports/index-backfill-sweep",
-      "sess",
-      ctx as any
-    );
+      }), new URL("https://agent.internal/trading/reports/index-backfill-sweep"), "/trading/reports/index-backfill-sweep", "sess");
   }
 
   it("characterization: the fired response shape is the queued receipt (#6798 D12 — no inline totals)", async () => {

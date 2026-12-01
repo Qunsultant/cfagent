@@ -45,8 +45,8 @@ import { DATA_PROVIDER_IDS } from "../src/trading/dataProviders/contract";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 import {
   handleReportsRoutes,
-  type ReportsRouteContext,
-} from "../src/server/routes/handlers/reports";
+  type ReportsRouteDeps,
+} from "../src/agents/routes/reports";
 import {
   labelForBroker,
   labelForDataProvider,
@@ -182,10 +182,10 @@ class MockD1Database {
   }
 }
 
-function reportsCtx(env: unknown): ReportsRouteContext {
+function reportsCtx(env: unknown): ReportsRouteDeps {
   return {
     ensureTables: () => ({ exec: () => [] }) as never,
-    env: env as ReportsRouteContext["env"],
+    env: env as ReportsRouteDeps["env"],
     getScreenerAgent: () => ({ getHistory: async () => [] }) as never,
     getScreenerExecutionContext: async () => undefined,
     getReportDispatchHitl: () => false,
@@ -201,7 +201,7 @@ function reportsCtx(env: unknown): ReportsRouteContext {
     storeResearchReportCanonicalAsync: vi.fn(async () => ({ reportId: "r1", generationId: "g1" })),
     audit: vi.fn(),
     reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
-  } as ReportsRouteContext;
+  } as ReportsRouteDeps;
 }
 
 function apiRequest(path: string, method: string, body?: unknown): Request {
@@ -218,7 +218,7 @@ describe("#3751 GET providers route serves identity", () => {
   it("an absent row serves the default selections WITH their identities", async () => {
     const ctx = reportsCtx({ AGENT_DB: new MockD1Database(), IAAA_TENANT_ID: "tenant-1" });
     const req = apiRequest(PROVIDERS_PATH, "GET");
-    const res = await handleReportsRoutes(req, new URL(req.url), PROVIDERS_PATH, "sess", ctx);
+    const res = await handleReportsRoutes(undefined, undefined, ctx, req, new URL(req.url), PROVIDERS_PATH, "sess");
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown> & {
       identity?: Record<string, unknown>;
@@ -236,10 +236,10 @@ describe("#3751 GET providers route serves identity", () => {
   it("re-pointing the tenant changes the served identity with no code change", async () => {
     const ctx = reportsCtx({ AGENT_DB: new MockD1Database(), IAAA_TENANT_ID: "tenant-1" });
     const post = apiRequest(PROVIDERS_PATH, "POST", { dataProviderId: "yahoo", brokerId: "etrade" });
-    const postRes = await handleReportsRoutes(post, new URL(post.url), PROVIDERS_PATH, "sess", ctx);
+    const postRes = await handleReportsRoutes(undefined, undefined, ctx, post, new URL(post.url), PROVIDERS_PATH, "sess");
     expect(postRes?.status).toBe(200);
     const get = apiRequest(PROVIDERS_PATH, "GET");
-    const res = await handleReportsRoutes(get, new URL(get.url), PROVIDERS_PATH, "sess", ctx);
+    const res = await handleReportsRoutes(undefined, undefined, ctx, get, new URL(get.url), PROVIDERS_PATH, "sess");
     const body = (await res!.json()) as Record<string, unknown> & {
       identity?: Record<string, unknown>;
     };

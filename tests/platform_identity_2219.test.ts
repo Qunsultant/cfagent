@@ -19,8 +19,8 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,
@@ -120,7 +120,7 @@ async function setup(opts: { monetization?: boolean; stripe?: boolean } = {}) {
     env,
     getOrm: () => ({}) as DatabaseORM,
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   return { ctx, env, binding, captured: () => capturedParams };
 }
 
@@ -135,14 +135,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -157,7 +157,7 @@ const screenerCommand = {
   role: "parent",
 };
 
-async function upsertAccount(ctx: AgenticPaymentsRouteContext, userId: string, tenantId: string, tier = "Free") {
+async function upsertAccount(ctx: AgenticPaymentsRouteDeps, userId: string, tenantId: string, tier = "Free") {
   const res = await call(ctx, "POST", "/payments/agentic/commercial/account", "op1", {
     userId,
     tenantId,
@@ -232,7 +232,7 @@ describe("platform identity endpoint (#2219)", () => {
     const noDbCtx = {
       ...ctx,
       env: { ...(ctx.env as Record<string, unknown>), AGENT_DB: undefined },
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     expect((await call(noDbCtx, "GET", "/payments/agentic/commercial/identity", "u1"))?.status).toBe(503);
   });
 

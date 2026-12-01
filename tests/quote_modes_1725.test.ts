@@ -173,12 +173,12 @@ describe("quote switch resolvers (run > session > user > env > builtin)", () => 
       "honour"
     );
     expect(r.mode).toBe("continuity");
-    expect(r.level).toBe("run");
-    expect(resolveQuoteExpiryMode({ session: "continuity", user: "honour", env: "honour" }, "honour").level).toBe("session");
-    expect(resolveQuoteExpiryMode({ user: "continuity", env: "honour" }, "honour").level).toBe("user");
-    expect(resolveQuoteExpiryMode({ env: "continuity" }, "honour").level).toBe("env");
+    expect(r.source).toBe("run");
+    expect(resolveQuoteExpiryMode({ session: "continuity", user: "honour", env: "honour" }, "honour").source).toBe("session");
+    expect(resolveQuoteExpiryMode({ user: "continuity", env: "honour" }, "honour").source).toBe("user");
+    expect(resolveQuoteExpiryMode({ env: "continuity" }, "honour").source).toBe("env");
     expect(resolveQuoteExpiryMode({}, "honour")).toEqual(
-      expect.objectContaining({ mode: "honour", level: "builtin", invalid: false })
+      expect.objectContaining({ mode: "honour", source: "builtin", invalid: false })
     );
   });
 
@@ -196,7 +196,7 @@ describe("quote switch resolvers (run > session > user > env > builtin)", () => 
     expect(r.mode).toBe("honour");
     expect(r.invalid).toBe(true);
     expect(r.raw).toBe("bogus");
-    expect(r.level).toBe("run");
+    expect(r.source).toBe("run");
     const events = info.mock.calls
       .map((c) => {
         try {
@@ -217,9 +217,9 @@ describe("quote switch resolvers (run > session > user > env > builtin)", () => 
   it("levelsForQuoteSwitch wires scoped carriers in order", () => {
     const levels = levelsForQuoteSwitch({ session: "continuity", user: "honour" }, undefined, undefined);
     expect(resolveQuoteExpiryMode(levels, "honour").mode).toBe("continuity");
-    expect(resolveQuoteExpiryMode(levels, "honour").level).toBe("session");
+    expect(resolveQuoteExpiryMode(levels, "honour").source).toBe("session");
     const userLevels = levelsForQuoteSwitch({ user: "continuity" }, undefined, undefined);
-    expect(resolveQuoteExpiryMode(userLevels, "honour").level).toBe("user");
+    expect(resolveQuoteExpiryMode(userLevels, "honour").source).toBe("user");
   });
 
   it("each switch accepts only its own pair", () => {

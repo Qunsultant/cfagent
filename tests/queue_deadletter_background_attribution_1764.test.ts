@@ -36,8 +36,8 @@ import {
 import type { MessageEnvelope } from "../src/messaging/messagingPorts";
 import {
   handleServiceUserRoutes,
-  type ServiceUserRouteContext,
-} from "../src/server/routes/handlers/serviceUser";
+  type ServiceUserRouteDeps,
+} from "../src/agents/routes/serviceUser";
 import {
   createMemoryMembershipStore,
   type Membership,
@@ -201,7 +201,7 @@ function platformAdminMembership(userId: string): Membership {
 async function makeCtx(opts: {
   preexisting?: Membership[];
   brokerageTokenPresent?: boolean | null;
-}): Promise<{ ctx: ServiceUserRouteContext; store: MembershipStore }> {
+}): Promise<{ ctx: ServiceUserRouteDeps; store: MembershipStore }> {
   const store = createMemoryMembershipStore();
   await store.put(platformAdminMembership(ADMIN_ID));
   for (const m of opts.preexisting ?? []) await store.put(m);
@@ -224,16 +224,16 @@ async function makeCtx(opts: {
       opts.brokerageTokenPresent === undefined
         ? undefined
         : async () => opts.brokerageTokenPresent as boolean | null,
-  } as unknown as ServiceUserRouteContext;
+  } as unknown as ServiceUserRouteDeps;
   return { ctx, store };
 }
 
-async function callStatus(ctx: ServiceUserRouteContext) {
+async function callStatus(ctx: ServiceUserRouteDeps) {
   const req = new Request(`https://agent.test${STATUS}`, {
     method: "GET",
     headers: { "x-user-login": ADMIN_LOGIN },
   });
-  const res = await handleServiceUserRoutes(req, new URL(`https://agent.test${STATUS}`), STATUS, "session-1", ctx);
+  const res = await handleServiceUserRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${STATUS}`), STATUS, "session-1");
   return { status: res!.status, body: (await res!.json()) as any };
 }
 
@@ -304,7 +304,7 @@ describe("service-identity provisioning checklist (#1764)", () => {
       headers: { "Content-Type": "application/json", "x-user-login": ADMIN_LOGIN },
       body: JSON.stringify({ tier: "platform" }),
     });
-    await handleServiceUserRoutes(provisionReq, new URL(`https://agent.test${PROVISION}`), PROVISION, "session-1", ctx);
+    await handleServiceUserRoutes(undefined, undefined, ctx, provisionReq, new URL(`https://agent.test${PROVISION}`), PROVISION, "session-1");
     const { body } = await callStatus(ctx);
     expect(body.serviceUser).toBe(SERVICE_LOGIN);
     expect(body.serviceInternalUserId).toBe(SERVICE_ID);

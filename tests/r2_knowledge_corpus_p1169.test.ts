@@ -229,13 +229,7 @@ describe("#1169 S1 admin upload route (G4: API upload first)", () => {
   it("fresh upload returns 201 with meta + idempotent false", async () => {
     const { bucket, objects, puts } = makeBucket();
     const { ctx } = routeCtx(bucket, LOGIN);
-    const res = await handleKnowledgeCorpusRoutes(
-      postRequest({ title: "Route Doc", category: "market_education", sourceUrl: "https://example.com/edu", contentBase64: b64(BYTES) }, LOGIN),
-      new URL("https://worker/knowledge/corpus"),
-      "/knowledge/corpus",
-      "session-1",
-      ctx
-    );
+    const res = await handleKnowledgeCorpusRoutes(undefined, undefined, ctx, postRequest({ title: "Route Doc", category: "market_education", sourceUrl: "https://example.com/edu", contentBase64: b64(BYTES) }, LOGIN), new URL("https://worker/knowledge/corpus"), "/knowledge/corpus", "session-1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(201);
     const body = await res!.json() as Record<string, unknown>;
@@ -251,9 +245,9 @@ describe("#1169 S1 admin upload route (G4: API upload first)", () => {
     const { bucket, puts } = makeBucket();
     const { ctx } = routeCtx(bucket, LOGIN);
     const payload = { title: "Replay", category: "sec_filing", sourceUrl: "https://example.com/r", contentBase64: b64(BYTES) };
-    const first = await handleKnowledgeCorpusRoutes(postRequest(payload, LOGIN), new URL("https://worker/knowledge/corpus"), "/knowledge/corpus", "s", ctx);
+    const first = await handleKnowledgeCorpusRoutes(undefined, undefined, ctx, postRequest(payload, LOGIN), new URL("https://worker/knowledge/corpus"), "/knowledge/corpus", "s");
     expect(first!.status).toBe(201);
-    const second = await handleKnowledgeCorpusRoutes(postRequest(payload, LOGIN), new URL("https://worker/knowledge/corpus"), "/knowledge/corpus", "s", ctx);
+    const second = await handleKnowledgeCorpusRoutes(undefined, undefined, ctx, postRequest(payload, LOGIN), new URL("https://worker/knowledge/corpus"), "/knowledge/corpus", "s");
     expect(second!.status).toBe(200);
     const body = await second!.json() as Record<string, unknown>;
     expect(body.idempotent).toBe(true);
@@ -263,13 +257,7 @@ describe("#1169 S1 admin upload route (G4: API upload first)", () => {
   it("missing login returns the shared 401 body", async () => {
     const { bucket } = makeBucket();
     const { ctx } = routeCtx(bucket, "");
-    const res = await handleKnowledgeCorpusRoutes(
-      postRequest({ title: "X", category: "sec_filing", sourceUrl: "https://example.com/x", contentBase64: b64(BYTES) }, ""),
-      new URL("https://worker/knowledge/corpus"),
-      "/knowledge/corpus",
-      "s",
-      ctx
-    );
+    const res = await handleKnowledgeCorpusRoutes(undefined, undefined, ctx, postRequest({ title: "X", category: "sec_filing", sourceUrl: "https://example.com/x", contentBase64: b64(BYTES) }, ""), new URL("https://worker/knowledge/corpus"), "/knowledge/corpus", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(401);
     const body = await res!.json() as Record<string, unknown>;
@@ -279,42 +267,18 @@ describe("#1169 S1 admin upload route (G4: API upload first)", () => {
   it("malformed JSON and bad category return 400", async () => {
     const { bucket } = makeBucket();
     const { ctx } = routeCtx(bucket, LOGIN);
-    const badJson = await handleKnowledgeCorpusRoutes(
-      postRequest("{not json", LOGIN),
-      new URL("https://worker/knowledge/corpus"),
-      "/knowledge/corpus",
-      "s",
-      ctx
-    );
+    const badJson = await handleKnowledgeCorpusRoutes(undefined, undefined, ctx, postRequest("{not json", LOGIN), new URL("https://worker/knowledge/corpus"), "/knowledge/corpus", "s");
     expect(badJson!.status).toBe(400);
-    const badCat = await handleKnowledgeCorpusRoutes(
-      postRequest({ title: "X", category: "nope", sourceUrl: "https://example.com/x", contentBase64: b64(BYTES) }, LOGIN),
-      new URL("https://worker/knowledge/corpus"),
-      "/knowledge/corpus",
-      "s",
-      ctx
-    );
+    const badCat = await handleKnowledgeCorpusRoutes(undefined, undefined, ctx, postRequest({ title: "X", category: "nope", sourceUrl: "https://example.com/x", contentBase64: b64(BYTES) }, LOGIN), new URL("https://worker/knowledge/corpus"), "/knowledge/corpus", "s");
     expect(badCat!.status).toBe(400);
   });
 
   it("non-matching paths and methods return null", async () => {
     const { bucket } = makeBucket();
     const { ctx } = routeCtx(bucket, LOGIN);
-    const getRes = await handleKnowledgeCorpusRoutes(
-      new Request("https://worker/knowledge/corpus", { method: "GET", headers: { "x-user-login": LOGIN } }),
-      new URL("https://worker/knowledge/corpus"),
-      "/knowledge/corpus",
-      "s",
-      ctx
-    );
+    const getRes = await handleKnowledgeCorpusRoutes(undefined, undefined, ctx, new Request("https://worker/knowledge/corpus", { method: "GET", headers: { "x-user-login": LOGIN } }), new URL("https://worker/knowledge/corpus"), "/knowledge/corpus", "s");
     expect(getRes).toBeNull();
-    const otherRes = await handleKnowledgeCorpusRoutes(
-      postRequest({ title: "X", category: "sec_filing", sourceUrl: "https://example.com/x", contentBase64: b64(BYTES) }, LOGIN),
-      new URL("https://worker/other"),
-      "/other",
-      "s",
-      ctx
-    );
+    const otherRes = await handleKnowledgeCorpusRoutes(undefined, undefined, ctx, postRequest({ title: "X", category: "sec_filing", sourceUrl: "https://example.com/x", contentBase64: b64(BYTES) }, LOGIN), new URL("https://worker/other"), "/other", "s");
     expect(otherRes).toBeNull();
   });
 });

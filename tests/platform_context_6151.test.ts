@@ -234,6 +234,17 @@ describe("resolvePlatformContext", () => {
     expect(result.env.name).toBe("PROD");
     expect(result.env.user.principalId).toBe("user-1");
     expect(result.env.executionContext).toBe(result.context);
+    // #6983: the result also carries the resolved mode sections — one
+    // per family, resolved from the same env (no run level, no scoped
+    // carriers at this boundary; the registry families report the
+    // file default). Handlers rebuild the run level from these.
+    expect(result.env.modes).toBeDefined();
+    expect(result.env.modes?.nlq.mode.mode).toBe("rest");
+    expect(result.env.modes?.nlq.mode.source).toBe("builtin");
+    expect(result.env.modes?.chatNlq.mode.mode).toBe("off");
+    expect(result.env.modes?.chatNlq.mode.source).toBe("file");
+    expect(result.env.modes?.screener.ndGate.enabled).toBe(true);
+    expect(result.env.modes?.screener.ndGate.source).toBe("file");
     // No second shape: the contract's own shape check accepts it.
     expect(
       parseExecutionContext(serializeExecutionContext(result.context)),

@@ -30,8 +30,8 @@ import { agentReferralAttributions } from "../src/data/drizzleSchema";
 import type { LifecycleStore } from "../src/data/lifecyclePorts";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import {
   createD1CommercialDb,
   ensureCommercialSchema,
@@ -243,7 +243,7 @@ describe("referral attribution routes + auto-earn trigger (#2657)", () => {
       env,
       getOrm: () => ({}),
       audit,
-    } as unknown as AgenticPaymentsRouteContext;
+    } as unknown as AgenticPaymentsRouteDeps;
     return { ctx, audit, binding };
   }
 
@@ -258,14 +258,14 @@ describe("referral attribution routes + auto-earn trigger (#2657)", () => {
     });
 
   const call = (
-    ctx: AgenticPaymentsRouteContext,
+    ctx: AgenticPaymentsRouteDeps,
     method: string,
     path: string,
     login: string | null,
     body?: unknown,
   ) => {
     const url = new URL(`https://agent.internal${path}`);
-    return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+    return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
   };
 
   const submitBody = {
@@ -282,7 +282,7 @@ describe("referral attribution routes + auto-earn trigger (#2657)", () => {
     },
   };
 
-  async function account(ctx: AgenticPaymentsRouteContext, userId: string, tenantId: string, tier: string) {
+  async function account(ctx: AgenticPaymentsRouteDeps, userId: string, tenantId: string, tier: string) {
     const res = await call(ctx, "POST", "/payments/agentic/commercial/account", "op1", {
       userId,
       tenantId,
@@ -291,7 +291,7 @@ describe("referral attribution routes + auto-earn trigger (#2657)", () => {
     expect(res?.status).toBe(200);
   }
 
-  async function balance(ctx: AgenticPaymentsRouteContext, login: string, userId: string) {
+  async function balance(ctx: AgenticPaymentsRouteDeps, login: string, userId: string) {
     const res = await call(
       ctx,
       "GET",

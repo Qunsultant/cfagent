@@ -126,12 +126,12 @@ async function callReceipts(
 ) {
   const url = new URL(`https://worker.test/api/payments/receipts${query}`);
   const req = new Request(url, { headers });
-  const res = await handlePaymentsRoutes(req, url, url.pathname, "session-1", {
+  const res = await handlePaymentsRoutes(undefined, undefined, {
     env: {},
     ensureTables: () => store.sql,
     getOrm: () => store.orm,
     audit: () => {},
-  } as any);
+  } as any, req, url, url.pathname, "session-1");
   return res;
 }
 
@@ -464,12 +464,12 @@ describe("receipts empty-store fix (#2779)", () => {
     };
     const url = new URL("https://worker.test/api/payments/receipts");
     const req = new Request(url, { headers: { "x-user-login": OWNER } });
-    const res = await handlePaymentsRoutes(req, url, url.pathname, "session-1", {
+    const res = await handlePaymentsRoutes(undefined, undefined, {
       env: {},
       ensureTables: () => throwingSql,
       getOrm: () => store.orm,
       audit: () => {},
-    } as any);
+    } as any, req, url, url.pathname, "session-1");
     expect(res!.status).toBe(500);
     const body = await res!.json();
     expect(body.error).toBe("ReceiptsUnavailable");

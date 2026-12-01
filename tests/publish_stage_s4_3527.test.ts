@@ -240,13 +240,7 @@ describe("A. corpus sync post-split shape (#3527 S4)", () => {
       sql,
     };
     const callSync = () =>
-      handleKnowledgeCorpusRoutes(
-        new Request("https://agent.internal/knowledge/corpus-sync", { method: "POST" }),
-        new URL("https://agent.internal/knowledge/corpus-sync"),
-        "/knowledge/corpus-sync",
-        "s1",
-        ctx as any
-      );
+      handleKnowledgeCorpusRoutes(undefined, undefined, ctx as any, new Request("https://agent.internal/knowledge/corpus-sync", { method: "POST" }), new URL("https://agent.internal/knowledge/corpus-sync"), "/knowledge/corpus-sync", "s1");
     const first = await callSync();
     expect(first!.status).toBe(200);
     const body = (await first!.json()) as Record<string, any>;
@@ -348,16 +342,10 @@ describe("C. sweep route behaviour (#3527 S4)", () => {
   ];
 
   function callSweep(sql: any, login: string | null, env: any = stubIndexEnv) {
-    return handleReportsRoutes(
-      new Request("https://agent.internal/trading/reports/index-backfill-sweep", {
+    return handleReportsRoutes(undefined, undefined, { ensureTables: () => sql, env } as any, new Request("https://agent.internal/trading/reports/index-backfill-sweep", {
         method: "POST",
         headers: login ? { "x-user-login": login } : {},
-      }),
-      new URL("https://agent.internal/trading/reports/index-backfill-sweep"),
-      "/trading/reports/index-backfill-sweep",
-      "sess",
-      { ensureTables: () => sql, env } as any
-    );
+      }), new URL("https://agent.internal/trading/reports/index-backfill-sweep"), "/trading/reports/index-backfill-sweep", "sess");
   }
 
   /** Env that dispatches the sweep through the start seam (no workflow starts). */

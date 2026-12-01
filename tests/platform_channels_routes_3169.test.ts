@@ -55,13 +55,7 @@ async function call(
   body?: unknown,
 ) {
   const env = { COMMERCIAL_STORE_OPERATORS: "" };
-  const res = await handlePlatformChannelRoutes(
-    req(path, method, login, body),
-    new URL(`https://worker.test${path}`),
-    path,
-    "session-1",
-    { env, ...c } as never,
-  );
+  const res = await handlePlatformChannelRoutes(undefined, undefined, { env, ...c } as never, req(path, method, login, body), new URL(`https://worker.test${path}`), path, "session-1");
   return { res, body: (await res?.json().catch(() => ({}))) as Record<string, unknown> };
 }
 
@@ -88,13 +82,7 @@ describe("platform channel routes: gate (#3169)", () => {
 
   it("returns null for paths it does not own", async () => {
     const c = ctx();
-    const res = await handlePlatformChannelRoutes(
-      req("/platform-tenants", "GET", "op"),
-      new URL("https://worker.test/platform-tenants"),
-      "/platform-tenants",
-      "session-1",
-      { env: { COMMERCIAL_STORE_OPERATORS: "" }, ...c } as never,
-    );
+    const res = await handlePlatformChannelRoutes(undefined, undefined, { env: { COMMERCIAL_STORE_OPERATORS: "" }, ...c } as never, req("/platform-tenants", "GET", "op"), new URL("https://worker.test/platform-tenants"), "/platform-tenants", "session-1");
     expect(res).toBeNull();
   });
 });
