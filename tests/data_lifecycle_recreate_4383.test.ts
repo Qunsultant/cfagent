@@ -431,12 +431,12 @@ describe("recreate, tenant scope (#4383)", () => {
     // #6768 adds migration 0095 (4 D1 schema steps): 327 → 331.
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes,
     // all selected on this world): 331 → 338.
-    // #6699 adds migration 0097 (3 D1 tables + 1 index, all selected
-    // on this world): 338 → 342.
-    // #6874 adds migration 0098 (account_bindings +
-    // account_binding_registries tables, both selected on this
-    // world): 342 → 344.
-    expect(body.d1.selected).toHaveLength(344);
+    // #6699 adds migration 0097 (workflow claims + quota: 3 tables +
+    // 1 index, all selected on this world): 338 → 342.
+    // #6874 adds migration 0098 (account bindings + registry): 342 → 344.
+    // #6926 adds migrations 0099/0100 (scan + discovery tables/indexes):
+    // 344 → 348.
+    expect(body.d1.selected).toHaveLength(348);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -560,12 +560,12 @@ describe("recreate, tenant scope (#4383)", () => {
     // #6768 adds migration 0095 (4 D1 schema steps): 327 → 331.
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes,
     // all executed on this world): 331 → 338.
-    // #6699 adds migration 0097 (3 D1 tables + 1 index, all executed
-    // on this world): 338 → 342.
-    // #6874 adds migration 0098 (account_bindings +
-    // account_binding_registries tables, both executed on this
-    // world): 342 → 344.
-    expect(body.d1.report.executed).toHaveLength(344);
+    // #6699 adds migration 0097 (workflow claims + quota: 3 tables +
+    // 1 index, all executed on this world): 338 → 342.
+    // #6874 adds migration 0098 (account bindings + registry): 342 → 344.
+    // #6926 adds migrations 0099/0100 (scan + discovery tables/indexes):
+    // 344 → 348.
+    expect(body.d1.report.executed).toHaveLength(348);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {

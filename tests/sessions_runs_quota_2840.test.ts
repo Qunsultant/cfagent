@@ -510,6 +510,15 @@ describe("scheduled goals: cross-login in-flight guard (#2840 Q2)", () => {
     const inFlightRunId = secondTick.errors.join(" ").match(/goal:test-goal:\d+/)?.[0];
     expect(inFlightRunId).toBeTruthy();
     // Release the first firing; it completes exactly once.
+    // Issue #6926 — the D1 run ledger dedups by (jobId, started,
+    // finished) with first-write-wins (retry-safe by key): the
+    // skipped record above and the success record below share the
+    // tick's started instant, so the clock must advance before the
+    // first firing completes, or its success row collides with the
+    // skipped row and never lands. In production the completion
+    // lands milliseconds after the refusal, so the keys differ;
+    // the advance models that.
+    await vi.advanceTimersByTimeAsync(1000);
     release();
     const firstTick = await first;
     expect(firstTick.jobsCreated).toBe(1);

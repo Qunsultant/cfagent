@@ -38,6 +38,8 @@ import { SCHEDULE_WATCHDOG_FIRST_SEEN_KEY } from "../src/services/scheduleWatchd
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
+import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
+import { buildJobRunRecord } from "../src/services/jobRunRecords";
 import { makeLedgerStub } from "./ledger-stub";
 
 /**
@@ -186,23 +188,26 @@ describe("ScheduledAgent schedule watchdog (#3788)", () => {
     store.set(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, {
       "daily-qa-sweep": new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     });
-    // A run 30 minutes ago covers the hour-ago tick. Issue #6101
-    // (step 9): the KV "jobRunRecords" key is retired, so the run
-    // is seeded into the ledger stub's rows instead — same row,
-    // same assertions, new home.
-    env.ledgerStub.runs.unshift({
-      system: "scheduled-agent-goal",
-      jobId: "daily-qa-sweep",
-      operation: "search.query",
-      started: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-      finished: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-      outcome: "success",
-      triggeredBy: "scheduled",
-      trigger: "scheduled",
-      scheduleId: "daily-qa-sweep",
-      asyncJobId: null,
-      workflowId: null,
-    });
+    // A run 30 minutes ago covers the hour-ago tick. Issue #6926:
+    // the run ledger is D1 now, so the run is seeded into the D1
+    // job_run_records table — the ledger stub's rows are pre-cutover
+    // history, unread by the watchdog's D1-only read.
+    const ledgerStore = createJobRunRecordAdapter(env)!;
+    await ledgerStore.record(
+      buildJobRunRecord({
+        system: "scheduled-agent-goal",
+        jobId: "daily-qa-sweep",
+        operation: "search.query",
+        started: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+        finished: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+        outcome: "success",
+        triggeredBy: "scheduled",
+        trigger: "scheduled",
+        scheduleId: "daily-qa-sweep",
+        asyncJobId: null,
+        workflowId: null,
+      }),
+    );
     const capturingPost = vi.fn(async () => ({ status: 200 }));
     await agent.onCron({ watchdogSlackPost: capturingPost });
 

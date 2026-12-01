@@ -116,6 +116,16 @@ function makeSessionStore() {
   };
 }
 
+/** A D1 double whose job_run_records INSERT throws — the record write fails while every other statement (goals reads, migration ensures) works. */
+class FailingJobRunRecordD1 extends MockD1Database {
+  override prepare(sql: string) {
+    if (/insert\s+into\s+"?job_run_records"?/i.test(sql)) {
+      throw new Error("injected D1 failure on job_run_records insert");
+    }
+    return super.prepare(sql);
+  }
+}
+
 function makeEnv(sessionStore: unknown, budgetSpy: { calls: number }, extra: Record<string, unknown> = {}) {
   return {
     // #6503 — goals live in the D1 unified store only (fail-closed
@@ -370,19 +380,19 @@ describe("pipeline goals through ScheduledAgent", () => {
 
   it("a run whose record does not land is a tick error, not a silent success (issue 6293)", async () => {
     // The firing itself succeeds; only the record fails to land —
-    // ORCHESTRATOR_AGENT is UNBOUND in this env, so there is no
-    // ledger post and recordJobRun returns false (the KV
-    // "jobRunRecords" write is retired in #6101 step 9 and is no
-    // longer a home at all). Before the fix the tick said
-    // jobsCreated 1 with no error and no row anywhere — the trigger
-    // looked like a success while the ledger showed nothing.
+    // the D1 write into job_run_records throws, so recordJobRun
+    // returns false and the tick names the missing record instead
+    // of reporting jobsCreated 1 with no error and no row anywhere.
+    // (Before #6926 the same pin failed the ledger post by leaving
+    // ORCHESTRATOR_AGENT unbound; the write home is D1 now, so the
+    // failure is injected at the D1 insert.)
     const ctx = makeCtx();
     const ss = makeSessionStore();
     await seedBrief(ss.namespace, "2026-10-26", "Morning brief.");
     const budgetSpy = { calls: 0 };
     // #6503 — the goal is planted in D1 (the "goals" KV key is dead);
-    // the absent post is the ORCHESTRATOR_AGENT override below.
-    const env = makeEnv(ss.namespace, budgetSpy, { ORCHESTRATOR_AGENT: undefined });
+    // the record write fails at the D1 insert (FailingJobRunRecordD1).
+    const env = makeEnv(ss.namespace, budgetSpy, { ORCHESTRATOR_AGENT: undefined, AGENT_DB: new FailingJobRunRecordD1() });
     await plantGoals(env.AGENT_DB as MockD1Database, [pipelineGoal()]);
     const agent = new ScheduledAgent(ctx as any, env);
     const tick = await agent.onCron(makeEnv(ss.namespace, budgetSpy));

@@ -249,7 +249,7 @@ describe("#2337 cutover wiring — the iv-history read handler", () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* 2. The schema ensure is memoized per AGENT_DB binding               */
+/* 2. The schema ensure is lazy per store instance                     */
 /* ------------------------------------------------------------------ */
 
 describe("#2337 cutover wiring — D1 schema-ensure memoization", () => {
@@ -258,7 +258,15 @@ describe("#2337 cutover wiring — D1 schema-ensure memoization", () => {
   // cutover default — these pins bind the ensure's
   // memoization, not the selection rule (the handler pins
   // above bind the selection rule, flag-free).
-  it("the ensure runs once per binding across builds; a different binding ensures independently", async () => {
+  //
+  // Issue #6926 (round-2 fix for #2178): the ensure moved OUT
+  // of the build and INTO each D1 store, lazily on first use,
+  // memoized per store instance. An eager ensure at build time
+  // threw against an unavailable D1 at setup, outside the
+  // scheduled callbacks' no-throw guard (autonomousMarketScreen
+  // builds its ports before the guard). The build now performs
+  // no D1 work at all; first use still ensures.
+  it("the build performs no D1 work; the first store call ensures once per instance; a different binding ensures independently", async () => {
     const counting = new CountingD1Database();
     const storage = new SqliteTestStorage();
     const first = await buildOptionsDiscoveryPorts(
@@ -266,36 +274,63 @@ describe("#2337 cutover wiring — D1 schema-ensure memoization", () => {
       { sql: storage as never },
     );
     expect(first.ivHistory).toBeInstanceOf(D1IvHistoryStore);
-    const afterFirst = counting.prepareCount + counting.batchCount;
-    expect(afterFirst).toBeGreaterThan(0);
+    expect(counting.prepareCount + counting.batchCount).toBe(0);
     const second = await buildOptionsDiscoveryPorts(
       { AGENT_DB: counting, IV_HISTORY_D1_ENABLED: "true" },
       { sql: storage as never },
     );
     expect(second.ivHistory).toBeInstanceOf(D1IvHistoryStore);
-    expect(counting.prepareCount + counting.batchCount).toBe(afterFirst);
+    expect(counting.prepareCount + counting.batchCount).toBe(0);
+    // First use ensures (the jump); later uses cost exactly one
+    // query each — the ensure does not re-run per call.
+    await first.ivHistory.listSymbols();
+    const afterFirstUse = counting.prepareCount + counting.batchCount;
+    expect(afterFirstUse).toBeGreaterThan(0);
+    await first.ivHistory.listSymbols();
+    const secondUseDelta = counting.prepareCount + counting.batchCount - afterFirstUse;
+    await first.ivHistory.listSymbols();
+    const thirdUseDelta =
+      counting.prepareCount + counting.batchCount - afterFirstUse - secondUseDelta;
+    expect(secondUseDelta).toBeGreaterThan(0);
+    expect(thirdUseDelta).toBe(secondUseDelta);
     const other = new CountingD1Database();
-    await buildOptionsDiscoveryPorts(
+    const otherPorts = await buildOptionsDiscoveryPorts(
       { AGENT_DB: other, IV_HISTORY_D1_ENABLED: "true" },
       { sql: storage as never },
     );
+    expect(other.prepareCount + other.batchCount).toBe(0);
+    await otherPorts.ivHistory.listSymbols();
     expect(other.prepareCount + other.batchCount).toBeGreaterThan(0);
   });
 
-  it("a failed ensure is evicted: the next build over the same binding retries and succeeds", async () => {
+  it("a failed ensure rejects the store call, not the build; the failure is memoized per instance", async () => {
     const flaky = new FlakyD1Database(1);
     const storage = new SqliteTestStorage();
+    // The build itself touches no D1, so it resolves even though
+    // the next _migrations prepare will throw.
+    const ports = await buildOptionsDiscoveryPorts(
+      { AGENT_DB: flaky, IV_HISTORY_D1_ENABLED: "true" },
+      { sql: storage as never },
+    );
+    expect(ports.ivHistory).toBeInstanceOf(D1IvHistoryStore);
     // The rejection's message is the driver's wrapper ("Failed
     // to run the query …") around the injected failure — the
     // pin binds THAT it rejects, not the wrapper's wording.
-    await expect(
-      buildOptionsDiscoveryPorts({ AGENT_DB: flaky, IV_HISTORY_D1_ENABLED: "true" }, { sql: storage as never }),
-    ).rejects.toThrow();
+    await expect(ports.ivHistory.listSymbols()).rejects.toThrow();
+    // Like its sibling D1 stores, the failed ensure is memoized:
+    // the next call rejects with the same failure instead of
+    // retrying. Adapter instances are built per request, so a
+    // transient D1 failure poisons one request, not the isolate.
+    await expect(ports.ivHistory.listSymbols()).rejects.toThrow();
+    // A fresh build over the same binding retries: the flaky
+    // double already spent its one failure, so this store's
+    // first use ensures and lists empty.
     const retried = await buildOptionsDiscoveryPorts(
       { AGENT_DB: flaky, IV_HISTORY_D1_ENABLED: "true" },
       { sql: storage as never },
     );
     expect(retried.ivHistory).toBeInstanceOf(D1IvHistoryStore);
+    await expect(retried.ivHistory.listSymbols()).resolves.toEqual([]);
   });
 });
 

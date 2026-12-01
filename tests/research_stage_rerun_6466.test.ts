@@ -55,8 +55,10 @@ describe("#6466 — a failed research stage restarts through the stage control",
     // Issue #6926 — the control never defines a run: the first
     // execution goes through the dispatch (which defines the job,
     // then fails the feed stage three times under the acquisition
-    // retry budget). The dispatch throws; the failed stage stays
-    // recorded, and the control's status read shows it.
+    // retry budget). The dispatch throws the engine's step error
+    // (the recorded lastError — step, node, kind, cause — not the
+    // old "Research engine job … failed" wrapper); the failed stage
+    // stays recorded, and the control's status read shows it.
     await expect(
       dispatchResearchEngineRun({
         runId: "run-6466-rerun",
@@ -67,7 +69,9 @@ describe("#6466 — a failed research stage restarts through the stage control",
         researchDeps: { runFeedStage: feedDep },
         execute: async () => ({ ok: true }),
       }),
-    ).rejects.toThrow(/Research engine job .* failed/);
+    ).rejects.toThrow(
+      /Step "research\.feed" of node "0" \(kind "feed"\) failed: feed provider down/,
+    );
     expect(feedCalls).toBe(3);
     const failed = await executeResearchStageControl({
       ...base,
