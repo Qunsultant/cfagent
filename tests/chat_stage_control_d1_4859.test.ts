@@ -319,7 +319,7 @@ describe("chat stage control over D1 stores (#4859)", () => {
     const bundle = optionsEngineStoresInMemory();
     const seen: Array<Record<string, unknown>> = [];
     const result = await controlOptionsStageViaDoor(
-      {
+      undefined, undefined, {
         env: { AGENT_DB: {} } as unknown as Env,
         d1Stores: bundle,
         controlStage: async (input) => {

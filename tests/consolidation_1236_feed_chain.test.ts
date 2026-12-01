@@ -22,7 +22,7 @@ import {
   submitAsyncJob,
   executeAsyncJob,
   retryAsyncJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
 import type { StrategyRequest } from "../src/trading/options/strategyEngine";
@@ -114,7 +114,7 @@ class FakeJobSql {
   }
 }
 
-function makeCtx(sql: FakeJobSql): AsyncJobsContext {
+function makeCtx(sql: FakeJobSql): AsyncJobsDeps {
   return {
     env: {} as any,
     agentCtx: { storage: { sql } } as any,
@@ -150,7 +150,7 @@ describe("feed.snapshot job on the async-job substrate (#1236)", () => {
     const ctx = makeCtx(sql);
     mockedExecute.mockResolvedValueOnce({ ...FEED_RESULT, chainTo: { requests: [VALID_REQUEST] } } as any);
     const chainId = "chain-feed-1";
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "feed.snapshot",
       payload: {
         userLogin: "tester",
@@ -160,7 +160,7 @@ describe("feed.snapshot job on the async-job substrate (#1236)", () => {
       stage: "feed",
       chainId,
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
     const feedRow = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(feedRow?.status).toBe("completed");
     const generateRows = sql.rows.filter((r) => r.capability === "http.request");
@@ -181,12 +181,12 @@ describe("feed.snapshot job on the async-job substrate (#1236)", () => {
     const sql = new FakeJobSql();
     const ctx = makeCtx(sql);
     mockedExecute.mockResolvedValueOnce({ ...FEED_RESULT } as any);
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "feed.snapshot",
       payload: { userLogin: "tester", symbols: [{ symbol: "NVDA" }] },
       stage: "feed",
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
     expect(sql.rows.filter((r) => r.capability === "http.request")).toHaveLength(0);
   });
 
@@ -194,7 +194,7 @@ describe("feed.snapshot job on the async-job substrate (#1236)", () => {
     const sql = new FakeJobSql();
     const ctx = makeCtx(sql);
     mockedExecute.mockRejectedValueOnce(new Error("broker unavailable"));
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "feed.snapshot",
       payload: {
         userLogin: "tester",
@@ -204,7 +204,7 @@ describe("feed.snapshot job on the async-job substrate (#1236)", () => {
       stage: "feed",
       chainId: "chain-feed-2",
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
     const feedRow = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(feedRow?.status).toBe("failed");
     expect(sql.rows.filter((r) => r.capability === "http.request")).toHaveLength(0);
@@ -214,14 +214,14 @@ describe("feed.snapshot job on the async-job substrate (#1236)", () => {
     const sql = new FakeJobSql();
     const ctx = makeCtx(sql);
     mockedExecute.mockRejectedValueOnce(new Error("broker unavailable"));
-    const submitted = await submitAsyncJob(ctx, {
+    const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "feed.snapshot",
       payload: { userLogin: "tester", symbols: [{ symbol: "NVDA" }] },
       stage: "feed",
       chainId: "chain-feed-3",
     } as any);
-    await executeAsyncJob(ctx, { jobId: submitted.jobId });
-    const retried = await retryAsyncJob(ctx, submitted.jobId);
+    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
+    const retried = await retryAsyncJob(undefined, undefined, ctx, submitted.jobId);
     const retryRow = sql.rows.find((r) => r.job_id === retried.jobId);
     expect(retryRow?.status).toBe("queued");
     expect(retryRow?.stage).toBe("feed");
@@ -238,12 +238,7 @@ describe("POST /api/schedules/feed-snapshot route (#1236)", () => {
       headers: { "content-type": "application/json", ...headers },
       body: JSON.stringify(body),
     });
-    const response = await handleSchedulesRoutes(
-      request,
-      new URL(request.url),
-      "/api/schedules/feed-snapshot",
-      "sess-1",
-      {
+    const response = await handleSchedulesRoutes(undefined, undefined, {
         getScreenerExecutionContext: async () => ({ userLogin: headers["x-user-login"] }),
         submitAsyncJob: async (spec: unknown) => {
           captured.push(spec);
@@ -251,8 +246,7 @@ describe("POST /api/schedules/feed-snapshot route (#1236)", () => {
         },
         audit: () => {},
         env: {},
-      } as any,
-    );
+      } as any, request, new URL(request.url), "/api/schedules/feed-snapshot", "sess-1");
     return { response, captured };
   }
 

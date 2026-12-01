@@ -33,7 +33,7 @@ import { join } from "node:path";
 import { buildSchedulePayload } from "../src/trading/screeningSchemas";
 import {
   ensureStrategyScanSchedule,
-  type ScheduleMaintenanceContext,
+  type ScheduleMaintenanceDeps,
 } from "../src/agents/orchestrator/scheduleMaintenance";
 import { resolveScreenSelection } from "../src/services/providerConnections";
 import { resolveTenantProviders } from "../src/services/tenantProviders";
@@ -257,12 +257,9 @@ describe("ensureStrategyScanSchedule — baseline arm through the builder", () =
         return {};
       },
       audit: () => {},
-      screenerExecutionContextKey: "k",
-      legacyScheduleMigrationKey: "m",
-      strategyScanCron: "0 * * * *",
-    } as unknown as ScheduleMaintenanceContext;
+    } as unknown as ScheduleMaintenanceDeps;
 
-    await ensureStrategyScanSchedule(ctx, { userLogin: "alice", environment: "PROD" });
+    await ensureStrategyScanSchedule(undefined, undefined, ctx, "0 * * * *", { userLogin: "alice", environment: "PROD" });
 
     expect(armed).toHaveLength(1);
     expect(armed[0].callback).toBe("autonomousOptionsAnalysis");
@@ -314,11 +311,8 @@ describe("ensureStrategyScanSchedule — baseline arm through the builder", () =
         return {};
       },
       audit: () => {},
-      screenerExecutionContextKey: "k",
-      legacyScheduleMigrationKey: "m",
-      strategyScanCron: "0 * * * *",
-    } as unknown as ScheduleMaintenanceContext;
-    await ensureStrategyScanSchedule(ctx, { userLogin: "alice", environment: "PROD" });
+    } as unknown as ScheduleMaintenanceDeps;
+    await ensureStrategyScanSchedule(undefined, undefined, ctx, "0 * * * *", { userLogin: "alice", environment: "PROD" });
     expect(scheduleCalls).toBe(0);
   });
 });

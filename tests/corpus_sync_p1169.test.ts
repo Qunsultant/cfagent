@@ -308,13 +308,7 @@ describe("shared index backfill (S4-4 extraction)", () => {
 
 describe("GET /knowledge/integrity route (S4-4)", () => {
   it("401s without login via the shared unauthenticatedResponse", async () => {
-    const res = await handleKnowledgeCorpusRoutes(
-      new Request("https://agent.internal/api/knowledge/integrity"),
-      new URL("https://agent.internal/api/knowledge/integrity"),
-      "/api/knowledge/integrity",
-      "s1",
-      { env: {}, storage: stubStore({}), userLogin: "" } as any
-    );
+    const res = await handleKnowledgeCorpusRoutes(undefined, undefined, { env: {}, storage: stubStore({}), userLogin: "" } as any, new Request("https://agent.internal/api/knowledge/integrity"), new URL("https://agent.internal/api/knowledge/integrity"), "/api/knowledge/integrity", "s1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(401);
     expect(await res!.json()).toEqual({
@@ -324,19 +318,13 @@ describe("GET /knowledge/integrity route (S4-4)", () => {
   });
 
   it("200s with the integrity JSON shape when logged in, with NO flag check", async () => {
-    const res = await handleKnowledgeCorpusRoutes(
-      new Request("https://agent.internal/api/knowledge/integrity"),
-      new URL("https://agent.internal/api/knowledge/integrity"),
-      "/api/knowledge/integrity",
-      "s1",
-      {
+    const res = await handleKnowledgeCorpusRoutes(undefined, undefined, {
         // Deliberately NO KNOWLEDGE_SERVING_ENABLED: integrity is an
         // audit read, not serving, so the flag must not gate it.
         env: { REPORTS_BUCKET: stubBucket([[]]) },
         storage: stubStore({}),
         userLogin: "tester",
-      } as any
-    );
+      } as any, new Request("https://agent.internal/api/knowledge/integrity"), new URL("https://agent.internal/api/knowledge/integrity"), "/api/knowledge/integrity", "s1");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -383,13 +371,7 @@ describe("POST /knowledge/corpus-sync branch (S4-4)", () => {
   }
 
   async function callSync(ctx: Record<string, unknown>) {
-    return handleKnowledgeCorpusRoutes(
-      new Request("https://agent.internal/knowledge/corpus-sync", { method: "POST" }),
-      new URL("https://agent.internal/knowledge/corpus-sync"),
-      "/knowledge/corpus-sync",
-      "s1",
-      ctx as any
-    );
+    return handleKnowledgeCorpusRoutes(undefined, undefined, ctx as any, new Request("https://agent.internal/knowledge/corpus-sync", { method: "POST" }), new URL("https://agent.internal/knowledge/corpus-sync"), "/knowledge/corpus-sync", "s1");
   }
 
   it("fires, writes the marker on a completed run, and skips while too soon", async () => {

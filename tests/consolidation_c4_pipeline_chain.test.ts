@@ -118,7 +118,7 @@ import {
 } from "../src/services/screenerFollowups";
 import {
   recordScreenerRunMainJob,
-  type AsyncJobsContext,
+  type AsyncJobsDeps,
 } from "../src/agents/orchestrator/asyncJobs";
 
 const identity = { userLogin: "default_trader", environment: "TEST" } as const;
@@ -179,7 +179,7 @@ class C4FakeSql {
   }
 }
 
-function bridgeCtx(sql: C4FakeSql): AsyncJobsContext {
+function bridgeCtx(sql: C4FakeSql): AsyncJobsDeps {
   return {
     ensureTables: () => sql as any,
     sessionKey: () => "default_trader",
@@ -201,7 +201,7 @@ function bridgeCtx(sql: C4FakeSql): AsyncJobsContext {
     createScreenerConfirmation: () => "conf-1",
     agentCtx: { storage: { sql: sql as any } },
     env: {},
-  } as unknown as AsyncJobsContext;
+  } as unknown as AsyncJobsDeps;
 }
 
 /* ------------------------------------------------------------------ */
@@ -492,7 +492,7 @@ describe("C4 stage-chain extension (#1329)", () => {
     const sql = new C4FakeSql();
     const ctx = bridgeCtx(sql);
     const jobId = await recordScreenerRunMainJob(
-      ctx,
+      undefined, undefined, ctx,
       {
         kind: "discovery",
         trigger: "scheduled",

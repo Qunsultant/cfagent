@@ -23,8 +23,8 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
-  type AgenticPaymentsRouteContext,
-} from "../src/server/routes/handlers/agenticPayments";
+  type AgenticPaymentsRouteDeps,
+} from "../src/agents/routes/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 import {
   createD1CommercialDb,
@@ -48,14 +48,14 @@ const req = (method: string, path: string, login: string | null, body?: unknown)
   });
 
 const call = (
-  ctx: AgenticPaymentsRouteContext,
+  ctx: AgenticPaymentsRouteDeps,
   method: string,
   path: string,
   login: string | null,
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(req(method, path, login, body), url, url.pathname, "sess-1", ctx);
+  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
 };
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice 0). */
@@ -121,7 +121,7 @@ function ctxWith(
     env: { ...env, ...(binding ? { PAYMENT_WORKFLOW: binding } : {}) },
     getOrm: getOrm ?? (() => ({}) as DatabaseORM),
     audit: vi.fn(),
-  } as unknown as AgenticPaymentsRouteContext;
+  } as unknown as AgenticPaymentsRouteDeps;
   return ctx;
 }
 

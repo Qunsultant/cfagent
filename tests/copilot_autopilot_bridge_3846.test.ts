@@ -8,12 +8,12 @@ import {
 import {
   deriveTurn,
   isStockCopilotIntent,
-  type ChatTurnHelpersContext,
+  type ChatTurnHelpersDeps,
 } from "../src/agents/orchestrator/chatTurnHelpers";
 import {
   controlStockCopilotViaDoor,
   getStockCopilotStatusViaDoor,
-  type StockCopilotDoorContext,
+  type StockCopilotDoorDeps,
 } from "../src/agents/orchestrator/meshStockCopilotDoor";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MockSqlStorage } from "./mock-sql";
@@ -28,14 +28,14 @@ const PROMPT_BASE = {
 };
 
 function makeDoorCtx(): {
-  ctx: StockCopilotDoorContext;
+  ctx: StockCopilotDoorDeps;
   settings: Map<string, string>;
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 } {
   const sql = new MockSqlStorage();
   const settings = new Map<string, string>();
   const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
-  const ctx: StockCopilotDoorContext = {
+  const ctx: StockCopilotDoorDeps = {
     env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as unknown as Env,
     sql: sql as never,
     readSettingRaw: (key: string) => settings.get(key) ?? null,
@@ -140,14 +140,14 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
       const { ctx } = makeDoorCtx();
 
       // Initial status: autopilot off, hitl mode
-      const initial = await getStockCopilotStatusViaDoor(ctx, "trader1");
+      const initial = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader1");
       expect(initial.copilotExecutionMode).toBe("hitl");
       expect(initial.autopilot.running).toBe(false);
       expect(initial.autopilot.killSwitch).toBe(false);
       expect(initial.autopilot.mode).toBe("hitl");
 
       // Enable 24/7 autopilot, set custom risk limits, and switch chat to autonomous execution mode
-      const updated = await controlStockCopilotViaDoor(ctx, "trader1", {
+      const updated = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader1", {
         autopilotRunning: true,
         copilotExecutionMode: "autonomous",
         sessions: ["pre_market", "regular", "after_hours", "exto"],
@@ -169,7 +169,7 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
       expect(updated.enabledSessions).toEqual(["pre_market", "regular", "after_hours", "exto"]);
 
       // Engage emergency kill-switch via chat control
-      const killed = await controlStockCopilotViaDoor(ctx, "trader1", {
+      const killed = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader1", {
         killSwitch: true,
         killSwitchReason: "Volatility spike halt requested in chat",
       });
@@ -201,7 +201,7 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
       expect(isStockCopilotIntent("enable autopilot")).toBe(true);
       expect(isStockCopilotIntent("Screen the NASDAQ100 for bull put credit spreads")).toBe(false);
 
-      const helperCtx: ChatTurnHelpersContext = {
+      const helperCtx: ChatTurnHelpersDeps = {
         env: {} as Env,
         ensureTables: () => ({}) as never,
         getOrm: () => ({}) as never,
@@ -218,10 +218,9 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
             metadata: { sourceTab: "Chat & Agents", userLogin: "trader1" },
           },
         ],
-        activeTurnMetadata: undefined,
       };
 
-      const derived = await deriveTurn(helperCtx, { messages: [] });
+      const derived = await deriveTurn(undefined, undefined, helperCtx, undefined, { messages: [] });
       expect(derived.sourceTab).toBe("Stock Copilot");
       expect(derived.userLogin).toBe("trader1");
     });

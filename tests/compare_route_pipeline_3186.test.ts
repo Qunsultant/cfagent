@@ -20,8 +20,8 @@ import { MockD1Database } from "./mock-d1";
 
 import {
   handleEtradeOptionsRoutes,
-  type EtradeOptionsRouteContext,
-} from "../src/server/routes/handlers/etradeOptions";
+  type EtradeOptionsRouteDeps,
+} from "../src/agents/routes/etradeOptions";
 import { DynamicOptionsScreener } from "../src/trading";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -124,20 +124,14 @@ describe("compare route through the pipeline (#3186 step 3e)", () => {
       agentCtx: { storage: { ...storage, sql } },
       ensureTables: () => sql,
       getScreenerAgent: () => ({}),
-    } as unknown as EtradeOptionsRouteContext;
+    } as unknown as EtradeOptionsRouteDeps;
     const path = "/api/trading/options/compare";
     const request = new Request(`https://agent.internal${path}`, {
       method: "POST",
       headers: { "x-user-login": "tester", "content-type": "application/json" },
       body: JSON.stringify(compareBody),
     });
-    const response = await handleEtradeOptionsRoutes(
-      request,
-      new URL(`https://agent.internal${path}`),
-      path,
-      "sess-compare-3186",
-      ctx,
-    );
+    const response = await handleEtradeOptionsRoutes(undefined, undefined, ctx, request, new URL(`https://agent.internal${path}`), path, "sess-compare-3186");
     expect(response).not.toBeNull();
     expect(response!.status).toBe(200);
     const body = (await response!.json()) as Record<string, unknown>;

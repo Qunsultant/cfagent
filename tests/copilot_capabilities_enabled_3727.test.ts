@@ -51,7 +51,7 @@ import {
   chatNlqTurnGate,
 } from "../src/agents/orchestrator/meshMcpClient";
 import { resolveChatNlqTurnMode } from "../src/config/chatNlqModes";
-import { resolveScreenerNdGateFromEnv } from "../src/config/screenerModes";
+import { resolveScreenerNdGate, SCREENER_ND_MODE_SWITCH } from "../src/config/screenerModes";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
 
 function stripJsonc(src: string): string {
@@ -147,7 +147,7 @@ describe("copilot capability enablement (#3727) and the chat/NLQ choice (#3740)"
     const env = productionEnv();
     const resolved = resolveChatNlqTurnMode({ env });
     expect(resolved.invalid).toBe(false);
-    expect(resolved.level).toBe("env");
+    expect(resolved.source).toBe("env");
     expect(resolved.mode).toBe("off");
     const audits: Array<{ type: string }> = [];
     const gate = chatNlqTurnGate({
@@ -171,7 +171,7 @@ describe("copilot capability enablement (#3727) and the chat/NLQ choice (#3740)"
     const context = { env, scopedChatNlqModes: { user: "on" } };
     const resolved = resolveChatNlqTurnMode(context);
     expect(resolved.invalid).toBe(false);
-    expect(resolved.level).toBe("user");
+    expect(resolved.source).toBe("user");
     expect(resolved.mode).toBe("on");
     const audits: Array<{ type: string }> = [];
     const gate = chatNlqTurnGate({
@@ -188,7 +188,7 @@ describe("copilot capability enablement (#3727) and the chat/NLQ choice (#3740)"
   });
 
   it("SCREENER_ND_MODE resolves enabled from the production env", () => {
-    const gate = resolveScreenerNdGateFromEnv(productionEnv());
+    const gate = resolveScreenerNdGate(productionEnv()[SCREENER_ND_MODE_SWITCH]);
     expect(gate.invalid).toBe(false);
     expect(gate.enabled).toBe(true);
   });

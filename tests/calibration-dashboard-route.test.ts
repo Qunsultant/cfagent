@@ -10,8 +10,8 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   handleScreenerResearchRoutes,
-  type ScreenerResearchRouteContext,
-} from "../src/server/routes/handlers/screenerResearch";
+  type ScreenerResearchRouteDeps,
+} from "../src/agents/routes/screenerResearch";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 
@@ -26,21 +26,15 @@ function routeCtx(agent: unknown) {
     readSettingRaw: vi.fn(() => null),
     writeSetting: vi.fn(),
     env: {},
-  } as unknown as ScreenerResearchRouteContext;
+  } as unknown as ScreenerResearchRouteDeps;
   return ctx;
 }
 
-function call(ctx: ScreenerResearchRouteContext, path: string) {
-  return handleScreenerResearchRoutes(
-    new Request(`https://agent.internal${path}`, {
+function call(ctx: ScreenerResearchRouteDeps, path: string) {
+  return handleScreenerResearchRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
       method: "GET",
       headers: { "x-user-login": "alice" },
-    }),
-    new URL(`https://agent.internal${path}`),
-    path,
-    "s1",
-    ctx
-  );
+    }), new URL(`https://agent.internal${path}`), path, "s1");
 }
 
 const TRACK = {

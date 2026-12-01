@@ -566,8 +566,7 @@ function b64(bytes: Uint8Array): string {
 
 describe("F. routes (#3345)", () => {
   async function callUpload(env: Record<string, unknown>) {
-    return handleKnowledgeCorpusRoutes(
-      new Request("https://agent.internal/knowledge/corpus", {
+    return handleKnowledgeCorpusRoutes(undefined, undefined, { env, storage: makeStorage(), userLogin: "tester" } as any, new Request("https://agent.internal/knowledge/corpus", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -577,12 +576,7 @@ describe("F. routes (#3345)", () => {
           contentType: "text/html",
           contentBase64: b64(HTML_BYTES),
         }),
-      }),
-      new URL("https://agent.internal/knowledge/corpus"),
-      "/knowledge/corpus",
-      "s1",
-      { env, storage: makeStorage(), userLogin: "tester" } as any
-    );
+      }), new URL("https://agent.internal/knowledge/corpus"), "/knowledge/corpus", "s1");
   }
 
   it("POST /knowledge/corpus with the flag ON -> 201, indexing.state indexed, one corpus upload", async () => {
@@ -632,12 +626,7 @@ describe("F. routes (#3345)", () => {
         return [];
       },
     } as any;
-    const res = await handleKnowledgeCorpusRoutes(
-      new Request("https://agent.internal/knowledge/corpus-sync", { method: "POST" }),
-      new URL("https://agent.internal/knowledge/corpus-sync"),
-      "/knowledge/corpus-sync",
-      "s1",
-      {
+    const res = await handleKnowledgeCorpusRoutes(undefined, undefined, {
         env: {
           REPORTS_BUCKET: bucket,
           AI_SEARCH: binding,
@@ -647,8 +636,7 @@ describe("F. routes (#3345)", () => {
         storage: makeStorage(),
         userLogin: "tester",
         sql,
-      } as any
-    );
+      } as any, new Request("https://agent.internal/knowledge/corpus-sync", { method: "POST" }), new URL("https://agent.internal/knowledge/corpus-sync"), "/knowledge/corpus-sync", "s1");
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, any>;
     expect(body.corpusIndex).toBeTruthy();
