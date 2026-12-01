@@ -19,7 +19,8 @@ describe("dependabot.yml configuration", () => {
     expect(dependabotContent).toContain('package-ecosystem: "npm"');
     expect(dependabotContent).toContain("open-pull-requests-limit: 1");
     expect(dependabotContent).toContain('rebase-strategy: "disabled"');
-    expect(dependabotContent).toContain("npm-dependencies:");
+    expect(dependabotContent).toContain("npm-major-updates:");
+    expect(dependabotContent).toContain("npm-minor-patch-updates:");
   });
 
   it("configures github-actions ecosystem with open-pull-requests-limit, disabled rebase-strategy, and grouping", () => {

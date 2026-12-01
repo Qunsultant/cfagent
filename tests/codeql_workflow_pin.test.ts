@@ -25,9 +25,9 @@ describe("codeql.yml — runner pin and v4 action bump (#1312)", () => {
   });
 
   it("bumps CodeQL actions to v4 and contains no deprecated v3 references", () => {
-    expect(workflow).toContain("uses: github/codeql-action/init@v4");
-    expect(workflow).toContain("uses: github/codeql-action/autobuild@v4");
-    expect(workflow).toContain("uses: github/codeql-action/analyze@v4");
+    expect(workflow).toMatch(/uses: github\/codeql-action\/init@[0-9a-f]{40}\s+# v4/);
+    expect(workflow).toMatch(/uses: github\/codeql-action\/autobuild@[0-9a-f]{40}\s+# v4/);
+    expect(workflow).toMatch(/uses: github\/codeql-action\/analyze@[0-9a-f]{40}\s+# v4/);
     expect(workflow).not.toContain("github/codeql-action/init@v3");
     expect(workflow).not.toContain("github/codeql-action/autobuild@v3");
     expect(workflow).not.toContain("github/codeql-action/analyze@v3");
