@@ -368,7 +368,7 @@ async function callChannelRoute(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const response = await handlePlatformChannelRoutes(request, url, url.pathname, "bizcopilot-chat", {
+  const response = await handlePlatformChannelRoutes(undefined, undefined, {
     env: deps.env,
     // Issue #5608 (G-11): pass the turn audit through as the route
     // handler's funnel, so a BizCopilot mutation emits the
@@ -383,7 +383,7 @@ async function callChannelRoute(
     channels: deps.channels,
     directory: deps.directory,
     operators: deps.operators,
-  });
+  }, request, url, url.pathname, "bizcopilot-chat");
   if (!response) {
     return { ok: false, status: 500, body: { error: "Channel administration did not match a route." } };
   }

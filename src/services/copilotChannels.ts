@@ -58,6 +58,7 @@ import {
 import {
   registerAgentConfigEntry,
   resolveAgentConfig,
+  type AgentConfigSource,
 } from "./agentConfigResolver";
 import type { Env } from "../types";
 
@@ -118,7 +119,13 @@ export function copilotChannelsSettingKey(
   return `copilot_channels:${registrationId}`;
 }
 
-export type CopilotChannelSwitchSource = "stored" | "env" | "default" | "pin";
+/**
+ * Phase 5 (#6983) — the switch source vocabulary is the ONE
+ * registry vocabulary (`AgentConfigSource`); no parallel union.
+ * These entries have no carriers layer, so run/session/user
+ * never decide here, but the type stays the registry's own.
+ */
+export type CopilotChannelSwitchSource = AgentConfigSource;
 
 export interface CopilotChannelResolution {
   registrationId: CopilotRegistrationId;

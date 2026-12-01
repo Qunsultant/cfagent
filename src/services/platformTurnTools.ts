@@ -53,7 +53,7 @@ export function chatNlqTurnGate(deps: {
   if (resolved.invalid) {
     deps.audit(chatNlqConfigErrorEvent(), {
       switch: "CHAT_NLQ_MODE",
-      level: resolved.level,
+      level: resolved.source,
       raw: resolved.raw ?? null,
       resolvedMode: resolved.mode,
     });

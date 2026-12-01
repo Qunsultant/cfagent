@@ -18,7 +18,7 @@
  * F5) comes after this hybrid proves out.
  */
 import type { AsyncJobPorts } from "../data/createAsyncJobPorts";
-import type { AsyncJobsContext } from "../agents/orchestrator/asyncJobs";
+import type { AsyncJobsDeps } from "../agents/orchestrator/asyncJobs";
 import { JobStepRegistry } from "./jobPipelineSteps";
 
 /**
@@ -68,7 +68,7 @@ export type AsyncCapabilityJob = NonNullable<
  * unification).
  */
 export interface AsyncCapabilityExecution {
-  ctx: AsyncJobsContext;
+  ctx: AsyncJobsDeps;
   job: AsyncCapabilityJob;
   jobId: string;
   payload: Record<string, unknown>;

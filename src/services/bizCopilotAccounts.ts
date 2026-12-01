@@ -339,17 +339,11 @@ async function callLookup(
   const url = new URL(
     `https://bizcopilot.internal${platformPath("accountLookup")}?userId=${encodeURIComponent(userId)}`,
   );
-  const response = await handlePlatformAccountRoutes(
-    buildRequest("GET", url, deps.userLogin),
-    url,
-    url.pathname,
-    "bizcopilot-chat",
-    {
+  const response = await handlePlatformAccountRoutes(undefined, undefined, {
       env: deps.env,
       audit: (_type, _agent, payload) =>
         deps.audit(_type, payload as Record<string, unknown>),
-    },
-  );
+    }, buildRequest("GET", url, deps.userLogin), url, url.pathname, "bizcopilot-chat");
   return readRouteResult(response, "Account lookup did not match a route.");
 }
 
@@ -366,18 +360,12 @@ async function callCommercial(
   for (const [key, value] of Object.entries(query)) {
     url.searchParams.set(key, value);
   }
-  const response = await handleAgenticPaymentsRoutes(
-    buildRequest(method, url, deps.userLogin, body),
-    url,
-    bare,
-    "bizcopilot-chat",
-    {
+  const response = await handleAgenticPaymentsRoutes(undefined, undefined, {
       env: deps.env,
       getOrm: deps.getOrm,
       audit: (type, _agent, payload) =>
         deps.audit(type, payload as Record<string, unknown>),
-    },
-  );
+    }, buildRequest(method, url, deps.userLogin, body), url, bare, "bizcopilot-chat");
   return readRouteResult(response, "The commercial route did not match.");
 }
 
@@ -390,21 +378,15 @@ async function callMove(
 ): Promise<AccountRouteResult> {
   const bare = commercialBarePathParams("subscriptionMove", { subscriptionId });
   const url = new URL(`https://bizcopilot.internal${bare}`);
-  const response = await handleAgenticPaymentsRoutes(
-    buildRequest("POST", url, deps.userLogin, {
-      toVersionId,
-      ...(reason ? { reason } : {}),
-    }),
-    url,
-    bare,
-    "bizcopilot-chat",
-    {
+  const response = await handleAgenticPaymentsRoutes(undefined, undefined, {
       env: deps.env,
       getOrm: deps.getOrm,
       audit: (type, _agent, payload) =>
         deps.audit(type, payload as Record<string, unknown>),
-    },
-  );
+    }, buildRequest("POST", url, deps.userLogin, {
+      toVersionId,
+      ...(reason ? { reason } : {}),
+    }), url, bare, "bizcopilot-chat");
   return readRouteResult(response, "The version-move route did not match.");
 }
 

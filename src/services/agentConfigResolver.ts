@@ -15,13 +15,17 @@
  * - Granularity: the most granular available scope wins —
  *   code default → agent class → tenant → instance/
  *   registration → run, where a machinery has that scope.
- * - Layers: stored > env > code default. The env layer is
- *   deployment defaults only; the stored layer is read at
- *   resolve time, so a stored flip is live on the next turn —
- *   nothing is cached at construction.
+ * - Layers: carriers > stored > runtime > env > code default.
+ *   The env layer is deployment defaults only; the stored layer
+ *   is read at resolve time, so a stored flip is live on the
+ *   next turn — nothing is cached at construction. The runtime
+ *   layer (a host-supplied live read, no production supplier
+ *   yet) sits between stored and env. An env-layer value read
+ *   from the config file (Phase 3, #6550) reports source
+ *   "file", not "env".
  * - The effective source is NAMED in every resolution result
  *   (and available to audits): "run" | "session" | "user" |
- *   "stored" | "env" | "pin" | "default".
+ *   "stored" | "runtime" | "env" | "file" | "pin" | "builtin".
  * - Who flips: the operator (deployment layer), the tenant
  *   (self-service, the stored layer's write door), and the
  *   agent itself (its settings door) — every flip through the
@@ -90,9 +94,11 @@ export type AgentConfigSource =
   | "session"
   | "user"
   | "stored"
+  | "runtime"
   | "env"
+  | "file"
   | "pin"
-  | "default";
+  | "builtin";
 
 export interface AgentConfigResolution<T = unknown> {
   entryId: string;
@@ -122,6 +128,13 @@ export interface AgentConfigResolution<T = unknown> {
 export interface AgentConfigDeps {
   /** The hosting instance's settings reader (absent ⇒ no stored layer). */
   readSettingRaw?: (key: string) => string | null;
+  /**
+   * The hosting instance's live runtime reader (absent ⇒ no runtime
+   * layer). Phase 5 (#6983): honored and unit-pinned, populated by no
+   * production supplier yet — the same boundary as the scoped mode
+   * carriers before their owners wire them.
+   */
+  readRuntimeRaw?: (key: string) => unknown | null;
   /** The deployment env (absent ⇒ no env layer). */
   env?: Env | Record<string, unknown> | null;
   /** Run-granularity carriers (run/session/user raw values), where a machinery has them. */
@@ -142,7 +155,7 @@ export interface AgentConfigLayerOutcome<T> {
   issues: string[];
 }
 
-export type AgentConfigLayerName = "carriers" | "stored" | "env";
+export type AgentConfigLayerName = "carriers" | "stored" | "runtime" | "env";
 
 /**
  * One registered configuration entry: how its value is carried
@@ -167,6 +180,13 @@ export interface AgentConfigEntryDef<T = unknown> {
     raw: string | null,
     identity: AgentConfigIdentity,
   ) => AgentConfigLayerOutcome<T>;
+  /** Runtime keys to try, most granular first (the live runtime layer). */
+  runtimeKeys?: (identity: AgentConfigIdentity) => string[];
+  /** Parse the runtime raw under one key. Malformed runtime values never decide (skip + issue). */
+  parseRuntime?: (
+    raw: unknown,
+    identity: AgentConfigIdentity,
+  ) => AgentConfigLayerOutcome<T>;
   /** The deployment-layer var carrying this entry. */
   envVar?: string;
   /** Parse the env raw. Multi-entry vars absorb malformed entries per entry. */
@@ -184,12 +204,12 @@ export interface AgentConfigEntryDef<T = unknown> {
    * What an operator pin freezes: "env" (default) — the env
    * layer's decision when one exists, else the code default
    * (the choice entries: the operator pins the VALUE they set);
-   * "default" — the code default unconditionally (the
+   * "builtin" — the code default unconditionally (the
    * capability entries: their env layer is a disable-only flip
    * list, and the floor exists to bound exactly that flip, so
    * a pinned capability holds its unflipped state).
    */
-  pinValueSource?: "env" | "default";
+  pinValueSource?: "env" | "builtin";
   /** The canonical stored/wire form of a value. */
   formatValue: (value: T) => string;
   /** Validate a write-door value; undefined refuses the write. */
@@ -318,6 +338,26 @@ function envRawValue(
   return fileBackedEnvValue(env as Partial<Env> | undefined, varName);
 }
 
+/**
+ * Phase 5 (#6983) — the env-layer raw value plus whether it came
+ * from the config file. The VALUE is byte-identical to envRawValue
+ * (a direct var wins when defined, else the file-backed value);
+ * only the source reporting splits: a direct var reports "env",
+ * a file-backed value reports "file".
+ */
+function envRawValueSource(
+  env: AgentConfigDeps["env"],
+  varName: string,
+): { value: unknown; fromFile: boolean } {
+  if (!env || typeof env !== "object") return { value: undefined, fromFile: false };
+  const direct = (env as Record<string, unknown>)[varName];
+  if (direct !== undefined) return { value: direct, fromFile: false };
+  return {
+    value: fileBackedEnvValue(env as Partial<Env> | undefined, varName),
+    fromFile: true,
+  };
+}
+
 /** The pin binding one (entry, identity), or null when unpinned. */
 export function agentConfigPinFor(
   entryId: string,
@@ -339,8 +379,8 @@ export function agentConfigPinFor(
 /**
  * Resolve one entry for one agent identity through the ONE
  * chain: operator pin → the entry's layers in its declared
- * order (carriers / stored / env, most granular first within
- * each) → code default. The result names its source; stored
+ * order (carriers / stored / runtime / env, most granular first
+ * within each) → code default. The result names its source; stored
  * state is read at resolve time, so a stored flip is live on
  * the next resolution (the next turn). Throws only for an
  * unregistered entry id.
@@ -379,7 +419,7 @@ export function resolveAgentConfig(
   // stored) are not consulted at all.
   const pin = agentConfigPinFor(entryId, identity, deps.env);
   if (pin) {
-    if (def.pinValueSource !== "default" && def.parseEnv && def.envVar) {
+    if (def.pinValueSource !== "builtin" && def.parseEnv && def.envVar) {
       const out = def.parseEnv(envRawValue(deps.env, def.envVar), identity);
       issues.push(...out.issues);
       if (out.parse.kind === "decision") {
@@ -426,14 +466,28 @@ export function resolveAgentConfig(
       }
       continue;
     }
+    if (layer === "runtime" && deps.readRuntimeRaw && def.runtimeKeys && def.parseRuntime) {
+      for (const key of def.runtimeKeys(identity)) {
+        const out = def.parseRuntime(deps.readRuntimeRaw(key), identity);
+        issues.push(...out.issues);
+        if (out.parse.kind === "decision") {
+          return finish(out.parse.value, "runtime", { scope: key, raw: out.parse.raw });
+        }
+        // A malformed runtime value never decides: the issue is
+        // recorded above and the chain falls through.
+      }
+      continue;
+    }
     if (layer === "env" && def.parseEnv && def.envVar) {
-      const out = def.parseEnv(envRawValue(deps.env, def.envVar), identity);
+      const envRaw = envRawValueSource(deps.env, def.envVar);
+      const envSource = envRaw.fromFile ? "file" : "env";
+      const out = def.parseEnv(envRaw.value, identity);
       issues.push(...out.issues);
       if (out.parse.kind === "decision") {
-        return finish(out.parse.value, "env", { scope: out.parse.scope, raw: out.parse.raw });
+        return finish(out.parse.value, envSource, { scope: out.parse.scope, raw: out.parse.raw });
       }
       if (out.parse.kind === "invalid" && def.envInvalid === "fail-closed") {
-        return finish(def.failClosedValue?.(identity), "env", {
+        return finish(def.failClosedValue?.(identity), envSource, {
           invalid: true,
           raw: out.parse.raw,
         });
@@ -441,7 +495,7 @@ export function resolveAgentConfig(
     }
   }
 
-  return finish(def.codeDefault(identity), "default", {});
+  return finish(def.codeDefault(identity), "builtin", {});
 }
 
 // ---------------------------------------------------------------------------
@@ -497,7 +551,7 @@ for (const capability of ALL_CAPABILITY_IDS as readonly CapabilityId[]) {
         ? { parse: { kind: "decision", value: false, scope: hit.scope }, issues }
         : { parse: { kind: "absent" }, issues };
     },
-    pinValueSource: "default",
+    pinValueSource: "builtin",
     codeDefault: () => true,
     formatValue: (value) => (value ? "on" : "off"),
     parseWriteValue: (raw) => {

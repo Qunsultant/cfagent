@@ -26,7 +26,7 @@ import {
   createScheduledAgentPipelineControl,
   dispatchScheduledPipelineJob,
   pipelineScheduleTaskId,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../agents/scheduledTasksPipeline";
 import { readPipelineDispatcherSeams } from "../agents/pipelineDispatcher";
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
@@ -78,14 +78,13 @@ export async function fireDuePipelineSchedules(
       message: `[pipeline-tick] feed-job config could not be read — running this tick on env + file defaults: ${err instanceof Error ? err.message : String(err)}`,
     }),
   );
-  const ctx: ScheduledTasksPipelineContext = {
-    env,
+  const ctx: ScheduledTasksPipelineDeps = {`r`n    env,
     feedJobConfig,
     ...(seams.control ? { control: seams.control } : {}),
     ...(seams.startWorkflow ? { startWorkflow: seams.startWorkflow } : {}),
     ...(seams.workflowStatus ? { workflowStatus: seams.workflowStatus } : {}),
   };
-  const specs = await collectPipelineScheduleSpecs(ctx);
+  const specs = await collectPipelineScheduleSpecs(undefined, undefined, ctx);
   if (specs.length === 0) return result;
   // Issue #4351 — one declaration filter for every firer: a
   // pipeline task the user paused or deleted is not fired, so
@@ -99,7 +98,7 @@ export async function fireDuePipelineSchedules(
     declared[pipelineScheduleTaskId(spec)] = spec;
   }
   const eligible = await filterUndeclaredTasks(unifiedSchedules, declared);
-  const control = createScheduledAgentPipelineControl(ctx);
+  const control = createScheduledAgentPipelineControl(undefined, undefined, ctx);
   const runStore = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
   const nowMs = now.getTime();
   for (const spec of specs) {
@@ -142,7 +141,7 @@ export async function fireDuePipelineSchedules(
         result.skipped += 1;
         continue;
       }
-      await dispatchScheduledPipelineJob(ctx, spec.jobId, spec.nodePath, taskId);
+      await dispatchScheduledPipelineJob(undefined, undefined, ctx, spec.jobId, spec.nodePath, taskId);
       result.fired += 1;
     } catch (error) {
       result.errors.push({
