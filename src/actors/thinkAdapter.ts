@@ -187,6 +187,7 @@ import type { RetryOptions, Schedule, ScheduleOptions } from "agents";
 import { z } from "zod";
 import PostalMime from "postal-mime";
 import type { AgentEmail } from "agents/email";
+import type { ScreenerExecutionContext } from "../agents/orchestrator/scheduleMaintenance";
 import { DEFAULT_EMAIL_FROM } from "../services/cloudflareEmailSender";
 import {
   createCfActorSchedule,
@@ -735,7 +736,7 @@ export class PortThink extends Think<any> {
 
     const headerLogin = request.headers.get("x-user-login")?.trim();
     const selfWithAuth = this as unknown as {
-      getScreenerExecutionContext?: () => Promise<{ userLogin?: string } | undefined>;
+      getScreenerExecutionContext?: () => Promise<ScreenerExecutionContext | undefined>;
       audit?: (type: string, agent: "orchestrator", payload: Record<string, unknown>) => void;
     };
     let resolvedLogin = headerLogin;
