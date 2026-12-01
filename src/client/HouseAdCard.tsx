@@ -49,8 +49,11 @@ export function HouseAdCard({ campaign, adId, onTrackClick }: HouseAdCardProps) 
     }
   }, [adId]);
 
-  const handleClick = (e: React.MouseEvent) => {
-    e.preventDefault();
+  // One activation path for mouse and keyboard: the card body is a
+  // keyboard-operable control (role="button" + tabIndex + onKeyDown,
+  // the LeftNavBar pinned pattern) — the WCAG gate (#3830) fails on
+  // a div with onClick and none of the three.
+  const activate = () => {
     if (onTrackClick) {
       onTrackClick(campaign);
     } else if (adId && !isAdBeaconsPaused()) {
@@ -67,6 +70,11 @@ export function HouseAdCard({ campaign, adId, onTrackClick }: HouseAdCardProps) 
     window.open(campaign.targetUrl, "_blank", "noopener,noreferrer");
   };
 
+  const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    activate();
+  };
+
   const displayUrl = campaign.targetUrl
     ? new URL(campaign.targetUrl).hostname.replace(/^www\./, "")
     : "google.com/ads";
@@ -81,7 +89,10 @@ export function HouseAdCard({ campaign, adId, onTrackClick }: HouseAdCardProps) 
       </div>
 
       {/* Main Ad Body */}
-      <div className="google-ad-body" onClick={handleClick}>
+      <div className="google-ad-body" onClick={handleClick}
+        role="button" tabIndex={0}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(); } }}
+        aria-label={`Ad: ${campaign.title}`}>
         <div className="google-ad-content">
           <div className="google-ad-url-row">
             <span className="google-ad-display-url">https://{displayUrl}</span>

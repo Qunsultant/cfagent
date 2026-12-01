@@ -48,7 +48,7 @@
       "src/client/components/ui/Drawer.tsx",
       "src/client/components/ui/Modal.tsx"
     ],
-    "keyboardInoperableClickables": 30,
+    "keyboardInoperableClickables": 29,
     "unnamedButtons": 10,
     "unnamedInputs": 62,
     "unnamedSelects": 11,
@@ -190,14 +190,6 @@
       "element": "<Select className=?>",
       "namedBy": "none",
       "key": "src/client/AuditVaultPage.tsx::unnamed-select::<Select className=?>"
-    },
-    {
-      "rule": "keyboard-inoperable-clickable",
-      "file": "src/client/GoogleAdUnit.tsx",
-      "line": 157,
-      "element": "<div className=google-ad-body>",
-      "missing": "role, tabIndex, onKeyDown",
-      "key": "src/client/GoogleAdUnit.tsx::keyboard-inoperable-clickable::<div google-ad-body>"
     },
     {
       "rule": "unnamed-input",
