@@ -114,8 +114,13 @@ describe("APS publisher ID never hardcoded (#6974)", () => {
   });
 
   it("the APS tag URL lives in src/ only in aps.ts", () => {
+    // Match the full tag URL (protocol + path), not a bare domain:
+    // a bare "c.amazon-adsystem.com" substring would also match a
+    // lookalike domain (CodeQL: incomplete URL substring sanitization).
     const hits = walkFiles("src").filter((f) =>
-      readFileSync(f, "utf8").includes("c.amazon-adsystem.com"),
+      readFileSync(f, "utf8").includes(
+        "https://c.amazon-adsystem.com/aax2/apstag.js",
+      ),
     );
     expect(hits).toEqual(["src/client/aps.ts"]);
   });
