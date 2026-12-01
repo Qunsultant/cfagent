@@ -126,7 +126,7 @@ function throwingAgent() {
     runScreen: async () => {
       throw new Error("sync path must not run on the paid seam path");
     },
-    runSharded: async () => {
+    runShardedRetired5828: async () => {
       throw new Error("sync path must not run on the paid seam path");
     },
   } as never;
@@ -145,7 +145,7 @@ function cannedAgent() {
       discoveryMessage: "test",
       filterSummary: "test",
     }),
-    runSharded: async () => [],
+    runShardedRetired5828: async () => [],
   } as never;
 }
 

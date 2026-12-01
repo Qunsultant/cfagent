@@ -116,7 +116,7 @@ const screenerMocks = vi.hoisted(() => {
       discoveryMessage: "mocked",
       filterSummary: "mocked",
     })),
-    runSharded: vi.fn(async (_req: any) => []),
+    runShardedRetired5828: vi.fn(async (_req: any) => []),
   };
   const persist = vi.fn();
   return { fns, persist };
@@ -175,7 +175,7 @@ const baseCtx = (overrides: Partial<MarketDataResearchRouteContext> = {}): Marke
     // the paid gate, so it stays off.
     env: { MARKER: "env", MONETIZATION_ENABLED: "false" } as any,
     audit: vi.fn(),
-    getScreenerAgent: () => ({ runScreen: screenerMocks.fns.runScreen, runSharded: screenerMocks.fns.runSharded }),
+    getScreenerAgent: () => ({ runScreen: screenerMocks.fns.runScreen, runShardedRetired5828: screenerMocks.fns.runShardedRetired5828 }),
     runStockScreenViaEngine: delegateSeamFake(screenerMocks.fns.runScreen),
     persistScreenerReportCanonical: screenerMocks.persist,
     ...overrides,

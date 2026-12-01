@@ -7,7 +7,7 @@
  * the DO SQLite API ResearchAgent uses — so this store interface is async.
  *
  * One record per runScreen execution — manual, scheduled, and every
- * runSharded shard (shards call runScreen) — tracking the run
+ * runShardedRetired5828 shard (shards call runScreen) — tracking the run
  * independently of its result blob: explicit lifecycle, idempotency
  * dedup for scheduled slots, the run's timestamp identity, counts, a
  * deterministic honesty evaluation, escalation on failure, and a

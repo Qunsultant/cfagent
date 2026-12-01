@@ -253,7 +253,7 @@ export async function executeEtradeScreen(args: {
   }
   if (universe === "ALL") {
     // Issue #4278: the sharded sync screen runs through the one
-    // engine seam (was agent.runSharded). The workflow's own
+    // engine seam (was agent.runShardedRetired5828). The workflow's own
     // store + deliver steps own every SUCCESS shard — persisting
     // or delivering one here would double it (the workflow
     // delivers under deliveryId `workflow:<jobId>:<shardId>`,

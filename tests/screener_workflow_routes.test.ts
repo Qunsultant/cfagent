@@ -37,7 +37,7 @@ const throwingAgent = {
   runScreen: async () => {
     throw new Error("sync path must not run on the async branch");
   },
-  runSharded: async () => {
+  runShardedRetired5828: async () => {
     throw new Error("sync path must not run on the async branch");
   },
 } as never;

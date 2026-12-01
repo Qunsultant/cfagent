@@ -196,7 +196,7 @@ export interface ScreenerRunRequest {
   filters?: StockScreenerFilter;
   /** Scheduled: sector label (issue #421: "ALL" when none was selected). */
   sector?: string;
-  /** Universe to screen (#5516: absent → the externalized default). "ALL" auto-shards (see runSharded). */
+  /** Universe to screen (#5516: absent → the externalized default). "ALL" auto-shards (see runShardedRetired5828). */
   universe?: UniverseId;
   /** Scheduled: max standout opportunities (default 5). */
   maxItems?: number;
@@ -3839,8 +3839,21 @@ export class ScreenerAgent extends PortThink {
    * screens. Each shard runs the full pipeline (E*TRADE + Yahoo + grades +
    * PDF) and persists under its own universe key. Returns one result per
    * universe, in shardableUniverses() order.
+   *
+   * @deprecated Issue #5828 ([One engine] #4437 slice 7): retired by
+   * rename, recorded in the deprecation ledger
+   * (docs/architecture/transition/deprecations.md). Superseded by the
+   * engine path: screens dispatch through `ensureScreenerJob`
+   * (`src/workflows/screenDispatch.ts`) onto `JobPipelineWorkflow`,
+   * whose run `shape` is "sharded" when more than one shard
+   * (`src/services/screenerPipelineJobs.ts:2043`; `shardsForUniverse`
+   * in `src/workflows/screenExecutionBroker.ts:75` fans "ALL" out
+   * to every shardable universe). The method stays, per the
+   * no-deletion rule (gitops §22); deletion needs zero consumers
+   * plus an owner decision plus a gate amendment, and is never part
+   * of a program slice.
    */
-  async runSharded(
+  async runShardedRetired5828(
     req: Omit<ScreenerRunRequest, "universe" | "symbols">
   ): Promise<ScreenerRunResult[]> {
     const shards = shardableUniverses();

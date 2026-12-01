@@ -22,7 +22,7 @@ import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { ANALYZE_SCREENER_STEP } from "../src/services/analyzePipelineJobs";
 import {
   buildScreenerJobDefinition,
-  createScreenerStepRegistry,
+  createScreenerStepRegistryRetired5828,
   GOAL_COMPOSITION_STEPS,
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
@@ -251,7 +251,7 @@ async function makeHarness(opts: {
     stores,
     runRecorder: jobRunRecorderFromStore(runStore),
     publisher: ports.publisher,
-    steps: createScreenerStepRegistry(deps),
+    steps: createScreenerStepRegistryRetired5828(deps),
     now: () => new Date(T0),
     newRunId: () => "run-goal-5873",
   });

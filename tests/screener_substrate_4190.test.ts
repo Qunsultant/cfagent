@@ -69,7 +69,7 @@ import {
   SCREENER_SERVE_STEP,
   SCREENER_STORE_STEP,
   buildScreenerJobDefinition,
-  createScreenerStepRegistry,
+  createScreenerStepRegistryRetired5828,
   ensureScreenerJob,
   screenerStepDepsForWorkflow,
   type ScreenerStepDeps,
@@ -549,7 +549,7 @@ describe("job-definition builder (#4190)", () => {
 describe("screener step registry (#4190)", () => {
   it("registers the six screener steps on the built-in registry", async () => {
     const h = await makeHarness();
-    const registry = createScreenerStepRegistry({
+    const registry = createScreenerStepRegistryRetired5828({
       agentFor: () => h.agent as never,
       quoteDepsFor: () => ({
         yahoo: { fetchYahooQuote: async (s: string) => quote(s) },

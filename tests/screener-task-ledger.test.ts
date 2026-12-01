@@ -8,7 +8,7 @@
  * vitest cannot instantiate): task creation precedes screening inside
  * runScreen, and completion/escalation/cancellation follow it, so
  * every caller (broker routes, orchestrator, scheduledTasks, and
- * runSharded via runScreen) is covered.
+ * runShardedRetired5828 via runScreen) is covered.
  */
 import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";

@@ -50,7 +50,7 @@ import {
 } from "../src/services/deliverPipelineJobs";
 import {
   buildScreenerJobDefinition,
-  createScreenerStepRegistry,
+  createScreenerStepRegistryRetired5828,
   SCREENER_ANALYSIS_STEP,
   SCREENER_DELIVER_STEP,
   SCREENER_FEED_STEP,
@@ -385,7 +385,7 @@ async function makeParityHarness(): Promise<ParityHarness> {
   };
 
   const bespokeStores = createInMemoryJobPipelineStores();
-  const bespoke = makeControl(createScreenerStepRegistry(screenerDeps), bespokeStores);
+  const bespoke = makeControl(createScreenerStepRegistryRetired5828(screenerDeps), bespokeStores);
 
   // Issue #5885 (6c): the generic side runs the FULL generic
   // stack now — feed/enrich/analyze/generate/deliver over
@@ -612,7 +612,7 @@ describe("generic deliver carries screener delivery (#5826)", () => {
     const generateOutput = { payload, reportId: "rep-5826", userLogin: "owner" };
     const bespokeSink = makeSink();
     const genericSink = makeSink();
-    const bespokeRegistry = createScreenerStepRegistry({
+    const bespokeRegistry = createScreenerStepRegistryRetired5828({
       agentFor: () => new ScreenerAgent({ storage: new FakeStorage() } as any, {} as any) as never,
       storeReport: async () => {},
       deliverOutcome: bespokeSink.sink,
@@ -697,7 +697,7 @@ describe("generic deliver carries screener delivery (#5826)", () => {
     // generic side through deliver.apply with the same sink.
     const bespokeSink = makeSink();
     const genericSink = makeSink();
-    const bespokeRegistry = createScreenerStepRegistry({
+    const bespokeRegistry = createScreenerStepRegistryRetired5828({
       agentFor: () => new ScreenerAgent({ storage: new FakeStorage() } as any, {} as any) as never,
       storeReport: async () => {},
       deliverOutcome: bespokeSink.sink,
@@ -730,7 +730,7 @@ describe("generic deliver carries screener delivery (#5826)", () => {
     };
     const bespokeSink = makeSink();
     const genericSink = makeSink();
-    const bespokeRegistry = createScreenerStepRegistry({
+    const bespokeRegistry = createScreenerStepRegistryRetired5828({
       agentFor: () => new ScreenerAgent({ storage: new FakeStorage() } as any, {} as any) as never,
       storeReport: async () => {},
       deliverOutcome: bespokeSink.sink,

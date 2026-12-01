@@ -47,7 +47,7 @@ import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
 import { ensureDeliverPipelineJobs } from "../src/services/deliverPipelineJobs";
 import {
-  createScreenerStepRegistry,
+  createScreenerStepRegistryRetired5828,
   readGoalOptionsLegScreen,
   saveGoalOptionsLegDefinition,
   type ScreenerStepDeps,
@@ -977,7 +977,7 @@ describe("control-plane addressing from host surfaces — Q2 (#4192)", () => {
       stores: hostStores,
       runRecorder: jobRunRecorderFromStore(new InMemoryJobRunRecordStore()),
       publisher: null,
-      steps: createScreenerStepRegistry({
+      steps: createScreenerStepRegistryRetired5828({
         agentFor: () => h.agent as never,
         storeReport: async () => {},
         deliverOutcome: async () => {},
