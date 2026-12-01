@@ -935,11 +935,15 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery — profile-derived 
       environment: "TEST",
     });
 
-    expect(result.success).toBe(true);
+    // Issue #6798 (J3) — unbound residency bindings: derivation still
+    // runs (the request IS constructed), but the dispatch fails closed
+    // (the #4854 pin), so the run persists as "failed".
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
     expect(result.data?.runId).toBe("run-derived");
-    expect(result.data?.status).toBe("completed");
-    expect(result.data?.completedCount).toBe(1);
-    expect(result.data?.failedCount).toBe(0);
+    expect(result.data?.status).toBe("failed");
+    expect(result.data?.completedCount).toBe(0);
+    expect(result.data?.failedCount).toBe(1);
     expect((result.data as any)?.abstained).toEqual([]);
 
     const runs = await runStore.list({ userLogin: USER });
@@ -949,7 +953,7 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery — profile-derived 
       inputModel: "profile-derived",
       profileRef: { id: prof.id, name: "Income", version: 1 },
       scheduleId: "sched-derived-1",
-      status: "completed",
+      status: "failed",
       requestCount: 1,
       abstainedCount: 0,
       symbols: ["NVDA"],
@@ -957,7 +961,8 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery — profile-derived 
 
     const stored = await runStore.get("run-derived", { userLogin: USER });
     const outcome = stored!.outcomes[0];
-    expect(outcome.status).toBe("completed");
+    expect(outcome.status).toBe("failed");
+    expect(outcome.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
     const derivation = outcome.derivation!;
     expect(derivation.source).toBe("profile-derived");
     expect(derivation.spot).toBe(130);
@@ -990,15 +995,20 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery — profile-derived 
     });
     expect(outcome.request).toEqual(stored!.requests[0]);
 
-    // Completion audit carries the model, the profile and abstentions.
-    // Audit rows live in D1 now (#6102); the write fire-and-forgets.
-    const completed = await waitForAuditEvents("options.strategy_discovery_completed");
-    expect(completed).toHaveLength(1);
-    expect(auditPayload(completed[0])).toMatchObject({
+    // Failure audit carries the model and the error (the #112
+    // failure path; the audit row lives in D1 now, #6102, and the
+    // write fire-and-forgets).
+    const failed = await waitForAuditEvents("options.strategy_discovery_failed");
+    expect(failed).toHaveLength(1);
+    expect(auditPayload(failed[0])).toMatchObject({
       inputModel: "profile-derived",
-      profileRef: { id: prof.id, name: "Income", version: 1 },
-      abstained: [],
+      runId: "run-derived",
+      trigger: "scheduled",
     });
+    expect(auditPayload(failed[0]).error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
+    expect(orm.messages.create).toHaveBeenCalledWith(
+      expect.objectContaining({ content: expect.stringContaining("Scheduled Strategy Discovery failed") })
+    );
   });
 
   it("records a symbol whose chain cannot be derived as an abstention in a partial run", async () => {
@@ -1014,22 +1024,27 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery — profile-derived 
       environment: "TEST",
     });
 
-    expect(result.success).toBe(true);
-    expect(result.data?.status).toBe("partial");
-    expect(result.data?.completedCount).toBe(1);
-    expect(result.data?.failedCount).toBe(0);
+    // Issue #6798 (J3) — unbound residency bindings: derivation still
+    // runs (NVDA derives, MSFT abstains), but the NVDA dispatch fails
+    // closed (the #4854 pin), so no symbol completes and the run is
+    // "failed", not partial.
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
+    expect(result.data?.status).toBe("failed");
+    expect(result.data?.completedCount).toBe(0);
+    expect(result.data?.failedCount).toBe(1);
     const abstained = (result.data as any)?.abstained as Array<{ symbol: string; reason: string }>;
     expect(abstained).toHaveLength(1);
     expect(abstained[0].symbol).toBe("MSFT");
     expect(abstained[0].reason.length).toBeGreaterThan(0);
 
     const stored = await runStore.get("run-derived-partial", { userLogin: USER });
-    expect(stored!.status).toBe("partial");
+    expect(stored!.status).toBe("failed");
     expect(stored!.symbols).toEqual(["NVDA", "MSFT"]);
     expect(stored!.requestCount).toBe(1);
     expect((stored as any).abstainedCount).toBe(1);
     expect(stored!.outcomes.map((o) => [o.symbol, o.status])).toEqual([
-      ["NVDA", "completed"],
+      ["NVDA", "failed"],
       ["MSFT", "abstained"],
     ]);
     expect(stored!.outcomes[1].request).toBeUndefined();
@@ -1166,8 +1181,12 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery — profile-derived 
       userLogin: USER,
       environment: "TEST",
     });
-    expect(result.success).toBe(true);
-    expect(result.data?.status).toBe("completed");
+    // Issue #6798 (J3) — unbound residency bindings: the watchlist
+    // still resolves and NVDA still derives, but the dispatch fails
+    // closed (the #4854 pin), so the run is "failed".
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
+    expect(result.data?.status).toBe("failed");
     expect(result.data?.symbols).toEqual(["NVDA"]);
     const stored = await runStore.get("run-watchlist", { userLogin: USER });
     expect(stored!.symbols).toEqual(["NVDA"]);
@@ -1406,8 +1425,11 @@ describe("POST /schedules/trigger-discovery with a profile-derived payload (#533
       profileId: prof.id,
     });
     expect(status).toBe(200);
-    expect(body.success).toBe(true);
-    expect(body.data.status).toBe("completed");
+    // Issue #6798 (J3) — unbound residency bindings: the run fails
+    // closed (the #4854 pin); the run row is still persisted.
+    expect(body.success).toBe(false);
+    expect(body.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
+    expect(body.data.status).toBe("failed");
     expect(body.data.abstained).toEqual([]);
 
     const store = new SqlDiscoveryRunStore(sql);
@@ -1430,9 +1452,16 @@ describe("POST /schedules/trigger-discovery with a profile-derived payload (#533
       profileId: prof.id,
     });
     expect(status).toBe(200);
-    expect(body.success).toBe(true);
-    expect(body.data.status).toBe("partial");
-    expect(body.data.failures).toEqual([]);
+    // Issue #6798 (J3) — unbound residency bindings: NVDA's dispatch
+    // fails closed (the #4854 pin) while MSFT still abstains in
+    // derivation, so the run is "failed" with one failure and one
+    // abstention.
+    expect(body.success).toBe(false);
+    expect(body.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
+    expect(body.data.status).toBe("failed");
+    expect(body.data.failures).toHaveLength(1);
+    expect(body.data.failures[0].symbol).toBe("NVDA");
+    expect(body.data.failures[0].error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
     expect(body.data.abstained).toHaveLength(1);
     expect(body.data.abstained[0].symbol).toBe("MSFT");
     expect(typeof body.data.abstained[0].reason).toBe("string");

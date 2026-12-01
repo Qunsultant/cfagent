@@ -156,7 +156,7 @@ describe("Agent conformance (issue #1738)", () => {
     ]);
     // The workflows subpath is a different specifier and stays:
     // issue #4924 supersedes ADR 0004 W13's per-class "foundation
-    // adapter" shape — the five workflow classes now extend the
+    // adapter" shape — the six workflow classes now extend the
     // PortThinkWorkflow port base, and the port module is the sole
     // workflows-specifier import site in src/. Any other importer
     // fails; a new workflow class extends the port, it does not

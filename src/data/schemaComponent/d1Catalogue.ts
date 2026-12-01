@@ -3901,7 +3901,7 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     code: "seed.d1.unified_schedules.insert_nightly_research",
     plane: "d1",
     table: "unified_schedules",
-    statement: `INSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, definition_json, owner_login, provenance_json, alarm_id, paused_at, created_at, updated_at) VALUES ('nightly-research', 'internal', 'paused', 'runResearchSchedule', NULL, '{"type":"interval","intervalSeconds":2592000,"callback":"runResearchSchedule"}', NULL, '{"origin":"system","createdBy":"system","reason":"nightly-research","createdAt":"2026-11-25T00:00:00.000Z"}', NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z')`,
+    statement: `INSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, definition_json, owner_login, provenance_json, alarm_id, paused_at, created_at, updated_at) VALUES ('nightly-research', 'internal', 'active', 'runResearchSchedule', NULL, '{"type":"interval","intervalSeconds":86400,"callback":"runResearchSchedule"}', NULL, '{"origin":"system","createdBy":"system","reason":"nightly-research","createdAt":"2026-11-25T00:00:00.000Z"}', NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z')`,
     kind: "seed",
     form: "literal",
   },

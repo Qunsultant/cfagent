@@ -175,31 +175,37 @@ function alarmsStub(overrides: Record<string, unknown> = {}): any {
 }
 
 describe("4241 stored nightly research record", () => {
-  it("reconcile seeds the one stable nightly research record (id nightly-research, internal, paused, monthly)", async () => {
+  it("reconcile seeds the one stable nightly research record (id nightly-research, internal, active, nightly — #6798 D5)", async () => {
     const store = new InMemoryUnifiedScheduleStore();
     const result = await reconcileSystemScheduleRecords(
       { store, alarms: alarmsStub() },
       NOW,
     );
     expect(result.seeded).toContain("nightly-research");
+    // Issue #6798 (D5) — the generic seed plants paused/monthly,
+    // and the one-time correction resumes the nightly row to
+    // active/nightly and arms it in the same pass.
+    expect(result.reconciledNightlyResearch).toBe(true);
+    expect(result.armed).toContain("nightly-research");
     const record = await store.get("nightly-research");
     expect(record?.id).toBe("nightly-research");
     expect(NIGHTLY_RESEARCH_RECORD_ID).toBe("nightly-research");
     expect(record?.kind).toBe("internal");
-    expect(record?.state).toBe("paused");
+    expect(record?.state).toBe("active");
     // The stored row fires through the research callback, not the
     // old "nightly-research" callback value the derived record used.
     expect(record?.callback).toBe("runResearchSchedule");
     expect(
       (record?.definition as unknown as Record<string, unknown>).intervalSeconds,
-    ).toBe(MONTHLY_SECONDS);
+    ).toBe(86400);
     expect(
       (record?.definition as unknown as Record<string, unknown>).cron,
     ).toBeUndefined();
     expect(record?.provenance.origin).toBe("system");
     expect(record?.provenance.reason).toBe("nightly-research");
     expect(NIGHTLY_RESEARCH_ORIGIN).toBe("nightly-research");
-    expect(record?.alarmId).toBeNull();
+    expect(record?.alarmId).toBe("new-1");
+    expect(record?.pausedAt).toBeNull();
     expect(record?.createdAt).toBe(NOW);
     expect(record?.updatedAt).toBe(NOW);
   });
@@ -208,8 +214,8 @@ describe("4241 stored nightly research record", () => {
     expect(DEFAULT_RESEARCH_JOB_CONFIG.scheduleUtcHour).toBe(21);
     expect(nightlyResearchDispatchCron()).toBe("0 21 * * 1-5");
     // The env moves the guard's cron with the fire hour. The stored
-    // row itself is a monthly interval now — the guard cron is the
-    // research fire rule, not the stored row's cadence.
+    // row itself is a nightly interval now (#6798 D5) — the guard cron
+    // is the research fire rule, not the stored row's cadence.
     expect(nightlyResearchDispatchCron({ scheduleUtcHour: 22 })).toBe("0 22 * * 1-5");
   });
 

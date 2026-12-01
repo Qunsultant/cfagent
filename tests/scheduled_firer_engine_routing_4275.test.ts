@@ -190,14 +190,20 @@ describe("scheduled firer routing (#4275)", () => {
       userLogin: USER,
       environment: "TEST",
     });
-    expect(result.success).toBe(true);
-    expect(result.data?.status).toBe("completed");
+    // Issue #6798 (J3) — unbound residency bindings: the run fails
+    // closed (the #4854 pin) instead of running the engine fallback,
+    // so no strategy job is defined in the caller's engine stores.
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
+    expect(result.data?.status).toBe("failed");
     const stored = await runStore.get("run-firer-live", { userLogin: USER });
     expect(stored!.outcomes).toHaveLength(1);
-    expect(stored!.outcomes[0].status).toBe("completed");
-    expect(stored!.outcomes[0].snapshot?.dataSource).toBe("live");
-    const latest = await assertStrategyJobOnly(sql, d1);
-    expect(latest?.triggeredBy).toBe("scheduled");
+    expect(stored!.outcomes[0].status).toBe("failed");
+    expect(stored!.outcomes[0].error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
+    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const definitions = await engineStores.stores.definitions.listDefinitions();
+    expect(definitions.filter((d) => (d.root as { kind?: string }).kind === "strategy-screen")).toHaveLength(0);
+    expect(definitions.filter((d) => (d.root as { kind?: string }).kind === "options-screen")).toHaveLength(0);
   });
 
   it("snapshot-input mode runs on the stored snapshot through the engine, provenance unchanged", async () => {

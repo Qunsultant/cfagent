@@ -16,8 +16,11 @@
  *   `config/builtin-scheduled-goals.json` (id, cron, operation,
  *   enabled → state, whole object as the definition).
  * - The five schedule seeds are exactly `systemScheduleSeedSpecs`
- *   minus the ledger sweep (kind `internal`, created paused on the
- *   monthly interval 2,592,000s, live callback, system provenance).
+ *   minus the ledger sweep (kind `internal`, live callback, system
+ *   provenance) — four created paused on the monthly interval
+ *   2,592,000s, and nightly-research created active on the nightly
+ *   interval 86,400s (#6798 D5: the reconcile's end state for the
+ *   nightly row, after its one-time correction).
  * - There is deliberately NO seed entry for
  *   `sweep-stale-ledger-tasks`: its row is per-user and the handler
  *   skips with no owner, so a payload-less catalogue row would be
@@ -62,7 +65,7 @@ const GOAL_TUPLE =
   /\('([^']*)', 'goal', '([^']*)', NULL, '([^']*)', '(\{[^']*\})', NULL, NULL, NULL, NULL, '([^']*)', '([^']*)'\)/g;
 /** One VALUES tuple of a system-schedule seed, in column order. */
 const SCHEDULE_TUPLE =
-  /\('([^']*)', 'internal', 'paused', '([^']*)', NULL, '(\{[^']*\})', NULL, '(\{[^']*\})', NULL, '([^']*)', '([^']*)', '([^']*)'\)/g;
+  /\('([^']*)', 'internal', '([^']*)', '([^']*)', NULL, '(\{[^']*\})', NULL, '(\{[^']*\})', NULL, (NULL|'[^']*'), '([^']*)', '([^']*)'\)/g;
 
 describe("schedule seeds agree with their automatic paths (#6503)", () => {
   it("the goals seed carries exactly config/builtin-scheduled-goals.json", () => {
@@ -97,14 +100,17 @@ describe("schedule seeds agree with their automatic paths (#6503)", () => {
   });
 
   it("the five schedule seeds carry exactly the reconcile specs", () => {
-    const expected: Array<{ id: string; callback: string }> = [
-      { id: "token-renewal", callback: "autoRenewETradeTokens" },
-      { id: "retention", callback: "retention" },
-      { id: "nightly-research", callback: "runResearchSchedule" },
-      { id: "sweep-stale-async-jobs", callback: "sweepStaleAsyncJobs" },
-      { id: "schedule-watchdog", callback: "watchdogMissedSchedules" },
+    const expected: Array<{ id: string; callback: string; state: string; intervalSeconds: number; pausedAt: string }> = [
+      { id: "token-renewal", callback: "autoRenewETradeTokens", state: "paused", intervalSeconds: MONTHLY_SECONDS, pausedAt: `'${SEED_LITERAL_TS}'` },
+      { id: "retention", callback: "retention", state: "paused", intervalSeconds: MONTHLY_SECONDS, pausedAt: `'${SEED_LITERAL_TS}'` },
+      // Issue #6798 (D5) — the nightly seed is the reconcile's end
+      // state for the row (active/nightly, no pausedAt), not the
+      // generic paused/monthly shape the reconcile seeds first.
+      { id: "nightly-research", callback: "runResearchSchedule", state: "active", intervalSeconds: 86400, pausedAt: "NULL" },
+      { id: "sweep-stale-async-jobs", callback: "sweepStaleAsyncJobs", state: "paused", intervalSeconds: MONTHLY_SECONDS, pausedAt: `'${SEED_LITERAL_TS}'` },
+      { id: "schedule-watchdog", callback: "watchdogMissedSchedules", state: "paused", intervalSeconds: MONTHLY_SECONDS, pausedAt: `'${SEED_LITERAL_TS}'` },
     ];
-    for (const { id, callback } of expected) {
+    for (const { id, callback, state, intervalSeconds, pausedAt } of expected) {
       const entry = seedEntry(
         `seed.d1.unified_schedules.insert_${id.replaceAll("-", "_")}`,
       );
@@ -112,21 +118,22 @@ describe("schedule seeds agree with their automatic paths (#6503)", () => {
       expect(rows).toHaveLength(1);
       const m = rows[0];
       expect(m[1]).toBe(id);
-      expect(m[2]).toBe(callback);
-      expect(JSON.parse(m[3])).toEqual({
+      expect(m[2]).toBe(state);
+      expect(m[3]).toBe(callback);
+      expect(JSON.parse(m[4])).toEqual({
         type: "interval",
-        intervalSeconds: MONTHLY_SECONDS,
+        intervalSeconds,
         callback,
       });
-      expect(JSON.parse(m[4])).toEqual({
+      expect(JSON.parse(m[5])).toEqual({
         origin: "system",
         createdBy: "system",
         reason: id,
         createdAt: SEED_LITERAL_TS,
       });
-      expect(m[5]).toBe(SEED_LITERAL_TS);
-      expect(m[6]).toBe(SEED_LITERAL_TS);
+      expect(m[6]).toBe(pausedAt);
       expect(m[7]).toBe(SEED_LITERAL_TS);
+      expect(m[8]).toBe(SEED_LITERAL_TS);
     }
   });
 

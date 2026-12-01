@@ -62,7 +62,14 @@
     // atomic dispatch claim (job_already_running), and instances
     // beyond the limit queue rather than refuse. Supersedes the
     // #4213 limit of 1 for this binding only.
-    { "name": "job-pipeline-workflow", "binding": "JOB_PIPELINE_WORKFLOW", "class_name": "JobPipelineWorkflow", "concurrency": { "limit": 32 } }
+    { "name": "job-pipeline-workflow", "binding": "JOB_PIPELINE_WORKFLOW", "class_name": "JobPipelineWorkflow", "concurrency": { "limit": 32 } },
+    // Issue #6798 (slice A3) — discrete scheduled jobs execute in this
+    // workflow residency, so the binding is sized for the few daily/weekly
+    // jobs plus headroom for resume/retry/replay instances. Same-job
+    // duplicates stay serialized by each job's own durable guard (the
+    // goal firing claim, the digest day marker, the backfill weekly guard),
+    // and instances beyond the limit queue rather than refuse.
+    { "name": "discrete-job-workflow", "binding": "DISCRETE_JOB_WORKFLOW", "class_name": "DiscreteJobWorkflow", "concurrency": { "limit": 8 } }
   ],
   // Issue #605 — report PDF blobs live in R2 (bucket provisioned by the
   // owner; reportBlobStore maps screener:*/options:* keys to stocks/*,

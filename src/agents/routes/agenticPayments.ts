@@ -97,7 +97,7 @@ import {
 } from "../../services/paymentWorkflowSubmission";
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
 import { auditEventPort } from "../../data/createAuditEventPorts";
-import { cfpayA2AOperation, cfpaySendEmail, getCfpayConfig } from "../../services/cfpayA2A";
+import { cfpayA2AOperation, getCfpayConfig } from "../../services/cfpayA2A";
 import { NATIVE_PAYMENT_DISCLOSURE } from "../../services/nativeMonetization";
 import {
   deriveNetworkMarker,
@@ -312,9 +312,10 @@ import {
   signUnsubscribeToken,
   type EmailSender,
 } from "../../services/lifecycleEmail";
-import { sendDueDigests } from "../../services/lifecycleDigestPass";
-import { createDigestContentProvider } from "../../services/digestContentProvider";
-import { readReports } from "../../data/createAuditReportPorts";
+import {
+  createLifecycleEmailSender,
+  resolveLifecycleEmailTier,
+} from "../../services/lifecycleDigestPass";
 import { digestDayKey, expiredBalanceFor } from "../../data/lifecyclePorts";
 import { getServiceUserLogin } from "../../security/serviceIdentity";
 import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
@@ -1156,29 +1157,12 @@ export async function handleAgenticPaymentsRoutes(
   // Issue #2522: email content selection resolves the effective
   // tier the same way the premium gate does (src/agents/routes/
   // premium.ts resolvePremiumTier) — two indexed D1 point reads,
-  // on send routes only, never on a hot path. The premium resolver
-  // is deliberately NOT refactored here: slice 2's tested path
-  // stays untouched, and the duplicated 8 lines are the cheaper
-  // risk. Fail direction: unbound → Free (no rows can exist
-  // without a store); present-but-failing → THROW, and the caller
-  // refuses with a typed 503 — mail must never go out on an
-  // unknown tier.
-  const resolveEmailTier = async (userId: string): Promise<StoreTier> => {
-    const store = createCommercialAdapter(ctx.env as { AGENT_DB?: unknown });
-    const subs = createSubscriptionAdapter(ctx.env as { AGENT_DB?: unknown });
-    if (!store || !subs) return "Free";
-    // A fresh DB may hold lifecycle tables but no commercial
-    // tables yet (the welcome is a provisioning trigger and can
-    // precede any account route): ensure first, so "no rows"
-    // reads as Free instead of a missing-table throw. An ensure
-    // failure throws, and the caller maps it to the typed 503 —
-    // the same fail direction as a read failure.
-    await ensureCommercialSchema(store.db);
-    await ensureSubscriptionSchema(subs.db);
-    const account = await store.getAccount(userId);
-    const subscriptions = await subs.listSubscriptions(userId);
-    return resolveEffectiveTier(account, subscriptions, Date.now());
-  };
+  // on send routes only, never on a hot path.
+  // Issue #6798 — the resolver lives in the digest module now
+  // (resolveLifecycleEmailTier); the route calls it, the
+  // DiscreteJobWorkflow executor calls the same function.
+  const resolveEmailTier = async (userId: string): Promise<StoreTier> =>
+    resolveLifecycleEmailTier(ctx.env, userId);
   // Issue #2208: lifecycle store (referral credits, notification
   // preferences, digest guard). Same fail-closed shape as the
   // commercial store: unbound AGENT_DB is a 503, never a silent
@@ -1204,39 +1188,11 @@ export async function handleAgenticPaymentsRoutes(
   // Issue #2208: lifecycle mail sender, reusing the existing
   // delivery paths (cfpay A2A email first, env.EMAIL fallback —
   // the research-delivery pattern). No new mail transport.
-  const lifecycleSender = (): EmailSender | null => {
-    const cfpay = getCfpayConfig(ctx.env);
-    if (cfpay) {
-      return {
-        send: async ({ to, subject, body }) => {
-          const r = await cfpaySendEmail(cfpay, to, subject, body);
-          return r.ok ? { ok: true } : { ok: false, error: r.error ?? "cfpay email failed" };
-        },
-      };
-    }
-    const emailBinding = (ctx.env as unknown as Record<string, unknown>)["EMAIL"] as
-      | { send?: (input: { from: string; to: string; subject: string; text: string }) => Promise<unknown> }
-      | undefined;
-    if (emailBinding && typeof emailBinding.send === "function") {
-      const localSend = emailBinding.send;
-      return {
-        send: async ({ to, subject, body }) => {
-          try {
-            await localSend({
-              from: "noreply@agent.openaimp.com",
-              to,
-              subject,
-              text: body,
-            });
-            return { ok: true };
-          } catch (err: any) {
-            return { ok: false, error: err?.message ?? "local email send failed" };
-          }
-        },
-      };
-    }
-    return null;
-  };
+  // Issue #6798 — the sender lives in the digest module now
+  // (createLifecycleEmailSender); the route calls it, the
+  // DiscreteJobWorkflow executor calls the same function.
+  const lifecycleSender = (): EmailSender | null =>
+    createLifecycleEmailSender(ctx.env);
   // Issue #2208: unsubscribe-token secret (NAME only — the value
   // is a worker secret, never in code). Unbound means digests go
   // out without an unsubscribe link, and the unsubscribe route
@@ -9595,9 +9551,10 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
   // Semantics: already-ran-today is a 200 with fired:false (the
   // tick calling again is normal); an unbound store or missing
   // transport is a 503 with NO day marker (retry next tick);
-  // a thrown pass is a 500 with NO marker (retry next tick;
+  // a dispatch failure is a 500 with NO marker (retry next tick;
   // per-user day guards make the retry idempotent). The day
-  // marker is written only after a completed pass. The tick
+  // marker is written by the workflow executor, only after its
+  // completed pass — never by this route. The tick
   // supplies no itemsByUser, so scheduled sends use the
   // digest content provider (#2981: tenant projection
   // highlights); an operator/system caller may still supply
@@ -9635,38 +9592,25 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         }
       }
       // Issue #2981 (monetization Phase 2.18): the tick's
-      // itemsProvider. An operator/system caller may still supply
+      // itemsByUser. An operator/system caller may still supply
       // itemsByUser (including an explicit empty override); when
-      // no override exists for a subscriber, the digest content
-      // provider reads that subscriber's tenant projection
-      // (agent_reports via readReports). The provider never
-      // invents content: no windowed reports → [] → the pass
-      // honestly skips that subscriber.
-      const digestContentProvider = createDigestContentProvider((tenantId) =>
-        readReports(ctx.env as { AGENT_DB?: unknown }, tenantId),
-      );
-      const summary = await sendDueDigests({
-        store: lifecycle,
-        sender,
-        tierResolver: (userId) => resolveEmailTier(userId),
-        itemsProvider: async (userId, tenantId) =>
-          itemsByUser[userId] !== undefined
-            ? itemsByUser[userId]
-            : digestContentProvider(userId, tenantId),
+      // no override exists for a subscriber, the executor's
+      // digest content provider reads that subscriber's tenant
+      // projection (agent_reports via readReports). The provider
+      // never invents content: no windowed reports → [] → the
+      // pass honestly skips that subscriber.
+      // Issue #6798 (D11) — the pass executes on the discrete-job
+      // workflow (R2), not inline in this route: the executor
+      // re-checks the already-ran guard, sends through the same
+      // content provider, and marks the day itself. The route only
+      // dispatches and returns a queued receipt; a dispatch failure
+      // is a 500 with NO marker (retry next tick).
+      const { startDiscreteJob } = await import("../../services/discreteJobDispatch");
+      const { instanceId } = await startDiscreteJob(ctx.env, "lifecycle-digest", {
+        itemsByUser,
+        trigger: "scheduled",
       });
-      await lifecycle.markDigestPassRun(day);
-      try {
-        await ctx.audit("lifecycle.digest.pass", "payments", {
-          day,
-          attempted: summary.attempted,
-          sent: summary.sent,
-          skipped: summary.skipped,
-          failed: summary.failed,
-        });
-      } catch {
-        // Audit failure never changes the pass result.
-      }
-      return Response.json({ code: "SUCCESS_LIFECYCLE_DIGEST_SENT", fired: true, dateKey: day, summary });
+      return Response.json({ code: "SUCCESS_LIFECYCLE_DIGEST_QUEUED", fired: true, queued: true, workflowInstanceId: instanceId, dateKey: day });
     } catch (err: any) {
       return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }

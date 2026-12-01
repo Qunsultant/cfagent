@@ -113,10 +113,12 @@ describe("stale sweep wiring (#618)", () => {
     const reconcile = managementRegion("export async function reconcileSystemScheduleRecords(");
     expect(reconcile).toContain("deps.store.get(spec.id)");
     expect(reconcile).toContain("if (!existing)");
-    expect(reconcile).toContain("await deps.store.save(record)");
+    // Issue #6798 (J1): the seeded local is named `seeded` now, and
+    // the seeded record flows on into the reconcile leg (no `continue`).
+    expect(reconcile).toContain("await deps.store.save(seeded)");
     // The existence check must precede the seed save.
     expect(reconcile.indexOf("deps.store.get(spec.id)")).toBeLessThan(
-      reconcile.indexOf("await deps.store.save(record)"),
+      reconcile.indexOf("await deps.store.save(seeded)"),
     );
   });
 
@@ -172,10 +174,11 @@ describe("stale async-job sweep wiring (#3784)", () => {
     const reconcile = managementRegion("export async function reconcileSystemScheduleRecords(");
     expect(reconcile).toContain("deps.store.get(spec.id)");
     expect(reconcile).toContain("if (!existing)");
-    expect(reconcile).toContain("await deps.store.save(record)");
+    // Issue #6798 (J1): the seeded local is named `seeded` now.
+    expect(reconcile).toContain("await deps.store.save(seeded)");
     // The existence check must precede the seed save.
     expect(reconcile.indexOf("deps.store.get(spec.id)")).toBeLessThan(
-      reconcile.indexOf("await deps.store.save(record)"),
+      reconcile.indexOf("await deps.store.save(seeded)"),
     );
   });
 

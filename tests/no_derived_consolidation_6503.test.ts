@@ -991,8 +991,8 @@ describe("6503 start-paused control is honored at creation", () => {
   });
 });
 
-describe("6503 seeding: reconcile creates the six as stored paused rows", () => {
-  it("seeds all six paused on a monthly interval with no alarm", async () => {
+describe("6503 seeding: reconcile creates the six as stored paused rows (nightly-research corrected to active/nightly, #6798 D5)", () => {
+  it("seeds all six paused on a monthly interval with no alarm — except nightly-research, corrected to active/nightly in the same pass (#6798 D5)", async () => {
     const store = new InMemoryUnifiedScheduleStore();
     const result = await reconcileSystemScheduleRecords(
       { store, alarms: alarmsStub() },
@@ -1000,8 +1000,21 @@ describe("6503 seeding: reconcile creates the six as stored paused rows", () => 
       { userLogin: "mars" },
     );
     expect(result.seeded).toEqual([...SIX_IDS]);
+    // Issue #6798 (D5) — the nightly-research seed is the one
+    // exception: the generic seed plants paused/monthly, and the
+    // one-time correction resumes it to active/nightly and arms it
+    // in the same pass, so a fresh store's nightly run fires.
+    expect(result.reconciledNightlyResearch).toBe(true);
+    expect(result.armed).toEqual(["nightly-research"]);
     for (const id of SIX_IDS) {
       const record = await store.get(id);
+      if (id === "nightly-research") {
+        expect(record?.state).toBe("active");
+        expect(record?.definition).toMatchObject({ type: "interval", intervalSeconds: 86400 });
+        expect(record?.alarmId).toBe("alarm-1");
+        expect(record?.pausedAt).toBeNull();
+        continue;
+      }
       expect(record?.state).toBe("paused");
       expect(record?.kind).toBe("internal");
       expect(record?.callback).toBe(CALLBACKS[id]);
@@ -1010,6 +1023,42 @@ describe("6503 seeding: reconcile creates the six as stored paused rows", () => 
     }
     const ledger = await store.get("sweep-stale-ledger-tasks");
     expect((ledger?.definition as Record<string, unknown>).payload).toEqual({ userLogin: "mars" });
+  });
+
+  it("corrects a pre-existing legacy paused/monthly nightly-research row to active/nightly, and leaves an operator-paused row at another interval alone (#6798 D5)", async () => {
+    const store = new InMemoryUnifiedScheduleStore();
+    await store.save(storedSystemRecord("nightly-research", "paused"));
+    const armed: Array<unknown[]> = [];
+    const alarms = alarmsStub({
+      arm: async (...args: unknown[]) => {
+        armed.push(args);
+        return { id: "alarm-nightly", callback: "runResearchSchedule" };
+      },
+    });
+    const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, { userLogin: "mars" });
+    expect(result.reconciledNightlyResearch).toBe(true);
+    expect(result.armed).toEqual(["nightly-research"]);
+    const record = await store.get("nightly-research");
+    expect(record?.state).toBe("active");
+    expect(record?.definition).toMatchObject({ type: "interval", intervalSeconds: 86400 });
+    expect(record?.pausedAt).toBeNull();
+    expect(record?.alarmId).toBe("alarm-nightly");
+    expect((armed[0][0] as Record<string, unknown>).intervalSeconds).toBe(86400);
+
+    // An operator pause at a different interval is NOT the shipped
+    // legacy seed, so the correction never touches it.
+    const store2 = new InMemoryUnifiedScheduleStore();
+    const operatorPaused = storedSystemRecord("nightly-research", "paused");
+    await store2.save({
+      ...operatorPaused,
+      definition: { type: "interval", intervalSeconds: 3600, callback: CALLBACKS["nightly-research"] },
+    });
+    const result2 = await reconcileSystemScheduleRecords({ store: store2, alarms: alarmsStub() }, NOW, { userLogin: "mars" });
+    expect(result2.reconciledNightlyResearch).toBe(false);
+    expect(result2.armed).toEqual([]);
+    const kept = await store2.get("nightly-research");
+    expect(kept?.state).toBe("paused");
+    expect(kept?.definition).toMatchObject({ type: "interval", intervalSeconds: 3600 });
   });
 
   it("skips the ledger-sweep seed when no userLogin is known", async () => {
@@ -1044,9 +1093,13 @@ describe("6503 seeding: reconcile creates the six as stored paused rows", () => 
       },
     });
     const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, { userLogin: "mars" });
-    expect(result.armed).toEqual(["schedule-watchdog"]);
-    expect(armed).toHaveLength(1);
-    expect((armed[0][0] as Record<string, unknown>).intervalSeconds).toBe(MONTHLY_SECONDS);
+    // Issue #6798 (D5) — the empty store also seeds nightly-research,
+    // which the one-time correction resumes to active/nightly and
+    // arms in the same pass (spec order: nightly before watchdog).
+    expect(result.armed).toEqual(["nightly-research", "schedule-watchdog"]);
+    expect(armed).toHaveLength(2);
+    expect((armed[0][0] as Record<string, unknown>).intervalSeconds).toBe(86400);
+    expect((armed[1][0] as Record<string, unknown>).intervalSeconds).toBe(MONTHLY_SECONDS);
     expect(await (await store.get("schedule-watchdog"))?.alarmId).toBe("alarm-new");
   });
 
@@ -1083,7 +1136,9 @@ describe("6503 seeding: reconcile creates the six as stored paused rows", () => 
     const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, { userLogin: "mars" });
     expect(result.cancelledStaleAlarms).toEqual([]);
     expect(cancelled).toEqual([]);
-    expect(result.armed).toEqual([]);
+    // Issue #6798 (D5) — the empty store also seeds nightly-research,
+    // which the one-time correction resumes and arms in the same pass.
+    expect(result.armed).toEqual(["nightly-research"]);
   });
 });
 

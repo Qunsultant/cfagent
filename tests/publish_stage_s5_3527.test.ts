@@ -53,6 +53,11 @@ import {
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { listD1JobOutcomes } from "../src/services/runLedgerReads";
+import { foldReportsBackfillRunOutcome } from "../src/services/discreteJobExecutors";
+import {
+  createD1JobRunRecordDb,
+  ensureJobRunRecordsSchema,
+} from "../src/data/d1JobRunRecordAdapter";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
@@ -551,6 +556,24 @@ describe("C. reports sweep route recording (#3527 S5)", () => {
     VECTOR_MEMORY: { upsert: async () => {} },
   };
 
+  /** Env that dispatches the sweep through the start seam (no workflow starts). */
+  function dispatchEnv(extra: Record<string, unknown> = {}) {
+    const started: Array<{ job: string; params: Record<string, unknown> }> = [];
+    return {
+      env: {
+        ...stubIndexEnv,
+        ...extra,
+        DISCRETE_JOB_DISPATCH_SEAMS: {
+          startWorkflow: async (job: string, params: Record<string, unknown>) => {
+            started.push({ job, params });
+            return { instanceId: "wf-backfill-s5" };
+          },
+        },
+      },
+      started,
+    };
+  }
+
   function callSweep(ctx: Record<string, unknown>, headers: Record<string, string> = { "x-user-login": "tester" }) {
     return handleReportsRoutes(
       new Request("https://agent.internal/trading/reports/index-backfill-sweep", {
@@ -564,96 +587,108 @@ describe("C. reports sweep route recording (#3527 S5)", () => {
     );
   }
 
-  it("characterization: the fired response shape is exactly the S4 shape", async () => {
+  it("characterization: the fired response shape is the queued receipt (#6798 D12 — no inline totals)", async () => {
     const sql = stubSql({ reportRows });
-    const res = await callSweep({ ensureTables: () => sql, env: stubIndexEnv });
+    const { env, started } = dispatchEnv();
+    const res = await callSweep({ ensureTables: () => sql, env });
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, any>;
     expect(body.success).toBe(true);
-    expect(body.upserted).toBe(2);
-    expect(body.skippedRetention).toBe(1);
-    expect(body.rows).toBe(3);
-    expect(body.pages).toBe(1);
-    expect(body.complete).toBe(true);
+    expect(body.queued).toBe(true);
+    expect(body.workflowInstanceId).toBe("wf-backfill-s5");
     expect(typeof body.ranAt).toBe("string");
+    // The route runs nothing inline: no sweep totals ride the receipt.
+    expect("upserted" in body).toBe(false);
+    expect("rows" in body).toBe(false);
+    expect("pages" in body).toBe(false);
+    expect(started).toHaveLength(1);
+    expect(started[0].job).toBe("reports-index-backfill");
   });
 
-  it("a fired sweep records the summary outcome AND the totals run row", async () => {
+  it("a fired sweep records the summary outcome and NO run row (the executor folds it, #6798 D12)", async () => {
     const orm = stubOrmEvents();
     const sql = stubSql({ reportRows });
     const { mock: d1Mock, store: d1Store } = makeD1Audit();
-    // #6101: the sweep reads D1 once AGENT_DB is bound — seed the
-    // rows there (the DO stub's reportRows no longer feed it).
-    await seedD1Reports(d1Mock, reportRows);
+    const { env, started } = dispatchEnv({ SERVICE_USER_LOGIN: "svc-bot", AGENT_DB: d1Mock });
     const res = await callSweep({
       ensureTables: () => sql,
-      env: { ...stubIndexEnv, SERVICE_USER_LOGIN: "svc-bot", AGENT_DB: d1Mock },
+      env,
       getOrm: () => ({ events: orm.events }),
     }, { "x-user-login": "svc-bot", "x-actor-kind": "background" });
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, any>;
+    expect(body.queued).toBe(true);
+    // The service-identity caller rides trigger "scheduled".
+    expect(started[0].params).toMatchObject({ trigger: "scheduled" });
 
     const outcomes = await outcomePayloads(d1Store);
     expect(outcomes).toHaveLength(1);
     expect(outcomes[0].job).toBe("reports-index-backfill");
     expect(outcomes[0].outcome).toBe("ran");
 
+    // The totals run row is the executor's fold, not the route's:
+    // no run row exists until the workflow runs.
     const runs = await listD1JobOutcomes({ AGENT_DB: d1Mock }, { limit: 10 });
-    expect(runs).toHaveLength(1);
-    const run = runs[0];
-    expect(run.id).toBe(`reports-index-backfill:${body.ranAt}`);
-    expect(run.kind).toBe("reports");
-    expect(run.origin).toBe("reports-index-backfill");
-    expect(run.trigger).toBe("scheduled");
-    expect(run.status).toBe("completed");
-    expect(run.scanned).toBe(3);
-    expect(run.matched).toBe(2);
-    expect(run.deliveryStates).toEqual({
-      pages: "1",
-      upserted: "2",
-      skippedRetention: "1",
-    });
-    expect(run.createdAt).toBe(body.ranAt);
+    expect(runs).toHaveLength(0);
   });
 
   it("a guard-skipped sweep records the skip outcome and NO run row", async () => {
     const orm = stubOrmEvents();
     const sql = stubSql({ reportRows });
     const { mock: d1Mock, store: d1Store } = makeD1Audit();
-    // #6101: seed D1 so the first (firing) call reads real rows;
-    // the second call is guard-skipped before any read.
-    await seedD1Reports(d1Mock, reportRows);
+    // Issue #6798 (D12) — the guard reads the ledger: seed a
+    // recent successful run row the way the executor folds it, so
+    // the tick skips before any dispatch.
+    await ensureJobRunRecordsSchema(createD1JobRunRecordDb(d1Mock as never));
+    const recentAt = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString();
+    await foldReportsBackfillRunOutcome({ AGENT_DB: d1Mock } as never, {
+      ranAt: recentAt,
+      status: "completed",
+      trigger: "scheduled",
+    });
+    const { env } = dispatchEnv({ AGENT_DB: d1Mock });
     const ctx = {
       ensureTables: () => sql,
-      env: { ...stubIndexEnv, AGENT_DB: d1Mock },
+      env,
       getOrm: () => ({ events: orm.events }),
     };
-    const first = await callSweep(ctx);
-    expect(first!.status).toBe(200);
-    const second = await callSweep(ctx);
-    const secondBody = (await second!.json()) as Record<string, any>;
-    expect(secondBody.skipped).toBe(true);
-    expect(secondBody.reason).toBe("too-soon");
+    const res = await callSweep(ctx);
+    expect(res!.status).toBe(200);
+    const body = (await res!.json()) as Record<string, any>;
+    expect(body.skipped).toBe(true);
+    expect(body.reason).toBe("too-soon");
+    expect(body.lastFiredAt).toBe(recentAt);
 
     const outcomes = await outcomePayloads(d1Store);
-    expect(outcomes.map((o) => o.outcome)).toEqual(["ran", "skipped"]);
-    expect(outcomes[1].job).toBe("reports-index-backfill");
-    expect(outcomes[1].reason).toBe("too-soon");
-    expect(await listD1JobOutcomes({ AGENT_DB: d1Mock }, { limit: 10 })).toHaveLength(1);
+    expect(outcomes).toHaveLength(1);
+    expect(outcomes[0].job).toBe("reports-index-backfill");
+    expect(outcomes[0].outcome).toBe("skipped");
+    expect(outcomes[0].reason).toBe("too-soon");
+    // The seeded row is the only run row: the skipped tick folds none.
+    const runs = await listD1JobOutcomes({ AGENT_DB: d1Mock }, { limit: 10 });
+    expect(runs).toHaveLength(1);
+    expect(runs[0].id).toBe(`reports-index-backfill:${recentAt}`);
   });
 
-  it("a throwing sweep records failed in both stores and still answers 500 with no marker", async () => {
+  it("a throwing dispatch records failed in the outcome sink only and still answers 500 with no marker", async () => {
     const orm = stubOrmEvents();
     const sql = stubSql({ reportRows });
     const { mock: d1Mock, store: d1Store } = makeD1Audit();
-    // #6101: seed D1, then fail the D1 read itself — the DO stub's
-    // failReports is dead once AGENT_DB is bound (the DO read is
-    // never reached), so the throw moves onto the read path.
-    await seedD1Reports(d1Mock, reportRows);
-    failingD1Reports(d1Mock);
+    // Issue #6798 (D12) — the route never reads reports now, so the
+    // throw moves onto the dispatch: the start seam refuses, the
+    // route records the failed outcome, and no run row exists (no
+    // run was created).
     const res = await callSweep({
       ensureTables: () => sql,
-      env: { ...stubIndexEnv, AGENT_DB: d1Mock },
+      env: {
+        ...stubIndexEnv,
+        AGENT_DB: d1Mock,
+        DISCRETE_JOB_DISPATCH_SEAMS: {
+          startWorkflow: async () => {
+            throw new Error("discrete_job_workflow_not_configured: no binding");
+          },
+        },
+      },
       getOrm: () => ({ events: orm.events }),
     });
     expect(res!.status).toBe(500);
@@ -666,9 +701,7 @@ describe("C. reports sweep route recording (#3527 S5)", () => {
     expect(outcomes[0].errorCode).toBe("reports_index_backfill_failed");
 
     const runs = await listD1JobOutcomes({ AGENT_DB: d1Mock }, { limit: 10 });
-    expect(runs).toHaveLength(1);
-    expect(runs[0].status).toBe("failed");
-    expect(runs[0].codedError).toBe("reports_index_backfill_failed");
+    expect(runs).toHaveLength(0);
   });
 });
 

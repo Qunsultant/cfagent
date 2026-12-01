@@ -56,9 +56,8 @@ import {
   readPersistedTechnicalsBars,
 } from "../src/services/feedJobs";
 import { resolveApiCaller } from "../src/server/resolveApiCaller";
-import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
-import { loadHuntCloses } from "../src/services/opportunityHunt";
+import { loadHuntCloses, executeOpportunityHunt } from "../src/services/opportunityHunt";
 import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
 import type { YahooDailyBar } from "../src/trading/technicals";
@@ -66,19 +65,6 @@ import type { YahooDailyBar } from "../src/trading/technicals";
 const CALLER = { userLogin: "test-user", principalKind: "session" as const };
 const HUNT_ENV = { AGENT_DB: {} } as never;
 const NOW = new Date("2026-11-23T12:00:00.000Z");
-
-function makeCtx() {
-  const store = new Map<string, unknown>();
-  return {
-    store,
-    ctx: {
-      storage: {
-        get: async (k: string) => (store.has(k) ? store.get(k) : undefined),
-        put: async (k: string, v: unknown) => void store.set(k, v),
-      },
-    },
-  };
-}
 
 function makeEnv() {
   return {
@@ -91,9 +77,18 @@ function makeEnv() {
   } as any;
 }
 
-function makeAgent(): any {
-  const { ctx } = makeCtx();
-  return new (ScheduledAgent as any)(ctx, makeEnv());
+// Issue #6798 (J5) — the scheduled entry point is the discrete-job
+// executor now: ScheduledAgent.huntOpportunities was deleted, its body
+// moved verbatim into executeOpportunityHuntJob. The pins below are on
+// the loader + the hunt result, which are unchanged by the move — so
+// the tests call the shared hunt function with the one loader, the
+// same loader the executor builds (loadHuntCloses over the mocked
+// persisted bars).
+async function runScheduledHunt(env: any) {
+  return executeOpportunityHunt({
+    now: () => NOW,
+    loadCloses: () => loadHuntCloses(env, NOW),
+  });
 }
 
 function bars(closes: number[]): YahooDailyBar[] {
@@ -152,8 +147,7 @@ beforeEach(() => {
 describe("one loader: the scheduled path (#6733)", () => {
   it("runs the hunt through loadHuntCloses and stays entries-only", async () => {
     mockDipBars();
-    const agent = makeAgent();
-    const result = await agent.huntOpportunities(NOW);
+    const result = await runScheduledHunt(makeEnv());
 
     expect(result.scanned).toBe(2);
     expect(result.skipped).toBe(1);
@@ -202,8 +196,7 @@ describe("one loader: the scheduled path (#6733)", () => {
 
   it("the Hono API path and the scheduled path return the same result for the same bars", async () => {
     mockDipBars();
-    const agent = makeAgent();
-    const scheduled = await agent.huntOpportunities(NOW);
+    const scheduled = await runScheduledHunt(makeEnv());
 
     mockDipBars();
     const honoRes = await handleHuntApiRoutes(
@@ -247,9 +240,8 @@ describe("one loader: the scheduled path (#6733)", () => {
 
   it("replay parity: two scheduled runs over the same bars are identical", async () => {
     mockDipBars();
-    const agent = makeAgent();
-    const first = await agent.huntOpportunities(NOW);
-    const second = await agent.huntOpportunities(NOW);
+    const first = await runScheduledHunt(makeEnv());
+    const second = await runScheduledHunt(makeEnv());
     const { asOf: _firstAsOf, ...firstRest } = first;
     const { asOf: _secondAsOf, ...secondRest } = second;
     expect(secondRest).toEqual(firstRest);
@@ -266,10 +258,9 @@ describe("one loader: the scheduled path (#6733)", () => {
 
   it("names the unbound store instead of failing silently", async () => {
     vi.mocked(createFeedDatasetAdapter).mockReturnValue(null);
-    const agent = makeAgent();
     let message = "";
     try {
-      await agent.huntOpportunities(NOW);
+      await runScheduledHunt(makeEnv());
     } catch (err) {
       message = err instanceof Error ? err.message : String(err);
     }
@@ -283,16 +274,14 @@ describe("one loader: the scheduled path (#6733)", () => {
     vi.mocked(readPersistedTechnicalsBars).mockResolvedValue(
       undefined as never,
     );
-    const agent = makeAgent();
-    await expect(agent.huntOpportunities(NOW)).rejects.toThrow(
+    await expect(runScheduledHunt(makeEnv())).rejects.toThrow(
       /opportunity_hunt_no_bars/,
     );
   });
 
   it("fails named when the persisted copy is stale", async () => {
     mockBars(new Map([["AAAA", bars(Array(15).fill(100))]]), true);
-    const agent = makeAgent();
-    await expect(agent.huntOpportunities(NOW)).rejects.toThrow(
+    await expect(runScheduledHunt(makeEnv())).rejects.toThrow(
       /opportunity_hunt_no_bars/,
     );
   });

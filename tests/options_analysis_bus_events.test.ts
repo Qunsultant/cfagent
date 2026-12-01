@@ -91,17 +91,21 @@ describe("autonomousOptionsAnalysis event-bus publication (#223)", () => {
 
   it("publishes options.completed after a successful run", async () => {
     const { service, publish } = spiedService();
+    // Issue #6798 (J4): a scheduled run queues via the sharded branch
+    // and publishes nothing synchronously; the publication is pinned
+    // via the manual/monolithic path, and the event echoes the trigger.
     const result = await service.autonomousOptionsAnalysis({
       symbols: ["AAPL"],
       thesis: "bullish",
       riskProfile: "balanced",
+      trigger: "manual",
     });
     expect(result.success).toBe(true);
     const events = publish.mock.calls.map((c) => c[0]);
     const completed = events.find((e: any) => e.type === "options.completed");
     expect(completed).toBeDefined();
     expect(completed.thesis).toBe("bullish");
-    expect(completed.trigger).toBe("scheduled");
+    expect(completed.trigger).toBe("manual");
     expect(completed.symbols).toEqual(["AAPL"]);
     expect(completed.totalScanned).toBe(1);
     expect(typeof completed.summary).toBe("string");

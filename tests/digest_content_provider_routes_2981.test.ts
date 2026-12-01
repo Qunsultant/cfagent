@@ -1,9 +1,13 @@
 // @vitest-environment node
 /**
  * Issue #2981 (monetization Phase 2.18) — digest content provider,
- * route level: the run-due tick path uses the provider; the
- * operator itemsByUser override still wins; other-tenant rows
- * never leak into a subscriber's digest.
+ * route level. Issue #6798 (D11): the run-due route no longer sends
+ * inline — it dispatches the digest pass to the discrete-job
+ * workflow, and the executor runs the content provider there
+ * (projection highlights + operator override; other-tenant rows
+ * never leak). These tests pin the route's queued receipt and the
+ * itemsByUser the dispatch carries; the send behaviour itself is
+ * pinned in tests/discrete_job_executors_6798.test.ts.
  *
  * Harness mirrors tests/lifecycle_digest_pass_2659.test.ts
  * (MockD1Database over node:sqlite). The agent_reports rows are
@@ -66,12 +70,21 @@ async function setup() {
   await ensureLifecycleSchema(db);
   await ensureAuditReportSchema(createD1AuditReportDb(mock as unknown as D1Database));
   const emailSend = vi.fn(async () => undefined);
+  const started: Array<{ job: string; params: Record<string, unknown> }> = [];
   const env: Record<string, unknown> = {
     AGENT_DB: mock,
     COMMERCIAL_STORE_OPERATORS: "op1",
     EMAIL: { send: emailSend },
     LIFECYCLE_UNSUBSCRIBE_SECRET: "route-test-secret",
     SERVICE_USER_LOGIN: "svc",
+    // Issue #6798 (D11) — the route dispatches through this seam;
+    // the workflow itself never starts in this test.
+    DISCRETE_JOB_DISPATCH_SEAMS: {
+      startWorkflow: async (job: string, params: Record<string, unknown>) => {
+        started.push({ job, params });
+        return { instanceId: "wf-digest-2981" };
+      },
+    },
   };
   const ctx = {
     env,
@@ -79,7 +92,7 @@ async function setup() {
     audit: vi.fn(),
   } as unknown as AgenticPaymentsRouteContext;
   const store = new D1LifecycleAdapter(db);
-  return { ctx, emailSend, mock, store };
+  return { ctx, emailSend, mock, store, started };
 }
 
 const RUN_DUE = "/payments/agentic/commercial/lifecycle/digest/run-due";
@@ -152,8 +165,8 @@ async function subscribe(
 }
 
 describe("digest run-due tick path with the content provider (#2981)", () => {
-  it("tick (no itemsByUser) sends a digest with projection highlights", async () => {
-    const { ctx, emailSend, mock, store } = await setup();
+  it("tick (no itemsByUser) queues the pass with an empty override — the executor reads the projection", async () => {
+    const { ctx, emailSend, mock, store, started } = await setup();
     await subscribe(ctx, store);
     const now = Date.now();
     seedReport(mock, {
@@ -163,35 +176,25 @@ describe("digest run-due tick path with the content provider (#2981)", () => {
       summary: "AAPL flagged",
       createdAtMs: now - 3600_000,
     });
-    seedReport(mock, {
-      tenant: "t1",
-      reportId: "r-old",
-      title: "Stale highlights",
-      summary: "OLD flagged",
-      createdAtMs: now - 5 * 24 * 3600_000,
-    });
-    seedReport(mock, {
-      tenant: "t2",
-      reportId: "r-other",
-      title: "Other tenant highlights",
-      summary: "OTHER flagged",
-      createdAtMs: now - 3600_000,
-    });
 
     const run = await call(ctx, "POST", RUN_DUE, "svc", {});
     const body = (await run?.json()) as any;
     expect(run?.status).toBe(200);
+    expect(body.code).toBe("SUCCESS_LIFECYCLE_DIGEST_QUEUED");
     expect(body.fired).toBe(true);
-    expect(body.summary.sent).toBe(1);
-    expect(emailSend).toHaveBeenCalledTimes(1);
-    const sentBody = (emailSend.mock.calls[0][0] as any).text as string;
-    expect(sentBody).toContain("Screener highlights: AAPL flagged");
-    expect(sentBody).not.toContain("Stale highlights");
-    expect(sentBody).not.toContain("Other tenant highlights");
+    expect(body.queued).toBe(true);
+    expect(body.workflowInstanceId).toBe("wf-digest-2981");
+    expect(body.dateKey).toBeTruthy();
+    // The route sends nothing itself: the send (with projection
+    // highlights) is the executor's job.
+    expect(emailSend).not.toHaveBeenCalled();
+    expect(started).toHaveLength(1);
+    expect(started[0].job).toBe("lifecycle-digest");
+    expect(started[0].params).toMatchObject({ itemsByUser: {}, trigger: "scheduled" });
   });
 
-  it("operator itemsByUser override wins over projection rows", async () => {
-    const { ctx, emailSend, mock, store } = await setup();
+  it("operator itemsByUser override rides the dispatch (it wins over projection rows in the executor)", async () => {
+    const { ctx, emailSend, mock, store, started } = await setup();
     await subscribe(ctx, store);
     seedReport(mock, {
       tenant: "t1",
@@ -205,21 +208,24 @@ describe("digest run-due tick path with the content provider (#2981)", () => {
       itemsByUser: { u1: ["manual highlight"] },
     });
     const body = (await run?.json()) as any;
-    expect(body.summary.sent).toBe(1);
-    const sentBody = (emailSend.mock.calls[0][0] as any).text as string;
-    expect(sentBody).toContain("manual highlight");
-    expect(sentBody).not.toContain("Screener highlights");
+    expect(body.code).toBe("SUCCESS_LIFECYCLE_DIGEST_QUEUED");
+    expect(body.queued).toBe(true);
+    expect(emailSend).not.toHaveBeenCalled();
+    expect(started).toHaveLength(1);
+    expect(started[0].params).toMatchObject({
+      itemsByUser: { u1: ["manual highlight"] },
+      trigger: "scheduled",
+    });
   });
 
-  it("tick with no projection rows still skips-on-empty (honest skip)", async () => {
-    const { ctx, emailSend, store } = await setup();
+  it("tick with no projection rows still queues (the honest skip is the executor's)", async () => {
+    const { ctx, emailSend, store, started } = await setup();
     await subscribe(ctx, store);
     const run = await call(ctx, "POST", RUN_DUE, "svc", {});
     const body = (await run?.json()) as any;
-    expect(body.fired).toBe(true);
-    expect(body.summary.results).toEqual([
-      { userId: "u1", tenantId: "t1", sent: false, reason: "empty-skipped" },
-    ]);
+    expect(body.code).toBe("SUCCESS_LIFECYCLE_DIGEST_QUEUED");
+    expect(body.queued).toBe(true);
     expect(emailSend).not.toHaveBeenCalled();
+    expect(started).toHaveLength(1);
   });
 });
