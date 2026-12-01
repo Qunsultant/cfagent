@@ -35,7 +35,7 @@
  * The handler ends with an explicit `return null` - never undefined.
  *
  * Handlers that used OrchestratorAgent state receive it via the explicit
- * SchedulesRouteContext parameter; there are no new globals and no
+ * SchedulesRouteDeps parameter; there are no new globals and no
  * back-references into the class. The Agents SDK scheduler methods stay
  * owned by the Agent base class and arrive as narrow wrappers (the
  * `as keyof this` assertion pattern from the #109 NLQ scheduling port).
@@ -45,24 +45,24 @@
  */
 
 import type { AgentContext, Schedule, ScheduleCriteria } from "agents";
-import { defaultAccountTypeForCallback } from "../../../config/accountBindings";
-import { resolveEnvironmentConfig } from "../../../config/environment";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
-import { getStoredTokens, isTokenExpiredEt, etradeIdentityFromLogin } from "../../../security/etradeOAuth";
+import { defaultAccountTypeForCallback } from "../../config/accountBindings";
+import { resolveEnvironmentConfig } from "../../config/environment";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
+import { getStoredTokens, isTokenExpiredEt, etradeIdentityFromLogin } from "../../security/etradeOAuth";
 import {
   BROKER_DISPLAY_NAMES,
   isBrokerId,
   resolveTenantProviders,
-} from "../../../services/tenantProviders";
+} from "../../services/tenantProviders";
 import {
   accountBindingAuditFields,
   resolveValidatedExecutionAccountContext,
   type ExecutionAccountContext,
-} from "../../../services/accountBindings";
-import { TradingPlatformRegistry, tradingTypeFor } from "../../../trading";
-import { createScreenerAgentDoor } from "../../../agents/scheduledTasksPipeline";
-import { AGENTIC_LOOP_UNAVAILABLE_REASON } from "../../../schedule";
-import type { BrokerAccount } from "../../../types";
+} from "../../services/accountBindings";
+import { TradingPlatformRegistry, tradingTypeFor } from "../../trading";
+import { createScreenerAgentDoor } from "../scheduledTasksPipeline";
+import { AGENTIC_LOOP_UNAVAILABLE_REASON } from "../../schedule";
+import type { BrokerAccount } from "../../types";
 // Issue #5104 (DEFAULT part of B1): the brokerCatalog helpers are
 // re-exported by the trading barrel (src/trading/index.ts), which is
 // the sole public import surface of src/trading/ (#290 boundary).
@@ -71,10 +71,10 @@ import type { BrokerAccount } from "../../../types";
 // The barrel's load cycle with providerConnections is a load-time
 // concern only — defaultBrokerId()/defaultTradingMode() are called
 // at request time, after all modules have initialized.
-import { defaultBrokerId, defaultTradingMode } from "../../../trading";
-import { isLoginShaped, getServiceUserLogin } from "../../../security/serviceIdentity";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { findDuplicateSchedule } from "../../../services/scheduleDedupe";
+import { defaultBrokerId, defaultTradingMode } from "../../trading";
+import { isLoginShaped, getServiceUserLogin } from "../../security/serviceIdentity";
+import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
+import { findDuplicateSchedule } from "../../services/scheduleDedupe";
 
 /**
  * Issue #5516 — the creation-time broker when the tenant store cannot be read.
@@ -93,47 +93,48 @@ import {
   isSubDailyInterval,
   isValidCron,
   stampScheduleProvenance,
-} from "../../../services/consolidatedScheduling";
-import { runStorageRetention } from "../../../security/storageRetention";
-import { createAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
-import { pruneAuditChainForTenant } from "../../../data/auditPolicyPorts";
-import { createProfileAdapter } from "../../../data/createProfilePorts";
-import { createOrmPorts } from "../../../data/createOrmPorts";
-import { loadIdpProfileConfig } from "../../../security/idpProfileConfig";
-import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "../../../services/auditTamperAlert";
+} from "../../services/consolidatedScheduling";
+import { runStorageRetention } from "../../security/storageRetention";
+import { createAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
+import { auditEventPort } from "../../data/createAuditEventPorts";
+import { pruneAuditChainForTenant } from "../../data/auditPolicyPorts";
+import { createProfileAdapter } from "../../data/createProfilePorts";
+import { createOrmPorts } from "../../data/createOrmPorts";
+import { loadIdpProfileConfig } from "../../security/idpProfileConfig";
+import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "../../services/auditTamperAlert";
 import {
   verifyStoredAuditChainAndAlertCheckpointedD1,
   type CheckpointedTamperAlertResult,
-} from "../../../services/auditChainVerification";
-import { settingReadFromSql, settingWriteFromSql } from "../../../services/screeningFlags";
-import { createBlobStore } from "../../../services/blobStoreR2Adapter";
-import { pruneJobOutcomes } from "../../../services/jobOutcomes";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+} from "../../services/auditChainVerification";
+import { settingReadFromSql, settingWriteFromSql } from "../../services/screeningFlags";
+import { createBlobStore } from "../../services/blobStoreR2Adapter";
+import { pruneJobOutcomes } from "../../services/jobOutcomes";
+import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
 import {
   applyScheduleChannelToggle,
   resolveScheduleChannelFlagsView,
-} from "../../../features/scheduleChannelFlags";
-import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "../../../config/scheduleFrequencyFloor";
+} from "../../features/scheduleChannelFlags";
+import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "../../config/scheduleFrequencyFloor";
 import {
   SCHEDULE_BELOW_FREQUENCY_FLOOR,
   isBelowFrequencyFloorError,
   refuseBelowFloorTiming,
   type ScheduleFloorTiming,
-} from "../../../services/scheduleFrequencyFloor";
+} from "../../services/scheduleFrequencyFloor";
 import {
   applyScheduleControlsPatch,
   resolveEffectiveScheduleFloor,
   resolveEffectiveSchedulePausedTriggerEnabled,
   resolveEffectiveScheduleStartPaused,
   resolveScheduleControlsView,
-} from "../../../services/scheduleControls";
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import { isTenantAdminForTenant } from "../../../data/referralCodePorts";
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { sessionStore, wiredMembershipStore } from "../../../security/session";
+} from "../../services/scheduleControls";
+import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
+import { isTenantAdminForTenant } from "../../data/referralCodePorts";
+import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
+import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
+import { sessionStore } from "../../security/session";
 
-import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../orchestrator/scheduleCallbackRunRecords";
 import {
   buildSnapshotManifest,
   ORPHAN_SWEEP_PREFIX,
@@ -142,17 +143,17 @@ import {
   resolveSnapshotEnabled,
   SNAPSHOT_ROW_LIMIT,
   snapshotObjectKey,
-} from "../../../data/retention1766";
+} from "../../data/retention1766";
 import {
   buildSchedulePayload,
   validateStrategyRequest,
-} from "../../../trading";
+} from "../../trading";
 import {
   buildOptionsDiscoveryPorts,
   createOptionsDiscoveryPorts,
-} from "../../../data/createOptionsDiscoveryPorts";
-import { ScheduledTasksService } from "../../../services/scheduledTasks";
-import { pickFeedLoadParams } from "../../../services/feedSnapshotStore";
+} from "../../data/createOptionsDiscoveryPorts";
+import { ScheduledTasksService } from "../../services/scheduledTasks";
+import { pickFeedLoadParams } from "../../services/feedSnapshotStore";
 import {
   activateCreatedSchedule,
   collapseScheduleListItems,
@@ -192,8 +193,8 @@ import {
   type ResolvedScheduleTiming,
   type ScheduleAlarms,
   type ScheduleAlarmLike,
-} from "../../../services/unifiedScheduleManagement";
-import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../../services/scheduleWatchdog";
+} from "../../services/unifiedScheduleManagement";
+import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../services/scheduleWatchdog";
 import {
   TICKER_INSTANCE_NAME,
   resolveTickerPushStaleAfterIntervals,
@@ -207,12 +208,12 @@ import {
   recordLedgerRunD1,
   resolveLedgerAttribution,
   type D1JobRunRecordStore,
-} from "../../../data/createJobRunRecordPorts";
-import { buildJobRunRecord, scheduleIdToLedgerJobId, type JobRunRecordInput } from "../../../services/jobRunRecords";
-import { RENEWAL_DISPATCH_CRON, RETENTION_DISPATCH_CRON } from "../../../services/heartbeatDueChecks";
-import { resolveActorAttribution } from "../../../security/backgroundAttribution";
-import type { DatabaseORM } from "../../../orm";
-import type { AgentName, AgentScheduleItem, Env } from "../../../types";
+} from "../../data/createJobRunRecordPorts";
+import { buildJobRunRecord, scheduleIdToLedgerJobId, type JobRunRecordInput } from "../../services/jobRunRecords";
+import { RENEWAL_DISPATCH_CRON, RETENTION_DISPATCH_CRON } from "../../services/heartbeatDueChecks";
+import { resolveActorAttribution } from "../../security/backgroundAttribution";
+import type { DatabaseORM } from "../../orm";
+import type { AgentName, AgentScheduleItem, Env } from "../../types";
 import {
   agentScheduleProvenance,
   createAgentScheduleExecutorDepsForDo,
@@ -228,44 +229,46 @@ import {
   type AgentSdkScheduleAdapter,
   type AgentSdkTiming,
   type AgentWorkflowStageScheduleAdapter,
-} from "../../../services/agentScheduleCapability";
+} from "../../services/agentScheduleCapability";
 import {
   createWorkflowStageScheduleAdapter,
   validateWorkflowStageScheduleInput,
   type WorkflowStageRegistry,
-} from "../../../services/workflowStageSchedule";
-import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+} from "../../services/workflowStageSchedule";
+import { getPipelineDispatcher } from "../pipelineDispatcher";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
   shouldBlockAction,
   type AuditStore,
-} from "../../../security/iaaaAudit";
-import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
-import { scheduleWebhookFollowupBodySchema } from "../../../api/ingressSchemas";
+} from "../../security/iaaaAudit";
+import { createWiredAuditStore } from "../../security/iaaaAuditStore";
+import { scheduleWebhookFollowupBodySchema } from "../../api/ingressSchemas";
 import {
   buildScheduleWebhookFollowupSubmission,
   buildScheduleWebhookMintRecord,
   SCHEDULE_WEBHOOK_AUDIT_EVENTS,
-} from "../../../services/scheduleWebhookFollowup";
+} from "../../services/scheduleWebhookFollowup";
 import {
   deriveScheduleWebhookIdempotencyKey,
   OrmReplayStore,
   resolveScheduleWebhookIdempotencyTtlMs,
   sharedMemoryReplayStore,
   type ReplayStore,
-} from "../../../security/webhookReplay";
-import { createPendingScheduleApprovalPort } from "../../../data/doSqlitePendingScheduleApprovalsAdapter";
+} from "../../security/webhookReplay";
+import { createPendingScheduleApprovalPort } from "../../data/doSqlitePendingScheduleApprovalsAdapter";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { handleCronDispatchRecordRoute } from "./cronDispatchRecord";
-import { RECORDED_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
+import { RECORDED_SCHEDULE_CALLBACKS } from "../orchestrator/scheduleCallbacks";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/schedules",
+  component: "agents/routes/schedules",
 });
 
 /** Structural mirror of OrchestratorAgent's private ETradeEnvironment
@@ -273,10 +276,10 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 type ETradeEnvironment = "TEST" | "PROD";
 
 /** The subset of OrchestratorAgent surface the schedules handlers need. */
-export interface SchedulesRouteContext {
+export interface SchedulesRouteDeps {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
-  /** Durable Object agent context (owner: OrchestratorAgent - was `this.ctx`),
+  /** Durable Object agent context (owner: OrchestratorAgent - was `this.deps`),
    * used for the SqlStorage-backed stores. */
   agentCtx: AgentContext;
   /** Audit funnel (owner: OrchestratorAgent.audit - was `this.audit`). */
@@ -328,14 +331,14 @@ export interface SchedulesRouteContext {
    *  through the schedule routes (optional — hosts without it keep
    *  the service's event-bus behavior). */
   scheduleScreenerFollowups?: (
-    outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("../../services/screenerFollowups").ScreenerRunOutcome,
     userLogin: string,
     chainReport?: boolean,
   ) => Promise<void>;
   /** Consolidation #1236 (feed seam): submit an async job (owner:
    *  OrchestratorAgent.submitAsyncJob). Used by the feed-snapshot
    *  route; hosts without it cannot submit feed jobs. */
-  submitAsyncJob?: (spec: import("../../../types").AsyncJobSubmission) => Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
+  submitAsyncJob?: (spec: import("../../types").AsyncJobSubmission) => Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
   /** Scheduled market screen (owner: OrchestratorAgent.autonomousMarketScreen - was `this.autonomousMarketScreen`). */
   autonomousMarketScreen(payload?: {
     sector?: string;
@@ -349,9 +352,9 @@ export interface SchedulesRouteContext {
     slackChannel?: string;
     webhookUrl?: string;
     pushToSlack?: boolean;
-    filters?: import("../../../types").StockScreenerFilter;
-    provider?: import("../../../trading").StockScreenProvider;
-    stageChain?: import("../../../types").StageChainConfig;
+    filters?: import("../../types").StockScreenerFilter;
+    provider?: import("../../trading").StockScreenProvider;
+    stageChain?: import("../../types").StageChainConfig;
   }): Promise<void>;
   /** E*TRADE token renewal (owner: OrchestratorAgent.autoRenewETradeTokens - was `this.autoRenewETradeTokens`). */
   autoRenewETradeTokens(payload?: { userLogin?: string; env?: string }): Promise<void>;
@@ -364,21 +367,21 @@ export interface SchedulesRouteContext {
   /**
    * Issue #4260 — injectable flag port for the schedules/flags routes
    * (tests and local in-memory runtimes). Absent, the routes resolve
-   * createFeatureFlagPort(ctx.env) per request.
+   * createFeatureFlagPort(deps.env) per request.
    */
-  featureFlagPort?: import("../../../features/featureFlagPorts").FeatureFlagPort;
+  featureFlagPort?: import("../../features/featureFlagPorts").FeatureFlagPort;
   /**
    * Issue #4260 — injectable membership store for the platform-admin
    * probe behind the schedules/flags toggle (tests). Absent, the
    * probe builds it from the session store, as AdminTenantQueues does.
    */
-  flagMembershipStore?: import("../../../security/authorization").MembershipStore;
+  flagMembershipStore?: import("../../security/authorization").MembershipStore;
   /**
    * Issue #4260 — injectable alias KV for the login→internal-id
    * lookup behind the schedules/flags toggle (tests). Absent, the
    * probe uses the session store.
    */
-  flagAliasKv?: import("../../../security/kvResilience").KvLike;
+  flagAliasKv?: import("../../security/kvResilience").KvLike;
   /**
    * Issue #3121 (SupraTik phase 1, completion sweep) — when true,
    * this host serves only the delegated execution triggers (POST +
@@ -424,7 +427,7 @@ export function isDelegatedScheduleExecutionPath(path: string): boolean {
  */
 export function makeRunScheduleCallback(
   host: unknown
-): SchedulesRouteContext["runScheduleCallback"] {
+): SchedulesRouteDeps["runScheduleCallback"] {
   return async (callback: string, payload: unknown) => {
     if (payload && typeof payload === "object" && !Array.isArray(payload)) {
       const executionMode = (payload as Record<string, unknown>).executionMode;
@@ -473,7 +476,7 @@ function timingForFloor(timing: ResolvedScheduleTiming): ScheduleFloorTiming {
 
 export function makeScheduleAlarmsPort(
   scheduling: Pick<
-    SchedulesRouteContext,
+    SchedulesRouteDeps,
     "listSchedules" | "getScheduleById" | "cancelSchedule" | "schedule" | "scheduleEvery"
   >,
   opts?: { resolveFloor?: () => number },
@@ -771,9 +774,9 @@ export async function readScheduleWatchdogListItem(
  * runtimes) is the in-memory source; a FLAGS binding means the
  * Cloudflare Flagship dashboard; otherwise environment variables.
  */
-function resolveFlagManagedBy(ctx: SchedulesRouteContext): "flagship" | "environment" | "in-memory" {
-  if (ctx.featureFlagPort) return "in-memory";
-  const envRecord = ctx.env as unknown as Record<string, unknown>;
+function resolveFlagManagedBy(deps: SchedulesRouteDeps): "flagship" | "environment" | "in-memory" {
+  if (deps.featureFlagPort) return "in-memory";
+  const envRecord = deps.env as unknown as Record<string, unknown>;
   return envRecord.FLAGS ? "flagship" : "environment";
 }
 
@@ -794,14 +797,14 @@ type ScheduleFlagsCaller =
 
 async function resolveScheduleFlagsCaller(
   request: Request,
-  ctx: SchedulesRouteContext,
+  deps: SchedulesRouteDeps,
 ): Promise<ScheduleFlagsCaller> {
   const login = request.headers.get("x-user-login") || "";
   if (!isLoginShaped(login)) {
     return { kind: "unauthenticated" };
   }
   try {
-    const kv = ctx.flagAliasKv ?? sessionStore(ctx.env);
+    const kv = deps.flagAliasKv ?? sessionStore(deps.env);
     const internalUserId = await lookupInternalUserIdByLogin(kv, login);
     if (!internalUserId) {
       return {
@@ -810,7 +813,7 @@ async function resolveScheduleFlagsCaller(
       };
     }
     const store =
-      ctx.flagMembershipStore ?? wiredMembershipStore(ctx.env);
+      deps.flagMembershipStore ?? createKvMembershipStore(sessionStore(deps.env));
     const decision = await checkPlatformPermission(store, {
       internalUserId,
       permission: "role:assign",
@@ -890,16 +893,16 @@ export async function resolveScheduleControlCaller(
   // Issue #6503 step 8b — the seam takes only the fields it reads
   // (identity + membership inputs), so other routes (maintenance
   // clear-table) can authorize through it without building a full
-  // SchedulesRouteContext. A SchedulesRouteContext satisfies this
+  // SchedulesRouteDeps. A SchedulesRouteDeps satisfies this
   // Pick structurally; nothing about the resolution changes.
-  ctx: Pick<
-    SchedulesRouteContext,
+  deps: Pick<
+    SchedulesRouteDeps,
     "env" | "getScreenerExecutionContext" | "flagAliasKv" | "flagMembershipStore"
   >,
 ): Promise<ScheduleControlCaller> {
   let context: ScreenerExecutionContext | undefined;
   try {
-    context = (await ctx.getScreenerExecutionContext()) ?? undefined;
+    context = (await deps.getScreenerExecutionContext()) ?? undefined;
   } catch {
     context = undefined;
   }
@@ -907,20 +910,20 @@ export async function resolveScheduleControlCaller(
     headerLogin: request.headers.get("x-user-login") || "",
     headerEnvironment: (request.headers.get("x-environment") || "").toUpperCase(),
     context,
-    configuredEnvironment: resolveEnvironmentConfig(ctx.env).name as ScheduleEnv,
+    configuredEnvironment: resolveEnvironmentConfig(deps.env).name as ScheduleEnv,
   });
   if (!trusted.userLogin) {
     return { kind: "unauthenticated" };
   }
   const login = trusted.userLogin;
   try {
-    const kv = ctx.flagAliasKv ?? sessionStore(ctx.env);
+    const kv = deps.flagAliasKv ?? sessionStore(deps.env);
     const internalUserId = await lookupInternalUserIdByLogin(kv, login);
     if (!internalUserId) {
       return { kind: "user", login, internalUserId: null };
     }
     const store =
-      ctx.flagMembershipStore ?? wiredMembershipStore(ctx.env);
+      deps.flagMembershipStore ?? createKvMembershipStore(sessionStore(deps.env));
     const decision = await checkPlatformPermission(store, {
       internalUserId,
       permission: "role:assign",
@@ -930,7 +933,7 @@ export async function resolveScheduleControlCaller(
       return { kind: "platform-admin", login, internalUserId };
     }
     const memberships = await store.getMembershipsByUser(internalUserId);
-    const tenantId = resolveIaaaTenant(ctx.env);
+    const tenantId = resolveIaaaTenant(deps.env);
     if (isTenantAdminForTenant(memberships, tenantId, Date.now())) {
       return { kind: "tenant-admin", login, internalUserId, tenantId };
     }
@@ -1194,12 +1197,17 @@ export async function auditScheduleControlRefusal(
 }
 
 export async function handleSchedulesRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: SchedulesRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: SchedulesRouteContext
 ): Promise<Response | null> {
+  void execution;
+  void universal;
     // Issue #3121 (SupraTik phase 1, completion sweep) — a host
     // that only serves the delegated execution triggers (the
     // orchestrator: its family moved to ScheduledAgent in item 1)
@@ -1207,7 +1215,7 @@ export async function handleSchedulesRoutes(
     // through to its Not-found terminus instead of serving a
     // split-brain management surface.
     if (
-      ctx.serveOnlyDelegatedExecutionPaths &&
+      deps.serveOnlyDelegatedExecutionPaths &&
       !(request.method === "POST" && isDelegatedScheduleExecutionPath(path))
     ) {
       return null;
@@ -1224,20 +1232,20 @@ export async function handleSchedulesRoutes(
     let cachedStore: ScheduleStore | undefined;
     const unifiedStore = () =>
       (cachedStore ??= createD1UnifiedSchedulePorts({
-        d1: ctx.env.AGENT_DB,
+        d1: deps.env.AGENT_DB,
       }).unifiedSchedules);
-    const alarms: ScheduleAlarms = makeScheduleAlarmsPort(ctx, {
+    const alarms: ScheduleAlarms = makeScheduleAlarmsPort(deps, {
       // Issue #6482 — the port resolves the effective floor per arm
       // (managed setting > env carrier > default), so a floor set in
       // the schedules home governs unified-management arms without a
       // redeploy.
-      resolveFloor: () => resolveEffectiveScheduleFloor(ctx.agentCtx.storage.sql, ctx.env).seconds,
+      resolveFloor: () => resolveEffectiveScheduleFloor(deps.agentCtx.storage.sql, deps.env).seconds,
     });
     // Issue #4352 — the ticker push is schedulable like any other job. Its
     // record lives in the TickerAgent's own DO (ADR 0029 D-0), so pause /
     // resume / cadence go through that host's typed RPC, not the local store.
     const tickerPushStub = () =>
-      actorGateway.stub<TickerPushRecordStub>(ctx.env.TICKER_AGENT, TICKER_INSTANCE_NAME);
+      actorGateway.stub<TickerPushRecordStub>(deps.env.TICKER_AGENT, TICKER_INSTANCE_NAME);
     const subpathId = (p: string): string => {
       const m = p.match(/\/schedules\/([^/]+)\//);
       if (!m) return "";
@@ -1268,10 +1276,10 @@ export async function handleSchedulesRoutes(
       scheduleId: string,
       action: string,
     ): Promise<{ caller: AuthenticatedScheduleControlCaller; record: UnifiedScheduleRecord | undefined } | Response> => {
-      const caller = await resolveScheduleControlCaller(request, ctx);
+      const caller = await resolveScheduleControlCaller(request, deps);
       if (caller.kind === "unauthenticated") {
         const reason = "Unauthorized: a signed-in session is required to control schedules.";
-        await auditScheduleControlRefusal(ctx, action, scheduleId, reason, caller);
+        await auditScheduleControlRefusal(deps, action, scheduleId, reason, caller);
         return Response.json({ error: reason }, { status: 401 });
       }
       let record: UnifiedScheduleRecord | undefined;
@@ -1282,7 +1290,7 @@ export async function handleSchedulesRoutes(
       }
       const decision = authorizeScheduleControlForId(caller, scheduleId, record);
       if (decision && !decision.allowed) {
-        await auditScheduleControlRefusal(ctx, action, scheduleId, decision.reason, caller);
+        await auditScheduleControlRefusal(deps, action, scheduleId, decision.reason, caller);
         return Response.json({ error: decision.reason }, { status: decision.status });
       }
       return { caller, record };
@@ -1303,7 +1311,7 @@ export async function handleSchedulesRoutes(
       // Issue #3121 #4237 — the ticker-push row is not in this
       // store (it lives in the TickerAgent); append it when the
       // feed answers, under the same ?type= filter as the rest.
-      const tickerItem = await readTickerPushListItem(ctx.env);
+      const tickerItem = await readTickerPushListItem(deps.env);
       if (tickerItem && (!typeParam || tickerItem.type === typeParam)) {
         items.push(tickerItem);
       }
@@ -1326,7 +1334,7 @@ export async function handleSchedulesRoutes(
         const at = items.findIndex((item) => item.id === id);
         if (at === -1) continue;
         const record = await unifiedStore().get(id);
-        const joined = await reader(createJobRunRecordAdapter(ctx.env), record);
+        const joined = await reader(createJobRunRecordAdapter(deps.env), record);
         if (joined) items[at] = joined;
       }
       // Issue #5890 — one row per job: a stored system record and
@@ -1361,25 +1369,25 @@ export async function handleSchedulesRoutes(
           ? ((payload as Record<string, unknown>).scheduleId as string)
           : undefined);
       if ((RECORDED_SCHEDULE_CALLBACKS as readonly string[]).includes(callback)) {
-        await ctx.runScheduleCallback(callback, payload);
+        await deps.runScheduleCallback(callback, payload);
       } else {
         await recordScheduleCallbackRun(
-          ctx.agentCtx.storage.sql,
+          deps.agentCtx.storage.sql,
           callback,
           payload,
           { id: scheduleId },
-          () => ctx.runScheduleCallback(callback, payload),
+          () => deps.runScheduleCallback(callback, payload),
           {
             // Issue #5085 (S6): a failed ledger write is named
             // (audit + coded OBS-1020) through the shared
             // namer instead of vanishing silently.
             onRecordFailure: nameLedgerWriteFailure(
-              (type, agent, payload) => ctx.audit(type, agent, payload),
+              (type, agent, payload) => deps.audit(type, agent, payload),
               "schedule.ledger_write_failed",
             ),
             // Issue #6482 — the Worker env for the kill-switch +
             // firing-rate resolution at the one choke point.
-            env: ctx.env,
+            env: deps.env,
           },
         );
       }
@@ -1444,16 +1452,16 @@ export async function handleSchedulesRoutes(
         // user never bulk-controls rows they may not own.
         const bulkAction =
           verb === "pause" ? "schedule.bulk-paused" : verb === "resume" ? "schedule.bulk-resumed" : "schedule.bulk-triggered";
-        const bulkCaller = await resolveScheduleControlCaller(request, ctx);
+        const bulkCaller = await resolveScheduleControlCaller(request, deps);
         if (bulkCaller.kind === "unauthenticated") {
           const reason = "Unauthorized: a signed-in session is required to control schedules.";
-          await auditScheduleControlRefusal(ctx, bulkAction, undefined, reason, bulkCaller, { scope });
+          await auditScheduleControlRefusal(deps, bulkAction, undefined, reason, bulkCaller, { scope });
           return Response.json({ error: reason }, { status: 401 });
         }
         const bulkTouchesPlatform = scope === "all" || scope === "system";
         if (bulkTouchesPlatform && bulkCaller.kind !== "platform-admin") {
           const reason = `Forbidden: bulk ${verb} over the '${scope}' scope touches platform-level schedules, which are controllable by platform-admin only.`;
-          await auditScheduleControlRefusal(ctx, bulkAction, undefined, reason, bulkCaller, { scope });
+          await auditScheduleControlRefusal(deps, bulkAction, undefined, reason, bulkCaller, { scope });
           return Response.json({ error: reason }, { status: 403 });
         }
         if (
@@ -1462,7 +1470,7 @@ export async function handleSchedulesRoutes(
           bulkCaller.kind !== "tenant-admin"
         ) {
           const reason = `Forbidden: bulk ${verb} over user-level schedules requires a platform-admin or a tenant-admin of the instance tenant.`;
-          await auditScheduleControlRefusal(ctx, bulkAction, undefined, reason, bulkCaller, { scope });
+          await auditScheduleControlRefusal(deps, bulkAction, undefined, reason, bulkCaller, { scope });
           return Response.json({ error: reason }, { status: 403 });
         }
         // Issue #6503 step 14b — the ticker-push feed is not a
@@ -1480,14 +1488,14 @@ export async function handleSchedulesRoutes(
           (row) => row.id !== TICKER_PUSH_RECORD_ID,
         );
         const callbackById = new Map(rows.map((r) => [r.id, r.callback]));
-        const deps = { store: unifiedStore(), alarms, reconcileDeclared: ctx.reconcileScheduledTasks };
+        const bulkDeps = { store: unifiedStore(), alarms, reconcileDeclared: deps.reconcileScheduledTasks };
         const nowIso = new Date().toISOString();
         // Issue #6503 step 9 (G2) — audit-before-write: ONE chain
         // record for the bulk op (naming the scope and the ids in
         // it) before the bulk service writes anything; a failed
         // audit refuses with the coded 503 and runs nothing.
         const bulkAuditRefusal = await auditScheduleControlBeforeWrite(
-          ctx,
+          deps,
           bulkCaller,
           bulkAction,
           rows.map((r) => r.id).join(","),
@@ -1495,11 +1503,11 @@ export async function handleSchedulesRoutes(
         if (bulkAuditRefusal) return bulkAuditRefusal;
         let summary: BulkScheduleSummary;
         if (verb === "pause") {
-          summary = await pauseSchedulesInScope(deps, scope, rows, nowIso, executeBulkRow);
+          summary = await pauseSchedulesInScope(bulkDeps, scope, rows, nowIso, executeBulkRow);
         } else if (verb === "resume") {
-          summary = await resumeSchedulesInScope(deps, scope, rows, nowIso, executeBulkRow);
+          summary = await resumeSchedulesInScope(bulkDeps, scope, rows, nowIso, executeBulkRow);
         } else {
-          summary = await triggerSchedulesInScope(deps, scope, rows, runScheduleCallbackNow, executeBulkRow);
+          summary = await triggerSchedulesInScope(bulkDeps, scope, rows, runScheduleCallbackNow, executeBulkRow);
         }
         const auditEvent =
           verb === "pause" ? "schedule.paused" : verb === "resume" ? "schedule.resumed" : "schedule.triggered";
@@ -1507,7 +1515,7 @@ export async function handleSchedulesRoutes(
           if (result.outcome !== "paused" && result.outcome !== "resumed" && result.outcome !== "triggered") {
             continue;
           }
-          ctx.audit(auditEvent, "orchestrator", {
+          deps.audit(auditEvent, "orchestrator", {
             scheduleId: result.id,
             callback: callbackById.get(result.id),
             // Issue #6503 step 9 (G2) — caller attribution on every
@@ -1517,7 +1525,7 @@ export async function handleSchedulesRoutes(
             callerLevel: bulkCaller.kind,
           });
         }
-        ctx.audit(bulkAction, "orchestrator", {
+        deps.audit(bulkAction, "orchestrator", {
           scope,
           scheduleIds: rows.map((r) => r.id),
           total: summary.total,
@@ -1574,12 +1582,12 @@ export async function handleSchedulesRoutes(
             { status: 401 },
           );
         }
-        const context = await ctx.getScreenerExecutionContext();
+        const context = await deps.getScreenerExecutionContext();
         const trusted = resolveTrustedScheduleIdentity({
           headerLogin: request.headers.get("x-user-login") || "",
           headerEnvironment: (request.headers.get("x-environment") || "").toUpperCase(),
           context,
-          configuredEnvironment: resolveEnvironmentConfig(ctx.env).name as ScheduleEnv,
+          configuredEnvironment: resolveEnvironmentConfig(deps.env).name as ScheduleEnv,
         });
         if (!trusted.userLogin) {
           return Response.json({ error: "An authenticated user identity is required for a schedule webhook follow-up." }, { status: 401 });
@@ -1588,7 +1596,7 @@ export async function handleSchedulesRoutes(
         const rawBody = (await request.json().catch(() => null)) as unknown;
         const shaped = scheduleWebhookFollowupBodySchema.safeParse(rawBody);
         if (!shaped.success) {
-          ctx.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.denied, "orchestrator", {
+          deps.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.denied, "orchestrator", {
             userLogin,
             workflowId: (rawBody as Record<string, unknown> | null)?.workflowId ?? null,
             reason: "webhook body failed validation",
@@ -1596,21 +1604,21 @@ export async function handleSchedulesRoutes(
           return Response.json({ error: "Webhook body is invalid." }, { status: 400 });
         }
         const validBody = shaped.data;
-        ctx.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.received, "orchestrator", {
+        deps.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.received, "orchestrator", {
           userLogin,
           workflowId: validBody.workflowId,
           scheduleId: validBody.scheduleId ?? null,
           capability: validBody.capability,
           runAt: validBody.runAt,
         });
-        const pdp = await evaluateAgentSchedulePdp(createAgentSchedulePdpDeps(ctx.env), {
+        const pdp = await evaluateAgentSchedulePdp(createAgentSchedulePdpDeps(deps.env), {
           principal: { login: userLogin, agentId: "schedule-webhook" },
-          tenantId: resolveIaaaTenant(ctx.env),
+          tenantId: resolveIaaaTenant(deps.env),
           action: "create",
           nowMs: Date.now(),
         });
         if (pdp.enforced && !pdp.allowed) {
-          ctx.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.denied, "orchestrator", {
+          deps.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.denied, "orchestrator", {
             userLogin,
             workflowId: validBody.workflowId,
             scheduleId: validBody.scheduleId ?? null,
@@ -1633,11 +1641,11 @@ export async function handleSchedulesRoutes(
         // unguarded is never the fallback.
         const idempotencyKey = await deriveScheduleWebhookIdempotencyKey(validBody);
         const idempotencyTtlMs = resolveScheduleWebhookIdempotencyTtlMs(
-          ctx.env.SCHEDULE_WEBHOOK_IDEMPOTENCY_TTL_MS,
+          deps.env.SCHEDULE_WEBHOOK_IDEMPOTENCY_TTL_MS,
         );
         let replayStore: ReplayStore;
         try {
-          replayStore = new OrmReplayStore((ctx.getOrm?.() as any));
+          replayStore = new OrmReplayStore((deps.getOrm?.() as any));
         } catch {
           replayStore = sharedMemoryReplayStore();
         }
@@ -1655,7 +1663,7 @@ export async function handleSchedulesRoutes(
           isDuplicate = await replayStore.claim(idempotencyKey, "schedule-webhook", idempotencyTtlMs);
         }
         if (isDuplicate) {
-          ctx.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.duplicate, "orchestrator", {
+          deps.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.duplicate, "orchestrator", {
             userLogin,
             workflowId: validBody.workflowId,
             scheduleId: validBody.scheduleId ?? null,
@@ -1663,11 +1671,11 @@ export async function handleSchedulesRoutes(
           });
           return Response.json({ error: "Duplicate schedule webhook delivery." }, { status: 409 });
         }
-        let submission: import("../../../types").AsyncJobSubmission;
+        let submission: import("../../types").AsyncJobSubmission;
         try {
           submission = buildScheduleWebhookFollowupSubmission(validBody);
         } catch (err) {
-          ctx.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.denied, "orchestrator", {
+          deps.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.denied, "orchestrator", {
             userLogin,
             workflowId: validBody.workflowId,
             scheduleId: validBody.scheduleId ?? null,
@@ -1676,10 +1684,10 @@ export async function handleSchedulesRoutes(
           });
           return Response.json({ error: err instanceof Error ? err.message : "Follow-up could not be built." }, { status: 400 });
         }
-        if (!ctx.submitAsyncJob) {
+        if (!deps.submitAsyncJob) {
           return Response.json({ error: "Follow-up submission is not wired on this host." }, { status: 500 });
         }
-        const submitted = await ctx.submitAsyncJob(submission);
+        const submitted = await deps.submitAsyncJob(submission);
         // #4223 — retention hygiene, best-effort: spent idempotency
         // keys are pruned on mint so the table does not grow forever.
         // A prune failure never breaks the mint.
@@ -1693,7 +1701,7 @@ export async function handleSchedulesRoutes(
           // Issue #6101 — the mint row lands in D1; an unbound
           // ledger is the named error, audited below like any
           // other write failure. Recording never breaks the mint.
-          const ledgerStore = createJobRunRecordAdapter(ctx.env);
+          const ledgerStore = createJobRunRecordAdapter(deps.env);
           if (!ledgerStore) {
             throw new Error(
               "[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).",
@@ -1705,12 +1713,12 @@ export async function handleSchedulesRoutes(
               system: "orchestrator-schedule",
               ...buildScheduleWebhookMintRecord({ jobId: submitted.jobId, body: validBody, nowIso }),
             },
-            resolveLedgerAttribution(ctx.env, { userId: userLogin }),
+            resolveLedgerAttribution(deps.env, { userId: userLogin }),
           );
         } catch (err) {
           // Recording never breaks the mint — but a swallowed store
           // failure is unobservable, so it is audited instead.
-          ctx.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.mintLedgerFailed, "orchestrator", {
+          deps.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.mintLedgerFailed, "orchestrator", {
             userLogin,
             workflowId: validBody.workflowId,
             jobId: submitted.jobId,
@@ -1721,7 +1729,7 @@ export async function handleSchedulesRoutes(
             error: err instanceof Error ? err.message : String(err),
           });
         }
-        ctx.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.minted, "orchestrator", {
+        deps.audit(SCHEDULE_WEBHOOK_AUDIT_EVENTS.minted, "orchestrator", {
           userLogin,
           workflowId: validBody.workflowId,
           scheduleId: validBody.scheduleId ?? null,
@@ -1751,7 +1759,7 @@ export async function handleSchedulesRoutes(
       const registry: WorkflowStageRegistry = {
         getDefinition: async (jobId) => {
           try {
-            const dispatcher = getPipelineDispatcher(ctx.env);
+            const dispatcher = getPipelineDispatcher(deps.env);
             const view = await dispatcher.getPipelineJobStatus(jobId);
             return view.definition ?? null;
           } catch {
@@ -1763,12 +1771,12 @@ export async function handleSchedulesRoutes(
         store: unifiedStore(),
         alarms,
         registry,
-        runCallback: (callback, payload) => ctx.runScheduleCallback(callback, payload),
+        runCallback: (callback, payload) => deps.runScheduleCallback(callback, payload),
         nowIso: () => new Date().toISOString(),
         // Issue #6503 — the start-paused control, resolved here so a
         // stage created through this adapter (direct or approved)
         // starts active when the control is off.
-        startPaused: resolveEffectiveScheduleStartPaused(ctx.agentCtx.storage.sql, ctx.env).paused,
+        startPaused: resolveEffectiveScheduleStartPaused(deps.agentCtx.storage.sql, deps.env).paused,
       });
     };
 
@@ -1787,7 +1795,7 @@ export async function handleSchedulesRoutes(
         return Response.json({
           count: items.length,
           schedules: items,
-          creatableCallbacks: [...ctx.creatableScheduleCallbacks],
+          creatableCallbacks: [...deps.creatableScheduleCallbacks],
           timestamp: new Date().toISOString(),
         });
       } catch (err: any) {
@@ -1819,7 +1827,7 @@ export async function handleSchedulesRoutes(
         // Issue #6503 step 9 (G2) — audit-before-write: ONE chain
         // record before the delete lands; a failed audit refuses
         // with the coded 503 and deletes nothing.
-        const cancelAuditRefusal = await auditScheduleControlBeforeWrite(ctx, cancelGate.caller, "schedule.cancelled", scheduleId);
+        const cancelAuditRefusal = await auditScheduleControlBeforeWrite(deps, cancelGate.caller, "schedule.cancelled", scheduleId);
         if (cancelAuditRefusal) return cancelAuditRefusal;
         const cancelAttribution = {
           changedBy: cancelGate.caller.login,
@@ -1833,7 +1841,7 @@ export async function handleSchedulesRoutes(
           // on the next push), so the cancellation IS the deletion; the row's
           // confirmation says so, and Resume brings it back.
           await tickerPushStub().pauseTickerPush();
-          ctx.audit("schedule.cancelled", "orchestrator", {
+          deps.audit("schedule.cancelled", "orchestrator", {
             scheduleId,
             success: true,
             callback: "pushTicks",
@@ -1847,7 +1855,7 @@ export async function handleSchedulesRoutes(
           // (success:false + the named error) and answered with
           // the refusal's status, never the silent 200 +
           // cancelled:false.
-          ctx.audit("schedule.cancelled", "orchestrator", {
+          deps.audit("schedule.cancelled", "orchestrator", {
             scheduleId,
             success: false,
             error: deleted.error,
@@ -1855,7 +1863,7 @@ export async function handleSchedulesRoutes(
           });
           return Response.json({ error: deleted.error }, { status: deleted.status });
         }
-        ctx.audit("schedule.cancelled", "orchestrator", { scheduleId, success: true, ...cancelAttribution });
+        deps.audit("schedule.cancelled", "orchestrator", { scheduleId, success: true, ...cancelAttribution });
         return Response.json({ scheduleId, cancelled: deleted.cancelled });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to cancel schedule" }, { status: 500 });
@@ -1874,7 +1882,7 @@ export async function handleSchedulesRoutes(
     // retry once the cause is fixed.
     if (request.method === "GET" && (path.endsWith("/schedules/approvals") || path.endsWith("/api/schedules/approvals"))) {
       try {
-        const port = createPendingScheduleApprovalPort(ctx.agentCtx.storage.sql);
+        const port = createPendingScheduleApprovalPort(deps.agentCtx.storage.sql);
         const approvals = (await port.load()).filter((entry) => entry.status === "pending");
         return Response.json({ count: approvals.length, approvals });
       } catch (err: any) {
@@ -1894,20 +1902,20 @@ export async function handleSchedulesRoutes(
     // otherwise swallow /schedules/flags as an id.
     if (request.method === "GET" && (path.endsWith("/schedules/flags") || path.endsWith("/api/schedules/flags"))) {
       try {
-        const port = ctx.featureFlagPort ?? createFeatureFlagPort(ctx.env);
+        const port = deps.featureFlagPort ?? createFeatureFlagPort(deps.env);
         const view = await resolveScheduleChannelFlagsView(port);
-        const caller = await resolveScheduleFlagsCaller(request, ctx);
+        const caller = await resolveScheduleFlagsCaller(request, deps);
         return Response.json({
           ...view,
           canToggle: caller.kind === "admin",
-          managedBy: resolveFlagManagedBy(ctx),
+          managedBy: resolveFlagManagedBy(deps),
         });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to read scheduling-channel flags" }, { status: 500 });
       }
     }
     if (request.method === "POST" && (path.endsWith("/schedules/flags") || path.endsWith("/api/schedules/flags"))) {
-      const caller = await resolveScheduleFlagsCaller(request, ctx);
+      const caller = await resolveScheduleFlagsCaller(request, deps);
       if (caller.kind === "unauthenticated") {
         return Response.json({ error: "Unauthorized: a signed-in session is required." }, { status: 401 });
       }
@@ -1923,8 +1931,8 @@ export async function handleSchedulesRoutes(
           { status: 400 },
         );
       }
-      const port = ctx.featureFlagPort ?? createFeatureFlagPort(ctx.env);
-      const managedBy = resolveFlagManagedBy(ctx);
+      const port = deps.featureFlagPort ?? createFeatureFlagPort(deps.env);
+      const managedBy = resolveFlagManagedBy(deps);
       const result = await applyScheduleChannelToggle(port, flag, enabled);
       if (!result.ok) {
         const status = result.code === "UNKNOWN_FLAG" ? 400 : 409;
@@ -1934,7 +1942,7 @@ export async function handleSchedulesRoutes(
             : result.message;
         return Response.json({ error, code: result.code }, { status });
       }
-      ctx.audit("schedule.channel-flag-changed", "orchestrator", {
+      deps.audit("schedule.channel-flag-changed", "orchestrator", {
         flag,
         enabled,
         changedBy: caller.login,
@@ -1956,15 +1964,15 @@ export async function handleSchedulesRoutes(
     if (request.method === "GET" && (path.endsWith("/schedules/controls") || path.endsWith("/api/schedules/controls"))) {
       try {
         const items = await listUnifiedScheduleItems({ store: unifiedStore(), alarms });
-        const view = await resolveScheduleControlsView(ctx.agentCtx.storage.sql, ctx.env, items);
-        const caller = await resolveScheduleFlagsCaller(request, ctx);
+        const view = await resolveScheduleControlsView(deps.agentCtx.storage.sql, deps.env, items);
+        const caller = await resolveScheduleFlagsCaller(request, deps);
         return Response.json({ ...view, canToggle: caller.kind === "admin" });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to read schedule controls" }, { status: 500 });
       }
     }
     if (request.method === "POST" && (path.endsWith("/schedules/controls") || path.endsWith("/api/schedules/controls"))) {
-      const caller = await resolveScheduleFlagsCaller(request, ctx);
+      const caller = await resolveScheduleFlagsCaller(request, deps);
       if (caller.kind === "unauthenticated") {
         return Response.json({ error: "Unauthorized: a signed-in session is required." }, { status: 401 });
       }
@@ -2015,7 +2023,7 @@ export async function handleSchedulesRoutes(
         );
       }
       const applied = applyScheduleControlsPatch(
-        ctx.agentCtx.storage.sql,
+        deps.agentCtx.storage.sql,
         {
           ...(hasFloor ? { minIntervalSeconds: patch.minIntervalSeconds as never } : {}),
           ...(hasFiring ? { firingEnabled: patch.firingEnabled as never } : {}),
@@ -2037,7 +2045,7 @@ export async function handleSchedulesRoutes(
       if (!applied.ok) {
         return Response.json({ error: applied.message, code: applied.code }, { status: 400 });
       }
-      ctx.audit("schedule.controls-changed", "orchestrator", {
+      deps.audit("schedule.controls-changed", "orchestrator", {
         ...(applied.changed.minIntervalSeconds !== undefined
           ? { minIntervalSeconds: applied.changed.minIntervalSeconds }
           : {}),
@@ -2083,7 +2091,7 @@ export async function handleSchedulesRoutes(
         changedBy: caller.login,
       });
       const items = await listUnifiedScheduleItems({ store: unifiedStore(), alarms });
-      const view = await resolveScheduleControlsView(ctx.agentCtx.storage.sql, ctx.env, items);
+      const view = await resolveScheduleControlsView(deps.agentCtx.storage.sql, deps.env, items);
       return Response.json({ ...view, canToggle: true });
     }
     const approvalsMatch = path.match(/\/schedules\/approvals\/([^/]+)\/(approve|reject)$/);
@@ -2097,20 +2105,20 @@ export async function handleSchedulesRoutes(
       })();
       const decision = approvalsMatch[2] as "approve" | "reject";
       try {
-        const context = await ctx.getScreenerExecutionContext();
+        const context = await deps.getScreenerExecutionContext();
         const trusted = resolveTrustedScheduleIdentity({
           headerLogin: request.headers.get("x-user-login") || "",
           headerEnvironment: (request.headers.get("x-environment") || "").toUpperCase(),
           context,
-          configuredEnvironment: resolveEnvironmentConfig(ctx.env).name as ScheduleEnv,
+          configuredEnvironment: resolveEnvironmentConfig(deps.env).name as ScheduleEnv,
         });
         if (!trusted.userLogin) {
           return Response.json({ error: "An authenticated user identity is required to decide a schedule approval." }, { status: 401 });
         }
         // PDP: the approver needs action:approve in the tenant scope.
-        const pdp = await evaluateAgentSchedulePdp(createAgentSchedulePdpDeps(ctx.env), {
+        const pdp = await evaluateAgentSchedulePdp(createAgentSchedulePdpDeps(deps.env), {
           principal: { login: trusted.userLogin, agentId: "schedule-approvals-api" },
-          tenantId: resolveIaaaTenant(ctx.env),
+          tenantId: resolveIaaaTenant(deps.env),
           action: "approve",
           nowMs: Date.now(),
         });
@@ -2118,7 +2126,7 @@ export async function handleSchedulesRoutes(
           const reason = pdp.enforced
             ? pdp.reason ?? "action:approve not granted"
             : "PDP enforcement is disabled";
-          ctx.audit("agent.schedule.approval-denied", "orchestrator", {
+          deps.audit("agent.schedule.approval-denied", "orchestrator", {
             pendingApprovalId: approvalId,
             decidedBy: trusted.userLogin,
             pdpEnforced: pdp.enforced,
@@ -2126,7 +2134,7 @@ export async function handleSchedulesRoutes(
           });
           return Response.json({ error: `Approval denied by policy: ${reason}` }, { status: 403 });
         }
-        const port = createPendingScheduleApprovalPort(ctx.agentCtx.storage.sql);
+        const port = createPendingScheduleApprovalPort(deps.agentCtx.storage.sql);
         const entry = resolvePendingScheduleApproval(await port.load(), approvalId);
         if (!entry) {
           return Response.json({ error: `Pending approval '${approvalId}' was not found.` }, { status: 404 });
@@ -2137,7 +2145,7 @@ export async function handleSchedulesRoutes(
         const nowIso = new Date().toISOString();
         if (decision === "reject") {
           await port.save(decidePendingScheduleApproval(await port.load(), approvalId, "rejected", trusted.userLogin, nowIso));
-          ctx.audit("agent.schedule.approval-rejected", "orchestrator", { pendingApprovalId: approvalId, decidedBy: trusted.userLogin, kind: entry.kind });
+          deps.audit("agent.schedule.approval-rejected", "orchestrator", { pendingApprovalId: approvalId, decidedBy: trusted.userLogin, kind: entry.kind });
           return Response.json({ approvalId, status: "rejected" });
         }
         // Approve: arm the recorded definition through the capability
@@ -2151,12 +2159,12 @@ export async function handleSchedulesRoutes(
         }
         const def = entry.definition as Record<string, unknown>;
         const principal = { login: entry.requestedBy, agentId: entry.agentId };
-        const tenantId = resolveIaaaTenant(ctx.env);
+        const tenantId = resolveIaaaTenant(deps.env);
         if (entry.kind === "workflow-stage") {
           const capabilityDeps = createAgentScheduleExecutorDepsForDo(
-            ctx.env,
-            ctx.agentCtx.storage.sql,
-            (type, payload) => ctx.audit(type, "orchestrator", payload),
+            deps.env,
+            deps.agentCtx.storage.sql,
+            (type, payload) => deps.audit(type, "orchestrator", payload),
             { stages: workflowStageAdapter() },
           );
           let armedStage: AgentScheduleActionResult;
@@ -2188,7 +2196,7 @@ export async function handleSchedulesRoutes(
             return Response.json({ error: `Approval could not be armed: ${armedStage.reason}` }, { status: 502 });
           }
           await port.save(decidePendingScheduleApproval(await port.load(), approvalId, "approved", trusted.userLogin, nowIso));
-          ctx.audit("agent.schedule.approval-approved", "orchestrator", { pendingApprovalId: approvalId, decidedBy: trusted.userLogin, kind: entry.kind, scheduleId: armedStage.scheduleId });
+          deps.audit("agent.schedule.approval-approved", "orchestrator", { pendingApprovalId: approvalId, decidedBy: trusted.userLogin, kind: entry.kind, scheduleId: armedStage.scheduleId });
           return Response.json({ approvalId, status: "approved", scheduleId: armedStage.scheduleId });
         }
         const toItem = (s: unknown): AgentScheduleItem => s as unknown as AgentScheduleItem;
@@ -2197,7 +2205,7 @@ export async function handleSchedulesRoutes(
           // list/get union the live alarms with the store's records
           // (a live alarm wins when both name the same id).
           list: async () => {
-            const live = (await ctx.listSchedules()).map(toItem);
+            const live = (await deps.listSchedules()).map(toItem);
             const stored = (await unifiedStore().list())
               .filter((record) => record.kind === "screen")
               .map((record) => unifiedRecordToAgentSdkScheduleItem(record));
@@ -2205,7 +2213,7 @@ export async function handleSchedulesRoutes(
             return [...live, ...stored.filter((item) => !seen.has(item.id))];
           },
           get: async (id) => {
-            const found = await ctx.getScheduleById(id);
+            const found = await deps.getScheduleById(id);
             if (found !== undefined) return toItem(found);
             const record = await unifiedStore().get(id);
             return record && record.kind === "screen"
@@ -2224,12 +2232,12 @@ export async function handleSchedulesRoutes(
               { timing, callback, payload },
               new Date().toISOString(),
               {
-                startPaused: resolveEffectiveScheduleStartPaused(ctx.agentCtx.storage.sql, ctx.env).paused,
+                startPaused: resolveEffectiveScheduleStartPaused(deps.agentCtx.storage.sql, deps.env).paused,
                 alarms,
               },
             ),
           cancel: async (id) => {
-            const cancelled = await ctx.cancelSchedule(id);
+            const cancelled = await deps.cancelSchedule(id);
             if (cancelled) {
               await removeAgentSdkScheduleRecord(unifiedStore(), id);
               return true;
@@ -2245,9 +2253,9 @@ export async function handleSchedulesRoutes(
           },
         };
         const capabilityDeps = createAgentScheduleExecutorDepsForDo(
-          ctx.env,
-          ctx.agentCtx.storage.sql,
-          (type, payload) => ctx.audit(type, "orchestrator", payload),
+          deps.env,
+          deps.agentCtx.storage.sql,
+          (type, payload) => deps.audit(type, "orchestrator", payload),
           { sdk: sdkAdapter },
         );
         let armed: AgentScheduleActionResult;
@@ -2278,7 +2286,7 @@ export async function handleSchedulesRoutes(
           return Response.json({ error: `Approval could not be armed: ${armed.reason}` }, { status: 502 });
         }
         await port.save(decidePendingScheduleApproval(await port.load(), approvalId, "approved", trusted.userLogin, nowIso));
-        ctx.audit("agent.schedule.approval-approved", "orchestrator", { pendingApprovalId: approvalId, decidedBy: trusted.userLogin, kind: entry.kind, scheduleId: armed.scheduleId });
+        deps.audit("agent.schedule.approval-approved", "orchestrator", { pendingApprovalId: approvalId, decidedBy: trusted.userLogin, kind: entry.kind, scheduleId: armed.scheduleId });
         return Response.json({ approvalId, status: "approved", scheduleId: armed.scheduleId });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to decide the schedule approval" }, { status: 500 });
@@ -2291,7 +2299,7 @@ export async function handleSchedulesRoutes(
     // covers every cf_agents_jobs row owned by this agent: user schedules
     // AND executeAsyncJob rows share the scheduler capability (verified
     // against agents SDK 0.24.0: JobQueue.list filters by capability, and
-    // async jobs are scheduled through the same ctx.schedule API), so
+    // async jobs are scheduled through the same deps.schedule API), so
     // cancelling each listed id empties the queue; the next alarm then
     // finds nothing due and the SDK deletes the alarm (rearmAlarm),
     // which stops the loop. Paused schedules are NOT queue rows (already
@@ -2304,19 +2312,19 @@ export async function handleSchedulesRoutes(
         // Issue #6503 step 8 (G1) — cancelling all touches every
         // schedule including the platform-level system rows, so the
         // whole route is platform-admin only (preview included).
-        const caller = await resolveScheduleControlCaller(request, ctx);
+        const caller = await resolveScheduleControlCaller(request, deps);
         if (caller.kind === "unauthenticated") {
           const reason = "Unauthorized: a signed-in session is required to control schedules.";
-          await auditScheduleControlRefusal(ctx, "schedules.cancelled.all", undefined, reason, caller);
+          await auditScheduleControlRefusal(deps, "schedules.cancelled.all", undefined, reason, caller);
           return Response.json({ error: reason }, { status: 401 });
         }
         if (caller.kind !== "platform-admin") {
           const reason = "Forbidden: cancelling all schedules touches platform-level schedules, which are controllable by platform-admin only.";
-          await auditScheduleControlRefusal(ctx, "schedules.cancelled.all", undefined, reason, caller);
+          await auditScheduleControlRefusal(deps, "schedules.cancelled.all", undefined, reason, caller);
           return Response.json({ error: reason }, { status: 403 });
         }
         const body = (await request.json().catch(() => ({}))) as any;
-        const schedules = await ctx.listSchedules();
+        const schedules = await deps.listSchedules();
         const preview = schedules.map((s) => ({ id: s.id, callback: s.callback }));
         let pausedPreserved = 0;
         try {
@@ -2338,7 +2346,7 @@ export async function handleSchedulesRoutes(
         // before any cancellation runs; a failed audit refuses
         // with the coded 503 and cancels nothing.
         const cancelAllAuditRefusal = await auditScheduleControlBeforeWrite(
-          ctx,
+          deps,
           caller,
           "schedules.cancelled.all",
           preview.map((s) => s.id).join(","),
@@ -2348,14 +2356,14 @@ export async function handleSchedulesRoutes(
         const failed: Array<{ id: string; error: string }> = [];
         for (const item of preview) {
           try {
-            const ok = await ctx.cancelSchedule(item.id);
+            const ok = await deps.cancelSchedule(item.id);
             if (ok) cancelledIds.push(item.id);
             else failed.push({ id: item.id, error: "not found" });
           } catch (err: any) {
             failed.push({ id: item.id, error: err.message || "cancel failed" });
           }
         }
-        ctx.audit("schedules.cancelled.all", "orchestrator", {
+        deps.audit("schedules.cancelled.all", "orchestrator", {
           cancelledCount: cancelledIds.length,
           cancelledIds,
           failedCount: failed.length,
@@ -2396,7 +2404,7 @@ export async function handleSchedulesRoutes(
         const scheduleId = params.get("scheduleId") || undefined;
         const limit = Number(params.get("limit") || 50);
         // Issue #6101 — the runs list reads the D1 ledger.
-        const store = createJobRunRecordAdapter(ctx.env);
+        const store = createJobRunRecordAdapter(deps.env);
         if (!store) {
           throw new Error(
             "[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).",
@@ -2417,7 +2425,7 @@ export async function handleSchedulesRoutes(
       try {
         const limit = Number(new URL(request.url).searchParams.get("limit") || 50);
         // Issue #6101 — the runs list reads the D1 ledger.
-        const store = createJobRunRecordAdapter(ctx.env);
+        const store = createJobRunRecordAdapter(deps.env);
         if (!store) {
           throw new Error(
             "[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).",
@@ -2446,7 +2454,7 @@ export async function handleSchedulesRoutes(
     if (path.endsWith("/schedules/runs/record") && request.method === "POST") {
       const attribution = resolveActorAttribution(
         request.headers,
-        getServiceUserLogin(ctx.env),
+        getServiceUserLogin(deps.env),
       );
       if (attribution.actorKind !== "background") {
         return Response.json(
@@ -2471,7 +2479,7 @@ export async function handleSchedulesRoutes(
         // no projection to hook any more (the #6099 projector is
         // deleted). The attribution stamps the service-user login
         // as the run's user.
-        const store = createJobRunRecordAdapter(ctx.env);
+        const store = createJobRunRecordAdapter(deps.env);
         if (!store) {
           throw new Error(
             "[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).",
@@ -2480,7 +2488,7 @@ export async function handleSchedulesRoutes(
         const built = await recordLedgerRunD1(
           store,
           body as JobRunRecordInput,
-          resolveLedgerAttribution(ctx.env, { userId: getServiceUserLogin(ctx.env) ?? undefined }),
+          resolveLedgerAttribution(deps.env, { userId: getServiceUserLogin(deps.env) ?? undefined }),
         );
         return Response.json({ success: true, jobId: built.jobId, scheduleId: built.scheduleId ?? null });
       } catch (err) {
@@ -2491,7 +2499,7 @@ export async function handleSchedulesRoutes(
       }
     }
     if (path === "/schedules/callbacks" && request.method === "GET") {
-      return Response.json({ ok: true, callbacks: ctx.creatableScheduleCallbacks });
+      return Response.json({ ok: true, callbacks: deps.creatableScheduleCallbacks });
     }
 
     // Get specific schedule by ID (GET /api/schedules/:id)
@@ -2509,7 +2517,7 @@ export async function handleSchedulesRoutes(
             tickerPushRecordToListItem(
               record,
               Date.now(),
-              resolveTickerPushStaleAfterIntervals(ctx.env),
+              resolveTickerPushStaleAfterIntervals(deps.env),
             ),
           );
         }
@@ -2535,7 +2543,7 @@ export async function handleSchedulesRoutes(
                     : scheduleId === STALE_ASYNC_JOB_SWEEP_RECORD_ID
                       ? readStaleAsyncJobSweepListItem
                       : readScheduleWatchdogListItem;
-          const item = await reader(createJobRunRecordAdapter(ctx.env), record);
+          const item = await reader(createJobRunRecordAdapter(deps.env), record);
           return Response.json(item ?? unifiedRecordToListItem(record));
         }
         const detail = await getUnifiedScheduleDetail({ store: unifiedStore(), alarms }, scheduleId);
@@ -2583,7 +2591,7 @@ export async function handleSchedulesRoutes(
         // Issue #6503 step 9 (G2) — audit-before-write: ONE chain
         // record before the pause lands; a failed audit refuses
         // with the coded 503 and pauses nothing.
-        const pauseAuditRefusal = await auditScheduleControlBeforeWrite(ctx, pauseGate.caller, "schedule.paused", scheduleId);
+        const pauseAuditRefusal = await auditScheduleControlBeforeWrite(deps, pauseGate.caller, "schedule.paused", scheduleId);
         if (pauseAuditRefusal) return pauseAuditRefusal;
         const pauseAttribution = {
           changedBy: pauseGate.caller.login,
@@ -2592,15 +2600,15 @@ export async function handleSchedulesRoutes(
         };
         if (scheduleId === TICKER_PUSH_RECORD_ID) {
           await tickerPushStub().pauseTickerPush();
-          ctx.audit("schedule.paused", "orchestrator", { scheduleId, callback: "pushTicks", ...pauseAttribution });
-          const paused = await readTickerPushListItem(ctx.env);
+          deps.audit("schedule.paused", "orchestrator", { scheduleId, callback: "pushTicks", ...pauseAttribution });
+          const paused = await readTickerPushListItem(deps.env);
           return Response.json({ success: true, schedule: paused });
         }
         const result = await pauseUnifiedSchedule({ store: unifiedStore(), alarms }, scheduleId, new Date().toISOString());
         if (!result.ok) {
           return Response.json({ error: result.error }, { status: result.status });
         }
-        ctx.audit("schedule.paused", "orchestrator", { scheduleId, callback: result.record.callback, ...pauseAttribution });
+        deps.audit("schedule.paused", "orchestrator", { scheduleId, callback: result.record.callback, ...pauseAttribution });
         return Response.json({ success: true, schedule: unifiedRecordToListItem(result.record) });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to pause schedule" }, { status: 500 });
@@ -2620,7 +2628,7 @@ export async function handleSchedulesRoutes(
         // Issue #6503 step 9 (G2) — audit-before-write: ONE chain
         // record before the resume lands; a failed audit refuses
         // with the coded 503 and resumes nothing.
-        const resumeAuditRefusal = await auditScheduleControlBeforeWrite(ctx, resumeGate.caller, "schedule.resumed", scheduleId);
+        const resumeAuditRefusal = await auditScheduleControlBeforeWrite(deps, resumeGate.caller, "schedule.resumed", scheduleId);
         if (resumeAuditRefusal) return resumeAuditRefusal;
         const resumeAttribution = {
           changedBy: resumeGate.caller.login,
@@ -2629,19 +2637,19 @@ export async function handleSchedulesRoutes(
         };
         if (scheduleId === TICKER_PUSH_RECORD_ID) {
           await tickerPushStub().resumeTickerPush();
-          ctx.audit("schedule.resumed", "orchestrator", { scheduleId, callback: "pushTicks", ...resumeAttribution });
-          const resumedFeed = await readTickerPushListItem(ctx.env);
+          deps.audit("schedule.resumed", "orchestrator", { scheduleId, callback: "pushTicks", ...resumeAttribution });
+          const resumedFeed = await readTickerPushListItem(deps.env);
           return Response.json({ success: true, schedule: resumedFeed });
         }
         const result = await resumeUnifiedSchedule(
-          { store: unifiedStore(), alarms, reconcileDeclared: ctx.reconcileScheduledTasks },
+          { store: unifiedStore(), alarms, reconcileDeclared: deps.reconcileScheduledTasks },
           scheduleId,
           new Date().toISOString(),
         );
         if (!result.ok) {
           return Response.json({ error: result.error }, { status: result.status });
         }
-        ctx.audit("schedule.resumed", "orchestrator", { scheduleId, newScheduleId: result.alarm?.id, callback: result.record.callback, ...resumeAttribution });
+        deps.audit("schedule.resumed", "orchestrator", { scheduleId, newScheduleId: result.alarm?.id, callback: result.record.callback, ...resumeAttribution });
         return Response.json({ success: true, previousId: result.previousId, schedule: result.alarm });
       } catch (err: any) {
         // Issue #6482 — a floor refusal from the re-arm is a client
@@ -2680,16 +2688,16 @@ export async function handleSchedulesRoutes(
           }
           // Issue #6503 step 9 (G2) — audit-before-write, after the
           // paused check above (a 409 consumes no chain record).
-          const triggerAuditRefusal = await auditScheduleControlBeforeWrite(ctx, triggerGate.caller, "schedule.triggered", scheduleId);
+          const triggerAuditRefusal = await auditScheduleControlBeforeWrite(deps, triggerGate.caller, "schedule.triggered", scheduleId);
           if (triggerAuditRefusal) return triggerAuditRefusal;
           await tickerPushStub().triggerTickerPush();
-          ctx.audit("schedule.triggered", "orchestrator", { scheduleId, callback: "pushTicks", ...triggerAttribution });
+          deps.audit("schedule.triggered", "orchestrator", { scheduleId, callback: "pushTicks", ...triggerAttribution });
           return Response.json({ success: true, scheduleId, callback: "pushTicks" });
         }
         // Issue #6503 step 9 (G2) — audit-before-write: ONE chain
         // record before the trigger runs; a failed audit refuses
         // with the coded 503 and triggers nothing.
-        const triggerStoreAuditRefusal = await auditScheduleControlBeforeWrite(ctx, triggerGate.caller, "schedule.triggered", scheduleId);
+        const triggerStoreAuditRefusal = await auditScheduleControlBeforeWrite(deps, triggerGate.caller, "schedule.triggered", scheduleId);
         if (triggerStoreAuditRefusal) return triggerStoreAuditRefusal;
         const result = await triggerUnifiedSchedule(
           {
@@ -2698,7 +2706,7 @@ export async function handleSchedulesRoutes(
             // Issue #6722 — the paused-trigger switch, resolved per
             // trigger (managed setting > env carrier > default OFF).
             allowPausedTrigger:
-              resolveEffectiveSchedulePausedTriggerEnabled(ctx.agentCtx.storage.sql, ctx.env).enabled,
+              resolveEffectiveSchedulePausedTriggerEnabled(deps.agentCtx.storage.sql, deps.env).enabled,
           },
           scheduleId,
           (callback, payload) => runScheduleCallbackNow(callback, payload, scheduleId),
@@ -2709,7 +2717,7 @@ export async function handleSchedulesRoutes(
             { status: result.status },
           );
         }
-        ctx.audit("schedule.triggered", "orchestrator", { scheduleId: result.scheduleId, callback: result.callback, ...triggerAttribution });
+        deps.audit("schedule.triggered", "orchestrator", { scheduleId: result.scheduleId, callback: result.callback, ...triggerAttribution });
         return Response.json({ success: true, scheduleId: result.scheduleId, callback: result.callback });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to trigger schedule" }, { status: 500 });
@@ -2748,22 +2756,22 @@ export async function handleSchedulesRoutes(
           }
           // Issue #6503 step 9 (G2) — audit-before-write, after the
           // cron check above (a 400 consumes no chain record).
-          const updateTickerAuditRefusal = await auditScheduleControlBeforeWrite(ctx, updateGate.caller, "schedule.updated", scheduleId);
+          const updateTickerAuditRefusal = await auditScheduleControlBeforeWrite(deps, updateGate.caller, "schedule.updated", scheduleId);
           if (updateTickerAuditRefusal) return updateTickerAuditRefusal;
           const seconds = Number(body?.intervalSeconds ?? 0);
           const applied = await tickerPushStub().setTickerPushInterval(seconds);
-          ctx.audit("schedule.updated", "orchestrator", {
+          deps.audit("schedule.updated", "orchestrator", {
             scheduleId,
             callback: "pushTicks",
             intervalSeconds: applied.intervalSeconds,
             ...updateAttribution,
           });
-          return Response.json({ success: true, schedule: await readTickerPushListItem(ctx.env) });
+          return Response.json({ success: true, schedule: await readTickerPushListItem(deps.env) });
         }
         // Issue #6503 step 9 (G2) — audit-before-write: ONE chain
         // record before the update lands; a failed audit refuses
         // with the coded 503 and updates nothing.
-        const updateAuditRefusal = await auditScheduleControlBeforeWrite(ctx, updateGate.caller, "schedule.updated", scheduleId);
+        const updateAuditRefusal = await auditScheduleControlBeforeWrite(deps, updateGate.caller, "schedule.updated", scheduleId);
         if (updateAuditRefusal) return updateAuditRefusal;
         const result = await updateUnifiedSchedule(
           { store: unifiedStore(), alarms },
@@ -2775,10 +2783,10 @@ export async function handleSchedulesRoutes(
           return Response.json({ success: false, error: result.error }, { status: result.status });
         }
         if (result.alarm) {
-          ctx.audit("schedule.updated", "orchestrator", { scheduleId, newScheduleId: result.alarm.id, callback: result.record.callback, ...updateAttribution, toState: result.record.state });
+          deps.audit("schedule.updated", "orchestrator", { scheduleId, newScheduleId: result.alarm.id, callback: result.record.callback, ...updateAttribution, toState: result.record.state });
           return Response.json({ success: true, previousId: result.previousId, schedule: result.alarm });
         }
-        ctx.audit("schedule.updated", "orchestrator", { scheduleId, callback: result.record.callback, paused: true, ...updateAttribution, toState: result.record.state });
+        deps.audit("schedule.updated", "orchestrator", { scheduleId, callback: result.record.callback, paused: true, ...updateAttribution, toState: result.record.state });
         return Response.json({ success: true, schedule: unifiedRecordToListItem(result.record) });
       } catch (err: any) {
         // Issue #6482 — a floor refusal from the re-arm is a client
@@ -2806,16 +2814,16 @@ export async function handleSchedulesRoutes(
     if (path.endsWith("/schedules/workflow-stages") && request.method === "POST") {
       try {
         const body = (await request.json().catch(() => ({}))) as any;
-        const context = await ctx.getScreenerExecutionContext();
+        const context = await deps.getScreenerExecutionContext();
         const trusted = resolveTrustedScheduleIdentity({
           headerLogin: request.headers.get("x-user-login") || "",
           headerEnvironment: (request.headers.get("x-environment") || "").toUpperCase(),
           context,
-          configuredEnvironment: resolveEnvironmentConfig(ctx.env).name as ScheduleEnv,
+          configuredEnvironment: resolveEnvironmentConfig(deps.env).name as ScheduleEnv,
         });
         if (!trusted.userLogin) {
           const reason = "An authenticated user identity is required to create a stage-schedule.";
-          await auditScheduleControlRefusal(ctx, "schedule.created", undefined, reason, { kind: "unauthenticated" });
+          await auditScheduleControlRefusal(deps, "schedule.created", undefined, reason, { kind: "unauthenticated" });
           return Response.json({ error: reason }, { status: 401 });
         }
         const validated = validateWorkflowStageScheduleInput({
@@ -2834,11 +2842,11 @@ export async function handleSchedulesRoutes(
         // through the step-8 seam, so the audit names the resolved
         // login + level (a stage create is a user-level control op
         // owned by the caller).
-        const stageCreateCaller = await resolveScheduleControlCaller(request, ctx);
+        const stageCreateCaller = await resolveScheduleControlCaller(request, deps);
         // Issue #6503 step 9 (G2) — audit-before-write: ONE chain
         // record before the stage-schedule is created; a failed
         // audit refuses with the coded 503 and creates nothing.
-        const stageCreateAuditRefusal = await auditScheduleControlBeforeWrite(ctx, stageCreateCaller, "schedule.created", def.stageId);
+        const stageCreateAuditRefusal = await auditScheduleControlBeforeWrite(deps, stageCreateCaller, "schedule.created", def.stageId);
         if (stageCreateAuditRefusal) return stageCreateAuditRefusal;
         const created = await workflowStageAdapter().create({
           jobId: def.jobId,
@@ -2851,7 +2859,7 @@ export async function handleSchedulesRoutes(
           ownerLogin: trusted.userLogin,
           provenance: agentScheduleProvenance("schedules-api", trusted.userLogin),
         });
-        ctx.audit("schedule.created", "orchestrator", {
+        deps.audit("schedule.created", "orchestrator", {
           scheduleId: created.id,
           jobId: def.jobId,
           nodePath: def.nodePath,
@@ -2885,15 +2893,15 @@ export async function handleSchedulesRoutes(
         }
 
         // Callback allow-list (#111): this public route may only arm the
-        // user-creatable callbacks in ctx.creatableScheduleCallbacks.
+        // user-creatable callbacks in deps.creatableScheduleCallbacks.
         // Anything else — including internal-only callbacks such as
         // executeAsyncJob and expireStaleOrderDraft — is rejected, and no
         // schedule is created.
-        if (!(ctx.creatableScheduleCallbacks as readonly string[]).includes(callback)) {
+        if (!(deps.creatableScheduleCallbacks as readonly string[]).includes(callback)) {
           return Response.json(
             {
               success: false,
-              error: `Callback '${callback}' is not allowed: POST /api/schedules/create only accepts ${ctx.creatableScheduleCallbacks.join(", ")}`,
+              error: `Callback '${callback}' is not allowed: POST /api/schedules/create only accepts ${deps.creatableScheduleCallbacks.join(", ")}`,
             },
             { status: 400 }
           );
@@ -2933,7 +2941,7 @@ export async function handleSchedulesRoutes(
         // credential, duplicate, or arming work, so a refused create
         // arms nothing. The sub-daily opt-in does NOT override the
         // floor: a 1-second interval with the opt-in is still refused.
-        const floorSeconds = resolveEffectiveScheduleFloor(ctx.agentCtx.storage.sql, ctx.env).seconds;
+        const floorSeconds = resolveEffectiveScheduleFloor(deps.agentCtx.storage.sql, deps.env).seconds;
         const floorTiming: ScheduleFloorTiming | undefined =
           scheduleType === "interval" && intervalSeconds
             ? { type: "interval", intervalSeconds: Number(intervalSeconds) }
@@ -2953,7 +2961,7 @@ export async function handleSchedulesRoutes(
         // Stamp screening schedules with the identity established by the
         // authenticated Worker forwarder. Never trust a caller-supplied
         // payload.userLogin to select another account's E*TRADE credentials.
-        const context = await ctx.getScreenerExecutionContext();
+        const context = await deps.getScreenerExecutionContext();
         const headerUserLogin = request.headers.get("x-user-login") || "";
         const headerEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
         // #4004 follow-up: the Worker-established header is THIS request's
@@ -2966,13 +2974,13 @@ export async function handleSchedulesRoutes(
           headerLogin: headerUserLogin,
           headerEnvironment,
           context,
-          configuredEnvironment: resolveEnvironmentConfig(ctx.env).name as ScheduleEnv,
+          configuredEnvironment: resolveEnvironmentConfig(deps.env).name as ScheduleEnv,
         });
         const trustedUserLogin = trusted.userLogin;
         const trustedEnvironment = trusted.environment;
-        if (ctx.accountScopedScheduleCallbacks.has(callback) && !trustedUserLogin) {
+        if (deps.accountScopedScheduleCallbacks.has(callback) && !trustedUserLogin) {
           const reason = "An authenticated broker account is required to create screening schedules.";
-          await auditScheduleControlRefusal(ctx, "schedule.created", undefined, reason, { kind: "unauthenticated" });
+          await auditScheduleControlRefusal(deps, "schedule.created", undefined, reason, { kind: "unauthenticated" });
           return Response.json({ success: false, error: reason }, { status: 401 });
         }
         // Issue #6503 step 8 (G1) — create is a control op on a
@@ -2982,7 +2990,7 @@ export async function handleSchedulesRoutes(
         // account-scoped callbacks above.
         if (!trustedUserLogin) {
           const reason = "An authenticated user identity is required to create a schedule.";
-          await auditScheduleControlRefusal(ctx, "schedule.created", undefined, reason, { kind: "unauthenticated" });
+          await auditScheduleControlRefusal(deps, "schedule.created", undefined, reason, { kind: "unauthenticated" });
           return Response.json({ success: false, error: reason }, { status: 401 });
         }
         // Issue #3655: the creation credential check follows the tenant
@@ -2998,8 +3006,8 @@ export async function handleSchedulesRoutes(
         let createBrokerId: string | undefined;
         let createDataProviderId: string | undefined;
         let createMode: "live" | "paper" | undefined;
-        if (ctx.accountScopedScheduleCallbacks.has(callback)) {
-          const tenantProviders = await resolveTenantProviders(ctx.env);
+        if (deps.accountScopedScheduleCallbacks.has(callback)) {
+          const tenantProviders = await resolveTenantProviders(deps.env);
           createDataProviderId = tenantProviders.dataProviderId;
           // Issue #3655: providerConnections is imported LAZILY, never
           // statically — it sits on a load cycle with the trading
@@ -3007,8 +3015,8 @@ export async function handleSchedulesRoutes(
           // unifiedOptionsService → providerConnections); a static
           // import here would bind unifiedOptionsService to the real
           // reader instead of a test's vi.mock of it.
-          const { readTenantBrokerSelection } = await import("../../../services/providerConnections");
-          const brokerRead = await readTenantBrokerSelection(ctx.env);
+          const { readTenantBrokerSelection } = await import("../../services/providerConnections");
+          const brokerRead = await readTenantBrokerSelection(deps.env);
           // Issue #5516: the unreadable-store leg keeps the pre-#3655
           // E*TRADE bootstrap, named rather than inlined — see
           // LEGACY_UNREADABLE_BROKER. Issue #5104 (DEFAULT part of
@@ -3040,8 +3048,8 @@ export async function handleSchedulesRoutes(
             // internal-id or alias-login key passes the preflight exactly
             // as it passes the panel check. Unresolvable yields an empty
             // identity, keeping today's login-only lookup.
-            const identity = await etradeIdentityFromLogin(ctx.env, trustedUserLogin);
-            const storedTokens = await getStoredTokens(ctx.env, trustedUserLogin, trustedEnvironment, identity);
+            const identity = await etradeIdentityFromLogin(deps.env, trustedUserLogin);
+            const storedTokens = await getStoredTokens(deps.env, trustedUserLogin, trustedEnvironment, identity);
             if (!storedTokens || isTokenExpiredEt(storedTokens.storedAt)) {
               return Response.json({
                 success: false,
@@ -3051,9 +3059,9 @@ export async function handleSchedulesRoutes(
           } else {
             // Issue #3655: lazy import — same cycle as the broker read
             // above; never a static import of providerConnections here.
-            const { resolveScreenSelection } = await import("../../../services/providerConnections");
+            const { resolveScreenSelection } = await import("../../services/providerConnections");
             const selection = await resolveScreenSelection({
-              env: ctx.env,
+              env: deps.env,
               userLogin: trustedUserLogin,
             });
             if (!selection.resolved) {
@@ -3091,8 +3099,8 @@ export async function handleSchedulesRoutes(
         let stampedScheduleKind: "one_off" | "recurring" | undefined;
         if (callback === "autonomousMarketScreen") {
           const monetizationOn = await (
-            await import("../../../features/createFeatureFlagPort")
-          ).createFeatureFlagPort(ctx.env).isEnabled("monetization");
+            await import("../../features/createFeatureFlagPort")
+          ).createFeatureFlagPort(deps.env).isEnabled("monetization");
           if (monetizationOn) {
             const claimedKind = (safePayload as Record<string, unknown>).scheduleKind;
             const claimedAuth = (safePayload as Record<string, unknown>).authorizedAtSubmission;
@@ -3133,7 +3141,7 @@ export async function handleSchedulesRoutes(
         // symbols, the three discovery input models, maxItems) and
         // stamps identity from the trusted context only.
         let screeningPayload: unknown;
-        if (ctx.accountScopedScheduleCallbacks.has(callback)) {
+        if (deps.accountScopedScheduleCallbacks.has(callback)) {
           // Issue #5100 (F3 of #5094): the schedule's account resolves
           // through the validated wrapper — an unbound creation is
           // refused with the coded failure, and a caller-supplied
@@ -3160,8 +3168,8 @@ export async function handleSchedulesRoutes(
               try {
                 availableAccounts = await TradingPlatformRegistry.getPlatform(
                   createBrokerId,
-                  ctx.env,
-                  (ctx.getOrm?.() as any),
+                  deps.env,
+                  (deps.getOrm?.() as any),
                   trustedUserLogin,
                   trustedEnvironment === "TEST" ? "TEST" : "PROD",
                 ).getAccounts();
@@ -3172,7 +3180,7 @@ export async function handleSchedulesRoutes(
                 );
               }
             }
-            const bindingRes = await resolveValidatedExecutionAccountContext(ctx.env, trustedUserLogin, {
+            const bindingRes = await resolveValidatedExecutionAccountContext(deps.env, trustedUserLogin, {
               broker: createBrokerId,
               mode: createMode,
               // Issue #5100 (F3 of #5094): the asset class defaults to
@@ -3194,7 +3202,7 @@ export async function handleSchedulesRoutes(
               );
             }
             resolvedScheduleBinding = bindingRes.context;
-            ctx.audit?.("schedule.account_binding_resolved", "orchestrator", accountBindingAuditFields(resolvedScheduleBinding));
+            deps.audit?.("schedule.account_binding_resolved", "orchestrator", accountBindingAuditFields(resolvedScheduleBinding));
           }
           const built = buildSchedulePayload(callback, safePayload, {
             userLogin: trustedUserLogin || undefined,
@@ -3273,7 +3281,7 @@ export async function handleSchedulesRoutes(
         let duplicateRecord: ReturnType<typeof pausedScreenScheduleToRecord> | undefined;
         try {
           duplicate = findDuplicateSchedule(
-            (await ctx.listSchedules()) as unknown as Record<string, any>[],
+            (await deps.listSchedules()) as unknown as Record<string, any>[],
             callback,
             screeningPayload,
             { type: scheduleType, cron, intervalSeconds, delayInSeconds, date },
@@ -3333,7 +3341,7 @@ export async function handleSchedulesRoutes(
         };
         if (duplicate) {
           await adoptRecord(duplicate);
-          ctx.audit("schedule.duplicate_suppressed", "orchestrator", {
+          deps.audit("schedule.duplicate_suppressed", "orchestrator", {
             scheduleId: (duplicate as any).id,
             callback,
             scheduleType,
@@ -3341,7 +3349,7 @@ export async function handleSchedulesRoutes(
           return Response.json({ success: true, schedule: duplicate, duplicate: true });
         }
         if (duplicateRecord) {
-          ctx.audit("schedule.duplicate_suppressed", "orchestrator", {
+          deps.audit("schedule.duplicate_suppressed", "orchestrator", {
             scheduleId: duplicateRecord.id,
             callback,
             scheduleType,
@@ -3439,8 +3447,8 @@ export async function handleSchedulesRoutes(
         // a failed audit refuses with the coded 503 and creates
         // nothing. Placed after all validation above (a 400 or a
         // credential 409 consumes no chain record).
-        const createCaller = await resolveScheduleControlCaller(request, ctx);
-        const createAuditRefusal = await auditScheduleControlBeforeWrite(ctx, createCaller, "schedule.created", record.id);
+        const createCaller = await resolveScheduleControlCaller(request, deps);
+        const createAuditRefusal = await auditScheduleControlBeforeWrite(deps, createCaller, "schedule.created", record.id);
         if (createAuditRefusal) return createAuditRefusal;
         await unifiedStore().save(record);
         // Issue #6503 — the start-paused control: when it is off, the
@@ -3449,14 +3457,14 @@ export async function handleSchedulesRoutes(
         // whole (the activation removes the record), so the caller
         // never sees a paused schedule it did not ask for.
         let finalRecord = record;
-        if (!resolveEffectiveScheduleStartPaused(ctx.agentCtx.storage.sql, ctx.env).paused) {
+        if (!resolveEffectiveScheduleStartPaused(deps.agentCtx.storage.sql, deps.env).paused) {
           const activated = await activateCreatedSchedule({ store: unifiedStore(), alarms }, record, nowIso);
           if (!activated.ok) {
             return Response.json({ success: false, error: activated.error }, { status: activated.status });
           }
           finalRecord = activated.record;
         }
-        ctx.audit("schedule.created", "orchestrator", {
+        deps.audit("schedule.created", "orchestrator", {
           scheduleId: finalRecord.id,
           callback,
           scheduleType,
@@ -3496,7 +3504,7 @@ export async function handleSchedulesRoutes(
         if (!built.ok) {
           return Response.json({ success: false, error: built.error }, { status: 400 });
         }
-        await ctx.autonomousMarketScreen(built.value);
+        await deps.autonomousMarketScreen(built.value);
         return Response.json({ success: true, message: "Autonomous market screen triggered" });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to trigger market screen" }, { status: 500 });
@@ -3506,12 +3514,12 @@ export async function handleSchedulesRoutes(
     // Trigger E*TRADE token renewal immediately on demand
     if (path.endsWith("/schedules/trigger-renew") && request.method === "POST") {
       try {
-        const context = await ctx.getScreenerExecutionContext();
+        const context = await deps.getScreenerExecutionContext();
         const userLogin = request.headers.get("x-user-login") || context?.userLogin;
         if (!userLogin) return Response.json({ success: false, error: "An authenticated broker account is required." }, { status: 401 });
         const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
         const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD" ? rawEnvironment : context?.environment;
-        await ctx.autoRenewETradeTokens({ userLogin, env: environment });
+        await deps.autoRenewETradeTokens({ userLogin, env: environment });
         return Response.json({ success: true, message: "E*TRADE token renewal triggered" });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to trigger token renewal" }, { status: 500 });
@@ -3522,13 +3530,13 @@ export async function handleSchedulesRoutes(
     if (path.endsWith("/schedules/trigger-options-analysis") && request.method === "POST") {
       try {
         const body = (await request.json().catch(() => ({}))) as any;
-        const context = await ctx.getScreenerExecutionContext();
+        const context = await deps.getScreenerExecutionContext();
         const userLogin = request.headers.get("x-user-login") || context?.userLogin || "";
         const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
         const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD"
           ? rawEnvironment
           : context?.environment;
-        const service = new ScheduledTasksService(ctx.env, (ctx.getOrm?.() as any), userLogin, (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, undefined, undefined, undefined, ctx.scheduleScreenerFollowups, { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, env: ctx.env }, undefined, ctx.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) });
+        const service = new ScheduledTasksService(deps.env, (deps.getOrm?.() as any), userLogin, createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage, env: deps.env }, undefined, deps.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) });
         // Issue #959: validate through the shared schedule builder.
         const { userLogin: _bodyLogin, environment: _bodyEnv, ...triggerCriteria } = body ?? {};
         // Issue #5052: a Run-now dispatch stamps "triggered", never "manual".
@@ -3554,10 +3562,10 @@ export async function handleSchedulesRoutes(
     // and the generic `/schedules/` branches above are GET, DELETE,
     // or PUT, never POST.
     if (path.endsWith("/schedules/record-cron-dispatch") && request.method === "POST") {
-      return handleCronDispatchRecordRoute(request, {
-        env: ctx.env,
-        sql: ctx.agentCtx.storage.sql,
-      });
+      return handleCronDispatchRecordRoute(execution, universal, {
+        env: deps.env,
+        sql: deps.agentCtx.storage.sql,
+      }, request);
     }
 
     // Nightly retention pass (issue #255, part of #143; extended to
@@ -3604,14 +3612,14 @@ export async function handleSchedulesRoutes(
         // a stored DO-chain checkpoint re-anchors from D1 genesis on
         // the first post-cutover run (see auditChainVerification).
         const auditEventsPort = await auditEventPort(
-          ctx.env as unknown as { AGENT_DB?: unknown },
+          deps.env as unknown as { AGENT_DB?: unknown },
         );
         let auditChainVerification: TamperAlertResult | CheckpointedTamperAlertResult;
         try {
           if (!auditEventsPort) {
             throw new Error("audit chain verification: no audit event port (AGENT_DB unbound)");
           }
-          const auditSql = ctx.agentCtx?.storage?.sql;
+          const auditSql = deps.agentCtx?.storage?.sql;
           auditChainVerification = auditSql
             ? await verifyStoredAuditChainAndAlertCheckpointedD1(
                 auditEventsPort,
@@ -3653,11 +3661,11 @@ export async function handleSchedulesRoutes(
         // catch returns 500) instead of silently writing to DO.
         const result = auditChainPruneSkipped
           ? { skipped: true, pruned: 0 }
-          : await runStorageRetention((ctx.getOrm?.() as any), {
-              env: ctx.env,
-              retentionDays: ctx.env.MAS_MESSAGES_RETENTION_DAYS,
-              eventsRetentionDays: ctx.env.MAS_EVENTS_RETENTION_DAYS,
-              memoryRetentionDays: ctx.env.MAS_MEMORY_RETENTION_DAYS,
+          : await runStorageRetention((deps.getOrm?.() as any), {
+              env: deps.env,
+              retentionDays: deps.env.MAS_MESSAGES_RETENTION_DAYS,
+              eventsRetentionDays: deps.env.MAS_EVENTS_RETENTION_DAYS,
+              memoryRetentionDays: deps.env.MAS_MEMORY_RETENTION_DAYS,
               writeAuditEvent: async (record) => {
                 if (!auditEventsPort) {
                   throw new Error("runStorageRetention: no audit event port (AGENT_DB unbound)");
@@ -3688,11 +3696,11 @@ export async function handleSchedulesRoutes(
           d1AuditChainPrune.skippedReason = "DO audit chain verification failed; evidence preserved";
         } else {
           try {
-            const auditPolicyPort = createAuditPolicyAdapter(ctx.env);
+            const auditPolicyPort = createAuditPolicyAdapter(deps.env);
             if (!auditPolicyPort) {
               d1AuditChainPrune.skippedReason = "AGENT_DB is not bound";
             } else {
-              const tenantId = resolveIaaaTenant(ctx.env);
+              const tenantId = resolveIaaaTenant(deps.env);
               const report = await pruneAuditChainForTenant(auditPolicyPort, tenantId);
               d1AuditChainPrune.tenantId = report.tenantId;
               d1AuditChainPrune.pruned = report.pruned;
@@ -3716,9 +3724,9 @@ export async function handleSchedulesRoutes(
         // prune failure must never fail the retention pass itself.
         let jobOutcomes = { deletedByAge: 0, deletedByCap: 0, error: null as string | null };
         try {
-          const sql = ctx.agentCtx.storage.sql;
+          const sql = deps.agentCtx.storage.sql;
           const pruned = pruneJobOutcomes(sql, {
-            retentionDays: ctx.env.MAS_JOB_OUTCOMES_RETENTION_DAYS,
+            retentionDays: deps.env.MAS_JOB_OUTCOMES_RETENTION_DAYS,
           });
           jobOutcomes = { ...pruned, error: null };
         } catch (err) {
@@ -3765,16 +3773,16 @@ export async function handleSchedulesRoutes(
           error: null as string | null,
         };
         try {
-          const profileStore = createProfileAdapter(ctx.env);
+          const profileStore = createProfileAdapter(deps.env);
           if (!profileStore) {
             idpProfilePrune.skipped = "AGENT_DB is not bound";
           } else {
-            const settings = createOrmPorts(ctx.agentCtx.storage.sql).settings;
+            const settings = createOrmPorts(deps.agentCtx.storage.sql).settings;
             const config = loadIdpProfileConfig(settings);
             if (config.retentionDays <= 0) {
               idpProfilePrune.skipped = "retentionDays is 0 (retain while the identity exists)";
             } else {
-              const membershipStore = wiredMembershipStore(ctx.env);
+              const membershipStore = createKvMembershipStore(sessionStore(deps.env));
               const nowMs = Date.now();
               const pruned = await profileStore.purgeExpiredProfiles({
                 cutoffMs: nowMs - config.retentionDays * 86_400_000,
@@ -3820,11 +3828,11 @@ export async function handleSchedulesRoutes(
         try {
           // Issue #1777 (Adapter S3): the sweep lists/deletes through
           // the one BlobStore port; the skipped message is unchanged.
-          const store = createBlobStore(ctx.env);
+          const store = createBlobStore(deps.env);
           if (!store) {
             orphanSweep.skipped = "REPORTS_BUCKET is not bound";
           } else {
-            const sql = ctx.agentCtx.storage.sql as {
+            const sql = deps.agentCtx.storage.sql as {
               exec: (q: string, ...params: unknown[]) => Iterable<unknown>;
             };
             const bucketKeys: string[] = [];
@@ -3860,7 +3868,7 @@ export async function handleSchedulesRoutes(
               orphanSweep.orphans = plan.orphans.length;
               orphanSweep.danglingRows = plan.danglingRows.length;
               orphanSweep.deleteEnabled = resolveOrphanSweepDelete(
-                ctx.env?.RETENTION_ORPHAN_SWEEP_DELETE,
+                deps.env?.RETENTION_ORPHAN_SWEEP_DELETE,
               );
               if (orphanSweep.deleteEnabled) {
                 for (const key of plan.orphans) {
@@ -3901,14 +3909,14 @@ export async function handleSchedulesRoutes(
           skipped: null as string | null,
         };
         try {
-          if (!resolveSnapshotEnabled(ctx.env?.RETENTION_SNAPSHOT_ENABLED)) {
+          if (!resolveSnapshotEnabled(deps.env?.RETENTION_SNAPSHOT_ENABLED)) {
             snapshot.skipped = "disabled by RETENTION_SNAPSHOT_ENABLED=false";
           } else {
-            const store = createBlobStore(ctx.env);
+            const store = createBlobStore(deps.env);
             if (!store) {
               snapshot.skipped = "REPORTS_BUCKET is not bound";
             } else {
-              const sql = ctx.agentCtx.storage.sql as {
+              const sql = deps.agentCtx.storage.sql as {
                 exec: (q: string, ...params: unknown[]) => Iterable<unknown>;
               };
               const tableRows = Array.from(
@@ -3978,7 +3986,7 @@ export async function handleSchedulesRoutes(
     if (path.endsWith("/schedules/trigger-iv-collection") && request.method === "POST") {
       try {
         const body = (await request.json().catch(() => ({}))) as any;
-        const context = await ctx.getScreenerExecutionContext();
+        const context = await deps.getScreenerExecutionContext();
         const userLogin = request.headers.get("x-user-login") || context?.userLogin;
         if (!userLogin) return Response.json({ success: false, error: "An authenticated broker account is required." }, { status: 401 });
         const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
@@ -3988,14 +3996,14 @@ export async function handleSchedulesRoutes(
         // D1 when AGENT_DB is bound — the same store the
         // scheduled collector and the read paths use.
         const service = new ScheduledTasksService(
-          ctx.env,
-          (ctx.getOrm?.() as any),
+          deps.env,
+          (deps.getOrm?.() as any),
           userLogin,
-          (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns,
-          (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).ivHistory,
+          createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns,
+          (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage })).ivHistory,
           undefined,
           undefined,
-          ctx.scheduleScreenerFollowups, undefined, undefined, ctx.env.SCREENER_EVENTS ?? null
+          deps.scheduleScreenerFollowups, undefined, undefined, deps.env.SCREENER_EVENTS ?? null
         );
         const result = await service.collectDailyIvHistory({ ...body, userLogin, environment });
         return Response.json(result);
@@ -4019,7 +4027,7 @@ export async function handleSchedulesRoutes(
     if (path.endsWith("/schedules/trigger-discovery") && request.method === "POST") {
       try {
         const body = (await request.json().catch(() => ({}))) as any;
-        const context = await ctx.getScreenerExecutionContext();
+        const context = await deps.getScreenerExecutionContext();
         const userLogin = request.headers.get("x-user-login") || context?.userLogin;
         if (!userLogin) return Response.json({ success: false, error: "An authenticated broker account is required." }, { status: 401 });
         const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
@@ -4029,29 +4037,21 @@ export async function handleSchedulesRoutes(
         // Issue #1661: platformDeps threads the DO storage handle so
         // trigger-discovery listings fetch live + capture (behavior change
         // from the missing-seam throw — disclosed, Q3).
-        // Issue #6926 (migration 0100) — the discovery-run store
-        // comes from the same env-aware build as scanRuns: D1
-        // whenever AGENT_DB is bound, so manual-trigger discovery
-        // writes land in the D1 run ledger.
-        const discoveryPorts = await buildOptionsDiscoveryPorts(ctx.env, {
-          sql: ctx.agentCtx.storage.sql,
-          storage: ctx.agentCtx.storage,
-        });
         const service = new ScheduledTasksService(
-          ctx.env,
-          (ctx.getOrm?.() as any),
+          deps.env,
+          (deps.getOrm?.() as any),
           userLogin,
-          discoveryPorts.scanRuns,
+          createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns,
           undefined,
-          discoveryPorts.discoveryRuns,
-          createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).strategyProfiles,
-          ctx.scheduleScreenerFollowups,
-          { sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, env: ctx.env },
-          createOptionsDiscoveryPorts({ sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }).feedSnapshots, ctx.env.SCREENER_EVENTS ?? null,
+          createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).discoveryRuns,
+          createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).strategyProfiles,
+          deps.scheduleScreenerFollowups,
+          { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage, env: deps.env },
+          createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).feedSnapshots, deps.env.SCREENER_EVENTS ?? null,
           // Issue #4275: the firer's engine run record is durable
           // in the host DO (runStockScreenViaEngine seam: none).
-          undefined, ctx.agentCtx.storage.sql,
-          undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(ctx.env) },
+          undefined, deps.agentCtx.storage.sql,
+          undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) },
         );
         // Issue #959: validate through the shared schedule builder
         // (the service's own derivation validation still runs inside).
@@ -4081,14 +4081,14 @@ export async function handleSchedulesRoutes(
     if (path.endsWith("/schedules/feed-snapshot") && request.method === "POST") {
       try {
         const body = (await request.json().catch(() => ({}))) as any;
-        const context = await ctx.getScreenerExecutionContext();
+        const context = await deps.getScreenerExecutionContext();
         const userLogin = request.headers.get("x-user-login") || context?.userLogin;
         if (!userLogin) return Response.json({ success: false, error: "An authenticated broker account is required." }, { status: 401 });
         const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
         const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD"
           ? rawEnvironment
           : context?.environment;
-        if (!ctx.submitAsyncJob) return Response.json({ success: false, error: "Feed submission is not wired on this host." }, { status: 500 });
+        if (!deps.submitAsyncJob) return Response.json({ success: false, error: "Feed submission is not wired on this host." }, { status: 500 });
         const tickerRe = /^[A-Z0-9./-]{1,16}$/i;
         const chainTo = body?.chainTo;
         let feedSymbols: Array<{ symbol: string; loadParams?: Record<string, unknown> }> | undefined;
@@ -4132,7 +4132,7 @@ export async function handleSchedulesRoutes(
           feedSymbols = body.symbols.map((s: string) => ({ symbol: s.toUpperCase().trim() }));
         }
         const chainId = chainTo !== undefined ? crypto.randomUUID() : undefined;
-        const submitted = await ctx.submitAsyncJob({
+        const submitted = await deps.submitAsyncJob({
           capability: "feed.snapshot",
           payload: {
             userLogin,
@@ -4151,7 +4151,7 @@ export async function handleSchedulesRoutes(
           },
           stage: "feed",
           ...(chainId ? { chainId } : {}),
-        } as import("../../../types").AsyncJobSubmission);
+        } as import("../../types").AsyncJobSubmission);
         return Response.json({ ...submitted, stage: "feed", ...(chainId ? { chainId } : {}) });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to submit feed snapshot" }, { status: 500 });

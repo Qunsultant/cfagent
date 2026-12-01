@@ -33,14 +33,17 @@
  * onRequest branch (like the service-user provision route) so POSTs
  * are not async-queued into 202s.
  */
-import { resolveCaller, type ServiceUserRouteContext } from "./serviceUser";
-import { canonicalJson } from "../../../services/scheduleDedupe";
-import { sessionStore, wiredMembershipStore } from "../../../security/session";
-import type { MembershipStore } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
-import type { Env } from "../../../types";
-import { buildCombinedCatalogue } from "../../../data/schemaComponent/recreateRunner";
-import { remainderStatementSql } from "../../../data/schemaComponent/remainderCatalogue";
+import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
+import { resolveCaller, type ServiceUserRouteDeps } from "./serviceUser";
+import { canonicalJson } from "../../services/scheduleDedupe";
+import { sessionStore } from "../../security/session";
+import type { MembershipStore } from "../../security/authorization";
+import type { KvLike } from "../../security/kvResilience";
+import type { Env } from "../../types";
+import { buildCombinedCatalogue } from "../../data/schemaComponent/recreateRunner";
+import { remainderStatementSql } from "../../data/schemaComponent/remainderCatalogue";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 export interface MigrationSchedule {
   id: string;
@@ -65,7 +68,7 @@ export interface MigrationStorage {
   sql: MigrationSql;
 }
 
-export interface OrchestratorMigrationContext {
+export interface OrchestratorMigrationDeps {
   env: Env;
   audit(
     type: string,
@@ -172,14 +175,14 @@ export function scheduleFingerprint(schedule: {
 
 async function resolveAdmin(
   request: Request,
-  ctx: OrchestratorMigrationContext,
+  deps: OrchestratorMigrationDeps,
 ): Promise<Response | null> {
   const caller = await resolveCaller(request, {
-    env: ctx.env,
-    audit: ctx.audit,
-    membershipStore: ctx.membershipStore ?? wiredMembershipStore(ctx.env),
-    aliasKv: ctx.aliasKv ?? sessionStore(ctx.env),
-  } as ServiceUserRouteContext);
+    env: deps.env,
+    audit: deps.audit,
+    membershipStore: deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env)),
+    aliasKv: deps.aliasKv ?? sessionStore(deps.env),
+  } as ServiceUserRouteDeps);
   return caller instanceof Response ? caller : null;
 }
 
@@ -189,10 +192,10 @@ interface ExportKvEntry {
 }
 
 async function exportKvPage(
-  ctx: OrchestratorMigrationContext,
+  deps: OrchestratorMigrationDeps,
   cursor?: string,
 ): Promise<{ entries: ExportKvEntry[]; nextCursor: string | null }> {
-  const page = await ctx.storage.list({ limit: KV_PAGE_SIZE, startAfter: cursor });
+  const page = await deps.storage.list({ limit: KV_PAGE_SIZE, startAfter: cursor });
   const entries: ExportKvEntry[] = [];
   let lastKey: string | null = null;
   for (const [key, value] of page) {
@@ -213,17 +216,17 @@ async function exportKvPage(
 }
 
 async function exportTables(
-  ctx: OrchestratorMigrationContext,
+  deps: OrchestratorMigrationDeps,
 ): Promise<Record<string, Array<Record<string, unknown>>>> {
   const discovered = Array.from(
-    ctx.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'"),
+    deps.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'"),
   ) as Array<{ name: string }>;
   const tables: Record<string, Array<Record<string, unknown>>> = {};
   for (const { name } of discovered) {
     if (EXCLUDED_TABLE_PREFIXES.some((prefix) => name.startsWith(prefix))) continue;
     let rows: Array<Record<string, unknown>>;
     try {
-      rows = Array.from(ctx.storage.sql.exec(`SELECT * FROM ${name}`)) as Array<
+      rows = Array.from(deps.storage.sql.exec(`SELECT * FROM ${name}`)) as Array<
         Record<string, unknown>
       >;
     } catch {
@@ -243,9 +246,9 @@ async function exportTables(
 }
 
 async function exportSchedules(
-  ctx: OrchestratorMigrationContext,
+  deps: OrchestratorMigrationDeps,
 ): Promise<MigrationSchedule[]> {
-  return ctx.listSchedules();
+  return deps.listSchedules();
 }
 
 interface ImportInput {
@@ -264,7 +267,7 @@ interface ImportResult {
 }
 
 async function importData(
-  ctx: OrchestratorMigrationContext,
+  deps: OrchestratorMigrationDeps,
   input: ImportInput,
 ): Promise<ImportResult> {
   const result: ImportResult = {
@@ -277,7 +280,7 @@ async function importData(
   };
   for (const entry of input.kv ?? []) {
     if (entry.value === null) continue;
-    await ctx.storage.put(entry.key, entry.value);
+    await deps.storage.put(entry.key, entry.value);
     result.kvImported += 1;
   }
   for (const [table, rows] of Object.entries(input.tables ?? {})) {
@@ -287,7 +290,7 @@ async function importData(
       if (cols.length === 0) continue;
       const placeholders = cols.map(() => "?").join(", ");
       try {
-        ctx.storage.sql.exec(
+        deps.storage.sql.exec(
           migrationInsertSql(table, cols.join(", "), placeholders),
           ...cols.map((c) => row[c]),
         );
@@ -303,7 +306,7 @@ async function importData(
     result.tables[table] = count;
   }
   if (input.schedules !== undefined) {
-    const existing = await ctx.listSchedules();
+    const existing = await deps.listSchedules();
     const fingerprints = new Set(existing.map((s) => scheduleFingerprint(s)));
     for (const schedule of input.schedules) {
       const fingerprint = scheduleFingerprint(schedule);
@@ -313,16 +316,16 @@ async function importData(
       }
       try {
         if (schedule.type === "cron" && typeof schedule.cron === "string") {
-          await ctx.schedule(schedule.cron, schedule.callback, schedule.payload, {
+          await deps.schedule(schedule.cron, schedule.callback, schedule.payload, {
             idempotent: true,
           });
         } else if (schedule.type === "interval" && typeof schedule.intervalSeconds === "number") {
-          await ctx.scheduleEvery(schedule.intervalSeconds, schedule.callback, schedule.payload);
+          await deps.scheduleEvery(schedule.intervalSeconds, schedule.callback, schedule.payload);
         } else if (
           (schedule.type === "scheduled" || schedule.type === "delayed") &&
           typeof schedule.time === "number"
         ) {
-          await ctx.schedule(new Date(schedule.time * 1000), schedule.callback, schedule.payload);
+          await deps.schedule(new Date(schedule.time * 1000), schedule.callback, schedule.payload);
         } else {
           result.scheduleErrors.push({ id: schedule.id, error: "unknown schedule type" });
           continue;
@@ -341,29 +344,29 @@ async function importData(
 }
 
 async function handleExport(
-  ctx: OrchestratorMigrationContext,
+  deps: OrchestratorMigrationDeps,
   body: Record<string, unknown>,
 ): Promise<Response> {
   const section = body.section as string | undefined;
   if (section === "kv") {
     const page = await exportKvPage(
-      ctx,
+      deps,
       typeof body.cursor === "string" ? body.cursor : undefined,
     );
     return Response.json({ ok: true, section, entries: page.entries, nextCursor: page.nextCursor });
   }
   if (section === "tables") {
-    return Response.json({ ok: true, section, tables: await exportTables(ctx) });
+    return Response.json({ ok: true, section, tables: await exportTables(deps) });
   }
   if (section === "schedules") {
-    return Response.json({ ok: true, section, schedules: await exportSchedules(ctx) });
+    return Response.json({ ok: true, section, schedules: await exportSchedules(deps) });
   }
   return jsonError(`Unknown export section: ${String(section)}.`, 400);
 }
 
 async function handleMigrate(
   request: Request,
-  ctx: OrchestratorMigrationContext,
+  deps: OrchestratorMigrationDeps,
   body: Record<string, unknown>,
 ): Promise<Response> {
   const sourceAddress = typeof body.sourceAddress === "string" ? body.sourceAddress.trim() : "";
@@ -371,9 +374,9 @@ async function handleMigrate(
     return jsonError("sourceAddress is required.", 400);
   }
   const fetchInstance =
-    ctx.fetchInstance ??
+    deps.fetchInstance ??
     ((address: string) => {
-      const ns = (ctx.env as unknown as { ORCHESTRATOR_AGENT: { get(id: unknown): { fetch(r: Request): Promise<Response> }; idFromName(name: string): unknown } }).ORCHESTRATOR_AGENT;
+      const ns = (deps.env as unknown as { ORCHESTRATOR_AGENT: { get(id: unknown): { fetch(r: Request): Promise<Response> }; idFromName(name: string): unknown } }).ORCHESTRATOR_AGENT;
       return ns.get(ns.idFromName(address));
     });
   const callerLogin = request.headers.get("x-user-login") || "";
@@ -407,7 +410,7 @@ async function handleMigrate(
     let cursor: string | undefined;
     do {
       const page = await fetchSection("kv", cursor ? { cursor } : {});
-      const imported = await importData(ctx, {
+      const imported = await importData(deps, {
         kv: page.entries as ExportKvEntry[],
       });
       totals.kvImported += imported.kvImported;
@@ -415,7 +418,7 @@ async function handleMigrate(
         typeof page.nextCursor === "string" ? (page.nextCursor as string) : undefined;
     } while (cursor !== undefined);
     const tablesPage = await fetchSection("tables");
-    const tablesImported = await importData(ctx, {
+    const tablesImported = await importData(deps, {
       tables: tablesPage.tables as Record<string, Array<Record<string, unknown>>>,
     });
     for (const [table, count] of Object.entries(tablesImported.tables)) {
@@ -423,7 +426,7 @@ async function handleMigrate(
     }
     totals.tableErrors.push(...tablesImported.tableErrors);
     const schedulesPage = await fetchSection("schedules");
-    const schedulesImported = await importData(ctx, {
+    const schedulesImported = await importData(deps, {
       schedules: schedulesPage.schedules as MigrationSchedule[],
     });
     totals.schedulesRearmed += schedulesImported.schedulesRearmed;
@@ -445,8 +448,8 @@ async function handleMigrate(
     scheduleErrors: totals.scheduleErrors,
     completedAtMs: Date.now(),
   };
-  await ctx.storage.put(`orchestrator-migration:receipt:${sourceAddress}`, receipt);
-  ctx.audit("orchestrator_migration.completed", "orchestrator", {
+  await deps.storage.put(`orchestrator-migration:receipt:${sourceAddress}`, receipt);
+  deps.audit("orchestrator_migration.completed", "orchestrator", {
     sourceAddress,
     kvKeys: receipt.kvKeys,
     tables: receipt.tables,
@@ -457,12 +460,17 @@ async function handleMigrate(
 }
 
 export async function handleOrchestratorMigrationRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: OrchestratorMigrationDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: OrchestratorMigrationContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void url;
   void sessionId;
   let action: "export" | "import" | "migrate" | null = null;
@@ -479,12 +487,12 @@ export async function handleOrchestratorMigrationRoutes(
     return jsonError("Method not allowed", 405);
   }
   try {
-    const denial = await resolveAdmin(request, ctx);
+    const denial = await resolveAdmin(request, deps);
     if (denial) return denial;
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    if (action === "export") return handleExport(ctx, body);
+    if (action === "export") return handleExport(deps, body);
     if (action === "import") {
-      const result = await importData(ctx, {
+      const result = await importData(deps, {
         kv: Array.isArray(body.kv) ? (body.kv as ExportKvEntry[]) : undefined,
         tables: isRecord(body.tables)
           ? (body.tables as Record<string, Array<Record<string, unknown>>>)
@@ -495,7 +503,7 @@ export async function handleOrchestratorMigrationRoutes(
       });
       return Response.json({ ok: true, ...result });
     }
-    return handleMigrate(request, ctx, body);
+    return handleMigrate(request, deps, body);
   } catch {
     return jsonError("Orchestrator migration unavailable.", 500);
   }

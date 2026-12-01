@@ -20,9 +20,11 @@
 import type { DatabaseORM } from "../../../orm";
 import type { AgentName } from "../../../types";
 import { runRestTool } from "./restToolBridge";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the schema handlers need. */
-export interface SchemaRouteContext {
+export interface SchemaRouteDeps {
   /** ORM accessor (owner: OrchestratorAgent.getOrm - was `this.getOrm()`). */
   getOrm?: () => DatabaseORM;
   env?: unknown;
@@ -39,22 +41,27 @@ export interface SchemaRouteContext {
  * its sequential matching).
  */
 export async function handleSchemaRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: SchemaRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: SchemaRouteContext
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   // Schema Introspection & Database Tables via ORM
   // #1644: executed through the list_database_tables command — the route
   // keeps only its response shape and error mapping.
   if (path.endsWith("/schema/tables") && request.method === "GET") {
     try {
       const out = await runRestTool("list_database_tables", {}, {
-        orm: ctx.getOrm?.(),
-        env: ctx.env,
+        orm: deps.getOrm?.(),
+        env: deps.env,
         sessionId,
-        audit: ctx.audit ?? (() => {}),
+        audit: deps.audit ?? (() => {}),
       } as never);
       return Response.json(out);
     } catch (err) {
@@ -81,10 +88,10 @@ export async function handleSchemaRoutes(
         limit: body.limit,
         offset: body.offset,
       }, {
-        orm: ctx.getOrm?.(),
-        env: ctx.env,
+        orm: deps.getOrm?.(),
+        env: deps.env,
         sessionId,
-        audit: ctx.audit ?? (() => {}),
+        audit: deps.audit ?? (() => {}),
         allowUnlistedTables: true,
       } as never);
       return Response.json(data);

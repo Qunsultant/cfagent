@@ -35,7 +35,7 @@
  * challenge for a guessed amount.
  *
  * Handlers that used OrchestratorAgent state receive it via the explicit
- * PremiumRouteContext parameter; there are no new globals and no
+ * PremiumRouteDeps parameter; there are no new globals and no
  * back-references into the class.
  */
 
@@ -43,60 +43,76 @@ import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
   payerScopeId,
-} from "../../../services/agenticPayments";
-import { MarketDataResearchService } from "../../../services/marketDataResearch";
-import { UnifiedOptionsService } from "../../../trading";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
-import { parseOptionsScreenRequest } from "../../../trading";
-import type { CaptureBlobStorage } from "../../../trading";
-import { getCuratedStockBySymbol } from "../../../config/curatedStockUniverse";
-import type { NasdaqStockListing } from "../../../services/nasdaqListings";
-import { sha256Hex } from "../../../services/scheduledReports";
+} from "../../services/agenticPayments";
+import { MarketDataResearchService } from "../../services/marketDataResearch";
+import { UnifiedOptionsService } from "../../trading";
+import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
+import { parseOptionsScreenRequest } from "../../trading";
+import type { CaptureBlobStorage } from "../../trading";
+import { getCuratedStockBySymbol } from "../../config/curatedStockUniverse";
+import type { NasdaqStockListing } from "../../services/nasdaqListings";
+import { sha256Hex } from "../../services/scheduledReports";
 import {
   manualWorkflowJobId,
   tryStartScreenerWorkflow,
   workflowTenantId,
-} from "../../../workflows/screenerWorkflowRoutes";
-import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
-import type { Env } from "../../../types";
-import type { DatabaseORM, SqlStorage } from "../../../orm";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
+} from "../../workflows/screenerWorkflowRoutes";
+import { runStockScreenViaEngine } from "../../workflows/runStockScreenViaEngine";
+import type { Env } from "../../types";
+import type { DatabaseORM, SqlStorage } from "../../orm";
+import type { ScreenerAgent } from "../screener-agent";
 import {
-  resolvePaymentsSwitchByKey,
+  AGENTIC_WALLET_MODE_SWITCH,
+  PAYMENTS_CONFIRM_MODE_SWITCH,
+  PAYMENTS_CREATE_MODE_SWITCH,
+  PAYMENTS_TRANSACTIONS_MODE_SWITCH,
+  PREMIUM_RESEARCH_MODE_SWITCH,
+  PREMIUM_SCREENER_MODE_SWITCH,
+  resolveAgenticWalletMode,
+  resolvePaymentsConfirmMode,
+  resolvePaymentsCreateMode,
+  resolvePaymentsTransactionsMode,
+  resolvePremiumResearchMode,
+  resolvePremiumScreenerMode,
+  type PaymentsModeScopeLevels,
   type PaymentsModeValues,
-  type PaymentsScopedModes,
   type PaymentsSurfaceMode,
-} from "../../../config/agenticPaymentsModes";
-import { createCanonicalReportStorePorts } from "../../../data/createCanonicalReportStorePorts";
-import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import { resolveTenantDataProviderSelection } from "../../../services/tenantProviders";
-import type { StoreTier } from "../../../data/commercialPorts";
-import { isUnlimitedFreeGrantActive } from "../../../data/commercialPorts";
-import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
-import type { MeteredGateOptions } from "../../../services/meteredPaymentGate";
-import { meteredGateRefusal } from "../../../services/meteredPaymentGate";
-import { getApprovedPremiumPrice } from "../../../data/createPriceCataloguePorts";
-import type { PremiumPriceFamily } from "../../../data/priceCataloguePorts";
-import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
-import { quotaExceededDetails } from "../../../security/userRequestQuota";
-import { generationId, newRunId } from "../../../services/executionTreeIds";
-import { PREMIUM_QUOTA_KINDS, chargePremiumQuota, premiumQuotaRefusalBody } from "../../../services/premiumQuota";
+  type ResolvedPaymentsSwitch,
+} from "../../config/agenticPaymentsModes";
+import { levelsFromOutcome } from "../../config/modeSwitch";
+import { universalModesOf } from "../../config/universalModes";
+import { createCanonicalReportStorePorts } from "../../data/createCanonicalReportStorePorts";
+import { createCommercialAdapter } from "../../data/createCommercialPorts";
+import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
+import { resolveTenantDataProviderSelection } from "../../services/tenantProviders";
+import type { StoreTier } from "../../data/commercialPorts";
+import { isUnlimitedFreeGrantActive } from "../../data/commercialPorts";
+import { resolveEffectiveTier } from "../../data/subscriptionPorts";
+import type { MeteredGateOptions } from "../../services/meteredPaymentGate";
+import { meteredGateRefusal } from "../../services/meteredPaymentGate";
+import { getApprovedPremiumPrice } from "../../data/createPriceCataloguePorts";
+import type { PremiumPriceFamily } from "../../data/priceCataloguePorts";
+import { screenAlreadyRunningDetails } from "../../services/screenInFlight";
+import { quotaExceededDetails } from "../../security/userRequestQuota";
+import { generationId, newRunId } from "../../services/executionTreeIds";
+import { PREMIUM_QUOTA_KINDS, chargePremiumQuota, premiumQuotaRefusalBody } from "../../services/premiumQuota";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import {
   resolvePayerWalletIdentity,
   type WalletLoginResolver,
-} from "../../../security/payerWalletIdentity";
+} from "../../security/payerWalletIdentity";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/premium",
+  component: "agents/routes/premium",
 });
 
 /** The subset of OrchestratorAgent surface the premium handlers need. */
-export interface PremiumRouteContext {
+export interface PremiumRouteDeps {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
@@ -111,7 +127,7 @@ export interface PremiumRouteContext {
    * only so a test can substitute the seam — it never selects
    * a different engine.
    */
-  runStockScreenViaEngine?: import("../../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
+  runStockScreenViaEngine?: import("../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
   /** Canonical-copy screener persistence (owner: OrchestratorAgent.persistScreenerReportCanonical) — optional in Worker mode. */
   persistScreenerReportCanonical?: (result: {
     timestamp: string;
@@ -129,53 +145,60 @@ export interface PremiumRouteContext {
     userLogin?: string;
   }) => Promise<void>;
   /** Durable Object SQL storage (owner: OrchestratorAgent — was
-   *  `this.ctx.storage.sql`). Issue #1206 (E5b): together with
+   *  `this.deps.storage.sql`). Issue #1206 (E5b): together with
    *  blobStorage, supplies the data-provider platform deps for the
    *  options scan. Optional: a host that owns no storage (unit
    *  contexts) omits both handles and the scan constructs its
    *  service exactly as before — no deps, nothing captured. */
   sql?: SqlStorage;
   /** Durable Object storage (owner: OrchestratorAgent — was
-   *  `this.ctx.storage`): the capture blob seam's storage half. */
+   *  `this.deps.storage`): the capture blob seam's storage half. */
   blobStorage?: CaptureBlobStorage;
-  /**
-   * #1728: optional session/user carriers for the premium switches
-   * (run comes from the per-request `?mode=` query param — the POST
-   * body is NOT read before the payment gate, so there is no body
-   * mode on these routes — global env from `env`). Populated by the
-   * execution-context owner; unset carriers fall through to env. See
-   * src/config/agenticPaymentsModes.ts.
-   */
-  scopedPaymentsModes?: PaymentsScopedModes;
 }
 
 /**
- * #1728: resolves one premium switch for a route in run > session >
- * user > env > builtin order. An invalid winning value fails closed
- * to the route legacy and is LOGGED ONLY: PremiumRouteContext has no
- * audit writer (the quoteModes precedent for unaudited surfaces) —
+ * #6983: resolves one premium switch for a route from the composed
+ * section (run `?mode=` over the section's session/user/env/file
+ * levels) with the route's legacy. An invalid winning value fails
+ * closed to the route legacy and is LOGGED ONLY: PremiumRouteDeps has
+ * no audit writer (the quoteModes precedent for unaudited surfaces) —
  * the misconfiguration is visible in Workers Logs, not the audit
  * ledger. The gate, price, identity, channel, and capture behavior
- * are identical in both modes regardless.
+ * are identical in both modes regardless. A caller with no composed
+ * universal (the Worker API, a test) falls back to an env-only
+ * resolution with identical answers.
  */
 function resolvePremiumRouteMode(
-  ctx: PremiumRouteContext,
+  universal: UniversalEnvContext | undefined,
+  deps: PremiumRouteDeps,
   key: keyof PaymentsModeValues,
   run: unknown,
   legacy: PaymentsSurfaceMode
 ): PaymentsSurfaceMode {
-  const envRecord = ctx.env as unknown as Record<string, unknown> | undefined;
-  const { resolved, switchName } = resolvePaymentsSwitchByKey(
-    ctx.scopedPaymentsModes,
-    key,
-    run,
-    envRecord?.[PREMIUM_ROUTE_SWITCH_NAMES[key]],
-    legacy
-  );
+  const section = universalModesOf(
+    universal,
+    deps.env as unknown as Record<string, unknown> | undefined,
+  ).agenticPayments;
+  const table: Record<
+    keyof PaymentsModeValues,
+    {
+      switchName: string;
+      resolve: (levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode) => ResolvedPaymentsSwitch;
+    }
+  > = {
+    create: { switchName: PAYMENTS_CREATE_MODE_SWITCH, resolve: resolvePaymentsCreateMode },
+    confirm: { switchName: PAYMENTS_CONFIRM_MODE_SWITCH, resolve: resolvePaymentsConfirmMode },
+    transactions: { switchName: PAYMENTS_TRANSACTIONS_MODE_SWITCH, resolve: resolvePaymentsTransactionsMode },
+    wallet: { switchName: AGENTIC_WALLET_MODE_SWITCH, resolve: resolveAgenticWalletMode },
+    screener: { switchName: PREMIUM_SCREENER_MODE_SWITCH, resolve: resolvePremiumScreenerMode },
+    research: { switchName: PREMIUM_RESEARCH_MODE_SWITCH, resolve: resolvePremiumResearchMode },
+  };
+  const entry = table[key];
+  const resolved = entry.resolve(levelsFromOutcome(section[key], run), legacy);
   if (resolved.invalid) {
     structuredLog.error("premium.payments_mode_config_invalid", {
-      message: `[payments] invalid ${switchName} value ${JSON.stringify(resolved.raw)} — failing closed to "${legacy}"`,
-      setting: switchName,
+      message: `[payments] invalid ${entry.switchName} value ${JSON.stringify(resolved.raw)} — failing closed to "${legacy}"`,
+      setting: entry.switchName,
       value: resolved.raw ?? "",
       resolved: legacy,
     });
@@ -183,26 +206,16 @@ function resolvePremiumRouteMode(
   return resolved.mode;
 }
 
-/** Env var name per switch key (for the env level lookup above). */
-const PREMIUM_ROUTE_SWITCH_NAMES: Record<keyof PaymentsModeValues, string> = {
-  create: "PAYMENTS_CREATE_MODE",
-  confirm: "PAYMENTS_CONFIRM_MODE",
-  transactions: "PAYMENTS_TRANSACTIONS_MODE",
-  wallet: "AGENTIC_WALLET_MODE",
-  screener: "PREMIUM_SCREENER_MODE",
-  research: "PREMIUM_RESEARCH_MODE",
-};
-
 /**
  * Issue #1206 (E5b): the OrchestratorAgent surface the factory below
  * binds. env / getOrm / getScreenerAgent /
- * persistScreenerReportCanonical are picked from PremiumRouteContext
+ * persistScreenerReportCanonical are picked from PremiumRouteDeps
  * itself (the shapes are identical by construction); the only extra
  * member is the agent context whose storage supplies the platform
  * handles.
  */
 type PremiumRouteHost = Pick<
-  PremiumRouteContext,
+  PremiumRouteDeps,
   "env" | "getOrm" | "getScreenerAgent" | "persistScreenerReportCanonical"
 > & {
   ctx: { storage: DurableObjectStorage };
@@ -216,12 +229,12 @@ type PremiumRouteHost = Pick<
  * handles the platform wiring needs could be added without growing
  * orchestrator.ts past its size budget. The host arrives as unknown
  * for the same reason makeRunScheduleCallback's does: the agent's
- * ctx/env are protected DurableObject members, so no public
+ * deps/env are protected DurableObject members, so no public
  * structural type can name them; the cast below is the binding
  * contract. Method calls go through the host object, so `this`
  * stays bound to the agent.
  */
-export function makePremiumRouteContext(host: unknown): PremiumRouteContext {
+export function makePremiumRouteContext(host: unknown): PremiumRouteDeps {
   const h = host as PremiumRouteHost;
   return {
     env: h.env,
@@ -245,12 +258,12 @@ export function makePremiumRouteContext(host: unknown): PremiumRouteContext {
  * login and never pooled under the gateway instance's identity.
  */
 function premiumPaymentService(
-  ctx: PremiumRouteContext,
+  deps: PremiumRouteDeps,
   sessionId: string,
   request: Request
 ): ETradeAgenticPaymentService {
   const payerBound = !request.headers.get("x-user-login");
-  return new ETradeAgenticPaymentService(ctx.getOrm?.(), ctx.env, sessionId, undefined, { payerBound });
+  return new ETradeAgenticPaymentService(deps.getOrm?.(), deps.env, sessionId, undefined, { payerBound });
 }
 
 /**
@@ -262,10 +275,10 @@ function premiumPaymentService(
  * unbound, no effective version, PROPOSED-only) identically.
  */
 async function approvedPremiumPriceOrRefusal(
-  ctx: PremiumRouteContext,
+  deps: PremiumRouteDeps,
   family: PremiumPriceFamily,
 ): Promise<number | Response> {
-  const priceUSD = await getApprovedPremiumPrice(ctx.env, family);
+  const priceUSD = await getApprovedPremiumPrice(deps.env, family);
   if (priceUSD === null) {
     return meteredGateRefusal(
       503,
@@ -281,7 +294,7 @@ async function approvedPremiumPriceOrRefusal(
  * premium request. The meter is the usage port over the premium
  * host's already-bound agent DO sql (the same seam
  * researchPublish meters through) — no new store, no SessionStore
- * involvement. Without ctx.sql there is no meter, and the gate
+ * involvement. Without deps.sql there is no meter, and the gate
  * refuses served calls (fail-closed); the production host always
  * supplies sql via makePremiumRouteContext. The tier resolver is
  * wired ONLY for session traffic (x-user-login present, set by
@@ -294,21 +307,21 @@ async function approvedPremiumPriceOrRefusal(
  * payment remains the entitlement evidence.
  */
 export function premiumMeteredGateOptions(
-  ctx: PremiumRouteContext,
+  deps: PremiumRouteDeps,
   request: Request,
   category: string,
   options?: { resolveWalletMappedLogin?: WalletLoginResolver },
 ): MeteredGateOptions {
   // The scheduledReports.storePorts precedent: the composition
   // root takes the host's sql handle; the cast matches that seam.
-  const meter = ctx.sql ? createCanonicalReportStorePorts(ctx.sql as never).usage : undefined;
+  const meter = deps.sql ? createCanonicalReportStorePorts(deps.sql as never).usage : undefined;
   const login = request.headers.get("x-user-login");
   if (login) {
     return {
       meter,
       category,
-      resolveTier: (userLogin: string) => resolvePremiumTier(ctx.env, userLogin),
-      consumeIncludedRun: (userLogin: string) => consumePremiumIncludedRun(ctx.env, userLogin),
+      resolveTier: (userLogin: string) => resolvePremiumTier(deps.env, userLogin),
+      consumeIncludedRun: (userLogin: string) => consumePremiumIncludedRun(deps.env, userLogin),
     };
   }
   if (options?.resolveWalletMappedLogin) {
@@ -322,7 +335,7 @@ export function premiumMeteredGateOptions(
           resolveWalletMappedLogin: options.resolveWalletMappedLogin,
         });
         if (!resolved.ok || !resolved.tierLookupLogin) return null;
-        return resolvePremiumTier(ctx.env, resolved.tierLookupLogin);
+        return resolvePremiumTier(deps.env, resolved.tierLookupLogin);
       },
     };
   }
@@ -384,18 +397,22 @@ async function consumePremiumIncludedRun(env: Env, userLogin: string): Promise<b
  * sequential matching).
  */
 export async function handlePremiumRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: PremiumRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: PremiumRouteContext
 ): Promise<Response | null> {
+  void execution;
   // Paid Trading Service: Institutional Options & Greeks Screener
   // (#5609: the price is the approved catalogue price for "options-scan")
   if (path.includes("/premium/options-scan") && (request.method === "GET" || request.method === "POST")) {
-    const paymentService = premiumPaymentService(ctx, sessionId, request);
+    const paymentService = premiumPaymentService(deps, sessionId, request);
     const tier = TRADING_PAID_SERVICES.OPTIONS_SCREENER;
-    const priceOrRefusal = await approvedPremiumPriceOrRefusal(ctx, "options-scan");
+    const priceOrRefusal = await approvedPremiumPriceOrRefusal(deps, "options-scan");
     if (priceOrRefusal instanceof Response) return priceOrRefusal;
     // #1728: the screener switch governs the RESPONSE ENVELOPE only
     // (mode "mcp" → the MCP flat envelope; mode "rest" (legacy) →
@@ -403,7 +420,7 @@ export async function handlePremiumRoutes(
     // identity, and canonical capture are identical in both modes.
     // Run level is the `?mode=` query param: the POST body is owned
     // by the fulfillment below and is never read before the gate.
-    const screenerMode = resolvePremiumRouteMode(ctx, "screener", url.searchParams.get("mode"), "rest");
+    const screenerMode = resolvePremiumRouteMode(universal, deps, "screener", url.searchParams.get("mode"), "rest");
 
     return paymentService.handleGatedEndpoint(
       request,
@@ -454,8 +471,8 @@ export async function handlePremiumRoutes(
         // route with only a per-call payment in the way. Fail closed: an
         // unattributable request does not run unaccounted.
         const quota = await chargePremiumQuota({
-          env: ctx.env,
-          sql: ctx.sql,
+          env: deps.env,
+          sql: deps.sql,
           userLogin,
           kind: PREMIUM_QUOTA_KINDS.optionsScan,
           runId: crypto.randomUUID(),
@@ -485,15 +502,15 @@ export async function handlePremiumRoutes(
         // bootstraps the platform itself when deps are supplied, as
         // on the REST path. Without handles the service is
         // constructed exactly as before (no deps, nothing captured).
-        const platformDeps = ctx.sql && ctx.blobStorage
-          ? { sql: ctx.sql, blobStorage: ctx.blobStorage, env: ctx.env }
+        const platformDeps = deps.sql && deps.blobStorage
+          ? { sql: deps.sql, blobStorage: deps.blobStorage, env: deps.env }
           : undefined;
         // #2303: the platform ports for the service's platform
         // block (built from env; nulls when AGENT_DB is unbound).
         const dpPorts = platformDeps
-          ? await buildDataProviderPorts(ctx.env)
+          ? await buildDataProviderPorts(deps.env)
           : undefined;
-        const service = new UnifiedOptionsService(ctx.env, userLogin, reqEnvLocal, ctx.getOrm?.() as never, undefined, undefined, undefined, platformDeps, "premium", dpPorts);
+        const service = new UnifiedOptionsService(deps.env, userLogin, reqEnvLocal, deps.getOrm?.() as never, undefined, undefined, undefined, platformDeps, "premium", dpPorts);
         const serviceResponse = await service.execute({
           action: "screen",
           channel: "webhook",
@@ -515,7 +532,7 @@ export async function handlePremiumRoutes(
           // call, so a fresh canonical id is behavior-identical, and
           // the run↔generation link rides the shared run body.
           const runId = newRunId();
-          await ctx.getOrm?.().storeCanonicalReport({
+          await deps.getOrm?.().storeCanonicalReport({
             runId,
             generationId: generationId(runId),
             title: `Options scan — ${symbols || "universe"} (${filter?.contractType || "BOTH"})`,
@@ -527,9 +544,9 @@ export async function handlePremiumRoutes(
             createdAt: timestamp,
             userLogin,
           },
-          // Issue #1169 S4-1: thread ctx.env so the seam indexes this
+          // Issue #1169 S4-1: thread deps.env so the seam indexes this
           // options_scanner row at write time.
-          ctx.env);
+          deps.env);
         } catch {
           // Non-critical: persistence failure must not break the scan.
         }
@@ -577,21 +594,21 @@ export async function handlePremiumRoutes(
             : {}),
         };
       },
-      premiumMeteredGateOptions(ctx, request, tier.id)
+      premiumMeteredGateOptions(deps, request, tier.id)
     );
   }
 
   // Paid Trading Service: Autonomous Equity Research Report
   // (#5609: the price is the approved catalogue price for "market-research")
   if (path.includes("/premium/market-research") && (request.method === "GET" || request.method === "POST")) {
-    const paymentService = premiumPaymentService(ctx, sessionId, request);
+    const paymentService = premiumPaymentService(deps, sessionId, request);
     const tier = TRADING_PAID_SERVICES.MARKET_RESEARCH;
-    const priceOrRefusal = await approvedPremiumPriceOrRefusal(ctx, "market-research");
+    const priceOrRefusal = await approvedPremiumPriceOrRefusal(deps, "market-research");
     if (priceOrRefusal instanceof Response) return priceOrRefusal;
     // #1728: the research switch governs the RESPONSE ENVELOPE only
     // (same boundaries and `?mode=` run level as the screener
     // switch above).
-    const researchMode = resolvePremiumRouteMode(ctx, "research", url.searchParams.get("mode"), "rest");
+    const researchMode = resolvePremiumRouteMode(universal, deps, "research", url.searchParams.get("mode"), "rest");
 
     return paymentService.handleGatedEndpoint(
       request,
@@ -605,8 +622,8 @@ export async function handlePremiumRoutes(
         // Issue #4622: same per-payer quota as the paid options scan — one
         // budget per payer across the premium routes, never an unaccounted run.
         const quota = await chargePremiumQuota({
-          env: ctx.env,
-          sql: ctx.sql,
+          env: deps.env,
+          sql: deps.sql,
           userLogin,
           kind: PREMIUM_QUOTA_KINDS.marketResearch,
           runId: crypto.randomUUID(),
@@ -623,7 +640,7 @@ export async function handlePremiumRoutes(
           if (sym) symbol = sym.toUpperCase().trim();
         }
 
-        const marketDataResearch = new MarketDataResearchService(ctx.env);
+        const marketDataResearch = new MarketDataResearchService(deps.env);
         const report = await marketDataResearch.generateResearchReport(symbol);
         // Issue #308: store the canonical copy at generation time (one
         // row per content hash) so the report is searchable via AI Search.
@@ -631,7 +648,7 @@ export async function handlePremiumRoutes(
           const timestamp = new Date().toISOString();
           const reportJson = JSON.stringify(report ?? {});
           const generationId = await sha256Hex(reportJson);
-          await ctx.getOrm?.().storeCanonicalReport({
+          await deps.getOrm?.().storeCanonicalReport({
             runId: generationId,
             generationId,
             title: `Market research — ${symbol}`,
@@ -641,9 +658,9 @@ export async function handlePremiumRoutes(
             createdAt: timestamp,
             userLogin,
           },
-          // Issue #1169 S4-1: thread ctx.env so the seam indexes this
+          // Issue #1169 S4-1: thread deps.env so the seam indexes this
           // research_report row at write time.
-          ctx.env);
+          deps.env);
         } catch {
           // Non-critical: persistence failure must not break the report.
         }
@@ -665,7 +682,7 @@ export async function handlePremiumRoutes(
           report,
         };
       },
-      premiumMeteredGateOptions(ctx, request, tier.id)
+      premiumMeteredGateOptions(deps, request, tier.id)
     );
   }
 
@@ -677,9 +694,9 @@ export async function handlePremiumRoutes(
   // login + account row, but anonymous traffic here has only a verified payer
   // scope (see premiumPaymentService, #183).
   if (path.includes("/premium/stock-signals") && (request.method === "GET" || request.method === "POST")) {
-    const paymentService = premiumPaymentService(ctx, sessionId, request);
+    const paymentService = premiumPaymentService(deps, sessionId, request);
     const tier = TRADING_PAID_SERVICES.STOCK_SIGNALS;
-    const priceOrRefusal = await approvedPremiumPriceOrRefusal(ctx, "stock-signals");
+    const priceOrRefusal = await approvedPremiumPriceOrRefusal(deps, "stock-signals");
     if (priceOrRefusal instanceof Response) return priceOrRefusal;
 
     return paymentService.handleGatedEndpoint(
@@ -714,7 +731,7 @@ export async function handlePremiumRoutes(
         // other stored provider does not serve premium stock
         // signals either and the fulfilment is refused with a
         // plain error — no fallback provider, no fabricated signals.
-        const storedProvider = await resolveTenantDataProviderSelection(ctx.env);
+        const storedProvider = await resolveTenantDataProviderSelection(deps.env);
         if (storedProvider === null) {
           return {
             success: false,
@@ -756,7 +773,7 @@ export async function handlePremiumRoutes(
             sector: curated?.sector,
           };
         });
-        const agent = ctx.getScreenerAgent?.(userLogin);
+        const agent = deps.getScreenerAgent?.(userLogin);
         // Issue #1737: async path. The fulfillment IS the handle:
         // the payer polls job/report paths (jobs/history +
         // canonical reports) for the result. Store only, no
@@ -764,14 +781,14 @@ export async function handlePremiumRoutes(
         // through to the synchronous fulfillment below.
         if (asyncRequested) {
           const jobId = manualWorkflowJobId("symbols");
-          const handle = await tryStartScreenerWorkflow(ctx.env, {
+          const handle = await tryStartScreenerWorkflow(deps.env, {
             jobId,
             type: "run-screen",
             source: "manual",
             trigger: "manual",
             userLogin,
             role: "parent",
-            tenantId: workflowTenantId(ctx.env),
+            tenantId: workflowTenantId(deps.env),
             shards: [{ shardId: "symbols", symbols: listings }],
             // Issue #2373 (S1b, F9): the tenant-resolved provider
             // (yahoo), or omitted so the engine defaults when the
@@ -817,8 +834,8 @@ export async function handlePremiumRoutes(
         };
         let result;
         try {
-          const outcome = await (ctx.runStockScreenViaEngine ?? runStockScreenViaEngine)({
-            env: ctx.env,
+          const outcome = await (deps.runStockScreenViaEngine ?? runStockScreenViaEngine)({
+            env: deps.env,
             spec,
             userLogin,
             agent: agent as never,
@@ -854,8 +871,8 @@ export async function handlePremiumRoutes(
         // the row. A FAILED result never reached that step, so it
         // keeps the canonical-copy persist, then answers the honest
         // failure below.
-        if (!result.success && ctx.persistScreenerReportCanonical) {
-          await ctx.persistScreenerReportCanonical({ ...result, userLogin });
+        if (!result.success && deps.persistScreenerReportCanonical) {
+          await deps.persistScreenerReportCanonical({ ...result, userLogin });
         }
         if (!result.success) {
           // Honest failure (the options-scan idiom above): the
@@ -907,7 +924,7 @@ export async function handlePremiumRoutes(
           signals,
         };
       },
-      premiumMeteredGateOptions(ctx, request, tier.id)
+      premiumMeteredGateOptions(deps, request, tier.id)
     );
   }
 

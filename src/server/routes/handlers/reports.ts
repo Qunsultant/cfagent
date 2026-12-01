@@ -10,34 +10,34 @@
  * order relative to all other handlers is preserved by the call site.
  *
  * Handlers that used OrchestratorAgent private helpers/state receive them via
- * the explicit ReportsRouteContext parameter; there are no new globals and no
+ * the explicit ReportsRouteDeps parameter; there are no new globals and no
  * back-references into the class.
  */
 
-import type { AgentName, AsyncJobSubmission } from "../../../types";
+import type { AgentName, AsyncJobSubmission } from "../../types";
 import {
   createCommercialAdapter,
   ensureCommercialSchema,
-} from "../../../data/createCommercialPorts";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { resolveEnvironmentConfig } from "../../../config/environment";
-import type { SqlStorage } from "../../../orm";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
-import type { RunSummary } from "../../../services/runSummaries";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+} from "../../data/createCommercialPorts";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { resolveEnvironmentConfig } from "../../config/environment";
+import type { SqlStorage } from "../../orm";
+import type { ScreenerAgent } from "../screener-agent";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
+import type { RunSummary } from "../../services/runSummaries";
+import type { JobRunRecord } from "../../services/jobRunRecords";
 import {
   canonicalResearchEmailBody,
   canonicalResearchWebhookBody,
   type ScheduledReportHit,
-} from "../../../services/scheduledReports";
-import type { SettingsChangeNotifier } from "../../../agents/settingsWebhookNotify";
-import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
+} from "../../services/scheduledReports";
+import type { SettingsChangeNotifier } from "../settingsWebhookNotify";
+import { createOrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
 import {
   runCanonicalIndexBackfillPage,
   shouldFireReportsIndexBackfillTick,
   REPORTS_BACKFILL_FAILED_CODE,
-} from "../../../services/reportSemanticIndex";
+} from "../../services/reportSemanticIndex";
 // Issue #3527 S5 — the reports canonical-index sweep is a
 // registered scheduled job now: its outcomes record into the same
 // #2037 sink + #1333 run store as the other tick jobs. Helpers
@@ -47,35 +47,37 @@ import {
   sanitizeScheduledJobErrorCode,
   scheduledJobOutcomeStoreFromAuditEvents,
   type ScheduledJobOutcomeInput,
-} from "../../../observability/scheduledJobOutcomes";
-import { parseTraceparent } from "../../../observability/observabilityPorts";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+} from "../../observability/scheduledJobOutcomes";
+import { parseTraceparent } from "../../observability/observabilityPorts";
+import { auditEventPort } from "../../data/createAuditEventPorts";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/reports",
+  component: "agents/routes/reports",
 });
-import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
-import type { Env } from "../../../types";
-import { resolveActorAttribution } from "../../../security/backgroundAttribution";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
+import { resolveScheduledJobAlertThreshold } from "../../config/scheduledJobAlert";
+import { postSlackText, resourceSlackPost } from "../resourceGoals";
+import type { SlackDeliveryEnv } from "../social/delivery";
+import type { Env } from "../../types";
+import { resolveActorAttribution } from "../../security/backgroundAttribution";
+import { getServiceUserLogin } from "../../security/serviceIdentity";
 import { unauthenticatedResponse } from "./routeIdentity";
 import {
   POLLING_CONFIG_DEFAULTS,
   clampAutoRefreshIntervalS,
   resolvePollingConfigFromEnv,
   type PollingEnvVars,
-} from "../../../pollingConfig";
+} from "../../pollingConfig";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the reports/HITL handlers need. */
-export interface ReportsRouteContext {
+export interface ReportsRouteDeps {
   ensureTables?: () => SqlStorage;
   /** Worker bindings for the semantic-search handler (#2120 slice 0):
-   *  AI + Vectorize arrive via the orchestrator mount ctx. Optional so
+   *  AI + Vectorize arrive via the orchestrator mount deps. Optional so
    *  older callers without bindings keep working; the handler falls
    *  back to lexical-only when they are absent.
    *  Issue #1169 S4-1: REPORTS_BUCKET joins them (type-only widening)
@@ -146,9 +148,9 @@ export interface ReportsRouteContext {
    *  approval (the resubmitted job carries the approval marker). */
   submitFollowupDelivery?: (
     delivery: {
-      outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome;
+      outcome: import("../../services/screenerFollowups").ScreenerRunOutcome;
       userLogin: string;
-      channel: import("../../../types").AsyncJobChannel;
+      channel: import("../../types").AsyncJobChannel;
       artifacts: Array<{ key: string; fileName: string }>;
       parentJobId?: string;
       displayName?: string;
@@ -206,7 +208,7 @@ export interface ReportsRouteContext {
  */
 export function makeSubmitFollowupDelivery(
   submitAsyncJob: (job: AsyncJobSubmission) => Promise<unknown>
-): NonNullable<ReportsRouteContext["submitFollowupDelivery"]> {
+): NonNullable<ReportsRouteDeps["submitFollowupDelivery"]> {
   return async (delivery, confirmationId) => {
     await submitAsyncJob({
       capability: "followup.deliver",
@@ -238,7 +240,7 @@ export function makeSubmitFollowupDelivery(
  * owed (the tick's fire-and-forget dispatch) is never changed.
  */
 async function recordReportsBackfillOutcome(
-  ctx: ReportsRouteContext,
+  deps: ReportsRouteDeps,
   sessionId: string,
   input: Omit<ScheduledJobOutcomeInput, "job">
 ): Promise<void> {
@@ -246,18 +248,18 @@ async function recordReportsBackfillOutcome(
     await recordScheduledJobOutcome(
       {
         store: scheduledJobOutcomeStoreFromAuditEvents(
-          () => auditEventPort((ctx.env ?? {}) as unknown as { AGENT_DB?: unknown }),
+          () => auditEventPort((deps.env ?? {}) as unknown as { AGENT_DB?: unknown }),
           sessionId,
         ),
         alert: async (text: string) => {
           await postSlackText({
             post: resourceSlackPost,
-            env: (ctx.env ?? {}) as unknown as SlackDeliveryEnv,
+            env: (deps.env ?? {}) as unknown as SlackDeliveryEnv,
             text,
           });
         },
         threshold: resolveScheduledJobAlertThreshold(
-          (ctx.env ?? {}) as Record<string, unknown>
+          (deps.env ?? {}) as Record<string, unknown>
         ),
       },
       { job: "reports-index-backfill", ...input }
@@ -268,12 +270,17 @@ async function recordReportsBackfillOutcome(
 }
 
 export async function handleReportsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ReportsRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: ReportsRouteContext
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   // Issue #277: list pending report-dispatch confirmations for the
   // Settings UI. Summaries only — payloads stay server-side until decided.
   // Issue #1324: the same list feeds the Reports panel's pending-review
@@ -286,15 +293,15 @@ export async function handleReportsRoutes(
       // Issue #2359 (#1976 step 4d): the read serves through
       // the report-confirmation port (same projection, same
       // newest-first order) instead of raw SQL.
-      const rows = createOrchestratorTablePorts((ctx.ensureTables?.() as any) as never)
+      const rows = createOrchestratorTablePorts((deps.ensureTables?.() as any) as never)
         .confirmations.listPending() as any[];
-      const ttlMs = ctx.reportConfirmationTtlMs();
+      const ttlMs = deps.reportConfirmationTtlMs();
       const nowMs = Date.now();
       const live = rows.filter((row) => {
         const ageMs = nowMs - new Date(String(row.created_at)).getTime();
         if (Number.isFinite(ageMs) && ageMs <= ttlMs) return true;
-        ctx.decideReportConfirmation(String(row.id), "expired", null);
-        ctx.audit("research_report.confirmation_expired", "trading", { confirmationId: String(row.id) });
+        deps.decideReportConfirmation(String(row.id), "expired", null);
+        deps.audit("research_report.confirmation_expired", "trading", { confirmationId: String(row.id) });
         return false;
       });
       return Response.json({
@@ -355,7 +362,7 @@ export async function handleReportsRoutes(
       if (!runId) {
         return Response.json({ error: "runId is required." }, { status: 400 });
       }
-      const sql = (ctx.ensureTables?.() as any);
+      const sql = (deps.ensureTables?.() as any);
       // Issue #2359 (#1976 step 4d): both halves of the join
       // serve through their ports — the canonical-report read
       // for the run's row id, the confirmation port for
@@ -366,9 +373,9 @@ export async function handleReportsRoutes(
       // is untouched by #6101). A post-cutover run's row lives
       // in D1 only, so the old DO join found nothing for it.
       const { getScheduledReportByRunId } = await import(
-        "../../../services/scheduledReports"
+        "../../services/scheduledReports"
       );
-      const hit = await getScheduledReportByRunId(ctx.env ?? {}, runId);
+      const hit = await getScheduledReportByRunId(deps.env ?? {}, runId);
       const reportId = hit?.id ?? null;
       if (!reportId) {
         return Response.json({ confirmations: [] });
@@ -408,7 +415,7 @@ export async function handleReportsRoutes(
   // dispatch. Default ON (#1144) — held for confirmation unless the
   // setting explicitly opts out.
   if (path.endsWith("/trading/settings/report-dispatch-hitl") && request.method === "GET") {
-    return Response.json({ enabled: ctx.getReportDispatchHitl() });
+    return Response.json({ enabled: deps.getReportDispatchHitl() });
   }
 
   if (path.endsWith("/trading/settings/report-dispatch-hitl") && request.method === "POST") {
@@ -416,8 +423,8 @@ export async function handleReportsRoutes(
     if (!body || typeof body.enabled !== "boolean") {
       return Response.json({ error: "enabled (boolean) is required." }, { status: 400 });
     }
-    ctx.setReportDispatchHitl(body.enabled);
-    ctx.audit("report_dispatch_hitl.changed", "orchestrator", { enabled: body.enabled });
+    deps.setReportDispatchHitl(body.enabled);
+    deps.audit("report_dispatch_hitl.changed", "orchestrator", { enabled: body.enabled });
     return Response.json({ enabled: body.enabled });
   }
 
@@ -441,14 +448,14 @@ export async function handleReportsRoutes(
   // default, preserved — not an owner-approved default).
   if (path.endsWith("/tenant/settings/auto-refresh")) {
     try {
-      const adapter = ctx.env
-        ? createCommercialAdapter(ctx.env as { AGENT_DB?: unknown })
+      const adapter = deps.env
+        ? createCommercialAdapter(deps.env as { AGENT_DB?: unknown })
         : null;
       if (!adapter) {
         return Response.json({ error: "Tenant store unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
       await ensureCommercialSchema(adapter.db);
-      const tenantId = resolveIaaaTenant(ctx.env as { IAAA_TENANT_ID?: string } | null | undefined);
+      const tenantId = resolveIaaaTenant(deps.env as { IAAA_TENANT_ID?: string } | null | undefined);
       if (request.method === "GET") {
         const current = await adapter.getTenantAutoRefresh(tenantId);
         return Response.json({ tenantId, enabled: current.enabled, intervalS: current.intervalS });
@@ -465,13 +472,13 @@ export async function handleReportsRoutes(
         // (defaults 10/300s from pollingConfig) instead of accepting any
         // finite interval > 0. When env config is unavailable, the
         // defaults below are the fallback, per the task spec.
-        const polling = ctx.env
+        const polling = deps.env
           ? resolvePollingConfigFromEnv(
-              ctx.env as unknown as PollingEnvVars,
+              deps.env as unknown as PollingEnvVars,
               // Phase 3 (#6550): the moved polling cadences resolve
               // from environment.config.json; the auto-refresh keys
               // below are env-only.
-              resolveEnvironmentConfig(ctx.env as unknown as Partial<Env>).workerSettings.polling,
+              resolveEnvironmentConfig(deps.env as unknown as Partial<Env>).workerSettings.polling,
             )
           : POLLING_CONFIG_DEFAULTS;
         const storedIntervalS = (await adapter.getTenantAutoRefresh(tenantId)).intervalS;
@@ -484,7 +491,7 @@ export async function handleReportsRoutes(
           enabled: body.enabled,
           intervalS,
         });
-        ctx.audit("tenant_auto_refresh.changed", "orchestrator", {
+        deps.audit("tenant_auto_refresh.changed", "orchestrator", {
           tenantId,
           enabled: record.autoRefreshEnabled,
           intervalS: record.autoRefreshIntervalS,
@@ -515,14 +522,14 @@ export async function handleReportsRoutes(
   // This route does not touch the auto-refresh handler above.
   if (path.endsWith("/tenant/settings/providers")) {
     try {
-      const adapter = ctx.env
-        ? createCommercialAdapter(ctx.env as { AGENT_DB?: unknown })
+      const adapter = deps.env
+        ? createCommercialAdapter(deps.env as { AGENT_DB?: unknown })
         : null;
       if (!adapter) {
         return Response.json({ error: "Tenant store unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
       await ensureCommercialSchema(adapter.db);
-      const tenantId = resolveIaaaTenant(ctx.env as { IAAA_TENANT_ID?: string } | null | undefined);
+      const tenantId = resolveIaaaTenant(deps.env as { IAAA_TENANT_ID?: string } | null | undefined);
       if (request.method === "GET") {
         const current = await adapter.getTenantProviders(tenantId);
         // Issue #3751: the resolved provider identity rides the
@@ -532,7 +539,7 @@ export async function handleReportsRoutes(
         // adapter has already applied the platform defaults per
         // field, so an absent row serves the default identities;
         // the fellBack flags carry the context's resolution state.
-        const { resolveTenantProviderContext } = await import("../../../services/optionsProviderContext");
+        const { resolveTenantProviderContext } = await import("../../services/optionsProviderContext");
         const providerContext = resolveTenantProviderContext(current);
         return Response.json({
           tenantId,
@@ -551,13 +558,13 @@ export async function handleReportsRoutes(
           dataProviderId?: unknown;
           brokerId?: unknown;
         } | null;
-        const { normalizeTenantProviders } = await import("../../../services/tenantProviders");
+        const { normalizeTenantProviders } = await import("../../services/tenantProviders");
         const normalized = body ? normalizeTenantProviders(body) : null;
         if (!normalized) {
           return Response.json({ error: "dataProviderId and brokerId are required and must be known ids." }, { status: 400 });
         }
         const record = await adapter.setTenantProviders(tenantId, normalized);
-        ctx.audit("tenant_providers.changed", "orchestrator", {
+        deps.audit("tenant_providers.changed", "orchestrator", {
           tenantId,
           dataProviderId: record.dataProviderId,
           brokerId: record.brokerId,
@@ -569,9 +576,9 @@ export async function handleReportsRoutes(
         // the write still stands and the observe floor owns
         // convergence.
         const login = request.headers.get("x-user-login")?.trim();
-        if (ctx.notifySettingsChanged && login) {
+        if (deps.notifySettingsChanged && login) {
           try {
-            ctx.notifySettingsChanged({
+            deps.notifySettingsChanged({
               kind: "broker_selection_changed",
               login,
               changedAt: new Date().toISOString(),
@@ -612,7 +619,7 @@ export async function handleReportsRoutes(
     if (!confirmationId) {
       return Response.json({ error: "confirmationId is required" }, { status: 400 });
     }
-    const row = ctx.getReportConfirmation(confirmationId);
+    const row = deps.getReportConfirmation(confirmationId);
     if (!row) {
       return Response.json({ error: "Report confirmation not found." }, { status: 404 });
     }
@@ -628,18 +635,18 @@ export async function handleReportsRoutes(
     // gate runs before any status/expiry read so a non-owner learns
     // nothing about the row.
     const callerLogin = request.headers.get("x-user-login") || sessionId;
-    const { isCanonicalReportOwnedBy } = await import("../../../services/scheduledReports");
+    const { isCanonicalReportOwnedBy } = await import("../../services/scheduledReports");
     if (typeof (row as any).created_by === "string" && (row as any).created_by) {
       if ((row as any).created_by !== callerLogin) {
-        ctx.audit("research_report.confirmation_denied", "trading", { confirmationId });
+        deps.audit("research_report.confirmation_denied", "trading", { confirmationId });
         return Response.json(
           { error: "Forbidden: this confirmation belongs to another user." },
           { status: 403 }
         );
       }
     } else if (row.report_id) {
-      if (!(await isCanonicalReportOwnedBy(ctx.env ?? {}, String(row.report_id), callerLogin))) {
-        ctx.audit("research_report.confirmation_denied", "trading", { confirmationId });
+      if (!(await isCanonicalReportOwnedBy(deps.env ?? {}, String(row.report_id), callerLogin))) {
+        deps.audit("research_report.confirmation_denied", "trading", { confirmationId });
         return Response.json(
           { error: "Forbidden: this confirmation's report belongs to another user or is no longer available; re-submit the delivery." },
           { status: 403 }
@@ -654,9 +661,9 @@ export async function handleReportsRoutes(
       );
     }
     const ageMs = Date.now() - new Date(String(row.created_at)).getTime();
-    if (!Number.isFinite(ageMs) || ageMs > ctx.reportConfirmationTtlMs()) {
-      ctx.decideReportConfirmation(confirmationId, "expired", null);
-      ctx.audit("research_report.confirmation_expired", "trading", { confirmationId });
+    if (!Number.isFinite(ageMs) || ageMs > deps.reportConfirmationTtlMs()) {
+      deps.decideReportConfirmation(confirmationId, "expired", null);
+      deps.audit("research_report.confirmation_expired", "trading", { confirmationId });
       return Response.json({ error: "Report confirmation expired.", confirmationId }, { status: 410 });
     }
     const userLogin = callerLogin;
@@ -665,10 +672,10 @@ export async function handleReportsRoutes(
       // resubmits the delivery job with the approval marker so the
       // executor sends it; the spec rides the confirmation payload.
       if (row.kind === "screener") {
-        if (!ctx.submitFollowupDelivery) {
+        if (!deps.submitFollowupDelivery) {
           return Response.json({ error: "Screener delivery release is unavailable in this host." }, { status: 500 });
         }
-        let delivery: Parameters<NonNullable<typeof ctx.submitFollowupDelivery>>[0] | undefined;
+        let delivery: Parameters<NonNullable<typeof deps.submitFollowupDelivery>>[0] | undefined;
         try {
           delivery = (JSON.parse(String(row.payload_json)) as { delivery?: typeof delivery })?.delivery;
         } catch {
@@ -677,12 +684,12 @@ export async function handleReportsRoutes(
         if (!delivery || typeof delivery !== "object") {
           return Response.json({ error: "The confirmation has no delivery payload." }, { status: 500 });
         }
-        const submitted = await ctx.submitFollowupDelivery(delivery, confirmationId);
+        const submitted = await deps.submitFollowupDelivery(delivery, confirmationId);
         if (!submitted) {
           return Response.json({ error: "Could not resubmit the held delivery." }, { status: 500 });
         }
-        ctx.decideReportConfirmation(confirmationId, "approved", userLogin);
-        ctx.audit("screener.followup_delivery_released", "orchestrator", { confirmationId, channel: delivery.channel });
+        deps.decideReportConfirmation(confirmationId, "approved", userLogin);
+        deps.audit("screener.followup_delivery_released", "orchestrator", { confirmationId, channel: delivery.channel });
         return Response.json({ success: true, status: "dispatched", confirmationId });
       }
       // Issue #308: deliver the STORED canonical copy. New rows
@@ -690,21 +697,21 @@ export async function handleReportsRoutes(
       // carry the full payload in payload_json (fallback below).
       if (row.report_id) {
         const reportId = String(row.report_id);
-        const meta = ctx.confirmationDeliveryMeta(row);
+        const meta = deps.confirmationDeliveryMeta(row);
         if (row.kind === "email") {
           const recipient = meta.recipient || "";
           if (!recipient) {
             return Response.json({ error: "The confirmation has no delivery recipient." }, { status: 500 });
           }
-          const outcome = await ctx.deliverStoredReportEmail(reportId, recipient, userLogin);
+          const outcome = await deps.deliverStoredReportEmail(reportId, recipient, userLogin);
           if (outcome === "missing") {
             return Response.json({ error: "The stored report is no longer available." }, { status: 500 });
           }
           if (outcome !== "sent") {
             return Response.json({ error: "Email delivery is unavailable; check the configured email binding." }, { status: 503 });
           }
-          ctx.decideReportConfirmation(confirmationId, "approved", userLogin);
-          ctx.audit("research_report.emailed", "trading", {
+          deps.decideReportConfirmation(confirmationId, "approved", userLogin);
+          deps.audit("research_report.emailed", "trading", {
             confirmationId,
             recipient,
             reportId,
@@ -712,7 +719,7 @@ export async function handleReportsRoutes(
           });
           return Response.json({ success: true, status: "dispatched", confirmationId });
         }
-        const delivered = await ctx.deliverStoredReportWebhook(reportId, userLogin);
+        const delivered = await deps.deliverStoredReportWebhook(reportId, userLogin);
         if (delivered.outcome === "missing") {
           return Response.json({ error: "The stored report is no longer available." }, { status: 500 });
         }
@@ -721,8 +728,8 @@ export async function handleReportsRoutes(
           const status = result.notConfigured ? 503 : 502;
           return Response.json({ error: result.error || `Webhook returned HTTP ${result.status}.` }, { status });
         }
-        ctx.decideReportConfirmation(confirmationId, "approved", userLogin);
-        ctx.audit("research_report.webhook_dispatched", "trading", {
+        deps.decideReportConfirmation(confirmationId, "approved", userLogin);
+        deps.audit("research_report.webhook_dispatched", "trading", {
           confirmationId,
           status: result.status,
           reportId,
@@ -732,7 +739,7 @@ export async function handleReportsRoutes(
       }
       const payload = JSON.parse(String(row.payload_json)) as any;
       if (row.kind === "email") {
-        const sent = await ctx.sendReportEmail(
+        const sent = await deps.sendReportEmail(
           String(payload.recipient),
           String(payload.title),
           String(payload.fileName),
@@ -742,8 +749,8 @@ export async function handleReportsRoutes(
         if (!sent) {
           return Response.json({ error: "Email delivery is unavailable; check the configured email binding." }, { status: 503 });
         }
-        ctx.decideReportConfirmation(confirmationId, "approved", userLogin);
-        ctx.audit("research_report.emailed", "trading", {
+        deps.decideReportConfirmation(confirmationId, "approved", userLogin);
+        deps.audit("research_report.emailed", "trading", {
           confirmationId,
           recipient: payload.recipient,
           fileName: payload.fileName,
@@ -751,7 +758,7 @@ export async function handleReportsRoutes(
         });
         return Response.json({ success: true, status: "dispatched", confirmationId });
       }
-      const result = await ctx.sendReportWebhook(
+      const result = await deps.sendReportWebhook(
         String(payload.title),
         String(payload.query || ""),
         payload.sheets,
@@ -761,8 +768,8 @@ export async function handleReportsRoutes(
         const status = result.notConfigured ? 503 : 502;
         return Response.json({ error: result.error || `Webhook returned HTTP ${result.status}.` }, { status });
       }
-      ctx.decideReportConfirmation(confirmationId, "approved", userLogin);
-      ctx.audit("research_report.webhook_dispatched", "trading", {
+      deps.decideReportConfirmation(confirmationId, "approved", userLogin);
+      deps.audit("research_report.webhook_dispatched", "trading", {
         confirmationId,
         status: result.status,
         sheets: (payload.sheets || []).length,
@@ -770,8 +777,8 @@ export async function handleReportsRoutes(
       });
       return Response.json({ success: true, status: "dispatched", confirmationId });
     }
-    ctx.decideReportConfirmation(confirmationId, "rejected", userLogin);
-    ctx.audit("research_report.confirmation_rejected", "trading", { confirmationId, note });
+    deps.decideReportConfirmation(confirmationId, "rejected", userLogin);
+    deps.audit("research_report.confirmation_rejected", "trading", { confirmationId, note });
     return Response.json({ success: true, status: "rejected", confirmationId });
   }
 
@@ -806,7 +813,7 @@ export async function handleReportsRoutes(
     // Issue #308: store the canonical copy FIRST — every channel
     // delivers the stored report, never the request in memory.
     const reportBodyJson = canonicalResearchEmailBody({ title, fileName, attachmentBase64 });
-    const stored = await ctx.storeResearchReportCanonicalAsync(reportBodyJson, {
+    const stored = await deps.storeResearchReportCanonicalAsync(reportBodyJson, {
       title,
       summary: `Research report workbook: ${fileName} (${title})`,
       userLogin,
@@ -814,25 +821,25 @@ export async function handleReportsRoutes(
     if (!stored) {
       return Response.json({ error: "The report could not be stored; dispatch aborted." }, { status: 500 });
     }
-    if (ctx.getReportDispatchHitl()) {
+    if (deps.getReportDispatchHitl()) {
       // Issue #277: hold for human confirmation instead of sending.
       // Issue #308: the pending row references the stored report id;
       // payload_json carries delivery metadata only (no report bytes).
-      const confirmationId = ctx.createReportConfirmation(
+      const confirmationId = deps.createReportConfirmation(
         "email",
         JSON.stringify({ recipient, title, fileName }),
         stored.reportId,
         userLogin
       );
-      ctx.audit("research_report.pending_confirmation", "trading", { confirmationId, recipient, fileName, reportId: stored.reportId });
+      deps.audit("research_report.pending_confirmation", "trading", { confirmationId, recipient, fileName, reportId: stored.reportId });
       return Response.json({ success: true, status: "pending_confirmation", confirmationId });
     }
-    const outcome = await ctx.deliverStoredReportEmail(stored.reportId, recipient, userLogin);
+    const outcome = await deps.deliverStoredReportEmail(stored.reportId, recipient, userLogin);
     if (outcome === "missing") {
       return Response.json({ error: "The stored report is unavailable; dispatch aborted." }, { status: 500 });
     }
     if (outcome !== "sent") return Response.json({ error: "Email delivery is unavailable; check the configured email binding." }, { status: 503 });
-    ctx.audit("research_report.emailed", "trading", { recipient, fileName, reportId: stored.reportId });
+    deps.audit("research_report.emailed", "trading", { recipient, fileName, reportId: stored.reportId });
     return Response.json({ success: true });
   }
 
@@ -855,7 +862,7 @@ export async function handleReportsRoutes(
       query: typeof body.query === "string" ? body.query : "",
       sheets: body.sheets,
     });
-    const stored = await ctx.storeResearchReportCanonicalAsync(reportBodyJson, {
+    const stored = await deps.storeResearchReportCanonicalAsync(reportBodyJson, {
       title: wtitle,
       summary: `Research report: ${wtitle} (${body.sheets.length} sheets)`,
       userLogin: wuserLogin,
@@ -863,17 +870,17 @@ export async function handleReportsRoutes(
     if (!stored) {
       return Response.json({ error: "The report could not be stored; dispatch aborted." }, { status: 500 });
     }
-    if (ctx.getReportDispatchHitl()) {
+    if (deps.getReportDispatchHitl()) {
       // Issue #277: hold for human confirmation instead of dispatching.
       // Issue #308: the pending row references the stored report id;
       // payload_json carries delivery metadata only (no report bytes).
-      const confirmationId = ctx.createReportConfirmation(
+      const confirmationId = deps.createReportConfirmation(
         "webhook",
         JSON.stringify({ title: wtitle, query: typeof body.query === "string" ? body.query : "", sheetCount: body.sheets.length }),
         stored.reportId,
         wuserLogin
       );
-      ctx.audit("research_report.pending_confirmation", "trading", {
+      deps.audit("research_report.pending_confirmation", "trading", {
         confirmationId,
         sheets: body.sheets.length,
         reportId: stored.reportId,
@@ -881,7 +888,7 @@ export async function handleReportsRoutes(
       return Response.json({ success: true, status: "pending_confirmation", confirmationId });
     }
     const userLogin = request.headers.get("x-user-login") || sessionId;
-    const delivered = await ctx.deliverStoredReportWebhook(stored.reportId, userLogin);
+    const delivered = await deps.deliverStoredReportWebhook(stored.reportId, userLogin);
     if (delivered.outcome === "missing") {
       return Response.json({ error: "The stored report is unavailable; dispatch aborted." }, { status: 500 });
     }
@@ -890,7 +897,7 @@ export async function handleReportsRoutes(
       const status = result.notConfigured ? 503 : 502;
       return Response.json({ error: result.error || `Webhook returned HTTP ${result.status}.` }, { status });
     }
-    ctx.audit("research_report.webhook_dispatched", "trading", { status: result.status, sheets: body.sheets.length, reportId: stored.reportId });
+    deps.audit("research_report.webhook_dispatched", "trading", { status: result.status, sheets: body.sheets.length, reportId: stored.reportId });
     return Response.json({ success: true, status: result.status });
   }
 
@@ -919,8 +926,8 @@ export async function handleReportsRoutes(
       // shared with the sweep below — this handler only parses
       // limit/offset and returns the page result as-is.
       const page = await runCanonicalIndexBackfillPage(
-        ctx.env,
-        (ctx.ensureTables?.() as any),
+        deps.env,
+        (deps.ensureTables?.() as any),
         { limit, offset }
       );
       return Response.json(page);
@@ -958,14 +965,14 @@ export async function handleReportsRoutes(
     const traceId =
       parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
     const { latestSuccessfulBackfillRunAt } = await import(
-      "../../../services/discreteJobExecutors"
+      "../../services/discreteJobExecutors"
     );
     const decision = shouldFireReportsIndexBackfillTick(
       new Date(),
-      await latestSuccessfulBackfillRunAt(ctx.env as Env),
+      await latestSuccessfulBackfillRunAt(deps.env as Env),
     );
     if (!decision.fire) {
-      await recordReportsBackfillOutcome(ctx, sessionId, {
+      await recordReportsBackfillOutcome(deps, sessionId, {
         outcome: "skipped",
         traceId,
         reason: decision.reason,
@@ -989,17 +996,17 @@ export async function handleReportsRoutes(
       const trigger =
         resolveActorAttribution(
           request.headers,
-          getServiceUserLogin((ctx.env ?? {}) as unknown as Parameters<typeof getServiceUserLogin>[0]),
+          getServiceUserLogin((deps.env ?? {}) as unknown as Parameters<typeof getServiceUserLogin>[0]),
         ).actorKind === "background"
           ? "scheduled"
           : "manual";
       const { startDiscreteJob } = await import(
-        "../../../services/discreteJobDispatch"
+        "../../services/discreteJobDispatch"
       );
-      const { instanceId } = await startDiscreteJob(ctx.env as Env, "reports-index-backfill", {
+      const { instanceId } = await startDiscreteJob(deps.env as Env, "reports-index-backfill", {
         trigger,
       });
-      await recordReportsBackfillOutcome(ctx, sessionId, {
+      await recordReportsBackfillOutcome(deps, sessionId, {
         outcome: "ran",
         traceId,
       });
@@ -1010,7 +1017,7 @@ export async function handleReportsRoutes(
       );
       const errorCode =
         fromErr !== "unknown" ? fromErr : REPORTS_BACKFILL_FAILED_CODE;
-      await recordReportsBackfillOutcome(ctx, sessionId, {
+      await recordReportsBackfillOutcome(deps, sessionId, {
         outcome: "failed",
         traceId,
         errorCode,
@@ -1028,11 +1035,11 @@ export async function handleReportsRoutes(
   // from the stored canonical reports; nothing is recomputed.
   if (path.endsWith("/reports/research/browse") && request.method === "GET") {
     try {
-      const { listScheduledReports } = await import("../../../services/scheduledReports");
-      const { extractResearchBrowseEntries, researchBrowseGates } = await import("../../../services/researchBrowse");
+      const { listScheduledReports } = await import("../../services/scheduledReports");
+      const { extractResearchBrowseEntries, researchBrowseGates } = await import("../../services/researchBrowse");
       const headerLogin = request.headers.get("x-user-login");
       const userLogin = headerLogin && headerLogin.trim() ? headerLogin : undefined;
-      const reports = await listScheduledReports(ctx.env ?? {}, {
+      const reports = await listScheduledReports(deps.env ?? {}, {
         userLogin,
         sourceFilter: "research_report",
         limit: 100,
@@ -1074,18 +1081,18 @@ export async function handleReportsRoutes(
       if (!wanted) return Response.json({ error: "runId is required" }, { status: 400 });
       const headerLogin = request.headers.get("x-user-login");
       const reportLogin = headerLogin && headerLogin.trim() ? headerLogin : undefined;
-      const { buildRunDetail } = await import("../../../services/runDetails");
+      const { buildRunDetail } = await import("../../services/runDetails");
       // Issue #6103 — the detail lookup reads the D1 ledgers alone
       // (no DO read in the path, no mode switch); scan/discovery
       // detail is absent there (not projected).
       const { listProjectedReportSummaries, dropLinkedJobRunRecords } =
-        await import("../../../services/runLedgerReads");
+        await import("../../services/runLedgerReads");
       const lists: RunSummary[][] = [];
       const bodies = new Map<string, unknown>();
       let links: Array<{ reportId: string; jobRunId: string }> = [];
       {
-        const tenantId = resolveIaaaTenant((ctx as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
-        const projected = await listProjectedReportSummaries((ctx as any).env || {}, {
+        const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
+        const projected = await listProjectedReportSummaries((deps as any).env || {}, {
           tenantId,
           userLogin: reportLogin,
           limit: 100,
@@ -1098,18 +1105,18 @@ export async function handleReportsRoutes(
       // detail lookup. Best-effort like scan/discovery above — the
       // list surface names an unreadable D1 ledger in storeErrors.
       try {
-        const { listD1JobRunRecords } = await import("../../../services/jobRunRecordReads");
-        const { runSummaryFromJobRunRecord } = await import("../../../services/runSummaries");
-        const records = ctx.jobRunRecordReader
-          ? await ctx.jobRunRecordReader(100)
-          : await listD1JobRunRecords(ctx.env, 100);
+        const { listD1JobRunRecords } = await import("../../services/jobRunRecordReads");
+        const { runSummaryFromJobRunRecord } = await import("../../services/runSummaries");
+        const records = deps.jobRunRecordReader
+          ? await deps.jobRunRecordReader(100)
+          : await listD1JobRunRecords(deps.env, 100);
         const rows = records.map(runSummaryFromJobRunRecord);
         lists.push(dropLinkedJobRunRecords(rows, new Set(links.map((l) => l.jobRunId))));
       } catch {
         // Unreadable D1 ledger: the row stays unfound here; the list
         // surface names the failure in storeErrors.
       }
-      const { mergeRunSummaries } = await import("../../../services/runSummaries");
+      const { mergeRunSummaries } = await import("../../services/runSummaries");
       const merged = mergeRunSummaries(lists, 100);
       // Issue #4259 (FOLD): an absorbed scan id stays addressable —
       // the folded row rides the ledger row's id/runId, so a lookup
@@ -1131,18 +1138,18 @@ export async function handleReportsRoutes(
         try {
           // Read the row by its own id from the D1 ledger via the
           // existing readReports seam (latestReport + schema ensure).
-          const { readReports } = await import("../../../data/createAuditReportPorts");
-          const { projectedReportHit } = await import("../../../services/runLedgerReads");
-          const { resolveCanonicalReportBody } = await import("../../../services/scheduledReports");
-          const { runSummaryFromReport } = await import("../../../services/runSummaries");
-          const tenantId = resolveIaaaTenant((ctx as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
-          const rows = await readReports((ctx as any).env || {}, tenantId, wanted);
+          const { readReports } = await import("../../data/createAuditReportPorts");
+          const { projectedReportHit } = await import("../../services/runLedgerReads");
+          const { resolveCanonicalReportBody } = await import("../../services/scheduledReports");
+          const { runSummaryFromReport } = await import("../../services/runSummaries");
+          const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
+          const rows = await readReports((deps as any).env || {}, tenantId, wanted);
           const direct = rows?.[0] ?? null;
           if (direct && (!reportLogin || direct.userLogin === reportLogin)) {
             const hit = projectedReportHit(direct);
             const withBody = {
               ...hit,
-              body: (await resolveCanonicalReportBody((ctx as any).env || {}, hit)) ?? "",
+              body: (await resolveCanonicalReportBody((deps as any).env || {}, hit)) ?? "",
             };
             bodies.set(withBody.id, withBody.body);
             summary = runSummaryFromReport(withBody);
@@ -1183,17 +1190,17 @@ export async function handleReportsRoutes(
       if (!sourceRunId) {
         return Response.json({ error: "sourceRunId is required" }, { status: 400 });
       }
-      const sql = (ctx.ensureTables?.() as any);
-      const { listScheduledReports } = await import("../../../services/scheduledReports");
-      const { replayOptionsReport } = await import("../../../services/optionsReportReplay");
-      const tenantId = resolveIaaaTenant((ctx as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
+      const sql = (deps.ensureTables?.() as any);
+      const { listScheduledReports } = await import("../../services/scheduledReports");
+      const { replayOptionsReport } = await import("../../services/optionsReportReplay");
+      const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
       const result = await replayOptionsReport(
         {
           sql,
-          orm: (ctx.getOrm?.() ?? null) as any,
-          env: ((ctx as any).env ?? {}) as Record<string, unknown>,
+          orm: (deps.getOrm?.() ?? null) as any,
+          env: ((deps as any).env ?? {}) as Record<string, unknown>,
           findSourceReport: async (wanted, owner) => {
-            const hits = await listScheduledReports(ctx.env ?? {}, { userLogin: owner, limit: 100 });
+            const hits = await listScheduledReports(deps.env ?? {}, { userLogin: owner, limit: 100 });
             return hits.find((h) => h.runId === wanted || h.id === wanted) ?? null;
           },
         },
@@ -1221,11 +1228,11 @@ export async function handleReportsRoutes(
       if (!headerLogin) {
         return Response.json({ error: "x-user-login is required" }, { status: 401 });
       }
-      const { listRecommendationSnapshots } = await import("../../../services/recommendationPortfolios");
-      const tenantId = resolveIaaaTenant((ctx as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
+      const { listRecommendationSnapshots } = await import("../../services/recommendationPortfolios");
+      const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
       const limit = Math.max(1, Math.min(parseInt(url.searchParams.get("limit") || "50", 10) || 50, 200));
       return Response.json({
-        snapshots: await listRecommendationSnapshots(ctx.env ?? {}, tenantId, headerLogin, limit),
+        snapshots: await listRecommendationSnapshots(deps.env ?? {}, tenantId, headerLogin, limit),
       });
     } catch (err: any) {
       return Response.json({ error: err?.message || "Failed to list recommendation snapshots" }, { status: 500 });
@@ -1244,9 +1251,9 @@ export async function handleReportsRoutes(
         sourceSnapshotIds?: string[];
         thesis?: string | null;
       };
-      const { constructPortfolioFromSnapshots } = await import("../../../services/recommendationPortfolios");
-      const tenantId = resolveIaaaTenant((ctx as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
-      const result = await constructPortfolioFromSnapshots(ctx.env ?? {}, {
+      const { constructPortfolioFromSnapshots } = await import("../../services/recommendationPortfolios");
+      const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
+      const result = await constructPortfolioFromSnapshots(deps.env ?? {}, {
         snapshotId: body.snapshotId,
         runId: typeof body.runId === "string" && body.runId.trim() ? body.runId.trim() : `portfolio-run:${crypto.randomUUID()}`,
         userLogin: headerLogin,
@@ -1279,7 +1286,7 @@ export async function handleReportsRoutes(
   // storeErrors — never silently presented as empty.
   if (path.endsWith("/runs") && request.method === "GET") {
     try {
-      const { parseRunsListKind } = await import("../../../trading");
+      const { parseRunsListKind } = await import("../../trading");
       const kindResult = parseRunsListKind(url.searchParams.get("kind") || "all");
       if (!kindResult.ok) {
         return Response.json({ error: kindResult.error, runs: [] }, { status: 400 });
@@ -1292,7 +1299,7 @@ export async function handleReportsRoutes(
       // never a silent empty page. Applied after the merge (so the
       // ledger-twin inheritance has run) and before the response.
       const { parseBindingFilter, isEmptyBindingFilter, matchesBindingFilter } = await import(
-        "../../../services/bindingFilter"
+        "../../services/bindingFilter"
       );
       const bindingResult = parseBindingFilter(url.searchParams);
       if (!bindingResult.ok) {
@@ -1306,8 +1313,8 @@ export async function handleReportsRoutes(
       // Issue #6103 — the reports list reads the D1 ledgers alone
       // (no DO read in the path, no mode switch).
       const { listProjectedReportSummaries, dropLinkedJobRunRecords } =
-        await import("../../../services/runLedgerReads");
-      const tenantId = resolveIaaaTenant((ctx as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
+        await import("../../services/runLedgerReads");
+      const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
       let linkedJobRunIds = new Set<string>();
       const readStore = async (name: string, read: () => Promise<RunSummary[]>) => {
         try {
@@ -1319,7 +1326,7 @@ export async function handleReportsRoutes(
       };
       if (kind === "all" || kind === "screener" || kind === "options_scanner" || kind === "goal") {
         await readStore("reports", async () => {
-          const projected = await listProjectedReportSummaries((ctx as any).env || {}, {
+          const projected = await listProjectedReportSummaries((deps as any).env || {}, {
             tenantId,
             userLogin: reportLogin,
             limit,
@@ -1354,17 +1361,17 @@ export async function handleReportsRoutes(
       if (kind === "all") {
         await readStore("jobRunRecords", async () => {
           const { listD1JobRunRecordSummaries, runSummaryFromJobRunRecord } = await import(
-            "../../../services/runSummaries"
+            "../../services/runSummaries"
           );
-          const { isInnerShardScanJobId } = await import("../../../workflows/optionsScreenEngine");
+          const { isInnerShardScanJobId } = await import("../../workflows/optionsScreenEngine");
           let rows: RunSummary[];
-          if (ctx.jobRunRecordReader) {
-            const records = await ctx.jobRunRecordReader(limit);
+          if (deps.jobRunRecordReader) {
+            const records = await deps.jobRunRecordReader(limit);
             rows = records
               .filter((r) => !isInnerShardScanJobId(r.jobId))
               .map(runSummaryFromJobRunRecord);
           } else {
-            rows = await listD1JobRunRecordSummaries(ctx.env, limit);
+            rows = await listD1JobRunRecordSummaries(deps.env, limit);
           }
           // Issue #6103 — a job-run-record twin named by a
           // projected report's link is absorbed into the canonical
@@ -1372,7 +1379,7 @@ export async function handleReportsRoutes(
           return dropLinkedJobRunRecords(rows, linkedJobRunIds);
         });
       }
-      const { mergeRunSummaries } = await import("../../../services/runSummaries");
+      const { mergeRunSummaries } = await import("../../services/runSummaries");
       const merged = mergeRunSummaries(lists, limit);
       // Issue #5102 (F5 of #5094): the binding filter narrows the
       // merged list; an unbound row never matches a present field.
@@ -1402,10 +1409,10 @@ export async function handleReportsRoutes(
   // semantic-search branch below never runs.
   if (reportDetailMatch && reportDetailMatch[1] !== "semantic-search" && request.method === "GET") {
     try {
-      const { getScheduledReportById, scheduledReportPdfUrl, resolveCanonicalReportBodyWithBackfill } = await import("../../../services/scheduledReports");
+      const { getScheduledReportById, scheduledReportPdfUrl, resolveCanonicalReportBodyWithBackfill } = await import("../../services/scheduledReports");
       const headerLogin = request.headers.get("x-user-login");
       const userLogin = headerLogin && headerLogin.trim() ? headerLogin : undefined;
-      const hit = await getScheduledReportById(ctx.env ?? {}, decodeURIComponent(reportDetailMatch[1]), { userLogin });
+      const hit = await getScheduledReportById(deps.env ?? {}, decodeURIComponent(reportDetailMatch[1]), { userLogin });
       if (!hit) {
         return Response.json({ error: "Report not found" }, { status: 404 });
       }
@@ -1413,7 +1420,7 @@ export async function handleReportsRoutes(
       // body_r2_key pointer — resolve it before parsing (inline rows
       // resolve to themselves; a lost object resolves to null and the
       // detail view renders body: null, as for an unparseable body).
-      const reportEnv = (ctx as any).env || {};
+      const reportEnv = (deps as any).env || {};
       const bodyText = (await resolveCanonicalReportBodyWithBackfill(reportEnv, hit)) ?? "";
       let body: unknown = null;
       let hasAttachment = false;
@@ -1448,7 +1455,7 @@ export async function handleReportsRoutes(
   // Supports ?q=search query and ?source=screener|options_scanner|iv_collection
   if ((path.endsWith("/reports") || path === "/reports" || path === "/api/reports") && request.method === "GET") {
     try {
-      const { searchScheduledReports, listScheduledReports, ensureScheduledReportsTable, scheduledReportPdfUrl } = await import("../../../services/scheduledReports");
+      const { searchScheduledReports, listScheduledReports, ensureScheduledReportsTable, scheduledReportPdfUrl } = await import("../../services/scheduledReports");
       const query = url.searchParams.get("q") || "";
       const sourceFilter = url.searchParams.get("source") || undefined;
       const limit = Math.max(1, Math.min(parseInt(url.searchParams.get("limit") || "50", 10), 100));
@@ -1461,12 +1468,12 @@ export async function handleReportsRoutes(
       let reports: any[];
       if (query.trim()) {
         // Search with query (user-scoped)
-        reports = await searchScheduledReports(ctx.env ?? {}, query, limit, { userLogin });
+        reports = await searchScheduledReports(deps.env ?? {}, query, limit, { userLogin });
       } else {
         // List all (user-scoped), newest first
         // Note: agent_reports has no report_url column (see #307 R2 discussion).
         // The PDF URL is constructed from the runId via /api/screener/report.pdf
-        reports = await listScheduledReports(ctx.env ?? {}, { userLogin, sourceFilter, limit });
+        reports = await listScheduledReports(deps.env ?? {}, { userLogin, sourceFilter, limit });
       }
 
       // Apply source filter to search results (search doesn't support it natively)
@@ -1540,23 +1547,23 @@ export async function handleReportsRoutes(
         getScheduledReportByRunId,
         listScheduledReports,
         resolveCanonicalReportBody,
-      } = await import("../../../services/scheduledReports");
-      const { buildReplayFromRecord } = await import("../../../workflows/reportReplay");
+      } = await import("../../services/scheduledReports");
+      const { buildReplayFromRecord } = await import("../../workflows/reportReplay");
       let hit: ScheduledReportHit | null = null;
       if (reportId) {
-        hit = await getScheduledReportById(ctx.env ?? {}, reportId, { userLogin });
+        hit = await getScheduledReportById(deps.env ?? {}, reportId, { userLogin });
       } else if (runId) {
-        hit = await getScheduledReportByRunId(ctx.env ?? {}, runId, { userLogin });
+        hit = await getScheduledReportByRunId(deps.env ?? {}, runId, { userLogin });
       } else {
         // Newest stored research report for the symbol: resolve
         // bodies newest-first until one names the symbol.
-        const rows = await listScheduledReports(ctx.env ?? {}, {
+        const rows = await listScheduledReports(deps.env ?? {}, {
           userLogin,
           sourceFilter: "research_report",
           limit: 100,
         });
         for (const row of rows) {
-          const rowBody = await resolveCanonicalReportBody(ctx.env ?? {}, row);
+          const rowBody = await resolveCanonicalReportBody(deps.env ?? {}, row);
           if (!rowBody) continue;
           try {
             const parsed = JSON.parse(rowBody) as { symbol?: unknown };
@@ -1575,7 +1582,7 @@ export async function handleReportsRoutes(
           { status: 404 },
         );
       }
-      const bodyJson = await resolveCanonicalReportBody(ctx.env ?? {}, hit);
+      const bodyJson = await resolveCanonicalReportBody(deps.env ?? {}, hit);
       if (!bodyJson) {
         return Response.json(
           { error: "Persisted report body is unavailable." },
@@ -1605,7 +1612,7 @@ export async function handleReportsRoutes(
         const status = message.startsWith("not replayable") ? 422 : 500;
         return Response.json({ error: message }, { status });
       }
-      ctx.audit("report.replayed", "orchestrator", {
+      deps.audit("report.replayed", "orchestrator", {
         reportId: hit.id,
         runId: hit.runId,
         userLogin,
@@ -1624,20 +1631,20 @@ export async function handleReportsRoutes(
   // Reachability (#2120 slice 0): the /api/reports/<id> detail branch
   // above explicitly skips id "semantic-search", so this branch runs
   // for the panel's semantic-search path. env arrives via
-  // ReportsRouteContext from the orchestrator mount; the {} fallback
+  // ReportsRouteDeps from the orchestrator mount; the {} fallback
   // keeps lexical-only when the bindings are absent.
   if (path.endsWith("/reports/semantic-search") && request.method === "GET") {
     try {
-      const { semanticSearchReports, mergeSearchHits } = await import("../../../services/reportSemanticIndex");
-      const { searchScheduledReports } = await import("../../../services/scheduledReports");
+      const { semanticSearchReports, mergeSearchHits } = await import("../../services/reportSemanticIndex");
+      const { searchScheduledReports } = await import("../../services/scheduledReports");
       const query = url.searchParams.get("q") || "";
       if (!query.trim()) {
         return Response.json({ hits: [], semantic: false });
       }
-      const env = ctx.env || {};
+      const env = deps.env || {};
       const semantic = await semanticSearchReports(env, query, 8);
       // Merge with lexical for the hybrid ranking.
-      const lexical = (await searchScheduledReports(ctx.env ?? {}, query, 20)).map((r: any) => String(r.id));
+      const lexical = (await searchScheduledReports(deps.env ?? {}, query, 20)).map((r: any) => String(r.id));
       const merged = mergeSearchHits(lexical, semantic);
       return Response.json({
         hits: merged,

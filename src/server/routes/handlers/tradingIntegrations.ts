@@ -26,10 +26,10 @@
  */
 
 import type { AgentContext } from "agents";
-import { BrowserAgent } from "../../../agents/browserAgent";
-import { TradingPlatformRegistry } from "../../../trading";
-import { resolveTenantBroker } from "../../../services/tenantProviders";
-import { brokerPresentation } from "../../../trading";
+import { BrowserAgent } from "../browserAgent";
+import { TradingPlatformRegistry } from "../../trading";
+import { resolveTenantBroker } from "../../services/tenantProviders";
+import { brokerPresentation } from "../../trading";
 import {
   ETradeEmailTradingService,
   ETradeSlackTradingService,
@@ -37,35 +37,37 @@ import {
   resolveStockCopilotVoiceActivation,
   STOCK_COPILOT_VOICE_SOURCE_TAB,
   type StockCopilotVoiceActivation,
-} from "../../../trading";
+} from "../../trading";
 import {
   resolveCopilotTradingSelection,
   type CopilotSelectionResolution,
-} from "../../../agents/copilotTradingMode";
+} from "../copilotTradingMode";
 import {
   COPILOT_CHANNEL_DISABLED,
   resolveCopilotChannel,
-} from "../../../services/copilotChannels";
+} from "../../services/copilotChannels";
 import {
   parseAuthenticationResults,
   resolvePrincipal,
   slackPrincipalLinkStoreFromEnv,
   type ChannelNlqDeps,
   type ChannelPrincipal,
-} from "../../../trading";
-import { OrmReplayStore } from "../../../security/webhookReplay";
-import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { createDiscoveryService } from "../../../services/discoveryService";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
-import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
-import type { TransactionSnapData } from "../../../types";
-import type { Env } from "../../../types";
-import type { DatabaseORM } from "../../../orm";
-import type { AgentName } from "../../../types";
-import type { NLQSchedulingPort } from "../../../agents/nlq";
+} from "../../trading";
+import { OrmReplayStore } from "../../security/webhookReplay";
+import { createOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
+import { createDiscoveryService } from "../../services/discoveryService";
+import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
+import { createFitDiscoveryRunner } from "../../services/fitDiscoveryRunner";
+import type { TransactionSnapData } from "../../types";
+import type { Env } from "../../types";
+import type { DatabaseORM } from "../../orm";
+import type { AgentName } from "../../types";
+import type { NLQSchedulingPort } from "../nlq";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the trading-integrations handlers need. */
-export interface TradingIntegrationsRouteContext {
+export interface TradingIntegrationsRouteDeps {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
   env: Env;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
@@ -76,12 +78,12 @@ export interface TradingIntegrationsRouteContext {
     agent: AgentName | "judge" | "nlq" | "orchestrator",
     payload: Record<string, unknown>
   ): void;
-  /** Durable Object agent context (owner: OrchestratorAgent - was `this.ctx`),
+  /** Durable Object agent context (owner: OrchestratorAgent - was `this.deps`),
    * forwarded to the BrowserAgent constructor. */
   agentCtx?: AgentContext;
   /** NLQ scheduling port (owner: OrchestratorAgent - was `this.nlqSchedulingPort()`). */
   nlqSchedulingPort?: () => NLQSchedulingPort;
-  /** DO storage SQL (owner: OrchestratorAgent - was `this.ctx.storage.sql`). */
+  /** DO storage SQL (owner: OrchestratorAgent - was `this.deps.storage.sql`). */
   getStorageSql?: () => any;
   /**
    * The instance's settings reader (owner: OrchestratorAgent - was
@@ -179,20 +181,20 @@ export function copilotChannelDisabledRefusal(
  * is the resolved principal's login (never a session/instance id).
  */
 async function buildChannelNlqDeps(
-  ctx: TradingIntegrationsRouteContext,
+  deps: TradingIntegrationsRouteDeps,
   orm: DatabaseORM,
   userLogin: string
 ): Promise<ChannelNlqDeps> {
-  const sql = ctx.getStorageSql?.();
+  const sql = deps.getStorageSql?.();
   // #2303: the discovery runner's history resolution runs
   // through the platform ports when AGENT_DB is bound.
-  const dpPorts = await buildDataProviderPorts(ctx.env);
+  const dpPorts = await buildDataProviderPorts(deps.env);
   return {
-    scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql, storage: ctx.agentCtx?.storage })).scanRuns,
-    profileStore: createOptionsDiscoveryPorts({ sql, storage: ctx.agentCtx?.storage }).strategyProfiles,
-    schedulingPort: ctx.nlqSchedulingPort?.(),
-    discoveryRunner: createDiscoveryService({ env: ctx.env, userLogin, orm, sql, blobStorage: ctx.agentCtx?.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(ctx.env), ctx.env, orm, userLogin), ...(dpPorts.config ? { configPort: dpPorts.config } : {}), ...(dpPorts.captures ? { capturePort: dpPorts.captures } : {}) }),
-    fitDiscoveryRunner: createFitDiscoveryRunner({ env: ctx.env, userLogin, sql, storage: ctx.agentCtx?.storage }),
+    scanRunStore: createOptionsDiscoveryPorts({ sql, storage: deps.agentCtx?.storage }).scanRuns,
+    profileStore: createOptionsDiscoveryPorts({ sql, storage: deps.agentCtx?.storage }).strategyProfiles,
+    schedulingPort: deps.nlqSchedulingPort?.(),
+    discoveryRunner: createDiscoveryService({ env: deps.env, userLogin, orm, sql, blobStorage: deps.agentCtx?.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(deps.env), deps.env, orm, userLogin), ...(dpPorts.config ? { configPort: dpPorts.config } : {}), ...(dpPorts.captures ? { capturePort: dpPorts.captures } : {}) }),
+    fitDiscoveryRunner: createFitDiscoveryRunner({ env: deps.env, userLogin, sql, storage: deps.agentCtx?.storage }),
   };
 }
 
@@ -202,12 +204,17 @@ async function buildChannelNlqDeps(
  * path matches (the orchestrator then continues its sequential matching).
  */
 export async function handleTradingIntegrationsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: TradingIntegrationsRouteDeps,
   request: Request,
   _url: URL,
   path: string,
   sessionId: string,
-  ctx: TradingIntegrationsRouteContext
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   // Issue #3720 (Capability S3): a voice turn may carry the Stock
   // Copilot's context (the registration's sourceTab). Resolve its
   // voice activation — and, while active, the copilot's own broker
@@ -239,11 +246,11 @@ export async function handleTradingIntegrationsRoutes(
       const channelSwitch = resolveCopilotChannel({
         registrationId: "stock",
         channel: "voice",
-        readSettingRaw: ctx.readSettingRaw,
-        env: ctx.env as unknown as Record<string, unknown>,
+        readSettingRaw: deps.readSettingRaw,
+        env: deps.env as unknown as Record<string, unknown>,
       });
       if (!channelSwitch.enabled) {
-        ctx.audit("stock_copilot.voice_channel_disabled", "trading", {
+        deps.audit("stock_copilot.voice_channel_disabled", "trading", {
           registrationId: "stock",
           channel: "voice",
           source: channelSwitch.source,
@@ -252,21 +259,21 @@ export async function handleTradingIntegrationsRoutes(
       }
       voiceActivation = resolveStockCopilotVoiceActivation({
         sourceTab: voiceBody.sourceTab,
-        env: ctx.env as unknown as Record<string, unknown>,
+        env: deps.env as unknown as Record<string, unknown>,
       });
       if (!voiceActivation.active) {
-        ctx.audit("stock_copilot.voice_inactive", "trading", {
+        deps.audit("stock_copilot.voice_inactive", "trading", {
           state: voiceActivation.state,
         });
       } else {
-        voiceSelection = await resolveCopilotTradingSelection({ env: ctx.env });
+        voiceSelection = await resolveCopilotTradingSelection({ env: deps.env });
       }
     }
   }
   // Issue #3429: refuse a non-E*TRADE tenant BEFORE any channel service is
   // constructed, so no preview, quote or order can reach another venue.
   if (isChannelDeskPath(path)) {
-    const selectedBroker = await resolveTenantBroker(ctx.env);
+    const selectedBroker = await resolveTenantBroker(deps.env);
     if (selectedBroker !== "etrade") {
       const lifted =
         isVoiceTurn &&
@@ -298,7 +305,7 @@ export async function handleTradingIntegrationsRoutes(
           tier: "trade",
         };
       } else {
-        principal = await resolvePrincipal(ctx.env, {
+        principal = await resolvePrincipal(deps.env, {
           channel: "email",
           channelUserId: typeof body.from === "string" ? body.from : "",
           text: `${body.subject || ""}\n${body.text || body.html || ""}`,
@@ -307,16 +314,16 @@ export async function handleTradingIntegrationsRoutes(
           ),
         });
       }
-      const orm = ctx.getOrm?.() as DatabaseORM;
+      const orm = deps.getOrm?.() as DatabaseORM;
       const emailService = new ETradeEmailTradingService(
-        ctx.env,
+        deps.env,
         orm,
         sessionId,
         principal,
-        await buildChannelNlqDeps(ctx, orm, principal?.userLogin ?? sessionId)
+        await buildChannelNlqDeps(deps, orm, principal?.userLogin ?? sessionId)
       );
       const result = await emailService.processInboundEmail(body);
-      ctx.audit("trading.email_processed", "trading", { actionType: result.actionType, from: result.from, orderId: result.orderId });
+      deps.audit("trading.email_processed", "trading", { actionType: result.actionType, from: result.from, orderId: result.orderId });
       return Response.json(result);
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to process inbound email" }, { status: 500 });
@@ -333,9 +340,9 @@ export async function handleTradingIntegrationsRoutes(
     try {
       const body = (await request.json().catch(() => ({}))) as any;
       const token = typeof body.token === "string" ? body.token : "";
-      const emailService = new ETradeEmailTradingService(ctx.env, ctx.getOrm?.() as DatabaseORM, sessionId);
+      const emailService = new ETradeEmailTradingService(deps.env, deps.getOrm?.() as DatabaseORM, sessionId);
       const result = await emailService.executeSignedApprovalLink(token);
-      ctx.audit("trading.email_approve_link", "trading", { orderId: result.orderId, status: result.status });
+      deps.audit("trading.email_approve_link", "trading", { orderId: result.orderId, status: result.status });
       return Response.json(result);
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to process signed approval link" }, { status: 500 });
@@ -358,13 +365,13 @@ export async function handleTradingIntegrationsRoutes(
       // agent work. Deliveries without an event_id (url_verification,
       // synthetic simulator posts) are not claimed and flow as before.
       if (body.type === "event_callback" && typeof body.event_id === "string" && body.event_id) {
-        const isReplay = await new OrmReplayStore(ctx.getOrm?.() as DatabaseORM).claim(
+        const isReplay = await new OrmReplayStore(deps.getOrm?.() as DatabaseORM).claim(
           `slack_event:${body.event_id}`,
           "slack",
           24 * 60 * 60 * 1000
         );
         if (isReplay) {
-          ctx.audit("trading.slack_event_duplicate", "trading", {
+          deps.audit("trading.slack_event_duplicate", "trading", {
             eventId: body.event_id,
             teamId: typeof body.team_id === "string" ? body.team_id : undefined,
           });
@@ -382,7 +389,7 @@ export async function handleTradingIntegrationsRoutes(
       // service so the user gets an explicit refusal — and can run the
       // `link` DM command — but nothing executes.
       const headerLogin = request.headers.get("x-user-login");
-      const slackLinks = slackPrincipalLinkStoreFromEnv(ctx.env);
+      const slackLinks = slackPrincipalLinkStoreFromEnv(deps.env);
       let principal: ChannelPrincipal | null | undefined;
       if (body.type === "url_verification") {
         principal = undefined;
@@ -394,7 +401,7 @@ export async function handleTradingIntegrationsRoutes(
         };
       } else {
         principal = await resolvePrincipal(
-          ctx.env,
+          deps.env,
           {
             channel: "slack",
             channelUserId: typeof body.event?.user === "string" ? body.event.user : "",
@@ -404,17 +411,17 @@ export async function handleTradingIntegrationsRoutes(
           { slackLinks }
         );
       }
-      const orm = ctx.getOrm?.() as DatabaseORM;
+      const orm = deps.getOrm?.() as DatabaseORM;
       const slackService = new ETradeSlackTradingService(
-        ctx.env,
+        deps.env,
         orm,
         sessionId,
         principal,
         slackLinks,
-        await buildChannelNlqDeps(ctx, orm, principal?.userLogin ?? sessionId)
+        await buildChannelNlqDeps(deps, orm, principal?.userLogin ?? sessionId)
       );
       const result = await slackService.processSlackEvent(body);
-      ctx.audit("trading.slack_event", "trading", { actionType: result.actionType, handled: result.handled });
+      deps.audit("trading.slack_event", "trading", { actionType: result.actionType, handled: result.handled });
       return Response.json(result);
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to process slack event" }, { status: 500 });
@@ -428,9 +435,9 @@ export async function handleTradingIntegrationsRoutes(
       // Issue #1262 Phase 1: same link-store resolution as events — a
       // button click is an approval attempt and is gated on the
       // clicker's own linked principal inside the service.
-      const slackLinks = slackPrincipalLinkStoreFromEnv(ctx.env);
+      const slackLinks = slackPrincipalLinkStoreFromEnv(deps.env);
       const principal = await resolvePrincipal(
-        ctx.env,
+        deps.env,
         {
           channel: "slack",
           channelUserId: typeof body.user?.id === "string" ? body.user.id : "",
@@ -439,17 +446,17 @@ export async function handleTradingIntegrationsRoutes(
         },
         { slackLinks }
       );
-      const orm = ctx.getOrm?.() as DatabaseORM;
+      const orm = deps.getOrm?.() as DatabaseORM;
       const slackService = new ETradeSlackTradingService(
-        ctx.env,
+        deps.env,
         orm,
         sessionId,
         principal,
         slackLinks,
-        await buildChannelNlqDeps(ctx, orm, principal?.userLogin ?? sessionId)
+        await buildChannelNlqDeps(deps, orm, principal?.userLogin ?? sessionId)
       );
       const result = await slackService.processSlackInteraction(body);
-      ctx.audit("trading.slack_interaction", "trading", { actionId: result.actionId, orderId: result.orderId, status: result.status });
+      deps.audit("trading.slack_interaction", "trading", { actionId: result.actionId, orderId: result.orderId, status: result.status });
       return Response.json(result);
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to process slack interaction" }, { status: 500 });
@@ -464,9 +471,9 @@ export async function handleTradingIntegrationsRoutes(
       // service (processSlackCommand) with a resolved principal from
       // the command's team_id + user_id — the retired SlackAgent
       // handler ran NLQ under the DO instance id with no tier gates.
-      const slackLinks = slackPrincipalLinkStoreFromEnv(ctx.env);
+      const slackLinks = slackPrincipalLinkStoreFromEnv(deps.env);
       const principal = await resolvePrincipal(
-        ctx.env,
+        deps.env,
         {
           channel: "slack",
           channelUserId: typeof formData.get("user_id") === "string" ? (formData.get("user_id") as string) : "",
@@ -475,14 +482,14 @@ export async function handleTradingIntegrationsRoutes(
         },
         { slackLinks }
       );
-      const orm = ctx.getOrm?.() as DatabaseORM;
+      const orm = deps.getOrm?.() as DatabaseORM;
       const slackService = new ETradeSlackTradingService(
-        ctx.env,
+        deps.env,
         orm,
         sessionId,
         principal,
         slackLinks,
-        await buildChannelNlqDeps(ctx, orm, principal?.userLogin ?? sessionId)
+        await buildChannelNlqDeps(deps, orm, principal?.userLogin ?? sessionId)
       );
       return slackService.processSlackCommand(formData);
     } catch (err) {
@@ -495,9 +502,9 @@ export async function handleTradingIntegrationsRoutes(
     try {
       const body = (await request.json().catch(() => ({}))) as any;
       const tx: TransactionSnapData = body.transaction || body;
-      const browserAgent = new BrowserAgent(ctx.agentCtx as any, ctx.env);
+      const browserAgent = new BrowserAgent(deps.agentCtx as any, deps.env);
       const result = await browserAgent.sendTransactionSnapToSlack(tx, {
-        webhookUrl: body.webhookUrl || ctx.env.SLACK_WEBHOOK_URL,
+        webhookUrl: body.webhookUrl || deps.env.SLACK_WEBHOOK_URL,
         channel: body.channel,
         caption: body.caption,
       });
@@ -517,15 +524,15 @@ export async function handleTradingIntegrationsRoutes(
       // behaviour unchanged.
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const principal =
-        (await resolvePrincipal(ctx.env, { channel: "voice", channelUserId: userLogin, text: "" })) ?? undefined;
-      const orm = ctx.getOrm?.() as DatabaseORM;
+        (await resolvePrincipal(deps.env, { channel: "voice", channelUserId: userLogin, text: "" })) ?? undefined;
+      const orm = deps.getOrm?.() as DatabaseORM;
       const voiceService = new ETradeVoiceTradingService(
-        ctx.env,
+        deps.env,
         orm,
         userLogin,
-        ctx.nlqSchedulingPort?.(),
+        deps.nlqSchedulingPort?.(),
         principal,
-        await buildChannelNlqDeps(ctx, orm, principal?.userLogin ?? userLogin)
+        await buildChannelNlqDeps(deps, orm, principal?.userLogin ?? userLogin)
       );
       const result = await voiceService.processVoiceTurn({
         ...body,
@@ -541,7 +548,7 @@ export async function handleTradingIntegrationsRoutes(
             ? voiceSelection.selection.brokerId
             : undefined,
       });
-      ctx.audit("trading.voice_turn", "trading", {
+      deps.audit("trading.voice_turn", "trading", {
         actionType: result.actionType,
         orderId: result.orderId,
         success: result.success,
@@ -565,15 +572,15 @@ export async function handleTradingIntegrationsRoutes(
   if (path.endsWith("/trading/voice/greeting") && request.method === "GET") {
     const userLogin = request.headers.get("x-user-login") || sessionId;
     const principal =
-      (await resolvePrincipal(ctx.env, { channel: "voice", channelUserId: userLogin, text: "" })) ?? undefined;
-    const orm = ctx.getOrm?.() as DatabaseORM;
+      (await resolvePrincipal(deps.env, { channel: "voice", channelUserId: userLogin, text: "" })) ?? undefined;
+    const orm = deps.getOrm?.() as DatabaseORM;
     const voiceService = new ETradeVoiceTradingService(
-      ctx.env,
+      deps.env,
       orm,
       userLogin,
       undefined,
       principal,
-      await buildChannelNlqDeps(ctx, orm, principal?.userLogin ?? userLogin)
+      await buildChannelNlqDeps(deps, orm, principal?.userLogin ?? userLogin)
     );
     return Response.json(await voiceService.getWelcomeGreeting());
   }

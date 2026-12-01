@@ -50,12 +50,12 @@
  * invoked from OrchestratorAgent.routeRequest in sequence.
  */
 
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import { buildScenario } from "../../../services/goalScenarioEngine";
-import { buildGoalScreenCommand } from "../../../services/goalScreenWorkflowSubmission";
-import type { CardSessionEvidence, CheckoutPorts } from "../../../services/checkoutPorts";
-import { createCheckoutPorts, type CheckoutEnv } from "../../../services/createCheckoutPorts";
-import type { CommercialAccount } from "../../../services/cfpayMonetization";
+import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
+import { buildScenario } from "../../services/goalScenarioEngine";
+import { buildGoalScreenCommand } from "../../services/goalScreenWorkflowSubmission";
+import type { CardSessionEvidence, CheckoutPorts } from "../../services/checkoutPorts";
+import { createCheckoutPorts, type CheckoutEnv } from "../../services/createCheckoutPorts";
+import type { CommercialAccount } from "../../services/cfpayMonetization";
 import {
   buildPaymentWorkflowParams,
   deliverPaymentApprovalViaHost,
@@ -63,18 +63,20 @@ import {
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
   type PaymentWorkflowHost,
-} from "../../../services/paymentWorkflowSubmission";
+} from "../../services/paymentWorkflowSubmission";
 
-import { codedMessage } from "../../../outcomes/outcomeAspects";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { codedMessage } from "../../outcomes/outcomeAspects";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/paymentAssuranceLive",
+  component: "agents/routes/paymentAssuranceLive",
 });
 
-export interface PaymentAssuranceLiveContext {
+export interface PaymentAssuranceLiveDeps {
   env: unknown;
   getUserLogin?: () => string | undefined;
   /**
@@ -117,8 +119,8 @@ function jsonError(
   return json({ code, error: codedMessage(code) }, status);
 }
 
-function envRecord(ctx: PaymentAssuranceLiveContext): EnvRecord {
-  return (ctx.env ?? {}) as EnvRecord;
+function envRecord(deps: PaymentAssuranceLiveDeps): EnvRecord {
+  return (deps.env ?? {}) as EnvRecord;
 }
 
 // CodeQL information-exposure follow-up: exception details never
@@ -131,8 +133,8 @@ function logError(err: unknown): void {
   });
 }
 
-function callerLogin(request: Request, ctx: PaymentAssuranceLiveContext): string | null {
-  const login = request.headers.get("x-user-login")?.trim() || ctx.getUserLogin?.()?.trim() || "";
+function callerLogin(request: Request, deps: PaymentAssuranceLiveDeps): string | null {
+  const login = request.headers.get("x-user-login")?.trim() || deps.getUserLogin?.()?.trim() || "";
   return login ? login : null;
 }
 
@@ -144,15 +146,15 @@ function liveLogins(env: EnvRecord): string[] {
 
 async function guard(
   request: Request,
-  ctx: PaymentAssuranceLiveContext,
+  deps: PaymentAssuranceLiveDeps,
   route: string,
 ): Promise<{ login: string } | Response> {
-  const env = envRecord(ctx);
-  const flagOn = await createFeatureFlagPort(ctx.env).isEnabled("payment_assurance");
+  const env = envRecord(deps);
+  const flagOn = await createFeatureFlagPort(deps.env).isEnabled("payment_assurance");
   if (!flagOn) {
     return jsonError("FAILURE_PAYMENT_ASSURANCE_DISABLED", 403, { route, login: null });
   }
-  const login = callerLogin(request, ctx);
+  const login = callerLogin(request, deps);
   if (!login) {
     return jsonError("FAILURE_COMMERCIAL_UNAUTHORIZED", 401, { route, login: null });
   }
@@ -171,9 +173,9 @@ function testEmailFor(login: string): string {
 }
 
 /** Resolve the checkout ports: injected ports win in tests, otherwise the slice-1 composition root builds them from env. */
-function resolveCheckoutPorts(ctx: PaymentAssuranceLiveContext): CheckoutPorts | null {
-  if (ctx.checkoutPorts !== undefined) return ctx.checkoutPorts;
-  return createCheckoutPorts(envRecord(ctx) as unknown as CheckoutEnv);
+function resolveCheckoutPorts(deps: PaymentAssuranceLiveDeps): CheckoutPorts | null {
+  if (deps.checkoutPorts !== undefined) return deps.checkoutPorts;
+  return createCheckoutPorts(envRecord(deps) as unknown as CheckoutEnv);
 }
 
 /**
@@ -241,8 +243,8 @@ async function readBody(request: Request): Promise<Record<string, unknown> | nul
   }
 }
 
-async function handleStart(request: Request, ctx: PaymentAssuranceLiveContext, login: string): Promise<Response> {
-  const env = envRecord(ctx);
+async function handleStart(request: Request, deps: PaymentAssuranceLiveDeps, login: string): Promise<Response> {
+  const env = envRecord(deps);
   const body = await readBody(request);
   if (!body) return jsonError("FAILURE_COMMERCIAL_REQUEST_INVALID", 400, { route: "start", login });
   const mode = body.mode;
@@ -260,8 +262,8 @@ async function handleStart(request: Request, ctx: PaymentAssuranceLiveContext, l
   // assurance cannot disagree with production (in a Flagship env
   // the dashboard value wins over any env var; in a non-Flagship
   // env the port's own legacy-var rule still applies).
-  const monetizationEnabled = await createFeatureFlagPort(ctx.env).isEnabled("monetization");
-  const checkoutPorts = resolveCheckoutPorts(ctx);
+  const monetizationEnabled = await createFeatureFlagPort(deps.env).isEnabled("monetization");
+  const checkoutPorts = resolveCheckoutPorts(deps);
   const nativeStripeConfigured = Boolean(checkoutPorts?.card);
   if (mode === "checkout") {
     if (!monetizationEnabled) {
@@ -336,8 +338,8 @@ async function handleStart(request: Request, ctx: PaymentAssuranceLiveContext, l
   }
 }
 
-async function handleEvent(request: Request, ctx: PaymentAssuranceLiveContext, login: string): Promise<Response> {
-  const env = envRecord(ctx);
+async function handleEvent(request: Request, deps: PaymentAssuranceLiveDeps, login: string): Promise<Response> {
+  const env = envRecord(deps);
   const body = await readBody(request);
   if (!body) return jsonError("FAILURE_COMMERCIAL_REQUEST_INVALID", 400, { route: "event", login });
   if (!isLiveTestId(body.workflowId)) {
@@ -376,8 +378,8 @@ async function handleEvent(request: Request, ctx: PaymentAssuranceLiveContext, l
   }
 }
 
-async function handleStatus(_request: Request, url: URL, ctx: PaymentAssuranceLiveContext, login: string): Promise<Response> {
-  const env = envRecord(ctx);
+async function handleStatus(_request: Request, url: URL, deps: PaymentAssuranceLiveDeps, login: string): Promise<Response> {
+  const env = envRecord(deps);
   const workflowId = url.searchParams.get("workflowId");
   if (!isLiveTestId(workflowId)) {
     return jsonError("FAILURE_PAYMENT_ASSURANCE_LIVE_TEST_ONLY", 403, { route: "status", login });
@@ -413,7 +415,7 @@ async function handleStatus(_request: Request, url: URL, ctx: PaymentAssuranceLi
   // old no-cfpay case); a retrieve failure is reported as an
   // error object, never thrown to the caller.
   let checkout: unknown = null;
-  const card = resolveCheckoutPorts(ctx)?.card ?? null;
+  const card = resolveCheckoutPorts(deps)?.card ?? null;
   if (card) {
     try {
       checkout = await card.retrieveCardSession({
@@ -440,8 +442,8 @@ async function handleStatus(_request: Request, url: URL, ctx: PaymentAssuranceLi
   return json({ workflowId, instanceStatus, checkout });
 }
 
-async function handleCheckPayment(request: Request, ctx: PaymentAssuranceLiveContext, login: string): Promise<Response> {
-  const env = envRecord(ctx);
+async function handleCheckPayment(request: Request, deps: PaymentAssuranceLiveDeps, login: string): Promise<Response> {
+  const env = envRecord(deps);
   const body = await readBody(request);
   if (!body) return jsonError("FAILURE_COMMERCIAL_REQUEST_INVALID", 400, { route: "check-payment", login });
   if (!isLiveTestId(body.workflowId)) {
@@ -450,7 +452,7 @@ async function handleCheckPayment(request: Request, ctx: PaymentAssuranceLiveCon
   // Issue #2197: native state only — the card CheckoutPort's
   // session retrieve replaces cfpay checkout.status. No card port
   // refuses instead of faking fulfillment.
-  const card = resolveCheckoutPorts(ctx)?.card ?? null;
+  const card = resolveCheckoutPorts(deps)?.card ?? null;
   if (!card) {
     return jsonError("FAILURE_PAYMENT_ASSURANCE_UNAVAILABLE", 409, { route: "check-payment", login });
   }
@@ -496,49 +498,54 @@ async function handleCheckPayment(request: Request, ctx: PaymentAssuranceLiveCon
 }
 
 export async function handlePaymentAssuranceLiveRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: PaymentAssuranceLiveDeps,
   request: Request,
   url: URL,
   path: string,
   _sessionId: string | undefined,
-  ctx: PaymentAssuranceLiveContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const method = request.method.toUpperCase();
   if (method === "POST" && path.endsWith("/api/assurance/payment-workflow/start")) {
-    const guarded = await guard(request, ctx, "start");
+    const guarded = await guard(request, deps, "start");
     if (guarded instanceof Response) return guarded;
     // #5607 (G-5): entry event, after the guard passes.
     structuredLog.info("paymentAssuranceLive.request_started", {
       route: "start",
       login: guarded.login,
     });
-    return handleStart(request, ctx, guarded.login);
+    return handleStart(request, deps, guarded.login);
   }
   if (method === "POST" && path.endsWith("/api/assurance/payment-workflow/event")) {
-    const guarded = await guard(request, ctx, "event");
+    const guarded = await guard(request, deps, "event");
     if (guarded instanceof Response) return guarded;
     structuredLog.info("paymentAssuranceLive.request_started", {
       route: "event",
       login: guarded.login,
     });
-    return handleEvent(request, ctx, guarded.login);
+    return handleEvent(request, deps, guarded.login);
   }
   if (method === "GET" && path.endsWith("/api/assurance/payment-workflow/status")) {
-    const guarded = await guard(request, ctx, "status");
+    const guarded = await guard(request, deps, "status");
     if (guarded instanceof Response) return guarded;
     structuredLog.info("paymentAssuranceLive.request_started", {
       route: "status",
       login: guarded.login,
     });
-    return handleStatus(request, url, ctx, guarded.login);
+    return handleStatus(request, url, deps, guarded.login);
   }
   if (method === "POST" && path.endsWith("/api/assurance/payment-workflow/check-payment")) {
-    const guarded = await guard(request, ctx, "check-payment");
+    const guarded = await guard(request, deps, "check-payment");
     if (guarded instanceof Response) return guarded;
     structuredLog.info("paymentAssuranceLive.request_started", {
       route: "check-payment",
       login: guarded.login,
     });
-    return handleCheckPayment(request, ctx, guarded.login);
+    return handleCheckPayment(request, deps, guarded.login);
   }
   return null;
 }

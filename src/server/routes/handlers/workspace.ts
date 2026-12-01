@@ -8,18 +8,20 @@
  * layer and are shared by every agent that extends `PortThink`.
  */
 
-import type { SqlStorage } from "../../../orm";
-import { createCfActorWorkspace, type WorkspaceHostEntryLike, type WorkspaceHostLike } from "../../../actors/cfAgentsAdapter";
-import { handlePortWorkspaceRequest } from "../../../actors/thinkAdapter";
-import { resolveThinkWorkspacePath, thinkWorkspaceEndpointFromPath } from "../../../actors/thinkPortMapping";
-import type { ActorWorkspaceFileEntry } from "../../../actors/actorPorts";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { SqlStorage } from "../../orm";
+import { createCfActorWorkspace, type WorkspaceHostEntryLike, type WorkspaceHostLike } from "../../actors/cfAgentsAdapter";
+import { handlePortWorkspaceRequest } from "../../actors/thinkAdapter";
+import { resolveThinkWorkspacePath, thinkWorkspaceEndpointFromPath } from "../../actors/thinkPortMapping";
+import type { ActorWorkspaceFileEntry } from "../../actors/actorPorts";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 export type WorkspaceHostEntry = WorkspaceHostEntryLike;
 export type WorkspaceRouteHost = WorkspaceHostLike;
 export type WorkspaceFileMetadata = ActorWorkspaceFileEntry;
 
-export interface WorkspaceRouteContext {
+export interface WorkspaceRouteDeps {
   sql: SqlStorage;
   getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
   hostWorkspace?: WorkspaceRouteHost;
@@ -29,26 +31,31 @@ export interface WorkspaceRouteContext {
 export const resolveCanonicalWorkspacePath = resolveThinkWorkspacePath;
 
 export async function handleWorkspaceRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: WorkspaceRouteDeps,
   request: Request,
   _url: URL,
   path: string,
   _sessionId: string,
-  ctx: WorkspaceRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const endpoint = thinkWorkspaceEndpointFromPath(path);
   if (!endpoint) {
     return null;
   }
 
-  const executionContext = await ctx.getScreenerExecutionContext().catch(() => undefined);
+  const executionContext = await deps.getScreenerExecutionContext().catch(() => undefined);
   const userLogin = executionContext?.userLogin;
   if (!userLogin) {
     return Response.json({ error: "Authentication required" }, { status: 401 });
   }
 
-  const workspacePort = createCfActorWorkspace({ sql: ctx.sql }, ctx.hostWorkspace);
+  const workspacePort = createCfActorWorkspace({ sql: deps.sql }, deps.hostWorkspace);
   return handlePortWorkspaceRequest(request, endpoint, workspacePort, {
     scopeId: userLogin,
-    audit: ctx.audit ? (type, payload) => ctx.audit!(type, "orchestrator", payload) : undefined,
+    audit: deps.audit ? (type, payload) => deps.audit!(type, "orchestrator", payload) : undefined,
   });
 }

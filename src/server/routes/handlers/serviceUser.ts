@@ -59,7 +59,7 @@
  *   only, never the owner's. The user's Connect flow is untouched,
  *   and schedule-owner brokerage work (#2331) is not rewired.
  * - Audit: every actual grant and every actual revoke emits one
- *   event through the orchestrator audit funnel (ctx.audit).
+ *   event through the orchestrator audit funnel (deps.audit).
  *   Idempotent no-ops (already provisioned, nothing to revoke)
  *   change nothing and emit nothing, the same rule as the
  *   maintenance preview. Reads (status) emit nothing. The #4988
@@ -74,29 +74,29 @@
  *   privilege survives offboarding.
  */
 
-import { grantMembership } from "../../../security/iaaaMembershipStore";
-import { resolveGrantDefaultExpiryDays } from "../../../security/grantRules";
-import { resolveEnvironmentConfig } from "../../../config/environment";
+import { createKvMembershipStore, grantMembership } from "../../security/iaaaMembershipStore";
+import { resolveGrantDefaultExpiryDays } from "../../security/grantRules";
+import { resolveEnvironmentConfig } from "../../config/environment";
 import {
   exchangeETradeVerifier,
   getETradeRequestToken,
   getStoredTokens,
   revokeRemoteAccessToken,
-} from "../../../security/etradeOAuth";
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import { createKvPermissionDenialStore } from "../../../security/iaaaPermissionDenialStore";
-import { requiresStepUpForAction } from "../../../security/iaaaGates";
-import { evaluateRoutePep } from "../../../security/pepGateway";
-import { isWiringEnabled } from "../../../security/providers";
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { resolveLogins } from "../../../security/identityDisplay";
+} from "../../security/etradeOAuth";
+import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
+import { createKvPermissionDenialStore } from "../../security/iaaaPermissionDenialStore";
+import { requiresStepUpForAction } from "../../security/iaaaGates";
+import { evaluateRoutePep } from "../../security/pepGateway";
+import { isWiringEnabled } from "../../security/providers";
+import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
+import { resolveLogins } from "../../security/identityDisplay";
 import {
   getServiceUserLogin,
   isLoginShaped,
   serviceUserInternalUserId,
-} from "../../../security/serviceIdentity";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { getSession, getSessionId, sessionStore, wiredMembershipStore } from "../../../security/session";
+} from "../../security/serviceIdentity";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { getSession, getSessionId, sessionStore } from "../../security/session";
 import {
   listServiceTokens,
   mintServiceToken,
@@ -104,12 +104,14 @@ import {
   revokeServiceToken,
   serviceTokenStore,
   type ServiceTokenTier,
-} from "../../../security/serviceTokens";
-import type { MembershipStore, PermissionDenialReader } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
-import type { Env, SessionData } from "../../../types";
+} from "../../security/serviceTokens";
+import type { MembershipStore, PermissionDenialReader } from "../../security/authorization";
+import type { KvLike } from "../../security/kvResilience";
+import type { Env, SessionData } from "../../types";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
-export interface ServiceUserRouteContext {
+export interface ServiceUserRouteDeps {
   /** Worker env (carries the SESSION_STORE binding). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
@@ -177,7 +179,7 @@ interface Caller {
 /** Shared by the orchestrator-migration routes (#2681): same admin gate. */
 export async function resolveCaller(
   request: Request,
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
 ): Promise<Caller | Response> {
   // Issue #2681: a service-token-authenticated caller is never an
   // administrator of the service identity — tokens never administer
@@ -191,14 +193,14 @@ export async function resolveCaller(
   if (!isLoginShaped(login)) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
-  const kv = ctx.aliasKv ?? sessionStore(ctx.env);
+  const kv = deps.aliasKv ?? sessionStore(deps.env);
   // #6238/#6259 — session-authoritative caller identity: the
   // verified session's internalUserId is the same id the IAAA
   // overview / auth routes gate on. The alias lookup is the
   // fallback for callers that arrive without a resolvable
   // session; it can resolve to a retired id, so it never
   // overrides a resolved session.
-  const session = await resolveActingSession(request, ctx);
+  const session = await resolveActingSession(request, deps);
   const internalUserId =
     session?.internalUserId ?? (await lookupInternalUserIdByLogin(kv, login));
   if (!internalUserId) {
@@ -207,7 +209,7 @@ export async function resolveCaller(
       403,
     );
   }
-  const store = ctx.membershipStore ?? wiredMembershipStore(ctx.env);
+  const store = deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env));
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,
@@ -229,7 +231,7 @@ export async function resolveCaller(
 
 async function provisionServiceUser(
   caller: Caller,
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
   body: Record<string, unknown>,
 ): Promise<Response> {
   const tier = body.tier as string | undefined;
@@ -243,11 +245,11 @@ async function provisionServiceUser(
     }
     tenantId = (body.tenantId as string).trim();
   } else {
-    tenantId = ctx.defaultTenantId ?? resolveIaaaTenant(ctx.env);
+    tenantId = deps.defaultTenantId ?? resolveIaaaTenant(deps.env);
   }
-  const serviceLogin = ctx.serviceLogin === undefined
-    ? getServiceUserLogin(ctx.env)
-    : ctx.serviceLogin;
+  const serviceLogin = deps.serviceLogin === undefined
+    ? getServiceUserLogin(deps.env)
+    : deps.serviceLogin;
   if (serviceLogin === null) {
     return jsonError("Service user login is not configured (SERVICE_USER_LOGIN).", 500);
   }
@@ -287,7 +289,7 @@ async function provisionServiceUser(
     // here: dispatch checks revokedAtMs only, so an expired
     // tenant-tier service membership still dispatches until
     // revoked — expiry-aware dispatch is a separate slice.
-    defaultExpiryDays: resolveGrantDefaultExpiryDays(resolveEnvironmentConfig(ctx.env).workerSettings.iaaa.grantDefaultExpiryDays),
+    defaultExpiryDays: resolveGrantDefaultExpiryDays(resolveEnvironmentConfig(deps.env).workerSettings.iaaa.grantDefaultExpiryDays),
   });
   if (!result.ok) {
     if (result.code === "GRANT_DENIED") {
@@ -295,7 +297,7 @@ async function provisionServiceUser(
     }
     return jsonError(result.error, 400);
   }
-  ctx.audit("service_user.provisioned", "orchestrator", {
+  deps.audit("service_user.provisioned", "orchestrator", {
     serviceUser: serviceLogin,
     serviceInternalUserId,
     tier,
@@ -315,7 +317,7 @@ async function provisionServiceUser(
 
 async function revokeServiceUser(
   caller: Caller,
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
   body: Record<string, unknown>,
 ): Promise<Response> {
   const tierRaw = body.tier === undefined ? "all" : body.tier;
@@ -329,9 +331,9 @@ async function revokeServiceUser(
     }
     tenantId = (body.tenantId as string).trim();
   }
-  const serviceLogin = ctx.serviceLogin === undefined
-    ? getServiceUserLogin(ctx.env)
-    : ctx.serviceLogin;
+  const serviceLogin = deps.serviceLogin === undefined
+    ? getServiceUserLogin(deps.env)
+    : deps.serviceLogin;
   if (serviceLogin === null) {
     return jsonError("Service user login is not configured (SERVICE_USER_LOGIN).", 500);
   }
@@ -352,7 +354,7 @@ async function revokeServiceUser(
     }
   }
   if (revoked.length > 0) {
-    ctx.audit("service_user.revoked", "orchestrator", {
+    deps.audit("service_user.revoked", "orchestrator", {
       serviceUser: serviceLogin,
       serviceInternalUserId,
       tier: tierRaw,
@@ -403,7 +405,7 @@ export interface ProvisioningChecklist {
 }
 
 async function buildProvisioningChecklist(
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
   serviceLogin: string,
   serviceInternalUserId: string,
   actives: Awaited<ReturnType<Caller["store"]["getMembershipsByUser"]>>,
@@ -418,11 +420,11 @@ async function buildProvisioningChecklist(
     ),
   );
   let tokenPresent: boolean | null;
-  if (ctx.brokerageTokenPresent) {
-    tokenPresent = await ctx.brokerageTokenPresent(serviceLogin);
+  if (deps.brokerageTokenPresent) {
+    tokenPresent = await deps.brokerageTokenPresent(serviceLogin);
   } else {
     try {
-      const tokens = await getStoredTokens(ctx.env, serviceLogin, undefined, {
+      const tokens = await getStoredTokens(deps.env, serviceLogin, undefined, {
         internalUserId: serviceInternalUserId,
       });
       tokenPresent = tokens !== null;
@@ -483,11 +485,11 @@ async function buildProvisioningChecklist(
 
 async function statusServiceUser(
   caller: Caller,
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
 ): Promise<Response> {
-  const serviceLogin = ctx.serviceLogin === undefined
-    ? getServiceUserLogin(ctx.env)
-    : ctx.serviceLogin;
+  const serviceLogin = deps.serviceLogin === undefined
+    ? getServiceUserLogin(deps.env)
+    : deps.serviceLogin;
   if (serviceLogin === null) {
     return jsonError("Service user login is not configured (SERVICE_USER_LOGIN).", 500);
   }
@@ -504,7 +506,7 @@ async function statusServiceUser(
     ),
   ];
   const provisioning = await buildProvisioningChecklist(
-    ctx,
+    deps,
     serviceLogin,
     serviceInternalUserId,
     actives,
@@ -532,20 +534,20 @@ async function statusServiceUser(
  * nothing, and failed mints emit nothing — the same rule as the
  * service-user routes.
  */
-function resolveTokenStore(ctx: ServiceUserRouteContext): KvLike {
-  return ctx.tokenStore ?? serviceTokenStore(ctx.env);
+function resolveTokenStore(deps: ServiceUserRouteDeps): KvLike {
+  return deps.tokenStore ?? serviceTokenStore(deps.env);
 }
 
-function resolveTokenServiceLogin(ctx: ServiceUserRouteContext): string | null {
-  return ctx.serviceLogin === undefined ? getServiceUserLogin(ctx.env) : ctx.serviceLogin;
+function resolveTokenServiceLogin(deps: ServiceUserRouteDeps): string | null {
+  return deps.serviceLogin === undefined ? getServiceUserLogin(deps.env) : deps.serviceLogin;
 }
 
 async function mintTokenRoute(
   caller: Caller,
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
   body: Record<string, unknown>,
 ): Promise<Response> {
-  const serviceLogin = resolveTokenServiceLogin(ctx);
+  const serviceLogin = resolveTokenServiceLogin(deps);
   if (serviceLogin === null) {
     return jsonError("Service user login is not configured (SERVICE_USER_LOGIN).", 500);
   }
@@ -555,7 +557,7 @@ async function mintTokenRoute(
   }
   try {
     const { token, secret } = await mintServiceToken(
-      resolveTokenStore(ctx),
+      resolveTokenStore(deps),
       caller.store,
       {
         label: typeof body.label === "string" ? body.label : "",
@@ -569,7 +571,7 @@ async function mintTokenRoute(
       },
       Date.now(),
     );
-    ctx.audit("service_token.minted", "orchestrator", {
+    deps.audit("service_token.minted", "orchestrator", {
       tokenId: token.id,
       prefix: token.prefix,
       tier: token.tier,
@@ -587,13 +589,13 @@ async function mintTokenRoute(
   }
 }
 
-async function listTokensRoute(ctx: ServiceUserRouteContext): Promise<Response> {
-  const tokens = await listServiceTokens(resolveTokenStore(ctx));
+async function listTokensRoute(deps: ServiceUserRouteDeps): Promise<Response> {
+  const tokens = await listServiceTokens(resolveTokenStore(deps));
   // #6164 (F7) — each token carries its minter's login, resolved
   // server-side via the alias record (null when no alias exists).
   // The service identity itself (serviceLogin + serviceInternalUserId)
   // already rides on the token record.
-  const kv = ctx.aliasKv ?? sessionStore(ctx.env);
+  const kv = deps.aliasKv ?? sessionStore(deps.env);
   const logins = await resolveLogins(kv, tokens.map((t) => t.createdBy));
   return Response.json({
     ok: true,
@@ -606,7 +608,7 @@ async function listTokensRoute(ctx: ServiceUserRouteContext): Promise<Response> 
 
 async function rotateTokenRoute(
   caller: Caller,
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
   body: Record<string, unknown>,
 ): Promise<Response> {
   const tokenId = typeof body.tokenId === "string" ? body.tokenId : "";
@@ -614,7 +616,7 @@ async function rotateTokenRoute(
   if (!tokenId) return jsonError("tokenId is required.", 400);
   try {
     const rotated = await rotateServiceToken(
-      resolveTokenStore(ctx),
+      resolveTokenStore(deps),
       tokenId,
       expiresAtMs,
       Date.now(),
@@ -622,7 +624,7 @@ async function rotateTokenRoute(
     if (rotated === null) {
       return jsonError("Token not found or revoked.", 404);
     }
-    ctx.audit("service_token.rotated", "orchestrator", {
+    deps.audit("service_token.rotated", "orchestrator", {
       tokenId: rotated.token.id,
       prefix: rotated.token.prefix,
       rotatedBy: caller.internalUserId,
@@ -636,16 +638,16 @@ async function rotateTokenRoute(
 
 async function revokeTokenRoute(
   caller: Caller,
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
   body: Record<string, unknown>,
 ): Promise<Response> {
   const tokenId = typeof body.tokenId === "string" ? body.tokenId : "";
   if (!tokenId) return jsonError("tokenId is required.", 400);
-  const revoked = await revokeServiceToken(resolveTokenStore(ctx), tokenId, Date.now());
+  const revoked = await revokeServiceToken(resolveTokenStore(deps), tokenId, Date.now());
   if (!revoked) {
     return jsonError("Token not found or already revoked.", 404);
   }
-  ctx.audit("service_token.revoked", "orchestrator", {
+  deps.audit("service_token.revoked", "orchestrator", {
     tokenId,
     revokedBy: caller.internalUserId,
   });
@@ -712,7 +714,7 @@ function etradeReqEnv(request: Request, url: URL): string | undefined {
  * loads as null — fail-closed, never a fallback to the header
  * login. Shared with platformUsers.ts (the same one-path rule
  * for the Users view), so the helper is exported rather than
- * duplicated. The ctx parameter is the minimal shape the load
+ * duplicated. The deps parameter is the minimal shape the load
  * needs (env + optional session seam), so sibling route modules
  * can reuse it without importing the whole service-user context.
  */
@@ -731,10 +733,10 @@ export async function resolveActingSession(
 }
 
 function resolveServiceLoginForEtrade(
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
 ): string | Response {
   const serviceLogin =
-    ctx.serviceLogin === undefined ? getServiceUserLogin(ctx.env) : ctx.serviceLogin;
+    deps.serviceLogin === undefined ? getServiceUserLogin(deps.env) : deps.serviceLogin;
   if (serviceLogin === null) {
     return jsonError("Service user login is not configured (SERVICE_USER_LOGIN).", 500);
   }
@@ -749,21 +751,21 @@ function resolveServiceLoginForEtrade(
  */
 async function requireServiceEtradePep(
   caller: Caller,
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
   session: SessionData,
 ): Promise<Response | null> {
-  let denialStore = ctx.permissionDenialStore;
+  let denialStore = deps.permissionDenialStore;
   if (!denialStore) {
     try {
-      denialStore = createKvPermissionDenialStore(sessionStore(ctx.env));
+      denialStore = createKvPermissionDenialStore(sessionStore(deps.env));
     } catch {
       denialStore = undefined;
     }
   }
   const pep = await evaluateRoutePep({
-    env: ctx.env,
+    env: deps.env,
     session,
-    tenantId: ctx.defaultTenantId ?? resolveIaaaTenant(ctx.env),
+    tenantId: deps.defaultTenantId ?? resolveIaaaTenant(deps.env),
     permission: "integration:connect",
     membershipStore: caller.store,
     permissionDenialStore: denialStore,
@@ -780,15 +782,15 @@ async function requireServiceEtradePep(
 
 async function startServiceEtradeAuth(
   caller: Caller,
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
   request: Request,
   url: URL,
 ): Promise<Response> {
-  const serviceLoginOrError = resolveServiceLoginForEtrade(ctx);
+  const serviceLoginOrError = resolveServiceLoginForEtrade(deps);
   if (serviceLoginOrError instanceof Response) return serviceLoginOrError;
   const serviceLogin = serviceLoginOrError;
   const serviceInternalUserId = serviceUserInternalUserId(serviceLogin);
-  const session = await resolveActingSession(request, ctx);
+  const session = await resolveActingSession(request, deps);
   if (!session) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
@@ -799,22 +801,22 @@ async function startServiceEtradeAuth(
     requiresStepUpForAction(
       session,
       "integration-credential-management",
-      isWiringEnabled(ctx.env),
+      isWiringEnabled(deps.env),
       Date.now(),
     )
   ) {
     return jsonError("Step-up authentication required: please sign in again and retry.", 403);
   }
-  const denied = await requireServiceEtradePep(caller, ctx, session);
+  const denied = await requireServiceEtradePep(caller, deps, session);
   if (denied) return denied;
   try {
     const result = await getETradeRequestToken(
-      ctx.env,
+      deps.env,
       serviceLogin,
       "oob",
       etradeReqEnv(request, url),
     );
-    ctx.audit("service_user.etrade_auth_started", "orchestrator", {
+    deps.audit("service_user.etrade_auth_started", "orchestrator", {
       actor: caller.internalUserId,
       serviceUser: serviceLogin,
       serviceInternalUserId,
@@ -834,26 +836,26 @@ async function startServiceEtradeAuth(
 
 async function completeServiceEtradeAuth(
   caller: Caller,
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
   request: Request,
   url: URL,
   body: Record<string, unknown>,
 ): Promise<Response> {
-  const serviceLoginOrError = resolveServiceLoginForEtrade(ctx);
+  const serviceLoginOrError = resolveServiceLoginForEtrade(deps);
   if (serviceLoginOrError instanceof Response) return serviceLoginOrError;
   const serviceLogin = serviceLoginOrError;
   const serviceInternalUserId = serviceUserInternalUserId(serviceLogin);
-  const session = await resolveActingSession(request, ctx);
+  const session = await resolveActingSession(request, deps);
   if (!session) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
-  const denied = await requireServiceEtradePep(caller, ctx, session);
+  const denied = await requireServiceEtradePep(caller, deps, session);
   if (denied) return denied;
   const verifier = typeof body.verifier === "string" ? body.verifier.trim() : "";
   if (!verifier) return jsonError("Verifier PIN is required", 400);
   try {
     const tokens = await exchangeETradeVerifier(
-      ctx.env,
+      deps.env,
       serviceLogin,
       verifier,
       undefined,
@@ -861,7 +863,7 @@ async function completeServiceEtradeAuth(
       etradeReqEnv(request, url),
       { internalUserId: serviceInternalUserId },
     );
-    ctx.audit("service_user.etrade_auth_completed", "orchestrator", {
+    deps.audit("service_user.etrade_auth_completed", "orchestrator", {
       actor: caller.internalUserId,
       serviceUser: serviceLogin,
       serviceInternalUserId,
@@ -880,11 +882,11 @@ async function completeServiceEtradeAuth(
 
 async function revokeServiceEtradeToken(
   caller: Caller,
-  ctx: ServiceUserRouteContext,
+  deps: ServiceUserRouteDeps,
   request: Request,
   url: URL,
 ): Promise<Response> {
-  const serviceLoginOrError = resolveServiceLoginForEtrade(ctx);
+  const serviceLoginOrError = resolveServiceLoginForEtrade(deps);
   if (serviceLoginOrError instanceof Response) return serviceLoginOrError;
   const serviceLogin = serviceLoginOrError;
   const serviceInternalUserId = serviceUserInternalUserId(serviceLogin);
@@ -892,13 +894,13 @@ async function revokeServiceEtradeToken(
   // — login + internal-id + alias — and nothing else; the owner's
   // token is never in that set.
   const result = await revokeRemoteAccessToken(
-    ctx.env,
+    deps.env,
     serviceLogin,
     etradeReqEnv(request, url),
     { internalUserId: serviceInternalUserId },
   );
   if (result.deleted) {
-    ctx.audit("service_user.etrade_revoked", "orchestrator", {
+    deps.audit("service_user.etrade_revoked", "orchestrator", {
       actor: caller.internalUserId,
       serviceUser: serviceLogin,
       serviceInternalUserId,
@@ -914,12 +916,17 @@ async function revokeServiceEtradeToken(
 }
 
 export async function handleServiceUserRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ServiceUserRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: ServiceUserRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void sessionId;
   // Issue #2681 token routes. Checked before the provision/revoke/
   // status dispatch; an unknown tokens sub-path returns null so the
@@ -945,15 +952,15 @@ export async function handleServiceUserRoutes(
       return jsonError("Method not allowed", 405);
     }
     try {
-      const caller = await resolveCaller(request, ctx);
+      const caller = await resolveCaller(request, deps);
       if (caller instanceof Response) return caller;
       if (tokenAction === "list") {
-        return listTokensRoute(ctx);
+        return listTokensRoute(deps);
       }
       const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-      if (tokenAction === "mint") return mintTokenRoute(caller, ctx, body);
-      if (tokenAction === "rotate") return rotateTokenRoute(caller, ctx, body);
-      return revokeTokenRoute(caller, ctx, body);
+      if (tokenAction === "mint") return mintTokenRoute(caller, deps, body);
+      if (tokenAction === "rotate") return rotateTokenRoute(caller, deps, body);
+      return revokeTokenRoute(caller, deps, body);
     } catch {
       return jsonError("Service-token administration unavailable.", 500);
     }
@@ -971,16 +978,16 @@ export async function handleServiceUserRoutes(
       return jsonError("Method not allowed", 405);
     }
     try {
-      const caller = await resolveCaller(request, ctx);
+      const caller = await resolveCaller(request, deps);
       if (caller instanceof Response) return caller;
       const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
       if (path.endsWith("/admin/service-user/etrade/start")) {
-        return startServiceEtradeAuth(caller, ctx, request, url);
+        return startServiceEtradeAuth(caller, deps, request, url);
       }
       if (path.endsWith("/admin/service-user/etrade/verifier")) {
-        return completeServiceEtradeAuth(caller, ctx, request, url, body);
+        return completeServiceEtradeAuth(caller, deps, request, url, body);
       }
-      return revokeServiceEtradeToken(caller, ctx, request, url);
+      return revokeServiceEtradeToken(caller, deps, request, url);
     } catch {
       return jsonError("Service-user E*TRADE authorization unavailable.", 500);
     }
@@ -1002,16 +1009,16 @@ export async function handleServiceUserRoutes(
     return jsonError("Method not allowed", 405);
   }
   try {
-    const caller = await resolveCaller(request, ctx);
+    const caller = await resolveCaller(request, deps);
     if (caller instanceof Response) return caller;
     if (action === "status") {
-      return statusServiceUser(caller, ctx);
+      return statusServiceUser(caller, deps);
     }
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     if (action === "provision") {
-      return provisionServiceUser(caller, ctx, body);
+      return provisionServiceUser(caller, deps, body);
     }
-    return revokeServiceUser(caller, ctx, body);
+    return revokeServiceUser(caller, deps, body);
   } catch {
     return jsonError("Service-user administration unavailable.", 500);
   }

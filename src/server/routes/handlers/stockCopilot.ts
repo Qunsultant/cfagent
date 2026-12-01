@@ -120,9 +120,11 @@ import {
   projectCopilotChannelStatuses,
   projectCopilotVoiceBackend,
 } from "./copilotChannelProjection";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface these handlers need. */
-export interface StockCopilotRouteContext {
+export interface StockCopilotRouteDeps {
   env: Env;
   /** The instance's storage handle the ports compose over. */
   sql?: StockCopilotStoreSqlExecutor;
@@ -169,11 +171,11 @@ const ACTIVITY_LIMIT = 20;
  * surface's per-registration read projects byte-identically; this
  * wrapper keeps the stock call sites unchanged.
  */
-function projectStockCopilotChannels(ctx: StockCopilotRouteContext) {
+function projectStockCopilotChannels(deps: StockCopilotRouteDeps) {
   return projectCopilotChannelStatuses({
     registrationId: "stock",
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
 }
 
@@ -183,11 +185,11 @@ function projectStockCopilotChannels(ctx: StockCopilotRouteContext) {
  * same shared helper the chat read uses — the two surfaces'
  * projections stay structurally identical.
  */
-function projectStockCopilotVoiceBackend(ctx: StockCopilotRouteContext) {
+function projectStockCopilotVoiceBackend(deps: StockCopilotRouteDeps) {
   return projectCopilotVoiceBackend({
     registrationId: "stock",
-    readSettingRaw: ctx.readSettingRaw,
-    env: ctx.env,
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
   });
 }
 
@@ -228,12 +230,17 @@ function projectClosedPosition(p: CopilotPositionRecord) {
  * its sequential matching).
  */
 export async function handleStockCopilotRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: StockCopilotRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: StockCopilotRouteContext
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   const isStatusRead = path.endsWith("/stock-copilot/status") && request.method === "GET";
   const isIntrospectRead = path.endsWith("/stock-copilot/introspect") && request.method === "GET";
   const isLearningsRead = path.endsWith("/stock-copilot/learnings") && request.method === "GET";
@@ -256,7 +263,7 @@ export async function handleStockCopilotRoutes(
 
   // Fail closed: without the instance's verified login context
   // there is no "own instance" to read or control.
-  const executionContext = await ctx
+  const executionContext = await deps
     .getScreenerExecutionContext()
     .catch(() => undefined);
   const userLogin = executionContext?.userLogin;
@@ -264,16 +271,16 @@ export async function handleStockCopilotRoutes(
     return Response.json({ error: "Authentication required" }, { status: 401 });
   }
 
-  const positions = createStockCopilotPositionPort((ctx.sql as any));
-  const activity = createStockCopilotActivityPort((ctx.sql as any));
-  const control = createStockCopilotControlPort((ctx.sql as any));
+  const positions = createStockCopilotPositionPort((deps.sql as any));
+  const activity = createStockCopilotActivityPort((deps.sql as any));
+  const control = createStockCopilotControlPort((deps.sql as any));
 
   if (isStatusRead) {
     try {
       positions.ensureSchema();
       activity.ensureSchema();
       control.ensureSchema();
-      const flagEnabled = isStockCopilotPaperEnabled(ctx.env);
+      const flagEnabled = isStockCopilotPaperEnabled(deps.env);
       const controlRecord = control.getControl(userLogin);
       const paused = controlRecord?.paused === true;
       const now = new Date();
@@ -282,30 +289,30 @@ export async function handleStockCopilotRoutes(
       // resolves it — the user's enabled sessions from their
       // externalized settings, and the session open right now.
       const enabledSessions = resolveCopilotSessions({
-        readSettingRaw: ctx.readSettingRaw,
-        env: ctx.env,
+        readSettingRaw: deps.readSettingRaw,
+        env: deps.env,
       });
       const aroundTheClock = isAroundTheClock({
-        readSettingRaw: ctx.readSettingRaw,
-        env: ctx.env,
+        readSettingRaw: deps.readSettingRaw,
+        env: deps.env,
       });
       const currentSession = copilotSessionAt(now, aroundTheClock);
       // #3451: the effective selection, resolved exactly as the
       // cycle resolves it — the panel reports the broker + mode the
       // next cycle will run under, or the named state that stops it.
       const selection = await resolveCopilotTradingSelection({
-        env: ctx.env,
-        readSettingRaw: ctx.readSettingRaw,
-        commercial: ctx.commercial,
+        env: deps.env,
+        readSettingRaw: deps.readSettingRaw,
+        commercial: deps.commercial,
       });
       // Issue #5100 (F3 of #5094): the bound account for the resolved selection.
-      const activeBinding = await resolveStockCopilotActiveBinding(ctx.env, userLogin, selection);
+      const activeBinding = await resolveStockCopilotActiveBinding(deps.env, userLogin, selection);
       const rawActivity = activity.listActivity(userLogin, ACTIVITY_LIMIT);
       // Issue #5085 (S6): the runs ledger is the source of truth for
       // "did the run happen" — lastCycle is a projection of the
       // newest copilot cycle ledger row, never the activity table.
       // The activity list stays as the "Cycle activity" detail feed.
-      const ledgerRow = await latestCopilotCycleLedgerRow(createJobRunRecordAdapter(ctx.env));
+      const ledgerRow = await latestCopilotCycleLedgerRow(createJobRunRecordAdapter(deps.env));
       const lastCycle = ledgerRow
         ? (projectCopilotLedgerRowToLastCycle(ledgerRow) as unknown as Record<string, unknown>)
         : null;
@@ -320,7 +327,7 @@ export async function handleStockCopilotRoutes(
       // the task was not declared, so a silent firing is diagnosable
       // from the status read instead of invisible.
       const dispatchProbe = await readCopilotCycleDispatchProbe(
-        ctx.storage ?? null,
+        deps.storage ?? null,
       );
       const status = !flagEnabled
         ? "off"
@@ -336,17 +343,17 @@ export async function handleStockCopilotRoutes(
                   ? "never_executed"
                   : "live";
       const cadence = resolveCopilotCadence({
-        env: ctx.env,
-        readSettingRaw: ctx.readSettingRaw,
+        env: deps.env,
+        readSettingRaw: deps.readSettingRaw,
       });
       // Issue #3936: the status reports the SAME resolution the cycle runs —
       // the index's stored membership when it is fresh, the labelled fallback
       // (with its reason) when it is not. The sync preset alone would name an
       // index while showing a hand-written subset.
       const universeResolution = await resolveCopilotUniverseFull({
-        readSettingRaw: ctx.readSettingRaw,
-        env: ctx.env,
-        indexListStore: new SqlIndexListStore(ctx.sql as never),
+        readSettingRaw: deps.readSettingRaw,
+        env: deps.env,
+        indexListStore: new SqlIndexListStore(deps.sql as never),
       });
       const universe = universeResolution.symbols;
       return Response.json({
@@ -360,8 +367,8 @@ export async function handleStockCopilotRoutes(
           effective: cadence.effective,
         },
         executionMode: resolveCopilotExecutionMode({
-          readSettingRaw: ctx.readSettingRaw,
-          env: ctx.env,
+          readSettingRaw: deps.readSettingRaw,
+          env: deps.env,
         }),
         universe,
         universePreset: universeResolution.preset,
@@ -370,8 +377,8 @@ export async function handleStockCopilotRoutes(
         universeSnapshotDate: universeResolution.snapshotDate,
         universeFallbackReason: universeResolution.reason,
         strategies: resolveCopilotStrategies({
-          readSettingRaw: ctx.readSettingRaw,
-          env: ctx.env,
+          readSettingRaw: deps.readSettingRaw,
+          env: deps.env,
         }),
         status,
         selectionResolved: selection.resolved,
@@ -383,10 +390,10 @@ export async function handleStockCopilotRoutes(
         activeBinding,
         // #3738: the registration's channel switches (the panel's
         // voice affordance renders from channels.voice.effective).
-        channels: projectStockCopilotChannels(ctx),
+        channels: projectStockCopilotChannels(deps),
         // #3773: the voice channel's backend switch (webspeech |
         // model) + its deciding layer, beside the channels.
-        voiceBackend: projectStockCopilotVoiceBackend(ctx),
+        voiceBackend: projectStockCopilotVoiceBackend(deps),
         userLogin,
         controlUpdatedAt: controlRecord?.updatedAt ?? null,
         openPositions: positions.listOpenPositions(userLogin).map(projectOpenPosition),
@@ -417,16 +424,16 @@ export async function handleStockCopilotRoutes(
       activity.ensureSchema();
       control.ensureSchema();
       const introspection = await introspectStockCopilot({
-        env: ctx.env,
+        env: deps.env,
         userLogin,
-        readSettingRaw: ctx.readSettingRaw,
+        readSettingRaw: deps.readSettingRaw,
         positionPort: positions,
         activityPort: activity,
         controlPort: control,
         // Issue #3899 (RC3): the real commercial store, composed from
         // env by the resolver when absent — never the fake default.
-        commercial: ctx.commercial,
-        sql: (ctx.sql as any),
+        commercial: deps.commercial,
+        sql: (deps.sql as any),
       });
       return Response.json(introspection);
     } catch (err) {
@@ -457,14 +464,14 @@ export async function handleStockCopilotRoutes(
         );
       }
       const introspection = await introspectStockCopilot({
-        env: ctx.env,
+        env: deps.env,
         userLogin,
-        readSettingRaw: ctx.readSettingRaw,
+        readSettingRaw: deps.readSettingRaw,
         positionPort: positions,
         activityPort: activity,
         controlPort: control,
-        commercial: ctx.commercial,
-        sql: (ctx.sql as any),
+        commercial: deps.commercial,
+        sql: (deps.sql as any),
       });
       const proposal = introspection.reflection.capabilityProposals.find(
         (p) => p.gapId === gapId,
@@ -481,8 +488,8 @@ export async function handleStockCopilotRoutes(
       const filed = await fileGovernedProposal({
         proposal,
         approvedBy: userLogin,
-        filer: resolveCopilotProposalFiler(ctx.env),
-        audit: ctx.audit,
+        filer: resolveCopilotProposalFiler(deps.env),
+        audit: deps.audit,
       });
       return Response.json({ filed: { gapId, ...filed } });
     } catch (err) {
@@ -507,7 +514,7 @@ export async function handleStockCopilotRoutes(
 
   if (isLearningsRead) {
     try {
-      const memory = createStockCopilotMemoryPort((ctx.sql as any));
+      const memory = createStockCopilotMemoryPort((deps.sql as any));
       memory.ensureSchema();
       const limitParam = url.searchParams.get("limit");
       const limit = limitParam ? parseInt(limitParam, 10) : 20;
@@ -544,7 +551,7 @@ export async function handleStockCopilotRoutes(
         body.symbol,
         { loadBars },
         body.strategies ??
-          resolveCopilotStrategies({ readSettingRaw: ctx.readSettingRaw, env: ctx.env }),
+          resolveCopilotStrategies({ readSettingRaw: deps.readSettingRaw, env: deps.env }),
       );
       return Response.json(result);
     } catch (err) {
@@ -610,7 +617,7 @@ export async function handleStockCopilotRoutes(
           { status: 400 },
         );
       }
-      if (typeof ctx.writeSetting !== "function") {
+      if (typeof deps.writeSetting !== "function") {
         return Response.json(
           { error: "Cadence settings are unavailable on this host" },
           { status: 500 },
@@ -633,7 +640,7 @@ export async function handleStockCopilotRoutes(
       // and the response agree with what the cycle will resolve.
       const requested = new Set(body.sessions);
       sessions = COPILOT_SESSIONS.filter((s) => requested.has(s));
-      if (typeof ctx.writeSetting !== "function") {
+      if (typeof deps.writeSetting !== "function") {
         // Fail closed: never report a settings change that was
         // not stored (the #2482 switch discipline).
         return Response.json(
@@ -674,7 +681,7 @@ export async function handleStockCopilotRoutes(
           { status: 400 },
         );
       }
-      if (typeof ctx.writeSetting !== "function") {
+      if (typeof deps.writeSetting !== "function") {
         // Fail closed: never report a switch that was not stored
         // (the #2482 switch discipline, as for sessions above).
         return Response.json(
@@ -696,73 +703,73 @@ export async function handleStockCopilotRoutes(
       });
     }
     if (sessions !== null) {
-      ctx.writeSetting!(
+      deps.writeSetting!(
         COPILOT_SESSION_SETTING_KEY,
         serializeCopilotSessionList(sessions),
       );
     }
     if (validatedCadence !== null) {
-      ctx.writeSetting!(
+      deps.writeSetting!(
         COPILOT_CADENCE_SETTING_KEY,
         validatedCadence,
       );
     }
     if (hasExecutionMode) {
-      ctx.writeSetting!(
+      deps.writeSetting!(
         COPILOT_EXECUTION_MODE_SETTING_KEY,
         body.executionMode as string,
       );
     }
     let updatedUniverse: string[] | null = null;
     if (hasUniverse) {
-      if (typeof ctx.writeSetting !== "function") {
+      if (typeof deps.writeSetting !== "function") {
         return Response.json(
           { error: "Universe settings are unavailable on this host" },
           { status: 500 },
         );
       }
       updatedUniverse = parseUniverseInput(body.universe as string | string[]);
-      ctx.writeSetting(COPILOT_UNIVERSE_SETTING_KEY, updatedUniverse.join(","));
+      deps.writeSetting(COPILOT_UNIVERSE_SETTING_KEY, updatedUniverse.join(","));
     }
     let updatedStrategies: string[] | null = null;
     if (hasStrategies) {
-      if (typeof ctx.writeSetting !== "function") {
+      if (typeof deps.writeSetting !== "function") {
         return Response.json(
           { error: "Strategies settings are unavailable on this host" },
           { status: 500 },
         );
       }
       updatedStrategies = parseStrategiesInput(body.strategies as string | string[]);
-      ctx.writeSetting(COPILOT_STRATEGIES_SETTING_KEY, updatedStrategies.join(","));
+      deps.writeSetting(COPILOT_STRATEGIES_SETTING_KEY, updatedStrategies.join(","));
     }
     if (channelUpdates !== null) {
       // Merge into the decisions already stored under the stock
       // registration's key — a channel write never erases a
       // decision it did not name.
       const key = copilotChannelsSettingKey("stock");
-      const existing = parseStoredCopilotChannelEntries(ctx.readSettingRaw(key));
+      const existing = parseStoredCopilotChannelEntries(deps.readSettingRaw(key));
       const merged = { ...existing.decisions, ...channelUpdates };
-      ctx.writeSetting!(key, serializeStoredCopilotChannelEntries(merged));
+      deps.writeSetting!(key, serializeStoredCopilotChannelEntries(merged));
     }
     const resolvedCadence = resolveCopilotCadence({
-      env: ctx.env,
-      readSettingRaw: ctx.readSettingRaw,
+      env: deps.env,
+      readSettingRaw: deps.readSettingRaw,
     });
     const resolvedExecutionMode = resolveCopilotExecutionMode({
-      env: ctx.env,
-      readSettingRaw: ctx.readSettingRaw,
+      env: deps.env,
+      readSettingRaw: deps.readSettingRaw,
     });
     const resolvedUniverseResolution = await resolveCopilotUniverseFull({
-      env: ctx.env,
-      readSettingRaw: ctx.readSettingRaw,
-      indexListStore: new SqlIndexListStore(ctx.sql as never),
+      env: deps.env,
+      readSettingRaw: deps.readSettingRaw,
+      indexListStore: new SqlIndexListStore(deps.sql as never),
     });
     const resolvedUniverse = resolvedUniverseResolution.symbols;
     const resolvedStrategies = resolveCopilotStrategies({
-      env: ctx.env,
-      readSettingRaw: ctx.readSettingRaw,
+      env: deps.env,
+      readSettingRaw: deps.readSettingRaw,
     });
-    ctx.audit?.("stock_copilot.control", "orchestrator", {
+    deps.audit?.("stock_copilot.control", "orchestrator", {
       userLogin,
       ...(hasPaused ? { paused: body.paused } : {}),
       ...(sessions !== null ? { sessions } : {}),
@@ -789,7 +796,7 @@ export async function handleStockCopilotRoutes(
         : {}),
       ...(hasStrategies ? { strategies: resolvedStrategies } : {}),
       ...(channelUpdates !== null
-        ? { channels: projectStockCopilotChannels(ctx) }
+        ? { channels: projectStockCopilotChannels(deps) }
         : {}),
     });
   } catch (err) {

@@ -56,16 +56,16 @@
  *   after-write annotation alongside the before-write chain
  *   record.
  */
-import { createTenantChannelAdapter } from "../../../data/createTenantChannelPorts";
-import type { TenantChannelStore } from "../../../data/tenantChannelPorts";
-import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
+import { createTenantChannelAdapter } from "../../data/createTenantChannelPorts";
+import type { TenantChannelStore } from "../../data/tenantChannelPorts";
+import { createWiredAuditStore } from "../../security/iaaaAuditStore";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
   shouldBlockAction,
   type AuditStore,
-} from "../../../security/iaaaAudit";
-import type { Env } from "../../../types";
+} from "../../security/iaaaAudit";
+import type { Env } from "../../types";
 import {
   TENANT_CHANNEL_IDS,
   normalizeTenantSlackChannel,
@@ -73,15 +73,16 @@ import {
   type TenantChannelConfig,
   type TenantChannelId,
   type TenantChannelPatch,
-} from "../../../data/tenantChannelPorts";
-import { createTenantDirectoryAdapter } from "../../../data/createTenantDirectoryPorts";
-import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
-import type { StoreOperators } from "../../../data/storeOperatorsPorts";
-import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { sessionStore, wiredMembershipStore } from "../../../security/session";
-import type { MembershipStore } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
+} from "../../data/tenantChannelPorts";
+import { createTenantDirectoryAdapter } from "../../data/createTenantDirectoryPorts";
+import type { TenantDirectory } from "../../data/tenantDirectoryPorts";
+import type { StoreOperators } from "../../data/storeOperatorsPorts";
+import { resolveStoreOperatorAccess } from "../../security/storeOperatorGate";
+import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { sessionStore } from "../../security/session";
+import type { MembershipStore } from "../../security/authorization";
+import type { KvLike } from "../../security/kvResilience";
 import {
   channelPatchBodySchema,
   isTenantIdShaped,
@@ -89,25 +90,27 @@ import {
   slackChannelBodySchema,
   validateRequestShape,
   webhookUrlBodySchema,
-} from "../../../api/requestValidation";
-import { BusinessError, codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
+} from "../../api/requestValidation";
+import { BusinessError, codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
 import {
   PLATFORM_ROUTE_TAILS,
   matchCatalogRoute,
   platformRouteById,
   segmentsAfterMarker,
-} from "../../../data/platformUrlCatalog";
+} from "../../data/platformUrlCatalog";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/platformChannels",
+  component: "agents/routes/platformChannels",
 });
 
 
-export interface PlatformChannelRouteContext {
+export interface PlatformChannelRouteDeps {
   /** Worker env (carries the AGENT_DB + SESSION_STORE bindings). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
@@ -152,7 +155,7 @@ function jsonError(
  * administration is steady-state. */
 async function resolveOperator(
   request: Request,
-  ctx: PlatformChannelRouteContext,
+  deps: PlatformChannelRouteDeps,
 ): Promise<string | Response> {
   const login = request.headers.get("x-user-login")?.trim() ?? "";
   if (!login) {
@@ -161,20 +164,20 @@ async function resolveOperator(
   let kv: KvLike | undefined;
   let membershipStore: MembershipStore | undefined;
   try {
-    kv = sessionStore(ctx.env);
-    membershipStore = wiredMembershipStore(ctx.env);
+    kv = sessionStore(deps.env);
+    membershipStore = createKvMembershipStore(kv);
   } catch {
     kv = undefined;
     membershipStore = undefined;
   }
   const access = await resolveStoreOperatorAccess({
     login,
-    tenantId: resolveIaaaTenant(ctx.env),
+    tenantId: resolveIaaaTenant(deps.env),
     nowMs: Date.now(),
     kv,
     membershipStore,
-    env: ctx.env as unknown as Record<string, unknown>,
-    operators: ctx.operators,
+    env: deps.env as unknown as Record<string, unknown>,
+    operators: deps.operators,
   });
   if (!access.allowed) {
     return jsonError("FAILURE_COMMERCIAL_OPERATOR_REQUIRED", 403, { login });
@@ -195,13 +198,13 @@ async function resolveOperator(
 }
 
 function auditBestEffort(
-  ctx: PlatformChannelRouteContext,
+  deps: PlatformChannelRouteDeps,
   login: string,
   action: string,
   tenantId: string,
 ): void {
   try {
-    ctx.audit?.("platform-channel-admin", "orchestrator", { actorLogin: login, action, tenantId });
+    deps.audit?.("platform-channel-admin", "orchestrator", { actorLogin: login, action, tenantId });
   } catch {
     // #5607 (G-5): the swallow was silent; log it.
     // Best-effort annotation only; see the module header.
@@ -217,7 +220,7 @@ function auditBestEffort(
  * Issue #5867 — audit-before-write (E5, audit-canonical-store-5084):
  * the IAAA audit record for a channel mutation is written BEFORE the
  * D1 write, over the wired store (`createWiredAuditStore`). The
- * `ctx.audit` funnel is a turn-level mas_events annotation, NOT the
+ * `deps.audit` funnel is a turn-level mas_events annotation, NOT the
  * IAAA chain — it stays as the after-write annotation
  * (`auditBestEffort`); this is the chain record.
  *
@@ -236,12 +239,12 @@ function auditBestEffort(
  * never landed — the chain has no rollback for this.
  */
 async function auditBeforeWrite(
-  ctx: PlatformChannelRouteContext,
+  deps: PlatformChannelRouteDeps,
   login: string,
   action: string,
   tenantId: string,
 ): Promise<Response | null> {
-  const store = ctx.auditStore ?? createWiredAuditStore(ctx.env);
+  const store = deps.auditStore ?? createWiredAuditStore(deps.env);
   const result = await recordAuditEvent(store, {
     timestamp: Date.now(),
     type: "platform-channel-admin",
@@ -267,12 +270,17 @@ async function auditBeforeWrite(
 }
 
 export async function handlePlatformChannelRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: PlatformChannelRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: PlatformChannelRouteContext,
 ): Promise<Response | null> {
+  void execution;
+  void universal;
   void sessionId;
   if (!matchCatalogRoute(platformRouteById("channelRead"), path)) return null;
   const segments = segmentsAfterMarker(path, platformRouteById("channelRead"));
@@ -317,10 +325,10 @@ export async function handlePlatformChannelRoutes(
     login: entryLogin,
   });
 
-  const operator = await resolveOperator(request, ctx);
+  const operator = await resolveOperator(request, deps);
   if (operator instanceof Response) return operator;
-  const channels = ctx.channels ?? createTenantChannelAdapter(ctx.env);
-  const directory = ctx.directory ?? createTenantDirectoryAdapter(ctx.env);
+  const channels = deps.channels ?? createTenantChannelAdapter(deps.env);
+  const directory = deps.directory ?? createTenantDirectoryAdapter(deps.env);
   if (!channels || !directory) {
     return jsonError("FAILURE_COMMERCIAL_STORE_UNAVAILABLE", 503, {
       action,
@@ -436,14 +444,14 @@ export async function handlePlatformChannelRoutes(
       }
       // #5867: audit-before-write — a failed audit record blocks
       // the mutation; no D1 write runs.
-      const webhookAudit = await auditBeforeWrite(ctx, operator, "update-webhook-url", tenantId);
+      const webhookAudit = await auditBeforeWrite(deps, operator, "update-webhook-url", tenantId);
       if (webhookAudit) return webhookAudit;
       const saved = await channels.setTenantWebhookUrl(
         tenantId,
         normalized.webhookUrl,
         bodyScheduleId,
       );
-      auditBestEffort(ctx, operator, "update-webhook-url", tenantId);
+      auditBestEffort(deps, operator, "update-webhook-url", tenantId);
       structuredLog.info("platformChannels.webhook_url_updated", {
         action,
         tenantId,
@@ -499,10 +507,10 @@ export async function handlePlatformChannelRoutes(
       }
       // #5867: audit-before-write — a failed audit record blocks
       // the mutation; no D1 write runs.
-      const slackAudit = await auditBeforeWrite(ctx, operator, "update-slack-channel", tenantId);
+      const slackAudit = await auditBeforeWrite(deps, operator, "update-slack-channel", tenantId);
       if (slackAudit) return slackAudit;
       const saved = await channels.setTenantSlackChannel(tenantId, normalized.slackChannel);
-      auditBestEffort(ctx, operator, "update-slack-channel", tenantId);
+      auditBestEffort(deps, operator, "update-slack-channel", tenantId);
       structuredLog.info("platformChannels.slack_channel_updated", {
         action,
         tenantId,
@@ -562,7 +570,7 @@ export async function handlePlatformChannelRoutes(
     // #5867: audit-before-write — one record per request, before the
     // first D1 write, even when the patch writes both stores. A failed
     // audit record blocks the mutation; no D1 write runs.
-    const patchAudit = await auditBeforeWrite(ctx, operator, "update-channels", tenantId);
+    const patchAudit = await auditBeforeWrite(deps, operator, "update-channels", tenantId);
     if (patchAudit) return patchAudit;
     const config: TenantChannelConfig =
       Object.keys(patch).length > 0
@@ -575,7 +583,7 @@ export async function handlePlatformChannelRoutes(
         normalizedSlackChannel ?? null,
       );
     }
-    auditBestEffort(ctx, operator, "update-channels", tenantId);
+    auditBestEffort(deps, operator, "update-channels", tenantId);
     structuredLog.info("platformChannels.channels_updated", {
       action,
       tenantId,

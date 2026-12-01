@@ -34,59 +34,130 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
+import { codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
 import {
   triggerManualResearch,
   runWithResearchRunId,
-  storedResearchLimitsFor,
-  storedStageModesFor,
-} from "../../../services/researchTriggers";
-import { createAgentResearchStepDeps } from "../../../services/researchPipelineJobs";
+} from "../../services/researchTriggers";
+import { createAgentResearchStepDeps } from "../../services/researchPipelineJobs";
 import {
   NIGHTLY_RESEARCH_RECORD_ID,
-} from "../../../services/researchScheduleGuard";
-import { resolveResearchJobConfig } from "../../../config/researchJobConfig";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
-import { describeResearchExecution } from "../../../services/researchExecutionView";
-import { researchUniverseIds } from "../../../trading";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
-import { isResearchVenueRefusal, resolveResearchVenue } from "../../../services/researchVenue";
+} from "../../services/researchScheduleGuard";
+import { resolveResearchJobConfig } from "../../config/researchJobConfig";
+import { auditEventPort } from "../../data/createAuditEventPorts";
+import { describeResearchExecution } from "../../services/researchExecutionView";
+import { researchUniverseIds } from "../../trading";
+import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
+import type {
+  ResearchStageModes,
+  ResearchStageRetryBuckets,
+  ResearchStageTimeouts,
+} from "../../config/researchJobConfig";
+import { isResearchVenueRefusal, resolveResearchVenue } from "../../services/researchVenue";
 import {
   recordLedgerRunD1,
   type D1JobRunRecordStore,
   type LedgerAttribution,
-} from "../../../data/createJobRunRecordPorts";
-import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
+} from "../../data/createJobRunRecordPorts";
+import { resolveScheduledJobAlertThreshold } from "../../config/scheduledJobAlert";
 import {
   recordScheduledJobOutcome,
   scheduledJobOutcomeStoreFromAuditEvents,
   type ScheduledJobId,
   type ScheduledJobOutcomeInput,
-} from "../../../observability/scheduledJobOutcomes";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
-import type { Env } from "../../../types";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
-import type { ResearchAgent } from "../../../agents/research-agent";
-import type { DatabaseORM, SqlStorage } from "../../../orm";
+} from "../../observability/scheduledJobOutcomes";
+import { postSlackText, resourceSlackPost } from "../resourceGoals";
+import type { SlackDeliveryEnv } from "../social/delivery";
+import type { Env } from "../../types";
+import type { ScreenerAgent } from "../screener-agent";
+import type { ResearchAgent } from "../research-agent";
+import type { DatabaseORM, SqlStorage } from "../../orm";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import {
   controlResearchStage,
   dispatchResearchEngineRun,
   executeResearchStageControl,
   readResearchStages,
   type ResearchStageOp,
-} from "../../../workflows/researchScreenEngine";
+} from "../../workflows/researchScreenEngine";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/screenerResearch",
+  component: "agents/routes/screenerResearch",
 });
 
 /** The subset of OrchestratorAgent surface the screener/research handlers need. */
-export interface ScreenerResearchRouteContext {
+/**
+ * Issue #5975 - the owner's stored per-stage modes, resolved once per
+ * dispatch. A missing agent or a config read failure answers undefined, which
+ * leaves the deployment default (`RESEARCH_STAGE_MODES`) in force: the run
+ * never fails because a preference could not be read, and no mode is
+ * invented in its place.
+ */
+async function storedStageModesFor(
+  deps: ScreenerResearchRouteDeps,
+  userLogin: string,
+): Promise<ResearchStageModes | undefined> {
+  try {
+    const agent = deps.getResearchAgent(userLogin);
+    if (!agent) return undefined;
+    const config = await agent.getResearchConfig();
+    return config.stageModes && Object.keys(config.stageModes).length > 0
+      ? config.stageModes
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Issue #6466 parts 3–4 — the owner's stored execution limits for a
+ * dispatch: per-stage timeouts, per-stage retry buckets, and the settlement
+ * wait. Same fail-open shape as `storedStageModesFor`: a missing agent or a
+ * config read failure answers undefined, which leaves the deployment
+ * carriers in force — the run never fails because a preference could not
+ * be read, and no limit is invented in its place.
+ */
+async function storedResearchLimitsFor(
+  deps: ScreenerResearchRouteDeps,
+  userLogin: string,
+): Promise<
+  | {
+      stageTimeouts?: ResearchStageTimeouts;
+      stageRetryBuckets?: ResearchStageRetryBuckets;
+      settlementWaitMs?: number | null;
+    }
+  | undefined
+> {
+  try {
+    const agent = deps.getResearchAgent(userLogin);
+    if (!agent) return undefined;
+    const config = await agent.getResearchConfig();
+    const limits: {
+      stageTimeouts?: ResearchStageTimeouts;
+      stageRetryBuckets?: ResearchStageRetryBuckets;
+      settlementWaitMs?: number | null;
+    } = {};
+    if (config.stageTimeouts && Object.keys(config.stageTimeouts).length > 0) {
+      limits.stageTimeouts = config.stageTimeouts;
+    }
+    if (config.stageRetryBuckets && Object.keys(config.stageRetryBuckets).length > 0) {
+      limits.stageRetryBuckets = config.stageRetryBuckets;
+    }
+    if (config.settlementWaitMs !== null && config.settlementWaitMs !== undefined) {
+      limits.settlementWaitMs = config.settlementWaitMs;
+    }
+    return Object.keys(limits).length > 0 ? limits : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export interface ScreenerResearchRouteDeps {
   /** ScreenerAgent accessor (owner: OrchestratorAgent.getScreenerAgent - was `this.getScreenerAgent`). */
   getScreenerAgent(userLogin?: string): ScreenerAgent;
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext - was `this.getScreenerExecutionContext`). */
@@ -102,7 +173,7 @@ export interface ScreenerResearchRouteContext {
       mode?: string;
       runId?: string;
       stage?: "analyze" | "generate" | "deliver";
-      report?: import("../../../services/researchPipeline").ResearchReport;
+      report?: import("../../services/researchPipeline").ResearchReport;
       publication?: unknown;
     },
   ): Promise<{
@@ -118,7 +189,7 @@ export interface ScreenerResearchRouteContext {
   /**
    * Issue #1661: DO blob handle for full capture (mirrors the
    * getStorageSql idiom). Optional — mock ctxs without it degrade
-   * to today's outcome-only contract via `ctx.getStorage?.()`.
+   * to today's outcome-only contract via `deps.getStorage?.()`.
    */
   getStorage?(): any;
   /** Worker environment (owner: OrchestratorAgent - `this.env`); the Phase 6 tick delivery builds its channel senders from it. */
@@ -144,7 +215,7 @@ export interface ScreenerResearchRouteContext {
  * recorded:false no-op instead of failing the tick.
  */
 async function recordTickJobOutcome(
-  ctx: ScreenerResearchRouteContext,
+  deps: ScreenerResearchRouteDeps,
   sessionId: string,
   input: Omit<ScheduledJobOutcomeInput, "job"> & { job: ScheduledJobId },
 ): Promise<void> {
@@ -152,18 +223,18 @@ async function recordTickJobOutcome(
     await recordScheduledJobOutcome(
       {
         store: scheduledJobOutcomeStoreFromAuditEvents(
-          () => auditEventPort(ctx.env as unknown as { AGENT_DB?: unknown }),
+          () => auditEventPort(deps.env as unknown as { AGENT_DB?: unknown }),
           sessionId,
         ),
         alert: async (text: string) => {
           await postSlackText({
             post: resourceSlackPost,
-            env: ctx.env as unknown as SlackDeliveryEnv,
+            env: deps.env as unknown as SlackDeliveryEnv,
             text,
           });
         },
         threshold: resolveScheduledJobAlertThreshold(
-          ctx.env as unknown as Record<string, unknown>,
+          deps.env as unknown as Record<string, unknown>,
         ),
       },
       input,
@@ -244,22 +315,27 @@ export function withRequestedStageOutput<
 }
 
 export async function handleScreenerResearchRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ScreenerResearchRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: ScreenerResearchRouteContext
 ): Promise<Response | null> {
+  void execution;
+  void universal;
     // Issue #212/#261: latest screener runs (GET /api/screener/latest).
     // Served by ScreenerAgent — one agent owns all screening results.
     // Note: server.ts strips the /api prefix before forwarding, so the DO
     // sees /screener/latest.
     if (path.endsWith("/screener/latest") && request.method === "GET") {
       try {
-        const context = await ctx.getScreenerExecutionContext();
+        const context = await deps.getScreenerExecutionContext();
         const ownerLogin = request.headers.get("x-user-login") || context?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent?.(ownerLogin);
+        const agent = deps.getScreenerAgent?.(ownerLogin);
         const latest = await agent.getLatest();
         const history = await agent.getHistory();
         return Response.json({
@@ -278,11 +354,11 @@ export async function handleScreenerResearchRoutes(
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
-        const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
         const pdf = key
-          ? await ctx.getScreenerAgent?.(ownerLogin).getPdfByKey(key)
-          : await ctx.getScreenerAgent?.(ownerLogin).getLatestPdf();
+          ? await deps.getScreenerAgent?.(ownerLogin).getPdfByKey(key)
+          : await deps.getScreenerAgent?.(ownerLogin).getLatestPdf();
         if (!pdf) {
           return Response.json({ error: "No screener report available yet" }, { status: 404 });
         }
@@ -304,9 +380,9 @@ export async function handleScreenerResearchRoutes(
     // its stored latest run and records the outcome on it.
     if (path.endsWith("/screener/report/regenerate") && request.method === "POST") {
       try {
-        const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent?.(ownerLogin);
+        const agent = deps.getScreenerAgent?.(ownerLogin);
         const out = await agent.regenerateLatestReport();
         if (!out.timestamp) {
           return Response.json({ error: out.pdfError || "No screener run to regenerate" }, { status: 404 });
@@ -328,9 +404,9 @@ export async function handleScreenerResearchRoutes(
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
-        const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent?.(ownerLogin);
+        const agent = deps.getScreenerAgent?.(ownerLogin);
         const xlsx = key ? await agent.getXlsxByKey(key) : await agent.getLatestXlsx();
         if (!xlsx) {
           return Response.json({ error: "No screener XLSX report available yet" }, { status: 404 });
@@ -355,9 +431,9 @@ export async function handleScreenerResearchRoutes(
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
-        const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent?.(ownerLogin);
+        const agent = deps.getScreenerAgent?.(ownerLogin);
         const csv = key ? await agent.getCsvByKey(key) : await agent.getLatestCsv();
         if (!csv) {
           return Response.json({ error: "No screener CSV report available yet" }, { status: 404 });
@@ -390,9 +466,9 @@ export async function handleScreenerResearchRoutes(
         if (!key) {
           return Response.json({ error: "A report key is required" }, { status: 400 });
         }
-        const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent?.(ownerLogin);
+        const agent = deps.getScreenerAgent?.(ownerLogin);
         const artifact = await agent.getGoalScreenArtifactByKey(key);
         if (!artifact) {
           return Response.json({ error: "No goal-screen report found for that key" }, { status: 404 });
@@ -424,9 +500,9 @@ export async function handleScreenerResearchRoutes(
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
-        const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent?.(ownerLogin);
+        const agent = deps.getScreenerAgent?.(ownerLogin);
         const xlsx = key ? await agent.getOptionsXlsxByKey(key) : await agent.getLatestOptionsXlsx();
         if (!xlsx) {
           return Response.json({ error: "No options XLSX report available yet" }, { status: 404 });
@@ -450,9 +526,9 @@ export async function handleScreenerResearchRoutes(
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
-        const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = ctx.getScreenerAgent?.(ownerLogin);
+        const agent = deps.getScreenerAgent?.(ownerLogin);
         const csv = key ? await agent.getOptionsCsvByKey(key) : await agent.getLatestOptionsCsv();
         if (!csv) {
           return Response.json({ error: "No options CSV report available yet" }, { status: 404 });
@@ -474,11 +550,11 @@ export async function handleScreenerResearchRoutes(
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key") || url.searchParams.get("filename");
-        const ownerLogin = request.headers.get("x-user-login") || (await ctx.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
         const pdf = key
-          ? await ctx.getScreenerAgent?.(ownerLogin).getOptionsPdfByKey(key)
-          : await ctx.getScreenerAgent?.(ownerLogin).getLatestOptionsPdf();
+          ? await deps.getScreenerAgent?.(ownerLogin).getOptionsPdfByKey(key)
+          : await deps.getScreenerAgent?.(ownerLogin).getLatestOptionsPdf();
         if (!pdf) {
           return Response.json({ error: "No options report available yet" }, { status: 404 });
         }
@@ -501,9 +577,9 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key") || "latest";
         const userLogin =
           request.headers.get("x-user-login") ||
-          (await ctx.getScreenerExecutionContext())?.userLogin;
+          (await deps.getScreenerExecutionContext())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = ctx.getResearchAgent(userLogin);
+        const agent = deps.getResearchAgent(userLogin);
         if (!agent) {
           return Response.json(
             { error: "ResearchAgent binding not configured." },
@@ -542,9 +618,9 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key");
         const userLogin =
           request.headers.get("x-user-login") ||
-          (await ctx.getScreenerExecutionContext())?.userLogin;
+          (await deps.getScreenerExecutionContext())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = ctx.getResearchAgent(userLogin);
+        const agent = deps.getResearchAgent(userLogin);
         if (!agent) {
           return Response.json(
             { error: "ResearchAgent binding not configured." },
@@ -581,9 +657,9 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key");
         const userLogin =
           request.headers.get("x-user-login") ||
-          (await ctx.getScreenerExecutionContext())?.userLogin;
+          (await deps.getScreenerExecutionContext())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = ctx.getResearchAgent(userLogin);
+        const agent = deps.getResearchAgent(userLogin);
         if (!agent) {
           return Response.json(
             { error: "ResearchAgent binding not configured." },
@@ -622,13 +698,13 @@ export async function handleScreenerResearchRoutes(
     // Manual run (dashboard "Run now") — dispatches research:<runId> via #5120.
     const resolveResearchSql = (): SqlStorage | undefined => {
       try {
-        return ctx.getOrm?.() as unknown as SqlStorage | undefined;
+        return deps.getOrm?.() as unknown as SqlStorage | undefined;
       } catch {
         return undefined;
       }
     };
     const resolveResearchD1 = (): D1Database | undefined =>
-      (ctx.env as Record<string, unknown> | undefined)?.AGENT_DB as D1Database | undefined;
+      (deps.env as Record<string, unknown> | undefined)?.AGENT_DB as D1Database | undefined;
 
     if (path.endsWith("/research/run") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
@@ -660,10 +736,10 @@ export async function handleScreenerResearchRoutes(
       try {
         // Issue #5975 - the owner's stored stage modes win over the
         // deployment default for this dispatch.
-        const storedStageModes = await storedStageModesFor(ctx, userLogin);
+        const storedStageModes = await storedStageModesFor(deps, userLogin);
         // Issue #6466 parts 3–4 — the owner's stored execution limits win
         // over the deployment carriers for this dispatch, same rule.
-        const storedLimits = await storedResearchLimitsFor(ctx, userLogin);
+        const storedLimits = await storedResearchLimitsFor(deps, userLogin);
         const dispatched = await dispatchResearchEngineRun({
           userLogin,
           trigger: "manual",
@@ -671,22 +747,22 @@ export async function handleScreenerResearchRoutes(
           ...(storedLimits ?? {}),
           sql: resolveResearchSql(),
           d1: resolveResearchD1(),
-          env: ctx.env as Record<string, string | undefined>,
+          env: deps.env as Record<string, string | undefined>,
           // Issue #6035 (b) — the full env, so a deployment hosting the
           // job-pipeline workflow executes the run durably, one step per stage.
-          durableEnv: ctx.env as unknown as Env,
+          durableEnv: deps.env as unknown as Env,
           ...selection,
           // Issue #6040 — the six stage bodies come from the ONE in-process
           // builder the MCP host also uses; the route no longer carries its
           // own copy of the OODA stage wiring.
           researchDeps: createAgentResearchStepDeps({
-            getResearchAgent: (login) => ctx.getResearchAgent(login),
-            runResearchAndPublish: ctx.runResearchAndPublish,
+            getResearchAgent: (login) => deps.getResearchAgent(login),
+            runResearchAndPublish: deps.runResearchAndPublish,
           }),
           execute: (runCtx) =>
             runCtx
               ? runWithResearchRunId(runCtx.runId, () =>
-                  triggerManualResearch(ctx.runResearchAndPublish, userLogin, {
+                  triggerManualResearch(deps.runResearchAndPublish, userLogin, {
                     ...selection,
                     runId: runCtx.runId,
                     ...(runCtx.feed ? { feed: runCtx.feed } : {}),
@@ -694,7 +770,7 @@ export async function handleScreenerResearchRoutes(
                     ...(runCtx.deferPublication ? { stage: "analyze" as const } : {}),
                   }),
                 )
-              : triggerManualResearch(ctx.runResearchAndPublish, userLogin, selection),
+              : triggerManualResearch(deps.runResearchAndPublish, userLogin, selection),
         });
         return Response.json({
           ...dispatched.outcome,
@@ -729,7 +805,7 @@ export async function handleScreenerResearchRoutes(
             userLogin,
             sql: resolveResearchSql(),
             d1: resolveResearchD1(),
-            env: ctx.env as Record<string, string | undefined>,
+            env: deps.env as Record<string, string | undefined>,
           },
           includeOutput ? { includeStageOutputs: true } : undefined,
         );
@@ -758,13 +834,13 @@ export async function handleScreenerResearchRoutes(
           userLogin,
           sql: resolveResearchSql(),
           d1: resolveResearchD1(),
-          env: ctx.env as Record<string, string | undefined>,
+          env: deps.env as Record<string, string | undefined>,
           researchDeps: {
             runOodaAnalysis: (runCtx) => {
               // Issue #5911 — the run id the step already holds is THE id:
               // the pipeline must not mint a second one.
               return runWithResearchRunId(runCtx.runId, () =>
-                triggerManualResearch(ctx.runResearchAndPublish, runCtx.userLogin, {
+                triggerManualResearch(deps.runResearchAndPublish, runCtx.userLogin, {
                   runId: runCtx.runId,
                   ...(runCtx.brokerId ? { brokerId: runCtx.brokerId } : {}),
                   ...(runCtx.mode ? { mode: runCtx.mode } : {}),
@@ -772,7 +848,7 @@ export async function handleScreenerResearchRoutes(
               );
             },
             runEvaluateStage: async (evalCtx) => {
-              const agent = ctx.getResearchAgent?.(evalCtx.userLogin);
+              const agent = deps.getResearchAgent?.(evalCtx.userLogin);
               if (!agent?.evaluateRun) return null;
               return (await agent.evaluateRun(evalCtx.runId, evalCtx.userLogin)) as any;
             },
@@ -790,14 +866,14 @@ export async function handleScreenerResearchRoutes(
     // Latest + history (trigger-labeled; one view serves both run types).
     if (path.endsWith("/research/latest") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = ctx.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent(userLogin);
       if (!agent) return Response.json({ latest: null });
       const latest = await agent.getLatest();
       return Response.json({ latest });
     }
     if (path.endsWith("/research/history") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = ctx.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent(userLogin);
       if (!agent) return Response.json({ history: [] });
       const history = await agent.getHistory();
       return Response.json({ history });
@@ -805,7 +881,7 @@ export async function handleScreenerResearchRoutes(
     // Issue #340: track record — published ideas joined to evaluations.
     if (path.endsWith("/research/track-record") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = ctx.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
@@ -820,11 +896,11 @@ export async function handleScreenerResearchRoutes(
     // weights (those stay behind #17's reviewed-config rule).
     if (path.endsWith("/research/track-record/calibration") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = ctx.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
-      const { buildCalibrationFromTrackRecord } = await import("../../../services/calibrationReport");
+      const { buildCalibrationFromTrackRecord } = await import("../../services/calibrationReport");
       const trackRecord = await agent.getTrackRecord();
       return Response.json({ calibration: buildCalibrationFromTrackRecord(trackRecord.ideas) });
     }
@@ -835,21 +911,21 @@ export async function handleScreenerResearchRoutes(
     // production consumption stays behind #17's reviewed-config rule.
     if (path.endsWith("/adaptation/weights") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = ctx.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
-      const { buildWeightPolicyEvaluation } = await import("../../../services/strategyWeightsV2");
+      const { buildWeightPolicyEvaluation } = await import("../../services/strategyWeightsV2");
       const trackRecord = await agent.getTrackRecord();
       // Consolidation #1257 flip (C5's flag is retired): v2 always
       // (collapsed to plain strategy keys so the hub renders
       // unchanged, plus the full regime map for transparency); the
       // evaluation builder is the same, fed the collapsed map.
-      const { getStrategyWeightsV2, getStrategyWeightsV2Collapsed } = await import("../../../services/strategyWeightsV2");
-      const weights = getStrategyWeightsV2Collapsed(ctx.getOrm?.() as DatabaseORM);
+      const { getStrategyWeightsV2, getStrategyWeightsV2Collapsed } = await import("../../services/strategyWeightsV2");
+      const weights = getStrategyWeightsV2Collapsed(deps.getOrm?.() as DatabaseORM);
       return Response.json({
         weights,
-        weightsByRegime: getStrategyWeightsV2(ctx.getOrm?.() as DatabaseORM),
+        weightsByRegime: getStrategyWeightsV2(deps.getOrm?.() as DatabaseORM),
         weightsSource: "v2",
         evaluation: buildWeightPolicyEvaluation(trackRecord, weights),
       });
@@ -862,7 +938,7 @@ export async function handleScreenerResearchRoutes(
     // via #755's seam.
     if (path.endsWith("/adaptation/weights/run") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = ctx.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
@@ -874,9 +950,9 @@ export async function handleScreenerResearchRoutes(
       // inside the v2 job. The v2 result carries regime per entry;
       // the v1-only skipped detail fields are absent (documented
       // C5 delta).
-      const { buildWeightsV2Slices, runWeightsV2Adjustment } = await import("../../../services/strategyWeightsV2");
-      const { isoWeekKey, WEIGHTS_LAST_RUN_WEEK_KEY } = await import("../../../services/strategyWeightsV2");
-      const { RESEARCH_CONFIG_DEFAULTS } = await import("../../../services/researchConfig");
+      const { buildWeightsV2Slices, runWeightsV2Adjustment } = await import("../../services/strategyWeightsV2");
+      const { isoWeekKey, WEIGHTS_LAST_RUN_WEEK_KEY } = await import("../../services/strategyWeightsV2");
+      const { RESEARCH_CONFIG_DEFAULTS } = await import("../../services/researchConfig");
       const trackRecord = await agent.getTrackRecord();
       const researchConfig = await agent.getResearchConfig().catch(() => null);
       const costs = {
@@ -899,14 +975,14 @@ export async function handleScreenerResearchRoutes(
         costs
       );
       const now = new Date();
-      if (body?.force !== true && ctx.readSettingRaw(WEIGHTS_LAST_RUN_WEEK_KEY) === isoWeekKey(now)) {
+      if (body?.force !== true && deps.readSettingRaw(WEIGHTS_LAST_RUN_WEEK_KEY) === isoWeekKey(now)) {
         // Issue Qunsultant/cfagent#2037 — the already-ran skip leaves
         // a mas_events row like every other job outcome. Response
         // shape unchanged.
-        await recordTickJobOutcome(ctx, sessionId, {
+        await recordTickJobOutcome(deps, sessionId, {
           job: "adaptation",
           outcome: "skipped",
-          traceId: ctx.traceId ?? null,
+          traceId: deps.traceId ?? null,
           reason: "already ran this week",
         });
         return Response.json({
@@ -919,19 +995,19 @@ export async function handleScreenerResearchRoutes(
           timestamp: now.toISOString(),
         });
       }
-      const result = runWeightsV2Adjustment(ctx.getOrm?.() as DatabaseORM, slices, { now });
+      const result = runWeightsV2Adjustment(deps.getOrm?.() as DatabaseORM, slices, { now });
       if (!result.halted && body?.force !== true) {
-        ctx.writeSetting(WEIGHTS_LAST_RUN_WEEK_KEY, isoWeekKey(now));
+        deps.writeSetting(WEIGHTS_LAST_RUN_WEEK_KEY, isoWeekKey(now));
       }
       // Issue Qunsultant/cfagent#2037 — the ran outcome, recorded
       // after the durable week marker like the research ran above.
       // A throw inside the adjustment still propagates (no catch
       // added): the DO dispatch wrap emits the AE error event and
       // scheduled()'s observer records the failure — same sink.
-      await recordTickJobOutcome(ctx, sessionId, {
+      await recordTickJobOutcome(deps, sessionId, {
         job: "adaptation",
         outcome: "ran",
-        traceId: ctx.traceId ?? null,
+        traceId: deps.traceId ?? null,
       });
       return Response.json({ success: true, ...result, weightsSource: "v2", timestamp: now.toISOString() });
     }
@@ -947,8 +1023,8 @@ export async function handleScreenerResearchRoutes(
     // challengers (kind/title/regime/spec/status/evaluation).
     if (path.endsWith("/adaptation/candidates") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { listChallengers } = await import("../../../services/championChallenger");
-      const candidates = listChallengers(ctx.getOrm?.() as DatabaseORM, userLogin);
+      const { listChallengers } = await import("../../services/championChallenger");
+      const candidates = listChallengers(deps.getOrm?.() as DatabaseORM, userLogin);
       return Response.json({ candidates });
     }
     // Consolidation #1257: generate creates challengers from the
@@ -957,8 +1033,8 @@ export async function handleScreenerResearchRoutes(
     // with its store; proposals are the only generation source.
     if (path.endsWith("/adaptation/candidates/generate") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { generateChallengersFromProposals } = await import("../../../services/proposalChallengerBridge");
-      const result = generateChallengersFromProposals(ctx.getOrm?.() as DatabaseORM, userLogin);
+      const { generateChallengersFromProposals } = await import("../../services/proposalChallengerBridge");
+      const result = generateChallengersFromProposals(deps.getOrm?.() as DatabaseORM, userLogin);
       return Response.json({
         success: true,
         created: result.created,
@@ -973,10 +1049,10 @@ export async function handleScreenerResearchRoutes(
     // differing only in what its kind changes — never invented here.
     // Gate runs the same evaluation and returns its verdict.
     async function evaluateChallengerRoute(candidateId: string, userLogin: string) {
-      const { getChallenger, evaluateChallenger, getActiveStrategySet } = await import("../../../services/championChallenger");
-      const { getStrategyWeightsV2ForRegime } = await import("../../../services/strategyWeightsV2");
-      const { buildEvaluationSpecs } = await import("../../../services/proposalChallengerBridge");
-      const orm = ctx.getOrm?.() as DatabaseORM;
+      const { getChallenger, evaluateChallenger, getActiveStrategySet } = await import("../../services/championChallenger");
+      const { getStrategyWeightsV2ForRegime } = await import("../../services/strategyWeightsV2");
+      const { buildEvaluationSpecs } = await import("../../services/proposalChallengerBridge");
+      const orm = deps.getOrm?.() as DatabaseORM;
       const challenger = getChallenger(orm, userLogin, candidateId);
       if (!challenger) {
         return Response.json({ error: `challenger ${candidateId} not found.` }, { status: 404 });
@@ -1016,8 +1092,8 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId query parameter is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { getChallenger } = await import("../../../services/championChallenger");
-      const challenger = getChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId);
+      const { getChallenger } = await import("../../services/championChallenger");
+      const challenger = getChallenger(deps.getOrm?.() as DatabaseORM, userLogin, candidateId);
       // Fail-soft read (the panel idiom): an unknown challenger has
       // no evaluations, not an error.
       return Response.json({ evaluations: challenger?.evaluation ? [challenger.evaluation] : [] });
@@ -1032,8 +1108,8 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId query parameter is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { listChallengerApprovals } = await import("../../../services/championChallenger");
-      return Response.json({ approvals: listChallengerApprovals(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId) });
+      const { listChallengerApprovals } = await import("../../services/championChallenger");
+      return Response.json({ approvals: listChallengerApprovals(deps.getOrm?.() as DatabaseORM, userLogin, candidateId) });
     }
     if (path.endsWith("/adaptation/candidates/verdicts") && request.method === "GET") {
       const candidateId = url.searchParams.get("candidateId") || "";
@@ -1041,9 +1117,9 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId query parameter is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { getChallenger } = await import("../../../services/championChallenger");
-      const { verdictReasons } = await import("../../../services/proposalChallengerBridge");
-      const challenger = getChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId);
+      const { getChallenger } = await import("../../services/championChallenger");
+      const { verdictReasons } = await import("../../services/proposalChallengerBridge");
+      const challenger = getChallenger(deps.getOrm?.() as DatabaseORM, userLogin, candidateId);
       if (!challenger?.evaluation) {
         return Response.json({ verdicts: [] });
       }
@@ -1079,11 +1155,11 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "decision (approved|rejected) is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { getChallenger, recordChallengerApproval } = await import("../../../services/championChallenger");
-      if (!getChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
+      const { getChallenger, recordChallengerApproval } = await import("../../services/championChallenger");
+      if (!getChallenger(deps.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
         return Response.json({ error: `challenger ${candidateId} not found.` }, { status: 404 });
       }
-      const result = recordChallengerApproval(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId, {
+      const result = recordChallengerApproval(deps.getOrm?.() as DatabaseORM, userLogin, candidateId, {
         approver: userLogin,
         decision,
       });
@@ -1101,7 +1177,7 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { verdictReasons } = await import("../../../services/proposalChallengerBridge");
+      const { verdictReasons } = await import("../../services/proposalChallengerBridge");
       const out = await evaluateChallengerRoute(candidateId, userLogin);
       if (out instanceof Response) return out;
       return Response.json({
@@ -1127,8 +1203,8 @@ export async function handleScreenerResearchRoutes(
       const userLogin = request.headers.get("x-user-login") || sessionId;
       if (!userLogin) return unauthenticatedResponse();
       try {
-        const sql = (ctx.getOrm?.() as DatabaseORM | undefined)?.getSql();
-        const { readPromotionsActiveCheck } = await import("../../../data/promotionsReadAdapter");
+        const sql = (deps.getOrm?.() as DatabaseORM | undefined)?.getSql();
+        const { readPromotionsActiveCheck } = await import("../../data/promotionsReadAdapter");
         const { inFlight, byStage } = readPromotionsActiveCheck(sql);
         return Response.json({
           inFlight,
@@ -1155,8 +1231,8 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId query parameter is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { listPromotionRecords } = await import("../../../services/championChallenger");
-      return Response.json({ promotions: listPromotionRecords(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId) });
+      const { listPromotionRecords } = await import("../../services/championChallenger");
+      return Response.json({ promotions: listPromotionRecords(deps.getOrm?.() as DatabaseORM, userLogin, candidateId) });
     }
     // Consolidation #1257: challenger promotion + rollback. The
     // promoter/actor must be the approver of record (enforced inside
@@ -1173,15 +1249,15 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { getChallenger, promoteChallenger } = await import("../../../services/championChallenger");
-      if (!getChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
+      const { getChallenger, promoteChallenger } = await import("../../services/championChallenger");
+      if (!getChallenger(deps.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
         return Response.json({ error: `challenger ${candidateId} not found.` }, { status: 404 });
       }
       // Issue #2346: the DO storage argument turns on the
-      // transaction wrap for the promotion transition (the ctx
+      // transaction wrap for the promotion transition (the deps
       // getStorage idiom, #1661); mock ctxs without it keep the
       // sequential legacy execution.
-      const result = promoteChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId, { actor: userLogin }, ctx.getStorage?.());
+      const result = promoteChallenger(deps.getOrm?.() as DatabaseORM, userLogin, candidateId, { actor: userLogin }, deps.getStorage?.());
       return Response.json({ success: result.ok, reason: result.reason ?? null, timestamp: new Date().toISOString() });
     }
     if (path.endsWith("/adaptation/promotions/rollback") && request.method === "POST") {
@@ -1196,20 +1272,20 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { getChallenger, rollbackChallengerPromotion } = await import("../../../services/championChallenger");
-      if (!getChallenger(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
+      const { getChallenger, rollbackChallengerPromotion } = await import("../../services/championChallenger");
+      if (!getChallenger(deps.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
         return Response.json({ error: `challenger ${candidateId} not found.` }, { status: 404 });
       }
       // Issue #2346: as the promote handler above — the storage
       // argument turns on the transaction wrap for the rollback.
-      const result = rollbackChallengerPromotion(ctx.getOrm?.() as DatabaseORM, userLogin, candidateId, { actor: userLogin }, ctx.getStorage?.());
+      const result = rollbackChallengerPromotion(deps.getOrm?.() as DatabaseORM, userLogin, candidateId, { actor: userLogin }, deps.getStorage?.());
       return Response.json({ success: result.ok, reason: result.reason ?? null, timestamp: new Date().toISOString() });
     }
 
     // Typed filter/config API (amendment 1; mirrors the #277 settings pattern).
     if (path.endsWith("/research/settings") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = ctx.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
@@ -1224,18 +1300,18 @@ export async function handleScreenerResearchRoutes(
       // deployment default is reported (`deploymentErrors`) rather than
       // failing the read: the stored map still governs the run.
       const execution = describeResearchExecution(
-        ctx.env as Record<string, string | undefined>,
+        deps.env as Record<string, string | undefined>,
         config,
       );
       return Response.json({ config, universes: researchUniverseIds(), execution });
     }
     if (path.endsWith("/research/settings") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = ctx.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
-      const patch = (await request.json().catch(() => null)) as Partial<import("../../../services/researchConfig").ResearchConfig> | null;
+      const patch = (await request.json().catch(() => null)) as Partial<import("../../services/researchConfig").ResearchConfig> | null;
       const out = await agent.saveConfig(patch ?? {});
       // Issue #6032 — an unknown universe is refused here with the accepted
       // set, not persisted to fail later as an empty run.
@@ -1248,7 +1324,7 @@ export async function handleScreenerResearchRoutes(
     // §9 evaluation pass over a published run.
     if (path.endsWith("/research/evaluate") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = ctx.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
@@ -1267,8 +1343,8 @@ export async function handleScreenerResearchRoutes(
     if (path.endsWith("/screening/activity") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const limitParam = Number(url.searchParams.get("limit") || 50);
-      const { buildScreeningActivityFeed } = await import("../../../services/screeningActivity");
-      const feed = buildScreeningActivityFeed(ctx.getOrm?.() as DatabaseORM, userLogin, limitParam);
+      const { buildScreeningActivityFeed } = await import("../../services/screeningActivity");
+      const feed = buildScreeningActivityFeed(deps.getOrm?.() as DatabaseORM, userLogin, limitParam);
       return Response.json({ count: feed.length, feed });
     }
 
@@ -1278,8 +1354,8 @@ export async function handleScreenerResearchRoutes(
     // fail-safes applied; writes are validated, and every change is
     // recorded in the activity log with the session as actor.
     if (path.endsWith("/screening/controls") && request.method === "GET") {
-      const { readScreeningControls } = await import("../../../services/screeningFlags");
-      return Response.json(readScreeningControls((key) => ctx.readSettingRaw(key)));
+      const { readScreeningControls } = await import("../../services/screeningFlags");
+      return Response.json(readScreeningControls((key) => deps.readSettingRaw(key)));
     }
     if (path.endsWith("/screening/controls") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
@@ -1293,7 +1369,7 @@ export async function handleScreenerResearchRoutes(
       if (!body || typeof body !== "object") {
         return Response.json({ error: "A JSON body with at least one control is required." }, { status: 400 });
       }
-      const flags = await import("../../../services/screeningFlags");
+      const flags = await import("../../services/screeningFlags");
       const { SCREENING_FLAG_KEYS, isScreeningRolloutStage, readScreeningControls } = flags;
       if (body.rolloutStage !== undefined && !isScreeningRolloutStage(body.rolloutStage)) {
         return Response.json(
@@ -1307,12 +1383,12 @@ export async function handleScreenerResearchRoutes(
       // line can never drift from the key it describes.
       const applyBool = (value: boolean | undefined, key: string) => {
         if (typeof value === "boolean") {
-          ctx.writeSetting(key, value ? "on" : "off");
+          deps.writeSetting(key, value ? "on" : "off");
           changes.push(`${key.replace(/^screening\./, "")}=${value ? "on" : "off"}`);
         }
       };
       if (body.rolloutStage !== undefined) {
-        ctx.writeSetting(SCREENING_FLAG_KEYS.rolloutStage, body.rolloutStage);
+        deps.writeSetting(SCREENING_FLAG_KEYS.rolloutStage, body.rolloutStage);
         changes.push(`rolloutStage=${body.rolloutStage}`);
       }
       applyBool(body.channelsEnabled, SCREENING_FLAG_KEYS.channelsEnabled);
@@ -1322,8 +1398,8 @@ export async function handleScreenerResearchRoutes(
       if (changes.length === 0) {
         return Response.json({ error: "No recognized control was supplied." }, { status: 400 });
       }
-      const { recordScreeningActivity } = await import("../../../services/screeningActivity");
-      recordScreeningActivity(ctx.getOrm?.() as DatabaseORM, {
+      const { recordScreeningActivity } = await import("../../services/screeningActivity");
+      recordScreeningActivity(deps.getOrm?.() as DatabaseORM, {
         userLogin,
         kind: "schedule_control",
         summary: `Screening controls updated: ${changes.join(", ")}.`,
@@ -1333,7 +1409,7 @@ export async function handleScreenerResearchRoutes(
       return Response.json({
         success: true,
         changes,
-        ...readScreeningControls((key) => ctx.readSettingRaw(key)),
+        ...readScreeningControls((key) => deps.readSettingRaw(key)),
       });
     }
 
@@ -1356,8 +1432,8 @@ export async function handleScreenerResearchRoutes(
           { status: 400 }
         );
       }
-      const store = await import("../../../services/goalScenarioStore");
-      const orm = ctx.getOrm?.() as DatabaseORM as any;
+      const store = await import("../../services/goalScenarioStore");
+      const orm = deps.getOrm?.() as DatabaseORM as any;
       store.ensureGoalScenarioTables(orm);
       const goals = store
         .listGoals(orm, userLogin, statusParam as any)
@@ -1376,8 +1452,8 @@ export async function handleScreenerResearchRoutes(
           { status: 400 }
         );
       }
-      const store = await import("../../../services/goalScenarioStore");
-      const orm = ctx.getOrm?.() as DatabaseORM as any;
+      const store = await import("../../services/goalScenarioStore");
+      const orm = deps.getOrm?.() as DatabaseORM as any;
       store.ensureGoalScenarioTables(orm);
       const goal = store.getGoal(orm, userLogin, body.id);
       if (!goal) {
@@ -1393,7 +1469,7 @@ export async function handleScreenerResearchRoutes(
       if (!store.updateGoalStatus(orm, userLogin, body.id, nextStatus as any)) {
         return Response.json({ error: `goal ${body.id} could not be updated.` }, { status: 500 });
       }
-      const { recordScreeningActivity } = await import("../../../services/screeningActivity");
+      const { recordScreeningActivity } = await import("../../services/screeningActivity");
       recordScreeningActivity(orm, {
         userLogin,
         kind: "goal_decision",
@@ -1415,8 +1491,8 @@ export async function handleScreenerResearchRoutes(
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const limitParam = Number(url.searchParams.get("limit") || 20);
       const limit = Math.max(1, Math.min(Math.floor(limitParam) || 20, 100));
-      const { listReselectionProposals } = await import("../../../services/strategyBankReselection");
-      const proposals = listReselectionProposals(ctx.getOrm?.() as DatabaseORM, userLogin, limit);
+      const { listReselectionProposals } = await import("../../services/strategyBankReselection");
+      const proposals = listReselectionProposals(deps.getOrm?.() as DatabaseORM, userLogin, limit);
       return Response.json({ proposals });
     }
 
@@ -1427,8 +1503,8 @@ export async function handleScreenerResearchRoutes(
     // research track record above; the two stores are not merged.
     if (path.endsWith("/screening/outcomes") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { listOutcomeTracking } = await import("../../../services/outcomeTracking");
-      const outcomes = listOutcomeTracking(ctx.getOrm?.() as DatabaseORM, userLogin);
+      const { listOutcomeTracking } = await import("../../services/outcomeTracking");
+      const outcomes = listOutcomeTracking(deps.getOrm?.() as DatabaseORM, userLogin);
       return Response.json({ outcomes });
     }
 
@@ -1462,13 +1538,13 @@ export async function handleScreenerResearchRoutes(
       if (!body || typeof body !== "object") {
         return Response.json({ error: "A JSON body with goalKind or scenarioId is required." }, { status: 400 });
       }
-      const { GOAL_KINDS, buildScenario } = await import("../../../services/goalScenarioEngine");
-      const runtime = await import("../../../services/screeningRuntime");
-      const orm = ctx.getOrm?.() as DatabaseORM;
+      const { GOAL_KINDS, buildScenario } = await import("../../services/goalScenarioEngine");
+      const runtime = await import("../../services/screeningRuntime");
+      const orm = deps.getOrm?.() as DatabaseORM;
       let scenario: ReturnType<typeof buildScenario>;
       let scenarioSource: "built" | "stored";
       if (body.scenarioId) {
-        const store = await import("../../../services/goalScenarioStore");
+        const store = await import("../../services/goalScenarioStore");
         store.ensureGoalScenarioTables(orm as any);
         const record = store.getScenario(orm as any, userLogin, body.scenarioId);
         if (!record) {
@@ -1545,17 +1621,17 @@ export async function handleScreenerResearchRoutes(
       // fallback to direct. Monetization ON still routes through
       // PaymentWorkflow inside the workflow path below.
       const monetizationOn = await (
-        await import("../../../features/createFeatureFlagPort")
-      ).createFeatureFlagPort(ctx.env).isEnabled("monetization");
+        await import("../../features/createFeatureFlagPort")
+      ).createFeatureFlagPort(deps.env).isEnabled("monetization");
       {
         const { buildGoalScreenCommand, startGoalScreenWorkflow } =
-          await import("../../../services/goalScreenWorkflowSubmission");
+          await import("../../services/goalScreenWorkflowSubmission");
         const { workflowAcceptedResponse, workflowTenantId } =
-          await import("../../../workflows/screenerWorkflowRoutes");
+          await import("../../workflows/screenerWorkflowRoutes");
         const { createObservabilitySink } =
-          await import("../../../observability/createObservabilityPorts");
+          await import("../../observability/createObservabilityPorts");
         const { WorkflowError } =
-          await import("../../../workflows/workflowPorts");
+          await import("../../workflows/workflowPorts");
         const idempotencyKey = `goal-screen:manual:${userLogin}:${scenario.goalKind}:${new Date().toISOString()}`;
         // Issue #2186 (slice 10): monetization ON routes the workflow
         // submission through PaymentWorkflow instead of starting the
@@ -1577,15 +1653,15 @@ export async function handleScreenerResearchRoutes(
           }
           try {
             const { createCommercialAdapter, ensureCommercialSchema } =
-              await import("../../../data/createCommercialPorts");
+              await import("../../data/createCommercialPorts");
             const { createSubscriptionAdapter, ensureSubscriptionSchema } =
-              await import("../../../data/createSubscriptionPorts");
+              await import("../../data/createSubscriptionPorts");
             const { resolvePaidScreenAccount, buildPaidScreenSubmission } =
-              await import("../../../services/paidScreenSubmission");
+              await import("../../services/paidScreenSubmission");
             const { startPaymentWorkflowViaBinding } =
-              await import("../../../services/paymentWorkflowSubmission");
-            const commercial = createCommercialAdapter(ctx.env as { AGENT_DB?: unknown });
-            const subscriptions = createSubscriptionAdapter(ctx.env as { AGENT_DB?: unknown });
+              await import("../../services/paymentWorkflowSubmission");
+            const commercial = createCommercialAdapter(deps.env as { AGENT_DB?: unknown });
+            const subscriptions = createSubscriptionAdapter(deps.env as { AGENT_DB?: unknown });
             if (!commercial || !subscriptions) {
               return Response.json(
                 { error: "Commercial account store is unavailable; no run started." },
@@ -1596,14 +1672,14 @@ export async function handleScreenerResearchRoutes(
             await ensureSubscriptionSchema(subscriptions.db);
             const { account } = await resolvePaidScreenAccount(
               { commercial, subscriptions },
-              { userId: userLogin, email: checkoutEmail, tenantId: workflowTenantId(ctx.env), nowMs: Date.now() },
+              { userId: userLogin, email: checkoutEmail, tenantId: workflowTenantId(deps.env), nowMs: Date.now() },
             );
             const paidCommand = buildGoalScreenCommand({
               jobId: idempotencyKey,
               source: "manual",
               trigger: "manual",
               userLogin,
-              tenantId: workflowTenantId(ctx.env),
+              tenantId: workflowTenantId(deps.env),
               scenario,
               scenarioSource,
               ...(body.assetClasses
@@ -1622,15 +1698,15 @@ export async function handleScreenerResearchRoutes(
               runRequestId: idempotencyKey,
               family: "goal",
               trigger: "manual",
-              tenantId: workflowTenantId(ctx.env),
+              tenantId: workflowTenantId(deps.env),
               userId: userLogin,
               email: checkoutEmail,
               account,
               screenerCommand: paidCommand,
             });
             const started = await startPaymentWorkflowViaBinding(
-              ctx.env.PAYMENT_WORKFLOW as unknown as
-                | import("../../../services/paymentWorkflowSubmission").PaymentWorkflowBinding
+              deps.env.PAYMENT_WORKFLOW as unknown as
+                | import("../../services/paymentWorkflowSubmission").PaymentWorkflowBinding
                 | undefined,
               params,
             );
@@ -1638,7 +1714,7 @@ export async function handleScreenerResearchRoutes(
               // #6102: the audit row writes to D1 now; a null port
               // (AGENT_DB unbound) skips, and a failed write warns
               // exactly as before.
-              const port = await auditEventPort(ctx.env as unknown as { AGENT_DB?: unknown });
+              const port = await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown });
               if (port) {
                 await port.create({
                   id: crypto.randomUUID(),
@@ -1664,7 +1740,7 @@ export async function handleScreenerResearchRoutes(
           } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
             if (/Tenant mismatch/.test(message)) {
-              const { TENANT_MISMATCH_HTTP_STATUS } = await import("../../../services/paidScreenSubmission");
+              const { TENANT_MISMATCH_HTTP_STATUS } = await import("../../services/paidScreenSubmission");
               return Response.json({ error: message }, { status: TENANT_MISMATCH_HTTP_STATUS });
             }
             structuredLog.warn("screenerResearch.goal_screen_paid_start_failed", {
@@ -1680,13 +1756,13 @@ export async function handleScreenerResearchRoutes(
         }
         try {
           const handle = await startGoalScreenWorkflow(
-            ctx.env,
+            deps.env,
             buildGoalScreenCommand({
               jobId: idempotencyKey,
               source: "manual",
               trigger: "manual",
               userLogin,
-              tenantId: workflowTenantId(ctx.env),
+              tenantId: workflowTenantId(deps.env),
               scenario,
               scenarioSource,
               ...(body.assetClasses
@@ -1701,7 +1777,7 @@ export async function handleScreenerResearchRoutes(
                 ? { environment: body.environment }
                 : {}),
             }),
-            createObservabilitySink(ctx.env),
+            createObservabilitySink(deps.env),
           );
           // Issue #1999 (D7): manual (route) submissions leave a
           // session-principal audit row, symmetric with the
@@ -1711,7 +1787,7 @@ export async function handleScreenerResearchRoutes(
           try {
             // #6102: D1 audit row (see goal_screen.payment_started
             // above for the null-port contract).
-            const port = await auditEventPort(ctx.env as unknown as { AGENT_DB?: unknown });
+            const port = await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown });
             if (port) {
               await port.create({
                 id: crypto.randomUUID(),
@@ -1741,9 +1817,9 @@ export async function handleScreenerResearchRoutes(
           // is diagnosable without worker-log access. The panel reads
           // only data.error; the raw message stays in the server log.
           const { workflowPortsUnavailableReason } = await import(
-            "../../../workflows/createWorkflowPorts"
+            "../../workflows/createWorkflowPorts"
           );
-          const reason = workflowPortsUnavailableReason(ctx.env) ?? "start_failed";
+          const reason = workflowPortsUnavailableReason(deps.env) ?? "start_failed";
           const code = err instanceof WorkflowError ? err.code : "start_failed";
           structuredLog.warn("screenerResearch.goal_screen_async_start_failed", {
             message: `[goal-screen-workflow] Async start failed (${code}) for job ${idempotencyKey}: ${err instanceof Error ? err.message : String(err)}`,
@@ -1758,7 +1834,7 @@ export async function handleScreenerResearchRoutes(
           try {
             // #6102: D1 audit row (see goal_screen.payment_started
             // above for the null-port contract).
-            const port = await auditEventPort(ctx.env as unknown as { AGENT_DB?: unknown });
+            const port = await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown });
             if (port) {
               await port.create({
                 id: crypto.randomUUID(),
@@ -1822,23 +1898,23 @@ export async function handleScreenerResearchRoutes(
           { status: 400 }
         );
       }
-      const { executeScreenBacktest } = await import("../../../services/screeningRuntime");
+      const { executeScreenBacktest } = await import("../../services/screeningRuntime");
       // Issue #1331: backtest bars through the platform — route-
       // resolved + outcome-tracked under a per-request run id.
-      // Issue #1661: the route ctx now carries a blob handle
+      // Issue #1661: the route deps now carries a blob handle
       // (getStorage), so this binding writes capture rows when
       // present and keeps the outcome-only contract otherwise.
-      const { resolveYahooHistoryDeps } = await import("../../../trading");
+      const { resolveYahooHistoryDeps } = await import("../../trading");
       // Issue #1331 (fix): resolution failure degrades to undefined
       // deps, so fetchLivePriceBars returns null and the engine
       // excludes the symbol with its reason — the route never 500s
       // on a history outage. See resolveYahooHistoryDeps.
       const historyDeps = await resolveYahooHistoryDeps({
-        sql: ctx.getOrm?.() as DatabaseORM as any,
-        env: ctx.env as any,
+        sql: deps.getOrm?.() as DatabaseORM as any,
+        env: deps.env as any,
         userLogin,
         runId: crypto.randomUUID(),
-        blobStorage: ctx.getStorage?.(),
+        blobStorage: deps.getStorage?.(),
       });
       const result = await executeScreenBacktest({
         symbols: body.symbols as string[],
@@ -1847,8 +1923,8 @@ export async function handleScreenerResearchRoutes(
         ...(typeof body.holdingBars === "number" ? { holdingBars: body.holdingBars } : {}),
         ...(typeof body.capital === "number" ? { capital: body.capital } : {}),
       });
-      const { recordScreeningActivity } = await import("../../../services/screeningActivity");
-      recordScreeningActivity(ctx.getOrm?.() as DatabaseORM as any, {
+      const { recordScreeningActivity } = await import("../../services/screeningActivity");
+      recordScreeningActivity(deps.getOrm?.() as DatabaseORM as any, {
         userLogin,
         kind: "screen_run",
         summary:

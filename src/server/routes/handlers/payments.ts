@@ -60,7 +60,7 @@
  *
  * The PaymentGatewayService and DID helpers stay where they are — this
  * module moves the ROUTE layer only. Handlers that used OrchestratorAgent
- * state receive it via the explicit PaymentsRouteContext parameter; there
+ * state receive it via the explicit PaymentsRouteDeps parameter; there
  * are no new globals and no back-references into the class.
  */
 
@@ -71,64 +71,78 @@ import {
   isSupportedGateway,
   SUPPORTED_GATEWAYS,
   type SupportedGateway,
-} from "../../../services/payments";
-import { AGENT_DIDS, getUserDid, resolveAgentDidDocument } from "../../../agents/did";
+} from "../../services/payments";
+import { AGENT_DIDS, getUserDid, resolveAgentDidDocument } from "../did";
 import {
   SETTLEMENT_OWNER_HEADER,
   registerDraftOwner,
   resolveDraftOwner,
-} from "../../../payments/draftOwners";
+} from "../../payments/draftOwners";
 import {
   createNativeLedgerAdapter,
   ensureNativeLedgerSchema,
-} from "../../../data/createNativeLedgerPorts";
+} from "../../data/createNativeLedgerPorts";
 import {
   isNativeScreenerDraft,
   isNativeSubscriptionDraft,
   nativeWebhookRecordInput,
-} from "../../../services/nativeWebhook";
-import type { AgentName, Env, TransactionRecord } from "../../../types";
-import { DatabaseORM, type SqlStorage } from "../../../orm";
-import { checkAuditGate } from "../../../services/auditGate";
-import { recordBlockingAuditAsync } from "../../../security/auditChain";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
-import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
-import { executePlatformCommand } from "../../../services/platformCommandRegistry";
-import "../../../services/platformDomainCommands";
+} from "../../services/nativeWebhook";
+import type { AgentName, Env, TransactionRecord } from "../../types";
+import { DatabaseORM, type SqlStorage } from "../../orm";
+import { checkAuditGate } from "../../services/auditGate";
+import { recordBlockingAuditAsync } from "../../security/auditChain";
+import { auditEventPort } from "../../data/createAuditEventPorts";
+import type { AuditPolicyPort } from "../../data/auditPolicyPorts";
+import { executePlatformCommand } from "../../services/platformCommandRegistry";
+import "../../services/platformDomainCommands";
 import { runRestTool } from "./restToolBridge";
 import {
+  AGENTIC_WALLET_MODE_SWITCH,
+  PAYMENTS_CONFIRM_MODE_SWITCH,
+  PAYMENTS_CREATE_MODE_SWITCH,
+  PAYMENTS_TRANSACTIONS_MODE_SWITCH,
+  PREMIUM_RESEARCH_MODE_SWITCH,
+  PREMIUM_SCREENER_MODE_SWITCH,
   paymentsConfigErrorEvent,
-  resolvePaymentsSwitchByKey,
+  resolveAgenticWalletMode,
+  resolvePaymentsConfirmMode,
+  resolvePaymentsCreateMode,
+  resolvePaymentsTransactionsMode,
+  resolvePremiumResearchMode,
+  resolvePremiumScreenerMode,
+  type PaymentsModeScopeLevels,
   type PaymentsModeValues,
-  type PaymentsScopedModes,
   type PaymentsSurfaceMode,
-} from "../../../config/agenticPaymentsModes";
+  type ResolvedPaymentsSwitch,
+} from "../../config/agenticPaymentsModes";
 import {
-  levelsForPaymentsFlowMode,
   resolvePaymentsFlowModeScoped,
-  type PaymentsFlowScopedModes,
-} from "../../../config/paymentsFlowModes";
-import { readReceipts, type ReceiptKind } from "../../../services/receiptSurface";
+} from "../../config/paymentsFlowModes";
+import { levelsFromOutcome } from "../../config/modeSwitch";
+import { universalModesOf } from "../../config/universalModes";
+import { readReceipts, type ReceiptKind } from "../../services/receiptSurface";
 // #2779: the receipts read path must ensure usage_events before the
 // SELECT — the write path is its only creator, so a store with zero
 // metered calls 500s on the read with "no such table: usage_events".
 // The DDL's one home stays the usage port's ensureSchema (#2359);
 // this call never throws (it logs and continues on ensure failure).
-import { ensureUsageEventsTable } from "../../../services/scheduledReports";
-import { actorGateway } from "../../../services/cloudflareActorGateway";
+import { ensureUsageEventsTable } from "../../services/scheduledReports";
+import { actorGateway } from "../../services/cloudflareActorGateway";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "server/routes/handlers/payments",
+  component: "agents/routes/payments",
 });
 
-import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
-import { codedMessage } from "../../../outcomes/outcomeAspects";
+import { COMMERCIAL_DEFAULTS } from "../../config/commercialDefaults";
+import { codedMessage } from "../../outcomes/outcomeAspects";
+import type { UniversalEnvContext } from "../../config/environment";
+import type { ExecutionContext } from "../../security/executionContext";
 /** The subset of OrchestratorAgent surface the payments handlers need. */
-export interface PaymentsRouteContext {
+export interface PaymentsRouteDeps {
   /** Worker environment (owner: OrchestratorAgent — was `this.env`). */
   env: Env;
   /** SQLite accessor (owner: OrchestratorAgent — was the routeRequest-local `sql`). */
@@ -153,22 +167,6 @@ export interface PaymentsRouteContext {
     payload: Record<string, unknown>
   ): void;
   /**
-   * #1728: optional session/user carriers for the payments switches
-   * (run comes from the per-request `mode` / `?mode=`, global env
-   * from `env`). Populated by the execution-context owner; unset
-   * carriers fall through to env. See
-   * src/config/agenticPaymentsModes.ts.
-   */
-  scopedPaymentsModes?: PaymentsScopedModes;
-  /**
-   * #1735: optional session/user carriers for the PAYMENTS_FLOW_MODE
-   * switch (run comes from `paymentsFlowModeRun` below, global env
-   * from `env`). Populated by the execution-context owner; unset
-   * carriers fall through to env. See
-   * src/config/paymentsFlowModes.ts.
-   */
-  scopedPaymentsFlowModes?: PaymentsFlowScopedModes;
-  /**
    * #1735: per-run PAYMENTS_FLOW_MODE override, set by the execution
    * owner for this run only (never parsed from request input — a
    * request-supplied flow value would let a caller flip their own
@@ -182,50 +180,57 @@ export interface PaymentsRouteContext {
 }
 
 /**
- * #1728: resolves one payments switch for a route in run > session
- * > user > env > builtin order. An invalid winning value fails
- * closed to the route legacy and is logged + audited as
- * payment.config_error (agent "payments", the route's audit vocab).
+ * #6983: resolves one payments switch for a route from the composed
+ * section (run = per-request `mode` / `?mode=` over the section's
+ * session/user/env/file levels) with the route's legacy. An invalid
+ * winning value fails closed to the route legacy and is logged +
+ * audited as payment.config_error (agent "payments", the route's
+ * audit vocab) with the same payload the route audited before. A
+ * caller with no composed universal (the Worker API, a test) falls
+ * back to an env-only resolution with identical answers.
  */
 function resolvePaymentsRouteMode(
-  ctx: PaymentsRouteContext,
+  universal: UniversalEnvContext | undefined,
+  deps: PaymentsRouteDeps,
   key: keyof PaymentsModeValues,
   run: unknown,
   legacy: PaymentsSurfaceMode
 ): PaymentsSurfaceMode {
-  const envRecord = ctx.env as unknown as Record<string, unknown> | undefined;
-  const { resolved, switchName } = resolvePaymentsSwitchByKey(
-    ctx.scopedPaymentsModes,
-    key,
-    run,
-    envRecord?.[PAYMENTS_ROUTE_SWITCH_NAMES[key]],
-    legacy
-  );
+  const section = universalModesOf(
+    universal,
+    deps.env as unknown as Record<string, unknown> | undefined,
+  ).agenticPayments;
+  const table: Record<
+    keyof PaymentsModeValues,
+    {
+      switchName: string;
+      resolve: (levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode) => ResolvedPaymentsSwitch;
+    }
+  > = {
+    create: { switchName: PAYMENTS_CREATE_MODE_SWITCH, resolve: resolvePaymentsCreateMode },
+    confirm: { switchName: PAYMENTS_CONFIRM_MODE_SWITCH, resolve: resolvePaymentsConfirmMode },
+    transactions: { switchName: PAYMENTS_TRANSACTIONS_MODE_SWITCH, resolve: resolvePaymentsTransactionsMode },
+    wallet: { switchName: AGENTIC_WALLET_MODE_SWITCH, resolve: resolveAgenticWalletMode },
+    screener: { switchName: PREMIUM_SCREENER_MODE_SWITCH, resolve: resolvePremiumScreenerMode },
+    research: { switchName: PREMIUM_RESEARCH_MODE_SWITCH, resolve: resolvePremiumResearchMode },
+  };
+  const entry = table[key];
+  const resolved = entry.resolve(levelsFromOutcome(section[key], run), legacy);
   if (resolved.invalid) {
     structuredLog.error("payments.payments_mode_config_invalid", {
-      message: `[payments] invalid ${switchName} value ${JSON.stringify(resolved.raw)} — failing closed to "${legacy}"`,
-      setting: switchName,
+      message: `[payments] invalid ${entry.switchName} value ${JSON.stringify(resolved.raw)} — failing closed to "${legacy}"`,
+      setting: entry.switchName,
       value: resolved.raw ?? "",
       resolved: legacy,
     });
-    ctx.audit(paymentsConfigErrorEvent(), "payments", {
-      setting: switchName,
+    deps.audit(paymentsConfigErrorEvent(), "payments", {
+      setting: entry.switchName,
       value: resolved.raw ?? "",
       resolved: legacy,
     });
   }
   return resolved.mode;
 }
-
-/** Env var name per switch key (for the env level lookup above). */
-const PAYMENTS_ROUTE_SWITCH_NAMES: Record<keyof PaymentsModeValues, string> = {
-  create: "PAYMENTS_CREATE_MODE",
-  confirm: "PAYMENTS_CONFIRM_MODE",
-  transactions: "PAYMENTS_TRANSACTIONS_MODE",
-  wallet: "AGENTIC_WALLET_MODE",
-  screener: "PREMIUM_SCREENER_MODE",
-  research: "PREMIUM_RESEARCH_MODE",
-};
 
 /** The two payments flows behind the #1711 switch. */
 export type PaymentsFlowMode = "hitl" | "immediate";
@@ -260,37 +265,39 @@ export function resolvePaymentsFlowMode(
 }
 
 /**
- * #1735: resolves the flow for one request over run > session >
- * user > global env > built-in hitl (see
- * src/config/paymentsFlowModes.ts). On an invalid winning value,
- * logs and audits the config error BEFORE the request proceeds in
- * fail-closed hitl mode. Auditing here (rather than only logging)
- * makes a misconfigured deployment visible in the audit ledger, not
- * just in Workers Logs. The audit payload keeps the #1711 fields
- * (setting/value/resolved) and adds the winning `level`.
+ * #6983: resolves the flow for one request from the composed section
+ * (run = the execution-owner-set `paymentsFlowModeRun` over the
+ * section's session/user/env/file levels) with the built-in hitl. On
+ * an invalid winning value, logs and audits the config error BEFORE
+ * the request proceeds in fail-closed hitl mode, with the same payload
+ * the route audited before. A caller with no composed universal (the
+ * Worker API, a test) falls back to an env-only resolution with
+ * identical answers.
  */
-function flowModeForRequest(ctx: PaymentsRouteContext): PaymentsFlowMode {
-  const envRecord = ctx.env as unknown as Record<string, unknown> | undefined;
+function flowModeForRequest(
+  universal: UniversalEnvContext | undefined,
+  deps: PaymentsRouteDeps,
+): PaymentsFlowMode {
+  const section = universalModesOf(
+    universal,
+    deps.env as unknown as Record<string, unknown> | undefined,
+  ).paymentsFlow.flow;
   const resolved = resolvePaymentsFlowModeScoped(
-    levelsForPaymentsFlowMode(
-      ctx.scopedPaymentsFlowModes,
-      ctx.paymentsFlowModeRun,
-      envRecord?.PAYMENTS_FLOW_MODE
-    )
+    levelsFromOutcome(section, deps.paymentsFlowModeRun),
   );
   if (resolved.invalid) {
     structuredLog.error("payments.payments_flow_mode_config_invalid", {
-      message: `[payments] invalid PAYMENTS_FLOW_MODE value ${JSON.stringify(resolved.raw)} at ${resolved.level} — failing closed to "hitl"`,
+      message: `[payments] invalid PAYMENTS_FLOW_MODE value ${JSON.stringify(resolved.raw)} at ${resolved.source} — failing closed to "hitl"`,
       setting: "PAYMENTS_FLOW_MODE",
       value: resolved.raw ?? "",
-      level: resolved.level,
+      level: resolved.source,
       resolved: "hitl",
     });
-    ctx.audit("payment.config_error", "payments", {
+    deps.audit("payment.config_error", "payments", {
       setting: "PAYMENTS_FLOW_MODE",
       value: resolved.raw ?? "",
       resolved: "hitl",
-      level: resolved.level,
+      level: resolved.source,
     });
   }
   return resolved.mode;
@@ -315,7 +322,7 @@ function flowModeForRequest(ctx: PaymentsRouteContext): PaymentsFlowMode {
  * Capture settles a charge, so it maps to payment.charge.
  */
 async function gatePaymentExecution(
-  ctx: PaymentsRouteContext,
+  deps: PaymentsRouteDeps,
   sessionId: string,
   action: "payment.charge" | "payment.refund" | "payment.invoice",
   reference: Record<string, unknown>,
@@ -323,7 +330,7 @@ async function gatePaymentExecution(
   // #6102: the pre-execution claim writes to D1 now; a null port
   // (AGENT_DB unbound) throws, the route's catch returns 500, and
   // money never moves.
-  await recordBlockingAuditAsync(await auditEventPort(ctx.env as unknown as { AGENT_DB?: unknown }), {
+  await recordBlockingAuditAsync(await auditEventPort(deps.env as unknown as { AGENT_DB?: unknown }), {
     id: `gate_${crypto.randomUUID().slice(0, 8)}`,
     sessionId,
     type: "payment.execution_started",
@@ -331,8 +338,8 @@ async function gatePaymentExecution(
     payload: { action, ...reference },
     createdAt: new Date().toISOString(),
   });
-  const setup = ctx.getAuditPolicyPort
-    ? () => ctx.getAuditPolicyPort!()
+  const setup = deps.getAuditPolicyPort
+    ? () => deps.getAuditPolicyPort!()
     : async () => null;
   const decision = await checkAuditGate(setup, action, true);
   if (!decision.blocked) return null;
@@ -341,7 +348,7 @@ async function gatePaymentExecution(
     action,
     reference,
   });
-  ctx.audit("payment.gate_blocked", "payments", { action, ...reference, reason: "audit gate blocked" });
+  deps.audit("payment.gate_blocked", "payments", { action, ...reference, reason: "audit gate blocked" });
   return Response.json(
     { error: `Payment execution blocked by the audit gate: audit could not be verified for ${action}.` },
     { status: 503 },
@@ -354,17 +361,21 @@ async function gatePaymentExecution(
  * sequential matching).
  */
 export async function handlePaymentsRoutes(
+  // #6983: the composed pair leads every handler signature.
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: PaymentsRouteDeps,
   request: Request,
   url: URL,
   path: string,
   sessionId: string,
-  ctx: PaymentsRouteContext
 ): Promise<Response | null> {
-  const sql = ctx.ensureTables?.();
+  void execution;
+  const sql = deps.ensureTables?.();
   // #6882: Worker execution path leaves sql undefined when no DO storage is attached.
   // Preserve line count above confirm-draft exception (#5606).
   const getOrBuildOrm = () =>
-    ctx.getOrm?.() ?? (sql ? new DatabaseORM(sql) : (undefined as unknown as DatabaseORM));
+    deps.getOrm?.() ?? (sql ? new DatabaseORM(sql) : (undefined as unknown as DatabaseORM));
   const ledger = () => getOrBuildOrm()?.transactions;
   // Multi-Gateway Payments & DID Management API
   // ==========================================
@@ -376,10 +387,10 @@ export async function handlePaymentsRoutes(
   // extra `count` is presentation the route does not carry).
   if ((path.endsWith("/payments/gateways") || path.endsWith("/payments/status")) && request.method === "GET") {
     const out = await executePlatformCommand("get_payment_gateways", {}, {
-      env: ctx.env,
+      env: deps.env,
       orm: getOrBuildOrm(),
       sessionId,
-      audit: (type, agent, payload) => ctx.audit(type, agent, payload),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
       // #1744: in-process platform call — the REST route's own auth
       // is the gate here; the MCP gate still enforces + isolates.
       principal: { kind: "system", login: null },
@@ -416,7 +427,7 @@ export async function handlePaymentsRoutes(
         // summary added. The resolved mode is passed as the command's
         // run value so the two resolutions cannot disagree.
         const transactionsMode = resolvePaymentsRouteMode(
-          ctx, "transactions", url.searchParams.get("mode"), "rest"
+          universal, deps, "transactions", url.searchParams.get("mode"), "rest"
         );
         if (transactionsMode === "mcp") {
           const limitParam = url.searchParams.get("limit");
@@ -428,8 +439,7 @@ export async function handlePaymentsRoutes(
           }, {
             orm: getOrBuildOrm(),
             sessionId,
-            audit: (type, agent, payload) => ctx.audit(type, agent, payload),
-            scopedPaymentsModes: ctx.scopedPaymentsModes,
+            audit: (type, agent, payload) => deps.audit(type, agent, payload),
           });
           return Response.json(out);
         }
@@ -444,8 +454,7 @@ export async function handlePaymentsRoutes(
         const out = (await runRestTool("get_transactions", { limit: COMMERCIAL_DEFAULTS.transactionsDefaultLimit, mode: "rest" }, {
           orm: getOrBuildOrm(),
           sessionId,
-          audit: (type, agent, payload) => ctx.audit(type, agent, payload),
-          scopedPaymentsModes: ctx.scopedPaymentsModes,
+          audit: (type, agent, payload) => deps.audit(type, agent, payload),
         })) as { transactions: any[] };
 
         const transactions = out.transactions.map((t) => ({
@@ -630,7 +639,7 @@ export async function handlePaymentsRoutes(
 
       // #1711: one switch, two flows. Invalid values fail closed to
       // hitl (with a payment.config_error audit) via flowModeForRequest.
-      const flowMode = flowModeForRequest(ctx);
+      const flowMode = flowModeForRequest(universal, deps);
 
       // #1711 immediate mode: the pre-#1690 route behavior, recovered
       // verbatim from the parent tree of merge 0d538b10 (see the PR
@@ -644,7 +653,7 @@ export async function handlePaymentsRoutes(
         const draftId = `pay_${crypto.randomUUID().slice(0, 8)}`;
         const userDid = getUserDid(sessionId);
 
-        const paymentService = new PaymentGatewayService(ctx.env);
+        const paymentService = new PaymentGatewayService(deps.env);
         const checkoutResult = await paymentService.createCheckout({
           draftId,
           amount,
@@ -690,7 +699,7 @@ export async function handlePaymentsRoutes(
           updatedAt: now,
         } as TransactionRecord);
 
-        ctx.audit("payment.created", "payments", {
+        deps.audit("payment.created", "payments", {
           draftId,
           amount,
           currency,
@@ -705,7 +714,7 @@ export async function handlePaymentsRoutes(
         // settlement webhook — received by the shared
         // system_webhook_receiver instance, not this one — can be routed
         // back here. Written for every draft, whatever its initial status.
-        await registerDraftOwner(ctx.env, draftId, sessionId);
+        await registerDraftOwner(deps.env, draftId, sessionId);
 
         return Response.json({
           success: true,
@@ -752,7 +761,7 @@ export async function handlePaymentsRoutes(
       // it is carried as the command's run value so the delegation
       // cannot resolve differently from the route. An invalid value
       // fails closed to "rest" with a payment.config_error audit.
-      const createMode = resolvePaymentsRouteMode(ctx, "create", body.mode, "rest");
+      const createMode = resolvePaymentsRouteMode(universal, deps, "create", body.mode, "rest");
 
       const out = await executePlatformCommand("draft_payment", {
         amount,
@@ -768,10 +777,10 @@ export async function handlePaymentsRoutes(
         description,
         mode: createMode,
       }, {
-        env: ctx.env,
+        env: deps.env,
         orm: getOrBuildOrm(),
         sessionId,
-        audit: (type, agent, payload) => ctx.audit(type, agent, payload),
+        audit: (type, agent, payload) => deps.audit(type, agent, payload),
         // #1744: in-process platform call — see get_payment_gateways above.
         principal: { kind: "system", login: null },
       });
@@ -841,7 +850,7 @@ export async function handlePaymentsRoutes(
 
       // #1711: same single switch as create. Invalid values fail
       // closed to hitl (with a payment.config_error audit).
-      const flowMode = flowModeForRequest(ctx);
+      const flowMode = flowModeForRequest(universal, deps);
 
       // #1711 immediate mode: the pre-#1690 route behavior, recovered
       // verbatim from the parent tree of merge 0d538b10. Deltas from
@@ -863,7 +872,7 @@ export async function handlePaymentsRoutes(
           // Retrieve draft from mas_transactions (via the
           // ledger port's findById — the same row, camelCase).
           const tx = ledger().findById(draftId);
-          const paymentService = new PaymentGatewayService(ctx.env);
+          const paymentService = new PaymentGatewayService(deps.env);
 
           let checkoutUrl = tx?.checkoutUrl || "";
           let gatewayRef = tx?.gatewayRef || "";
@@ -872,7 +881,7 @@ export async function handlePaymentsRoutes(
             // #3156: gate immediately before money moves; a missing
             // draft or an existing checkout never reaches this branch.
             const gateBlocked = await gatePaymentExecution(
-              ctx,
+              deps,
               sessionId,
               tx.action === "invoice" ? "payment.invoice" : "payment.charge",
               { draftId },
@@ -891,7 +900,7 @@ export async function handlePaymentsRoutes(
             gatewayRef = res.gatewayRef;
           } else if (tx && tx.action === "refund") {
             // #3156: gate immediately before money moves.
-            const gateBlocked = await gatePaymentExecution(ctx, sessionId, "payment.refund", { draftId });
+            const gateBlocked = await gatePaymentExecution(deps, sessionId, "payment.refund", { draftId });
             if (gateBlocked) return gateBlocked;
             const res = await paymentService.executeRefund({
               transactionId: draftId,
@@ -917,7 +926,7 @@ export async function handlePaymentsRoutes(
             updatedAt: now,
           });
 
-          ctx.audit("payment.confirmed", "payments", {
+          deps.audit("payment.confirmed", "payments", {
             draftId,
             authorizerDid: userDid,
             executorDid: AGENT_DIDS.ORCHESTRATOR,
@@ -940,7 +949,7 @@ export async function handlePaymentsRoutes(
             updatedAt: now,
           });
 
-          ctx.audit("payment.rejected", "payments", { draftId, authorizerDid: userDid });
+          deps.audit("payment.rejected", "payments", { draftId, authorizerDid: userDid });
           return Response.json({ success: true, status: "rejected", draftId });
         }
       }
@@ -953,7 +962,7 @@ export async function handlePaymentsRoutes(
       // full envelope (with success added); mode "rest" (legacy)
       // returns the historic REST subset. An invalid value fails
       // closed to "rest" with a payment.config_error audit.
-      const confirmMode = resolvePaymentsRouteMode(ctx, "confirm", body.mode, "rest");
+      const confirmMode = resolvePaymentsRouteMode(universal, deps, "confirm", body.mode, "rest");
 
       // #3156: gate approved HITL execution before the command moves
       // money (charge/invoice create a checkout, refund executes one).
@@ -969,7 +978,7 @@ export async function handlePaymentsRoutes(
               : hitlTx.action === "invoice"
                 ? "payment.invoice"
                 : "payment.charge";
-          const gateBlocked = await gatePaymentExecution(ctx, sessionId, gateAction, { draftId });
+          const gateBlocked = await gatePaymentExecution(deps, sessionId, gateAction, { draftId });
           if (gateBlocked) return gateBlocked;
         }
       }
@@ -982,10 +991,10 @@ export async function handlePaymentsRoutes(
           note,
           mode: confirmMode,
         }, {
-          env: ctx.env,
+          env: deps.env,
           orm: getOrBuildOrm(),
           sessionId,
-          audit: (type, agent, payload) => ctx.audit(type, agent, payload),
+          audit: (type, agent, payload) => deps.audit(type, agent, payload),
           // #1744: in-process platform call — see get_payment_gateways above.
           principal: { kind: "system", login: null },
         });
@@ -1040,9 +1049,9 @@ export async function handlePaymentsRoutes(
         return Response.json({ error: "orderId is required" }, { status: 400 });
       }
       // #3156: capture settles a charge — gate immediately before money moves.
-      const gateBlocked = await gatePaymentExecution(ctx, sessionId, "payment.charge", { orderId });
+      const gateBlocked = await gatePaymentExecution(deps, sessionId, "payment.charge", { orderId });
       if (gateBlocked) return gateBlocked;
-      const paymentService = new PaymentGatewayService(ctx.env);
+      const paymentService = new PaymentGatewayService(deps.env);
       const result = await paymentService.capturePayment({
         gateway,
         orderId,
@@ -1054,7 +1063,7 @@ export async function handlePaymentsRoutes(
         // #2360: the port's id-OR-gateway_ref completion —
         // the same statement, the reference bound twice.
         ledger().completeByIdOrGatewayRef(orderId, now);
-        ctx.audit("payment.captured", "payments", { orderId, gateway, captureId: result.captureId });
+        deps.audit("payment.captured", "payments", { orderId, gateway, captureId: result.captureId });
       }
 
       return Response.json(result);
@@ -1084,7 +1093,7 @@ export async function handlePaymentsRoutes(
       }
 
       const rawBody = await request.text();
-      const paymentService = new PaymentGatewayService(ctx.env);
+      const paymentService = new PaymentGatewayService(deps.env);
 
       // Verify cryptographic webhook signature
       const verification = await paymentService.verifyWebhookSignature(provider, rawBody, request.headers);
@@ -1134,7 +1143,7 @@ export async function handlePaymentsRoutes(
             provider,
             reason,
           });
-          ctx.audit("payment.settled_webhook_unmatched", "payments", {
+          deps.audit("payment.settled_webhook_unmatched", "payments", {
             draftId,
             provider,
             reason,
@@ -1157,7 +1166,7 @@ export async function handlePaymentsRoutes(
           // same row, the same unguarded UPDATE).
           if (!ledger().findById(draftId)) return auditUnmatched("owner_row_missing", 404);
           ledger().completeById(draftId, now);
-          ctx.audit("payment.settled_webhook", "payments", { draftId, provider, raw: body?.type || body?.event_type });
+          deps.audit("payment.settled_webhook", "payments", { draftId, provider, raw: body?.type || body?.event_type });
           return Response.json({ received: true, settled: true, draftId });
         };
 
@@ -1183,7 +1192,7 @@ export async function handlePaymentsRoutes(
           // Subscription drafts audit only: purchase recording
           // belongs to slice 2, and a sub- id is not a run.
           if (isNativeSubscriptionDraft(draftId)) {
-            ctx.audit("payment.settled_webhook", "payments", {
+            deps.audit("payment.settled_webhook", "payments", {
               draftId,
               provider,
               native: true,
@@ -1211,7 +1220,7 @@ export async function handlePaymentsRoutes(
               ...(detail ? { error: detail } : {}),
               native: true,
             });
-            ctx.audit("payment.settled_webhook_native_unrecorded", "payments", {
+            deps.audit("payment.settled_webhook_native_unrecorded", "payments", {
               draftId,
               provider,
               native: true,
@@ -1230,14 +1239,14 @@ export async function handlePaymentsRoutes(
           };
           const mapped = nativeWebhookRecordInput(body);
           if ("error" in mapped) return auditNativeUnrecorded(mapped.error);
-          const nativeAdapter = createNativeLedgerAdapter(ctx.env as { AGENT_DB?: unknown });
+          const nativeAdapter = createNativeLedgerAdapter(deps.env as { AGENT_DB?: unknown });
           if (!nativeAdapter) {
             return auditNativeUnrecorded("native ledger unbound (AGENT_DB)");
           }
           try {
             await ensureNativeLedgerSchema(nativeAdapter.db);
             const { row, duplicate } = await nativeAdapter.recordRow(mapped.input);
-            ctx.audit("payment.settled_webhook", "payments", {
+            deps.audit("payment.settled_webhook", "payments", {
               draftId,
               provider,
               native: true,
@@ -1271,7 +1280,7 @@ export async function handlePaymentsRoutes(
         const localRow = ledger().findById(draftId);
         if (localRow) return settleHere();
 
-        const owner = await resolveDraftOwner(ctx.env, draftId);
+        const owner = await resolveDraftOwner(deps.env, draftId);
         if (!owner) return auditUnmatched("unknown_draft", 404);
         if (owner === sessionId) return settleHere();
 
@@ -1286,7 +1295,7 @@ export async function handlePaymentsRoutes(
           headers.delete("content-length");
           const targetUrl = new URL("/payments/webhook" + url.search, "https://agent.internal");
           return await actorGateway.dispatchFromId(
-            ctx.env.ORCHESTRATOR_AGENT,
+            deps.env.ORCHESTRATOR_AGENT,
             owner,
             new Request(targetUrl, { method: "POST", headers, body: rawBody })
           );
