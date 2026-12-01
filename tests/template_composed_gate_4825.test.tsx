@@ -148,9 +148,10 @@ const ROUTE_TABS: Record<string, readonly string[]> = {
   ),
   "security-hub": SECURITY_HUB_VIEWS.map((id) => SECURITY_HUB_VIEW_LABELS[id]),
   "data-hub": DATA_HUB_VIEWS.map((id) => DATA_HUB_VIEW_LABELS[id]),
-  // Issue #6147 S4: the Settings page is sub-tabbed (Broker,
-  // Environment & Connection, Data provider, Display, Ticker,
-  // Navigation) — its strip renders from navSettingsView.
+  // Issue #6147 S4: the Settings page is sub-tabbed (Broker, Data
+  // provider, Display, Ticker, Navigation) — its strip renders from
+  // navSettingsView. #6938 merged Environment & Connection into the
+  // Broker view, so the strip has five tabs, not six.
   "nav-settings": NAV_SETTINGS_VIEWS.map((id) => NAV_SETTINGS_VIEW_LABELS[id]),
 };
 

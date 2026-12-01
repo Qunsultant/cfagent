@@ -126,6 +126,9 @@ export interface SettingsMenuProps {
    * section (the floating menu, and any page-variant caller that
    * predates sub-tabs). The header above the sections is NOT gated:
    * user + broker + connection status is the page's persistent chrome.
+   * Issue #6938: the Broker view also renders the Environment &
+   * Connection section (its gate is `showSection("broker")` — the
+   * section is part of the broker view, not a view of its own).
    */
   pageSection?: NavSettingsView;
 }
@@ -799,18 +802,19 @@ export function BrokerDynamicMenu({
                   broker/mode badges. Change reveals the selector: in the
                   floating menu it scrolls to it (every section is in
                   the DOM there); in page variant it navigates to the
-                  Environment sub-tab, where the selector lives since
-                  #6147 S4. This is the one place Change exists (#6248):
-                  the badge renders it only because onChangeRequest is
-                  passed here. */}
+                  Broker sub-tab, where the selector lives since #6938
+                  (merged from Environment in #6938; before that it was
+                  the Environment sub-tab since #6147 S4). This is the
+                  one place Change exists (#6248): the badge renders it
+                  only because onChangeRequest is passed here. */}
               <ActiveBindingBadge
                 broker={selectedBrokerId}
                 mode={isLive ? "live" : "paper"}
                 accountType="stock"
                 scope="tenant"
                 onChangeRequest={() => {
-                  if (isPage && pageSection !== "environment") {
-                    navigateToTab("nav-settings", "environment");
+                  if (isPage && pageSection !== "broker") {
+                    navigateToTab("nav-settings", "broker");
                     return;
                   }
                   document
@@ -859,7 +863,13 @@ export function BrokerDynamicMenu({
           )}
 
           {/* Environment & Connection (Harmonized Single Line with Toggle Button) */}
-          {showSection("environment") && (
+          {/* Issue #6938: the Environment & Connection controls merged
+              into the Broker view — this section rides the broker
+              gate, so the broker view shows Broker Selection first,
+              then Environment & Connection (mode, sync, connection,
+              binding). The section title stays: it is a section, not
+              a view, and the floating menu still shows it in place. */}
+          {showSection("broker") && (
           <div className="broker-panel-section">
             <div className="section-label-row">
               <span>Environment &amp; Connection</span>
