@@ -3,9 +3,9 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
 /**
- * @deprecated Auto-merge no longer excludes PRs by changed path. Required
- * checks and merge-queue validation supersede this guard; workflows no longer
- * call it.
+ * @deprecated Auto-merge no longer excludes PRs by changed path. Superseded by
+ * required checks in .github/workflows/auto-merge-trusted.yml and
+ * .github/workflows/auto-ready-drafts.yml; neither workflow calls this guard.
  */
 export function isPathExcluded(filePath, rules) {
   return rules.some((rule) => {
