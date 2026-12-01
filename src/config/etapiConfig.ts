@@ -1,4 +1,4 @@
-import defaultConfig from "../../environment.config.json";
+import defaultConfig from "./environment.config.json";
 import { RISK_MATH } from "../shared/riskMath";
 import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
