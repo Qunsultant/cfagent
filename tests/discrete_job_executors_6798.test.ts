@@ -281,10 +281,21 @@ describe("reports-index-backfill executor (#6798)", () => {
 });
 
 describe("opportunity-hunt / index-refresh executors, unbound stores (#6798)", () => {
-  it("hunt fails with the named store-unbound error (wrapped as a bar-source failure)", async () => {
-    await expect(
-      executeOpportunityHuntJob({} as never, { nowMs: NOW_MS }),
-    ).rejects.toThrow("opportunity_hunt_store_unbound");
+  it("hunt returns a failure outcome naming the store-unbound error", async () => {
+    // Issue #6734 — a hunt failure returns a failure outcome, never a
+    // throw, so the tick's hunt branch can record the tick error
+    // without recording a second row; the failure record itself is
+    // best-effort (here AGENT_DB is unbound, so no row can land).
+    const out = await executeOpportunityHuntJob({} as never, {
+      nowMs: NOW_MS,
+    });
+    expect(out).toMatchObject({
+      job: "opportunity-hunt",
+      outcome: "failure",
+    });
+    expect(out.error ?? out.descriptor).toContain(
+      "opportunity_hunt_store_unbound",
+    );
   });
 
   it("index refresh refuses without AGENT_DB (named failure)", async () => {

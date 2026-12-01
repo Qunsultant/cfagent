@@ -28,6 +28,45 @@ vi.mock("../src/client/jobsApi", () => ({
   runOpportunityHuntNow: vi.fn(),
 }));
 
+// Issue #6734 (jsdom, #6102 pattern): this file MUST NOT import
+// tests/mock-d1.ts — it imports node:sqlite, which cannot bundle in
+// jsdom and fails the whole file at collection on Node 22 (CI).
+// Instead the run-record port module is mocked with an in-memory
+// stub recorder implementing the same three methods the route calls
+// (recordRun / listRuns / latestRun); the real D1 store is covered
+// by the node-environment hunt tests. The stub keeps every record
+// it is given, so the success test below can assert the run landed.
+const { stubRunRecords } = vi.hoisted(() => ({
+  stubRunRecords: [] as Array<Record<string, unknown>>,
+}));
+vi.mock("../src/data/createJobRunRecordPorts", () => ({
+  jobRunRecorderFromEnv: (env: { AGENT_DB?: unknown } | null | undefined) => {
+    if (!env || !env.AGENT_DB) {
+      const error = new Error(
+        "[run-ledger] D1 run-ledger binding unbound (AGENT_DB): the run cannot be recorded; configure the binding rather than recording nowhere (#6101).",
+      );
+      return {
+        recordRun: async () => {
+          throw error;
+        },
+        listRuns: async () => [],
+        latestRun: async () => undefined,
+      };
+    }
+    return {
+      recordRun: async (record: Record<string, unknown>) => {
+        stubRunRecords.push({ ...record });
+      },
+      listRuns: async (jobId: string, limit?: number) =>
+        stubRunRecords
+          .filter((r) => r.jobId === jobId)
+          .slice(-(limit ?? stubRunRecords.length)),
+      latestRun: async (jobId: string) =>
+        [...stubRunRecords].reverse().find((r) => r.jobId === jobId),
+    };
+  },
+}));
+
 // Issue 6406 — the panel renders a lightweight-charts detail chart, and
 // jsdom has neither canvas nor matchMedia. The chart is mocked at the
 // library boundary (the 6406 suite pins the chart wiring itself), and
@@ -58,7 +97,6 @@ import {
   buildFeedJobRegistry,
   readPersistedTechnicalsBars,
 } from "../src/services/feedJobs";
-import { MockD1Database } from "./mock-d1";
 import {
   handleOpportunityHuntRoutes,
   type OpportunityHuntRouteContext,
@@ -79,10 +117,12 @@ import type { YahooDailyBar } from "../src/trading/technicals";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 const ctx: OpportunityHuntRouteContext = {
-  // Issue #6734 — the route writes its run record to D1, so the
-  // test env carries a real mock D1 (a bare {} has no prepare and
-  // the record write would fail the request closed).
-  env: { AGENT_DB: new MockD1Database() },
+  // Issue #6734 — the route writes its run record through the
+  // run-record port, which is stubbed in-memory above (jsdom cannot
+  // bundle node:sqlite, so no real mock D1 here). A bare {} is the
+  // bound env the stub keys on; the record write itself is asserted
+  // in the success test via stubRunRecords.
+  env: { AGENT_DB: {} },
   getOrm: () => undefined,
   readSettingRaw: () => null,
 };
@@ -119,6 +159,7 @@ function mockBars(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  stubRunRecords.length = 0;
   vi.mocked(createFeedDatasetAdapter).mockReturnValue({} as never);
   vi.mocked(buildFeedJobRegistry).mockReturnValue(new Map() as never);
 });
@@ -196,6 +237,12 @@ describe("POST /opportunity-hunt/run (issue 6273)", () => {
     ]);
     expect(body.holdingsStatus.available).toBe(false);
     expect(typeof body.holdingsStatus.reason).toBe("string");
+    // Issue #6734 — the run landed in the run ledger through the
+    // stubbed recorder: one record, this job and operation.
+    expect(stubRunRecords).toHaveLength(1);
+    expect(stubRunRecords[0]?.jobId).toBe("opportunity-hunt");
+    expect(stubRunRecords[0]?.operation).toBe("search.opportunity_hunt");
+    expect(stubRunRecords[0]?.system).toBe("worker-api");
   });
 
   it("fails named when the store is unbound", async () => {
