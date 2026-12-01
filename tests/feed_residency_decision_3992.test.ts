@@ -118,7 +118,7 @@ describe("#3992 PR-5 — residency code invariants", () => {
     expect(doorAt).toBeGreaterThan(onStartAt);
     expect(
       agent.slice(onStartAt, doorAt),
-    ).toContain("settleOrphanedPipelineRuns(this.pipelineContext())");
+    ).toContain("settleOrphanedPipelineRuns(undefined, undefined, this.pipelineContext())");
     // And the helper still delegates to the engine's settle.
     const host = read("src/agents/scheduledTasksPipeline.ts");
     expect(host).toContain("control.settleOrphanedRuns()");
@@ -130,14 +130,14 @@ describe("#3992 PR-5 — residency code invariants", () => {
     // the module runPipelineJob, which routes feed jobs through
     // dispatchFeedJob; the dispatcher exposes that same verb.
     const agent = read("src/agents/scheduled-agent.ts");
-    expect(agent).toContain("runPipelineJob(this.pipelineContext(), jobId, opts)");
+    expect(agent).toContain("runPipelineJob(undefined, undefined, this.pipelineContext(), jobId, opts)");
     const host = read("src/agents/scheduledTasksPipeline.ts");
     expect(host).toContain("export async function dispatchFeedJob");
     expect(host).toContain("export async function runPipelineJob");
-    expect(host).toContain("await dispatchFeedJob(ctx, dispatchJobId");
+    expect(host).toContain("await dispatchFeedJob(execution, universal, deps, dispatchJobId");
     expect(host).toContain("resolveFeedJobResidency");
     const dispatcher = read("src/agents/pipelineDispatcher.ts");
-    expect(dispatcher).toContain("runPipelineJob: (jobId, opts) => runPipelineJob(ctx, jobId, opts)");
+    expect(dispatcher).toContain("runPipelineJob: (jobId, opts) => runPipelineJob(undefined, undefined, ctx, jobId, opts)");
     const workflow = read("src/workflows/jobPipelineWorkflow.ts");
     expect(workflow).toContain("runSettledObserver: feedRunSettledObserverForEnv(env)");
   });

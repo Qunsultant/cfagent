@@ -69,7 +69,7 @@ import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
 import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
+  type DataProviderRoutesDeps,
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
 import {
@@ -759,7 +759,7 @@ describe("feed routes (#3530 S2)", () => {
       },
     };
     const auditRows: Array<{ type: string; payload: Record<string, unknown> }> = [];
-    const ctx: DataProviderRoutesContext = {
+    const ctx: DataProviderRoutesDeps = {
       env,
       sql,
       userLogin: "octocat",
@@ -774,7 +774,7 @@ describe("feed routes (#3530 S2)", () => {
   }
 
   function callRoute(
-    ctx: DataProviderRoutesContext,
+    ctx: DataProviderRoutesDeps,
     method: string,
     path: string,
     body?: unknown,
@@ -785,7 +785,7 @@ describe("feed routes (#3530 S2)", () => {
       headers: body !== undefined ? { "Content-Type": "application/json" } : {},
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    return handleDataProviderRoutes(request, url, url.pathname, "session-1", ctx) as Promise<Response>;
+    return handleDataProviderRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1") as Promise<Response>;
   }
 
   it("GET /data-providers carries never-run feed blocks for etrade + alpaca, and null for nasdaq (no job — the misfit)", async () => {

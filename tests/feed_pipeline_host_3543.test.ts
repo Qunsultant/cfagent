@@ -48,7 +48,7 @@ import {
   pipelineEnrichJobIds,
   pipelineJobIds,
   PIPELINE_TASK_ID_PREFIX,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import {
   createD1JobRunRecordDb,
@@ -98,8 +98,8 @@ function makeHostContext(env: Partial<Env> = {}) {
   };
   const ctx = {
     env: { AGENT_DB: d1 as unknown as Env["AGENT_DB"], ...env } as Env,
-    agentCtx: agentCtx as unknown as ScheduledTasksPipelineContext["agentCtx"],
-  } satisfies ScheduledTasksPipelineContext;
+    agentCtx: agentCtx as unknown as ScheduledTasksPipelineDeps["agentCtx"],
+  } satisfies ScheduledTasksPipelineDeps;
   return { ctx, sql, kv, d1 };
 }
 
@@ -145,7 +145,7 @@ function stripJsonc(src: string): string {
 describe("pipeline host wiring (#3543)", () => {
   it("collects one schedule spec per pipeline job, named pipeline-job:<jobId>", async () => {
     const { ctx } = makeHostContext();
-    const specs = await collectPipelineScheduleSpecs(ctx);
+    const specs = await collectPipelineScheduleSpecs(undefined, undefined, ctx);
     // #6796 pin update (§7): the Think declarations are gone —
     // the Worker-side tick fires from the same spec set, so the
     // spec collection carries the pin now (one spec per job,
@@ -223,7 +223,7 @@ describe("pipeline host wiring (#3543)", () => {
   it("a feed firing starts workflow residency — a run record lands", async () => {
     const { ctx, d1 } = makeHostContext();
     const starts: Array<{ jobId: string; opts: Record<string, unknown> }> = [];
-    const seamCtx: ScheduledTasksPipelineContext = {
+    const seamCtx: ScheduledTasksPipelineDeps = {
       ...ctx,
       startWorkflow: async (jobId, opts) => {
         starts.push({ jobId, opts: { ...opts } });
@@ -238,14 +238,14 @@ describe("pipeline host wiring (#3543)", () => {
         return { instanceId: "wf-firing-1" };
       },
     };
-    const specs = await collectPipelineScheduleSpecs(seamCtx);
+    const specs = await collectPipelineScheduleSpecs(undefined, undefined, seamCtx);
     const feedSpec = specs.find((s) => s.jobId === "yahoo-nasdaq100-quotes");
     expect(feedSpec).toBeDefined();
     // #6796: the Think handler is gone — the Worker tick fires
     // the same dispatch the handler used to (same job, same
     // task id as scheduleId).
     await dispatchScheduledPipelineJob(
-      seamCtx,
+      undefined, undefined, seamCtx,
       "yahoo-nasdaq100-quotes",
       feedSpec!.nodePath,
       pipelineScheduleTaskId(feedSpec!),
@@ -279,18 +279,18 @@ describe("pipeline host wiring (#3543)", () => {
   it("a host without AGENT_DB collects nothing and does not throw", async () => {
     const ctx = {
       env: {} as Env,
-      agentCtx: { storage: {} } as unknown as ScheduledTasksPipelineContext["agentCtx"],
-    } satisfies ScheduledTasksPipelineContext;
+      agentCtx: { storage: {} } as unknown as ScheduledTasksPipelineDeps["agentCtx"],
+    } satisfies ScheduledTasksPipelineDeps;
     // #6796: the spec collection replaces the declaration —
     // the no-D1 host collects no specs instead of declaring
     // no tasks.
-    await expect(collectPipelineScheduleSpecs(ctx)).resolves.toEqual([]);
+    await expect(collectPipelineScheduleSpecs(undefined, undefined, ctx)).resolves.toEqual([]);
   });
 
   it("the workflow start path prefers the injected seam", async () => {
     const { ctx } = makeHostContext();
     const calls: Array<{ jobId: string; trigger: string }> = [];
-    const seamCtx: ScheduledTasksPipelineContext = {
+    const seamCtx: ScheduledTasksPipelineDeps = {
       ...ctx,
       startWorkflow: async (jobId, opts) => {
         calls.push({ jobId, trigger: opts.trigger });
@@ -298,7 +298,7 @@ describe("pipeline host wiring (#3543)", () => {
       },
     };
     await expect(
-      startPipelineJobWorkflow(seamCtx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      startPipelineJobWorkflow(undefined, undefined, seamCtx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
     ).resolves.toEqual({ instanceId: "wf-seam-1" });
     expect(calls).toEqual([{ jobId: "yahoo-nasdaq100-quotes", trigger: "manual" }]);
   });
@@ -306,7 +306,7 @@ describe("pipeline host wiring (#3543)", () => {
   it("the workflow start path refuses BY NAME without binding or AGENT_DB", async () => {
     const { ctx } = makeHostContext();
     await expect(
-      startPipelineJobWorkflow(ctx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      startPipelineJobWorkflow(undefined, undefined, ctx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
     ).rejects.toThrow(/job_pipeline_workflow_not_configured/);
     const withBinding = makeHostContext({
       AGENT_DB: undefined,
@@ -315,32 +315,32 @@ describe("pipeline host wiring (#3543)", () => {
       } as unknown as Env["JOB_PIPELINE_WORKFLOW"],
     } as unknown as Partial<Env>);
     await expect(
-      startPipelineJobWorkflow(withBinding.ctx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      startPipelineJobWorkflow(undefined, undefined, withBinding.ctx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
     ).rejects.toThrow(/job_pipeline_workflow_not_configured/);
   });
 
   it("the completion inbox round-trips, filters per job, and caps", async () => {
     const { ctx } = makeHostContext();
-    await recordPipelineCompletion(ctx, {
+    await recordPipelineCompletion(undefined, undefined, ctx, {
       jobId: "yahoo-nasdaq100-quotes",
       runId: "run-1",
       state: "completed",
       artifactKeys: ["feed-datasets/yahoo/quotes/a"],
       at: "2026-11-06T12:00:00.000Z",
     });
-    await recordPipelineCompletion(ctx, {
+    await recordPipelineCompletion(undefined, undefined, ctx, {
       jobId: "alpaca-nasdaq100-quotes",
       runId: "run-2",
       state: "failed",
       artifactKeys: [],
       at: "2026-11-06T12:01:00.000Z",
     });
-    const all = await listPipelineCompletions(ctx);
+    const all = await listPipelineCompletions(undefined, undefined, ctx);
     expect(all.map((n) => n.runId)).toEqual(["run-2", "run-1"]);
-    const yahooOnly = await listPipelineCompletions(ctx, "yahoo-nasdaq100-quotes");
+    const yahooOnly = await listPipelineCompletions(undefined, undefined, ctx, "yahoo-nasdaq100-quotes");
     expect(yahooOnly.map((n) => n.runId)).toEqual(["run-1"]);
     for (let i = 0; i < 105; i++) {
-      await recordPipelineCompletion(ctx, {
+      await recordPipelineCompletion(undefined, undefined, ctx, {
         jobId: "yahoo-nasdaq100-quotes",
         runId: `run-x${i}`,
         state: "completed",
@@ -348,7 +348,7 @@ describe("pipeline host wiring (#3543)", () => {
         at: "2026-11-06T12:02:00.000Z",
       });
     }
-    expect(await listPipelineCompletions(ctx)).toHaveLength(100);
+    expect(await listPipelineCompletions(undefined, undefined, ctx)).toHaveLength(100);
   });
 
   it("extractJobPipelineCompletion reads terminal events only", () => {

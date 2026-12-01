@@ -16,7 +16,7 @@ import {
   createScheduledAgentStageEventStore,
   ensureScheduledAgentPipelineJobs,
   feedStepDepsForScheduledAgent,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";
@@ -58,7 +58,7 @@ function makeFakeBucket() {
   };
 }
 
-function makeContext(env: Partial<Env>): ScheduledTasksPipelineContext {
+function makeContext(env: Partial<Env>): ScheduledTasksPipelineDeps {
   const storage: Record<string, unknown> = {
     get: async () => {
       throw new Error("DO storage get accessed on the feed path");
@@ -74,7 +74,7 @@ function makeContext(env: Partial<Env>): ScheduledTasksPipelineContext {
   });
   return {
     env: env as Env,
-    agentCtx: { storage } as unknown as ScheduledTasksPipelineContext["agentCtx"],
+    agentCtx: { storage } as unknown as ScheduledTasksPipelineDeps["agentCtx"],
   };
 }
 
@@ -86,14 +86,14 @@ describe("#6609 ScheduledAgent feed path D1-only", () => {
       REPORTS_BUCKET: makeFakeBucket() as unknown as Env["REPORTS_BUCKET"],
     });
 
-    const control = createScheduledAgentPipelineControl(ctx);
-    await ensureScheduledAgentPipelineJobs(ctx, control);
+    const control = createScheduledAgentPipelineControl(undefined, undefined, ctx);
+    await ensureScheduledAgentPipelineJobs(undefined, undefined, ctx, control);
 
     const stores = createJobPipelineStoresFromD1(d1 as never);
     const definition = await stores.definitions.getDefinition("yahoo-nasdaq100-quotes");
     expect(definition).toBeTruthy();
 
-    const feedDeps = feedStepDepsForScheduledAgent(ctx);
+    const feedDeps = feedStepDepsForScheduledAgent(undefined, undefined, ctx);
     const def = feedDeps.registry.get("yahoo-nasdaq100-quotes")!;
     expect(feedDeps.providerFor(def)).toBeTruthy();
     expect(await feedDeps.shardsFor?.("yahoo-nasdaq100-quotes")).toEqual(
@@ -104,7 +104,7 @@ describe("#6609 ScheduledAgent feed path D1-only", () => {
   it("records ScheduledAgent stage events in D1", async () => {
     const d1 = new MockD1Database();
     const ctx = makeContext({ AGENT_DB: d1 as unknown as Env["AGENT_DB"] });
-    const store = createScheduledAgentStageEventStore(ctx);
+    const store = createScheduledAgentStageEventStore(undefined, undefined, ctx);
     await store.record({
       eventKey: "r-6609:job:0:terminal",
       claimKey: "r-6609::job:0",
@@ -134,12 +134,12 @@ describe("#6609 ScheduledAgent feed path D1-only", () => {
     const ctx = makeContext({});
     let thrown: unknown;
     try {
-      createScheduledAgentPipelineControl(ctx);
+      createScheduledAgentPipelineControl(undefined, undefined, ctx);
     } catch (err) {
       thrown = err;
     }
     expect((thrown as { code?: string })?.code).toBe("job_stores_unavailable");
-    const feedDeps = feedStepDepsForScheduledAgent(ctx);
+    const feedDeps = feedStepDepsForScheduledAgent(undefined, undefined, ctx);
     expect(feedDeps.universeStore).toBeNull();
     expect(feedDeps.indexRefresh).toBeNull();
   });

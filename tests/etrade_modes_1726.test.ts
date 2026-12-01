@@ -102,7 +102,7 @@ describe("#1726 switch resolution (run > session > user > env > built-in)", () =
     const resolved = resolveEtradeQuoteMode(levelsForEtradeSwitch(undefined, "quote", "bogus", "rest"), "mcp");
     expect(resolved.mode).toBe("mcp");
     expect(resolved.invalid).toBe(true);
-    expect(resolved.level).toBe("run");
+    expect(resolved.source).toBe("run");
     expect(etradeConfigErrorEvent()).toBe("etrade.config_error");
   });
 
@@ -394,7 +394,7 @@ describe("#1726 REST screen listings branch", () => {
         headers: { "Content-Type": "application/json", "x-user-login": "test-user" },
         body: JSON.stringify({ mode: "listings", exchange: "NASDAQ", limit: 5 }),
       });
-      const res = await handleEtradeBrokerRoutes(req, new URL(req.url), "/api/etrade/screen", "s", routeCtx);
+      const res = await handleEtradeBrokerRoutes(undefined, undefined, routeCtx, req, new URL(req.url), "/api/etrade/screen", "s");
       expect(res).not.toBeNull();
       expect(res!.status).toBe(200);
       const body: any = await res!.json();

@@ -278,13 +278,7 @@ describe("feed outcomes at settle (#3530 slice B)", () => {
       writeAutopilotState: (p: any) => p,
       evaluateAndRecordAutopilotVerdict: async () => ({}),
     } as any;
-    const res = await handleAutopilotRoutes(
-      new Request("https://agent.internal/api/autopilot/jobs", { method: "GET" }),
-      new URL("https://agent.internal/api/autopilot/jobs"),
-      "/api/autopilot/jobs",
-      "s",
-      ctx,
-    );
+    const res = await handleAutopilotRoutes(undefined, undefined, ctx, new Request("https://agent.internal/api/autopilot/jobs", { method: "GET" }), new URL("https://agent.internal/api/autopilot/jobs"), "/api/autopilot/jobs", "s");
     expect(res).not.toBeNull();
     const data = (await res!.json()) as any;
     const feedRows = (data.jobs as any[]).filter((j) => j.kind === "feed");

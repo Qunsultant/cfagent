@@ -208,14 +208,14 @@ describe("Issue #3875 — Feed universe auto-bootstrap, Wikipedia egress resilie
       },
     };
 
-    const controlRes = await controlStockCopilotViaDoor(ctx, "mubasher", {
+    const controlRes = await controlStockCopilotViaDoor(undefined, undefined, ctx, "mubasher", {
       universe: "NASDAQ100",
     });
     expect(controlRes.universePreset).toBe("NASDAQ100");
     expect(controlRes.universe).toContain("QQQ");
     expect(controlRes.universe).toContain("AAPL");
 
-    const statusRes = await getStockCopilotStatusViaDoor(ctx, "mubasher");
+    const statusRes = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "mubasher");
     expect(statusRes.universePreset).toBe("NASDAQ100");
     expect(statusRes.universe).toEqual(controlRes.universe);
   });

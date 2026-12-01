@@ -42,7 +42,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
 import {
   handleDataProviderRoutes,
-  type DataProviderRoutesContext,
+  type DataProviderRoutesDeps,
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
 import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
@@ -238,7 +238,7 @@ async function makeHarness(
 }
 
 async function makeCtx(
-  overrides?: Partial<DataProviderRoutesContext>,
+  overrides?: Partial<DataProviderRoutesDeps>,
   harnessProviderFor?: (def: FeedJobDefinition) => DataProvider | undefined,
 ) {
   const provider = yahooProvider();
@@ -249,7 +249,7 @@ async function makeCtx(
   const sql = new MockSqlStorage();
   seedProviderConfigs(sql);
   const auditRows: Array<{ type: string; payload: Record<string, unknown> }> = [];
-  const ctx: DataProviderRoutesContext = {
+  const ctx: DataProviderRoutesDeps = {
     env: {} as Env,
     sql,
     userLogin: ACTOR,
@@ -265,7 +265,7 @@ async function makeCtx(
 }
 
 function callRoute(
-  ctx: DataProviderRoutesContext,
+  ctx: DataProviderRoutesDeps,
   method: string,
   path: string,
   body?: unknown,
@@ -278,7 +278,7 @@ function callRoute(
   });
   // Production passes url.pathname (routeRequest.ts) — the query
   // string rides on the URL, never inside `path`.
-  return handleDataProviderRoutes(request, url, url.pathname, "session-1", ctx) as Promise<Response>;
+  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1") as Promise<Response>;
 }
 
 describe("feed routes (#3530 S1)", () => {

@@ -52,7 +52,7 @@ import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflow
 import {
   dispatchFeedJob,
   dispatchFeedJobWorkflow,
-  type ScheduledTasksPipelineContext,
+  type ScheduledTasksPipelineDeps,
 } from "../src/agents/scheduledTasksPipeline";
 import type { Env } from "../src/types";
 import type {
@@ -231,10 +231,10 @@ describe("feed workflow residency (#4171)", () => {
           output: { jobId: "alpaca-nasdaq100-quotes", runId: "run-wf-1", state: "completed" },
         };
       },
-    } as unknown as ScheduledTasksPipelineContext;
+    } as unknown as ScheduledTasksPipelineDeps;
 
     await expect(
-      dispatchFeedJobWorkflow(ctx, "alpaca-nasdaq100-quotes", {
+      dispatchFeedJobWorkflow(undefined, undefined, ctx, "alpaca-nasdaq100-quotes", {
         trigger: "manual",
         userLogin: "operator@example.com",
         scheduleId: "schedule-1",
@@ -266,9 +266,9 @@ describe("feed workflow residency (#4171)", () => {
         status: "errored",
         error: { message: 'Job "alpaca-nasdaq100-quotes" is running (run run-1)' },
       }),
-    } as unknown as ScheduledTasksPipelineContext;
+    } as unknown as ScheduledTasksPipelineDeps;
     await expect(
-      dispatchFeedJobWorkflow(ctx, "alpaca-nasdaq100-quotes", { trigger: "manual" }),
+      dispatchFeedJobWorkflow(undefined, undefined, ctx, "alpaca-nasdaq100-quotes", { trigger: "manual" }),
     ).rejects.toThrow(/is running/);
   });
 
@@ -283,9 +283,9 @@ describe("feed workflow residency (#4171)", () => {
         workflowStarts++;
         return { instanceId: "wf-must-not-start" };
       },
-    } as unknown as ScheduledTasksPipelineContext;
+    } as unknown as ScheduledTasksPipelineDeps;
     await expect(
-      dispatchFeedJob(ctx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      dispatchFeedJob(undefined, undefined, ctx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
     ).resolves.toMatchObject({ jobId: "yahoo-nasdaq100-quotes", state: "completed" });
     expect(workflowStarts).toBe(0);
     expect(h.runStore.listByJob("yahoo-nasdaq100-quotes")).toHaveLength(1);
@@ -297,17 +297,17 @@ describe("feed workflow residency (#4171)", () => {
       env: { FEED_JOB_RESIDENCY: "in-memory" } as unknown as Env,
       agentCtx: { storage: {} },
       control: new JobPipelineControl(h.deps),
-    } as unknown as ScheduledTasksPipelineContext;
+    } as unknown as ScheduledTasksPipelineDeps;
     await expect(
-      dispatchFeedJob(composed, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      dispatchFeedJob(undefined, undefined, composed, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
     ).resolves.toMatchObject({ state: "completed" });
 
     const uncomposed = {
       env: { FEED_JOB_RESIDENCY: "in-memory" } as unknown as Env,
       agentCtx: { storage: {} },
-    } as unknown as ScheduledTasksPipelineContext;
+    } as unknown as ScheduledTasksPipelineDeps;
     await expect(
-      dispatchFeedJob(uncomposed, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      dispatchFeedJob(undefined, undefined, uncomposed, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
     ).rejects.toThrow(/feed_job_in_memory_residency_unavailable/);
   });
 

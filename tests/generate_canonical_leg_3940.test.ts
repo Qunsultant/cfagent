@@ -301,7 +301,7 @@ describe("the tenant-aware leg wiring (#3940)", () => {
       },
       agentCtx: { storage: { sql: new MockSqlStorage() } },
     };
-    const deps = generateStepDepsForScheduledAgent(ctx as never);
+    const deps = generateStepDepsForScheduledAgent(undefined, undefined, ctx as never);
     expect(deps.canonicalReportStore).not.toBeNull();
     expect(deps.canonicalReportStore?.ownerLogin).toBe("service-user");
     const stored = await deps.canonicalReportStore?.store({
