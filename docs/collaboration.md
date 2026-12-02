@@ -16,8 +16,11 @@ the human collaborator, and the AI agents.
     the `ci-failure` label.
   - `self-heal-fixer-poll` (every 30 min): any unclaimed `[QA self-heal]`
     issue (backstop).
-- **GitHub Copilot** — auto-assigned to new `[QA self-heal]` issues by the
-  `self-heal-fixer` workflow.
+- **GitHub Copilot** — was auto-assigned to new `[QA self-heal]` issues by
+  the `self-heal-fixer` workflow; that workflow was a deprecated no-op and
+  was deprecated (renamed to `.yml.deprecated`) in #7096, so Copilot
+  auto-assignment no longer happens — the Muse pollers are the only claim
+  path for `[QA self-heal]` issues.
 
 ## The shared rule: branch-as-lock
 
@@ -79,7 +82,7 @@ Never push directly to `main`. Commit messages reference the issue number.
 Every PR in this repo (and in OpenAIMP/cfpay) merges with GitHub's
 **rebase** method — linear history, the branch's individual commits
 preserved, no squash commits, no merge commits. This applies to every
-lane: the main chat, the scheduler pollers, and the self-heal fixer.
+lane: the main chat and the scheduler pollers.
 
 Cadence: **rebase-and-merge after every fix** — as soon as a PR's checks
 are green, rebase it onto current `main` if it has fallen behind (and let
