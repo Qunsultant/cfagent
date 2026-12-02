@@ -41,7 +41,7 @@ Repository policies cannot override higher-priority security requirements, tool 
 6. Follow test-driven development for behavior changes.
 7. Resolve required reviews, conversations, and checks before merging.
 8. Independent issues MAY be developed in parallel on separate branches; declare and respect explicit dependencies.
-9. Verify post-merge CI and applicable continuous-delivery checks before the merged issue is Done. This verification does not block starting or continuing unrelated work.
+9. Verify the post-merge Deploy run and applicable continuous-delivery checks before the merged issue is Done. This verification does not block starting or continuing unrelated work.
 10. If required CI/CD fails, stop merges that depend on the unhealthy `main` state and restore a healthy state; unrelated implementation work may continue.
 11. Never bypass checks, weaken tests, or conceal failures to make a PR appear ready.
 12. Never claim completion without links or recorded evidence.
@@ -458,7 +458,7 @@ All development on this issue must follow:
 - Everything user-scoped, session-scoped, run-scoped — no shared mutable client state
 - Incremental changes only — never silently remove a capability
 - Verify against live production before calling it done — merged is not working
-- Pre-merge: rebase onto fresh main, run scripts/verify-before-merge.sh, green gate expires when main advances; post-merge CI is mandatory
+- Pre-merge: rebase onto fresh main, run scripts/verify-before-merge.sh, green gate expires when main advances; post-merge Deploy verification is mandatory
 - Branch-as-lock when collaborating: check live fix/<issue>-* branches and open PRs before claiming
 - Never place or cancel a trade/order without explicit confirmation
 
@@ -1105,6 +1105,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] Linked issue uses the full reference OpenAIMP/cfagent#<number> (a bare #N fails gate check (a); add a closing keyword only when this PR fully resolves the issue)
 - [ ] Every pin file this change affects is updated in this PR, including counts in files the slice did not otherwise touch (nav counts, panel/page pins, route inventory, orchestrator budgets — gitops §7)
 - [ ] PR CI green on its head, with the full check set present — a head showing only the label check after ~15 min is a dropped trigger: re-trigger (no-op push) and re-judge; never mark ready on a partial tab
+- [ ] A "CodeQL" check stuck QUEUED while "Analyze (javascript-typescript)" is green is a stale backend check, not a missing run (#7096, live on #6981): the check is owned by GitHub's code-scanning backend, not the Actions runner — it transitions only when the backend processes the SARIF, has no timeout, and vetoes the queue under ALLGREEN even though it is not a required check. The `codeql-stale-watchdog.yml` workflow re-triggers `codeql.yml` automatically after 15 minutes and escalates with an issue if it stalls again; a manual no-op push is the fallback until the watchdog's first run.
 - [ ] Mark ready as soon as PR CI is green; the enrollment workflow puts it in the merge queue (this repo has no auto-merge request — see §11), and the queue validates (merge_group) against current main and merges — do NOT hold the PR as a draft while main moves.
 - [ ] `BEHIND` does **not** mean "not queued": read `isInMergeQueue` before touching the branch (issue #5570). A queued PR reads `BEHIND`/`UNKNOWN` exactly like an un-enrolled one, the remote refuses a push to a queued branch ("Branches that are queued for merging cannot be updated"), and a PR that loses its queue slot restarts its wait — so "rebase because it says BEHIND" is the loop, not the fix. `node scripts/pr-delivery-state.mjs` prints `queued` vs `not-queued` in one line. Manual base-update-judge cycles are the failure mode, not the fix: the queue absorbs main movement, and gate check (f) is bypassed in merge_group mode, so a stale-but-non-conflicting branch merges via the queue
 - [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, fix pins, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
@@ -1310,9 +1311,11 @@ Do **not** rely on GitHub's auto-merge request to merge here, and never pass str
 - The flags make the CLI exit without enqueuing.
 - Worse, an auto-merge request records the repository's **default** merge method — SQUASH on this repo — even when the mutation asks for `mergeMethod: REBASE` (verified 2026-11-12 on a live PR: the mutation returned SQUASH). Under a rebase-only ruleset that request can never merge, so the PR sits green, `CLEAN` and unmerged (#4267, #4219, #4244, #4283, #4285, #4297, #4303).
 
-The trusted workflow (`auto-merge-trusted.yml`) therefore enrolls on **every gate completion** (`workflow_run` on CI, `Policy Gate`, `CodeQL`, `Secret Scanning`, PR-branch runs only), on `pull_request` (immediately, when the head is already green), and via a 5-minute sweep that is a **best-effort backstop**. The verdict is the head's whole `statusCheckRollup`, not the triggering workflow's conclusion — that is what removes the original race: the 19:10:24Z run on 2026-11-13 carried PR #4442's branch, was rejected with UNPROCESSABLE (required status check "Policy Gate" is in progress), and nothing retried (#4444). Schedules are not a reliable retry here: 30+ minutes after #4489 merged neither new schedule had produced a run, while a `*/15` workflow was running about five times a day — so the event carries the latency and the sweep only catches stragglers (#4490). A ready flip fires no CI completion, so `ready_for_review` is its own trigger, and the ready half (`auto-ready-drafts.yml`) uses the same gate-completion trigger. The flip itself is `markPullRequestReadyForReview` (GraphQL): the REST `POST /pulls/{n}/ready_for_review` answers 404 here, and a flip that leaves the PR a draft fails the run instead of reporting "already ready" (#4495). The label, the gating workflow set and the sweep limit live in `config/auto-merge.json`, read from the default branch so a PR cannot widen its own eligibility (the run that introduces the file reads its own ref and logs a warning — a bootstrap path that never fires again). PRs authored by an account in `excludedAuthors` (Dependabot today) are never labelled for automation, never flipped ready and never enrolled — an owner rule, recorded 2026-11-14. The workflow creates no auto-merge request at all. A flagless `gh pr merge --auto` is the trap that produced the stall and is not a substitute for a queue entry. The queue call itself runs on a short-lived App token: `enqueuePullRequest` is FORBIDDEN to a workflow token (#4322).
+The trusted workflow (`auto-merge-trusted.yml`) therefore enrolls on **every gate completion** (`workflow_run` on CI, `Policy Gate`, `CodeQL`, `Secret Scanning`, PR-branch runs only), on `pull_request` (immediately, when the head is already green), and via a **re-enqueue watchdog** (`check_run` completions + manual dispatch, #7096): a re-run's `workflow_run` completion may not fire enrollment (#5889), but a re-run's check completion does, so the watchdog re-enrolls a green + CLEAN + unqueued PR whose head is older than 15 minutes. The 5-minute sweep is deleted (#7096 — schedules are throttled to hours, so a cron sweep is not a real retry). The verdict is the head's whole `statusCheckRollup`, not the triggering workflow's conclusion — that is what removes the original race: the 19:10:24Z run on 2026-11-13 carried PR #4442's branch, was rejected with UNPROCESSABLE (required status check "Policy Gate" is in progress), and nothing retried (#4444). Schedules are not a reliable retry here: 30+ minutes after #4489 merged neither new schedule had produced a run, while a `*/15` workflow was running about five times a day — so the event carries the latency and the watchdog only catches stragglers (#4490). A ready flip fires no CI completion, so `ready_for_review` is its own trigger, and the ready half (`auto-ready-drafts.yml`) uses the same gate-completion trigger. The flip itself is `markPullRequestReadyForReview` (GraphQL): the REST `POST /pulls/{n}/ready_for_review` answers 404 here, and a flip that leaves the PR a draft fails the run instead of reporting "already ready" (#4495). The label, the gating workflow set and the sweep limit live in `config/auto-merge.json`, read from the default branch so a PR cannot widen its own eligibility (the run that introduces the file reads its own ref and logs a warning — a bootstrap path that never fires again). PRs authored by an account in `excludedAuthors` (Dependabot today) are never labelled for automation, never flipped ready and never enrolled — an owner rule, recorded 2026-11-14. The workflow creates no auto-merge request at all. A flagless `gh pr merge --auto` is the trap that produced the stall and is not a substitute for a queue entry. The queue call itself runs on a short-lived App token: `enqueuePullRequest` is FORBIDDEN to a workflow token (#4322).
 
-Queue grouping (issue #4088): the queue groups at most 5 entries per group with ALLGREEN. The grouping value is an owner setting, recorded here when changed; a larger group size is tried and observed on a busy window, and reverted if a red entry blocks groups more than it helps. ALLGREEN and the required checks are unchanged by grouping.
+Queue grouping (issue #4088): the queue groups at most 5 entries per group with ALLGREEN. The grouping value is an owner setting, recorded here when changed; a larger group size is tried and observed on a busy window, and reverted if a red entry blocks groups more than it helps. ALLGREEN and the required checks are unchanged by grouping. **Live settings (verified 2026-12-02 from ruleset 25543527, #7096):** min entries to merge 1, max entries to merge 5, **wait 0 min**, **check-response timeout 15 min**, merge method REBASE. (Earlier text recorded wait 5 min / timeout 60 min from a 2026-10-30 user report; the live values are 0 / 15 — either the settings changed with no record, or the report was a misreport. Owner to confirm.)
+
+**`pull_request_target` enforcement (from 2026-12-02, #7096).** GitHub blocks `pull_request_target` by default in public repositories unless an applicable Actions event policy explicitly allows it. Exactly two workflows in this repo trigger on it, both `types: [closed]`: `pr-closure-watchdog.yml` (the anti-work-loss backstop) and `close-merged-issues.yml` (the §17 auto-close reconciliation). If the policy is not allowed, both go silent — the watchdog stops reopening wrongly-closed PRs and the §17 auto-close stops reconciling. Owner-only check: Settings → Actions → Policies on Qunsultant/cfagent. This is an owner setting, not something an agent can verify or fix from a workflow.
 
 **Linear history on the PR branch (moved from repo AGENTS.md, #3816).** Maintain linear history by rebasing (`git rebase origin/main`) rather than creating merge commits on the PR branch. While the Policy Gate dynamically resolves PR branch parents on merge commits (#2546), clean rebased commits prevent accidental history distortion and speed up merge-queue evaluation.
 
@@ -1650,7 +1653,7 @@ Unposted-§15 ledger (issue #4077): a single ledger (a docs file) lists every un
 [ ] Synchronize or use merge queue as configured
 [ ] Obtain merge authorization
 [ ] Merge to main
-[ ] Verify post-merge CI and applicable CD
+[ ] Verify the post-merge Deploy run and applicable CD
 [ ] Verify the feature works end-to-end (§17)
 [ ] Confirm §18/§19 regression coverage (pins bite-proofed; detection covers the changed surface; fix + coverage where a defect was fixed)
 [ ] Update issue and completion evidence
@@ -1695,9 +1698,9 @@ For each merged issue, before marking it Done:
 If CI PR events are not firing (e.g. API-created PRs), the agent MAY merge after local verification (`tsc` + relevant vitest files), per standing authorization. This is a degraded mode, not the norm — and it is conditional on a mandatory compensating control, not a softer version of the gate:
 
 1. **Before merging**, run `scripts/verify-before-merge.sh` (or its checks by hand): fetch `main`, confirm the branch is rebased onto current `main`, and pass typecheck plus the full test suite on that rebased head. Local verification on a stale base does not satisfy this section — a tree that lacks another lane's merged change cannot catch a semantic conflict with it.
-2. Verify the CI run on `main` for the merged commit (the push-triggered CI and deploy runs) before marking the issue Done. If it is red, classify the failure under §18.2. Unrelated implementation work may continue.
-3. **If the post-merge run is red**, §18.2 applies immediately: restore green before merging further work. Unrelated feature implementation may continue while the repair proceeds.
-4. **If the post-merge run cannot be verified** (CI unavailable, runs not visible, no access), the merge stays unverified: record that fact on the PR, keep the issue open, and report the gap to the owner instead of declaring the issue done. An unverified merge is never described as verified.
+2. Verify the deploy run on `main` for the merged commit (Deploy NextGenTP, push-triggered) before marking the issue Done. If it is red, classify the failure under §18.2. Unrelated implementation work may continue. (There is no post-merge CI run: #7096 removed the `push: branches: [main]` trigger from `ci.yml` — the merge-group CI already proved the exact tree that lands, so re-running the full suite after the merge is redundant. Deploy triggers directly on `push: branches: [main]`, matching the push-only behavior this document already stated for `deploy.yml`.)
+3. **If the post-merge Deploy run is red**, §18.2 applies immediately: restore green before merging further work. Unrelated feature implementation may continue while the repair proceeds.
+4. **If the post-merge Deploy run cannot be verified** (CI unavailable, runs not visible, no access), the merge stays unverified: record that fact on the PR, keep the issue open, and report the gap to the owner instead of declaring the issue done. An unverified merge is never described as verified.
 
 The 2026-10-22 incident is the reason this is mandatory: API merges on stale local trees landed on top of an already-red `main`, and the red state was only discovered when a human shared the CI run links. "Post-merge verification is more important" without a required check step did not prevent it.
 
@@ -1714,7 +1717,7 @@ The required PR check runs against the branch's merge with current `main`, not t
 
 ### 18.2 Post-merge red is the merger's first job
 
-If the post-merge run on your merge is red:
+If the post-merge Deploy run on your merge is red:
 
 1. Classify every failure per §10 and record the classification, with its evidence, on the PR and the issue. Never silently, and never by matching failure totals alone — totals can coincide while the failing tests differ.
 2. Restoring `main` to green takes precedence over further merges. Unrelated implementation may continue; the remediation is its own issue → PR → merge, however small.
@@ -1733,7 +1736,7 @@ Suites that alias the real runtime (framework or SDK stubs, mocked storage) veri
 
 ### 18.5 Verify each merge
 
-After each PR merges, verify that its head is included in `main` and inspect post-merge checks. A merged issue is Done only when its checks are green or failures are classified under §18.2. Other independent work may continue while verification runs. Keep branches synchronized with `main` to avoid unpinned drift (§7, the pin rule).
+After each PR merges, verify that its head is included in `main` and inspect the post-merge Deploy run. A merged issue is Done only when its checks are green or failures are classified under §18.2. Other independent work may continue while verification runs. Keep branches synchronized with `main` to avoid unpinned drift (§7, the pin rule).
 
 ## 19. Regression assurance: detection, coverage, and enforcement
 
@@ -1780,8 +1783,8 @@ Manual rebasing does not scale to concurrent lanes: two PRs can each be green on
   merge_group:
   ```
   Note: GitHub App / API tokens without the `workflow` scope cannot edit files under `.github/workflows/` (403 "Resource not accessible by integration") — this one-line change must be applied by the owner in the GitHub web UI or pushed from a checkout whose credentials carry workflow scope. Until it lands, the queue gates nothing and the AGENTS.md checklist remains the control. `deploy.yml` stays push-only: a queued merge that lands on `main` triggers deploy via the push event, so deploy does not need a `merge_group` trigger and MUST NOT be a required PR check (it never runs on PRs).
-- **Required-check names are fragile by construction:** the CI test job's name embeds the active environment (`Test & Build (Node 22) [PROD]`), which is read from `src/config/environment.config.json`. If that config flips environment, the job name changes and the protection rule's required checks silently stop matching. Whenever `src/config/environment.config.json` changes, the owner MUST re-check the required-check list against the actual job names on the next CI run.
-- **Until the queue is enabled**, the AGENTS.md pre-merge checklist is the manual substitute: rebase, re-test on the rebased head, verify post-merge CI — and treat any merge that skipped those steps as a §19.4 deviation, recorded on the PR.
+- **Required-check names are fragile by construction:** the CI test job's name embeds the active environment (`Test & Build (Node 22) [PROD]`), which is read from `src/config/environment.config.json`. If that config flips environment, the job name changes and the protection rule's required checks silently stop matching. Whenever `src/config/environment.config.json` changes, the owner MUST re-check the required-check list against the actual job names on the next CI run. The name is a literal `[PROD]` since #6941 (not config-derived), and `tests/required_check_names_pin_7096.test.ts` pins all five required-check names (#7096) — a rename fails the pin instead of silently breaking the ruleset match.
+- **Until the queue is enabled**, the AGENTS.md pre-merge checklist is the manual substitute: rebase, re-test on the rebased head, verify the post-merge Deploy run — and treat any merge that skipped those steps as a §19.4 deviation, recorded on the PR.
 - **Strict required status checks (issue #4053, owner decision 2026-11-11):** `strict_required_status_checks_policy` is ON in the `protectmain` ruleset, so a stale branch head cannot merge — GitHub requires the branch to be up to date with `main` before merging, and the queue rebuilds the merge group when `main` moves. This is the structural backstop that makes publish-early safe: a branch may be published from any recent base, but only a branch current with `main` can land.
 
 ***
@@ -2014,7 +2017,10 @@ implement.
   `protectmain` (id 25543527) is active with `deletion`,
   `non_fast_forward`, `pull_request`, `required_linear_history`,
   `required_status_checks` and **`merge_queue`**. The queue merges by
-  `REBASE` with `ALLGREEN` grouping and up to 5 entries;
+  `REBASE` with `ALLGREEN` grouping and up to 5 entries; **live queue
+  params verified 2026-12-02 (#7096): wait 0 min, check-response timeout
+  15 min** (earlier text recorded wait 5 min / timeout 60 min from a
+  2026-10-30 user report — the live values are 0 / 15);
   `strict_required_status_checks_policy` is **true** (owner decision
   2026-11-11, issue #4053; verified live 2026-11-11), so a branch must
   be up to date with `main` before merging — the queue rebuilds the
@@ -2126,16 +2132,7 @@ implement.
   and Analyze (javascript-typescript) — are present and running on
   the PR branch head; a head where they never register is usually a
   stale base or a merge conflict, not slow CI.
-- **Detection backstop.** `.github/workflows/main-audit.yml`
-  ("Main Audit", daily + workflow_dispatch) checks every new main
-  commit for an associated merged PR and, on a direct-push commit,
-  files an `[audit] Direct push to main detected` issue naming SHA,
-  author, and committer, and fails the run. It is read-only except
-  for that filing: it never pushes, merges, or reverts. A direct
-  push it finds is reported for a human repair decision, not
-  auto-repaired. A second Main Audit job, added with §23, flags
-  post-§23 process-documentation drift (see §23); it is read-only
-  except for that filing, on the same pattern.
+- **Detection backstop — RETIRED (#7096).** `.github/workflows/main-audit.yml` ("Main Audit", daily + workflow_dispatch) used to check every new main commit for an associated merged PR and file an `[audit] Direct push to main detected` issue on a direct-push commit. It is DEPRECATED by rename (`.github/workflows/main-audit.yml.deprecated`, gitops §22 — never deleted): the renamed file no longer ends in `.yml`, so GitHub Actions ignores it and the workflow never runs. It was red on 27 of 27 runs since 2026-10-26 (root cause: `gh api -f` sends POST to GET-only endpoints; issue #6096), so it detected nothing — a detector that never runs is dead weight, not a safety net. The backstop is redundant anyway: the ruleset (§19.4, ruleset 25543527) blocks direct pushes to `main` at the API level (`pull_request` required, `deletion`/`non_fast_forward` blocked), so a direct push cannot land for the audit to find. The §23 process-documentation-drift detection that the second Main Audit job carried is retired with the workflow; the Policy Gate (§22) remains the enforcement — it fails any PR whose body lacks the §9 process-documentation checklist line. Deletion of the deprecated file needs the gate amendment (see the deprecation ledger).
 - **Attribution.** Lane attribution is the §21 lane label plus the
   agent hashtag in the PR body — not the GitHub user, which is
   OpenAIMP for every lane. A PR with no label and no hashtag is
@@ -2208,14 +2205,12 @@ with the decision still only in chat or in an agent's notes.
   process-documentation checklist line. The gate checks presence
   of the field, not the quality of the decision — a script cannot
   judge whether a decision was correctly recorded, and this
-  section does not pretend otherwise.
-- Main Audit (§22) flags, as a read-only `[audit]` issue, any
-  issue closed in its window whose §15 report lacks the
-  `Process docs updated:` field, and any issue carrying the
-  `process-decision` label whose thread names no linked document.
-  Free-text detection of decisions in threads is unreliable, so
-  the label and the §15 field — both agent-applied — are the
-  detection mechanism, not thread reading.
+  section does not pretend otherwise. (The Main Audit job that used
+  to flag, as a read-only `[audit]` issue, any issue closed in its
+  window whose §15 report lacked the `Process docs updated:` field
+  was retired with the workflow's deprecation in #7096; the Policy
+  Gate is the remaining enforcement.) The label and the §15 field —
+  both agent-applied — are the detection mechanism, not thread reading.
 - Out of scope for this section: chat-scraping watchers (the
   cancelled 2026-10-22 watchers are not rebuilt for this), a new
   scheduler, and any new merge path. Aggregation over records
