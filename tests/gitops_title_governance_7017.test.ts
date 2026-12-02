@@ -18,6 +18,23 @@ const prTemplates = [
   ".github/PULL_REQUEST_TEMPLATE/hotfix.md",
 ].map(read);
 
+// The two live task templates (task.yml is the form, task.md the markdown
+// template) carry the runtime filing sections; gitops §5 keeps them in sync.
+const liveTaskTemplates = [
+  ".github/ISSUE_TEMPLATE/task.md",
+  ".github/ISSUE_TEMPLATE/task.yml",
+].map(read);
+
+// The five runtime filing sections (#7065): each must appear verbatim in
+// gitops and in both live task templates.
+const runtimeFilingSections = [
+  "SupraStack capabilities used at runtime",
+  "SupraStack capabilities NOT used at runtime",
+  "Workflows changed",
+  "default R2 always",
+  "Live-verification plan",
+];
+
 const titleGrammar =
   "[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire>";
 
@@ -105,6 +122,23 @@ describe("gitops SupraHub title governance (#7017)", () => {
       expect(template).toContain("Systemic check");
       expect(template).toContain("Loose-ends register");
       expect(template).toContain("non-cloud browser");
+    }
+  });
+
+  it("requires the five runtime filing answers in gitops (#7065)", () => {
+    for (const section of runtimeFilingSections) {
+      expect(gitops).toContain(section);
+    }
+    expect(gitops).toContain("performed autonomously");
+    expect(gitops).toContain("non-cloud browser by default");
+  });
+
+  it("keeps the live task templates synchronized on the five runtime filing sections (#7065)", () => {
+    for (const template of liveTaskTemplates) {
+      for (const section of runtimeFilingSections) {
+        expect(template).toContain(section);
+      }
+      expect(template).toContain("performed autonomously");
     }
   });
 });
