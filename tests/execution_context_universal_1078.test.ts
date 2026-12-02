@@ -86,7 +86,7 @@ function baseInput(
     tenantId: "tenant-a",
     taskId: "task-1",
     serviceId: "screener",
-    environment: "sandbox",
+    environment: "paper",
     permission: "task:create",
     nowMs: NOW,
     ...overrides,

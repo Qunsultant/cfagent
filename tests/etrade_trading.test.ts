@@ -518,7 +518,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
         audit: vi.fn(),
       });
       expect(res.broker).toBe("etrade");
-      expect(res.environment).toBe("sandbox");
+      expect(res.environment).toBe("paper");
       expect(res.activeEnvironment).toBeDefined();
     });
 

@@ -103,6 +103,8 @@ export function resolveSharedTradingEnvironment(
       ? readSettingRaw(BROKER_ENVIRONMENT_SETTING_KEY)
       : null;
   if (isBrokerEnvironment(stored)) return stored;
+  if (stored === "TEST") return "paper";
+  if (stored === "PROD") return "live";
   void workerEnv;
   return "paper";
 }
