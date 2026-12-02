@@ -256,6 +256,17 @@
  * `lookup*` name the census does not count, so there is no
  * same-question `resolve*` duplicate. Disposition: CANONICAL —
  * one question, one home.
+ * Issue #6933 (2026-12-02) moves the baseline 640 → 640 with ONE move
+ * and no new rows: `resolveTickerPushStaleAfterIntervals`, from
+ * `src/agents/ticker-agent.ts` to `src/agents/tickerAgentName.ts`
+ * (standalone, CANONICAL) — the same question, moved home verbatim so
+ * platform code can use the pure missed-push threshold helper without
+ * importing the TickerAgent class module; the old row dies with the
+ * move, so the name exists nowhere else in the baseline and the move
+ * is net zero on the count. Disposition: CANONICAL — one question,
+ * one home. The gate test's own `resolveSpecifier` helper is recorded
+ * in TEST_ONLY_BASELINE below (the tests-only set grows 15 → 16
+ * definitions over 15 keys).
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -276,9 +287,10 @@
  *   Resolver-typed object-field implementations are excluded, as in the
  *   baseline.
  * - Tests-only resolvers (measured set below — the survey names 7; the
- *   exhaustive scan finds 15 rows / 14 keys, the extra 8 named in the
- *   census seed) and `scripts/` (`resolveBase`, a CI lint helper) are
- *   excluded from the production census.
+ *   exhaustive scan finds 16 rows / 15 keys, the extra 8 named in the
+ *   census seed plus the #6933 gate test's `resolveSpecifier`) and
+ *   `scripts/` (`resolveBase`, a CI lint helper) are excluded from the
+ *   production census.
  *
  * Hermeticity: the pin reads FILES only — never env, never the network,
  * never git. Scope is `src/` (`.ts`/`.tsx`); `tests/` and `scripts/` are
@@ -398,7 +410,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/agents/social/publisher.ts", "resolvePublishTarget", "standalone", 1, "CANONICAL"],
   ["src/agents/social/publisher.ts", "resolveSubmissionEndpoint", "standalone", 1, "CANONICAL"],
   ["src/agents/ticker-agent.ts", "resolveTickerPushIntervalSeconds", "standalone", 1, "CANONICAL"],
-  ["src/agents/ticker-agent.ts", "resolveTickerPushStaleAfterIntervals", "standalone", 1, "CANONICAL"],
+  ["src/agents/tickerAgentName.ts", "resolveTickerPushStaleAfterIntervals", "standalone", 1, "CANONICAL"],
   ["src/agents/trading-agent.ts", "resolveTradingPlatform", "standalone", 1, "CANONICAL"],
   ["src/aspects/errorCodes.ts", "resolveErrorAspect", "standalone", 1, "CANONICAL"],
   ["src/breakers/breakerPorts.ts", "resolveBreakerPolicyFor", "standalone", 1, "CANONICAL"],
@@ -967,6 +979,7 @@ const TEST_ONLY_BASELINE: Array<[string, string, Kind, number]> = [
   ["tests/single_pdf_path_s4.test.ts", "resolveStrategyProfile", "class-method", 1],
   ["tests/template_route_tree.ts", "resolveImport", "standalone", 1],
   ["tests/thin_router_inventory.test.ts", "resolveCommercialRefs", "standalone", 1],
+  ["tests/unidirectional_do_boundary.test.ts", "resolveSpecifier", "standalone", 1],
 ];
 
 /** [file, name] — the 8 `const resolve*` non-functions excluded from the count (§4). */

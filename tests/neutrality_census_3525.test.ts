@@ -1062,6 +1062,19 @@ function measure(): Map<string, number> {
  * before this update are 1448/11593 — the #6540 note's 1433/11515 is
  * stale by 15 rows / 78 lines of drift since, incl. the #6610 rows,
  * the same class the #6528 note records.)
+ * Baseline update (#6933, 2026-12-02): the gather leg's portfolio
+ * fetch moves verbatim out of ScreenerAgent into its own service
+ * module so platform code can use the pure helper without importing
+ * the agent class module. The moved code names the provider it
+ * serves (`"etrade"` literal, `ETradeService` type, `Yahoo` in the
+ * no-broker comment), so the rows move with it, dispositioned
+ * INTEGRATION — the provider id is the fetch's dispatch input, and
+ * neutralizing it would falsify the dispatch. 2 rows move:
+ * screener-agent.ts etrade 91->88 / yahoo 70->69 (the etrade row
+ * also absorbs 1 line of pre-existing seed drift: the base file
+ * measures 90 against the 91 seed); portfolioBook.ts etrade 3 /
+ * yahoo 1 (new rows). No other row moves.
+ * Baseline totals move 1448/11600 -> 1450/11600 (net zero lines).
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -1497,8 +1510,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/scheduledTasksPipeline.ts", "etrade", 1],
   ["src/agents/scheduledTasksPipeline.ts", "yahoo", 2],
   ["src/agents/screener-agent.ts", "alpaca", 24],
-  ["src/agents/screener-agent.ts", "etrade", 91],
-  ["src/agents/screener-agent.ts", "yahoo", 70],
+  ["src/agents/screener-agent.ts", "etrade", 88],
+  ["src/agents/screener-agent.ts", "yahoo", 69],
   ["src/agents/screenerA2aDispatch.ts", "etrade", 2],
   ["src/agents/screenerA2aDispatch.ts", "yahoo", 5],
   ["src/agents/slackA2aDispatch.ts", "etrade", 11],
@@ -1852,6 +1865,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/pipelineChains.ts", "yahoo", 3],
   ["src/services/pipelinePolicy.ts", "etrade", 1],
   ["src/services/pipelinePolicy.ts", "yahoo", 1],
+  ["src/services/portfolioBook.ts", "etrade", 3],
+  ["src/services/portfolioBook.ts", "yahoo", 1],
   ["src/services/portfolioRisk.ts", "alpaca", 2],
   ["src/services/portfolioRisk.ts", "etrade", 12],
   ["src/services/providerConnections.ts", "alpaca", 3],

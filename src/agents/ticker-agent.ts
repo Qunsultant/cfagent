@@ -111,31 +111,14 @@ export const TICKER_PUSH_INTERVAL_SECONDS = 5;
  */
 export const TICKER_PUSH_MIN_INTERVAL_SECONDS = 5;
 
-/**
- * Stale threshold default, in missed intervals (issue #4237):
- * the Schedules home shows a missed push once the last push is
- * older than this many push cadences. Owner-visible override: the
- * TICKER_PUSH_STALE_AFTER_INTERVALS wrangler var; a threshold
- * CHANGE is a product call, like the interval.
- */
-export const TICKER_PUSH_STALE_AFTER_INTERVALS = 2;
+export {
+  TICKER_INSTANCE_NAME,
+  TICKER_PUSH_STALE_AFTER_INTERVALS,
+  resolveTickerPushStaleAfterIntervals,
+} from "./tickerAgentName";
 
 /** Callback name of the tick schedule; must match the pushTicks method name. */
 export const TICKER_PUSH_CALLBACK = "pushTicks";
-
-/**
- * Resolve the missed-push threshold from the resolved context (issue
- * #4237, AOP): Phase 3 (#6550) — TICKER_PUSH_STALE_AFTER_INTERVALS
- * now lives in environment.config.json (defaults.polling,
- * 2 in production); a still-set env var wins when it parses to a
- * positive integer, and anything else falls back to the file value.
- * The health derivation never carries a literal.
- */
-export function resolveTickerPushStaleAfterIntervals(env: Env | undefined): number {
-  const value = resolveEnvironmentConfig(env).workerSettings.polling.tickerPushStaleAfterIntervals;
-  if (Number.isFinite(value) && value > 0) return value;
-  return TICKER_PUSH_STALE_AFTER_INTERVALS;
-}
 
 /**
  * Resolve the tick push cadence from the resolved context (issue
@@ -150,9 +133,6 @@ export function resolveTickerPushIntervalSeconds(env: Env | undefined): number {
   if (Number.isFinite(value) && value > 0) return value;
   return TICKER_PUSH_INTERVAL_SECONDS;
 }
-
-/** Name of the single shared ticker instance. */
-export const TICKER_INSTANCE_NAME = "ticker";
 
 export class TickerAgent extends PortThink {
   /**
