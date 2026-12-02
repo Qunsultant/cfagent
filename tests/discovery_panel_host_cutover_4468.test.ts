@@ -1,5 +1,5 @@
-/**
- * Issue #4468 — the NLQ panel leg's dispatch moves onto the strategy
+﻿/**
+ * Issue #4468 â€” the NLQ panel leg's dispatch moves onto the strategy
  * workflow host (startStrategyScreenWorkflow), gated: the host only
  * when the leg's (broker, mode) pair derives from the platform the
  * run executes on and the residency bindings are configured;
@@ -8,14 +8,14 @@
  * What these tests defend:
  *   1. The (broker, mode) derivation mirrors each platform's own
  *      environment resolution with the same (env, overrideEnv) the
- *      platform was constructed with — so the residency fetches the
+ *      platform was constructed with â€” so the residency fetches the
  *      same environment's chains the sync path would. Unknown
  *      platforms (and the legacy sandbox alias) derive nothing, so
  *      the leg stays on sync instead of borrowing a broker (#3388).
  *   2. The gate: no derived pair, no AGENT_DB, or no workflow
  *      binding keeps the leg on sync; all three hold routes host.
  *   3. The host dispatch defines the strategy job, stamps the broker
- *      pair on the stored request (and no universe input — the panel
+ *      pair on the stored request (and no universe input â€” the panel
  *      leg is symbol-scoped and needs none), completes through the
  *      real flow with the real residency factory resolving the
  *      chain source, and maps the shapeReport back to the
@@ -27,12 +27,12 @@
  *      is never invoked) and equal a direct sync call.
  *   6. A failed run throws naming the stage and reason; a run that
  *      completes without a report refuses to answer from nothing;
- *      an unsettled run throws the named timeout — the manual
+ *      an unsettled run throws the named timeout â€” the manual
  *      route's failure shapes (#4450).
  *
  * The fakes sit only at binding seams: the chain fixture stands in
  * for live broker chains; the workflow create call is injected (the
- * #4291/#4450 idiom — real workflow.create is never executed); the
+ * #4291/#4450 idiom â€” real workflow.create is never executed); the
  * stores are the in-memory job-pipeline adapters. The engine, the
  * ports, the resolving steps, and the residency factory are real.
  */
@@ -134,7 +134,7 @@ function strategyRequest(): StrategyRequest {
 /**
  * A platform stub whose chain methods return the fixture chain for
  * the requested symbol. The screener's static fixture intercepts
- * fetches first, so these are a backstop, never the live path — but
+ * fetches first, so these are a backstop, never the live path â€” but
  * they return the same chain either way, so the outcome cannot
  * depend on which fetch path the screener takes.
  */
@@ -180,7 +180,7 @@ function recordingJournal() {
 /**
  * The production residency shape: the resolving steps rebuild ports
  * per invocation with the REAL broker factory over the real
- * platform registry (construction only, no I/O — the fixture
+ * platform registry (construction only, no I/O â€” the fixture
  * intercepts the screener's fetches).
  */
 function flowDeps(
@@ -234,7 +234,7 @@ afterEach(() => {
 describe("broker/mode derivation (#4468)", () => {
   it("derives the sandbox mode from the platform's own environment resolution", () => {
     expect(
-      discoveryBrokerStageInput("etrade", { ETRADE_ENVIRONMENT: "sandbox" } as Env, undefined),
+      discoveryBrokerStageInput("etrade", { ETRADE_ENVIRONMENT: "paper" } as Env, undefined),
     ).toEqual({ broker: "etrade", mode: "paper" });
     expect(
       discoveryBrokerStageInput("etrade", { ETRADE_ENVIRONMENT: "live" } as Env, undefined),
@@ -243,25 +243,25 @@ describe("broker/mode derivation (#4468)", () => {
 
   it("the override wins over the environment for the platform's own resolution", () => {
     expect(
-      discoveryBrokerStageInput("etrade", { ETRADE_ENVIRONMENT: "live" } as Env, "TEST"),
+      discoveryBrokerStageInput("etrade", { ETRADE_ENVIRONMENT: "live" } as Env, "paper"),
     ).toEqual({ broker: "etrade", mode: "paper" });
     expect(
-      discoveryBrokerStageInput("etrade", { ETRADE_ENVIRONMENT: "sandbox" } as Env, "PROD"),
+      discoveryBrokerStageInput("etrade", { ETRADE_ENVIRONMENT: "paper" } as Env, "live"),
     ).toEqual({ broker: "etrade", mode: "live" });
   });
 
   it("derives the alpaca side from its pin, then the override, then the base URL", () => {
     expect(
-      discoveryBrokerStageInput("alpaca", { ALPACA_TRADING_TYPE: "paper" } as Env, "PROD"),
+      discoveryBrokerStageInput("alpaca", { ALPACA_TRADING_TYPE: "paper" } as Env, "live"),
     ).toEqual({ broker: "alpaca", mode: "paper" });
     expect(
-      discoveryBrokerStageInput("alpaca", { ALPACA_TRADING_TYPE: "live" } as Env, "TEST"),
+      discoveryBrokerStageInput("alpaca", { ALPACA_TRADING_TYPE: "live" } as Env, "paper"),
     ).toEqual({ broker: "alpaca", mode: "live" });
-    expect(discoveryBrokerStageInput("alpaca", {} as Env, "TEST")).toEqual({
+    expect(discoveryBrokerStageInput("alpaca", {} as Env, "paper")).toEqual({
       broker: "alpaca",
       mode: "paper",
     });
-    expect(discoveryBrokerStageInput("alpaca", {} as Env, "PROD")).toEqual({
+    expect(discoveryBrokerStageInput("alpaca", {} as Env, "live")).toEqual({
       broker: "alpaca",
       mode: "live",
     });
@@ -282,11 +282,11 @@ describe("broker/mode derivation (#4468)", () => {
   });
 
   it("derives the public mode from the override alone", () => {
-    expect(discoveryBrokerStageInput("public", {} as Env, "PROD")).toEqual({
+    expect(discoveryBrokerStageInput("public", {} as Env, "live")).toEqual({
       broker: "public",
       mode: "live",
     });
-    expect(discoveryBrokerStageInput("public", {} as Env, "TEST")).toEqual({
+    expect(discoveryBrokerStageInput("public", {} as Env, "paper")).toEqual({
       broker: "public",
       mode: "paper",
     });
@@ -298,7 +298,7 @@ describe("broker/mode derivation (#4468)", () => {
 
   it("derives nothing for an unknown platform, the legacy alias, or a case variant", () => {
     expect(discoveryBrokerStageInput("schwab", {} as Env, undefined)).toBeNull();
-    expect(discoveryBrokerStageInput("sandbox", {} as Env, undefined)).toBeNull();
+    expect(discoveryBrokerStageInput("paper", {} as Env, undefined)).toBeNull();
     expect(discoveryBrokerStageInput("ETRADE", {} as Env, undefined)).toBeNull();
     expect(discoveryBrokerStageInput("", {} as Env, undefined)).toBeNull();
   });
@@ -339,7 +339,7 @@ describe("panel dispatch gate (#4468)", () => {
 describe("panel leg through the host (#4468)", () => {
   it("dispatches through the host seam, stamps the broker pair, and completes through the real flow", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
-    const env = boundEnv({ ETRADE_ENVIRONMENT: "sandbox" });
+    const env = boundEnv({ ETRADE_ENVIRONMENT: "paper" });
     const { stores, runRecorder } = fakeStores();
     const created: Array<{ jobId: string; trigger: string }> = [];
     const deps = flowDeps(stores, runRecorder, env);
@@ -396,7 +396,7 @@ describe("panel leg through the host (#4468)", () => {
 
   it("ranking semantics are unchanged across the dispatch move (the #4276 pin, host vs sync)", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
-    const env = boundEnv({ ETRADE_ENVIRONMENT: "sandbox" });
+    const env = boundEnv({ ETRADE_ENVIRONMENT: "paper" });
     const chainSource = platformChainSource(fakePlatform("etrade"));
     expect(chainSource).not.toBeNull();
     const request = strategyRequest();
@@ -516,7 +516,7 @@ describe("panel leg through the host (#4468)", () => {
 describe("gated-out panel runs stay on sync (#4468)", () => {
   it("without bindings the host seam is never invoked and the result equals a direct sync call", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
-    const env = { ETRADE_ENVIRONMENT: "sandbox" } as Env;
+    const env = { ETRADE_ENVIRONMENT: "paper" } as Env;
     const chainSource = platformChainSource(fakePlatform("etrade"));
     const broker = discoveryBrokerStageInput("etrade", env, undefined);
     const created: string[] = [];
@@ -570,7 +570,7 @@ describe("gated-out panel runs stay on sync (#4468)", () => {
 
   it("the runner dispatches through the host when the gate holds", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
-    const env = boundEnv({ ETRADE_ENVIRONMENT: "sandbox" });
+    const env = boundEnv({ ETRADE_ENVIRONMENT: "paper" });
     const chainSource = platformChainSource(fakePlatform("etrade"));
     const { stores, runRecorder } = fakeStores();
     const deps = flowDeps(stores, runRecorder, env);

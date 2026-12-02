@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+﻿import { describe, it, expect } from "vitest";
 import {
   authorize,
   createMemoryMembershipStore,
@@ -40,20 +40,20 @@ import type {
 } from "../src/security/executionContext";
 
 /**
- * Issue #1422 (epic #1070, Phase S2) — the #1069 §10 combination
+ * Issue #1422 (epic #1070, Phase S2) â€” the #1069 Â§10 combination
  * matrix at the contract layer.
  *
  * One scenario fixture, reused across every cell: an authorized
  * Tenant A user runs a premium screening workflow through an
  * approved agent, using a named provider connection and external
- * account in sandbox mode, within budget — and, in the same
+ * account in sandbox mode, within budget â€” and, in the same
  * matrix, cannot access Tenant B, cannot switch to live
  * execution, and cannot bypass approval.
  *
  * Composition under test (real modules, no stubs of the decision
  * logic): Slice 3 PDP (`authorization.ts`), Slice 4 delegation
  * (`delegation.ts`), the S1 ExecutionContext contract
- * (`executionContext.ts`: resolve → serialize → revalidate →
+ * (`executionContext.ts`: resolve â†’ serialize â†’ revalidate â†’
  * narrow), and the Slice 5 audit chain (`iaaaAudit.ts`).
  *
  * Deliberate boundaries, stated so this suite cannot be misread:
@@ -64,14 +64,14 @@ import type {
  *   disposition from the #1185 merge: the `default_trader`
  *   legacy exception was removed, and this suite must not
  *   reintroduce it in test form).
- * - §8 stays NOT-SUPPORTED after this lane. The plan's Phase S
+ * - Â§8 stays NOT-SUPPORTED after this lane. The plan's Phase S
  *   exit criteria require S1 *enforced* (not just observing)
- *   AND S2 green before the registry may mark §1/§8 dimensions
+ *   AND S2 green before the registry may mark Â§1/Â§8 dimensions
  *   supported; the #1078 enforcement flip is still pending, so
  *   this suite proves the contract the wiring will call and
  *   flips nothing.
  * - Entitlement honesty: S1 carries `entitlementReference` but
- *   performs no hard entitlement-balance check — that model is
+ *   performs no hard entitlement-balance check â€” that model is
  *   F3 territory. The enforced budget in this matrix is the
  *   Slice 4 delegation action-count budget, and an entitlement
  *   reference a parent already carries cannot be replaced by
@@ -86,7 +86,7 @@ import type {
  * Negative-cell discipline: a negative cell passes only when the
  * step under test returns a typed denial AND that denial is
  * recorded on the audit chain. A cell that "passes" because
- * nothing executed — no decision, no audit event — is a failed
+ * nothing executed â€” no decision, no audit event â€” is a failed
  * test, not a pass. Each negative test therefore asserts the
  * denial code, the audit errorCode, and that no allow event for
  * the denied step exists on the chain.
@@ -147,7 +147,7 @@ async function seedMembership(
 }
 
 /**
- * Build the §10 scenario from scratch. Every cell gets a fresh
+ * Build the Â§10 scenario from scratch. Every cell gets a fresh
  * fixture so no cell can pass (or fail) because of another
  * cell's revocation, expiry, or budget consumption.
  */
@@ -216,7 +216,7 @@ function baseResolveInput(
     serviceId: SERVICE,
     connectionId: CONNECTION_A,
     externalAccountId: ACCOUNT_A,
-    environment: "sandbox",
+    environment: "paper",
     permission: SCREEN_PERMISSION,
     consequential: true,
     entitlementReference: ENTITLEMENT,
@@ -332,11 +332,11 @@ async function expectChain(
 }
 
 // ---------------------------------------------------------------------------
-// The §10 positive cell
+// The Â§10 positive cell
 // ---------------------------------------------------------------------------
 
-describe("S2 positive cell (#1069 §10, #1422)", () => {
-  it("runs the full path: resolve → carry → revalidate → narrow → delegated tool authorization, all audited", async () => {
+describe("S2 positive cell (#1069 Â§10, #1422)", () => {
+  it("runs the full path: resolve â†’ carry â†’ revalidate â†’ narrow â†’ delegated tool authorization, all audited", async () => {
     const scenario = createScenario();
     const s = await scenario;
 
@@ -356,7 +356,7 @@ describe("S2 positive cell (#1069 §10, #1422)", () => {
     expect(context.serviceId).toBe(SERVICE);
     expect(context.connectionId).toBe(CONNECTION_A);
     expect(context.externalAccountId).toBe(ACCOUNT_A);
-    expect(context.environment).toBe("sandbox");
+    expect(context.environment).toBe("paper");
     expect(context.entitlementReference).toBe(ENTITLEMENT);
     expect(context.approvalReference).toBe(APPROVAL);
     expect(context.correlationId).toBe("corr-s2");
@@ -390,7 +390,7 @@ describe("S2 positive cell (#1069 §10, #1422)", () => {
     expect(child.context.connectionId).toBe(CONNECTION_A);
     expect(child.context.externalAccountId).toBe(ACCOUNT_A);
     expect(child.context.entitlementReference).toBe(ENTITLEMENT);
-    expect(child.context.environment).toBe("sandbox");
+    expect(child.context.environment).toBe("paper");
 
     // Tool boundary: the delegated action is authorized against
     // the child context's tenant and delegation, within budget.
@@ -431,10 +431,10 @@ describe("S2 positive cell (#1069 §10, #1422)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// §10 negative cells
+// Â§10 negative cells
 // ---------------------------------------------------------------------------
 
-describe("S2 negative cells (#1069 §10, #1422)", () => {
+describe("S2 negative cells (#1069 Â§10, #1422)", () => {
   it("cross-tenant access: resolving in Tenant B denies PDP_DENIED/CROSS_TENANT and is audited (no context, no tool call)", async () => {
     const s = await createScenario();
     const denied = await resolveExecutionContext(
@@ -496,7 +496,7 @@ describe("S2 negative cells (#1069 §10, #1422)", () => {
     await expectChain(s, [{ decision: "deny", errorCode: "PDP_DENIED" }]);
   });
 
-  it("sandbox→live switch: narrowing a sandbox context to live denies ENVIRONMENT_ESCALATION and is audited", async () => {
+  it("sandboxâ†’live switch: narrowing a sandbox context to live denies ENVIRONMENT_ESCALATION and is audited", async () => {
     const s = await createScenario();
     const context = await resolvePositive(s);
     const escalated = narrowExecutionContext(context, { environment: "live" });
@@ -516,7 +516,7 @@ describe("S2 negative cells (#1069 §10, #1422)", () => {
     ]);
   });
 
-  it("sandbox→live switch: resolving live without an approval reference denies APPROVAL_REQUIRED; live with approval resolves (the denial is approval-gated, not live-gated)", async () => {
+  it("sandboxâ†’live switch: resolving live without an approval reference denies APPROVAL_REQUIRED; live with approval resolves (the denial is approval-gated, not live-gated)", async () => {
     const s = await createScenario();
     const denied = await resolveExecutionContext(
       s.authority,

@@ -1,15 +1,15 @@
-/**
+﻿/**
  * Issue #4433 ([One engine] #3550 S5b): the neutral route runs on the engine.
  *
  * POST /api/broker/screen executes as a JobPipelineWorkflow run through
- * runStockScreenViaEngine and writes a run record — ending the
+ * runStockScreenViaEngine and writes a run record â€” ending the
  * neutrality/observability mutual exclusion on that surface. The route's
  * contract is unchanged:
  *   - the tenant broker is resolved and named on the run (provider + broker);
  *   - a broker without a quote read answers 501 provider_unsupported naming
  *     it, before any platform is constructed and before any run starts;
  *   - a broker the engine has no quote binding for is refused the same way
- *     (loud, coded, before any start) — never screened on another
+ *     (loud, coded, before any start) â€” never screened on another
  *     broker's data;
  *   - no substitution, no curated fallback, and the MAX_SCREEN_SYMBOLS cap
  *     stays (25 quote reads per request, enforced before the seam).
@@ -77,7 +77,7 @@ function ctx(seam: any): BrokerScreenRouteDeps {
     getHistory: async () => [],
   };
   return {
-    env: { APP_ENV: "TEST" } as any,
+    env: { APP_ENV: "paper" } as any,
     getOrm: () => undefined,
     readSettingRaw: () => null,
     getScreenerAgent: () => agent as any,
@@ -130,14 +130,14 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
     expect(input.spec.filters).toEqual({ sector: "technology" });
     expect(input.spec.universe).toBe("symbols");
     expect(input.spec.userLogin).toBe("trader1");
-    expect(input.environment).toBe("TEST");
+    expect(input.environment).toBe("paper");
     expect(input.commandOverrides.broker).toBe("alpaca");
     expect(input.commandOverrides.maxSymbols).toBe(2);
     expect(input.commandOverrides.maxItems).toBe(2);
     expect(input.commandOverrides.shards).toHaveLength(1);
     expect(input.commandOverrides.shards[0].shardId).toBe("symbols");
     expect(input.commandOverrides.shards[0].symbols.map((s: any) => s.symbol)).toEqual(["AAPL", "MSFT"]);
-    // The engine binds the platform — the route constructs none.
+    // The engine binds the platform â€” the route constructs none.
     expect(getPlatform).not.toHaveBeenCalled();
   });
 
@@ -161,7 +161,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
     expect(input.commandOverrides.shards[0].universe).toBe("NASDAQ100");
     const shardSymbols = input.commandOverrides.shards[0].symbols;
     expect(shardSymbols).toHaveLength(MAX_SCREEN_SYMBOLS);
-    // Real feed listings ride — company names from the feed, not invented.
+    // Real feed listings ride â€” company names from the feed, not invented.
     expect(shardSymbols[0]).toMatchObject({ symbol: "SYM0", companyName: "Company 0" });
   });
 
@@ -198,7 +198,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
     expect(body.quotesRead).toBe(2);
     expect(body.failures).toEqual([]);
     expect(body.broker).toBe("alpaca");
-    expect(body.environment).toBe("TEST");
+    expect(body.environment).toBe("paper");
     expect(body.jobId).toBe("screener:manual:symbols:9");
     expect(body.workflowId).toBe("wf-9");
     expect(body.statusUrl).toBe("/api/jobs/history?chainId=screener%3Amanual%3Asymbols%3A9");
@@ -257,7 +257,7 @@ describe("the neutral route runs through the one engine seam (#4433)", () => {
     }
   });
 
-  it("refuses a broker the engine has no quote binding for, before any start — never another broker's data", async () => {
+  it("refuses a broker the engine has no quote binding for, before any start â€” never another broker's data", async () => {
     tenant.broker = "tastytrade";
     const seam = vi.fn(async () => ({ results: [fakeResult()], collation: null, jobId: "j", workflowId: "w" }));
     const { request, url } = post({ symbols: ["AAPL"] });

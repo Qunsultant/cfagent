@@ -1,7 +1,7 @@
-/**
+﻿/**
  * Issue #3233 (program #3216) slice 2: broker-neutral options reads.
  *
- * What these tests defend — the three ways an options surface can lie:
+ * What these tests defend â€” the three ways an options surface can lie:
  *   1. It serves E*TRADE data while Alpaca is selected (silent fallback).
  *   2. It returns an empty list for a capability the broker does not have,
  *      so the user sees "no contracts" instead of "Alpaca cannot do this".
@@ -36,7 +36,7 @@ const BASE = "https://example.test/api";
 
 function ctx(settings: Record<string, string> = {}): BrokerOptionsRouteDeps {
   return {
-    env: { APP_ENV: "TEST" } as any,
+    env: { APP_ENV: "paper" } as any,
     getOrm: () => undefined,
     readSettingRaw: (key: string) => settings[key] ?? null,
   };
@@ -107,12 +107,12 @@ describe("the selected broker serves the read (#3233)", () => {
     expect(res!.status).toBe(200);
     expect(await res!.json()).toMatchObject({
       broker: "alpaca",
-      environment: "TEST",
+      environment: "paper",
       symbol: "AAPL",
       dates: ["2026-01-16", "2026-02-20"],
     });
     expect(platform.getOptionExpireDates).toHaveBeenCalledWith("AAPL", undefined);
-    // The registry was asked for the selected broker — never for E*TRADE.
+    // The registry was asked for the selected broker â€” never for E*TRADE.
     expect(getPlatform.mock.calls[0][0]).toBe("alpaca");
   });
 
@@ -161,8 +161,8 @@ describe("the selected broker serves the read (#3233)", () => {
   it("reports the persisted trading environment, not a default", async () => {
     tenant.broker = "etrade";
     const { request, url } = req("/broker/options/expire-dates?symbol=AAPL");
-    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx({ "etrade:environment": "PROD" }), request, url, url.pathname, "sid");
-    expect(await res!.json()).toMatchObject({ broker: "etrade", environment: "PROD" });
+    const res = await handleBrokerOptionsRoutes(undefined, undefined, ctx({ "etrade:environment": "live" }), request, url, url.pathname, "sid");
+    expect(await res!.json()).toMatchObject({ broker: "etrade", environment: "live" });
   });
 });
 

@@ -1,5 +1,5 @@
-/**
- * Issue #3451 — Stock Copilot conformance to the selectable trading
+﻿/**
+ * Issue #3451 â€” Stock Copilot conformance to the selectable trading
  * modes (PAPER or LIVE; one active broker, one active mode).
  *
  * The defect this slice fixes: the cycle took its Alpaca environment
@@ -12,23 +12,23 @@
  * - The selection resolver reads the platform's OWN selection model:
  *   the active broker from the tenant provider settings (data layer,
  *   #3233) and the active mode from the per-login stored trade
- *   environment (#2482/#3382: stored `etrade:environment`; unset ⇒
- *   TEST/paper — live is an explicit act), mapped through the broker
+ *   environment (#2482/#3382: stored `etrade:environment`; unset â‡’
+ *   TEST/paper â€” live is an explicit act), mapped through the broker
  *   catalog (#3232). An unreadable broker store resolves to
- *   "unresolved" — fail closed, never a guessed mode.
+ *   "unresolved" â€” fail closed, never a guessed mode.
  * - The cycle's behavior matrix, all fail-closed and named:
- *   unresolved ⇒ stock_copilot_mode_unresolved, zero platform calls;
+ *   unresolved â‡’ stock_copilot_mode_unresolved, zero platform calls;
  *   any catalog-declared copilot broker runs (etrade and alpaca);
- *   an unsupported broker ⇒ inactive (stock_copilot_unsupported_broker),
+ *   an unsupported broker â‡’ inactive (stock_copilot_unsupported_broker),
  *   zero platform calls; guard disagreement between the selected mode
- *   and the platform resolver's base ⇒ stock_copilot_mode_mismatch,
- *   zero orders; paper ⇒ paper trades; live ⇒ live trades.
+ *   and the platform resolver's base â‡’ stock_copilot_mode_mismatch,
+ *   zero orders; paper â‡’ paper trades; live â‡’ live trades.
  * - The host regression: a PROD screener execution context with the
  *   menu selection on TEST/paper and Alpaca active builds the
- *   platform for TEST and the cycle trades — the context's
+ *   platform for TEST and the cycle trades â€” the context's
  *   environment no longer influences the copilot's mode at all.
  * - Follow-up (owner clarification on #3451, after PR #3455): by
- *   default — no broker selection stored — the copilot is Alpaca in
+ *   default â€” no broker selection stored â€” the copilot is Alpaca in
  *   Paper mode. The broker half of that default is COPILOT-scoped:
  *   the resolver reads the tenant's STORED broker selection through
  *   a presence-aware port read (null when nothing is stored) and
@@ -36,7 +36,7 @@
  *   default (etrade, via getTenantProviders) is unchanged and still
  *   governs the manual broker routes. An explicitly stored etrade
  *   selection runs the copilot on E*TRADE (#3839), and a FAILED
- *   broker read is not an absent selection — it stays unresolved.
+ *   broker read is not an absent selection â€” it stays unresolved.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { DatabaseSync } from "node:sqlite";
@@ -131,15 +131,15 @@ function sawtoothCloses(): number[] {
 
 const PAPER_SELECTION: CopilotSelectionResolution = {
   resolved: true,
-  selection: { brokerId: "alpaca", environment: "TEST", mode: "paper" },
+  selection: { brokerId: "alpaca", environment: "paper", mode: "paper" },
 };
 const LIVE_SELECTION: CopilotSelectionResolution = {
   resolved: true,
-  selection: { brokerId: "alpaca", environment: "PROD", mode: "live" },
+  selection: { brokerId: "alpaca", environment: "live", mode: "live" },
 };
 const ETRADE_SELECTION: CopilotSelectionResolution = {
   resolved: true,
-  selection: { brokerId: "etrade", environment: "TEST", mode: "paper" },
+  selection: { brokerId: "etrade", environment: "paper", mode: "paper" },
 };
 const UNRESOLVED: CopilotSelectionResolution = { resolved: false };
 
@@ -154,14 +154,14 @@ function modeDeps(overrides: Partial<StockCopilotDeps>): StockCopilotDeps {
     selection: PAPER_SELECTION,
     loadBars: async () => sawtoothCloses(),
     now: MARKET_OPEN_NOW,
-    universe: ["TEST"],
+    universe: ["paper"],
     strategies: ["mean_reversion"],
     ...overrides,
   };
 }
 
 // ---------------------------------------------------------------------------
-// The selection resolver — the platform's own selection model
+// The selection resolver â€” the platform's own selection model
 // ---------------------------------------------------------------------------
 
 async function commercialWithBroker(brokerId: string): Promise<InMemoryCommercialAdapter> {
@@ -179,31 +179,31 @@ const readerWith =
     key === BROKER_ENVIRONMENT_SETTING_KEY ? stored : null;
 
 describe("copilot trading-mode selection resolver (#3451)", () => {
-  it("alpaca active + stored PROD ⇒ the LIVE selection", async () => {
+  it("alpaca active + stored PROD â‡’ the LIVE selection", async () => {
     const res = await resolveCopilotTradingSelection({
       env: {},
-      readSettingRaw: readerWith("PROD"),
+      readSettingRaw: readerWith("live"),
       commercial: await commercialWithBroker("alpaca"),
     });
     expect(res).toEqual({
       resolved: true,
-      selection: { brokerId: "alpaca", environment: "PROD", mode: "live" },
+      selection: { brokerId: "alpaca", environment: "live", mode: "live" },
     });
   });
 
-  it("alpaca active + stored TEST ⇒ the PAPER selection", async () => {
+  it("alpaca active + stored TEST â‡’ the PAPER selection", async () => {
     const res = await resolveCopilotTradingSelection({
       env: {},
-      readSettingRaw: readerWith("TEST"),
+      readSettingRaw: readerWith("paper"),
       commercial: await commercialWithBroker("alpaca"),
     });
     expect(res).toEqual({
       resolved: true,
-      selection: { brokerId: "alpaca", environment: "TEST", mode: "paper" },
+      selection: { brokerId: "alpaca", environment: "paper", mode: "paper" },
     });
   });
 
-  it("no stored setting ⇒ TEST/paper (the #3382 trade default — live is an explicit act)", async () => {
+  it("no stored setting â‡’ TEST/paper (the #3382 trade default â€” live is an explicit act)", async () => {
     const res = await resolveCopilotTradingSelection({
       env: {},
       readSettingRaw: readerWith(null),
@@ -211,27 +211,27 @@ describe("copilot trading-mode selection resolver (#3451)", () => {
     });
     expect(res).toEqual({
       resolved: true,
-      selection: { brokerId: "alpaca", environment: "TEST", mode: "paper" },
+      selection: { brokerId: "alpaca", environment: "paper", mode: "paper" },
     });
   });
 
-  it("no tenant row ⇒ the COPILOT default broker (alpaca); the mode still follows the setting (PROD ⇒ live)", async () => {
+  it("no tenant row â‡’ the COPILOT default broker (alpaca); the mode still follows the setting (PROD â‡’ live)", async () => {
     // Owner clarification on #3451: the shared tenant-store default
-    // (etrade) does NOT apply to the copilot — with no broker
+    // (etrade) does NOT apply to the copilot â€” with no broker
     // selection stored, the copilot defaults to Alpaca. The mode
     // half is untouched: a stored PROD still means live.
     const res = await resolveCopilotTradingSelection({
       env: {},
-      readSettingRaw: readerWith("PROD"),
+      readSettingRaw: readerWith("live"),
       commercial: new InMemoryCommercialAdapter(),
     });
     expect(res).toEqual({
       resolved: true,
-      selection: { brokerId: "alpaca", environment: "PROD", mode: "live" },
+      selection: { brokerId: "alpaca", environment: "live", mode: "live" },
     });
   });
 
-  it("no tenant row + no stored setting ⇒ the owner's default: Alpaca in Paper mode", async () => {
+  it("no tenant row + no stored setting â‡’ the owner's default: Alpaca in Paper mode", async () => {
     const res = await resolveCopilotTradingSelection({
       env: {},
       readSettingRaw: readerWith(null),
@@ -239,32 +239,32 @@ describe("copilot trading-mode selection resolver (#3451)", () => {
     });
     expect(res).toEqual({
       resolved: true,
-      selection: { brokerId: "alpaca", environment: "TEST", mode: "paper" },
+      selection: { brokerId: "alpaca", environment: "paper", mode: "paper" },
     });
   });
 
-  it("explicit etrade selection ⇒ resolves with brokerId etrade (the cycle's inactive input, NOT defaulted over)", async () => {
+  it("explicit etrade selection â‡’ resolves with brokerId etrade (the cycle's inactive input, NOT defaulted over)", async () => {
     const res = await resolveCopilotTradingSelection({
       env: {},
-      readSettingRaw: readerWith("TEST"),
+      readSettingRaw: readerWith("paper"),
       commercial: await commercialWithBroker("etrade"),
     });
     expect(res).toEqual({
       resolved: true,
-      selection: { brokerId: "etrade", environment: "TEST", mode: "paper" },
+      selection: { brokerId: "etrade", environment: "paper", mode: "paper" },
     });
   });
 
-  it("broker store unbound (null) ⇒ unresolved — fail closed, never a guessed mode", async () => {
+  it("broker store unbound (null) â‡’ unresolved â€” fail closed, never a guessed mode", async () => {
     const res = await resolveCopilotTradingSelection({
       env: {},
-      readSettingRaw: readerWith("TEST"),
+      readSettingRaw: readerWith("paper"),
       commercial: null,
     });
     expect(res).toEqual({ resolved: false });
   });
 
-  it("broker store throws ⇒ unresolved — fail closed (a failed read is NOT an absent selection; no default applies)", async () => {
+  it("broker store throws â‡’ unresolved â€” fail closed (a failed read is NOT an absent selection; no default applies)", async () => {
     const broken = {
       getTenantBrokerSelection: async () => {
         throw new Error("d1 unavailable");
@@ -275,7 +275,7 @@ describe("copilot trading-mode selection resolver (#3451)", () => {
     } as never;
     const res = await resolveCopilotTradingSelection({
       env: {},
-      readSettingRaw: readerWith("TEST"),
+      readSettingRaw: readerWith("paper"),
       commercial: broken,
     });
     expect(res).toEqual({ resolved: false });
@@ -286,8 +286,8 @@ describe("copilot trading-mode selection resolver (#3451)", () => {
 // The cycle's behavior matrix
 // ---------------------------------------------------------------------------
 
-describe("stock copilot cycle — mode matrix (#3451)", () => {
-  it("REGRESSION: paper selection ⇒ the cycle evaluates and trades paper (no refusal)", async () => {
+describe("stock copilot cycle â€” mode matrix (#3451)", () => {
+  it("REGRESSION: paper selection â‡’ the cycle evaluates and trades paper (no refusal)", async () => {
     const fake = createFakePlatform();
     const result = await runStockCopilotCycle(
       modeDeps({ platform: fake.platform, selection: PAPER_SELECTION }),
@@ -296,10 +296,10 @@ describe("stock copilot cycle — mode matrix (#3451)", () => {
     expect(result.refusal).toBeUndefined();
     expect(result.entriesPlaced).toBe(1);
     expect(fake.placed).toHaveLength(1);
-    expect(fake.placed[0]).toMatchObject({ action: "BUY", symbol: "TEST" });
+    expect(fake.placed[0]).toMatchObject({ action: "BUY", symbol: "paper" });
   });
 
-  it("no broker selection stored ⇒ the resolved default (alpaca/paper) reaches evaluation — zero inactive records", async () => {
+  it("no broker selection stored â‡’ the resolved default (alpaca/paper) reaches evaluation â€” zero inactive records", async () => {
     const selection = await resolveCopilotTradingSelection({
       env: {},
       readSettingRaw: readerWith(null),
@@ -307,7 +307,7 @@ describe("stock copilot cycle — mode matrix (#3451)", () => {
     });
     expect(selection).toEqual({
       resolved: true,
-      selection: { brokerId: "alpaca", environment: "TEST", mode: "paper" },
+      selection: { brokerId: "alpaca", environment: "paper", mode: "paper" },
     });
     const fake = createFakePlatform();
     const activity = createInMemoryStockCopilotActivityPort();
@@ -321,7 +321,7 @@ describe("stock copilot cycle — mode matrix (#3451)", () => {
     expect(records[0]).toMatchObject({ outcome: "traded" });
   });
 
-  it("live selection + live-resolved env ⇒ the cycle evaluates and trades live", async () => {
+  it("live selection + live-resolved env â‡’ the cycle evaluates and trades live", async () => {
     const fake = createFakePlatform();
     const result = await runStockCopilotCycle(
       modeDeps({
@@ -338,7 +338,7 @@ describe("stock copilot cycle — mode matrix (#3451)", () => {
     expect(fake.calls.placeOrderRemote).toBe(1);
   });
 
-  it("live selection + paper pin ⇒ guard disagreement refuses, zero platform calls, refused record", async () => {
+  it("live selection + paper pin â‡’ guard disagreement refuses, zero platform calls, refused record", async () => {
     const fake = createFakePlatform();
     const activity = createInMemoryStockCopilotActivityPort();
     const result = await runStockCopilotCycle(
@@ -361,7 +361,7 @@ describe("stock copilot cycle — mode matrix (#3451)", () => {
     expect(records[0]).toMatchObject({ outcome: "refused", detail: STOCK_COPILOT_MODE_MISMATCH });
   });
 
-  it("paper selection + live pin ⇒ guard disagreement refuses, zero platform calls", async () => {
+  it("paper selection + live pin â‡’ guard disagreement refuses, zero platform calls", async () => {
     const fake = createFakePlatform();
     const result = await runStockCopilotCycle(
       modeDeps({
@@ -379,8 +379,8 @@ describe("stock copilot cycle — mode matrix (#3451)", () => {
     expect(fake.calls.getPositions).toBe(0);
   });
 
-  it("paper selection + a live base URL in env ⇒ the selection outranks base-URL inference (#3272) and the cycle trades paper", async () => {
-    // The platform resolver's precedence is pin → selection →
+  it("paper selection + a live base URL in env â‡’ the selection outranks base-URL inference (#3272) and the cycle trades paper", async () => {
+    // The platform resolver's precedence is pin â†’ selection â†’
     // inference: with a selection in hand, ALPACA_BASE_URL never
     // decides the mode (it only did under the old wiring, when the
     // cycle passed the screener environment or nothing at all).
@@ -399,7 +399,7 @@ describe("stock copilot cycle — mode matrix (#3451)", () => {
     expect(result.entriesPlaced).toBe(1);
   });
 
-  it("unresolved selection ⇒ stock_copilot_mode_unresolved, zero platform calls, refused record", async () => {
+  it("unresolved selection â‡’ stock_copilot_mode_unresolved, zero platform calls, refused record", async () => {
     const fake = createFakePlatform();
     const activity = createInMemoryStockCopilotActivityPort();
     const result = await runStockCopilotCycle(
@@ -415,7 +415,7 @@ describe("stock copilot cycle — mode matrix (#3451)", () => {
     expect(records[0]).toMatchObject({ outcome: "refused", detail: STOCK_COPILOT_MODE_UNRESOLVED });
   });
 
-  it("E*TRADE active ⇒ the cycle runs on E*TRADE, not inactive", async () => {
+  it("E*TRADE active â‡’ the cycle runs on E*TRADE, not inactive", async () => {
     const fake = createFakePlatform();
     const activity = createInMemoryStockCopilotActivityPort();
     const result = await runStockCopilotCycle(
@@ -448,7 +448,7 @@ describe("stock copilot cycle — mode matrix (#3451)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The host regression — the screener context's environment is not a mode
+// The host regression â€” the screener context's environment is not a mode
 // ---------------------------------------------------------------------------
 
 vi.mock("../src/services/marketDataResearch", () => ({
@@ -474,7 +474,7 @@ class SqliteTestStorage {
   }
 }
 
-describe("stock copilot host — mode conformance (#3451)", () => {
+describe("stock copilot host â€” mode conformance (#3451)", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -503,7 +503,7 @@ describe("stock copilot host — mode conformance (#3451)", () => {
       // THE DEFECT STATE: the screener execution context says PROD.
       getScreenerExecutionContext: async () => ({
         userLogin: "owner",
-        environment: "PROD" as const,
+        environment: "live" as const,
       }),
       getOrm: () => undefined,
       audit,
@@ -519,10 +519,10 @@ describe("stock copilot host — mode conformance (#3451)", () => {
     return { payload: cycleAudits[0][2] as Record<string, unknown>, getPlatformSpy };
   }
 
-  it("REGRESSION: PROD context + menu paper (TEST) + alpaca ⇒ platform built for TEST, cycle trades, nothing refused", async () => {
+  it("REGRESSION: PROD context + menu paper (TEST) + alpaca â‡’ platform built for TEST, cycle trades, nothing refused", async () => {
     const fake = createFakePlatform();
     const { payload, getPlatformSpy } = await runDeclaredCycle({
-      storedEnvironment: "TEST",
+      storedEnvironment: "paper",
       commercial: await commercialWithBroker("alpaca"),
       fake,
     });
@@ -533,17 +533,17 @@ describe("stock copilot host — mode conformance (#3451)", () => {
       expect.anything(),
       undefined,
       "owner",
-      "TEST",
+      "paper",
     );
     expect(payload.status).toBe("ok");
     expect(Number(payload.entriesPlaced)).toBeGreaterThanOrEqual(1);
     expect(fake.calls.placeOrderRemote).toBeGreaterThanOrEqual(1);
   });
 
-  it("PROD context + menu live (PROD) + alpaca ⇒ platform built for PROD and the cycle runs live", async () => {
+  it("PROD context + menu live (PROD) + alpaca â‡’ platform built for PROD and the cycle runs live", async () => {
     const fake = createFakePlatform();
     const { payload, getPlatformSpy } = await runDeclaredCycle({
-      storedEnvironment: "PROD",
+      storedEnvironment: "live",
       commercial: await commercialWithBroker("alpaca"),
       fake,
     });
@@ -552,13 +552,13 @@ describe("stock copilot host — mode conformance (#3451)", () => {
       expect.anything(),
       undefined,
       "owner",
-      "PROD",
+      "live",
     );
     expect(payload.status).toBe("ok");
     expect(fake.calls.placeOrderRemote).toBeGreaterThanOrEqual(1);
   });
 
-  it("no broker row + nothing stored ⇒ the owner's default end-to-end: platform built for TEST (alpaca paper) and the cycle trades", async () => {
+  it("no broker row + nothing stored â‡’ the owner's default end-to-end: platform built for TEST (alpaca paper) and the cycle trades", async () => {
     const fake = createFakePlatform();
     const { payload, getPlatformSpy } = await runDeclaredCycle({
       storedEnvironment: null,
@@ -570,16 +570,16 @@ describe("stock copilot host — mode conformance (#3451)", () => {
       expect.anything(),
       undefined,
       "owner",
-      "TEST",
+      "paper",
     );
     expect(payload.status).toBe("ok");
     expect(fake.calls.placeOrderRemote).toBeGreaterThanOrEqual(1);
   });
 
-  it("etrade active ⇒ the cycle runs on the selected broker", async () => {
+  it("etrade active â‡’ the cycle runs on the selected broker", async () => {
     const fake = createFakePlatform();
     const { payload } = await runDeclaredCycle({
-      storedEnvironment: "TEST",
+      storedEnvironment: "paper",
       commercial: await commercialWithBroker("etrade"),
       fake,
     });
@@ -587,10 +587,10 @@ describe("stock copilot host — mode conformance (#3451)", () => {
     expect(fake.calls.placeOrderRemote).toBeGreaterThanOrEqual(1);
   });
 
-  it("broker store unbound ⇒ the audit reports mode_unresolved and the platform is never called", async () => {
+  it("broker store unbound â‡’ the audit reports mode_unresolved and the platform is never called", async () => {
     const fake = createFakePlatform();
     const { payload } = await runDeclaredCycle({
-      storedEnvironment: "TEST",
+      storedEnvironment: "paper",
       commercial: null,
       fake,
     });
@@ -623,7 +623,7 @@ describe("stock copilot host — mode conformance (#3451)", () => {
     });
     expect(res.resolved).toBe(true);
     if (res.resolved) {
-      expect(res.selection.environment).toBe("PROD");
+      expect(res.selection.environment).toBe("live");
       expect(res.selection.mode).toBe("live");
     }
   });
@@ -633,7 +633,7 @@ describe("stock copilot host — mode conformance (#3451)", () => {
     const result = await runStockCopilotCycle(
       modeDeps({
         platform: fake.platform,
-        selection: { resolved: true, selection: { brokerId: "etrade", environment: "TEST", mode: "paper" } },
+        selection: { resolved: true, selection: { brokerId: "etrade", environment: "paper", mode: "paper" } },
         env: {
           STOCK_COPILOT_PAPER_ENABLED: "1",
           STOCK_COPILOT_BROKER_NEUTRAL: "true",
