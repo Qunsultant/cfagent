@@ -43,7 +43,7 @@ import {
   getIdentityRecord,
 } from "../src/agents/registry";
 import { buildMeshRegistryView } from "../src/services/meshRegistryView";
-import { handleMeshRegistryRoute } from "../src/agents/meshRegistryRoute";
+import { handleMeshRegistryRoute } from "../src/server/routes/handlers/meshRegistryRoute";
 
 const repoRoot = join(__dirname, "..");
 

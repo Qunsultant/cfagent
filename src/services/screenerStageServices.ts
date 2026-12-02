@@ -43,7 +43,7 @@ import type {
   ScreenerStoreStageInput,
   ScreenerStoreStageOutput,
 } from "../agents/screener-agent";
-import { loadPortfolioBook } from "../agents/screener-agent";
+import { loadPortfolioBook } from "./portfolioBook";
 import { planStockScreenRun } from "../workflows/stockScreenPlanner";
 import { paretoFrontierForScreen } from "../workflows/paretoFrontier";
 import {

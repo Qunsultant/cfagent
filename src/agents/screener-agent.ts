@@ -18,6 +18,7 @@
  */
 
 import { PortThink } from "../actors/thinkAdapter";
+import { loadPortfolioBook } from "../services/portfolioBook";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import {
   dispatchScreenerA2A,
@@ -682,42 +683,7 @@ const OPTIONS_XLSX_KEY_PREFIX = "options:xlsx:";
 const OPTIONS_XLSX_LATEST_KEY = "options:latest.xlsx";
 const OPTIONS_CSV_LATEST_KEY = "options:latest.csv";
 
-/**
- * Issue #5874 ([One engine] #4437 slice 3c) — the gather leg's
- * portfolio fetch: the ONE live broker leg for the portfolio
- * modifier, fetched in the gather stage so the analyze stage
- * reads the book off the hand-off instead of the broker
- * (option (i); option (ii), a live fetch inside analyze, was
- * rejected — analyze's input model is persisted/hand-off data).
- * Best-effort, exactly like the gather stage's persisted reads:
- * no broker in scope ⇒ the `no-broker` snapshot (Yahoo runs never
- * touch the broker); a failed fetch ⇒ `positions-unavailable`.
- * The caller never has to catch — the snapshot always answers.
- */
-export async function loadPortfolioBook(
-  provider: StockScreenProvider,
-  broker: ETradeService | null,
-): Promise<PortfolioContextSnapshot> {
-  if (provider !== "etrade" || !broker) {
-    return { ok: false, reason: "no-broker" };
-  }
-  try {
-    const { account, positions } = await broker.fetchPortfolioRemote(
-      undefined,
-      true,
-    );
-    return {
-      ok: true,
-      accountId: account.accountId,
-      positions: positions.map((p) => ({
-        symbol: p.symbol,
-        marketValue: p.marketValue,
-      })),
-    };
-  } catch {
-    return { ok: false, reason: "positions-unavailable" };
-  }
-}
+export { loadPortfolioBook } from "../services/portfolioBook";
 
 export class ScreenerAgent extends PortThink {
   private orm: DatabaseORM | null = null;

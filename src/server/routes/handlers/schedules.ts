@@ -197,7 +197,7 @@ import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../../services/scheduleWa
 import {
   TICKER_INSTANCE_NAME,
   resolveTickerPushStaleAfterIntervals,
-} from "../../../agents/ticker-agent";
+} from "../../../agents/tickerAgentName";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
 import type { TickerPushRecordStub } from "../../../services/actorGatewayPorts";
 import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";

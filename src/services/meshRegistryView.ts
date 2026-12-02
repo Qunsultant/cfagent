@@ -2,7 +2,7 @@
  * Issue #2469 (Agent Mesh S20, programme #2225 G9) — the Agents
  * view payload: a pure projection of the G0 registry
  * (src/agents/registry.ts) for the read route
- * (src/agents/meshRegistryRoute.ts) and the client panel
+ * (src/server/routes/handlers/meshRegistryRoute.ts) and the client panel
  * (src/client/AgentsPanel.tsx, type-only import).
  *
  * The registry is the single source of truth for the fleet. This

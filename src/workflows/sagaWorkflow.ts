@@ -91,7 +91,7 @@ import {
   postSlackSagaOutcome,
   type SagaOutcomeNotice,
 } from "./sagaOutcomeNotice";
-import { tradingAgentName } from "../agents/trading-agent";
+import { tradingAgentName } from "../agents/tradingAgentName";
 import type { SagaTradeIntent } from "./sagaTradeLeg";
 import {
   runSagaWorkflowFlow,

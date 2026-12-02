@@ -47,6 +47,111 @@ const SCRIPT_ONLY_RULES = {
   "no-redeclare": "error",
 };
 
+/**
+ * #6933 — unidirectional Agent -> Platform boundary (program #6928).
+ *
+ * Platform layers (services, MCPs, workflows, non-conversational API
+ * routes) must never value-import the DO-call mechanism
+ * (cloudflareActorGateway), an agent DO class module, or an agent route
+ * handler. Type-only imports stay allowed (allowTypeImports): they erase
+ * at compile time and cannot reach a DO. The AST gate at
+ * tests/unidirectional_do_boundary.test.ts is the precise check
+ * (including the transitive closure); this rule is the fast local
+ * signal for files a PR touches.
+ *
+ * The allowlisted files below import the gateway / ReportAssetAgent
+ * for the documented exceptions the AST gate owns; ESLint still bans
+ * everything else for them, so each file gets the ban list minus its
+ * own exception. Never widen an exception block to the whole list.
+ */
+const DO_BOUNDARY_GATEWAY = {
+  group: ["**/services/cloudflareActorGateway"],
+  allowTypeImports: true,
+  message:
+    "Unidirectional boundary (#6933): platform code must not call a Durable Object via actorGateway. Route through the owning agent or the D1 port; the documented exceptions live in tests/unidirectional_do_boundary.test.ts.",
+};
+const DO_BOUNDARY_AGENT_ROUTES = {
+  group: ["**/agents/routes/*", "**/agents/routes"],
+  allowTypeImports: true,
+  message:
+    "Unidirectional boundary (#6933): platform code must not import agent route handlers. The handlers live under src/server/routes/handlers/ since #6934.",
+};
+const DO_BOUNDARY_AGENT_CLASS_NAMES = [
+  "orchestrator",
+  "trading-agent",
+  "ticker-agent",
+  "screener-agent",
+  "scheduled-agent",
+  "research-agent",
+  "report-asset-agent",
+  "payments-agent",
+  "browserAgent",
+  "sandbox-agent",
+  "aiSearchAgent",
+];
+/**
+ * A `regex` pattern, not a `group` glob: the rule matches groups with
+ * gitignore semantics, so a glob for agents/orchestrator also matches
+ * every file under the src/agents/orchestrator/ directory (schedule
+ * callbacks, mesh doors) — which are NOT the OrchestratorAgent class
+ * module. The anchored regex matches only the class file itself.
+ */
+function agentClassPattern(except = []) {
+  const names = DO_BOUNDARY_AGENT_CLASS_NAMES.filter((n) => !except.includes(n));
+  return {
+    regex: `(^|\\/)agents\\/(${names.join("|")})$`,
+    message:
+      "Unidirectional boundary (#6933): platform code must not value-import an agent DO class module. Pure helpers live in their own modules (tradingAgentName.ts, tickerAgentName.ts, screenerAgentName.ts); import those instead.",
+    allowTypeImports: true,
+  };
+}
+const DO_BOUNDARY_AGENT_CLASSES = agentClassPattern();
+const DO_BOUNDARY_AGENT_ROUTE_HANDLERS = {
+  group: ["**/agents/meshRegistryRoute", "**/agents/productCatalogRoute"],
+  allowTypeImports: true,
+  message:
+    "Unidirectional boundary (#6933): meshRegistryRoute / productCatalogRoute moved to src/server/routes/handlers/ under #6933; import the moved modules.",
+};
+const DO_BOUNDARY_PATTERNS = [
+  DO_BOUNDARY_GATEWAY,
+  DO_BOUNDARY_AGENT_ROUTES,
+  DO_BOUNDARY_AGENT_CLASSES,
+  DO_BOUNDARY_AGENT_ROUTE_HANDLERS,
+];
+const DO_BOUNDARY_FILES = [
+  "src/services/**/*.ts",
+  "src/services/**/*.tsx",
+  "src/mcps/**/*.ts",
+  "src/mcps/**/*.tsx",
+  "src/workflows/**/*.ts",
+  "src/workflows/**/*.tsx",
+  "src/server/routes/**/*.ts",
+  "src/server/routes/**/*.tsx",
+];
+/** Files the AST gate allowlists for a direct gateway import (#6933). */
+const DO_BOUNDARY_GATEWAY_EXCEPTION_FILES = [
+  "src/server/routes/platform.ts",
+  "src/server/routes/trading.ts",
+  "src/server/routes/privacy.ts",
+  "src/server/routes/auth.ts",
+  "src/server/routes/queue.ts",
+  "src/server/routes/brokerOrdersWorkerApi.ts",
+  "src/server/routes/enrichmentWorkerApi.ts",
+  "src/server/routes/messaging.ts",
+  "src/server/routes/core.ts",
+  "src/server/routes/handlers/payments.ts",
+  "src/server/routes/handlers/schedules.ts",
+];
+/** Files the AST gate allowlists for ReportAssetAgent (#680, #6933). */
+const DO_BOUNDARY_REPORT_ASSET_EXCEPTION_FILES = [
+  "src/services/unifiedReportPipeline.ts",
+  "src/server/routes/handlers/opportunityHunt.ts",
+];
+/** Files the AST gate allowlists for BrowserAgent (#6933). */
+const DO_BOUNDARY_BROWSER_AGENT_EXCEPTION_FILES = [
+  "src/server/routes/handlers/tradingIntegrations.ts",
+];
+
 export default [
   {
     ignores: [
@@ -86,5 +191,61 @@ export default [
     },
     linterOptions: { reportUnusedDisableDirectives: "off" },
     rules: { ...DEFECT_RULES, ...SCRIPT_ONLY_RULES },
+  },
+  {
+    // #6933 — the unidirectional boundary, full ban (type imports allowed).
+    files: DO_BOUNDARY_FILES,
+    rules: {
+      "no-restricted-imports": ["error", { patterns: DO_BOUNDARY_PATTERNS }],
+    },
+  },
+  {
+    // #6933 — gateway exception files: the AST gate owns their gateway
+    // import; ESLint still bans agent routes and agent class modules.
+    files: DO_BOUNDARY_GATEWAY_EXCEPTION_FILES,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [DO_BOUNDARY_AGENT_ROUTES, DO_BOUNDARY_AGENT_CLASSES, DO_BOUNDARY_AGENT_ROUTE_HANDLERS],
+        },
+      ],
+    },
+  },
+  {
+    // #6933 — ReportAssetAgent exception files: the AST gate owns that
+    // import; ESLint still bans the gateway and the other agent modules.
+    files: DO_BOUNDARY_REPORT_ASSET_EXCEPTION_FILES,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            DO_BOUNDARY_GATEWAY,
+            DO_BOUNDARY_AGENT_ROUTES,
+            agentClassPattern(["report-asset-agent"]),
+            DO_BOUNDARY_AGENT_ROUTE_HANDLERS,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // #6933 — BrowserAgent exception file: the AST gate owns that
+    // import; ESLint still bans the gateway and the other agent modules.
+    files: DO_BOUNDARY_BROWSER_AGENT_EXCEPTION_FILES,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            DO_BOUNDARY_GATEWAY,
+            DO_BOUNDARY_AGENT_ROUTES,
+            agentClassPattern(["browserAgent"]),
+            DO_BOUNDARY_AGENT_ROUTE_HANDLERS,
+          ],
+        },
+      ],
+    },
   },
 ];

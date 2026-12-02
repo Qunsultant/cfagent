@@ -3,7 +3,7 @@
  * Issue #2695 (Platform Phase 4, program #2468) — marketing.
  *
  * TDD RED first: this suite imports src/data/productMarketing.ts,
- * src/agents/productCatalogRoute.ts, and
+ * src/server/routes/handlers/productCatalogRoute.ts, and
  * src/client/ProductCatalogPanel.tsx, none of which exist yet.
  *
  * The marketing layer is pure derivation over caller-supplied data:
@@ -41,7 +41,7 @@ import {
 } from "../src/data/productCatalogue";
 import { resolveProductAccess } from "../src/data/productAccess";
 import type { PriceEntry } from "../src/data/priceCataloguePorts";
-import { handleProductCatalogRoute } from "../src/agents/productCatalogRoute";
+import { handleProductCatalogRoute } from "../src/server/routes/handlers/productCatalogRoute";
 import { ProductCatalogPanel } from "../src/client/ProductCatalogPanel";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;

@@ -141,7 +141,10 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
         removeGoal(id: string, actor?: string | null): Promise<boolean>;
         setGoalEnabled(id: string, enabled: boolean, actor?: string | null): Promise<boolean>;
         triggerGoal(id: string, env?: unknown, actor?: string | null): Promise<unknown>;
-        listJobRuns(jobId?: string, limit?: number): Promise<unknown[]>;
+        // Issue #6933 — listJobRuns was declared here but never
+        // called: /api/schedule/runs already reads D1 via
+        // readMergedLedgerRuns (createJobRunRecordAdapter, #6562 /
+        // #6926). The dead declaration is removed, not re-pointed.
         // Issue #4253 — owner-removed built-in goal ids, for the
         // builtin-goals read below. Optional: older DO stubs (and
         // the #3996 test's fake agent) do not implement it, and the

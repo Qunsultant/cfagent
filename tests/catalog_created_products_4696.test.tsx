@@ -22,7 +22,7 @@ import type { ProductRecord } from "../src/data/productPorts";
 import { buildCatalogDisplay, type CatalogDisplayEntry } from "../src/data/productMarketing";
 import { resolveProductAccess } from "../src/data/productAccess";
 import { familyMemberPrices, cfpayChannelOptions } from "../src/data/productSelling";
-import { handleProductCatalogRoute } from "../src/agents/productCatalogRoute";
+import { handleProductCatalogRoute } from "../src/server/routes/handlers/productCatalogRoute";
 import { ProductCatalogPanel } from "../src/client/ProductCatalogPanel";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;

@@ -46,8 +46,9 @@ import { invalidateSessionCache } from "../../security/sessionCache";
 import { resolveIdleTimeoutMs } from "../../security/sessionPolicy";
 import { rotateUserSessionsForEnv, sessionRotationCookie } from "../../security/sessionRotation";
 import { invalidatePlatformContextForPrincipal } from "../../security/platformContextInvalidate";
-import { resolveScreenerAgentName } from "../../agents/screenerAgentName";
-import { quotaWindowKey, type QuotaUsageView } from "../../security/userRequestQuota";
+import { createD1UserRequestQuotaPort } from "../../data/d1UserRequestQuotaAdapter";
+import type { UserRequestQuotaAsyncPort } from "../../data/userRequestQuotaPorts";
+import { getUserRequestQuotaUsageAsync, quotaWindowEndForKey, quotaWindowKey, resolveUserRequestQuota, validateQuotaOverrideInput, type QuotaUsageView } from "../../security/userRequestQuota";
 import type { UserRequestQuotaOverride } from "../../data/userRequestQuotaPorts";
 import { buildLoggedInUserRows, parseLoggedInSessionEntry } from "../../security/iaaaLoggedInUsers";
 import { SESSION_REVOCATION_CROSS_ISOLATE_BOUND_MS } from "../../security/revocationTargets";
@@ -2279,24 +2280,58 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               .map((m) => m.tenantId);
             return { status: "ok", internalUserId, tenantIds };
           };
-          type QuotaAgentStub = {
-            getUserRequestQuotaUsage(userLogin?: string, tenantId?: string): Promise<QuotaUsageView>;
-            listUserRequestQuotaOverrides(userLogin?: string, tenantId?: string): Promise<UserRequestQuotaOverride[]>;
-            grantUserRequestQuotaOverride(input: {
-              tenantId?: string;
-              userLogin: string;
-              windowKind: "daily" | "weekly" | "monthly";
-              windowKey: string;
-              extraRuns: number;
-              grantedBy: string;
-              reason: string;
-            }): Promise<UserRequestQuotaOverride>;
+          // Issue #6933 — the quota ledger's one home is D1 (#6699):
+          // the ScreenerAgent's own quota methods already read this
+          // same async port, so the route reads it directly instead
+          // of RPCing to the agent for data that already lives in
+          // D1. An unbound AGENT_DB fails closed: the port throws on
+          // first use and the callers below map it to 500, exactly
+          // as the stub's throw did.
+          const quotaPort = (): UserRequestQuotaAsyncPort => {
+            const d1 = env.AGENT_DB;
+            if (!d1) {
+              throw new Error(
+                "AGENT_DB unbound: user request quota ledger unavailable",
+              );
+            }
+            return createD1UserRequestQuotaPort(d1);
           };
-          const quotaStub = (targetLogin: string): QuotaAgentStub =>
-            actorGateway.stub<QuotaAgentStub>(
-              env.SCREENER_AGENT,
-              resolveScreenerAgentName(env, targetLogin),
-            );
+          const quotaUsage = (
+            targetLogin: string,
+            partition: string,
+          ): Promise<QuotaUsageView> =>
+            getUserRequestQuotaUsageAsync({
+              port: quotaPort(),
+              policy: resolveUserRequestQuota(env),
+              tenantId: partition,
+              userLogin: targetLogin,
+            });
+          const quotaOverrides = (
+            targetLogin: string,
+            partition: string,
+          ): Promise<UserRequestQuotaOverride[]> =>
+            quotaPort().listOverrides({
+              tenantId: partition,
+              userLogin: targetLogin,
+            });
+          const quotaGrantOverride = (input: {
+            tenantId: string;
+            userLogin: string;
+            windowKind: "daily" | "weekly" | "monthly";
+            windowKey: string;
+            extraRuns: number;
+            grantedBy: string;
+            reason: string;
+          }): Promise<UserRequestQuotaOverride> => {
+            const validated = validateQuotaOverrideInput(input);
+            return quotaPort().grantOverride({
+              ...validated,
+              expiresMs: quotaWindowEndForKey(
+                validated.windowKind,
+                validated.windowKey,
+              ),
+            });
+          };
           if (path === "/api/iaaa/quota-usage") {
             if (request.method !== "GET") {
               return Response.json({ error: "Method not allowed" }, { status: 405 });
@@ -2337,9 +2372,8 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
             }
             const partition = requestedPartition ?? targetLogin;
             try {
-              const stub = quotaStub(targetLogin);
-              const usage = await stub.getUserRequestQuotaUsage(targetLogin, partition);
-              const overrides = await stub.listUserRequestQuotaOverrides(targetLogin, partition);
+              const usage = await quotaUsage(targetLogin, partition);
+              const overrides = await quotaOverrides(targetLogin, partition);
               return Response.json({
                 ok: true,
                 scope: requestedLogin !== null ? (callerIsPlatformAdmin ? "platform" : "tenant") : "self",
@@ -2407,7 +2441,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
             : grant.userLogin;
           let override: UserRequestQuotaOverride;
           try {
-            override = await quotaStub(grant.userLogin).grantUserRequestQuotaOverride({
+            override = await quotaGrantOverride({
               tenantId: partition,
               userLogin: grant.userLogin,
               windowKind: grant.windowKind,
