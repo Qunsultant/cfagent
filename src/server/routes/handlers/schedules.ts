@@ -547,9 +547,12 @@ export function resolveTrustedScheduleIdentity(input: {
   configuredEnvironment: ScheduleEnv;
 }): { userLogin: string; environment: ScheduleEnv } {
   const headerLogin = isLoginShaped(input.headerLogin) ? input.headerLogin : "";
+  const rawHeaderEnvironment = String(input.headerEnvironment ?? "").trim().toLowerCase();
   const headerEnv =
-    input.headerEnvironment === "paper" || input.headerEnvironment === "live"
-      ? (input.headerEnvironment as ScheduleEnv)
+    rawHeaderEnvironment === "test" || rawHeaderEnvironment === "sandbox" ? "paper" :
+    rawHeaderEnvironment === "prod" ? "live" :
+    rawHeaderEnvironment === "paper" || rawHeaderEnvironment === "live"
+      ? (rawHeaderEnvironment as ScheduleEnv)
       : undefined;
   return {
     userLogin: headerLogin || input.context?.userLogin || "",

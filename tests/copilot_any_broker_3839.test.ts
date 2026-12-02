@@ -1,12 +1,12 @@
-/**
- * Issue #3839 — Stock Copilot on any declared broker/mode.
+﻿/**
+ * Issue #3839 â€” Stock Copilot on any declared broker/mode.
  *
  * Pins:
  * 1. The catalog declares Alpaca paper/live, E*TRADE paper/live, and
  *    Public paper/live as copilot-capable; the list is derived, never
  *    hand-written. (Public joins in #3990: TEST maps to the paper
  *    bucket and placement there is refused with
- *    FAILURE_PUBLIC_NO_PAPER_MODE — Public has no paper trading.)
+ *    FAILURE_PUBLIC_NO_PAPER_MODE â€” Public has no paper trading.)
  * 2. The copilot selection resolves each of the six combinations, and an
  *    absent selection still resolves to Alpaca paper.
  * 3. The prompt steering names the ACTIVE broker's tools/mode and bracket
@@ -38,14 +38,14 @@ import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import type { Env } from "../src/types";
 
 const COMBOS = [
-  { broker: "alpaca", environment: "TEST", mode: "paper" },
-  { broker: "alpaca", environment: "PROD", mode: "live" },
-  { broker: "etrade", environment: "TEST", mode: "paper" },
-  { broker: "etrade", environment: "PROD", mode: "live" },
-  // Issue #3990: Public joins the copilot brokers — TEST is the paper
+  { broker: "alpaca", environment: "paper", mode: "paper" },
+  { broker: "alpaca", environment: "live", mode: "live" },
+  { broker: "etrade", environment: "paper", mode: "paper" },
+  { broker: "etrade", environment: "live", mode: "live" },
+  // Issue #3990: Public joins the copilot brokers â€” TEST is the paper
   // bucket (placement refused, no paper mode) and PROD is live.
-  { broker: "public", environment: "TEST", mode: "paper" },
-  { broker: "public", environment: "PROD", mode: "live" },
+  { broker: "public", environment: "paper", mode: "paper" },
+  { broker: "public", environment: "live", mode: "live" },
 ] as const;
 
 function makeOrm(): DatabaseORM {
@@ -117,12 +117,12 @@ describe("broker-aware Stock Copilot steering (#3839)", () => {
       brokerId: "etrade",
       brokerLabel: "E*TRADE",
       mode: "paper",
-      environment: "TEST",
+      environment: "paper",
       tools: etrade.tools,
       bracketOrders: etrade.bracketOrders,
       percentBrackets: etrade.percentBrackets,
     });
-    expect(steering).toContain("E*TRADE · paper (TEST)");
+    expect(steering).toContain("E*TRADE Â· paper (TEST)");
     expect(steering).toContain("tool_openaimp_broker_order_preview");
     expect(steering).toContain("tool_openaimp_etrade_execute_order");
     expect(steering).not.toContain("tool_openaimp_alpaca_preview_order");
@@ -134,12 +134,12 @@ describe("broker-aware Stock Copilot steering (#3839)", () => {
       brokerId: "alpaca",
       brokerLabel: "Alpaca",
       mode: "live",
-      environment: "PROD",
+      environment: "live",
       tools: alpaca.tools,
       bracketOrders: alpaca.bracketOrders,
       percentBrackets: alpaca.percentBrackets,
     });
-    expect(steering).toContain("Alpaca · live (PROD)");
+    expect(steering).toContain("Alpaca Â· live (PROD)");
     expect(steering).toContain("tool_openaimp_alpaca_place_order");
     expect(steering).not.toContain("tool_openaimp_etrade_preview_order");
     expect(steering).toMatch(/Bracket exits are NATIVE/);
@@ -150,7 +150,7 @@ describe("broker-aware Stock Copilot steering (#3839)", () => {
       brokerId: "alpaca",
       brokerLabel: "Alpaca",
       mode: "paper",
-      environment: "TEST",
+      environment: "paper",
       tools: alpaca.tools,
       bracketOrders: alpaca.bracketOrders,
       percentBrackets: alpaca.percentBrackets,
@@ -163,7 +163,7 @@ describe("E*TRADE percent bracket preview (#3839)", () => {
   it("converts +4%/-2% from the user limit and marks the draft preview-only", async () => {
     const orm = makeOrm();
     const platform = new ETradeTradingPlatform(
-      { ETRADE_ENVIRONMENT: "sandbox" } as unknown as Env,
+      { ETRADE_ENVIRONMENT: "paper" } as unknown as Env,
       orm,
       "trader_3839",
     );
@@ -188,7 +188,7 @@ describe("E*TRADE percent bracket preview (#3839)", () => {
   it("places the entry order and separate bracket exits on approval (#3839 / #4667)", async () => {
     const orm = makeOrm();
     const platform = new ETradeTradingPlatform(
-      { ETRADE_ENVIRONMENT: "sandbox" } as unknown as Env,
+      { ETRADE_ENVIRONMENT: "paper" } as unknown as Env,
       orm,
       "trader_3839",
     );

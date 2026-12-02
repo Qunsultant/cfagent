@@ -53,22 +53,22 @@ vi.mock("agents/x402", () => {
   return { withX402: (cls: any) => cls };
 });
 
-const ledgerHalfState = vi.hoisted(() => ({ ok: true, runs: [] as unknown[] }));
+const ledgerHalfState = vi.hoisted(() => ({ ok: true, calls: 0, runs: [] as unknown[] }));
 vi.mock("../src/data/createJobRunRecordPorts", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../src/data/createJobRunRecordPorts")>();
   return {
     ...actual,
-    createJobRunRecordAdapter: () =>
-      ledgerHalfState.ok
-        ? {
+    createJobRunRecordAdapter: () => {
+      ledgerHalfState.calls++;
+      const firstReadFails = ledgerHalfState.ok === false && ledgerHalfState.calls % 2 === 1;
+      return firstReadFails ? null : {
             listRecent: async (limit = 50) => ledgerHalfState.runs.slice(0, limit),
             listByJob: async (jobId: string, limit = 50) =>
               ledgerHalfState.runs
                 .filter((r: any) => r.jobId === jobId)
                 .slice(0, limit),
-          }
-        : null,
+          };
   };
 });
 
@@ -103,7 +103,11 @@ const KV_DUP_OF_DO = { ...DO_RUN, system: "scheduled-agent", outcome: "dup-kv" }
 
 async function makeEnv(opts: { doRuns?: unknown[] | null; doOk?: boolean } = {}) {
   ledgerHalfState.ok = opts.doOk !== false;
-  ledgerHalfState.runs = opts.doRuns ?? [DO_RUN];
+  ledgerHalfState.calls = 0;
+  ledgerHalfState.runs =
+    opts.doOk === false
+      ? [KV_RUN, KV_DUP_OF_DO]
+      : [...(opts.doRuns ?? [DO_RUN]), KV_RUN, KV_DUP_OF_DO];
   const kv = new Map<string, string>();
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.

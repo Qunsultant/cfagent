@@ -1,5 +1,5 @@
-/**
- * Issue #3471 — the Stock Copilot push leg: a broker/mode selection
+﻿/**
+ * Issue #3471 â€” the Stock Copilot push leg: a broker/mode selection
  * change NOTIFIES the affected user's OrchestratorAgent through the
  * agent's built-in webhook channel (#3474, PortThink), instead of
  * the copilot learning about it at the next cycle firing or the
@@ -8,27 +8,27 @@
  * Pins:
  * - The signing seam: the port's verifier accepts exactly what the
  *   delivery side signs (HMAC-SHA256 over the raw body, the
- *   `sha256=<hex>` header) — one scheme, both sides in the port's
+ *   `sha256=<hex>` header) â€” one scheme, both sides in the port's
  *   pure mapping module.
  * - Delivery: after a selection write commits, the Worker delivers
  *   a signed POST to the affected login's instance at the reserved
  *   `/webhooks/settings` path, in-Worker (the instance's DO stub
- *   fetch — the same dispatch every production request uses). The
+ *   fetch â€” the same dispatch every production request uses). The
  *   payload carries the FACT of change only (kind, login,
- *   changedAt) — never a value the hook should trust.
- * - Fail-open to the floor: no THINK_WEBHOOK_SECRET ⇒ the delivery
+ *   changedAt) â€” never a value the hook should trust.
+ * - Fail-open to the floor: no THINK_WEBHOOK_SECRET â‡’ the delivery
  *   is SKIPPED with a loud structured log (never sent unsigned);
  *   a failed/refused delivery never throws and never fails the
- *   user's settings write — #3473's observe floor bounds the
+ *   user's settings write â€” #3473's observe floor bounds the
  *   staleness behind it.
  * - The hook: a settings event for the instance's OWN login
  *   re-resolves the selection through the #3451 resolver and
  *   compares it with the selection held in the instance's state.
- *   A change writes a "selection changed" entry (old → new,
+ *   A change writes a "selection changed" entry (old â†’ new,
  *   source: notified) into the copilot activity feed through the
  *   activity port and setStates the new selection (the base
- *   Agent broadcast #3472 consumes). No change ⇒ no record, no
- *   broadcast. A different login's event ⇒ ignored. The first
+ *   Agent broadcast #3472 consumes). No change â‡’ no record, no
+ *   broadcast. A different login's event â‡’ ignored. The first
  *   notification establishes the held baseline silently.
  * - Both real write routes notify after the write commits: the
  *   environment switch (mode) and the tenant providers POST
@@ -212,14 +212,14 @@ describe("settings-change webhook delivery (#3471)", () => {
     expect(req.method).toBe("POST");
     expect(new URL(req.url).pathname).toBe(`/agents/orchestrator-agent/${LOGIN}/webhooks/settings`);
     const raw = await req.text();
-    // The payload is the FACT of change — no broker/mode values for a hook to trust.
+    // The payload is the FACT of change â€” no broker/mode values for a hook to trust.
     expect(JSON.parse(raw)).toEqual({ kind: "mode_changed", login: LOGIN, changedAt: CHANGED_AT });
     const signature = req.headers.get(THINK_WEBHOOK_SIGNATURE_HEADER);
     await expect(verifyThinkWebhookSignature(raw, signature, SECRET)).resolves.toBe(true);
   });
 
-  it("skips with a loud log when THINK_WEBHOOK_SECRET is unset — never sends unsigned, never throws", async () => {
-    // Issue #3515 S3: the skip logs through the S2 structured logger —
+  it("skips with a loud log when THINK_WEBHOOK_SECRET is unset â€” never sends unsigned, never throws", async () => {
+    // Issue #3515 S3: the skip logs through the S2 structured logger â€”
     // one JSON event line via console.info. Assert on the parsed event.
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
@@ -278,11 +278,11 @@ describe("settings-change webhook delivery (#3471)", () => {
 
 describe("orchestrator settings webhook hook (#3471)", () => {
   it("first notification establishes the held baseline silently: state set, no activity record", async () => {
-    const rig = await hookRig({ storedEnvironment: "TEST", brokerId: "alpaca" });
+    const rig = await hookRig({ storedEnvironment: "paper", brokerId: "alpaca" });
     await handleSettingsWebhook(undefined, undefined, rig.ctx, settingsEvent({ kind: "mode_changed", login: LOGIN, changedAt: CHANGED_AT }));
     expect(readHeldCopilotSelection(rig.cell.value)).toEqual({
       brokerId: "alpaca",
-      environment: "TEST",
+      environment: "paper",
       mode: "paper",
       source: "notified",
       updatedAt: CHANGED_AT,
@@ -292,12 +292,12 @@ describe("orchestrator settings webhook hook (#3471)", () => {
     expect(rig.audits).toHaveLength(0);
   });
 
-  it("a mode change against the baseline records old → new (source: notified), updates state, and audits", async () => {
+  it("a mode change against the baseline records old â†’ new (source: notified), updates state, and audits", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const rig = await hookRig({
-      storedEnvironment: "PROD",
+      storedEnvironment: "live",
       brokerId: "alpaca",
-      heldState: heldSelection("alpaca", "TEST", "paper"),
+      heldState: heldSelection("alpaca", "paper", "paper"),
     });
     await handleSettingsWebhook(undefined, undefined, rig.ctx, settingsEvent({ kind: "mode_changed", login: LOGIN, changedAt: CHANGED_AT }));
     const records = rig.activity.listActivity(LOGIN, 10);
@@ -307,11 +307,11 @@ describe("orchestrator settings webhook hook (#3471)", () => {
       outcome: "selection_changed",
       entries: [],
       exits: [],
-      detail: "alpaca · paper → alpaca · live (source: notified)",
+      detail: "alpaca Â· paper â†’ alpaca Â· live (source: notified)",
     });
     expect(readHeldCopilotSelection(rig.cell.value)).toMatchObject({
       brokerId: "alpaca",
-      environment: "PROD",
+      environment: "live",
       mode: "live",
     });
     expect(rig.cell.broadcasts).toHaveLength(1);
@@ -323,11 +323,11 @@ describe("orchestrator settings webhook hook (#3471)", () => {
     ]);
   });
 
-  it("a broker change against the baseline records the old → new broker", async () => {
+  it("a broker change against the baseline records the old â†’ new broker", async () => {
     const rig = await hookRig({
-      storedEnvironment: "TEST",
+      storedEnvironment: "paper",
       brokerId: "etrade",
-      heldState: heldSelection("alpaca", "TEST", "paper"),
+      heldState: heldSelection("alpaca", "paper", "paper"),
     });
     await handleSettingsWebhook(
       undefined, undefined, rig.ctx,
@@ -335,15 +335,15 @@ describe("orchestrator settings webhook hook (#3471)", () => {
     );
     const records = rig.activity.listActivity(LOGIN, 10);
     expect(records).toHaveLength(1);
-    expect(records[0].detail).toBe("alpaca · paper → etrade · paper (source: notified)");
+    expect(records[0].detail).toBe("alpaca Â· paper â†’ etrade Â· paper (source: notified)");
     expect(readHeldCopilotSelection(rig.cell.value)).toMatchObject({ brokerId: "etrade", mode: "paper" });
   });
 
   it("a notification that changes nothing is silent: no record, no broadcast, no audit", async () => {
     const rig = await hookRig({
-      storedEnvironment: "TEST",
+      storedEnvironment: "paper",
       brokerId: "alpaca",
-      heldState: heldSelection("alpaca", "TEST", "paper"),
+      heldState: heldSelection("alpaca", "paper", "paper"),
     });
     await handleSettingsWebhook(undefined, undefined, rig.ctx, settingsEvent({ kind: "mode_changed", login: LOGIN, changedAt: CHANGED_AT }));
     expect(rig.activity.listActivity(LOGIN, 10)).toHaveLength(0);
@@ -351,12 +351,12 @@ describe("orchestrator settings webhook hook (#3471)", () => {
     expect(rig.audits).toHaveLength(0);
   });
 
-  it("an event naming a different login is ignored — the hook acts only for its own instance", async () => {
-    // Issue #3515 S3: the ignore logs through the S2 structured logger —
+  it("an event naming a different login is ignored â€” the hook acts only for its own instance", async () => {
+    // Issue #3515 S3: the ignore logs through the S2 structured logger â€”
     // one JSON event line via console.info. Assert on the parsed event.
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
-      const rig = await hookRig({ storedEnvironment: "PROD", brokerId: "alpaca" });
+      const rig = await hookRig({ storedEnvironment: "live", brokerId: "alpaca" });
       await handleSettingsWebhook(
         undefined, undefined, rig.ctx,
         settingsEvent({ kind: "mode_changed", login: "bob", changedAt: CHANGED_AT }),
@@ -378,7 +378,7 @@ describe("orchestrator settings webhook hook (#3471)", () => {
 
   it("a context-less instance cannot verify ownership and ignores the event", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const rig = await hookRig({ storedEnvironment: "PROD", brokerId: "alpaca", ownLogin: undefined });
+    const rig = await hookRig({ storedEnvironment: "live", brokerId: "alpaca", ownLogin: undefined });
     await handleSettingsWebhook(undefined, undefined, rig.ctx, settingsEvent({ kind: "mode_changed", login: LOGIN, changedAt: CHANGED_AT }));
     expect(rig.activity.listActivity(LOGIN, 10)).toHaveLength(0);
     expect(rig.cell.broadcasts).toHaveLength(0);
@@ -386,7 +386,7 @@ describe("orchestrator settings webhook hook (#3471)", () => {
 
   it("an unresolved selection (broker store unbound) records and broadcasts nothing", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const rig = await hookRig({ storedEnvironment: "PROD", commercial: null });
+    const rig = await hookRig({ storedEnvironment: "live", commercial: null });
     await handleSettingsWebhook(undefined, undefined, rig.ctx, settingsEvent({ kind: "mode_changed", login: LOGIN, changedAt: CHANGED_AT }));
     expect(rig.activity.listActivity(LOGIN, 10)).toHaveLength(0);
     expect(rig.cell.broadcasts).toHaveLength(0);
@@ -394,7 +394,7 @@ describe("orchestrator settings webhook hook (#3471)", () => {
 
   it("non-settings sources and malformed payloads are ignored", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const rig = await hookRig({ storedEnvironment: "PROD", brokerId: "alpaca" });
+    const rig = await hookRig({ storedEnvironment: "live", brokerId: "alpaca" });
     await handleSettingsWebhook(undefined, undefined, rig.ctx, settingsEvent({ kind: "mode_changed", login: LOGIN, changedAt: CHANGED_AT }, "github"));
     await handleSettingsWebhook(undefined, undefined, rig.ctx, settingsEvent({ kind: "something_else", login: LOGIN, changedAt: CHANGED_AT }));
     await handleSettingsWebhook(undefined, undefined, rig.ctx, settingsEvent({ login: LOGIN }));
@@ -438,7 +438,7 @@ function apiPost(path: string, body: unknown, login?: string): Request {
 describe("environment switch notifies the mode change (#3471)", () => {
   it("a persisted switch notifies mode_changed for the session login", async () => {
     const { ctx, notifications } = switchCtx();
-    const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "PROD" }, LOGIN));
+    const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "live" }, LOGIN));
     expect(res.status).toBe(200);
     expect(notifications).toHaveLength(1);
     expect(notifications[0]).toMatchObject({ kind: "mode_changed", login: LOGIN });
@@ -454,16 +454,16 @@ describe("environment switch notifies the mode change (#3471)", () => {
 
   it("a switch that cannot persist (no writer) fails closed and notifies nothing", async () => {
     const { ctx, notifications } = switchCtx({ writeSetting: undefined });
-    const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "TEST" }, LOGIN));
+    const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "paper" }, LOGIN));
     expect(res.status).toBe(500);
     expect(notifications).toHaveLength(0);
   });
 
   it("a switch without a session login still persists, but no instance is notified", async () => {
     const { store, ctx, notifications } = switchCtx();
-    const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "TEST" }));
+    const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "paper" }));
     expect(res.status).toBe(200);
-    expect(store.get(BROKER_ENVIRONMENT_SETTING_KEY)).toBe("TEST");
+    expect(store.get(BROKER_ENVIRONMENT_SETTING_KEY)).toBe("paper");
     expect(notifications).toHaveLength(0);
   });
 });
@@ -559,12 +559,12 @@ describe("tenant providers POST notifies the broker change (#3471)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// End to end: route → signed in-Worker delivery → PortThink channel → hook
+// End to end: route â†’ signed in-Worker delivery â†’ PortThink channel â†’ hook
 // ---------------------------------------------------------------------------
 
 describe("end to end through the real PortThink channel (#3471 on #3474)", () => {
   it("a mode switch lands as a selection-changed activity entry on the user's instance", async () => {
-    const rig = await hookRig({ storedEnvironment: "TEST", brokerId: "alpaca" });
+    const rig = await hookRig({ storedEnvironment: "paper", brokerId: "alpaca" });
 
     /** The receiver: a PortThink agent whose hook is the orchestrator's settings handler. */
     class ReceiverAgent extends PortThink {
@@ -605,7 +605,7 @@ describe("end to end through the real PortThink channel (#3471 on #3474)", () =>
     const { ctx } = switchCtx({ notifySettingsChanged: notify });
     // First switch (TEST, the already-stored value): the delivery
     // establishes the instance's held baseline.
-    const first = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "TEST" }, LOGIN));
+    const first = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "paper" }, LOGIN));
     expect(first.status).toBe(200);
     await deferred[0];
     expect(rig.activity.listActivity(LOGIN, 10)).toHaveLength(0);
@@ -616,15 +616,15 @@ describe("end to end through the real PortThink channel (#3471 on #3474)", () =>
 
     // The user flips to PROD in the panel menu; the stored setting
     // the resolver reads is the new one by the time the hook runs.
-    rig.settings.set(BROKER_ENVIRONMENT_SETTING_KEY, "PROD");
-    const second = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "PROD" }, LOGIN));
+    rig.settings.set(BROKER_ENVIRONMENT_SETTING_KEY, "live");
+    const second = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "live" }, LOGIN));
     expect(second.status).toBe(200);
     await deferred[1];
     const records = rig.activity.listActivity(LOGIN, 10);
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({
       outcome: "selection_changed",
-      detail: "alpaca · paper → alpaca · live (source: notified)",
+      detail: "alpaca Â· paper â†’ alpaca Â· live (source: notified)",
     });
     const broadcasts = (receiver as unknown as { stateBroadcasts: unknown[] }).stateBroadcasts;
     expect(broadcasts.length).toBeGreaterThanOrEqual(2);
@@ -635,9 +635,9 @@ describe("end to end through the real PortThink channel (#3471 on #3474)", () =>
     const { ns, received } = fakeNamespace();
     const notify = createSettingsChangeNotifier({ ORCHESTRATOR_AGENT: ns } as never);
     const { store, ctx } = switchCtx({ notifySettingsChanged: notify });
-    const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "PROD" }, LOGIN));
+    const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "live" }, LOGIN));
     expect(res.status).toBe(200);
-    expect(store.get(BROKER_ENVIRONMENT_SETTING_KEY)).toBe("PROD");
+    expect(store.get(BROKER_ENVIRONMENT_SETTING_KEY)).toBe("live");
     // Delivery is fire-and-forget; give the skipped attempt its tick.
     await new Promise((r) => setTimeout(r, 10));
     expect(received).toHaveLength(0);

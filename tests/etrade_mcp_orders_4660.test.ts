@@ -1,5 +1,5 @@
-/**
- * Issue #4660 — Gap 8 of #4634: "E*TRADE has no MCP orders or cancel tools".
+﻿/**
+ * Issue #4660 â€” Gap 8 of #4634: "E*TRADE has no MCP orders or cancel tools".
  *
  * Chat could list and cancel Alpaca and Public orders but not E*TRADE's: the
  * catalog declared `orders: null, cancel: null` for it and the command module had
@@ -29,7 +29,7 @@ const SANDBOX_ENV = {
   ETRADE_OAUTH_TOKEN: "tok_4660",
   ETRADE_OAUTH_TOKEN_SECRET: "toksec_4660",
   ETRADE_ACCOUNT_ID_KEY: "acct_4660",
-  ETRADE_ENVIRONMENT: "sandbox",
+  ETRADE_ENVIRONMENT: "paper",
 } as unknown as Env;
 
 const ORDERS_PAYLOAD = {
@@ -94,11 +94,11 @@ function context() {
     sessionId: HUMAN_DID,
     audit: vi.fn(),
     // The stored mode is the authority (no per-call override on these tools).
-    readSettingRaw: (key: string) => (key === "etrade:environment" ? "TEST" : null),
+    readSettingRaw: (key: string) => (key === "etrade:environment" ? "paper" : null),
   } as any;
 }
 
-describe("#4660 — E*TRADE order tools exist, with the right scope and wiring", () => {
+describe("#4660 â€” E*TRADE order tools exist, with the right scope and wiring", () => {
   it("registers both tools and declares exactly one scope each", () => {
     const names = McpToolFactory.getAllTools().map((tool) => tool.name);
     expect(names).toContain("etrade_orders");
@@ -110,13 +110,13 @@ describe("#4660 — E*TRADE order tools exist, with the right scope and wiring",
   it("names them in the broker catalog's copilot block, like Alpaca and Public", () => {
     expect(BROKER_CATALOG.etrade.copilot.tools.orders).toBe("etrade_orders");
     expect(BROKER_CATALOG.etrade.copilot.tools.cancel).toBe("etrade_cancel_order");
-    // The other two brokers keep their own tools — no cross-broker aliasing.
+    // The other two brokers keep their own tools â€” no cross-broker aliasing.
     expect(BROKER_CATALOG.alpaca.copilot.tools.orders).toBe("alpaca_orders");
     expect(BROKER_CATALOG.public.copilot.tools.orders).toBe("public_orders");
   });
 });
 
-describe("#4660 — etrade_orders reads the tenant's orders", () => {
+describe("#4660 â€” etrade_orders reads the tenant's orders", () => {
   beforeEach(() => vi.restoreAllMocks());
   afterEach(() => vi.unstubAllGlobals());
 
@@ -127,7 +127,7 @@ describe("#4660 — etrade_orders reads the tenant's orders", () => {
 
     expect(result.success).toBe(true);
     expect(result.count).toBe(1);
-    expect(result.environment).toBe("TEST");
+    expect(result.environment).toBe("paper");
     // The client maps the broker payload onto the neutral row; orderId stays
     // the broker's own numeric id (stringified only by callers that need text).
     expect(String(result.orders[0].orderId)).toBe("700001");
@@ -136,12 +136,12 @@ describe("#4660 — etrade_orders reads the tenant's orders", () => {
     expect(ctx.audit).toHaveBeenCalledWith(
       "etrade.orders_queried",
       "trading",
-      expect.objectContaining({ status: "open", count: 1, environment: "TEST" }),
+      expect.objectContaining({ status: "open", count: 1, environment: "paper" }),
     );
   });
 });
 
-describe("#4660 — etrade_cancel_order returns the broker's receipt", () => {
+describe("#4660 â€” etrade_cancel_order returns the broker's receipt", () => {
   beforeEach(() => vi.restoreAllMocks());
   afterEach(() => vi.unstubAllGlobals());
 
@@ -157,7 +157,7 @@ describe("#4660 — etrade_cancel_order returns the broker's receipt", () => {
     expect(ctx.audit).toHaveBeenCalledWith(
       "etrade.order_cancelled",
       "trading",
-      expect.objectContaining({ success: true, environment: "TEST" }),
+      expect.objectContaining({ success: true, environment: "paper" }),
     );
   });
 
@@ -170,7 +170,7 @@ describe("#4660 — etrade_cancel_order returns the broker's receipt", () => {
   });
 });
 
-describe("#4660/#6509 — chat is steered at the neutral order tools", () => {
+describe("#4660/#6509 â€” chat is steered at the neutral order tools", () => {
   it("routes an E*TRADE session's list/cancel through the neutral tools", () => {
     const resolved = resolvePromptBrokerTools({ activeBroker: "etrade", activeMode: "live" });
     expect(resolved.ordersTool).toBe("tool_openaimp_broker_orders_list");

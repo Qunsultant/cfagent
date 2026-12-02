@@ -1,6 +1,6 @@
-/** @vitest-environment jsdom */
+﻿/** @vitest-environment jsdom */
 /**
- * Issue #4649 — Gap 1 of #4634: Public.com must never read "Paper".
+ * Issue #4649 â€” Gap 1 of #4634: Public.com must never read "Paper".
  *
  * Pinned here:
  *  - the fact "this broker has a paper mode" is DECLARED in the broker catalog
@@ -9,8 +9,8 @@
  *    paper account, and still renders it for the brokers that have one;
  *  - the predicates behind the Notice and the confirmation (which broker needs
  *    live, which switch needs a confirm) answer for the impossible pair only;
- *  - the dialog copy names the broker, the real-money consequence and — for a
- *    no-paper broker — why live is the only placeable mode;
+ *  - the dialog copy names the broker, the real-money consequence and â€” for a
+ *    no-paper broker â€” why live is the only placeable mode;
  *  - the settings menu, in the impossible `public + TEST` state, SHOWS the
  *    standing Notice; selecting Public while on a paper-capable broker asks
  *    first (no POST), and confirming stores the broker AND flips the mode to
@@ -34,7 +34,7 @@ import { BrokerDynamicMenu } from "../src/client/BrokerDynamicMenu";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-describe("#4649 — the broker's paper-mode capability is declared once", () => {
+describe("#4649 â€” the broker's paper-mode capability is declared once", () => {
   it("declares paperMode for every routed broker, and only Public has none", () => {
     for (const broker of ROUTED_BROKER_IDS) {
       expect(typeof brokerHasPaperMode(broker), broker).toBe("boolean");
@@ -51,7 +51,7 @@ describe("#4649 — the broker's paper-mode capability is declared once", () => 
   });
 });
 
-describe("#4649 — the crumb never shows Paper for a no-paper broker", () => {
+describe("#4649 â€” the crumb never shows Paper for a no-paper broker", () => {
   it("renders Public.com as Live Execution in both stored modes", () => {
     for (const accountMode of ["paper", "live"] as const) {
       expect(brokerModeLabel({ broker: "public", brokerLabel: "Public.com", accountMode })).toBe(
@@ -79,18 +79,18 @@ describe("#4649 — the crumb never shows Paper for a no-paper broker", () => {
   });
 });
 
-describe("#4649 — the Notice and the confirmation answer for the impossible pair only", () => {
+describe("#4649 â€” the Notice and the confirmation answer for the impossible pair only", () => {
   it("needs live only for a no-paper broker while the stored mode is paper", () => {
-    expect(needsLiveModeForBroker("public", "TEST")).toBe(true);
-    expect(needsLiveModeForBroker("public", "PROD")).toBe(false);
-    expect(needsLiveModeForBroker("etrade", "TEST")).toBe(false);
-    expect(needsLiveModeForBroker("alpaca", "TEST")).toBe(false);
+    expect(needsLiveModeForBroker("public", "paper")).toBe(true);
+    expect(needsLiveModeForBroker("public", "live")).toBe(false);
+    expect(needsLiveModeForBroker("etrade", "paper")).toBe(false);
+    expect(needsLiveModeForBroker("alpaca", "paper")).toBe(false);
   });
 
-  it("confirms only the TEST→PROD direction", () => {
-    expect(requiresLiveModeConfirm("PROD", "TEST")).toBe(true);
-    expect(requiresLiveModeConfirm("PROD", "PROD")).toBe(false);
-    expect(requiresLiveModeConfirm("TEST", "PROD")).toBe(false);
+  it("confirms only the TESTâ†’PROD direction", () => {
+    expect(requiresLiveModeConfirm("live", "paper")).toBe(true);
+    expect(requiresLiveModeConfirm("live", "live")).toBe(false);
+    expect(requiresLiveModeConfirm("paper", "live")).toBe(false);
   });
 
   it("names the broker, the real-money consequence, and the no-paper reason", () => {
@@ -113,7 +113,7 @@ describe("#4649 — the Notice and the confirmation answer for the impossible pa
   });
 });
 
-describe("#4649 — the settings menu discloses and confirms", () => {
+describe("#4649 â€” the settings menu discloses and confirms", () => {
   let container: HTMLDivElement;
   let root: Root;
   let calls: { url: string; method: string; body?: string }[];
@@ -180,7 +180,7 @@ describe("#4649 — the settings menu discloses and confirms", () => {
     expect(container.textContent).toContain("Public.com has no paper mode");
     expect(container.textContent).toMatch(/preview and data only/i);
 
-    // 2. A paper-capable broker selection is stored immediately — no dialog.
+    // 2. A paper-capable broker selection is stored immediately â€” no dialog.
     await click(buttonByText("Alpaca"));
     expect(calls.some((c) => c.url.includes("/api/tenant/settings/providers") && c.body?.includes('"alpaca"'))).toBe(true);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
@@ -200,7 +200,7 @@ describe("#4649 — the settings menu discloses and confirms", () => {
     await click(buttonByText("Switch to live trading", dialog!));
     expect(calls.some((c) => c.url.includes("/api/tenant/settings/providers") && c.body?.includes('"public"'))).toBe(true);
     expect(
-      calls.some((c) => c.url.includes("/api/environment/switch") && c.body?.includes('"PROD"')),
+      calls.some((c) => c.url.includes("/api/environment/switch") && c.body?.includes('"live"')),
     ).toBe(true);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+﻿import { describe, it, expect } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import {
   createMembership,
@@ -21,13 +21,13 @@ import {
 import type { ScreenSelectionReaders } from "../src/services/providerConnections";
 
 /**
- * Issue #3460 slice 1 — the provider-connection configuration seam.
+ * Issue #3460 slice 1 â€” the provider-connection configuration seam.
  *
- * The screen path resolves ONE validated selection — (provider
- * connection, external account, environment) — from tenant-scoped
+ * The screen path resolves ONE validated selection â€” (provider
+ * connection, external account, environment) â€” from tenant-scoped
  * configuration, server-side, with no default broker and no
  * fail-open. Unconfigured, store-unavailable, unbound, or
- * cross-tenant ⇒ a named refusal, never E*TRADE.
+ * cross-tenant â‡’ a named refusal, never E*TRADE.
  */
 
 const NOW = 1_800_000_000_000;
@@ -66,72 +66,72 @@ async function seedMember(
 
 describe("connection ids", () => {
   it("derives a stable id from broker + environment + login", () => {
-    expect(connectionIdFor("alpaca", "TEST", "Alice")).toBe(
-      "alpaca:TEST:alice",
+    expect(connectionIdFor("alpaca", "paper", "Alice")).toBe(
+      "alpaca:paper:alice",
     );
-    expect(connectionIdFor("etrade", "PROD", "bob")).toBe("etrade:PROD:bob");
+    expect(connectionIdFor("etrade", "live", "bob")).toBe("etrade:live:bob");
   });
 
   it("round-trips through parse, and rejects malformed ids", () => {
-    const id = connectionIdFor("alpaca", "PROD", "alice");
+    const id = connectionIdFor("alpaca", "live", "alice");
     expect(parseConnectionId(id)).toEqual({
       id,
       brokerId: "alpaca",
-      environment: "PROD",
+      environment: "live",
       userLogin: "alice",
     });
-    expect(parseConnectionId("alpaca:PROD")).toBeNull();
-    expect(parseConnectionId("unknown:TEST:alice")).toBeNull();
+    expect(parseConnectionId("alpaca:live")).toBeNull();
+    expect(parseConnectionId("unknown:paper:alice")).toBeNull();
     expect(parseConnectionId("alpaca:SIDEWAYS:alice")).toBeNull();
-    expect(parseConnectionId("alpaca:TEST:")).toBeNull();
+    expect(parseConnectionId("alpaca:paper:")).toBeNull();
     expect(parseConnectionId("")).toBeNull();
   });
 
   it("maps trading environments to context environments", () => {
-    expect(screenEnvironmentToContextEnvironment("TEST")).toBe("sandbox");
-    expect(screenEnvironmentToContextEnvironment("PROD")).toBe("live");
+    expect(screenEnvironmentToContextEnvironment("paper")).toBe("paper");
+    expect(screenEnvironmentToContextEnvironment("live")).toBe("live");
   });
 });
 
-describe("resolveScreenSelection — fail closed, no defaults", () => {
+describe("resolveScreenSelection â€” fail closed, no defaults", () => {
   it("resolves a configured Alpaca tenant to its connection + account", async () => {
     const result = await resolveScreenSelection(
-      readers({ readSettingRaw: () => "TEST" }),
+      readers({ readSettingRaw: () => "paper" }),
     );
     expect(result).toEqual({
       resolved: true,
       selection: {
-        connectionId: "alpaca:TEST:alice",
+        connectionId: "alpaca:paper:alice",
         brokerId: "alpaca",
-        environment: "TEST",
+        environment: "paper",
         mode: "paper",
         externalAccountId: "acct-1",
       },
     });
   });
 
-  it("maps PROD to live for both brokers", async () => {
+  it("maps live to live for both brokers", async () => {
     const result = await resolveScreenSelection(
       readers({
         commercial: {
           getTenantBrokerSelection: async () => "etrade",
         },
-        readSettingRaw: () => "PROD",
+        readSettingRaw: () => "live",
       }),
     );
     expect(result).toEqual({
       resolved: true,
       selection: {
-        connectionId: "etrade:PROD:alice",
+        connectionId: "etrade:live:alice",
         brokerId: "etrade",
-        environment: "PROD",
+        environment: "live",
         mode: "live",
         externalAccountId: "acct-1",
       },
     });
   });
 
-  it("resolves the existing alpaca/paper default when no broker selection is stored — never E*TRADE", async () => {
+  it("resolves the existing alpaca/paper default when no broker selection is stored â€” never E*TRADE", async () => {
     // Issue #5104 (DEFAULT part of B1): no stored selection is the
     // EXISTING vocabulary default (alpaca/paper), not a refusal.
     // A genuine store failure still refuses by name (next test).
@@ -143,16 +143,16 @@ describe("resolveScreenSelection — fail closed, no defaults", () => {
     expect(result).toEqual({
       resolved: true,
       selection: {
-        connectionId: "alpaca:TEST:alice",
+        connectionId: "alpaca:paper:alice",
         brokerId: "alpaca",
-        environment: "TEST",
+        environment: "paper",
         mode: "paper",
         externalAccountId: "acct-1",
       },
     });
   });
 
-  it("refuses STORE_UNAVAILABLE when the selection read throws — never fail-open", async () => {
+  it("refuses STORE_UNAVAILABLE when the selection read throws â€” never fail-open", async () => {
     const result = await resolveScreenSelection(
       readers({
         commercial: {
@@ -171,7 +171,7 @@ describe("resolveScreenSelection — fail closed, no defaults", () => {
 
   it("resolves the existing alpaca/paper default for a stored broker id that is not a known broker", async () => {
     // Issue #5104 (DEFAULT part of B1): an unknown stored id is an
-    // unconfigured tenant — the vocabulary default, not a refusal.
+    // unconfigured tenant â€” the vocabulary default, not a refusal.
     const result = await resolveScreenSelection(
       readers({
         commercial: {
@@ -182,16 +182,16 @@ describe("resolveScreenSelection — fail closed, no defaults", () => {
     expect(result).toEqual({
       resolved: true,
       selection: {
-        connectionId: "alpaca:TEST:alice",
+        connectionId: "alpaca:paper:alice",
         brokerId: "alpaca",
-        environment: "TEST",
+        environment: "paper",
         mode: "paper",
         externalAccountId: "acct-1",
       },
     });
   });
 
-  // Issue #4348 (S6) — a deployment's Alpaca key pair binds the connection.
+  // Issue #4348 (S6) â€” a deployment's Alpaca key pair binds the connection.
   // The incident: schedule creation refused `CONNECTION_NOT_BOUND: no
   // credential ... for this login` for a signed-in owner whose account is
   // connected with the deployment keys, because the default check asked only
@@ -204,15 +204,15 @@ describe("resolveScreenSelection — fail closed, no defaults", () => {
       } as never,
       userLogin: "owner@example.com",
       commercial: { getTenantBrokerSelection: async () => "alpaca" },
-      readSettingRaw: () => "TEST",
+      readSettingRaw: () => "paper",
       listAccounts: async () => ["acct-1"],
     });
     expect(result).toEqual({
       resolved: true,
       selection: {
-        connectionId: "alpaca:TEST:owner@example.com",
+        connectionId: "alpaca:paper:owner@example.com",
         brokerId: "alpaca",
-        environment: "TEST",
+        environment: "paper",
         mode: "paper",
         externalAccountId: "acct-1",
       },
@@ -224,7 +224,7 @@ describe("resolveScreenSelection — fail closed, no defaults", () => {
       env: {} as never,
       userLogin: "owner@example.com",
       commercial: { getTenantBrokerSelection: async () => "alpaca" },
-      readSettingRaw: () => "TEST",
+      readSettingRaw: () => "paper",
       listAccounts: async () => ["acct-1"],
     });
     expect(result.resolved).toBe(false);
@@ -268,9 +268,9 @@ describe("resolveScreenSelection — fail closed, no defaults", () => {
   });
 });
 
-describe("createScreenConnectionAuthority — the §8 binding authority", () => {
+describe("createScreenConnectionAuthority â€” the Â§8 binding authority", () => {
   // #7036: the authority composes the D1 membership store by
-  // default, which throws on an unbound AGENT_DB (#6989) — each
+  // default, which throws on an unbound AGENT_DB (#6989) â€” each
   // case below binds a mock D1 (isConnectionBound never reads
   // memberships; the store is only carried on the authority).
   it("binds a connection whose credential exists for the principal's login", async () => {
@@ -284,7 +284,7 @@ describe("createScreenConnectionAuthority — the §8 binding authority", () => 
       await authority.isConnectionBound({
         tenantId: "tenant-a",
         principalId: "user-1",
-        connectionId: "alpaca:TEST:alice",
+        connectionId: "alpaca:paper:alice",
       }),
     ).toBe(true);
   });
@@ -299,7 +299,7 @@ describe("createScreenConnectionAuthority — the §8 binding authority", () => 
       await authority.isConnectionBound({
         tenantId: "tenant-a",
         principalId: "user-1",
-        connectionId: "alpaca:TEST:alice",
+        connectionId: "alpaca:paper:alice",
       }),
     ).toBe(false);
   });
@@ -314,7 +314,7 @@ describe("createScreenConnectionAuthority — the §8 binding authority", () => 
       await authority.isConnectionBound({
         tenantId: "tenant-a",
         principalId: "user-1",
-        connectionId: "alpaca:TEST:alice",
+        connectionId: "alpaca:paper:alice",
       }),
     ).toBe(false);
   });
@@ -335,7 +335,7 @@ describe("createScreenConnectionAuthority — the §8 binding authority", () => 
   });
 });
 
-describe("resolveScreenExecutionContext — the §8 context for a screen run", () => {
+describe("resolveScreenExecutionContext â€” the Â§8 context for a screen run", () => {
   it("resolves a frozen context carrying the selection", async () => {
     const memberships = createMemoryMembershipStore();
     await seedMember(memberships);
@@ -350,9 +350,9 @@ describe("resolveScreenExecutionContext — the §8 context for a screen run", (
       tenantId: "tenant-a",
       taskId: "task-1",
       serviceId: "options-screen",
-      connectionId: "alpaca:TEST:alice",
+      connectionId: "alpaca:paper:alice",
       externalAccountId: "acct-1",
-      environment: "TEST",
+      environment: "paper",
       correlationId: "corr-1",
       nowMs: NOW,
     });
@@ -364,15 +364,15 @@ describe("resolveScreenExecutionContext — the §8 context for a screen run", (
       initiatingPrincipalId: "user-1",
       taskId: "task-1",
       serviceId: "options-screen",
-      connectionId: "alpaca:TEST:alice",
+      connectionId: "alpaca:paper:alice",
       externalAccountId: "acct-1",
-      environment: "sandbox",
+      environment: "paper",
       correlationId: "corr-1",
     });
     expect(Object.isFrozen(result.context)).toBe(true);
   });
 
-  it("round-trips across a boundary: serialize → parse → revalidate", async () => {
+  it("round-trips across a boundary: serialize â†’ parse â†’ revalidate", async () => {
     const memberships = createMemoryMembershipStore();
     await seedMember(memberships);
     const authority = createScreenConnectionAuthority({
@@ -386,8 +386,8 @@ describe("resolveScreenExecutionContext — the §8 context for a screen run", (
       tenantId: "tenant-a",
       taskId: "task-1",
       serviceId: "options-screen",
-      connectionId: "alpaca:TEST:alice",
-      environment: "TEST",
+      connectionId: "alpaca:paper:alice",
+      environment: "paper",
       nowMs: NOW,
     });
     expect(result.ok).toBe(true);
@@ -415,8 +415,8 @@ describe("resolveScreenExecutionContext — the §8 context for a screen run", (
       tenantId: "tenant-b",
       taskId: "task-1",
       serviceId: "options-screen",
-      connectionId: "alpaca:TEST:alice",
-      environment: "TEST",
+      connectionId: "alpaca:paper:alice",
+      environment: "paper",
       nowMs: NOW,
     });
     expect(result.ok).toBe(false);
@@ -438,8 +438,8 @@ describe("resolveScreenExecutionContext — the §8 context for a screen run", (
       tenantId: "tenant-a",
       taskId: "task-1",
       serviceId: "options-screen",
-      connectionId: "alpaca:TEST:alice",
-      environment: "TEST",
+      connectionId: "alpaca:paper:alice",
+      environment: "paper",
       nowMs: NOW,
     });
     expect(result.ok).toBe(false);

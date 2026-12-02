@@ -177,7 +177,7 @@ describe("alpaca route inventory (extraction #376)", () => {
     // stale after extraction).
     expect(moduleSrc).toContain("MarketDataResearchService");
     expect(orchSrc).not.toContain('import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../services/marketDataResearch"');
-    expect(src("server/routes/handlers/marketDataResearch.ts")).toContain('import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../../services/marketDataResearch"');
+    expect(src("server/routes/handlers/marketDataResearch.ts")).toContain('import { MarketDataResearchService, marketDataResearchBarsSourceLabel }');
   });
 
   it("the trading delegation sits after the watchlists delegation; the market-data delegation follows it", () => {

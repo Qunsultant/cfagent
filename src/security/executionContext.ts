@@ -317,6 +317,11 @@ export async function resolveExecutionContext(
   authority: ExecutionContextAuthority,
   input: ResolveExecutionContextInput,
 ): Promise<ResolveExecutionContextResult> {
+  const rawEnvironment = String(input.environment ?? "").trim().toLowerCase();
+  const environment: ExecutionEnvironment =
+    rawEnvironment === "test" || rawEnvironment === "sandbox" ? "paper" :
+    rawEnvironment === "prod" ? "live" :
+    rawEnvironment === "paper" || rawEnvironment === "live" ? rawEnvironment : input.environment;
   // 1. Shape. Every identifier the context will carry must be a
   //    well-formed field; a malformed identifier never reaches
   //    the PDP or the binding authority.
@@ -351,7 +356,7 @@ export async function resolveExecutionContext(
       return deny(input, "INVALID_FIELD", `${name} must be a non-empty string when present`);
     }
   }
-  if (input.environment !== "paper" && input.environment !== "live") {
+  if (environment !== "paper" && environment !== "live") {
     return deny(input, "INVALID_FIELD", "environment must be paper or live");
   }
   // Modes validate by membership, never by default: an unknown
@@ -453,7 +458,7 @@ export async function resolveExecutionContext(
       ? normalize(input.approvalReference)
       : undefined;
   if (
-    (input.consequential === true || input.environment === "live") &&
+    (input.consequential === true || environment === "live") &&
     approvalReference === undefined
   ) {
     return deny(
@@ -482,7 +487,7 @@ export async function resolveExecutionContext(
       input.externalAccountId !== undefined
         ? normalize(input.externalAccountId)
         : undefined,
-    environment: input.environment,
+    environment,
     policyVersion: decision.policyVersion,
     entitlementReference:
       input.entitlementReference !== undefined
@@ -541,6 +546,12 @@ export function narrowExecutionContext(
   parent: ExecutionContext,
   input: NarrowExecutionContextInput,
 ): NarrowExecutionContextResult {
+  const rawEnvironment = String(input.environment ?? "").trim().toLowerCase();
+  const environment: ExecutionEnvironment | undefined =
+    rawEnvironment === "" ? undefined :
+    rawEnvironment === "test" || rawEnvironment === "sandbox" ? "paper" :
+    rawEnvironment === "prod" ? "live" :
+    rawEnvironment === "paper" || rawEnvironment === "live" ? rawEnvironment : input.environment;
   for (const [name, value] of Object.entries(input)) {
     if (value !== undefined && !isValidField(value)) {
       return {
@@ -551,9 +562,9 @@ export function narrowExecutionContext(
     }
   }
   if (
-    input.environment !== undefined &&
-    input.environment !== "paper" &&
-    input.environment !== "live"
+    environment !== undefined &&
+    environment !== "paper" &&
+    environment !== "live"
   ) {
     return {
       ok: false,
@@ -563,7 +574,7 @@ export function narrowExecutionContext(
   }
   if (
     parent.environment === "paper" &&
-    input.environment === "live"
+    environment === "live"
   ) {
     return {
       ok: false,
@@ -634,7 +645,7 @@ export function narrowExecutionContext(
       input.delegationId !== undefined
         ? normalize(input.delegationId)
         : parent.delegationId,
-    environment: input.environment ?? parent.environment,
+    environment: environment ?? parent.environment,
     connectionId:
       input.connectionId !== undefined
         ? normalize(input.connectionId)

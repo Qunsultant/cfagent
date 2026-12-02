@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Issue #959 (screening consolidation S1, umbrella #958): ONE validated
  * criteria/payload schema per screening kind, shared by REST, NLQ and
  * schedule creation.
@@ -8,10 +8,10 @@
  *     surface (ScreenersHub, RawContractsScreener, serverDiscovery,
  *     ScannerPanel, ScheduledOptionsManager, the MCP scanner tool's
  *     forwarded body) validate clean through the shared schemas in
- *     src/trading/screeningSchemas.ts — the compatibility fixtures.
+ *     src/trading/screeningSchemas.ts â€” the compatibility fixtures.
  *  2. Mis-shaped payloads (unknown keys, mis-typed fields, legacy client
  *     field names that never reached the engine) are rejected with the
- *     offending field NAMED — never silently dropped or coerced.
+ *     offending field NAMED â€” never silently dropped or coerced.
  *  3. PARITY: the same criteria driven through the REST schedule-create
  *     route, the NLQ scheduling executor, and the shared builder produce
  *     the IDENTICAL armed payload per schedule kind.
@@ -48,7 +48,7 @@ vi.mock("@cloudflare/ai-chat", () => {
 // Issue #5100 (F3 of #5094): the NLQ arm resolves the tenant's broker
 // selection server-side before stamping the binding tuple. The test
 // tenant selects Alpaca paper; the binding is seeded per test below
-// (see seedNlqBindings). Only resolveScreenSelection is stubbed —
+// (see seedNlqBindings). Only resolveScreenSelection is stubbed â€”
 // readTenantBrokerSelection stays real for the REST route's etrade
 // fixtures, which never call resolveScreenSelection.
 vi.mock("../src/services/providerConnections", async (importOriginal) => {
@@ -60,7 +60,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
       selection: {
         connectionId: "alpaca:TEST:parity_user",
         brokerId: "alpaca",
-        environment: "TEST",
+        environment: "paper",
         mode: "paper",
         externalAccountId: "PA-900",
       },
@@ -82,7 +82,7 @@ async function seedNlqBindings(env: any, login: string): Promise<void> {
 // is which FILTER object crosses the route boundary, so capture it.
 //
 // #3186: the capture seam moved from screenOptions(filter) to
-// fetchChains(filter) — the pipeline's chainFetch stage calls the
+// fetchChains(filter) â€” the pipeline's chainFetch stage calls the
 // latter, never the former. The mock keeps the REAL module's other
 // exports (evaluateContracts / aggregateScreenResult, which the
 // pipeline's enrich/screen stages call) and fakes only the engine
@@ -135,7 +135,7 @@ import {
 import { UNIVERSES } from "../src/trading/universes";
 import { validateStrategyRequest } from "../src/trading/options/strategyRiskAgent";
 // Issue #1738: OrchestratorAgent/ResearchAgent/TradingAgent are
-// Agents SDK actors now — mock the SDK with a plain base class
+// Agents SDK actors now â€” mock the SDK with a plain base class
 // (the api_chat_route.test.ts idiom) so the real module graph's
 // `cloudflare:` imports never reach the node loader.
 vi.mock("agents", () => {
@@ -172,10 +172,10 @@ import {
 import type { AgentScheduleItem } from "../src/types";
 
 /* ------------------------------------------------------------------ */
-/* Compatibility fixtures — the payloads the live surfaces send today  */
+/* Compatibility fixtures â€” the payloads the live surfaces send today  */
 /* ------------------------------------------------------------------ */
 
-// ScreenersHub (src/client/ScreenersHub.tsx) → POST /api/etrade/screen
+// ScreenersHub (src/client/ScreenersHub.tsx) â†’ POST /api/etrade/screen
 // and /api/market-data/screen. `minScore` is an envelope field the hub sends;
 // no server code reads it today.
 const SCREENERS_HUB_BODY = {
@@ -189,10 +189,10 @@ const SCREENERS_HUB_BODY = {
   gainersOnly: true,
 };
 
-// RawContractsScreener (src/client/options/RawContractsScreener.tsx) →
+// RawContractsScreener (src/client/options/RawContractsScreener.tsx) â†’
 // POST /api/trading/options/screen, with the sort keys corrected to the
 // canonical OptionScreenSortKey values (#959 client fix: "impliedVolatility"
-// → "iv"; the legacy "openInterest"/"strike" values had no engine
+// â†’ "iv"; the legacy "openInterest"/"strike" values had no engine
 // comparator and were silently discarded by the engine's sanitizer).
 const RAW_CONTRACTS_BODY = {
   underlyingSymbols: ["NVDA"],
@@ -208,7 +208,7 @@ const RAW_CONTRACTS_BODY = {
 };
 
 // serverDiscovery.ts buildStrategyRequest (Options Research "Strategy
-// Discovery") → POST /api/trading/options/strategies.
+// Discovery") â†’ POST /api/trading/options/strategies.
 const SERVER_DISCOVERY_BODY = {
   symbol: "NVDA",
   thesis: "bullish",
@@ -222,7 +222,7 @@ const SERVER_DISCOVERY_BODY = {
   candidateLimit: 24,
 };
 
-// ScannerPanel / scannerApi.ts → POST /api/trading/options/unified
+// ScannerPanel / scannerApi.ts â†’ POST /api/trading/options/unified
 // (action "opportunities"; pushToSlack is a route envelope field).
 const SCANNER_PANEL_BODY = {
   action: "opportunities",
@@ -253,9 +253,9 @@ const MCP_FORWARDED_BODY = {
 };
 
 // ScheduledOptionsManager market-screen filters AFTER the #959 client
-// fix (maxPe → maxPeRatio, trend → momentum with canonical values).
+// fix (maxPe â†’ maxPeRatio, trend â†’ momentum with canonical values).
 const MANAGER_FILTERS_FIXED = { minPrice: 5, maxPrice: 250, minMarketCap: 1_000_000_000, maxPeRatio: 30, momentum: "bullish_breakout" };
-// …and the legacy shape the manager sent before the fix: `maxPe` and
+// â€¦and the legacy shape the manager sent before the fix: `maxPe` and
 // `trend` are NOT StockScreenerFilter fields and were silently ignored
 // by the engine (the schema now rejects them, naming the fields).
 const MANAGER_FILTERS_LEGACY = { minPrice: 5, maxPe: 30, trend: "bullish" };
@@ -276,10 +276,10 @@ const VALID_STRATEGY_REQUEST = {
 const VALID_NO_VIEW_SET = { symbol: "NVDA", maxPlannedLoss: 500, minRewardRisk: 1.5 };
 
 /* ------------------------------------------------------------------ */
-/* 1–2. Fixtures validate; mis-shapes are rejected naming the field    */
+/* 1â€“2. Fixtures validate; mis-shapes are rejected naming the field    */
 /* ------------------------------------------------------------------ */
 
-describe("#959 shared screening schemas — compatibility fixtures", () => {
+describe("#959 shared screening schemas â€” compatibility fixtures", () => {
   it("ScreenersHub stock body validates; universe/minScore split out of the filter", () => {
     const parsed = parseStockScreenRequest(SCREENERS_HUB_BODY);
     expect(parsed.ok).toBe(true);
@@ -450,11 +450,11 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* 3. Schedule payload builder — the route's semantics, one site       */
+/* 3. Schedule payload builder â€” the route's semantics, one site       */
 /* ------------------------------------------------------------------ */
 
 describe("#959 schedule payload builder", () => {
-  const identity = { userLogin: "parity_user", environment: "TEST", trigger: "scheduled" as const };
+  const identity = { userLogin: "parity_user", environment: "paper", trigger: "scheduled" as const };
 
   it("market screen: criteria + identity assemble the route's payload shape", () => {
     const built = buildSchedulePayload(
@@ -469,7 +469,7 @@ describe("#959 schedule payload builder", () => {
       universe: "NASDAQ100",
       maxItems: 5,
       userLogin: "parity_user",
-      environment: "TEST",
+      environment: "paper",
       trigger: "scheduled",
     });
   });
@@ -487,7 +487,7 @@ describe("#959 schedule payload builder", () => {
       thesis: "bullish",
       maxItems: 1,
       userLogin: "parity_user",
-      environment: "TEST",
+      environment: "paper",
       trigger: "scheduled",
     });
   });
@@ -500,7 +500,7 @@ describe("#959 schedule payload builder", () => {
       universe: "NASDAQ100",
       maxItems: UNIVERSES.NASDAQ100.defaultMaxSymbols,
       userLogin: "parity_user",
-      environment: "TEST",
+      environment: "paper",
       trigger: "scheduled",
     });
   });
@@ -517,7 +517,7 @@ describe("#959 schedule payload builder", () => {
       requests: [VALID_STRATEGY_REQUEST],
       maxItems: 0,
       userLogin: "parity_user",
-      environment: "TEST",
+      environment: "paper",
       trigger: "scheduled",
     });
   });
@@ -554,7 +554,7 @@ describe("#959 schedule payload builder", () => {
       [
         "autonomousStrategyDiscovery",
         { inputModel: "no-view", requests: [VALID_STRATEGY_REQUEST], constraintSets: [VALID_NO_VIEW_SET] },
-        "No-view discovery schedules carry payload.constraintSets only — requests, symbols, watchlistName and profileId belong to the other discovery input models.",
+        "No-view discovery schedules carry payload.constraintSets only â€” requests, symbols, watchlistName and profileId belong to the other discovery input models.",
       ],
       [
         "autonomousStrategyDiscovery",
@@ -564,7 +564,7 @@ describe("#959 schedule payload builder", () => {
       [
         "autonomousStrategyDiscovery",
         { inputModel: "no-view", constraintSets: [{ ...VALID_NO_VIEW_SET, thesis: "bullish" }] },
-        "No-view constraint set 1 (NVDA) is invalid: Invalid no-view strategy request. Supply a symbol, risk cap, reward/risk minimum, and constraints only — no thesis, target price, target date, or IV direction.",
+        "No-view constraint set 1 (NVDA) is invalid: Invalid no-view strategy request. Supply a symbol, risk cap, reward/risk minimum, and constraints only â€” no thesis, target price, target date, or IV direction.",
       ],
       [
         "autonomousStrategyDiscovery",
@@ -587,7 +587,7 @@ describe("#959 schedule payload builder", () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* 4. Cross-entry parity — REST route vs NLQ executor vs builder       */
+/* 4. Cross-entry parity â€” REST route vs NLQ executor vs builder       */
 /* ------------------------------------------------------------------ */
 
 class FakeSchedulingPort implements NLQSchedulingPort {
@@ -640,14 +640,14 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     accessToken: "test-access-token",
     accessTokenSecret: "test-access-token-secret",
     storedAt: new Date().toISOString(),
-    environment: "TEST",
+    environment: "paper",
     userLogin: authenticatedLogin,
   });
   let scheduleCalls: any[];
   let orm: DatabaseORM;
   const sessionId = "parity_user";
   const env = {
-    APP_ENV: "TEST",
+    APP_ENV: "paper",
     // Phase 3 (#6550): monetization is ON via
     // environment.config.json; the interactive screen is a paid
     // family and would fail closed with no stored price. These
@@ -656,7 +656,7 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     MONETIZATION_ENABLED: "false",
     // Issue #4249: these tests drive the NLQ scheduling entry
     // point, so the NLQ channel is explicitly on here (its default
-    // is OFF — unconfigured NLQ scheduling refuses FEATURE_DISABLED).
+    // is OFF â€” unconfigured NLQ scheduling refuses FEATURE_DISABLED).
     FEATURE_SCHEDULE_NLQ: "1",
     // Issue #5100 (F3 of #5094): the binding store for the NLQ arm.
     // #6874: bindings moved from the SessionStore DO to D1.
@@ -679,32 +679,32 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     // Issue #5100 (F3 of #5094): creation of an account-scoped
     // schedule refuses when the tenant has no binding, so the
     // success-path tests seed the bound E*TRADE paper account.
-    // #6874: bindings live in D1 now — the read path no longer
+    // #6874: bindings live in D1 now â€” the read path no longer
     // parses the stored DO array, so seed via the service into
     // the agent's AGENT_DB (below, after agent.env exists).
     agent.env = {
-      APP_ENV: "TEST",
+      APP_ENV: "paper",
       SESSION_STORE: sessionStoreNs,
-      // #6503 — the schedules create route persists the row in the
+      // #6503 â€” the schedules create route persists the row in the
       // D1 unified store (fail-closed without AGENT_DB: 503).
       AGENT_DB: new MockD1Database(),
     } as any;
     // #6874: seed the bound E*TRADE paper account into D1 (the
-    // binding read path) — the raw DO seed is gone with the DO seam.
+    // binding read path) â€” the raw DO seed is gone with the DO seam.
     for (const binding of [
       { broker: "etrade", mode: "paper", accountType: "stock", scope: "tenant", accountId: "ET-123" },
       { broker: "etrade", mode: "paper", accountType: "options", scope: "tenant", accountId: "ET-123" },
     ] as const) {
       await upsertAccountBinding(agent.env, authenticatedLogin, binding);
     }
-    // #6503 — binding AGENT_DB also makes the commercial adapter
+    // #6503 â€” binding AGENT_DB also makes the commercial adapter
     // real, so the create route reads the tenant broker selection
     // from D1 instead of falling back to the legacy E*TRADE leg:
     // with no selection stored the tenant resolves to the vocabulary
     // default (alpaca) and creation refuses 409 for want of an
     // Alpaca credential. These tests pin creation for the bound
     // E*TRADE paper account, so seed the tenant's selection as
-    // etrade (tenant "primary", the IAAA default) — same shape as
+    // etrade (tenant "primary", the IAAA default) â€” same shape as
     // tests/schedules_create_route.test.ts.
     const d1 = agent.env.AGENT_DB as MockD1Database;
     await ensureCommercialSchema(createD1CommercialDb(d1 as never));
@@ -713,7 +713,7 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
         // The data_provider_id column carries a legacy DB default
         // of 'etrade' (the ALTER that added it); the builder under
         // test expects the vocabulary default 'alpaca', so seed it
-        // explicitly — same as the 6482 seedEtradeBroker helper.
+        // explicitly â€” same as the 6482 seedEtradeBroker helper.
         "INSERT OR REPLACE INTO agent_tenant_settings (tenant_id, ads_enabled, updated_at_ms, broker_id, data_provider_id) VALUES ('primary', 0, ?, 'etrade', 'alpaca')",
       )
       .run(Date.now());
@@ -743,9 +743,9 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     const agent = await makeAgent();
     const { status, body } = await postCreate(agent, {
       scheduleType: "cron",
-      // Issue #6482 — a yearly cron: creation lands PAUSED and
+      // Issue #6482 â€” a yearly cron: creation lands PAUSED and
       // never arms the SDK, so the payload is read from the paused
-      // record the route returns — a weekday cron's shortest gap is
+      // record the route returns â€” a weekday cron's shortest gap is
       // below the monthly floor and is refused before the builder
       // runs.
       cron: "0 14 1 1 *",
@@ -760,20 +760,20 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
       { symbols: ["NVDA"], thesis: "bullish" },
       // Issue #3655: the REST route stamps brokerId/dataProviderId/
       // mode server-side from the tenant selection (fixture's
-      // unbound store falls back to the platform default — alpaca
+      // unbound store falls back to the platform default â€” alpaca
       // data since #3990, etrade broker for this fixture's etrade
-      // session; TEST → paper), so the builder's identity must carry
-      // the same resolved values for parity — the builder stamps
+      // session; TEST â†’ paper), so the builder's identity must carry
+      // the same resolved values for parity â€” the builder stamps
       // identity values, never a default.
-      // Issue #5100 (F3 of #5094) — the bound account tuple is
+      // Issue #5100 (F3 of #5094) â€” the bound account tuple is
       // stamped server-side; options analysis resolves the options
       // account, never the stock one.
-      { userLogin: authenticatedLogin, environment: "TEST", trigger: "scheduled", brokerId: "etrade", dataProviderId: "alpaca", mode: "paper", accountType: "options", accountId: "ET-123" }
+      { userLogin: authenticatedLogin, environment: "paper", trigger: "scheduled", brokerId: "etrade", dataProviderId: "alpaca", mode: "paper", accountType: "options", accountId: "ET-123" }
     );
     expect(built.ok).toBe(true);
     if (!built.ok) return;
-    // Issue #3121 S1 — the REST route stamps creation provenance
-    // onto the armed payload; the builder is the criteria→payload
+    // Issue #3121 S1 â€” the REST route stamps creation provenance
+    // onto the armed payload; the builder is the criteriaâ†’payload
     // function, so parity is compared on the criteria payload with
     // provenance asserted separately (same shape in both tests).
     const armedOptions = body.schedule.definition.payload as Record<string, unknown>;
@@ -792,7 +792,7 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     const agent = await makeAgent();
     const { status, body } = await postCreate(agent, {
       scheduleType: "cron",
-      // Issue #6482 — a yearly cron (see the options parity test
+      // Issue #6482 â€” a yearly cron (see the options parity test
       // above): creation lands PAUSED and never arms the SDK, so the
       // payload is read from the paused record the route returns.
       cron: "0 14 1 1 *",
@@ -808,9 +808,9 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
       // Issue #3655: same resolved-identity stamping as the options
       // parity test above (etrade broker / alpaca data / paper for
       // this fixture, #3990).
-      // Issue #5100 (F3 of #5094) — the bound account tuple is
+      // Issue #5100 (F3 of #5094) â€” the bound account tuple is
       // stamped server-side; discovery resolves the stock account.
-      { userLogin: authenticatedLogin, environment: "TEST", trigger: "scheduled", brokerId: "etrade", dataProviderId: "alpaca", mode: "paper", accountType: "stock", accountId: "ET-123" }
+      { userLogin: authenticatedLogin, environment: "paper", trigger: "scheduled", brokerId: "etrade", dataProviderId: "alpaca", mode: "paper", accountType: "stock", accountId: "ET-123" }
     );
     expect(built.ok).toBe(true);
     if (!built.ok) return;
@@ -830,7 +830,7 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     const agent = await makeAgent();
     const { status, body } = await postCreate(agent, {
       scheduleType: "cron",
-      // Issue #6482 — a yearly cron: the policy error under test
+      // Issue #6482 â€” a yearly cron: the policy error under test
       // runs after the floor, so the fixture must pass it first.
       cron: "0 14 1 1 *",
       callback: "autonomousMarketScreen",
@@ -894,7 +894,7 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
       "autonomousOptionsAnalysis",
       { symbols: ["NVDA"], thesis: "bullish" },
       // Issue #5100 (F3 of #5094): the NLQ arm stamps the resolved
-      // binding tuple (alpaca/paper, options account) — the builder's
+      // binding tuple (alpaca/paper, options account) â€” the builder's
       // identity must carry the same values for parity.
       { userLogin: sessionId, trigger: "scheduled", brokerId: "alpaca", dataProviderId: "alpaca", mode: "paper", accountType: "options", accountId: "PA-900" }
     );
@@ -1102,7 +1102,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
 
   it("POST /api/trading/options/screen hands the screener exactly the shared schema's validated filter", async () => {
     // Old pin captured the filter at the retired screenOptions(filter)
-    // seam; #3186 step 3d moved the capture to fetchChains(filter) —
+    // seam; #3186 step 3d moved the capture to fetchChains(filter) â€”
     // the pipeline's chainFetch stage calls it after re-validating the
     // route-parsed filter. This pin proves the validated filter still
     // reaches the screener exactly.
@@ -1123,7 +1123,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* 6. Single definition site — structural pins (house grep idiom)      */
+/* 6. Single definition site â€” structural pins (house grep idiom)      */
 /* ------------------------------------------------------------------ */
 
 describe("#959 single definition site", () => {
@@ -1135,7 +1135,7 @@ describe("#959 single definition site", () => {
     expect(src).toContain("buildSchedulePayload");
   });
 
-  it("every entry point module CALLS the shared schema module (call-level pins — comments do not satisfy them)", () => {
+  it("every entry point module CALLS the shared schema module (call-level pins â€” comments do not satisfy them)", () => {
     const entryPointCalls: Array<[string, RegExp]> = [
       ["../src/server/routes/handlers/schedules.ts", /buildSchedulePayload\(/],
       // Issue #2809: the two REST stock-screen routes call the

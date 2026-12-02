@@ -1,5 +1,5 @@
-/**
- * Issue #6482 — stop the runaway 1–2s SCREENER_AGENT alarm loop
+﻿/**
+ * Issue #6482 â€” stop the runaway 1â€“2s SCREENER_AGENT alarm loop
  * completely, through configuration.
  *
  * RED first: these tests fail until the slice lands. Nothing here
@@ -30,7 +30,7 @@
  *   observation the existing alerting consumes.
  * - P09 the alarms port (the generic arm) refuses below-floor arms.
  * - P10 the REST create route refuses a 1s arm even with
- *   subDailyOptIn=true: the opt-in never overrides the floor — and
+ *   subDailyOptIn=true: the opt-in never overrides the floor â€” and
  *   a monthly create lands paused (never armed), with a duplicate
  *   submit returning the same paused record.
  * - P11 a stage-schedule create lands paused (never armed).
@@ -274,7 +274,7 @@ describe("6482-P01 the floor is externalized: managed > env > fail-closed defaul
     expect(readScheduleManagedSetting(sql, SCHEDULE_MIN_INTERVAL_SETTING_KEY)).toBe("7200");
   });
 
-  it("a missing settings table fails safe to env, then default — never to no floor", () => {
+  it("a missing settings table fails safe to env, then default â€” never to no floor", () => {
     const sql = new SqliteTestStorage() as never;
     expect(resolveEffectiveScheduleFloor(sql, { AGENT_SCHEDULE_MIN_INTERVAL_SECONDS: "1800" }).seconds).toBe(1_800);
     expect(resolveEffectiveScheduleFloor(sql, {}).seconds).toBe(2_592_000);
@@ -686,7 +686,7 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
         schedules.set(id, s);
         return s;
       },
-      getScreenerExecutionContext: async () => ({ userLogin: "venus", environment: "TEST" }),
+      getScreenerExecutionContext: async () => ({ userLogin: "venus", environment: "paper" }),
       getOrm: () => ({}),
       autonomousMarketScreen: async () => {},
       autoRenewETradeTokens: async () => {},
@@ -702,9 +702,9 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
   /** Seed the five system rows the way onStart does (#6503 step 7). */
   async function seedSystemRows(mockD1: MockD1Database, schedules: Map<string, Record<string, unknown>>) {
     // No userLogin, so the ledger sweep is skipped and exactly the
-    // five render. Fresh seeds are paused — except nightly-research,
+    // five render. Fresh seeds are paused â€” except nightly-research,
     // which Issue #6798 (D5) corrects to active/nightly and arms in
-    // the same pass — so the arm stub records the arm instead of
+    // the same pass â€” so the arm stub records the arm instead of
     // throwing.
     const alarms = {
       list: async () => [...schedules.values()],
@@ -739,9 +739,9 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
 
   it("GET returns the effective floor (default monthly) + firing on + the inventory, read-only for anonymous callers", async () => {
     const { ctx, schedules, mockD1 } = makeCtx();
-    // #6503 step 7 — D1 starts empty: the migration no longer seeds
+    // #6503 step 7 â€” D1 starts empty: the migration no longer seeds
     // the five system rows. The onStart reconcile seeds them, and
-    // the list renders paused stored rows — so the inventory is the
+    // the list renders paused stored rows â€” so the inventory is the
     // five seeds, not empty. Goals are not inventory rows.
     await seedSystemRows(mockD1, schedules);
     const res = await handleSchedulesRoutes(undefined, undefined, ctx, controlsRequest("GET"), new URL("https://agent.test/api/schedules/controls"), "/api/schedules/controls", "s");
@@ -843,7 +843,7 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
       intervalSeconds: 2_592_000,
       payload: { provenance: { origin: "user", createdBy: "venus", createdAt: "2026-11-24T00:00:00.000Z" } },
     });
-    // #6503 step 7 — the five paused system rows come from the
+    // #6503 step 7 â€” the five paused system rows come from the
     // onStart reconcile now, not the migration; they render in the
     // inventory alongside the armed row.
     await seedSystemRows(mockD1, schedules);
@@ -1008,7 +1008,7 @@ describe("6482-P08 the firing-rate alert: threshold + emitted observation", () =
 
   it("a runaway-rate ledger emits the observation once per window through the audit sink", async () => {
     const sql = new SqliteTestStorage() as never;
-    // Issue #6101 — the ledger is D1: the rows seed the D1 store
+    // Issue #6101 â€” the ledger is D1: the rows seed the D1 store
     // and the check resolves it from the env.
     const ledger = ledgerD1();
     const store = ledger.store;
@@ -1130,7 +1130,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
     // the create route reads bindings from D1 now, the old DO
     // account_bindings seed is dead).
     const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-    for (const environment of ["TEST", "PROD"]) {
+    for (const environment of ["paper", "live"]) {
       seedSession(
         "etrade",
         `etrade:token:${environment}:venus`,
@@ -1145,7 +1145,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
     }
     const mockD1 = new MockD1Database();
     const ctx: Record<string, unknown> = {
-      env: { APP_ENV: "TEST", SESSION_STORE: sessionStoreNs, AGENT_DB: mockD1 },
+      env: { APP_ENV: "paper", SESSION_STORE: sessionStoreNs, AGENT_DB: mockD1 },
       agentCtx: { storage: { sql } },
       audit: vi.fn(),
       listSchedules: async () => [...schedules.values()],
@@ -1162,7 +1162,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
       // TEST (not PROD): the success path resolves the paper binding
       // (etrade:paper:stock:schedule) from the D1 store seeded by
       // seedEtradeBroker below (#6874).
-      getScreenerExecutionContext: async () => ({ userLogin: "venus", environment: "TEST" }),
+      getScreenerExecutionContext: async () => ({ userLogin: "venus", environment: "paper" }),
       getOrm: () => ({}),
       autonomousMarketScreen: async () => {},
       autoRenewETradeTokens: async () => {},
@@ -1181,8 +1181,8 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
    * E*TRADE bootstrap leg; after the first submit applies the D1
    * migrations the read succeeds-but-empty and the tenant falls to
    * the default broker (alpaca), which refuses the second submit
-   * with a 409. Seeding etrade as the tenant's broker selection —
-   * the data-provider axis stays at the vocabulary default — keeps
+   * with a 409. Seeding etrade as the tenant's broker selection â€”
+   * the data-provider axis stays at the vocabulary default â€” keeps
    * both submits on the E*TRADE preflight the harness seeds tokens
    * for. Applies the D1 schema first (the store's lazy ensure).
    */
@@ -1195,7 +1195,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
       brokerId: "etrade",
       dataProviderId: DEFAULT_TENANT_PROVIDERS.dataProviderId,
     });
-    // #6874: bindings moved from the SessionStore DO to D1 — the
+    // #6874: bindings moved from the SessionStore DO to D1 â€” the
     // create route reads D1 now, so seed the bound E*TRADE paper
     // account there (same stock + options pair as the old DO seed).
     const env = { AGENT_DB: mockD1 } as never;
@@ -1287,7 +1287,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
     expect(typeof record.id).toBe("string");
     expect(record.state).toBe("paused");
     // #6503 step 6(c): the route writes the D1 store, so the
-    // read-back reads the same D1 mock — not the DO sync store.
+    // read-back reads the same D1 mock â€” not the DO sync store.
     const saved = await d1Store(mockD1).get(record.id as string);
     expect(saved?.state).toBe("paused");
     expect(saved?.alarmId ?? null).toBeNull();
@@ -1314,10 +1314,10 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
     );
     expect(scheduleEveryCalls).toHaveLength(0);
     // #6503 step 6(c): the route writes the D1 store, so the
-    // read-back reads the same D1 mock — not the DO sync store.
+    // read-back reads the same D1 mock â€” not the DO sync store.
     // #6503 step 7: migration 0092 seeds only the 9 goal rows now
     // (the five system seeds moved to the onStart reconcile), so
-    // the store holds 10 with the created row — and the created id
+    // the store holds 10 with the created row â€” and the created id
     // appears exactly once, which is the no-second-row assertion.
     // #6799: migration 0092 seeds only the 7 goal rows now (the two
     // index-refresh goals are retired), so the store holds 8 with the
@@ -1613,7 +1613,7 @@ describe("6503-S13 the remaining hardcoded scheduling values are externalized (m
     // Daily cron, last run 22h ago: the default 23h guard blocks; 24h ago it fires.
     expect(isDue("0 12 * * *", last22h, now)).toBe(false);
     expect(isDue("0 12 * * *", last24h, now)).toBe(true);
-    // The same 22h-old run fires with a 1h guard override — the seam works, the default does not move.
+    // The same 22h-old run fires with a 1h guard override â€” the seam works, the default does not move.
     expect(isDue("0 12 * * *", last22h, now, undefined, { dueGuardMs: 60 * 60 * 1000 })).toBe(true);
     expect(isDue("0 12 * * *", last22h, now, undefined, { dueGuardMs: 0 })).toBe(false);
   });

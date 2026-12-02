@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @vitest-environment jsdom
  *
  * Issue #3694: Broker mode parity, 24/7 continuous trading around the clock,
@@ -24,7 +24,7 @@ import { setBrokerEnvironmentForTest } from "../src/client/brokerEnvironment";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-describe("Issue #3694 — 24/7 continuous trading around the clock", () => {
+describe("Issue #3694 â€” 24/7 continuous trading around the clock", () => {
   const SATURDAY_NOON = new Date("2026-11-07T17:00:00Z"); // Saturday 12:00 PM ET
   const SUNDAY_MORNING = new Date("2026-11-08T15:00:00Z"); // Sunday 10:00 AM ET
 
@@ -69,7 +69,7 @@ describe("Issue #3694 — 24/7 continuous trading around the clock", () => {
   });
 });
 
-describe("Issue #3694 — Broker live/paper parity, Alpaca sync & mode buttons", () => {
+describe("Issue #3694 â€” Broker live/paper parity, Alpaca sync & mode buttons", () => {
   let container: HTMLDivElement;
   let root: Root | null = null;
 
@@ -79,8 +79,8 @@ describe("Issue #3694 — Broker live/paper parity, Alpaca sync & mode buttons",
     localStorage.clear();
     resetTenantProvidersStateForTest();
     // Issue #5879: the menu reads the module environment value, so
-    // reset it — a switch in one test would otherwise leak into the next.
-    setBrokerEnvironmentForTest("TEST");
+    // reset it â€” a switch in one test would otherwise leak into the next.
+    setBrokerEnvironmentForTest("paper");
     vi.restoreAllMocks();
   });
 
@@ -92,7 +92,7 @@ describe("Issue #3694 — Broker live/paper parity, Alpaca sync & mode buttons",
     expect(target.diagnostics).toBe(false);
   });
 
-  it("SettingsMenu displays Alpaca · Paper when the persisted environment is paper", async () => {
+  it("SettingsMenu displays Alpaca Â· Paper when the persisted environment is paper", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({
@@ -103,8 +103,8 @@ describe("Issue #3694 — Broker live/paper parity, Alpaca sync & mode buttons",
     );
     setTenantProvidersStateForTest({ brokerId: "alpaca" });
     // Issue #5879: the environment is set on the module value, not
-    // passed as an accountMode prop — the menu reads the one persisted selection.
-    setBrokerEnvironmentForTest("TEST");
+    // passed as an accountMode prop â€” the menu reads the one persisted selection.
+    setBrokerEnvironmentForTest("paper");
     root = createRoot(container);
     await act(async () => {
       root.render(<SettingsMenu />);
@@ -112,7 +112,7 @@ describe("Issue #3694 — Broker live/paper parity, Alpaca sync & mode buttons",
 
     const trigger = container.querySelector(".broker-dynamic-menu-trigger") as HTMLButtonElement;
     expect(trigger).not.toBeNull();
-    expect(trigger.title).toContain("Settings (Alpaca · Paper)");
+    expect(trigger.title).toContain("Settings (Alpaca Â· Paper)");
 
     // Open dropdown to inspect badge and buttons
     await act(async () => {
@@ -124,7 +124,7 @@ describe("Issue #3694 — Broker live/paper parity, Alpaca sync & mode buttons",
 
     // Paper toggle button has active class, not prod
     const testBtn = container.querySelector(".btn-env-mini:not(.prod)");
-    expect(testBtn?.textContent).toContain("🧪 Paper");
+    expect(testBtn?.textContent).toContain("ðŸ§ª Paper");
     expect(testBtn?.classList.contains("active")).toBe(true);
 
     act(() => {
@@ -133,7 +133,7 @@ describe("Issue #3694 — Broker live/paper parity, Alpaca sync & mode buttons",
     root = null;
   });
 
-  it("SettingsMenu displays Alpaca · Live when the persisted environment is live", async () => {
+  it("SettingsMenu displays Alpaca Â· Live when the persisted environment is live", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({
@@ -144,14 +144,14 @@ describe("Issue #3694 — Broker live/paper parity, Alpaca sync & mode buttons",
     );
     setTenantProvidersStateForTest({ brokerId: "alpaca" });
     // Issue #5879: see the paper test above.
-    setBrokerEnvironmentForTest("PROD");
+    setBrokerEnvironmentForTest("live");
     root = createRoot(container);
     await act(async () => {
       root.render(<SettingsMenu />);
     });
 
     const trigger = container.querySelector(".broker-dynamic-menu-trigger") as HTMLButtonElement;
-    expect(trigger.title).toContain("Settings (Alpaca · Live)");
+    expect(trigger.title).toContain("Settings (Alpaca Â· Live)");
 
     // Open dropdown to inspect badge
     await act(async () => {
@@ -168,12 +168,12 @@ describe("Issue #3694 — Broker live/paper parity, Alpaca sync & mode buttons",
   });
 
   it("clicking Paper/Live button triggers handleSwitchEnvironment and does not call OAuth", async () => {
-    // Issue #5879: the mock parent must do what the real parent does —
+    // Issue #5879: the mock parent must do what the real parent does â€”
     // a switch updates the module value the menu reads. Without the
     // setBrokerEnvironmentForTest call the menu would still read TEST
     // after the mocked confirm, and the second click would target PROD
     // again instead of switching back to paper.
-    const handleSwitchEnvironment = vi.fn((target: "TEST" | "PROD") => {
+    const handleSwitchEnvironment = vi.fn((target: "paper" | "live") => {
       setBrokerEnvironmentForTest(target);
     });
     const handleStartOAuth = vi.fn();
@@ -209,14 +209,14 @@ describe("Issue #3694 — Broker live/paper parity, Alpaca sync & mode buttons",
     await act(async () => {
       confirm!.click();
     });
-    expect(handleSwitchEnvironment).toHaveBeenCalledWith("PROD");
+    expect(handleSwitchEnvironment).toHaveBeenCalledWith("live");
     expect(handleStartOAuth).not.toHaveBeenCalled();
 
     // Click toggle button again to switch back
     await act(async () => {
       (buttons![0] as HTMLButtonElement).click();
     });
-    expect(handleSwitchEnvironment).toHaveBeenCalledWith("TEST");
+    expect(handleSwitchEnvironment).toHaveBeenCalledWith("paper");
     expect(handleStartOAuth).not.toHaveBeenCalled();
 
     act(() => {
@@ -226,7 +226,7 @@ describe("Issue #3694 — Broker live/paper parity, Alpaca sync & mode buttons",
   });
 });
 
-describe("Issue #3694 — Platform Admin Engine Tuning and Downloads sub-tabs", () => {
+describe("Issue #3694 â€” Platform Admin Engine Tuning and Downloads sub-tabs", () => {
   let container: HTMLDivElement;
   let root: Root | null = null;
 

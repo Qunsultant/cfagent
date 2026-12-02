@@ -1,6 +1,6 @@
-/** @vitest-environment jsdom */
+﻿/** @vitest-environment jsdom */
 /**
- * Issue #4652 — Gap 3 of #4634: flipping TEST→PROD armed live placement with one
+ * Issue #4652 â€” Gap 3 of #4634: flipping TESTâ†’PROD armed live placement with one
  * click and no confirmation. The mode is global (`etrade:environment`), so the
  * flip applies to every broker, not only the selected one.
  *
@@ -12,7 +12,7 @@
  *  - confirming posts `/environment/switch` EXACTLY ONCE (#3784's duplicate-post
  *    incident stays fixed);
  *  - cancelling posts nothing and leaves the mode where it was;
- *  - switching back to paper posts immediately — de-arming needs no ceremony.
+ *  - switching back to paper posts immediately â€” de-arming needs no ceremony.
  *
  * No network: every request goes through a stubbed fetch.
  */
@@ -24,7 +24,7 @@ import { setBrokerEnvironmentForTest } from "../src/client/brokerEnvironment";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-describe("#4652 — arming live trading asks first", () => {
+describe("#4652 â€” arming live trading asks first", () => {
   let container: HTMLDivElement;
   let root: Root;
   let calls: { url: string; method: string; body?: string }[];
@@ -62,9 +62,9 @@ describe("#4652 — arming live trading asks first", () => {
     vi.unstubAllGlobals();
     window.localStorage.clear();
     // Issue #5879: the menu reads the module environment value, so
-    // reset it — a confirmed switch in one test would otherwise leak
+    // reset it â€” a confirmed switch in one test would otherwise leak
     // into the next render.
-    setBrokerEnvironmentForTest("TEST");
+    setBrokerEnvironmentForTest("paper");
   });
 
   function buttons(scope: ParentNode = container): HTMLButtonElement[] {
@@ -91,9 +91,9 @@ describe("#4652 — arming live trading asks first", () => {
     return calls.filter((c) => c.url.includes("/api/environment/switch") && c.method === "POST");
   }
 
-  async function renderMenu(env: "TEST" | "PROD") {
+  async function renderMenu(env: "paper" | "live") {
     // Issue #5879: the environment is set on the module value, not
-    // passed as a prop — the menu reads the one persisted selection.
+    // passed as a prop â€” the menu reads the one persisted selection.
     setBrokerEnvironmentForTest(env);
     await act(async () => {
       root.render(
@@ -107,7 +107,7 @@ describe("#4652 — arming live trading asks first", () => {
   }
 
   it("asks before the Policy Mode pill arms live, and posts exactly once on confirm", async () => {
-    await renderMenu("TEST");
+    await renderMenu("paper");
 
     await click(buttonByText("Live Real"));
     const dialog = document.querySelector('[role="dialog"]');
@@ -118,12 +118,12 @@ describe("#4652 — arming live trading asks first", () => {
 
     await click(buttonByText("Switch to live trading", dialog!));
     expect(switchPosts()).toHaveLength(1);
-    expect(switchPosts()[0].body).toContain('"PROD"');
+    expect(switchPosts()[0].body).toContain('"live"');
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it("asks before the environment toggle arms live, and cancelling posts nothing", async () => {
-    await renderMenu("TEST");
+    await renderMenu("paper");
 
     await click(envToggleButton());
     const dialog = document.querySelector('[role="dialog"]');
@@ -135,12 +135,12 @@ describe("#4652 — arming live trading asks first", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("switches back to paper immediately — no dialog, one post", async () => {
-    await renderMenu("PROD");
+  it("switches back to paper immediately â€” no dialog, one post", async () => {
+    await renderMenu("live");
 
     await click(envToggleButton());
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(switchPosts()).toHaveLength(1);
-    expect(switchPosts()[0].body).toContain('"TEST"');
+    expect(switchPosts()[0].body).toContain('"paper"');
   });
 });
