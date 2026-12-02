@@ -1,0 +1,147 @@
+# SupraRes — the screening and research capability
+
+**Status:** Capability document, 2026-12-01. Issue: #7033.
+**Capability map:** [`supralab.md`](supralab.md). **Execution account:**
+[`supraflo.md`](supraflo.md).
+
+Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
+
+SupraRes owns screening and research: every screen that selects symbols from a
+universe, every hypothesis and research artifact, and every discovery run that
+turns data into a candidate. Screens, goals, OODA, hunts, discovery, options
+scans, and stock scans are SupraRes work. **SupraRes is not SupraRec:**
+SupraRes discovers and selects; SupraRec is the ledger that records what ran
+and what it found. The names differ by one letter and the jobs differ
+completely — a screen result recorded in SupraRec is evidence, not the screen
+itself.
+
+SupraRes does not execute jobs. It defines what a screen looks for, which
+universe it scans, and what a research artifact claims. SupraFlo executes the
+screen run; SupraTik decides when it fires; SupraSim evaluates strategies
+before capital is risked; SupraAud judges live performance.
+
+## 1. Screening contract
+
+1. **One screen, one definition.** A screen names its universe, its filters,
+   and its output shape as data. The same screen definition runs on every
+   residency; a surface must not carry a private copy of the screen.
+2. **Universes resolve through SupraTap.** Index lists and universes come
+   from the feed-job universe-hydration step (`mas_index_lists`), never from
+   a live fetch inside a screen. A read never fetches.
+3. **Selection is SupraReg's.** Screen/universe identities are registered
+   identities; an unknown universe or screen name refuses by name.
+4. **Research artifacts are hypotheses with evidence.** A research artifact
+   states its hypothesis, its inputs, and its result. An artifact without
+   inputs is not evidence.
+5. **Honest status.** A screen marked live must name its verification. A
+   screen that exists as a door only, or as a job with no surface, stays
+   door-only or job-only; an interface existing is not evidence that the
+   screen ships.
+
+## 2. Screens and research on main
+
+### Stock screens
+
+Stock screens run through the engine (`src/workflows/runStockScreenViaEngine.ts`,
+`src/services/goalDrivenScreen.ts`) on R2 workflow residency (A3, #6798):
+the Stock Hub, the screeners tab, and the goal-screen tab render them. The
+goal screen is job `goalScreen` with quota/plan/ledger legs (PRD-GOALSCR,
+live).
+
+### Options screens
+
+Options screens run through `optionsPipelineJobs` (PRD-OPTSCR, live) and the
+options-screener tab; options chains pull per broker through
+`optionsChainPipelineJobs` (PRD-OPTCHN, live). Strategy discovery is
+`discoveryService` (PRD-DISC, live).
+
+### OODA and opportunity hunt
+
+OODA research is job `research`/`oodares` with the `analyze.ooda` + evaluate
+stage and the ooda view (PRD-OODA, live, A3 J1). Opportunity hunt is job
+`opportunity-hunt`/`opphunt` (PRD-OPPHUNT, live, A3 J5), executed by
+`executeOpportunityHunt` (`src/services/opportunityHunt.ts`).
+
+### Index lists and universes
+
+Index lists are one artifact per (index, snapshotDate) in `mas_index_lists`,
+refreshed through the feed job's universe-hydration step
+(`executeIndexListRefreshJob`). Wikipedia lists hydrate today; Russell
+(holdings) hydration waits on the holdings fetcher (in flight as the
+index-refresh feed-job slice).
+
+### Multi-asset screening
+
+Assets Hub is the multi-asset screening surface (forex, futures, commodities,
+bonds). It renders as a screeners-hub view inside TradeHub
+(`renderScreenersHub`, `effectiveSubTab === "assets-hub"`), feature-flagged
+as `screener`.
+
+## 3. Boundaries
+
+- **SupraRes vs SupraRec:** SupraRes discovers and selects. SupraRec records
+  what ran, what it found, and the evidence trail. A screen result in the
+  ledger is SupraRec's record of SupraRes's work, not the screen.
+- **SupraRes vs SupraBox:** SupraRes owns research questions, hypotheses, and
+  screen definitions. SupraBox owns isolated sandbox compute. Research that
+  needs isolation runs inside SupraBox; SupraBox does not ask research
+  questions.
+- **SupraRes vs SupraSim:** SupraRes finds candidates and states hypotheses.
+  SupraSim evaluates strategies before capital is risked. A screen is not an
+  evaluation and an evaluation is not a screen.
+- **SupraRes vs SupraFlo:** SupraRes defines the screen. SupraFlo executes
+  the run under lifecycle controls and writes the records under SupraRec's
+  contract.
+- **SupraRes vs SupraAud:** SupraAud judges live vs simulated performance and
+  alpha decay. SupraRes does not judge its own screens.
+- **SupraRes vs SupraReg:** SupraReg registers screen/universe identities.
+  SupraRes defines what the registered screen looks for.
+
+## 4. Landed vs open
+
+**Landed on main:**
+
+- Stock/options screens, goal screen, OODA, opportunity hunt, and discovery
+  run on R2 (A3, #6798 merged and live).
+- Index-list hydration for Wikipedia lists through the feed job.
+- Assets Hub screeners-hub view inside TradeHub.
+
+**Open:**
+
+- #3959 — J registries for options, goal, strategy, and trading/saga/payment
+  screens.
+- #5828 — bespoke screener step-family deletion; blocked on #4437 generic
+  redefinition.
+- #6448 — OODA universe/sector pickers use the platform-wide standard picker.
+- Holdings fetcher for Russell index lists (in flight as the index-refresh
+  feed-job slice); until it lands, Russell lists do not hydrate.
+
+## Platform qualities, products, and features
+
+This capability is independently configurable through SupraSet and independently
+deployable as a platform in a multi-Worker environment by boundary: its products,
+features, configuration, records, and deployment seams are named here so it can be
+configured, deployed, scaled, secured, reused, and maintained without duplicating
+another capability's implementation. Current deployment state remains as stated in
+the landed-vs-open section above.
+
+**Complete enumeration scope:** every product surface in this capability's contract
+on main is listed below. Finite code/registry lists are enumerated in full. Registry
+data rows remain single-sourced in their code/config reader and are enumerated by
+that reader's validation, not copied into this document as a second list.
+
+| Product | Complete features | Evidence |
+|---|---|---|
+| Stock screens | Engine screen runs; Stock Hub, screeners tab; goal-screen tab with quota/plan/ledger legs | `src/workflows/runStockScreenViaEngine.ts`, `src/services/goalDrivenScreen.ts`, PRD-STKSCR/PRD-GOALSCR live |
+| Options screens | Strategy screens; options reports; premium path; per-broker chain pulls | `optionsPipelineJobs`, `optionsChainPipelineJobs`, PRD-OPTSCR/PRD-OPTCHN live |
+| OODA research | `analyze.ooda` + evaluate stage; ooda view | Job `research`/`oodares`, PRD-OODA live |
+| Opportunity hunt | Feed → evaluate → generate → deliver | `src/services/opportunityHunt.ts`, PRD-OPPHUNT live |
+| Discovery | Setup/strategy discovery runs | `discoveryService`, PRD-DISC live |
+| Index lists | One artifact per (index, snapshotDate); feed-job hydration; Wikipedia bound, holdings fetcher in flight | `mas_index_lists`, `executeIndexListRefreshJob` |
+| Multi-asset screening | Screeners-hub view (forex, futures, commodities, bonds) | TradeHub `renderScreenersHub`, feature flag `screener` |
+
+**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+around the one capability boundary above, secure by fail-closed named refusals,
+scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
+through the one definition/implementation rule, and maintainable through the
+landed-vs-open evidence in this document.

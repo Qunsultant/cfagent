@@ -2,7 +2,7 @@
 
 **Status:** Capability document, 2026-11-30. Issue: #6963.
 **Capability map:** [`supralab.md`](supralab.md) (SupraLab/SupraHub naming and how the
-twenty-three capabilities relate). **One-ledger contract:** [`suprarec.md`](suprarec.md).
+twenty-nine capabilities relate). **One-ledger contract:** [`suprarec.md`](suprarec.md).
 **One-configuration contract:** [`supraset.md`](supraset.md).
 **One-registry contract:** [`suprareg.md`](suprareg.md).
 **One-delivery/publishing contract:** [`suprapub.md`](suprapub.md).

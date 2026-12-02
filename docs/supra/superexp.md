@@ -5,13 +5,13 @@
 agentic, independently deployable, highly cohesive, loosely coupled, composable.
 **Programme:** UX as a platform/product (#3695); standalone deployability (#6946);
 agentic UX (#3082). **Canonical record:** [`supralab.md`](supralab.md) names SupraExp
-as the fifteenth SupraHub capability (Experience layer).
+as the fifteenth-named SupraHub capability (Experience layer).
 
 ## 1. What SupraExp is
 
-SupraExp is the fifteenth SupraHub capability and the Experience layer of the platform:
+SupraExp is the fifteenth-named SupraHub capability and the Experience layer of the platform:
 the UX platform — the human-facing surface of SupraHub. It is the place where a person
-sees, steers, and approves everything the other fourteen capabilities do, and the place
+sees, steers, and approves everything the other twenty-eight capabilities do, and the place
 where agents meet the human.
 
 SupraExp is a **platform**, not a page set. One shell (PageTemplate/PageShell), one
@@ -217,7 +217,7 @@ Human
             SupraHub
             ├── Orchestration Core ── SupraFlo · SupraTik · SupraQue
             ├── Data & Features ───── SupraTap
-            ├── Research & R&D ────── SupraBox · SupraSim
+            ├── Research & R&D ────── SupraRes · SupraSim
             ├── RSI & Evolution ───── SupraKno · SupraAud · SupraSyn
             ├── Live Execution ────── SupraExe · SupraCap
             └── Safety & Audit ────── SupraPre · SupraLin · SupraSec
@@ -237,8 +237,8 @@ SupraQue brings events in — the matrix makes that shape visible.
 | **SupraFlo** — workflow execution | Job control with W9 UX control parity; run/job state rendered live. | Run, pause, resume, cancel, retry, replay, rerun, restart, stop, settle. | Run/job state and progress. | — | Execute a job itself. The UX requests runs through SupraFlo. |
 | **SupraTik** — scheduling | Schedules home (Background Tasks + Queues sub-tabs), schedule state, missed/late ticks visible in schedule state. | — (view-only). | — | — | Decide when work fires. That is SupraTik's, shown, not set, by the UX. |
 | **SupraQue** — queues / events | Event subscription: stage events and delivery rendered as they arrive. | — (subscribe / render). | Stage events as they arrive. | Stage events, delivery, run-completion delivery (Slack/email). | Execute from a queue. Queues carry signals; the UX never treats one as an executor. |
-| **SupraTap** — data providers, feeds | Provider picker, data-provider settings, universes; quotes via TickerAgent; Data Hub. | Choose / configure provider; pick universe. | Live quotes (TickerAgent). | — | Evaluate strategies. Data is shown; evaluation belongs to SupraBox/SupraSim. |
-| **SupraBox** — research | Research Hub, hypotheses, reading, factor/strategy formulation surfaces. | Read, formulate, iterate. | — | — | Authorize capital or orders from a hypothesis. |
+| **SupraTap** — data providers, feeds | Provider picker, data-provider settings, universes; quotes via TickerAgent; Data Hub. | Choose / configure provider; pick universe. | Live quotes (TickerAgent). | — | Evaluate strategies. Data is shown; evaluation belongs to SupraSim; research belongs to SupraRes. |
+| **SupraBox** — sandboxing | Isolated sandbox sessions for bounded research, evaluation, and agent work. | Run bounded work in isolation. | — | — | Execute production jobs or authorize capital from the sandbox. |
 | **SupraSim** — simulation | Strategy evaluation results, paper-trading views, simulation outcomes. | — (view results). | — | — | Present simulation as live performance. Independent evaluation is SupraAud's. |
 | **SupraKno** — reports, search, memory | Reports, AI Search, the searchable record, institutional memory surfaces. | Search, read. | — | — | Judge performance. Judgement is SupraAud's. |
 | **SupraAud** — evaluation / audit | Audit verdicts, performance, alpha-decay, drift — rendered for the human, by name. | — (view verdicts). | — | — | Re-judge a verdict in the UI. A verdict is shown, not edited. |
@@ -246,11 +246,11 @@ SupraQue brings events in — the matrix makes that shape visible.
 | **SupraExe** — order execution | The order ticket; fills and reconciliation rendered. | Place / cancel orders — only through the approvals queue. | — | — | Place or cancel an order without the approvals gate — and never in the Public account without explicit confirmation. |
 | **SupraCap** — allocation | Allocation and sleeve views, position sizing, portfolio and holdings. | — (view). | — | — | Size a position or move capital. Allocation is SupraCap's decision, shown by the UX. |
 | **SupraPre** — risk | Risk refusals shown **by name**, with the invariant that failed. | — (view refusals). | — | — | Override a refusal, offer an override, or hide one. A refusal is never silent and never bypassable from the UX. |
-| **SupraLin** — ledger, lineage | Run ledger, audit trail, lineage views, observability — the trace from decision to record, rendered for the human. | — (view the trace). | — | — | Substitute telemetry for audit. The UX shows the ledger; it does not rewrite it. |
+| **SupraLin** — lineage, observability | Lineage views, audit trail, observability over SupraRec's run ledger — the trace from decision to record, rendered for the human. | — (view the trace). | — | — | Substitute telemetry for audit. The UX shows the ledger; it does not rewrite it. |
 
 ## 8. Relation to SupraHub
 
-SupraExp is a capability **inside** the SupraHub boundary — the fifteenth of fifteen —
+SupraExp is a capability **inside** the SupraHub boundary — one of the twenty-nine —
 not a separate platform and not an executor. It is the boundary's human face.
 
 - **Runtime:** independently deployable (#6946) as the UX docker — its own worker, its
@@ -689,7 +689,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 | ACP commerce (Stripe / OpenAI / Meta) | Product feed, cart, delegated-payment checkout | #3082 issue, Phase 0 survey |
 | ACP BeeAI (IBM) | **Nothing — MERGED INTO A2A (Aug 2025), repository archived, NOT a separate implementation target** | #3082 issue, Phase 0 survey |
 | MCP / AP2 / x402 / ANP | Tool layer (MCP already present, not as a UI surface); agent payments (AP2, x402) | #3082 issue, Phase 0 survey |
-| SupraLab capability model | The 15-capability map, layers, directed edges, supports-today | `docs/supra/supralab.md` |
+| SupraLab capability model | The 29-capability map, layers, directed edges, supports-today | `docs/supra/supralab.md` |
 | Think / Agents SDK | Agent base class + `useAgent` session patterns | `@cloudflare/think`, `agents` SDK; `src/actors/thinkAdapter.ts:285` |
 
 `ux-architecture.md` cites no design system as inspiration — the design-system inspiration is recorded in the survey doc and #3082, not in the architecture spec.
