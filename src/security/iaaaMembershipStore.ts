@@ -427,6 +427,9 @@ export async function repairMembershipIndexes(
  */
 export function createKvMembershipStore(kv: KvLike): MembershipStore {
   return {
+    async readById(membershipId: string): Promise<Membership | null> {
+      return readMembership(kv, membershipId);
+    },
     async getMembershipsByUser(
       internalUserId: string,
     ): Promise<Membership[]> {

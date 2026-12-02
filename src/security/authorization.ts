@@ -186,6 +186,7 @@ export interface Membership {
 
 export interface MembershipStore {
   getMembershipsByUser(internalUserId: string): Promise<Membership[]>;
+  readById?(membershipId: string): Promise<Membership | null>;
   put(membership: Membership): Promise<void>;
   revokeMembership(membershipId: string, nowMs: number): Promise<boolean>;
 }

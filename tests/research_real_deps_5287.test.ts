@@ -1,11 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/services/jobPipelineEngine";
+import { JobStepRegistry } from "../src/services/jobPipelineSteps";
 import {
   ANALYZE_OODA_STEP,
   createDefaultResearchStepDeps,
 } from "../src/services/researchPipelineJobs";
+import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
 import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
 import { executeAgentComposedResearchViaDoor } from "../src/agents/orchestrator/meshResearchDoor.deprecated";
 import {
@@ -59,6 +64,19 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
 
   it("wires real researchDeps through POST /research/runs/:runId/stages/:stageId and executeAgentComposedResearchViaDoor", async () => {
     const runResearchAndPublish = vi.fn(async () => ({ success: true, reportId: "rep-5287" }));
+    const stores = createInMemoryJobPipelineStores();
+    const control = new JobPipelineControl({
+      stores,
+      runRecorder: jobRunRecorderFromStore(new InMemoryJobRunRecordStore()),
+      publisher: null,
+      steps: new JobStepRegistry(),
+    });
+    await control.defineJob(
+      buildResearchJobDefinition("r-5287", {
+        userLogin: "alice",
+        trigger: "manual",
+      }),
+    );
     const ctx = {
       getScreenerAgent: vi.fn(),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
@@ -68,6 +86,7 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
       env: {},
       readSettingRaw: vi.fn(() => null),
       writeSetting: vi.fn(),
+      stores,
     } as any;
 
     const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, new Request("https://agent.internal/research/runs/r-5287/stages/analyze", {

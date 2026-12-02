@@ -1781,7 +1781,13 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
           if (membershipId === "" || !Number.isInteger(bindingIndex) || bindingIndex < 0) {
             return Response.json({ error: "membershipId and a non-negative integer bindingIndex are required." }, { status: 400 });
           }
-          const record = await readMembershipById(kv, membershipId);
+          let record = await readMembershipById(kv, membershipId);
+          if (!record) {
+            const readById = (membershipStore as unknown as {
+              readById?: (id: string) => Promise<unknown | null>;
+            }).readById;
+            record = readById ? await readById(membershipId) as typeof record : null;
+          }
           if (!record) {
             return Response.json({ error: "Membership not found." }, { status: 404 });
           }

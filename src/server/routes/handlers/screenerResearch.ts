@@ -158,6 +158,7 @@ async function storedResearchLimitsFor(
 }
 
 export interface ScreenerResearchRouteDeps {
+  stores?: import("../../../services/jobPipelineEngine").JobPipelineDeps["stores"];
   /** ScreenerAgent accessor (owner: OrchestratorAgent.getScreenerAgent - was `this.getScreenerAgent`). */
   getScreenerAgent(userLogin?: string): ScreenerAgent;
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext - was `this.getScreenerExecutionContext`). */
@@ -832,6 +833,7 @@ export async function handleScreenerResearchRoutes(
           stageId: decodeURIComponent(stageMatch[2]),
           op,
           userLogin,
+          ...(deps.stores ? { stores: deps.stores } : {}),
           sql: resolveResearchSql(),
           d1: resolveResearchD1(),
           env: deps.env as Record<string, string | undefined>,
