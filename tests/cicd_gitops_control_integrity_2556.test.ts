@@ -46,23 +46,30 @@ describe("GitOps Control Integrity & Redundancy Reduction (#2556)", () => {
     expect(testShardMq).not.toContain("ET_BASE_URL");
   });
 
-  it("binds deployment to successful CI validation in deploy.yml", () => {
+  it("binds deployment to the merge queue's validated tree via push to main (#7096)", () => {
     expect(existsSync(deployPath)).toBe(true);
     const content = readFileSync(deployPath, "utf-8");
 
-    expect(content).toContain("workflow_run:");
-    expect(content).toContain("Continuous Integration & Test Verification");
+    // Deploy triggers directly on push to main (#7096 — the post-merge CI
+    // re-run was removed because the merge-group CI already proved the
+    // exact tree that lands). The binding is the merge queue, not a
+    // workflow_run on CI completion.
+    expect(content).toContain("push:");
+    expect(content).toContain("branches: [main]");
+    expect(content).not.toContain("workflow_run:");
+    expect(content).not.toContain("Continuous Integration & Test Verification");
   });
 
-  it("gates post-deploy QA and tag-release on the validated deploy event (#2644)", () => {
+  it("gates post-deploy QA and tag-release on the validated deploy event (#2644, #7096)", () => {
     expect(existsSync(deployPath)).toBe(true);
     const content = readFileSync(deployPath, "utf-8");
 
+    // #7096: the gate is now a push (or manual dispatch) on main, not a
+    // workflow_run — the deploy event is the merge landing on main.
     const loadEnvironmentSection = content.split("\n  deploy:")[0] ?? "";
-    expect(loadEnvironmentSection).toContain("github.event_name == 'workflow_run'");
-    expect(loadEnvironmentSection).toContain("github.event.workflow_run.event == 'push'");
-    expect(loadEnvironmentSection).toContain("github.event.workflow_run.head_repository.full_name == github.repository");
-    expect(loadEnvironmentSection).toContain("github.event.workflow_run.head_branch == 'main'");
+    expect(loadEnvironmentSection).toContain("github.event_name == 'push'");
+    expect(loadEnvironmentSection).toContain("github.ref == 'refs/heads/main'");
+    expect(loadEnvironmentSection).toContain("github.event_name == 'workflow_dispatch'");
 
     const qaSmokeSection = content.split("\n  qa-smoke:")[1] ?? "";
     expect(qaSmokeSection).toContain("needs.load-environment.outputs.deploy_allowed == 'true'");
@@ -71,13 +78,22 @@ describe("GitOps Control Integrity & Redundancy Reduction (#2556)", () => {
     expect(tagReleaseSection).toContain("needs.load-environment.outputs.deploy_allowed == 'true'");
   });
 
-  it("disables automated runner burn on self-heal-fixer-nocopilot.yml", () => {
-    expect(existsSync(fixerPath)).toBe(true);
-    const content = readFileSync(fixerPath, "utf-8");
-
-    // Automated triggers (schedule, issues opened) must be disabled/commented out
-    expect(content).not.toMatch(/^\s*-\s*cron:/m);
-    expect(content).not.toMatch(/^\s*issues:\s*\n\s*types:\s*\[opened\]/m);
+  it("eliminates automated runner burn by deprecating self-heal-fixer-nocopilot.yml (#7096)", () => {
+    // #7096: the deprecated no-op fixer is DEPRECATED by rename, not
+    // deleted — the standing no-deletion rule (gitops §22, gate check (i))
+    // forbids file deletion, so the workflow is renamed to a non-.yml
+    // name GitHub Actions ignores. The burn is eliminated because the
+    // workflow never runs; the file stays frozen until a gate amendment
+    // permits its deletion (see the deprecation ledger).
+    expect(existsSync(fixerPath)).toBe(false);
+    expect(
+      existsSync(
+        path.resolve(
+          __dirname,
+          "../.github/workflows/self-heal-fixer-nocopilot.yml.deprecated"
+        )
+      )
+    ).toBe(true);
   });
 });
 
