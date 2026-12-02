@@ -1,0 +1,300 @@
+# DEPRECATED (2026-12-02, issue #7096): renamed from main-audit.yml to
+# main-audit.yml.deprecated — the file no longer ends in .yml, so GitHub
+# Actions ignores it and the workflow never runs. Do not re-enable by
+# renaming it back; see the deprecation ledger
+# (docs/architecture/transition/deprecations.md) for the deletion condition.
+# Superseded by the ruleset (protectmain, id 25543527), which blocks direct
+# pushes to main at the API level — a detector for a push that cannot land
+# is redundant. The workflow was also broken: red on 27 of 27 runs since
+# 2026-10-26 (root cause: `gh api -f` sends POST to GET-only endpoints;
+# issue #6096), so it detected nothing.
+#
+# Main Audit — cfagent issue #1487.
+#
+# WHAT: daily backstop for the ruleset. It lists main commits from
+# the last 24 hours and checks each one against the GitHub API
+# commits/pulls association. A commit on main with no associated
+# PR is a direct push: the run files an issue naming it and fails.
+#
+# WHY: rebase-merged PR commits DO carry a PR association (verified
+# 2026-10-25 for the Jules commits in #1006, #1021, #1028, #1061,
+# and #1137), so association is a reliable discriminator. Merge
+# commits (two parents) are PR merges by construction and are
+# skipped, not flagged.
+#
+# SCOPE: read-only except for the single audit issue filed on
+# detection. This workflow never pushes, merges, or reverts.
+# A direct push it finds is reported, not repaired — repair is a
+# human decision (revert PR, §15, incident issue).
+#
+# OWNER STEP: no required-check wiring — this runs on a schedule
+# on main, not on PRs, so it is a detector, not a gate.
+#
+# SECOND JOB (gitops §23, issue #1886): "Main Audit Process Docs"
+# flags process-documentation drift as a read-only filing, on the
+# same pattern as direct-push detection — it never pushes, merges,
+# or reverts. It flags (a) any issue closed in its window whose
+# §15 report lacks the "Process docs updated:" field, and (b) any
+# issue carrying the "process-decision" label whose thread names
+# no linked document. DATE GATE: only issues closed after the
+# commit that introduced §23 on main are in scope (derived at run
+# time from git history, not a hardcoded date), so it never
+# mass-files on pre-§23 history. The scan window is the trailing
+# 7 days. An issue already named in an open drift audit issue is
+# not re-filed. Detection is the agent-applied label and §15
+# field, not thread reading: free-text decision detection is
+# unreliable and is explicitly not attempted here.
+
+name: Main Audit
+
+on:
+  schedule:
+    - cron: "30 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: ${{ github.workflow }}-main
+  cancel-in-progress: false
+
+jobs:
+  main-audit:
+    name: Main Audit
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Audit recent main commits for direct pushes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - << 'PYEOF'
+          import json
+          import os
+          import subprocess
+          import sys
+          from datetime import datetime, timedelta, timezone
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          since = (datetime.now(timezone.utc) - timedelta(hours=25)).isoformat()
+
+          def gh(*args):
+              result = subprocess.run(
+                  ["gh", "api", *args],
+                  capture_output=True, text=True, check=True,
+              )
+              return json.loads(result.stdout) if result.stdout.strip() else None
+
+          commits = gh(
+              f"repos/{repo}/commits",
+              "--jq", ".",
+              "-f", f"since={since}",
+              "-f", "per_page=100",
+              "-f", "sha=main",
+          )
+          direct = []
+          for commit in commits or []:
+              sha = commit["sha"]
+              # Merge commits are PR merges by construction.
+              if len(commit.get("parents", [])) > 1:
+                  continue
+              associated = gh(f"repos/{repo}/commits/{sha}/pulls")
+              if not associated:
+                  direct.append(commit)
+
+          if not direct:
+              print(f"Main audit passed: {len(commits or [])} main commit(s) "
+                    "in the last 24 hours, all associated with a PR.")
+              sys.exit(0)
+
+          print(f"Main audit FAILED: {len(direct)} direct-push commit(s):")
+          lines = []
+          for commit in direct:
+              author = (commit.get("author") or {}).get("login") or \
+                  commit["commit"]["author"]["name"]
+              committer = (commit.get("committer") or {}).get("login") or \
+                  commit["commit"]["committer"]["name"]
+              message = commit["commit"]["message"].splitlines()[0]
+              print(f"  - {commit['sha']} author={author} "
+                    f"committer={committer} msg={message}")
+              lines.append(
+                  f"- `{commit['sha']}` — author: {author}, "
+                  f"committer: {committer}, "
+                  f"date: {commit['commit']['committer']['date']}, "
+                  f"message: {message}"
+              )
+          body = (
+              "The main-audit workflow found main commit(s) with no "
+              "associated pull request — i.e. direct pushes to main, "
+              "which gitops §22 forbids. This issue is a report, not "
+              "a repair: do not auto-revert. Decide the repair as a "
+              "human action (revert PR, §15 report, incident issue).\n\n"
+              + "\n".join(lines)
+              + "\n\n#CISO-bhdm\n"
+          )
+          subprocess.run(
+              ["gh", "issue", "create",
+               "--repo", repo,
+               "--title", "[audit] Direct push to main detected",
+               "--body", body],
+              check=True,
+          )
+          sys.exit(1)
+          PYEOF
+
+  main-audit-process-docs:
+    name: Main Audit Process Docs
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out main for the §23 date gate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Audit post-§23 closures for process documentation drift
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - << 'PYEOF'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          from datetime import datetime, timedelta, timezone
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+
+          def gh(*args):
+              result = subprocess.run(
+                  ["gh", "api", *args],
+                  capture_output=True, text=True, check=True,
+              )
+              return json.loads(result.stdout) if result.stdout.strip() else None
+
+          def run_git(*args):
+              result = subprocess.run(
+                  ["git", *args],
+                  capture_output=True, text=True, check=True,
+              )
+              return result.stdout.strip()
+
+          # DATE GATE: the commit that introduced §23 on main. If it
+          # is not on main yet, §23 has not landed and there is
+          # nothing in scope — exit clean, never flag history.
+          try:
+              cutoff_raw = run_git(
+                  "log", "--format=%cI", "-1",
+                  "-S", "Process decisions are recorded in the repository",
+                  "--", "docs/agents/gitops.md",
+              )
+          except subprocess.CalledProcessError:
+              cutoff_raw = ""
+          if not cutoff_raw:
+              print("Main audit (process docs) skipped: §23 not on main yet.")
+              sys.exit(0)
+          cutoff = datetime.fromisoformat(cutoff_raw)
+          window_start = max(
+              cutoff, datetime.now(timezone.utc) - timedelta(days=7)
+          )
+          window_date = window_start.date().isoformat()
+          print(f"Main audit (process docs): cutoff={cutoff_raw} "
+                f"window_start={window_date}")
+
+          # Issues already named in an open drift audit issue are
+          # not re-filed on every daily run.
+          already = set()
+          try:
+              found = gh(
+                  "search/issues",
+                  "--jq", ".items",
+                  "-f", f"q=repo:{repo} \"[audit] Process documentation drift\" state:open",
+                  "-f", "per_page=100",
+              )
+              for item in found or []:
+                  already.update(
+                      int(n) for n in re.findall(r"#(\d+)", item.get("body") or "")
+                  )
+          except Exception as e:
+              print(f"Warning: could not list prior drift audits ({e}); "
+                    "continuing without dedup.")
+
+          query = (f"repo:{repo} type:issue state:closed "
+                   f"closed:>={window_date}")
+          issues = gh(
+              "search/issues",
+              "--jq", ".items",
+              "-f", f"q={query}",
+              "-f", "per_page=100",
+          ) or []
+          print(f"Scanning {len(issues)} issue(s) closed since {window_date}.")
+
+          flags = []
+          for issue in issues:
+              number = issue["number"]
+              if number in already:
+                  continue
+              if issue.get("title", "").startswith("[audit]"):
+                  continue
+              comments = gh(
+                  f"repos/{repo}/issues/{number}/comments",
+                  "--jq", ".",
+                  "-f", "per_page=100",
+              ) or []
+              thread = (issue.get("body") or "") + "\n" + "\n".join(
+                  c.get("body") or "" for c in comments
+              )
+              reasons = []
+              if "process docs updated:" not in thread.lower():
+                  reasons.append(
+                      "§15 report lacks the 'Process docs updated:' field"
+                  )
+              labels = [label["name"] for label in issue.get("labels", [])]
+              if "process-decision" in labels:
+                  has_doc = bool(
+                      re.search(r"docs/[A-Za-z0-9_./-]+\.md", thread)
+                      or re.search(r"(?i)\bADR \d{4}\b", thread)
+                      or "docs/architecture/adr/" in thread
+                  )
+                  if not has_doc:
+                      reasons.append(
+                          "carries the 'process-decision' label but its "
+                          "thread names no linked document"
+                      )
+              if reasons:
+                  print(f"  - #{number}: {'; '.join(reasons)}")
+                  flags.append((number, issue.get("title", ""), reasons))
+
+          if not flags:
+              print("Main audit (process docs) passed: no post-§23 "
+                    "process-documentation drift in the window.")
+              sys.exit(0)
+
+          lines = [
+              f"- #{n} {title} — {'; '.join(reasons)}"
+              for n, title, reasons in flags
+          ]
+          body = (
+              "The main-audit process-docs job found post-§23 issue(s) "
+              "whose §15 report or labelled thread does not point at "
+              "a repository process document (gitops §23). This issue "
+              "is a report, not a repair: do not auto-edit. Record "
+              "the decision in the repository document it belongs "
+              "in (ADR under docs/architecture/adr/, delivery rule "
+              "in docs/agents/gitops.md, security-process rule in "
+              "docs/architecture/security/, program-scan record in "
+              "docs/compliance/) and update the §15 report to name "
+              "the document and commit.\n\n"
+              + "\n".join(lines)
+              + "\n\n#CISO-bhdm\n"
+          )
+          subprocess.run(
+              ["gh", "issue", "create",
+               "--repo", repo,
+               "--title", "[audit] Process documentation drift (§23)",
+               "--body", body],
+              check=True,
+          )
+          sys.exit(1)
+          PYEOF
