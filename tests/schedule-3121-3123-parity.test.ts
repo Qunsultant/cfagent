@@ -38,7 +38,8 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 vi.mock("agents", () => ({
   routeAgentRequest: async () => null,
@@ -125,7 +126,7 @@ function source(rel: string): string {
 }
 
 /** Repo root (the worktree), resolved from this test file's URL. */
-const REPO_ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Live (non-deprecated) source files under src/, repo-root-relative. */
 function liveSrcFiles(): string[] {
@@ -135,7 +136,7 @@ function liveSrcFiles(): string[] {
       const p = join(dir, entry.name);
       if (entry.isDirectory()) walk(p);
       else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.includes(".deprecated.")) {
-        out.push(p.slice(REPO_ROOT.length + 1));
+        out.push(p.slice(REPO_ROOT.length + 1).replace(/\\/g, "/"));
       }
     }
   };
@@ -667,7 +668,6 @@ describe("3123-P10 before/after counts", () => {
       )
       .sort();
     expect(literalHomes).toEqual([
-      "src/server/routes/handlers/maintenance.ts",
       "src/client/AdminQueueWipePanel.tsx",
       "src/client/SchedulesPanel.tsx",
       "src/client/adminQueueApi.ts",
@@ -677,6 +677,7 @@ describe("3123-P10 before/after counts", () => {
       "src/data/schemaComponent/ormCatalogue.ts",
       "src/data/unifiedSchedulePorts.ts",
       "src/privacy/privacyDsar.ts",
+      "src/server/routes/handlers/maintenance.ts",
     ]);
     expect(source("src/data/doSqliteUnifiedScheduleAdapter.ts")).toContain(
       "UNIFIED_SCHEDULES_TABLE",
