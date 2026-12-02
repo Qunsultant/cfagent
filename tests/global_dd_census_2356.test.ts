@@ -1094,7 +1094,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // site (5 -> 4: wiredMembershipStore no longer composes
   // the DO ports, it composes the D1 family ports).
   ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
-  ["src/agents/routes/adminTenantQueues.ts", "wiredMembershipStore", 1],
+  ["src/server/routes/handlers/adminTenantQueues.ts", "wiredMembershipStore", 1],
   // Added for issue #6180: the /operators list route and the
   // /operators/remove guard each list the sessions-bucket membership
   // keys via the same listSessionFamilyEntries factory — no new
