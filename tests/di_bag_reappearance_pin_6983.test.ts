@@ -7,7 +7,7 @@
  * census total is 128 and the baseline is 48 rows. This pin fails if
  * a DI bag reappears under its old pattern:
  *
- * 1. No `*RouteContext` type definition in `src/agents/routes/` —
+ * 1. No `*RouteContext` type definition in `src/server/routes/handlers/` —
  *    route bags are now `*RouteDeps` (pair-first handlers).
  * 2. No `*Context` type definition in `src/agents/orchestrator/`
  *    except the canonical `ScreenerExecutionContext` — port bags are
@@ -27,7 +27,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 const SRC = path.resolve(__dirname, "../src");
-const ROUTES = path.join(SRC, "agents", "routes");
+const ROUTES = path.join(SRC, "server", "routes", "handlers");
 const ORCHESTRATOR = path.join(SRC, "agents", "orchestrator");
 
 /** The 84 names retired by Phase 5 (83 bags + the stale row). */
@@ -139,7 +139,7 @@ function definedContextNames(file: string): string[] {
 }
 
 describe("DI-bag reappearance pin (#6983)", () => {
-  it("no *RouteContext type is defined in src/agents/routes/", () => {
+  it("no *RouteContext type is defined in src/server/routes/handlers/", () => {
     const offenders: string[] = [];
     for (const file of sourceFiles(ROUTES)) {
       for (const name of definedContextNames(file)) {

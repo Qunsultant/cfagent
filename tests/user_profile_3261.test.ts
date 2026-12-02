@@ -51,11 +51,11 @@ import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogu
 import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperatorsAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
-import type { PlatformAccountPorts } from "../src/agents/routes/platformAccounts";
+import type { PlatformAccountPorts } from "../src/server/routes/handlers/platformAccounts";
 import {
   handlePlatformAccountRoutes,
   type PlatformAccountRouteDeps,
-} from "../src/agents/routes/platformAccounts";
+} from "../src/server/routes/handlers/platformAccounts";
 import {
   extractIdempotencyKey,
   validateProfileInput,

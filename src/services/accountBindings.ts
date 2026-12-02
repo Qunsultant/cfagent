@@ -16,6 +16,7 @@
  * once in Settings.
  */
 import type { Env } from "../types";
+import type { TradingMode } from "../config/modeSwitch";
 import type { DatabaseORM } from "../orm";
 import { ACCOUNT_BINDING_CONFIG, defaultAccountTypeForCallback } from "../config/accountBindings";
 import { getAccountBindingStore } from "../data/createAccountBindingPorts";
@@ -236,7 +237,7 @@ export type ListBrokerAccountsForModeResult =
 
 /**
  * Issue #5101 (F4 of #5094; shared with B1 — do not duplicate): enumerate
- * the broker's accounts for the TARGET mode (paper → TEST, live → PROD),
+ * the broker's accounts for the TARGET mode (paper or live),
  * through the broker's own platform (`TradingPlatformRegistry`), so a
  * `set` can be validated against real accounts instead of trusting a
  * model-supplied id. A broker the catalog does not know, a broker without
@@ -271,7 +272,7 @@ export async function listBrokerAccountsForMode(
   if (!isTradingType(rawMode)) {
     return fail(`Invalid trading mode "${String(mode ?? "")}"; expected "paper" or "live".`);
   }
-  const environment = rawMode === "live" ? "PROD" : "TEST";
+  const environment: TradingMode = rawMode === "live" ? "live" : "paper";
   try {
     const accounts = deps?.enumerate
       ? await deps.enumerate({ env, userLogin, broker: rawBroker, mode: rawMode, orm })
@@ -625,7 +626,8 @@ export async function resolveScheduleBindingDefaults(args: {
   const rawBroker = typeof args.brokerId === "string" ? args.brokerId : "";
   const rawMode = args.mode === "live" || args.mode === "paper" ? args.mode : undefined;
   const rawAccountType = typeof args.accountType === "string" ? args.accountType : "";
-  const environment = typeof args.environment === "string" ? args.environment : undefined;
+  const environment: TradingMode | undefined =
+    args.environment === "paper" || args.environment === "live" ? args.environment : undefined;
   let brokerId: string;
   if (rawBroker) {
     // A stamped broker is returned as-is — valid or not. The caller

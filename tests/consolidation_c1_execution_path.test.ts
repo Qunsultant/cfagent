@@ -89,7 +89,7 @@ import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
 import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteDeps,
-} from "../src/agents/routes/screenerResearch";
+} from "../src/server/routes/handlers/screenerResearch";
 import { buildScreeningActivityFeed } from "../src/services/screeningActivity";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 
@@ -855,13 +855,13 @@ describe("C1: production callers exist (source pins)", () => {
     // the engine-routed dispatch of the same pipeline (runOptionsScreenViaEngine
     // drives the composer through the engine step), so this pin now proves
     // the route runs the pipeline via its ports through the engine.
-    const src = readSrc("agents/routes/etradeOptionsScreen.ts");
+    const src = readSrc("server/routes/handlers/etradeOptionsScreen.ts");
     expect(src).toContain("runOptionsScreenViaEngine");
     expect(src).toContain("createOptionsScreenPorts");
   });
 
   it("the strategy-recommendation path still executes through the Phase 0 options provider", () => {
-    const src = readSrc("agents/routes/etradeOptions.ts");
+    const src = readSrc("server/routes/handlers/etradeOptions.ts");
     expect(src).toContain("createOptionsScreeningProvider");
     expect(src).toContain("OPTIONS_SCREENING_PROVIDER_ID");
   });

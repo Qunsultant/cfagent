@@ -56,16 +56,16 @@
  *   after-write annotation alongside the before-write chain
  *   record.
  */
-import { createTenantChannelAdapter } from "../../data/createTenantChannelPorts";
-import type { TenantChannelStore } from "../../data/tenantChannelPorts";
-import { createWiredAuditStore } from "../../security/iaaaAuditStore";
+import { createTenantChannelAdapter } from "../../../data/createTenantChannelPorts";
+import type { TenantChannelStore } from "../../../data/tenantChannelPorts";
+import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
   shouldBlockAction,
   type AuditStore,
-} from "../../security/iaaaAudit";
-import type { Env } from "../../types";
+} from "../../../security/iaaaAudit";
+import type { Env } from "../../../types";
 import {
   TENANT_CHANNEL_IDS,
   normalizeTenantSlackChannel,
@@ -73,16 +73,16 @@ import {
   type TenantChannelConfig,
   type TenantChannelId,
   type TenantChannelPatch,
-} from "../../data/tenantChannelPorts";
-import { createTenantDirectoryAdapter } from "../../data/createTenantDirectoryPorts";
-import type { TenantDirectory } from "../../data/tenantDirectoryPorts";
-import type { StoreOperators } from "../../data/storeOperatorsPorts";
-import { resolveStoreOperatorAccess } from "../../security/storeOperatorGate";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { sessionStore } from "../../security/session";
-import type { MembershipStore } from "../../security/authorization";
-import type { KvLike } from "../../security/kvResilience";
+} from "../../../data/tenantChannelPorts";
+import { createTenantDirectoryAdapter } from "../../../data/createTenantDirectoryPorts";
+import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
+import type { StoreOperators } from "../../../data/storeOperatorsPorts";
+import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
+import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
+import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { sessionStore } from "../../../security/session";
+import type { MembershipStore } from "../../../security/authorization";
+import type { KvLike } from "../../../security/kvResilience";
 import {
   channelPatchBodySchema,
   isTenantIdShaped,
@@ -90,19 +90,19 @@ import {
   slackChannelBodySchema,
   validateRequestShape,
   webhookUrlBodySchema,
-} from "../../api/requestValidation";
-import { BusinessError, codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
+} from "../../../api/requestValidation";
+import { BusinessError, codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import {
   PLATFORM_ROUTE_TAILS,
   matchCatalogRoute,
   platformRouteById,
   segmentsAfterMarker,
-} from "../../data/platformUrlCatalog";
+} from "../../../data/platformUrlCatalog";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

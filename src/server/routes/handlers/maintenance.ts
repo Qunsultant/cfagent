@@ -45,20 +45,21 @@
  *   events-export (own-instance, capped, truncated-flagged).
  */
 
+import type { TradingMode } from "../../../config/modeSwitch";
 import type { AgentContext } from "agents";
-import { createAsyncJobPorts } from "../../data/createAsyncJobPorts";
-import { createEvidenceSatellitePorts } from "../../data/createEvidenceSatellitePorts";
-import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
+import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
+import { createEvidenceSatellitePorts } from "../../../data/createEvidenceSatellitePorts";
+import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
 import {
   auditScheduleControlBeforeWrite,
   auditScheduleControlRefusal,
   resolveScheduleControlCaller,
 } from "./schedules";
-import type { AuditStore } from "../../security/iaaaAudit";
-import type { Env } from "../../types";
-import type { SqlStorage } from "../../data/repositoryPorts";
-import { DO_DML_CATALOGUE } from "../../data/schemaComponent/doDmlCatalogue";
-import { executeDoDml } from "../../data/schemaComponent/doDmlExecutor";
+import type { AuditStore } from "../../../security/iaaaAudit";
+import type { Env } from "../../../types";
+import type { SqlStorage } from "../../../data/repositoryPorts";
+import { DO_DML_CATALOGUE } from "../../../data/schemaComponent/doDmlCatalogue";
+import { executeDoDml } from "../../../data/schemaComponent/doDmlExecutor";
 import {
   buildCombinedCatalogue,
   executeDoLeg,
@@ -69,9 +70,9 @@ import {
   selectSteps,
   UNCREATABLE_LAYERS,
   verifyRecreate,
-} from "../../data/schemaComponent/recreateRunner";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../data/schemaComponent/recreateRunner";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface MaintenanceRouteDeps {
   /** Durable Object agent context (owner: OrchestratorAgent). */
@@ -96,12 +97,12 @@ export interface MaintenanceRouteDeps {
    * membership store stubs. Never a client-supplied tenantId/userId.
    */
   getScreenerExecutionContext?: () => Promise<
-    { userLogin: string; environment?: "TEST" | "PROD" } | undefined
+    { userLogin: string; environment?: TradingMode } | undefined
   >;
   /** Injectable alias KV for the login→internal-id lookup (tests). */
-  flagAliasKv?: import("../../security/kvResilience").KvLike;
+  flagAliasKv?: import("../../../security/kvResilience").KvLike;
   /** Injectable membership store for the platform-admin probe (tests). */
-  flagMembershipStore?: import("../../security/authorization").MembershipStore;
+  flagMembershipStore?: import("../../../security/authorization").MembershipStore;
   /**
    * Issue #6503 step 9 (G2) — test seam: use this IAAA audit store
    * instead of createWiredAuditStore(env) for the audit-before-write

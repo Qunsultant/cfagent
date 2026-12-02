@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { navigateToTab } from "./router";
+import type { TradingMode } from "../config/modeSwitch";
 import type { NavSettingsView } from "./navSettingsView";
 import { PillGroup, Button, TextInput, Select, Notice, SmallHeader } from "./components/ui";
 import { AlpacaSignInCard } from "./AlpacaSignInCard";
@@ -55,7 +56,7 @@ export interface SettingsMenuProps {
    * the server-mirrored useBrokerEnvironment() value instead, so a
    * prop that disagrees with the server cannot flip the panel.
    */
-  activeEnv?: "TEST" | "PROD";
+  activeEnv?: BrokerEnvironment;
   oauthStatus?: {
     authenticated?: boolean;
     renewable?: boolean;
@@ -69,8 +70,8 @@ export interface SettingsMenuProps {
     netAccountValue?: number;
   } | null;
   brokerStatus?: {
-    environment?: string;
-    activeEnvironment?: string;
+    environment?: TradingMode;
+    activeEnvironment?: TradingMode;
   } | null;
   maskAccount?: boolean;
   setMaskAccount?: (val: boolean) => void;
@@ -78,8 +79,8 @@ export interface SettingsMenuProps {
   oauthLoading?: boolean;
   oauthMsg?: string;
   setOauthMsg?: (msg: string) => void;
-  handleSwitchEnvironment?: (env: "TEST" | "PROD") => void;
-  handleSwitchAndConnect?: (env: "TEST" | "PROD") => void;
+  handleSwitchEnvironment?: (env: BrokerEnvironment) => void;
+  handleSwitchAndConnect?: (env: BrokerEnvironment) => void;
   runDiagnostics?: (brokerId?: string, overrideEnv?: string) => void;
   handleRenewOAuth?: () => void;
   handleRevokeOAuth?: () => void;
@@ -450,7 +451,7 @@ export function BrokerDynamicMenu({
   };
 
   const isOpen = isHovered || isPinned;
-  const isLive = effectiveEnv === "PROD";
+  const isLive = effectiveEnv === "live";
 
 
   // Issue #3855: the credential connect read, gated on the broker's
@@ -561,7 +562,7 @@ export function BrokerDynamicMenu({
   // for a menu rendered without the prop. Calling both posted
   // twice per click — the incident's duplicate /environment/switch
   // jobs. Same target, same echo adoption either way.
-  const onSwitchEnv = (target: "TEST" | "PROD") => {
+  const onSwitchEnv = (target: BrokerEnvironment) => {
     if (handleSwitchEnvironment) {
       handleSwitchEnvironment(target);
     } else {
@@ -600,7 +601,7 @@ export function BrokerDynamicMenu({
     setPendingLiveBroker(null);
     if (!nextBrokerId) return;
     handleSetTenantProviders({ ...tenantProviders, brokerId: nextBrokerId });
-    onSwitchEnv("PROD");
+    onSwitchEnv("live");
   };
 
   /**
@@ -905,7 +906,7 @@ export function BrokerDynamicMenu({
                 type="button"
                 size="sm"
                 className={`btn-env-mini active ${isLive ? "prod" : ""}`}
-                onClick={() => requestEnvSwitch(isLive ? "TEST" : "PROD")}
+                onClick={() => requestEnvSwitch(isLive ? "paper" : "live")}
                 title={`Current mode: ${brokerPresentation(selectedBrokerId).modeWord[isLive ? "live" : "paper"]}. Click to toggle to ${brokerPresentation(selectedBrokerId).modeWord[isLive ? "paper" : "live"]}.`}
               >
                 {isLive ? "🔴 Live" : `🧪 ${brokerPresentation(selectedBrokerId).modeShort[isLive ? "live" : "paper"]}`}
@@ -1134,7 +1135,7 @@ export function BrokerDynamicMenu({
                     ]}
                     value={isLive ? "live" : "paper"}
                     onChange={(mode) => {
-                      const target = mode === "live" ? "PROD" : "TEST";
+                      const target = mode;
                       // Issue #3784: onSwitchEnv already switches to
                       // the same target — the old onToggleAccountMode
                       // call here posted a second switch (Chat's
@@ -1406,7 +1407,7 @@ export function BrokerDynamicMenu({
                       // OAuth — the old onSwitchEnv call here posted
                       // a second switch before it, and onSwitchEnv's
                       // direct leg made it three.
-                      handleSwitchAndConnect?.("TEST");
+                      handleSwitchAndConnect?.("paper");
                     }}
                   >
                     Switch to TEST &amp; Connect

@@ -60,15 +60,15 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { base64ToBytes } from "../../services/reportBlobStore";
-import { createBlobStore } from "../../services/blobStoreR2Adapter";
+import { base64ToBytes } from "../../../services/reportBlobStore";
+import { createBlobStore } from "../../../services/blobStoreR2Adapter";
 import {
   runCorpusIntegrityCheck,
   runCorpusSync,
   shouldFireCorpusSyncTick,
   CORPUS_SYNC_LAST_RUN_KEY,
   type CorpusSyncResult,
-} from "../../services/corpusSync";
+} from "../../../services/corpusSync";
 // Issue #3527 S5 — the corpus sync is a registered scheduled job
 // now: its outcomes record into the same #2037 sink + #1333 run
 // store as the other tick jobs. Helpers live below the context
@@ -77,41 +77,41 @@ import {
   recordScheduledJobOutcome,
   scheduledJobOutcomeStoreFromAuditEvents,
   type ScheduledJobOutcomeInput,
-} from "../../observability/scheduledJobOutcomes";
-import { parseTraceparent } from "../../observability/observabilityPorts";
-import { auditEventPort } from "../../data/createAuditEventPorts";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../observability/structuredLogger";
+} from "../../../observability/scheduledJobOutcomes";
+import { parseTraceparent } from "../../../observability/observabilityPorts";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/knowledgeCorpus",
 });
-import { resolveScheduledJobAlertThreshold } from "../../config/scheduledJobAlert";
-import { postSlackText, resourceSlackPost } from "../resourceGoals";
-import type { SlackDeliveryEnv } from "../social/delivery";
-import type { Env } from "../../types";
-import type { JobOutcomeTrigger } from "../../services/jobOutcomes";
-import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { resolveActorAttribution } from "../../security/backgroundAttribution";
-import { getServiceUserLogin } from "../../security/serviceIdentity";
+import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
+import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
+import type { Env } from "../../../types";
+import type { JobOutcomeTrigger } from "../../../services/jobOutcomes";
+import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
+import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { resolveActorAttribution } from "../../../security/backgroundAttribution";
+import { getServiceUserLogin } from "../../../security/serviceIdentity";
 import {
   corpusIndexingStateForPublishOutcome,
   runCorpusAiSearchIndexBackfill,
-} from "../../services/corpusAiSearchIndex";
-import { publishDocument } from "../../services/documentPublish";
+} from "../../../services/corpusAiSearchIndex";
+import { publishDocument } from "../../../services/documentPublish";
 import {
   settingReadFromSql,
   settingWriteFromSql,
-} from "../../services/screeningFlags";
-import type { SqlStorage } from "../../orm";
+} from "../../../services/screeningFlags";
+import type { SqlStorage } from "../../../orm";
 // Issue #1169 (S4-4): the seed manifest is a checked-in repo file;
 // JSON imports are the established idiom (cf.
 // researchEvaluationDatasets.ts importing evaluations/*/manifest.json).
 // Entries are mapped to SeedManifestEntry below; the manifest itself
 // is never rewritten by this route.
-import seedManifest from "../../../docs/knowledge-corpus-seed-manifest.json";
+import seedManifest from "../../../../docs/knowledge-corpus-seed-manifest.json";
 import {
   putKnowledgeDoc,
   getKnowledgeDoc,
@@ -119,7 +119,7 @@ import {
   parseKnowledgeBucketKey,
   KnowledgeCorpusError,
   type KnowledgeCategory,
-} from "../../services/knowledgeCorpus";
+} from "../../../services/knowledgeCorpus";
 // Issue #1169 (S2, cross-cutting: externalized messages): every
 // NEW serving-route message comes from the aspects catalog —
 // never an inline literal. The shared 401 body is the one
@@ -128,9 +128,9 @@ import {
 import {
   KNOWLEDGE_ERROR_CATALOG,
   KnowledgeErrorCode,
-} from "../../aspects/errorCodes";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../aspects/errorCodes";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 interface BlobStorage {
   get<T>(key: string): Promise<T | undefined>;

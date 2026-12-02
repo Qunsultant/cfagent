@@ -34,7 +34,7 @@ export function brokerRequiresLiveMode(broker: unknown): boolean {
  * and above the ticket's Approve button.
  */
 export function needsLiveModeForBroker(broker: unknown, env: BrokerEnvironment): boolean {
-  return env !== "PROD" && brokerRequiresLiveMode(broker);
+  return env !== "live" && brokerRequiresLiveMode(broker);
 }
 
 /**
@@ -46,7 +46,7 @@ export function requiresLiveModeConfirm(
   target: BrokerEnvironment,
   current: BrokerEnvironment,
 ): boolean {
-  return target === "PROD" && current !== "PROD";
+  return target === "live" && current !== "live";
 }
 
 export interface LiveModeConfirmCopy {

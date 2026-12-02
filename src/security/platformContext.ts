@@ -68,6 +68,7 @@
  * decision — including the cache TTL.
  */
 import { PLATFORM_CONTEXT_LIMITS, type PlatformContextCacheLimits } from "../config/platformContext";
+import type { TradingMode } from "../config/modeSwitch";
 import {
   resolveUniversalContext,
   type UniversalEnvContext,
@@ -170,8 +171,8 @@ export interface ResolvePlatformContextInput {
   approvalReference?: string;
   /** The run's broker selection; absent, the cached tenant broker wins. */
   runSelection?: RunBrokerSelection;
-  /** The schedule's environment (TEST/PROD) for mode inference. */
-  runEnvironment?: string;
+  /** The schedule's canonical trading mode for mode inference. */
+  runEnvironment?: TradingMode;
   /** When set, the broker must declare this capability or the run is refused. */
   requireCapability?: BrokerCapability;
 }

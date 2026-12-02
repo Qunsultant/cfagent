@@ -74,14 +74,10 @@ export interface ResolveChainSourceOpts {
 }
 
 /**
- * The environment token a mode selects. The inverse of the
- * catalog's per-broker mapping (TEST resolves to paper, PROD to
- * live, for every broker): both brokers' environment resolvers
- * accept these tokens, and each platform interprets its token
- * through its own catalog entry.
+ * The platform contract receives the canonical trading mode directly.
  */
 function overrideEnvForMode(mode: TradingType): TradingEnvironment {
-  return mode === "live" ? "PROD" : "TEST";
+  return mode;
 }
 
 /**

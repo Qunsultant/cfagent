@@ -30,7 +30,7 @@ import {
   handleAdsRevenueReferralsRoutes,
   handleReferralsAdsRoutes,
   type AdsRevenueReferralsRouteDeps,
-} from "../src/agents/routes/adsRevenueReferrals";
+} from "../src/server/routes/handlers/adsRevenueReferrals";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,

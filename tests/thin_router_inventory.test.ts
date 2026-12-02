@@ -1639,7 +1639,7 @@ describe("thin router inventory (#359-17)", () => {
     expect(body).toContain("const sessionId = deps.sessionKey();");
     // requestedEnv is computed once in the dispatcher and passed through
     // the context to the E*TRADE options and watchlists delegations.
-    expect(body).toContain('const requestedEnv: "TEST" | "PROD" | undefined');
+    expect(body).toContain("const requestedEnv: TradingMode | undefined");
     // Terminus: exactly one Not-found fallthrough, after the last delegation.
     const notFound = [...body.matchAll(/return new Response\("Not found", \{ status: 404 \}\);/g)];
     expect(notFound).toHaveLength(1);

@@ -37,11 +37,13 @@
  * re-claim on first login after the move, and the DO markers
  * are inert once the login flow stops reading them.
  */
-import type {
+import {
   D1GenesisMarkerStore,
+  D1MembershipStore,
+  GENESIS_MARKER_GLOBAL_USER,
+  createD1MembershipDb,
+  createD1MembershipKv,
 } from "../data/d1MembershipAdapter";
-import { GENESIS_MARKER_GLOBAL_USER } from "../data/d1MembershipAdapter";
-import { createD1MembershipKv } from "../data/d1MembershipAdapter";
 import { IAAA_ALIAS_KEY_PREFIX } from "./iaaaMigration";
 import { IAAA_PLATFORM_GENESIS_KEY_PREFIX } from "./iaaaGithubEndToEnd";
 import { IAAA_MEMBERSHIP_KEY_PREFIX } from "./iaaaMembershipStore";
@@ -263,10 +265,13 @@ export function createD1FamilyKv(
  */
 export function createD1FamilyKvForEnv(env: Env, fallbackKv?: KvLike): KvLike {
   const ports = d1SessionFamilyPorts(env);
+  const d1 = env.AGENT_DB;
+  if (!d1) throw new Error("D1 membership storage requires AGENT_DB.");
+  const membershipDb = createD1MembershipDb(d1);
   return createD1FamilyKv(
     createD1AliasKv(ports.aliases),
-    createD1GenesisMarkerKv(ports.genesisMarkers),
-    createD1MembershipKv(ports.memberships),
+    createD1GenesisMarkerKv(new D1GenesisMarkerStore(membershipDb)),
+    createD1MembershipKv(new D1MembershipStore(membershipDb)),
     fallbackKv,
   );
 }

@@ -8,6 +8,7 @@ import type { Env, BrokerQuote, BrokerAccount, BrokerPosition, BrokerPositionLot
 import type { DatabaseORM } from "../../orm";
 import type { ITradingPlatform, OrderPreviewParams, PlaceOrderParams } from "../interfaces";
 import { BROKER_CATALOG, type TradingType } from "../brokerCatalog";
+import type { TradingMode } from "../../config/modeSwitch";
 import { deriveLotsFromFills, parseAlpacaFill, type DerivedLots } from "./fillLots";
 import { NeutralMarketScreener } from "../neutralMarketScreener";
 import { decodeOrderPriceSource, encodeOrderPriceSource } from "../quotePolicies";
@@ -293,7 +294,7 @@ export class AlpacaTradingPlatform implements ITradingPlatform {
     private env: Env,
     private orm: DatabaseORM | undefined,
     private userLogin: string,
-    private overrideEnv?: string,
+    private overrideEnv?: TradingMode,
   ) {
     // Issue #1185: per-user platform — an explicit login is required.
     if (!userLogin) {
@@ -362,8 +363,8 @@ export class AlpacaTradingPlatform implements ITradingPlatform {
     // Issue #3232 (program #3216): Alpaca reports ALPACA's own vocabulary and
     // its own trading type. It used to report `protocol: "etrade_oauth_rest"`
     // and `mode: "live_oauth"` — another broker's words — and `environment:
-    // "sandbox"` while `activeEnvironment` said TEST, i.e. two vocabularies for
-    // one fact, neither of them saying "paper".
+    // "sandbox" while `activeEnvironment` said paper, i.e. two vocabularies
+    // for one fact.
     const tradingType: TradingType = isLive ? "live" : "paper";
     const vocabulary = BROKER_CATALOG.alpaca.statusVocabulary;
 
@@ -374,7 +375,7 @@ export class AlpacaTradingPlatform implements ITradingPlatform {
       mode: vocabulary.mode[tradingType],
       protocol: vocabulary.protocol,
       environment: vocabulary.environment[tradingType],
-      activeEnvironment: isLive ? "PROD" : "TEST",
+      activeEnvironment: isLive ? "live" : "paper",
       apiUrl: baseUrl,
       // Issue #3866: the configured value beside the URL in use. When they
       // differ the panel says so instead of showing a healthy host that no

@@ -25,39 +25,42 @@
  * unit on its own. etradeBroker.ts delegates to it.
  */
 
-import type { Env } from "../../types";
-import type { SettingsChangeNotifier } from "../settingsWebhookNotify";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { Env } from "../../../types";
+import type { TradingMode } from "../../../config/modeSwitch";
+import type { SettingsChangeNotifier } from "../../../agents/settingsWebhookNotify";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export const BROKER_ENVIRONMENT_SETTING_KEY = "etrade:environment";
 
-export type BrokerEnvironment = "TEST" | "PROD";
+export type BrokerEnvironment = TradingMode;
 
 export function isBrokerEnvironment(value: unknown): value is BrokerEnvironment {
-  return value === "TEST" || value === "PROD";
+  return value === "paper" || value === "live";
+}
+
+function storedBrokerMode(value: string | null | undefined): BrokerEnvironment | null {
+  if (isBrokerEnvironment(value)) return value;
+  if (value === "TEST") return "paper";
+  if (value === "PROD") return "live";
+  return null;
 }
 
 /**
- * Resolve the source of truth from a stored settings value. Anything
- * other than an exact TEST/PROD falls back to TEST (paper) — issue
- * #3857: the default mode is paper, never live. This function takes
- * no header input by construction: headers are not an authority for
- * broker data.
+ * Resolve the source of truth from a stored settings value. Historical
+ * Historical adapter values are normalized here; all other invalid values
+ * fall back to paper. Headers are not an authority for broker data.
  */
 export function resolveBrokerEnvironment(stored: string | null | undefined): BrokerEnvironment {
-  return isBrokerEnvironment(stored) ? stored : "TEST";
+  return storedBrokerMode(stored) ?? "paper";
 }
 
 /**
- * The unset default: TEST (paper), issue #3857. The deployment chain
- * no longer selects it — a TEST deployment resolved TEST before and
- * still does; a PROD deployment used to default to PROD and now
- * defaults to TEST, because live is an explicit stored selection.
+ * The unset default is paper, issue #3857. Live is an explicit stored selection.
  * The workerEnv parameter stays so callers do not change.
  */
 export function resolveBrokerEnvironmentDefault(_workerEnv: Partial<Env>): BrokerEnvironment {
-  return "TEST";
+  return "paper";
 }
 
 /**
@@ -72,7 +75,8 @@ export function resolveBrokerEnvironmentFromSettings(
     typeof readSettingRaw === "function"
       ? readSettingRaw(BROKER_ENVIRONMENT_SETTING_KEY)
       : null;
-  if (isBrokerEnvironment(stored)) return stored;
+  const mode = storedBrokerMode(stored);
+  if (mode) return mode;
   return resolveBrokerEnvironmentDefault(workerEnv);
 }
 
@@ -100,7 +104,7 @@ export function resolveSharedTradingEnvironment(
       : null;
   if (isBrokerEnvironment(stored)) return stored;
   void workerEnv;
-  return "TEST";
+  return "paper";
 }
 
 /** Compatibility export for existing broker-order callers. */
@@ -157,8 +161,16 @@ export async function handleEnvironmentSwitch(
   void universal;
   try {
     const body = (await request.json().catch(() => ({}))) as any;
-    const requested = String(body.environment || "PROD").toUpperCase().trim();
-    if (requested === "TEST" || requested === "PROD") {
+    const rawMode = String(body.environment || "live").trim().toLowerCase();
+    const requested: BrokerEnvironment | null =
+      rawMode === "paper" || rawMode === "live"
+        ? rawMode
+        : rawMode === "test"
+          ? "paper"
+          : rawMode === "prod"
+            ? "live"
+            : null;
+    if (requested) {
       if (!deps.writeSetting) {
         return Response.json(
           { error: "Environment persistence unavailable." },
@@ -185,7 +197,7 @@ export async function handleEnvironmentSwitch(
       }
       return Response.json({ success: true, environment: requested });
     }
-    return Response.json({ error: "Invalid environment. Expected TEST or PROD." }, { status: 400 });
+    return Response.json({ error: "Invalid mode. Expected paper or live." }, { status: 400 });
   } catch (err) {
     return Response.json({ error: "Failed to switch environment" }, { status: 500 });
   }

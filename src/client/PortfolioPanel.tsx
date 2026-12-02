@@ -12,6 +12,7 @@ import type { RiskBroker } from "./portfolioRiskApi";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import type { BrokerAccount, BrokerPosition, BrokerQuote, ScreenedStockItem } from "../types";
 import type { RiskSubject } from "./options/riskManagementEngine";
+import type { BrokerEnvironment } from "./brokerEnvironment";
 
 /**
  * Portfolio panel (issue #3050, PR5).
@@ -23,7 +24,7 @@ import type { RiskSubject } from "./options/riskManagementEngine";
  * props; no data flow changed.
  */
 interface PortfolioPanelProps {
-  activeEnv: string;
+  activeEnv: BrokerEnvironment;
   account: BrokerAccount | null;
   positions: BrokerPosition[];
   positionsLoading: boolean;

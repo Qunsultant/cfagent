@@ -25,8 +25,8 @@ import { runOptionsPlainScreenViaEngine } from "../../../workflows/optionsScreen
 import { unauthenticatedResponse } from "./routeIdentity";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface BrokerOptionsRouteDeps {
   env: Env;

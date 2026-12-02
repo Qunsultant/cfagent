@@ -16,7 +16,7 @@ import {
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,

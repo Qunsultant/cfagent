@@ -45,6 +45,7 @@
  * persists nothing).
  */
 
+import type { TradingMode } from "../../../config/modeSwitch";
 import type { Env } from "../../../types";
 import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
 
@@ -99,7 +100,7 @@ export interface PaidStockScreenSeamArgs {
    */
   routeProvider: "etrade" | "yahoo";
   /** E*TRADE passes its requested env; market-data passes none (broker parity). */
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   /** E*TRADE passes its settings reader; market-data passes none (broker parity). */
   readSettingRaw?: (key: string) => string | null;
   auditType:

@@ -36,7 +36,7 @@ import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import {
   handlePlatformUsersRoutes,
   type PlatformUsersRouteDeps,
-} from "../src/agents/routes/platformUsers";
+} from "../src/server/routes/handlers/platformUsers";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import type { KvLike } from "../src/security/kvResilience";

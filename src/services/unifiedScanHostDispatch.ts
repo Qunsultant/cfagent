@@ -32,6 +32,7 @@
  * through the residency's queue binding, the same queue the sync
  * dispatch publishes through.
  */
+import type { TradingMode } from "../config/modeSwitch";
 import type { Env } from "../types";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type { ScanRunStore } from "../data/scanRunPorts";
@@ -112,7 +113,7 @@ export function unifiedScanDispatchRoute(input: {
  */
 export async function resolveUnifiedScanHostDispatch(
   env: Env,
-  requestedEnv: "TEST" | "PROD" | undefined,
+  requestedEnv: TradingMode | undefined,
   readSelection: (env: Env) => Promise<TenantBrokerSelectionRead> = readTenantBrokerSelection,
 ): Promise<{ decision: UnifiedScanDispatchDecision; broker: BrokerStageInput | null }> {
   const read = await readSelection(env);

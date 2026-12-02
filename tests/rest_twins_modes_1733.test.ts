@@ -99,7 +99,7 @@ import {
 import {
   handleAuditRoutes,
   type AuditRouteDeps,
-} from "../src/agents/routes/audit";
+} from "../src/server/routes/handlers/audit";
 import { resolveUniversalModes } from "../src/config/universalModes";
 import type { UniversalEnvContext } from "../src/config/environment";
 import { resolveMarketDataRestSwitch } from "../src/config/marketDataModes";

@@ -25,16 +25,17 @@
  * routeRequest and is passed through the context.
  */
 
+import type { TradingMode } from "../../../config/modeSwitch";
 import { unauthenticatedResponse } from "./routeIdentity";
-import { ETradeService } from "../../services/etrade";
+import { ETradeService } from "../../../services/etrade";
 import {
   brokerFailureResponse,
   genericBrokerFailureResponse,
 } from "./brokerCodedError";
-import type { Env } from "../../types";
-import type { DatabaseORM } from "../../orm";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { Env } from "../../../types";
+import type { DatabaseORM } from "../../../orm";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the E*TRADE watchlists handlers need. */
 export interface WatchlistsRouteDeps {
@@ -44,7 +45,7 @@ export interface WatchlistsRouteDeps {
   getOrm?: () => DatabaseORM;
   /** Requested E*TRADE environment (owner: routeRequest local - stays inline;
    * passed through here). */
-  requestedEnv: "TEST" | "PROD" | undefined;
+  requestedEnv: TradingMode | undefined;
 }
 
 /**
@@ -77,7 +78,7 @@ export async function handleWatchlistsRoutes(
           watchlists = await etrade.getWatchlists();
         } catch (err) {
           // Issue #826: BusinessError carries business message for UI.
-          const { BusinessError } = await import("../../outcomes/outcomeAspects");
+          const { BusinessError } = await import("../../../outcomes/outcomeAspects");
           if (err instanceof BusinessError) {
             return Response.json(err.toJSON(), { status: err.entry?.httpStatus ?? 500 });
           }

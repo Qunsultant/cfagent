@@ -7,6 +7,7 @@
  * ScheduleMaintenanceContext.
  */
 
+import type { TradingMode } from "../../config/modeSwitch";
 import type { AgentContext, Schedule, ScheduleOptions } from "agents";
 import type { AgentName, Env } from "../../types";
 import { defaultAccountTypeForCallback } from "../../config/accountBindings";
@@ -35,7 +36,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 /** The screener identity a scheduled run executes as (stored per DO). */
-export type ScreenerExecutionContext = { userLogin: string; environment?: "TEST" | "PROD" };
+export type ScreenerExecutionContext = { userLogin: string; environment?: TradingMode };
 
 /**
  * Issue #3121 (SupraTik phase 1, item 1) — the two storage keys the

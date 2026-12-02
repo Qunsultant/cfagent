@@ -17,7 +17,7 @@
  * rule): serviceId "api"; permission "task:read" (the broadest
  * tenant permission — held by member, auditor, tenant-admin,
  * and workspace-admin); taskId "http:<traceId>"; environment
- * "sandbox" (the boundary context never claims live — live
+ * "paper" (the boundary context never claims live — live
  * operations resolve their own operation contexts); dispatch
  * "manual", exec "sync" (an HTTP request is manually dispatched
  * and awaited); correlationId = traceId (the incoming
@@ -235,7 +235,7 @@ export async function establishApiRequestContext(
     taskId: `http:${trace.traceId}`,
     serviceId: "api",
     permission: "task:read",
-    environment: "sandbox",
+    environment: "paper",
     nowMs: Date.now(),
     traceId: trace.traceId,
     correlationId: trace.traceId,

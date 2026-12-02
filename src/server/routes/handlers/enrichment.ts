@@ -23,37 +23,37 @@
  * names or provider-neutral names.
  */
 
-import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
-import type { FeatureFlagPort } from "../../features/featureFlagPorts";
-import { ENRICHMENT_ALPACA_FLAG } from "../../enrichment/enrichmentPorts";
+import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import type { FeatureFlagPort } from "../../../features/featureFlagPorts";
+import { ENRICHMENT_ALPACA_FLAG } from "../../../enrichment/enrichmentPorts";
 import {
   buildEnrichmentCalibrationProposal,
   enrichmentLoopStopped,
   resolveEnrichmentSelection,
   toEnrichmentKillswitchEnvelope,
   type EnrichmentKillswitchState,
-} from "../../enrichment/enrichmentPorts";
+} from "../../../enrichment/enrichmentPorts";
 import {
   runEnrichment,
   type EnrichmentMarketData,
-} from "../../enrichment/enrichmentService";
+} from "../../../enrichment/enrichmentService";
 import {
   SqlEnrichmentStore,
   type EnrichmentSqlExecutor,
-} from "../../data/doSqliteEnrichmentAdapter";
-import type { EnrichmentRunRecord } from "../../enrichment/enrichmentPorts";
-import { defaultBreakerRegistry } from "../../breakers/createBreakerPorts";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { writeEnvelopeToSink } from "../../observability/observabilityPorts";
-import { isAdaptationHalted } from "../../services/adaptationAudit";
-import type { MessageEnvelope } from "../../messaging/messagingPorts";
+} from "../../../data/doSqliteEnrichmentAdapter";
+import type { EnrichmentRunRecord } from "../../../enrichment/enrichmentPorts";
+import { defaultBreakerRegistry } from "../../../breakers/createBreakerPorts";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { writeEnvelopeToSink } from "../../../observability/observabilityPorts";
+import { isAdaptationHalted } from "../../../services/adaptationAudit";
+import type { MessageEnvelope } from "../../../messaging/messagingPorts";
 // Boundary import: the pre-existing Yahoo/Alpaca provider service.
 // This slice consumes it; it does not rename it (the full rename
 // sweep is a recorded follow-up, not a blind find-replace here).
-import { MarketDataResearchService } from "../../services/marketDataResearch";
-import type { Env } from "../../types";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { MarketDataResearchService } from "../../../services/marketDataResearch";
+import type { Env } from "../../../types";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface EnrichmentRouteDeps {
   env: Env;
@@ -81,7 +81,7 @@ export interface EnrichmentRouteStore {
   recordRun(run: EnrichmentRunRecord): Promise<void> | void;
   listRuns(limit?: number): Promise<EnrichmentRunRecord[]> | EnrichmentRunRecord[];
   getRun(id: string): Promise<EnrichmentRunRecord | null> | EnrichmentRunRecord | null;
-  qualitySummary(limit?: number): import("../../enrichment/enrichmentPorts").EnrichmentQualitySummary;
+  qualitySummary(limit?: number): import("../../../enrichment/enrichmentPorts").EnrichmentQualitySummary;
   getKillswitchState(): EnrichmentKillswitchState;
   setKillswitch(state: EnrichmentKillswitchState, setBy: string, reason: string): EnrichmentKillswitchState;
 }

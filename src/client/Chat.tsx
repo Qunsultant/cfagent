@@ -205,9 +205,9 @@ export function Chat({ user }: { user: User }) {
     return false;
   });
   const brokerEnv = useBrokerEnvironment();
-  const accountMode: "paper" | "live" = brokerEnv === "PROD" ? "live" : "paper";
+  const accountMode: "paper" | "live" = brokerEnv;
   const handleToggleAccountMode = () => {
-    const next = accountMode === "paper" ? "PROD" : "TEST";
+    const next = accountMode === "paper" ? "live" : "paper";
     void switchBrokerEnvironment(next);
   };
 

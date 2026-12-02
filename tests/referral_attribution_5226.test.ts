@@ -38,7 +38,7 @@ import {
   handlePlatformAccountRoutes,
   type PlatformAccountPorts,
   type PlatformAccountRouteDeps,
-} from "../src/agents/routes/platformAccounts";
+} from "../src/server/routes/handlers/platformAccounts";
 import { referralCodeFromSearch, setupAccount } from "../src/client/firstRunApi";
 
 const realFetch = globalThis.fetch;

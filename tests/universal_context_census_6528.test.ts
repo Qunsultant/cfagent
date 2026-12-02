@@ -61,7 +61,7 @@
  * database, session, and permission dependencies into this capability.
  *
  * Issue #6604 raises the baseline 211 → 213 with TWO rows in
- * `src/agents/routes/catalog.ts`: `CatalogRouteDeps` (route, CANONICAL
+ * `src/server/routes/handlers/catalog.ts`: `CatalogRouteDeps` (route, CANONICAL
  * — the route-module context for the catalog API, the same shape every
  * other route module carries) and `ScreenerExecutionContext`
  * (execution-identity, MIRROR — the structural mirror of the
@@ -87,9 +87,9 @@
  *
  * Phase 4 (#6714) lowers the baseline 214 → 211:
  * FIVE rows removed: the 5 `ScreenerExecutionContext` mirrors
- * (`src/agents/orchestrator.ts`, `src/agents/routes/screenerResearch.ts`,
- * `src/agents/routes/schedules.ts`, `src/agents/routes/copilotChannels.ts`,
- * `src/agents/routes/stockCopilot.ts`) — each now imports the canonical
+ * (`src/agents/orchestrator.ts`, `src/server/routes/handlers/screenerResearch.ts`,
+ * `src/server/routes/handlers/schedules.ts`, `src/server/routes/handlers/copilotChannels.ts`,
+ * `src/server/routes/handlers/stockCopilot.ts`) — each now imports the canonical
  * type from `src/agents/orchestrator/scheduleMaintenance.ts`, which
  * stays as the single definition. The 2 inline shadows
  * (`reports.ts`, `workspace.ts` / `thinkAdapter.ts`) were anonymous or
@@ -131,19 +131,21 @@
  * reason, so the decision is visible in the pin, not hidden. (Recount
  * §1.3; census seed §2.)
  *
- * Config-78 decomposition (DECISION: recorded, not recomputed):
+ * Config-80 decomposition (DECISION: survey arithmetic recorded, current
+ * inventory includes three post-seed config JSON files):
  * the survey's own arithmetic does not pin down which misc objects are
  * inside the 77 — §0 enumerates 70 before misc (implying 7 misc) while
  * §1.5 excludes 2 JSON files from the 18 (implying 68 + 9 misc); the total
  * is 77 either way. This pin therefore does NOT recompute the 77 from
- * parts: it asserts the 71 enumerated components exist (25 named
- * components + 46 files: 25 `*Modes` files, 19 `config/*.json` files,
+ * parts: it asserts the 73 enumerated components exist (25 named
+ * components + 48 files: 25 `*Modes` files, 21 `config/*.json` files,
  * `environment.config.json`, `wrangler.jsonc`), asserts all 24 misc
- * objects named in §1.5 exist (a superset check), and records 78 as
+ * objects named in §1.5 exist (a superset check), and records 80 as
  * census data. The §0 reading (70 + 7) is the one stated in the census
  * seed; the §1.5 reading (68 + 9) is recorded alongside it.
- * Issue #6709 adds the 19th JSON file (`config/brand.json`) after the
- * seed, so the enumerated count is 71 and the recorded total is 78.
+ * Issue #6709 adds `config/brand.json` after the seed; the current
+ * `deployment-rollout.json` and `quality-gates.json` bring the JSON-file
+ * inventory to 21, the enumerated count to 73, and the recorded total to 80.
  *
  * Unitemized Tier A allowance (SEED GAP, flagged not hidden):
  * the survey reports 17 Tier A definitions but itemizes 15 by name; the 2
@@ -202,10 +204,10 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
   "CONFIG-ENTRY",
 ]);
 
-/** Recorded census data (see the header — 78 and 2 are recorded, not recomputed). */
-const RECORDED_CONFIG_TOTAL = 78;
+/** Recorded census data (see the header — 80 and 2 are recorded, not recomputed). */
+const RECORDED_CONFIG_TOTAL = 80;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 128;
+const RECORDED_APP_CREATED_TOTAL = 130;
 
 /** [file, name, kind, disposition] — shrink-only baseline (48 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
@@ -213,7 +215,7 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agents/mcpAdapter.ts", "AgentScheduleToolContext", "mcp", "CANONICAL"],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "ScreenerExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/pipeline.ts", "PipelineStageContext", "execution-identity", "CANONICAL"],
-  ["src/agents/routes/catalog.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
+  ["src/server/routes/handlers/catalog.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/trading-agent.ts", "TradingServiceContext", "execution-identity", "CANONICAL"],
   ["src/api/huntHonoApp.ts", "HuntAppContext", "route", "ALIAS"],
   ["src/client/ScannerPanel.tsx", "ScanRunContext", "client-data", "CANONICAL"],
@@ -367,13 +369,14 @@ const MODES_FILES: string[] = [
   "src/config/screenerModes.ts",
 ];
 
-/** The 19 `config/*.json` files (one entry each in the 78; #6709 adds `config/brand.json`). */
+/** The 21 `config/*.json` files (one entry each in the 80). */
 const CONFIG_JSON_FILES: string[] = [
   "config/auto-merge.json",
   "config/brand.json",
   "config/builtin-scheduled-goals.json",
   "config/channel-brokers.json",
   "config/commercial-defaults.json",
+  "config/deployment-rollout.json",
   "config/idp-profile.json",
   "config/job-catalogue.json",
   "config/lifecycle-defaults.json",
@@ -383,6 +386,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/platform-context.json",
   "config/profile-limits.json",
   "config/public-data.json",
+  "config/quality-gates.json",
   "config/session-limits.json",
   "config/sessionstore.json",
   "config/shard-pacing.json",
@@ -681,7 +685,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     expect(types.size).toBe(3);
   });
 
-  it("the non-*Context* counted entries are present (config 70, misc 23, react 3, identity)", () => {
+  it("the non-*Context* counted entries are present (config inventory, misc 23, react 3, identity)", () => {
     const missing: string[] = [];
     for (const [file, name] of CONFIG_NAMES) {
       if (!readFileSync(file, "utf-8").includes(name)) missing.push(`${file}: ${name}`);
@@ -693,9 +697,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(19);
+    expect(CONFIG_JSON_FILES.length).toBe(21);
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(19);
+    expect(jsonOnDisk.length).toBe(21);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {

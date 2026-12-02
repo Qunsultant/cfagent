@@ -39,7 +39,7 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../../services/marketDataResearch";
+import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../../../services/marketDataResearch";
 import {
   MARKET_DATA_BARS_MODE_SWITCH,
   MARKET_DATA_FUNDAMENTALS_MODE_SWITCH,
@@ -58,21 +58,21 @@ import {
   type MarketDataFundamentalsMode,
   type MarketDataQuoteMode,
   type MarketDataResearchMode,
-} from "../../config/marketDataModes";
-import { levelsFromOutcome } from "../../config/modeSwitch";
-import { universalModesOf } from "../../config/universalModes";
-import { workflowAcceptedResponse } from "../../workflows/screenerWorkflowRoutes";
+} from "../../../config/marketDataModes";
+import { levelsFromOutcome } from "../../../config/modeSwitch";
+import { universalModesOf } from "../../../config/universalModes";
+import { workflowAcceptedResponse } from "../../../workflows/screenerWorkflowRoutes";
 import { extractCheckoutEmail, submitPaidStockScreenOrNull } from "./paidStockScreenSeam";
-import { startStockScreenWorkflowOrNull } from "../../workflows/screenExecutionBroker";
-import { runStockScreenViaEngine } from "../../workflows/runStockScreenViaEngine";
-import { persistThenDeliverAll } from "../../workflows/screenRunFinalize";
-import { buildStockScreenRunSpec, specCanonicalFields, withRunProvenance } from "../../workflows/stockScreenRunSpec";
-import type { ScreenerAgent } from "../screener-agent";
-import { screenAlreadyRunningDetails } from "../../services/screenInFlight";
-import { quotaExceededDetails } from "../../security/userRequestQuota";
-import type { AgentName, Env } from "../../types";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecutionBroker";
+import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
+import { persistThenDeliverAll } from "../../../workflows/screenRunFinalize";
+import { buildStockScreenRunSpec, specCanonicalFields, withRunProvenance } from "../../../workflows/stockScreenRunSpec";
+import type { ScreenerAgent } from "../../../agents/screener-agent";
+import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
+import { quotaExceededDetails } from "../../../security/userRequestQuota";
+import type { AgentName, Env } from "../../../types";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the market-data research handlers need. */
 export interface MarketDataResearchRouteDeps {
@@ -101,7 +101,7 @@ export interface MarketDataResearchRouteDeps {
    * tests inject a fake. The field exists only so a test can
    * substitute the seam — it never selects a different engine.
    */
-  runStockScreenViaEngine?: import("../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
+  runStockScreenViaEngine?: import("../../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
   /** Canonical-copy screener persistence (owner: OrchestratorAgent.persistScreenerReportCanonical) — optional in Worker mode. */
   persistScreenerReportCanonical?: (result: {
     timestamp: string;
@@ -453,7 +453,7 @@ export async function handleMarketDataCompareScreenRoutes(
       // that is not a stock-screen provider, refuses here with
       // nothing started.
       const { resolveManualScreenProviders, dataProviderIdentity } = await import(
-        "../../services/tenantProviders"
+        "../../../services/tenantProviders"
       );
       const screenProviders = await resolveManualScreenProviders(deps.env, {
         providerId: (filters as { providerId?: unknown }).providerId,

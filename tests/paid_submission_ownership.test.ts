@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,

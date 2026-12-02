@@ -28,6 +28,7 @@ import {
 import { resolveTenantBroker } from "./tenantProviders";
 import type { Env } from "../types";
 import type { DatabaseORM } from "../orm";
+import type { TradingMode } from "../config/modeSwitch";
 
 export interface BrokerOrderReplaceInput {
   env: Env;
@@ -42,7 +43,7 @@ export interface BrokerOrderReplaceInput {
   trailPrice?: number;
   trailPercent?: number;
   /** The resolved trade environment (TEST / LIVE), as the routes resolve it. */
-  requestedEnv?: string;
+  requestedEnv?: TradingMode;
 }
 
 export interface BrokerOrderReplaceResult {

@@ -208,12 +208,12 @@ import {
 import {
   handleMarketDataQuoteResearchRoutes,
   type MarketDataResearchRouteDeps,
-} from "../src/agents/routes/marketDataResearch";
+} from "../src/server/routes/handlers/marketDataResearch";
 import {
   handleAlpacaMarketDataRoutes,
   handleAlpacaTradingRoutes,
   type AlpacaRouteDeps,
-} from "../src/agents/routes/alpaca";
+} from "../src/server/routes/handlers/alpaca";
 import * as marketDataMod from "../src/services/marketDataResearch";
 
 const marketDataMocks = (marketDataMod as any).__mockMarketData as { fns: any; seen: any[] };

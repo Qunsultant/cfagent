@@ -510,11 +510,12 @@ too, that needs a new mechanism (e.g. an admin-config export), not a documentati
   `environment.config.json` in #6550), `package.json` (dependencies + scripts),
   `package-lock.json`, `tsconfig.json`, `vite.config.ts`. No `.env` files — no secrets
   live in files.
-- **`config/` (54 files):** 19 top-level JSON files — auto-merge, brand,
-  builtin-scheduled-goals, channel-brokers, commercial-defaults, idp-profile,
-  job-catalogue, lifecycle-defaults, options-reports, order-capabilities, otel,
-  platform-context, profile-limits, public-data, session-limits, sessionstore,
-  shard-pacing, social-rewards, vocabulary — plus `config/catalog/` (35 files:
+- **`config/` (56 files):** 21 top-level JSON files — auto-merge, brand,
+  builtin-scheduled-goals, channel-brokers, commercial-defaults,
+  deployment-rollout, idp-profile, job-catalogue, lifecycle-defaults,
+  options-reports, order-capabilities, otel, platform-context, profile-limits,
+  public-data, quality-gates, session-limits, sessionstore, shard-pacing,
+  social-rewards, vocabulary — plus `config/catalog/` (35 files:
   indicators 9, patterns 3, signals 12, strategies 11).
 - **`src/config/`:** the per-domain mode defaults (one `*Modes.ts` file per domain —
   screener, schedule, payments, NLQ, market-data, research, jobs, runs, and more),

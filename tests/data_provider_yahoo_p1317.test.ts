@@ -64,7 +64,7 @@ import { runDataProviderConformance } from "../src/trading/dataProviders/conform
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import { MockSqlStorage } from "./mock-sql";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { IMarketDataProvider } from "../src/patterns/interfaces";

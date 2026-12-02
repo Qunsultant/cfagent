@@ -18,7 +18,7 @@
  * Every handler ends with an explicit `return null` - never undefined.
  *
  * BOUNDARY DISCIPLINE (#290): all trading access goes through the
- * src/trading/index.ts boundary ("../../trading"), exactly as the inline
+ * src/trading/index.ts boundary ("../../../trading"), exactly as the inline
  * code did. No direct imports of trading internals.
  *
  * The #314 single-owner handleOptionsStrategyRecommend moved here with its
@@ -29,11 +29,12 @@
  * (no new globals; requestedEnv passes through the context).
  */
 
-import { optionsFeedProviderStamp } from "../../services/optionsProviderContext";
+import type { TradingMode } from "../../../config/modeSwitch";
+import { optionsFeedProviderStamp } from "../../../services/optionsProviderContext";
 import { unauthenticatedResponse } from "./routeIdentity";
 import { executeOptionsRegenerate } from "./optionsRegenerate";
 import type { AgentContext } from "agents";
-import { ETradeService } from "../../services/etrade";
+import { ETradeService } from "../../../services/etrade";
 import {
   DynamicOptionsScreener,
   buildStrategyReportInput,
@@ -54,7 +55,7 @@ import {
   defaultRegistry,
   REQUESTED_STRATEGY_NAMES,
   type StrategyRequest,
-} from "../../trading";
+} from "../../../trading";
 import {
   parseOptionsDiscoveryRequest,
   parseOptionsScreenRequest,
@@ -63,24 +64,24 @@ import {
   normalizeViewedRecommendationBody,
   noViewComparisonError,
   strategyRecordControlFields,
-} from "../../trading";
-import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../../config/etapiConfig";
-import { isDemoCalibratedChainsEnabled } from "../../config/demoMode";
-import { resolveAiModelName } from "../model";
-import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../types";
-import type { DatabaseORM, SqlStorage } from "../../orm";
-import type { ScreenerAgent } from "../screener-agent";
-import { deliverGatedSlack } from "../../services/gatedSlackDelivery";
-import { screenerOutcomeFromRunResult } from "../../services/screenerFollowups";
-import { type PanelDiscoveryResult } from "../../services/recommendationKernel";
+} from "../../../trading";
+import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../../../config/etapiConfig";
+import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
+import { resolveAiModelName } from "../../../agents/model";
+import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../../types";
+import type { DatabaseORM, SqlStorage } from "../../../orm";
+import type { ScreenerAgent } from "../../../agents/screener-agent";
+import { deliverGatedSlack } from "../../../services/gatedSlackDelivery";
+import { screenerOutcomeFromRunResult } from "../../../services/screenerFollowups";
+import { type PanelDiscoveryResult } from "../../../services/recommendationKernel";
 import {
   runComparePanelViaPipeline,
   runManualPanelViaPipeline,
-} from "../../workflows/manualPanelScreen";
-import type { OptionsStageStorage } from "../../workflows/optionsScreenPorts";
-import { buildComparisonQuestion, kernelSnapshotFromDataSnapshot, listComparisonOutcomes, type ProductionComparisonDeps } from "../../services/comparisonRunner";
-import { runPanelComparison } from "../../services/comparisonHostDispatch";
-import { getSymbolEventCalendar, toEventCalendarInfo } from "../../services/eventCalendar";
+} from "../../../workflows/manualPanelScreen";
+import type { OptionsStageStorage } from "../../../workflows/optionsScreenPorts";
+import { buildComparisonQuestion, kernelSnapshotFromDataSnapshot, listComparisonOutcomes, type ProductionComparisonDeps } from "../../../services/comparisonRunner";
+import { runPanelComparison } from "../../../services/comparisonHostDispatch";
+import { getSymbolEventCalendar, toEventCalendarInfo } from "../../../services/eventCalendar";
 import {
   handleOptionsLatestRuns,
   handleOptionsScansList,
@@ -109,15 +110,15 @@ import {
 } from "./etradeOptionsScreen";
 import { runNoViewStrategies } from "./etradeOptionsNoView";
 import { serveDiscoveryReport } from "./etradeOptionsDiscoveryReport";
-import { recordStrategyScreenRun } from "../../services/optionsServeRecord";
-import { resolveTenantBroker } from "../../services/tenantProviders";
-import { panelAuthResponse } from "../../services/optionsAuthFreshness";
-import { resolveTenantProviders } from "../../services/tenantProviders";
+import { recordStrategyScreenRun } from "../../../services/optionsServeRecord";
+import { resolveTenantBroker } from "../../../services/tenantProviders";
+import { panelAuthResponse } from "../../../services/optionsAuthFreshness";
+import { resolveTenantProviders } from "../../../services/tenantProviders";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -135,7 +136,7 @@ export interface EtradeOptionsRouteDeps {
    *  the tracked follow-up pipeline. Preferred over inline delivery
    *  whenever the host provides it. */
   scheduleScreenerFollowups?: (
-    outcome: import("../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
     userLogin: string,
   ) => Promise<void>;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
@@ -147,7 +148,7 @@ export interface EtradeOptionsRouteDeps {
   ensureTables?: () => SqlStorage;
   /** Requested E*TRADE environment (owner: routeRequest local - stays inline,
    * shared with the watchlists module (#359-12); passed through here). */
-  requestedEnv?: "TEST" | "PROD" | undefined;
+  requestedEnv?: TradingMode | undefined;
   /** Screener agent (owner: OrchestratorAgent - was `this.getScreenerAgent()`). */
   getScreenerAgent(userLogin?: string): ScreenerAgent;
 }
@@ -168,7 +169,7 @@ export interface EtradeOptionsRouteDeps {
  */
 export async function handleOptionsStrategyRecommend(
   request: Request,
-  deps: { orm: any; env: Env; sessionKey: string; requestedEnv: "TEST" | "PROD" | undefined; storage?: any }
+  deps: { orm: any; env: Env; sessionKey: string; requestedEnv: TradingMode | undefined; storage?: any }
 ): Promise<Response> {
   const body = await request.json().catch(() => null) as Partial<StrategyRequest> | null;
   // Issue #2600: normalize BEFORE the legacy validator.

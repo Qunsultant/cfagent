@@ -26,10 +26,10 @@
  */
 
 import type { AgentContext } from "agents";
-import { BrowserAgent } from "../browserAgent";
-import { TradingPlatformRegistry } from "../../trading";
-import { resolveTenantBroker } from "../../services/tenantProviders";
-import { brokerPresentation } from "../../trading";
+import { BrowserAgent } from "../../../agents/browserAgent";
+import { TradingPlatformRegistry } from "../../../trading";
+import { resolveTenantBroker } from "../../../services/tenantProviders";
+import { brokerPresentation } from "../../../trading";
 import {
   ETradeEmailTradingService,
   ETradeSlackTradingService,
@@ -37,34 +37,34 @@ import {
   resolveStockCopilotVoiceActivation,
   STOCK_COPILOT_VOICE_SOURCE_TAB,
   type StockCopilotVoiceActivation,
-} from "../../trading";
+} from "../../../trading";
 import {
   resolveCopilotTradingSelection,
   type CopilotSelectionResolution,
-} from "../copilotTradingMode";
+} from "../../../agents/copilotTradingMode";
 import {
   COPILOT_CHANNEL_DISABLED,
   resolveCopilotChannel,
-} from "../../services/copilotChannels";
+} from "../../../services/copilotChannels";
 import {
   parseAuthenticationResults,
   resolvePrincipal,
   slackPrincipalLinkStoreFromEnv,
   type ChannelNlqDeps,
   type ChannelPrincipal,
-} from "../../trading";
-import { OrmReplayStore } from "../../security/webhookReplay";
-import { createOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
-import { createDiscoveryService } from "../../services/discoveryService";
-import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
-import { createFitDiscoveryRunner } from "../../services/fitDiscoveryRunner";
-import type { TransactionSnapData } from "../../types";
-import type { Env } from "../../types";
-import type { DatabaseORM } from "../../orm";
-import type { AgentName } from "../../types";
-import type { NLQSchedulingPort } from "../nlq";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../trading";
+import { OrmReplayStore } from "../../../security/webhookReplay";
+import { createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { createDiscoveryService } from "../../../services/discoveryService";
+import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
+import type { TransactionSnapData } from "../../../types";
+import type { Env } from "../../../types";
+import type { DatabaseORM } from "../../../orm";
+import type { AgentName } from "../../../types";
+import type { NLQSchedulingPort } from "../../../agents/nlq";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the trading-integrations handlers need. */
 export interface TradingIntegrationsRouteDeps {

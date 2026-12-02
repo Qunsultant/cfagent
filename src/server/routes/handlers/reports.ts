@@ -14,30 +14,30 @@
  * back-references into the class.
  */
 
-import type { AgentName, AsyncJobSubmission } from "../../types";
+import type { AgentName, AsyncJobSubmission } from "../../../types";
 import {
   createCommercialAdapter,
   ensureCommercialSchema,
-} from "../../data/createCommercialPorts";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { resolveEnvironmentConfig } from "../../config/environment";
-import type { SqlStorage } from "../../orm";
-import type { ScreenerAgent } from "../screener-agent";
-import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
-import type { RunSummary } from "../../services/runSummaries";
-import type { JobRunRecord } from "../../services/jobRunRecords";
+} from "../../../data/createCommercialPorts";
+import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { resolveEnvironmentConfig } from "../../../config/environment";
+import type { SqlStorage } from "../../../orm";
+import type { ScreenerAgent } from "../../../agents/screener-agent";
+import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { RunSummary } from "../../../services/runSummaries";
+import type { JobRunRecord } from "../../../services/jobRunRecords";
 import {
   canonicalResearchEmailBody,
   canonicalResearchWebhookBody,
   type ScheduledReportHit,
-} from "../../services/scheduledReports";
-import type { SettingsChangeNotifier } from "../settingsWebhookNotify";
-import { createOrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
+} from "../../../services/scheduledReports";
+import type { SettingsChangeNotifier } from "../../../agents/settingsWebhookNotify";
+import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
 import {
   runCanonicalIndexBackfillPage,
   shouldFireReportsIndexBackfillTick,
   REPORTS_BACKFILL_FAILED_CODE,
-} from "../../services/reportSemanticIndex";
+} from "../../../services/reportSemanticIndex";
 // Issue #3527 S5 — the reports canonical-index sweep is a
 // registered scheduled job now: its outcomes record into the same
 // #2037 sink + #1333 run store as the other tick jobs. Helpers
@@ -47,31 +47,31 @@ import {
   sanitizeScheduledJobErrorCode,
   scheduledJobOutcomeStoreFromAuditEvents,
   type ScheduledJobOutcomeInput,
-} from "../../observability/scheduledJobOutcomes";
-import { parseTraceparent } from "../../observability/observabilityPorts";
-import { auditEventPort } from "../../data/createAuditEventPorts";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../observability/structuredLogger";
+} from "../../../observability/scheduledJobOutcomes";
+import { parseTraceparent } from "../../../observability/observabilityPorts";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/reports",
 });
-import { resolveScheduledJobAlertThreshold } from "../../config/scheduledJobAlert";
-import { postSlackText, resourceSlackPost } from "../resourceGoals";
-import type { SlackDeliveryEnv } from "../social/delivery";
-import type { Env } from "../../types";
-import { resolveActorAttribution } from "../../security/backgroundAttribution";
-import { getServiceUserLogin } from "../../security/serviceIdentity";
+import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
+import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
+import type { Env } from "../../../types";
+import { resolveActorAttribution } from "../../../security/backgroundAttribution";
+import { getServiceUserLogin } from "../../../security/serviceIdentity";
 import { unauthenticatedResponse } from "./routeIdentity";
 import {
   POLLING_CONFIG_DEFAULTS,
   clampAutoRefreshIntervalS,
   resolvePollingConfigFromEnv,
   type PollingEnvVars,
-} from "../../pollingConfig";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../pollingConfig";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the reports/HITL handlers need. */
 export interface ReportsRouteDeps {
@@ -148,9 +148,9 @@ export interface ReportsRouteDeps {
    *  approval (the resubmitted job carries the approval marker). */
   submitFollowupDelivery?: (
     delivery: {
-      outcome: import("../../services/screenerFollowups").ScreenerRunOutcome;
+      outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome;
       userLogin: string;
-      channel: import("../../types").AsyncJobChannel;
+      channel: import("../../../types").AsyncJobChannel;
       artifacts: Array<{ key: string; fileName: string }>;
       parentJobId?: string;
       displayName?: string;
@@ -373,7 +373,7 @@ export async function handleReportsRoutes(
       // is untouched by #6101). A post-cutover run's row lives
       // in D1 only, so the old DO join found nothing for it.
       const { getScheduledReportByRunId } = await import(
-        "../../services/scheduledReports"
+        "../../../services/scheduledReports"
       );
       const hit = await getScheduledReportByRunId(deps.env ?? {}, runId);
       const reportId = hit?.id ?? null;
@@ -539,7 +539,7 @@ export async function handleReportsRoutes(
         // adapter has already applied the platform defaults per
         // field, so an absent row serves the default identities;
         // the fellBack flags carry the context's resolution state.
-        const { resolveTenantProviderContext } = await import("../../services/optionsProviderContext");
+        const { resolveTenantProviderContext } = await import("../../../services/optionsProviderContext");
         const providerContext = resolveTenantProviderContext(current);
         return Response.json({
           tenantId,
@@ -558,7 +558,7 @@ export async function handleReportsRoutes(
           dataProviderId?: unknown;
           brokerId?: unknown;
         } | null;
-        const { normalizeTenantProviders } = await import("../../services/tenantProviders");
+        const { normalizeTenantProviders } = await import("../../../services/tenantProviders");
         const normalized = body ? normalizeTenantProviders(body) : null;
         if (!normalized) {
           return Response.json({ error: "dataProviderId and brokerId are required and must be known ids." }, { status: 400 });
@@ -635,7 +635,7 @@ export async function handleReportsRoutes(
     // gate runs before any status/expiry read so a non-owner learns
     // nothing about the row.
     const callerLogin = request.headers.get("x-user-login") || sessionId;
-    const { isCanonicalReportOwnedBy } = await import("../../services/scheduledReports");
+    const { isCanonicalReportOwnedBy } = await import("../../../services/scheduledReports");
     if (typeof (row as any).created_by === "string" && (row as any).created_by) {
       if ((row as any).created_by !== callerLogin) {
         deps.audit("research_report.confirmation_denied", "trading", { confirmationId });
@@ -965,7 +965,7 @@ export async function handleReportsRoutes(
     const traceId =
       parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null;
     const { latestSuccessfulBackfillRunAt } = await import(
-      "../../services/discreteJobExecutors"
+      "../../../services/discreteJobExecutors"
     );
     const decision = shouldFireReportsIndexBackfillTick(
       new Date(),
@@ -1001,7 +1001,7 @@ export async function handleReportsRoutes(
           ? "scheduled"
           : "manual";
       const { startDiscreteJob } = await import(
-        "../../services/discreteJobDispatch"
+        "../../../services/discreteJobDispatch"
       );
       const { instanceId } = await startDiscreteJob(deps.env as Env, "reports-index-backfill", {
         trigger,
@@ -1035,8 +1035,8 @@ export async function handleReportsRoutes(
   // from the stored canonical reports; nothing is recomputed.
   if (path.endsWith("/reports/research/browse") && request.method === "GET") {
     try {
-      const { listScheduledReports } = await import("../../services/scheduledReports");
-      const { extractResearchBrowseEntries, researchBrowseGates } = await import("../../services/researchBrowse");
+      const { listScheduledReports } = await import("../../../services/scheduledReports");
+      const { extractResearchBrowseEntries, researchBrowseGates } = await import("../../../services/researchBrowse");
       const headerLogin = request.headers.get("x-user-login");
       const userLogin = headerLogin && headerLogin.trim() ? headerLogin : undefined;
       const reports = await listScheduledReports(deps.env ?? {}, {
@@ -1081,12 +1081,12 @@ export async function handleReportsRoutes(
       if (!wanted) return Response.json({ error: "runId is required" }, { status: 400 });
       const headerLogin = request.headers.get("x-user-login");
       const reportLogin = headerLogin && headerLogin.trim() ? headerLogin : undefined;
-      const { buildRunDetail } = await import("../../services/runDetails");
+      const { buildRunDetail } = await import("../../../services/runDetails");
       // Issue #6103 — the detail lookup reads the D1 ledgers alone
       // (no DO read in the path, no mode switch); scan/discovery
       // detail is absent there (not projected).
       const { listProjectedReportSummaries, dropLinkedJobRunRecords } =
-        await import("../../services/runLedgerReads");
+        await import("../../../services/runLedgerReads");
       const lists: RunSummary[][] = [];
       const bodies = new Map<string, unknown>();
       let links: Array<{ reportId: string; jobRunId: string }> = [];
@@ -1105,8 +1105,8 @@ export async function handleReportsRoutes(
       // detail lookup. Best-effort like scan/discovery above — the
       // list surface names an unreadable D1 ledger in storeErrors.
       try {
-        const { listD1JobRunRecords } = await import("../../services/jobRunRecordReads");
-        const { runSummaryFromJobRunRecord } = await import("../../services/runSummaries");
+        const { listD1JobRunRecords } = await import("../../../services/jobRunRecordReads");
+        const { runSummaryFromJobRunRecord } = await import("../../../services/runSummaries");
         const records = deps.jobRunRecordReader
           ? await deps.jobRunRecordReader(100)
           : await listD1JobRunRecords(deps.env, 100);
@@ -1116,7 +1116,7 @@ export async function handleReportsRoutes(
         // Unreadable D1 ledger: the row stays unfound here; the list
         // surface names the failure in storeErrors.
       }
-      const { mergeRunSummaries } = await import("../../services/runSummaries");
+      const { mergeRunSummaries } = await import("../../../services/runSummaries");
       const merged = mergeRunSummaries(lists, 100);
       // Issue #4259 (FOLD): an absorbed scan id stays addressable —
       // the folded row rides the ledger row's id/runId, so a lookup
@@ -1138,10 +1138,10 @@ export async function handleReportsRoutes(
         try {
           // Read the row by its own id from the D1 ledger via the
           // existing readReports seam (latestReport + schema ensure).
-          const { readReports } = await import("../../data/createAuditReportPorts");
-          const { projectedReportHit } = await import("../../services/runLedgerReads");
-          const { resolveCanonicalReportBody } = await import("../../services/scheduledReports");
-          const { runSummaryFromReport } = await import("../../services/runSummaries");
+          const { readReports } = await import("../../../data/createAuditReportPorts");
+          const { projectedReportHit } = await import("../../../services/runLedgerReads");
+          const { resolveCanonicalReportBody } = await import("../../../services/scheduledReports");
+          const { runSummaryFromReport } = await import("../../../services/runSummaries");
           const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
           const rows = await readReports((deps as any).env || {}, tenantId, wanted);
           const direct = rows?.[0] ?? null;
@@ -1191,8 +1191,8 @@ export async function handleReportsRoutes(
         return Response.json({ error: "sourceRunId is required" }, { status: 400 });
       }
       const sql = (deps.ensureTables?.() as any);
-      const { listScheduledReports } = await import("../../services/scheduledReports");
-      const { replayOptionsReport } = await import("../../services/optionsReportReplay");
+      const { listScheduledReports } = await import("../../../services/scheduledReports");
+      const { replayOptionsReport } = await import("../../../services/optionsReportReplay");
       const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
       const result = await replayOptionsReport(
         {
@@ -1228,7 +1228,7 @@ export async function handleReportsRoutes(
       if (!headerLogin) {
         return Response.json({ error: "x-user-login is required" }, { status: 401 });
       }
-      const { listRecommendationSnapshots } = await import("../../services/recommendationPortfolios");
+      const { listRecommendationSnapshots } = await import("../../../services/recommendationPortfolios");
       const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
       const limit = Math.max(1, Math.min(parseInt(url.searchParams.get("limit") || "50", 10) || 50, 200));
       return Response.json({
@@ -1251,7 +1251,7 @@ export async function handleReportsRoutes(
         sourceSnapshotIds?: string[];
         thesis?: string | null;
       };
-      const { constructPortfolioFromSnapshots } = await import("../../services/recommendationPortfolios");
+      const { constructPortfolioFromSnapshots } = await import("../../../services/recommendationPortfolios");
       const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
       const result = await constructPortfolioFromSnapshots(deps.env ?? {}, {
         snapshotId: body.snapshotId,
@@ -1286,7 +1286,7 @@ export async function handleReportsRoutes(
   // storeErrors — never silently presented as empty.
   if (path.endsWith("/runs") && request.method === "GET") {
     try {
-      const { parseRunsListKind } = await import("../../trading");
+      const { parseRunsListKind } = await import("../../../trading");
       const kindResult = parseRunsListKind(url.searchParams.get("kind") || "all");
       if (!kindResult.ok) {
         return Response.json({ error: kindResult.error, runs: [] }, { status: 400 });
@@ -1299,7 +1299,7 @@ export async function handleReportsRoutes(
       // never a silent empty page. Applied after the merge (so the
       // ledger-twin inheritance has run) and before the response.
       const { parseBindingFilter, isEmptyBindingFilter, matchesBindingFilter } = await import(
-        "../../services/bindingFilter"
+        "../../../services/bindingFilter"
       );
       const bindingResult = parseBindingFilter(url.searchParams);
       if (!bindingResult.ok) {
@@ -1313,7 +1313,7 @@ export async function handleReportsRoutes(
       // Issue #6103 — the reports list reads the D1 ledgers alone
       // (no DO read in the path, no mode switch).
       const { listProjectedReportSummaries, dropLinkedJobRunRecords } =
-        await import("../../services/runLedgerReads");
+        await import("../../../services/runLedgerReads");
       const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
       let linkedJobRunIds = new Set<string>();
       const readStore = async (name: string, read: () => Promise<RunSummary[]>) => {
@@ -1361,9 +1361,9 @@ export async function handleReportsRoutes(
       if (kind === "all") {
         await readStore("jobRunRecords", async () => {
           const { listD1JobRunRecordSummaries, runSummaryFromJobRunRecord } = await import(
-            "../../services/runSummaries"
+            "../../../services/runSummaries"
           );
-          const { isInnerShardScanJobId } = await import("../../workflows/optionsScreenEngine");
+          const { isInnerShardScanJobId } = await import("../../../workflows/optionsScreenEngine");
           let rows: RunSummary[];
           if (deps.jobRunRecordReader) {
             const records = await deps.jobRunRecordReader(limit);
@@ -1379,7 +1379,7 @@ export async function handleReportsRoutes(
           return dropLinkedJobRunRecords(rows, linkedJobRunIds);
         });
       }
-      const { mergeRunSummaries } = await import("../../services/runSummaries");
+      const { mergeRunSummaries } = await import("../../../services/runSummaries");
       const merged = mergeRunSummaries(lists, limit);
       // Issue #5102 (F5 of #5094): the binding filter narrows the
       // merged list; an unbound row never matches a present field.
@@ -1409,7 +1409,7 @@ export async function handleReportsRoutes(
   // semantic-search branch below never runs.
   if (reportDetailMatch && reportDetailMatch[1] !== "semantic-search" && request.method === "GET") {
     try {
-      const { getScheduledReportById, scheduledReportPdfUrl, resolveCanonicalReportBodyWithBackfill } = await import("../../services/scheduledReports");
+      const { getScheduledReportById, scheduledReportPdfUrl, resolveCanonicalReportBodyWithBackfill } = await import("../../../services/scheduledReports");
       const headerLogin = request.headers.get("x-user-login");
       const userLogin = headerLogin && headerLogin.trim() ? headerLogin : undefined;
       const hit = await getScheduledReportById(deps.env ?? {}, decodeURIComponent(reportDetailMatch[1]), { userLogin });
@@ -1455,7 +1455,7 @@ export async function handleReportsRoutes(
   // Supports ?q=search query and ?source=screener|options_scanner|iv_collection
   if ((path.endsWith("/reports") || path === "/reports" || path === "/api/reports") && request.method === "GET") {
     try {
-      const { searchScheduledReports, listScheduledReports, ensureScheduledReportsTable, scheduledReportPdfUrl } = await import("../../services/scheduledReports");
+      const { searchScheduledReports, listScheduledReports, ensureScheduledReportsTable, scheduledReportPdfUrl } = await import("../../../services/scheduledReports");
       const query = url.searchParams.get("q") || "";
       const sourceFilter = url.searchParams.get("source") || undefined;
       const limit = Math.max(1, Math.min(parseInt(url.searchParams.get("limit") || "50", 10), 100));
@@ -1547,8 +1547,8 @@ export async function handleReportsRoutes(
         getScheduledReportByRunId,
         listScheduledReports,
         resolveCanonicalReportBody,
-      } = await import("../../services/scheduledReports");
-      const { buildReplayFromRecord } = await import("../../workflows/reportReplay");
+      } = await import("../../../services/scheduledReports");
+      const { buildReplayFromRecord } = await import("../../../workflows/reportReplay");
       let hit: ScheduledReportHit | null = null;
       if (reportId) {
         hit = await getScheduledReportById(deps.env ?? {}, reportId, { userLogin });
@@ -1635,8 +1635,8 @@ export async function handleReportsRoutes(
   // keeps lexical-only when the bindings are absent.
   if (path.endsWith("/reports/semantic-search") && request.method === "GET") {
     try {
-      const { semanticSearchReports, mergeSearchHits } = await import("../../services/reportSemanticIndex");
-      const { searchScheduledReports } = await import("../../services/scheduledReports");
+      const { semanticSearchReports, mergeSearchHits } = await import("../../../services/reportSemanticIndex");
+      const { searchScheduledReports } = await import("../../../services/scheduledReports");
       const query = url.searchParams.get("q") || "";
       if (!query.trim()) {
         return Response.json({ hits: [], semantic: false });

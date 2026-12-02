@@ -22,7 +22,7 @@
  *    Order statuses: NEW, PARTIALLY_FILLED, FILLED, CANCELLED,
  *    QUEUED_CANCELLED, PENDING_CANCEL, PENDING_REPLACE, REPLACED,
  *    REJECTED, EXPIRED.
- *  - No paper mode: a TEST-mode placement is refused with
+ *  - No paper mode: a paper-mode placement is refused with
  *    FAILURE_PUBLIC_NO_PAPER_MODE before any MCP call (see
  *    publicNoPaperModeRefusal). Reads + preflight work in TEST.
  */

@@ -47,18 +47,18 @@ import {
   type CatalogEntryInput,
   type CatalogEntryStatus,
   type CatalogGates,
-} from "../../data/catalogPorts";
+} from "../../../data/catalogPorts";
 import {
   CATALOG_FILE_DEFINITIONS,
   FILE_DEFINITION_IDS,
   getLayer,
-} from "../../data/catalogDefinitions";
-import { buildCatalogPorts } from "../../data/createCatalogPorts";
-import { CatalogService } from "../../services/catalogService";
-import type { Env } from "../../types";
-import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../data/catalogDefinitions";
+import { buildCatalogPorts } from "../../../data/createCatalogPorts";
+import { CatalogService } from "../../../services/catalogService";
+import type { Env } from "../../../types";
+import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface these handlers need. */
 export interface CatalogRouteDeps {

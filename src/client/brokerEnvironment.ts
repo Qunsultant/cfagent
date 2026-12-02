@@ -16,15 +16,13 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "./apiFetch";
 import { brokerHasPaperMode, isBrokerId } from "../trading";
+import type { TradingMode } from "../config/modeSwitch";
 
-export type BrokerEnvironment = "TEST" | "PROD";
+export type BrokerEnvironment = TradingMode;
 
 /**
- * Issue #3297: the value is a trading type in everything but name — TEST is
- * paper, PROD is live — and it now drives both brokers (#3280). The UI says
- * Paper/Live; the wire keeps TEST/PROD, and the stored key stays
- * `etrade:environment` because renaming it is a data migration, not a label
- * change. A future key would be `broker:environment`, read as an alias here.
+ * The client and broker-neutral wire use the canonical paper/live values.
+ * The E*TRADE settings adapter translates historical TEST/PROD values.
  */
 export const BROKER_ENVIRONMENT_STORAGE_KEY = "etrade:environment";
 
@@ -33,7 +31,7 @@ export const BROKER_ENV_CHANGED_EVENT = "etrade-env-changed";
 const STALE_BROKER_ENV_KEYS = ["cfagent_env", "etrade_active_env"] as const;
 
 export function isBrokerEnvironment(value: unknown): value is BrokerEnvironment {
-  return value === "TEST" || value === "PROD";
+  return value === "paper" || value === "live";
 }
 
 /**
@@ -84,7 +82,7 @@ export function clearStaleBrokerEnvironmentKeys(): void {
 
 clearStaleBrokerEnvironmentKeys();
 
-let current: BrokerEnvironment = "TEST";
+let current: BrokerEnvironment = "paper";
 
 const listeners = new Set<() => void>();
 
@@ -113,8 +111,8 @@ function subscribeBrokerEnvironment(listener: () => void): () => void {
 
 /**
  * Load the server-persisted selection at boot and adopt it. On any
- * failure the current value stands — the server default is TEST
- * (paper, issue #3857), so a failed load never shows a stale PROD.
+ * failure the current value stands — the server default is paper
+ * (issue #3857), so a failed load never shows a stale live selection.
  */
 export async function fetchBrokerEnvironment(): Promise<BrokerEnvironment> {
   try {

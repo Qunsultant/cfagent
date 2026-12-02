@@ -15,7 +15,7 @@ import { connectStatusEndpoint, tokenConnectEndpoint, tokenDisconnectEndpoint } 
  * survive in a re-render, a toast, or a console dump. The status
  * shows only a 4+4 hint, never the token.
  *
- * Public has no paper trading: the card says so, so a user in TEST
+ * Public has no paper trading: the card says so, so a user in paper
  * mode is not led to expect paper fills.
  *
  * Styling: `ui/` primitives and tokens only — no inline styles.
@@ -130,7 +130,7 @@ export function PublicTokenCard() {
       <CardHeader title="Public.com personal access token" />
       <Stack gap="2">
         <Notice tone="info">
-          Public.com has no paper trading mode: in TEST mode you can preview orders and read data, and placement is
+          Public.com has no paper trading mode: in paper mode you can preview orders and read data, and placement is
           refused. Orders place only in live mode, with real money.
         </Notice>
         {load.state === "loading" && <Spinner size="sm" />}

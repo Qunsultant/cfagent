@@ -7,7 +7,7 @@ import {
   TENANT_CREATION_MODE,
   handlePlatformTenantRoutes,
   type PlatformTenantRouteDeps,
-} from "../src/agents/routes/platformTenants";
+} from "../src/server/routes/handlers/platformTenants";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 

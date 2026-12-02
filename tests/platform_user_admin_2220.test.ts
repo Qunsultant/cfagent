@@ -25,7 +25,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   handlePlatformUsersRoutes,
   type PlatformUsersRouteDeps,
-} from "../src/agents/routes/platformUsers";
+} from "../src/server/routes/handlers/platformUsers";
 import {
   createMemoryMembershipStore,
   type Membership,

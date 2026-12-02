@@ -14,6 +14,7 @@
  * the identical surface; the Trading Hub's options subtab is now a
  * redirect into the hub.
  */
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import { useState } from "react";
 import { Button } from "../components/ui";
 import { OptionsResearchPanel } from "./OptionsResearchPanel";
@@ -21,7 +22,7 @@ import { ResearchRunsPanel } from "./ResearchRunsPanel";
 import type { TradeOrderContext } from "../trading/tradeOrderContext";
 
 export interface OptionsResearchHostProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
   onPreviewTrade?: (ctx: TradeOrderContext) => void;
   onJobStateChange?: (state: "idle" | "running" | "ready") => void;

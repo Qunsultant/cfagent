@@ -8,6 +8,7 @@
  * id. Read-only: it never reorders production rankings, and it
  * declares no winner (arms accumulate ledger track records).
  */
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import { useState } from "react";
 import { Button, CardHeader } from "../components/ui";
 
@@ -60,7 +61,7 @@ const ARMS = ["llm", "quant", "hybrid"] as const;
 
 export function ThreeWayComparison({ data, activeEnv, userLogin }: {
   data: ThreeWayComparisonData;
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
 }) {
   const [outcomes, setOutcomes] = useState<ThreeWayOutcomeRow[] | null>(null);

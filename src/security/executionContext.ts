@@ -41,8 +41,8 @@
  *   against current state, so revocation or a tenant swapped in
  *   transit denies.
  * - Delegation narrows, never widens: narrowExecutionContext() can
- *   attach an agent run / delegation and can move live → sandbox,
- *   but can never escalate sandbox → live, change the tenant,
+ *   attach an agent run / delegation and can move live → paper,
+ *   but can never escalate paper → live, change the tenant,
  *   workspace, initiator, task, or correlation, swap the
  *   connection, or replace a parent's approval/entitlement
  *   references.
@@ -79,6 +79,7 @@ import {
   type AuditResult,
   type AuditStore,
 } from "./iaaaAudit";
+import type { TradingMode } from "../config/modeSwitch";
 
 export const EXECUTION_CONTEXT_POLICY_VERSION = "execution-context-1";
 
@@ -86,7 +87,7 @@ export const EXECUTION_CONTEXT_POLICY_VERSION = "execution-context-1";
 // The context
 // ---------------------------------------------------------------------------
 
-export type ExecutionEnvironment = "sandbox" | "live";
+export type ExecutionEnvironment = TradingMode;
 
 /**
  * Dispatch mode: the five modes of the #5028/#3214 ruling (Venus
@@ -350,8 +351,8 @@ export async function resolveExecutionContext(
       return deny(input, "INVALID_FIELD", `${name} must be a non-empty string when present`);
     }
   }
-  if (input.environment !== "sandbox" && input.environment !== "live") {
-    return deny(input, "INVALID_FIELD", "environment must be sandbox or live");
+  if (input.environment !== "paper" && input.environment !== "live") {
+    return deny(input, "INVALID_FIELD", "environment must be paper or live");
   }
   // Modes validate by membership, never by default: an unknown
   // dispatch mode must deny, never silently read as "manual"
@@ -528,7 +529,7 @@ export type NarrowExecutionContextResult =
  * Derive a child context for an agent run / tool call. The child
  * may only ever hold less authority than the parent: identity,
  * tenant, workspace, task, and correlation are inherited verbatim;
- * the environment can narrow live → sandbox but never escalate;
+ * the environment can narrow live → paper but never escalate;
  * the connection cannot change (a different connection requires
  * a fresh resolution); references a parent already carries cannot
  * be replaced, only added when the parent lacks them. The universal
@@ -551,23 +552,23 @@ export function narrowExecutionContext(
   }
   if (
     input.environment !== undefined &&
-    input.environment !== "sandbox" &&
+    input.environment !== "paper" &&
     input.environment !== "live"
   ) {
     return {
       ok: false,
       code: "INVALID_FIELD",
-      error: "environment must be sandbox or live",
+      error: "environment must be paper or live",
     };
   }
   if (
-    parent.environment === "sandbox" &&
+    parent.environment === "paper" &&
     input.environment === "live"
   ) {
     return {
       ok: false,
       code: "ENVIRONMENT_ESCALATION",
-      error: "a sandbox context cannot be escalated to live by narrowing",
+      error: "a paper context cannot be escalated to live by narrowing",
     };
   }
   if (
@@ -757,7 +758,7 @@ export function parseExecutionContext(raw: string): ExecutionContext | null {
   ) {
     return null;
   }
-  if (record.environment !== "sandbox" && record.environment !== "live") {
+  if (record.environment !== "paper" && record.environment !== "live") {
     return null;
   }
   if (

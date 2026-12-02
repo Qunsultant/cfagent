@@ -24,11 +24,11 @@ import { readFileSync } from "node:fs";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import {
   handleAuditRoutes,
   type AuditRouteDeps,
-} from "../src/agents/routes/audit";
+} from "../src/server/routes/handlers/audit";
 import { COMMERCIAL_DEFAULTS } from "../src/config/commercialDefaults";
 import {
   createD1AuditEventDb,
@@ -155,7 +155,7 @@ describe("operator-list degrade is loud (#5611 G-9)", () => {
     const degrade = events.filter((e) => e.operation === "agenticPayments.store_operator_read_failed");
     expect(degrade).toHaveLength(1);
     expect(degrade[0].level).toBe("error");
-    expect(degrade[0].component).toBe("agents/routes/agenticPayments");
+    expect(degrade[0].component).toBe("server/routes/handlers/agenticPayments");
     expect(typeof degrade[0].fields.error).toBe("string");
 
     const audit = ctx.audit as unknown as ReturnType<typeof vi.fn>;
@@ -310,7 +310,7 @@ describe("audit pagination default is externalized (#5611 G-14)", () => {
   });
 
   it("the audit list branch reads the default from COMMERCIAL_DEFAULTS, not a literal", () => {
-    const auditSrc = readFileSync("src/agents/routes/audit.ts", "utf8");
+    const auditSrc = readFileSync("src/server/routes/handlers/audit.ts", "utf8");
     expect(auditSrc).toContain("COMMERCIAL_DEFAULTS.auditDefaultLimit");
     const limitLine = auditSrc
       .split("\n")

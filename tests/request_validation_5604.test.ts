@@ -56,10 +56,10 @@ import {
   handlePlatformAccountRoutes,
   type PlatformAccountPorts,
   type PlatformAccountRouteDeps,
-} from "../src/agents/routes/platformAccounts";
-import { handlePlatformTenantRoutes } from "../src/agents/routes/platformTenants";
-import { handlePlatformChannelRoutes } from "../src/agents/routes/platformChannels";
-import { handleAuditRoutes } from "../src/agents/routes/audit";
+} from "../src/server/routes/handlers/platformAccounts";
+import { handlePlatformTenantRoutes } from "../src/server/routes/handlers/platformTenants";
+import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platformChannels";
+import { handleAuditRoutes } from "../src/server/routes/handlers/audit";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
@@ -175,10 +175,10 @@ describe("shared shape predicates (#5604)", () => {
 describe("no second catalog (#5604)", () => {
   const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
   const sliceFiles = [
-    "agents/routes/platformAccounts.ts",
-    "agents/routes/platformTenants.ts",
-    "agents/routes/platformChannels.ts",
-    "agents/routes/audit.ts",
+    "server/routes/handlers/platformAccounts.ts",
+    "server/routes/handlers/platformTenants.ts",
+    "server/routes/handlers/platformChannels.ts",
+    "server/routes/handlers/audit.ts",
     "services/userProfile.ts",
     "config/restTwinsModes.ts",
   ];

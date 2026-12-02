@@ -27,15 +27,15 @@
  * Returns null for every non-gated path, and the orchestrator
  * continues its sequential matching.
  */
-import type { Env } from "../../types";
+import type { Env } from "../../../types";
 import {
   brokerUnavailableResponse,
   brokerStoreUnavailableResponse,
   noBrokerConfiguredResponse,
-} from "../../services/tenantProviders";
-import { readTenantBrokerSelection } from "../../services/providerConnections";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../services/tenantProviders";
+import { readTenantBrokerSelection } from "../../../services/providerConnections";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the broker gate needs. */
 export interface BrokerGateRouteDeps {

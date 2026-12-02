@@ -35,6 +35,7 @@
  * component remains separate (options/OptionsDataDownloadDropdown).
  */
 
+import type { BrokerEnvironment } from "./brokerEnvironment";
 import type { ScreenerResultData } from "./ScreenerResultsView";
 import type {
   OpportunityScanResponse,
@@ -1239,7 +1240,7 @@ export async function downloadRetrievedOptionsDataXls(input: RetrievedOptionsDat
 
 export async function fetchOptionsDataForExport(
   symbol: string,
-  activeEnv: "TEST" | "PROD" = "TEST",
+  activeEnv: BrokerEnvironment = "paper",
   userLogin?: string
 ): Promise<{ retrievedData: RetrievedOptionsDataExport; llmInput?: RawOptionsIdeasExport }> {
   const sym = symbol.trim().toUpperCase() || "SPY";
@@ -1319,7 +1320,7 @@ export function buildExportInput(
 
 export async function downloadRawOptionsData(
   symbol: string,
-  activeEnv: "TEST" | "PROD" = "TEST",
+  activeEnv: BrokerEnvironment = "paper",
   userLogin?: string
 ): Promise<void> {
   const sym = symbol.trim().toUpperCase() || "SPY";
@@ -1329,7 +1330,7 @@ export async function downloadRawOptionsData(
 
 export async function downloadNormalizedOptionsData(
   symbol: string,
-  activeEnv: "TEST" | "PROD" = "TEST",
+  activeEnv: BrokerEnvironment = "paper",
   userLogin?: string
 ): Promise<void> {
   const sym = symbol.trim().toUpperCase() || "SPY";
@@ -1340,7 +1341,7 @@ export async function downloadNormalizedOptionsData(
 
 export async function downloadBothOptionsData(
   symbol: string,
-  activeEnv: "TEST" | "PROD" = "TEST",
+  activeEnv: BrokerEnvironment = "paper",
   userLogin?: string
 ): Promise<void> {
   const sym = symbol.trim().toUpperCase() || "SPY";

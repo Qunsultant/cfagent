@@ -26,7 +26,7 @@ vi.mock("../src/services/agenticPayments", () => ({
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import {
   createD1NativeLedgerDb,
   D1NativeLedgerAdapter,

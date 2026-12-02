@@ -31,6 +31,7 @@
  * always target the run being viewed.
  */
 
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, CardHeader, EmptyState, Flex, Notice, PageSection, Spinner, Stack, type BadgeTone } from "../components/ui";
 import {
@@ -65,7 +66,7 @@ export function discoveryRefusal(brokerId: string = readTenantProvidersState().b
 }
 
 interface DiscoveryRunsPanelProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
 }
 

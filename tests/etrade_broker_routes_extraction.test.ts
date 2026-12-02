@@ -2,7 +2,7 @@
  * Issue #359-09: characterization for the E*TRADE broker route extraction.
  *
  * Pins (a) the route inventory and relative order of the two extracted
- * handlers in src/agents/routes/etradeBroker.ts — the matching order in
+ * handlers in src/server/routes/handlers/etradeBroker.ts — the matching order in
  * routeRequest is load-bearing, so the module must handle the
  * (path, method) pairs in the same sequence as the original inline blocks;
  * (b) the two delegation call sites in orchestrator.ts — one call site
@@ -27,8 +27,8 @@ import {
   handleEtradeBrokerRoutes,
   handleEtradeBrokerActivityRoutes,
   type EtradeBrokerRouteDeps,
-} from "../src/agents/routes/etradeBroker";
-import { handleEnvironmentSwitch } from "../src/agents/routes/brokerEnvironment";
+} from "../src/server/routes/handlers/etradeBroker";
+import { handleEnvironmentSwitch } from "../src/server/routes/handlers/brokerEnvironment";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -66,7 +66,7 @@ const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
 describe("E*TRADE broker route inventory (extraction #372)", () => {
   it("the broker route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/etradeBroker.ts");
+    const moduleSrc = src("server/routes/handlers/etradeBroker.ts");
     const markers = [
       'path.endsWith("/environment/switch")',
       'path.endsWith("/broker/etrade/environment")',
@@ -120,11 +120,11 @@ describe("E*TRADE broker route inventory (extraction #372)", () => {
       expect(orchSrc, `inline condition should be gone: ${cond}`).not.toContain(cond);
     }
     // The extracted module is the sole owner of these blocks now.
-    const moduleSrc = src("agents/routes/etradeBroker.ts");
+    const moduleSrc = src("server/routes/handlers/etradeBroker.ts");
     // Issue #2482 split (same #995 pattern as diagnostics): the
     // environment block lives in brokerEnvironment.ts, and
     // etradeBroker.ts delegates to it.
-    const envModuleSrc = src("agents/routes/brokerEnvironment.ts");
+    const envModuleSrc = src("server/routes/handlers/brokerEnvironment.ts");
     expect(envModuleSrc).toContain("export async function handleEnvironmentSwitch");
     expect(moduleSrc).toContain("return handleEnvironmentSwitch(execution, universal, deps, request);");
     expect(moduleSrc).toContain("export async function handleEtradeBrokerRoutes");

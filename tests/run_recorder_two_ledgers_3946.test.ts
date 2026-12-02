@@ -48,8 +48,8 @@ import {
   type RunSummary,
 } from "../src/services/runSummaries";
 import { runFromJobRunRecord } from "../src/services/workflowRuns";
-import { handleReportsRoutes, type ReportsRouteDeps } from "../src/agents/routes/reports";
-import { handleWorkflowRunsRoutes } from "../src/agents/routes/workflowRuns";
+import { handleReportsRoutes, type ReportsRouteDeps } from "../src/server/routes/handlers/reports";
+import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
 import { MockSqlStorage } from "./mock-sql";
 import {
   storeReportAtGeneration,

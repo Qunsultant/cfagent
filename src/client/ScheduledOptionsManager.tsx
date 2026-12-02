@@ -113,7 +113,7 @@ import { createClientLogger } from "./clientLogger";
 const log = createClientLogger("client/ScheduledOptionsManager");
 
 export function ScheduledOptionsManager({
-  activeEnv = "sandbox",
+  activeEnv = "paper",
   userLogin,
   onPreviewTrade,
   onSendPrompt,

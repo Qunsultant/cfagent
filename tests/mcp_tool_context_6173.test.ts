@@ -71,7 +71,7 @@ function fakeMcpContext(overrides: Partial<ExecutionContext> = {}): ExecutionCon
     initiatingPrincipalId: "user-mcp",
     taskId: "mcp:trace-1",
     serviceId: "mcp",
-    environment: "sandbox",
+    environment: "paper",
     policyVersion: "iaaa-authorization-2",
     correlationId: "trace-1",
     sessionId: "session-1",
@@ -145,7 +145,7 @@ describe("establishMcpToolContext (#6173)", () => {
     expect(input.sessionId).toBe("session-1");
     expect(input.serviceId).toBe("mcp");
     expect(input.permission).toBe("task:read");
-    expect(input.environment).toBe("sandbox");
+    expect(input.environment).toBe("paper");
     expect(input.traceId).toBe("trace-1");
     expect(input.correlationId).toBe("trace-1");
     expect(typeof resolveRoles).toBe("function");

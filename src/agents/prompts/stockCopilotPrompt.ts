@@ -19,6 +19,7 @@
  *    STOCK_COPILOT_PIPELINE_STAGE_ORDER_RULE.
  */
 
+import type { TradingMode } from "../../config/modeSwitch";
 import { neutralBrokerToolName } from "../../shared/brokerToolNames";
 import {
   bindingPromptLine,
@@ -99,7 +100,7 @@ export interface StockCopilotPromptCapability {
   brokerId: string;
   brokerLabel: string;
   mode: "paper" | "live";
-  environment: "TEST" | "PROD";
+  environment: TradingMode;
   tools: {
     quote: string;
     preview: string;

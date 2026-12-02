@@ -28,9 +28,8 @@ TradingPlatformRegistry.register(
   "alpaca",
   (env, orm, userLogin, overrideEnv) => new AlpacaTradingPlatform(env, orm, userLogin, overrideEnv),
 );
-// Issue #3990: Public as a live broker — the platform is constructed
-// from the same factory signature; its environment resolves TEST
-// (preview-only, no paper mode) or PROD (live) from overrideEnv.
+// Issue #3990: Public as a live-only broker. Paper mode is refused at
+// the platform seam; the canonical mode still drives its status contract.
 TradingPlatformRegistry.register(
   "public",
   (env, orm, userLogin, overrideEnv) => new PublicTradingPlatform(env, orm, userLogin, overrideEnv),
@@ -39,10 +38,9 @@ TradingPlatformRegistry.register(
   "tastytrade",
   (env, orm, userLogin, overrideEnv) => new TastytradeTradingPlatform(env, orm, userLogin, overrideEnv),
 );
-TradingPlatformRegistry.register("sandbox", (env, orm, userLogin, overrideEnv, storage) => new ETradeTradingPlatform(env, orm, userLogin, overrideEnv, undefined, storage));
 
 // Issue #3232 (program #3216): every registered platform id must be a broker
-// in the catalog, or a declared legacy alias ("sandbox" → etrade/TEST).
+// in the catalog.
 // Registering a broker without a catalog entry fails HERE, at import time,
 // instead of surfacing later as an unlabeled or mis-vocabulated platform.
 assertBrokerCatalogComplete(TradingPlatformRegistry.getRegisteredPlatforms() as string[]);

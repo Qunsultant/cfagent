@@ -23,9 +23,9 @@
  * and no back-references into the class.
  */
 
-import type { AgentName } from "../../types";
-import { DatabaseORM, type SqlStorage } from "../../orm";
-import type { MemoryRecord } from "../../types";
+import type { AgentName } from "../../../types";
+import { DatabaseORM, type SqlStorage } from "../../../orm";
+import type { MemoryRecord } from "../../../types";
 import { runRestTool } from "./restToolBridge";
 import {
   MEMORY_READ_MODE_SWITCH,
@@ -33,14 +33,14 @@ import {
   memoryConfigErrorEvent,
   resolveMemoryReadMode,
   type MemoryReadMode,
-} from "../../config/knowledgeMemoryModes";
-import { levelsFromOutcome } from "../../config/modeSwitch";
-import { universalModesOf } from "../../config/universalModes";
+} from "../../../config/knowledgeMemoryModes";
+import { levelsFromOutcome } from "../../../config/modeSwitch";
+import { universalModesOf } from "../../../config/universalModes";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

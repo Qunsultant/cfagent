@@ -12,25 +12,26 @@
  * original inline block returned.
  */
 
-import { parseStockScreenRequest } from "../../trading";
+import type { TradingMode } from "../../../config/modeSwitch";
+import { parseStockScreenRequest } from "../../../trading";
 import type {
   StockScreenDelivery,
   StockScreenRunSpec,
-} from "../../workflows/stockScreenRunSpec";
-import { specCanonicalFields } from "../../workflows/stockScreenRunSpec";
-import { screenerOutcomeFromRunResult } from "../../services/screenerFollowups";
-import { isPortfolioContextEnabled } from "../../services/screeningFlags";
-import type { ETradeService } from "../../services/etrade";
-import { workflowAcceptedResponse } from "../../workflows/screenerWorkflowRoutes";
-import { startStockScreenWorkflowOrNull } from "../../workflows/screenExecutionBroker";
-import { runStockScreenViaEngine } from "../../workflows/runStockScreenViaEngine";
-import { persistThenDeliverAll } from "../../workflows/screenRunFinalize";
+} from "../../../workflows/stockScreenRunSpec";
+import { specCanonicalFields } from "../../../workflows/stockScreenRunSpec";
+import { screenerOutcomeFromRunResult } from "../../../services/screenerFollowups";
+import { isPortfolioContextEnabled } from "../../../services/screeningFlags";
+import type { ETradeService } from "../../../services/etrade";
+import { workflowAcceptedResponse } from "../../../workflows/screenerWorkflowRoutes";
+import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecutionBroker";
+import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
+import { persistThenDeliverAll } from "../../../workflows/screenRunFinalize";
 import { publishManualScreenerRun } from "./etradeBroker";
-import { manualDeliveryIdentity } from "../../services/deliveryIdentity";
+import { manualDeliveryIdentity } from "../../../services/deliveryIdentity";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
-import type { ScreenerAgent } from "../screener-agent";
-import { screenAlreadyRunningDetails } from "../../services/screenInFlight";
-import { quotaExceededDetails } from "../../security/userRequestQuota";
+import type { ScreenerAgent } from "../../../agents/screener-agent";
+import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
+import { quotaExceededDetails } from "../../../security/userRequestQuota";
 
 /**
  * Issue #2545: the manual screen's delivery selection — the scheduled
@@ -166,7 +167,7 @@ export async function executeEtradeScreenListings(args: {
 export async function executeEtradeScreen(args: {
   ctx: EtradeBrokerRouteDeps;
   sessionId: string;
-  requestedEnv: "TEST" | "PROD" | undefined;
+  requestedEnv: TradingMode | undefined;
   userLogin: string;
   agent: ScreenerAgent;
   /**

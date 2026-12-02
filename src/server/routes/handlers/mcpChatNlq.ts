@@ -37,36 +37,36 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import type { AgentName, AsyncJobRecord, AsyncJobSubmission, Env } from "../../types";
-import type { DatabaseORM } from "../../orm";
-import { TradingPlatformRegistry } from "../../trading";
-import { resolveTenantBroker } from "../../services/tenantProviders";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { executeNaturalLanguageQuery, type NLQSchedulingPort, type NLQSocialBriefPort } from "../nlq";
+import type { AgentName, AsyncJobRecord, AsyncJobSubmission, Env } from "../../../types";
+import type { DatabaseORM } from "../../../orm";
+import { TradingPlatformRegistry } from "../../../trading";
+import { resolveTenantBroker } from "../../../services/tenantProviders";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { executeNaturalLanguageQuery, type NLQSchedulingPort, type NLQSocialBriefPort } from "../../../agents/nlq";
 import {
   NLQ_MODE_SWITCH,
   nlqConfigErrorEvent,
   resolveNlqMode,
   type NlqMode,
-} from "../../config/nlqModes";
-import { levelsFromOutcome } from "../../config/modeSwitch";
-import { universalModesOf } from "../../config/universalModes";
-import { resolveAiModelName } from "../model";
-import { getUserDid } from "../did";
-import { createOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
-import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
+} from "../../../config/nlqModes";
+import { levelsFromOutcome } from "../../../config/modeSwitch";
+import { universalModesOf } from "../../../config/universalModes";
+import { resolveAiModelName } from "../../../agents/model";
+import { getUserDid } from "../../../agents/did";
+import { createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
 import {
   createAgentScheduleExecutorDepsForDo,
   nlqPortToAgentSdkAdapter,
   nlqPortToScheduleAlarms,
-} from "../../services/agentScheduleCapability";
-import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../../services/scheduleControls";
-import { createDiscoveryService } from "../../services/discoveryService";
-import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
-import { createFitDiscoveryRunner } from "../../services/fitDiscoveryRunner";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../services/agentScheduleCapability";
+import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../../../services/scheduleControls";
+import { createDiscoveryService } from "../../../services/discoveryService";
+import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

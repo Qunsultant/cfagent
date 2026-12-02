@@ -97,36 +97,36 @@
  * #CDO-mha7
  */
 
-import { IAAA_AUDIT_KEY_PREFIX } from "../../data/auditLogPorts";
+import { IAAA_AUDIT_KEY_PREFIX } from "../../../data/auditLogPorts";
 import { createKvWipeStores } from "./kvWipe";
-import { resolveEnvironmentConfig } from "../../config/environment";
-import { createCommercialAdapter } from "../../data/createCommercialPorts";
-import type { CommercialStore } from "../../data/commercialPorts";
-import { createTenantDirectoryAdapter } from "../../data/createTenantDirectoryPorts";
-import type { TenantDirectory } from "../../data/tenantDirectoryPorts";
-import { createTenantChannelAdapter } from "../../data/createTenantChannelPorts";
-import { createProfileAdapter } from "../../data/createProfilePorts";
-import type { UserProfileStore } from "../../data/profilePorts";
+import { resolveEnvironmentConfig } from "../../../config/environment";
+import { createCommercialAdapter } from "../../../data/createCommercialPorts";
+import type { CommercialStore } from "../../../data/commercialPorts";
+import { createTenantDirectoryAdapter } from "../../../data/createTenantDirectoryPorts";
+import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
+import { createTenantChannelAdapter } from "../../../data/createTenantChannelPorts";
+import { createProfileAdapter } from "../../../data/createProfilePorts";
+import type { UserProfileStore } from "../../../data/profilePorts";
 import type {
   TenantChannelStore,
   TenantChannelConfig,
-} from "../../data/tenantChannelPorts";
+} from "../../../data/tenantChannelPorts";
 import {
   createStoreOperatorsAdapter,
   listEffectiveOperatorLogins,
-} from "../../data/createStoreOperatorsPorts";
-import type { StoreOperators } from "../../data/storeOperatorsPorts";
+} from "../../../data/createStoreOperatorsPorts";
+import type { StoreOperators } from "../../../data/storeOperatorsPorts";
 import {
   IAAA_MEMBERSHIP_KEY_PREFIX,
   createKvMembershipStore,
   listMembershipsFromEntries,
-} from "../../security/iaaaMembershipStore";
+} from "../../../security/iaaaMembershipStore";
 import {
   createMembership,
   type Membership,
   type MembershipStore,
-} from "../../security/authorization";
-import { provisionBootstrapAdmins } from "../../security/iaaaBootstrap";
+} from "../../../security/authorization";
+import { provisionBootstrapAdmins } from "../../../security/iaaaBootstrap";
 import {
   parseBootstrapListWithGenesis,
   platformGenesisMarkerKey,
@@ -134,41 +134,41 @@ import {
   hasNonLivePlatformAdmin,
   holdsPlatformAdmin,
   resolveIaaaTenant,
-} from "../../security/iaaaGithubEndToEnd";
-import { SESSION_STORE_CONFIG } from "../../config/sessionStoreConfig";
-import { createKvBindingStore } from "../../security/iaaaLogin";
+} from "../../../security/iaaaGithubEndToEnd";
+import { SESSION_STORE_CONFIG } from "../../../config/sessionStoreConfig";
+import { createKvBindingStore } from "../../../security/iaaaLogin";
 import {
   applyDefaultGrantExpiry,
   resolveGrantDefaultExpiryDays,
-} from "../../security/grantRules";
+} from "../../../security/grantRules";
 import {
   hasLiveStoreOperatorBinding,
   resolveStoreOperatorAccess,
-} from "../../security/storeOperatorGate";
-import { migrateStoreOperatorsToMemberships } from "../../security/storeOperatorMigration";
-import { getInternalUserId } from "../../security/identityBinding";
+} from "../../../security/storeOperatorGate";
+import { migrateStoreOperatorsToMemberships } from "../../../security/storeOperatorMigration";
+import { getInternalUserId } from "../../../security/identityBinding";
 import {
   lookupInternalUserIdByLogin,
   lookupLoginByUserId,
-} from "../../security/iaaaMigration";
-import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
-import { isLoginShaped } from "../../security/serviceIdentity";
-import { sessionStore } from "../../security/session";
+} from "../../../security/iaaaMigration";
+import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
+import { isLoginShaped } from "../../../security/serviceIdentity";
+import { sessionStore } from "../../../security/session";
 import {
   isTenantIdShaped,
   listTenantIds,
   resolveTenantLogins,
   tenantMemberIds,
-} from "../../security/tenantQueueMapping";
+} from "../../../security/tenantQueueMapping";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
   type AuditStore,
-} from "../../security/iaaaAudit";
-import { createWiredAuditStore } from "../../security/iaaaAuditStore";
-import { SESSION_STORE_SCHEMA_VERSION } from "../../security/sessionStore";
-import type { KvLike } from "../../security/kvResilience";
-import type { Env } from "../../types";
+} from "../../../security/iaaaAudit";
+import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
+import { SESSION_STORE_SCHEMA_VERSION } from "../../../security/sessionStore";
+import type { KvLike } from "../../../security/kvResilience";
+import type { Env } from "../../../types";
 import {
   buildCombinedCatalogue,
   d1SchemaProbe,
@@ -182,9 +182,9 @@ import {
   verifyRecreate,
   type LegReport,
   type RecreateStep,
-} from "../../data/schemaComponent/recreateRunner";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../data/schemaComponent/recreateRunner";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 // ---------------------------------------------------------------------------
 // Context + seams

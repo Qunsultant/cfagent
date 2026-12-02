@@ -2038,12 +2038,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
                     // sessions" count and its rows agree (the
                     // count applies the same expiry rules as the
                     // listing).
-                    const counts = await getUserLoginCounts(
-                      env,
-                      userId,
-                      nowMs,
-                      resolveIdleTimeoutMs(env.SESSION_IDLE_TIMEOUT_MS),
-                    );
+                    const counts = await getUserLoginCounts(env, userId);
                     if (counts) countsByUser[userId] = counts;
                   } catch {
                     // Best-effort: leave this user without D1 counts.

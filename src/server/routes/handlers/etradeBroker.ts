@@ -7,6 +7,7 @@
  * null. Route context arrives via EtradeBrokerRouteDeps; no new globals.
  */
 
+import type { TradingMode } from "../../../config/modeSwitch";
 import { unauthenticatedResponse } from "./routeIdentity";
 import {
   brokerFailureResponse,
@@ -18,34 +19,34 @@ import {
   handleEnvironmentSwitch,
 } from "./brokerEnvironment";
 export { publishManualScreenerRun } from "./etradeBrokerPublish";
-import { ETradeThinkHarness } from "../../services/thinkHarness";
-import { TradingPlatformRegistry, fetchQuoteLiveStrict } from "../../trading";
+import { ETradeThinkHarness } from "../../../services/thinkHarness";
+import { TradingPlatformRegistry, fetchQuoteLiveStrict } from "../../../trading";
 import type { AutopilotRouteDeps } from "./autopilot";
 // #4654/#4656: draft→placement terms, shared with the neutral route.
 import { deriveOrderExecutionTerms } from "./orderExecutionTerms";
 import { markDraftCancelledIfPresent } from "./brokerOrders";
-import { resolveEnvironmentConfig } from "../../config/environment";
-import { generateHedgeProposals } from "../../services/hedgeProposals";
-import { normalizeBundleCandidates } from "../../services/recommendationBundle";
+import { resolveEnvironmentConfig } from "../../../config/environment";
+import { generateHedgeProposals } from "../../../services/hedgeProposals";
+import { normalizeBundleCandidates } from "../../../services/recommendationBundle";
 import { executeBundleRoute, type BundleRouteRequestBody } from "./etradeBrokerBundle";
 import { orderPayloadHash, parseStrategyOrder } from "./orderPayloadHash";
-import type { ScreeningChannel, ScreeningChannelResult } from "../../services/screeningDelivery";
-import { ETradeService } from "../../services/etrade";
-import { etradeIdentityFromLogin } from "../../security/etradeOAuth";
-import { getUserDid } from "../did";
+import type { ScreeningChannel, ScreeningChannelResult } from "../../../services/screeningDelivery";
+import { ETradeService } from "../../../services/etrade";
+import { etradeIdentityFromLogin } from "../../../security/etradeOAuth";
+import { getUserDid } from "../../../agents/did";
 import {
   checkEtradeExecuteGate,
   checkEtradeExecuteImmutability,
   etradeGateErrorResponse,
-} from "../../services/etradeExecutionGate";
-import { admitScreenModeSelection } from "../../workflows/screenerWorkflowRoutes";
-import { buildStockScreenRunSpec } from "../../workflows/stockScreenRunSpec";
-import type { AgentName, Env } from "../../types";
-import type { DatabaseORM } from "../../orm";
-import type { ScreenerAgent } from "../screener-agent";
+} from "../../../services/etradeExecutionGate";
+import { admitScreenModeSelection } from "../../../workflows/screenerWorkflowRoutes";
+import { buildStockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
+import type { AgentName, Env } from "../../../types";
+import type { DatabaseORM } from "../../../orm";
+import type { ScreenerAgent } from "../../../agents/screener-agent";
 import { handleEtradeDiagnostics } from "./etradeBrokerDiagnostics";
-import type { CandidateGreekContribution } from "../../services/portfolioRisk";
-import type { SizingCandidate } from "../../services/positionSizing";
+import type { CandidateGreekContribution } from "../../../services/portfolioRisk";
+import type { SizingCandidate } from "../../../services/positionSizing";
 import {
   getPortfolioRiskReport,
   evaluatePostTradeTotalsForCandidate,
@@ -72,10 +73,10 @@ import type {
   OrderIntent,
   PolicyVerdict,
   PolicyVerdictAttestation,
-} from "../../services/riskPolicyEngine";
+} from "../../../services/riskPolicyEngine";
 import type { Schedule } from "agents";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the E*TRADE broker handlers need. */
 export interface EtradeBrokerRouteDeps {
@@ -90,7 +91,7 @@ export interface EtradeBrokerRouteDeps {
    *  deliveries + notifications). Preferred over the inline
    *  publishers whenever the host provides it. */
   scheduleScreenerFollowups?: (
-    outcome: import("../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
     userLogin: string,
   ) => Promise<void>;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
@@ -100,7 +101,7 @@ export interface EtradeBrokerRouteDeps {
   /** Issue #2482: settings writer for the persisted environment selection (optional; the switch fails closed without it). */
   writeSetting?(key: string, value: string): void;
   /** #3471: settings-change notifier (see brokerEnvironment.ts). */
-  notifySettingsChanged?: import("../settingsWebhookNotify").SettingsChangeNotifier;
+  notifySettingsChanged?: import("../../../agents/settingsWebhookNotify").SettingsChangeNotifier;
   /** Audit writer (owner: OrchestratorAgent - was `this.audit`). */
   audit(
     type: string,
@@ -117,7 +118,7 @@ export interface EtradeBrokerRouteDeps {
    * tests inject a fake. The field exists only so a test can
    * substitute the seam — it never selects a different engine.
    */
-  runStockScreenViaEngine?: import("../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
+  runStockScreenViaEngine?: import("../../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
   /** Canonical-copy screener persistence (owner: OrchestratorAgent - was `this.persistScreenerReportCanonical`). */
   persistScreenerReportCanonical(result: {
     timestamp: string;
@@ -178,7 +179,7 @@ export async function handleEtradeBrokerRoutes(
   // Environment & E*TRADE Trading APIs
 
   // Issue #2482: broker data resolves from the persisted per-login
-  const requestedEnv: "TEST" | "PROD" | undefined =
+  const requestedEnv: TradingMode | undefined =
     resolveBrokerEnvironmentFromSettings(deps.readSettingRaw, deps.env);
 
   // Issue #314: the advertised /api/broker/etrade/environment spelling
@@ -283,7 +284,7 @@ export async function handleEtradeBrokerRoutes(
       // stock-screen provider, refuses here with nothing started.
       // Runs before the listings branch: the claims bind the whole
       // route, not just the screened path.
-      const { resolveManualScreenProviders } = await import("../../services/tenantProviders");
+      const { resolveManualScreenProviders } = await import("../../../services/tenantProviders");
       const screenProviders = await resolveManualScreenProviders(deps.env, {
         providerId: (filters as { providerId?: unknown }).providerId,
         brokerId: (filters as { brokerId?: unknown }).brokerId,
@@ -650,7 +651,7 @@ export async function handleEtradeBrokerRoutes(
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
       const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
-      const { generateRepairProposals } = await import("../../services/repairProposals");
+      const { generateRepairProposals } = await import("../../../services/repairProposals");
       const repairAnalysis = await generateRepairProposals(etrade).catch(() => null);
 
       // C5 (#1361): completion lives in etradeBrokerBundle (the #995
@@ -712,7 +713,7 @@ export async function handleEtradeBrokerRoutes(
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
       const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
-      const { generateRepairProposals } = await import("../../services/repairProposals");
+      const { generateRepairProposals } = await import("../../../services/repairProposals");
       const analysis = await generateRepairProposals(etrade);
       return Response.json(analysis);
     } catch (err) {
@@ -806,7 +807,7 @@ export async function handleEtradeBrokerActivityRoutes(
   void universal;
   const orm = () => deps.getOrm?.() as any;
   // Issue #2482: same single source as the broker block.
-  const requestedEnv: "TEST" | "PROD" | undefined =
+  const requestedEnv: TradingMode | undefined =
     resolveBrokerEnvironmentFromSettings(deps.readSettingRaw, deps.env);
 
   // Real E*TRADE REST API: Account Transactions

@@ -64,48 +64,48 @@
  *   account lives on this platform surface, not the payment
  *   screen.
  */
-import { createCommercialAdapter } from "../../data/createCommercialPorts";
-import type { CommercialStore } from "../../data/commercialPorts";
-import { createD1BatchRunner } from "../../data/d1BatchRunner";
-import { createTenantDirectoryAdapter } from "../../data/createTenantDirectoryPorts";
-import type { TenantDirectory } from "../../data/tenantDirectoryPorts";
-import type { StoreOperators } from "../../data/storeOperatorsPorts";
-import type { Env } from "../../types";
-import { resolveStoreOperatorAccess } from "../../security/storeOperatorGate";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { sessionStore } from "../../security/session";
-import type { MembershipStore } from "../../security/authorization";
-import type { KvLike } from "../../security/kvResilience";
-import { createEnsuredAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
-import type { AuditPolicyPort } from "../../data/auditPolicyPorts";
-import { appendAuditChainBestEffort } from "../../services/auditGate";
-import { isLoginTenantId } from "../../services/platformIdentity";
+import { createCommercialAdapter } from "../../../data/createCommercialPorts";
+import type { CommercialStore } from "../../../data/commercialPorts";
+import { createD1BatchRunner } from "../../../data/d1BatchRunner";
+import { createTenantDirectoryAdapter } from "../../../data/createTenantDirectoryPorts";
+import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
+import type { StoreOperators } from "../../../data/storeOperatorsPorts";
+import type { Env } from "../../../types";
+import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
+import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
+import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { sessionStore } from "../../../security/session";
+import type { MembershipStore } from "../../../security/authorization";
+import type { KvLike } from "../../../security/kvResilience";
+import { createEnsuredAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
+import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
+import { appendAuditChainBestEffort } from "../../../services/auditGate";
+import { isLoginTenantId } from "../../../services/platformIdentity";
 import {
   isTenantIdShaped,
   requestInvalidResponse,
   tenantCreateBodySchema,
   tenantSettingsBodySchema,
   validateRequestShape,
-} from "../../api/requestValidation";
-import { BusinessError, codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
+} from "../../../api/requestValidation";
+import { BusinessError, codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import {
   PLATFORM_ROUTE_SUFFIXES,
   PLATFORM_ROUTE_TAILS,
   matchCatalogRoute,
   platformRouteById,
   segmentsAfterMarker,
-} from "../../data/platformUrlCatalog";
+} from "../../../data/platformUrlCatalog";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { parseTurnStepTimeoutMs } from "../../config/turnStepTimeout";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { parseTurnStepTimeoutMs } from "../../../config/turnStepTimeout";
 import {
   parseSloP95LatencyMaxMs,
   parseSloUptimeTargetRatio,
-} from "../../config/sloThresholds";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../config/sloThresholds";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

@@ -36,9 +36,9 @@
  * constructs MarketDataResearchService exactly as the inline blocks did.
  */
 
-import { MarketDataResearchService } from "../../services/marketDataResearch";
-import { codedMessage } from "../../outcomes/outcomeAspects";
-import type { AgentName, Env } from "../../types";
+import { MarketDataResearchService } from "../../../services/marketDataResearch";
+import { codedMessage } from "../../../outcomes/outcomeAspects";
+import type { AgentName, Env } from "../../../types";
 import {
   ALPACA_ORDER_MODE_SWITCH,
   ALPACA_READS_MODE_SWITCH,
@@ -55,11 +55,11 @@ import {
   type AlpacaOrderMode,
   type AlpacaReadsMode,
   type MarketDataSnapshotMode,
-} from "../../config/marketDataModes";
-import { levelsFromOutcome } from "../../config/modeSwitch";
-import { universalModesOf } from "../../config/universalModes";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../config/marketDataModes";
+import { levelsFromOutcome } from "../../../config/modeSwitch";
+import { universalModesOf } from "../../../config/universalModes";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the alpaca handlers need. */
 export interface AlpacaRouteDeps {

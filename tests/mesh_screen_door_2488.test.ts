@@ -31,7 +31,7 @@ import { createTurnTools, type ChatTurnHelpersDeps } from "../src/agents/orchest
 import {
   handleMcpChatNlqRoutes,
   type McpChatNlqRouteDeps,
-} from "../src/agents/routes/mcpChatNlq";
+} from "../src/server/routes/handlers/mcpChatNlq";
 import {
   chatNlqTurnGate,
   OPENAIMP_MCP_TOOL_PREFIX,

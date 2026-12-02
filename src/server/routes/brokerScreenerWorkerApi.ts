@@ -6,6 +6,7 @@
  * Executes statelessly in the Worker using D1 (`env.AGENT_DB`) with zero
  * Durable Object forwarding.
  */
+import type { TradingMode } from "../../config/modeSwitch";
 import type { Env } from "../../types";
 import { handleWatchlistsRoutes } from "./handlers/watchlists";
 import { handleScreenerPresetRoutes } from "./handlers/screenerPresets";
@@ -62,9 +63,9 @@ export async function handleBrokerScreenerWorkerRoutes(
   const sessionId = userLogin;
   const normalizedUrl = new URL(normalizedRequest.url);
   const auditFn = createWorkerAuditFn(env, sessionId);
-  const envParam = normalizedUrl.searchParams.get("env")?.toUpperCase();
-  const requestedEnv: "TEST" | "PROD" | undefined =
-    envParam === "TEST" || envParam === "PROD" ? envParam : undefined;
+  const envParam = normalizedUrl.searchParams.get("env")?.toLowerCase();
+  const requestedEnv: TradingMode | undefined =
+    envParam === "paper" || envParam === "live" ? envParam : undefined;
 
   if (subPath === "/watchlists" || subPath.startsWith("/watchlists/")) {
     const res = await handleWatchlistsRoutes(undefined, undefined, {

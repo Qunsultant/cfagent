@@ -30,7 +30,7 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ensureSharedTable } from "../src/data/ormSchema";

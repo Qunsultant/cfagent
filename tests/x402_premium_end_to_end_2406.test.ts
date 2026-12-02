@@ -28,7 +28,7 @@ import { describeChallenge } from "../src/client/x402Pay";
 import {
   handlePremiumRoutes,
   type PremiumRouteDeps,
-} from "../src/agents/routes/premium";
+} from "../src/server/routes/handlers/premium";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env, X402PaymentProof } from "../src/types";

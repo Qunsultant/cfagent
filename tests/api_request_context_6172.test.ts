@@ -116,7 +116,7 @@ function fakeContext(over: Partial<ExecutionContext> = {}): ExecutionContext {
     initiatingPrincipalId: "user-1",
     taskId: "http:trace-1",
     serviceId: "api",
-    environment: "sandbox",
+    environment: "paper",
     policyVersion: "execution-context-1",
     correlationId: "trace-1",
     sessionId: "sess-1",
@@ -286,7 +286,7 @@ describe("establishApiRequestContext boundary", () => {
     expect(input.taskId).toBe("http:4bf92f3577b34da6a3ce929d0e0e4736");
     expect(input.serviceId).toBe("api");
     expect(input.permission).toBe("task:read");
-    expect(input.environment).toBe("sandbox");
+    expect(input.environment).toBe("paper");
     expect(input.dispatchMode).toBe("manual");
     expect(input.execMode).toBe("sync");
     expect(input.correlationId).toBe("4bf92f3577b34da6a3ce929d0e0e4736");
@@ -439,14 +439,14 @@ describe("withRequestObservability reads the carried context", () => {
     expect(e.traceId).toBe("trace-1");
     expect(e.fields.dispatchMode).toBe("manual");
     expect(e.fields.execMode).toBe("sync");
-    expect(e.fields.environment).toBe("sandbox");
+    expect(e.fields.environment).toBe("paper");
     expect(e.fields.contextStatus).toBe("resolved");
     expect(observed).toBeDefined();
     expect(observed!.dimensions).toEqual({
       tenantId: "tenant-1",
       dispatchMode: "manual",
       execMode: "sync",
-      environment: "sandbox",
+      environment: "paper",
     });
   });
 
@@ -500,7 +500,7 @@ describe("otelMetricsRecorder dimensioned samples", () => {
         tenantId: "tenant-1",
         dispatchMode: "manual",
         execMode: "sync",
-        environment: "sandbox",
+        environment: "paper",
       },
     });
     recorder.recordApiRequest({ status: 200, durationMs: 80 });
@@ -511,7 +511,7 @@ describe("otelMetricsRecorder dimensioned samples", () => {
       tenantId: "tenant-1",
       dispatchMode: "manual",
       execMode: "sync",
-      environment: "sandbox",
+      environment: "paper",
     });
     expect(samples[1]).toEqual({ durationMs: 80 });
   });
@@ -521,12 +521,12 @@ describe("otelMetricsRecorder dimensioned samples", () => {
     recorder.recordApiRequest({
       status: 200,
       durationMs: 10,
-      dimensions: { tenantId: "t1", dispatchMode: "manual", execMode: "sync", environment: "sandbox" },
+      dimensions: { tenantId: "t1", dispatchMode: "manual", execMode: "sync", environment: "paper" },
     });
     recorder.recordApiRequest({
       status: 200,
       durationMs: 20,
-      dimensions: { tenantId: "t1", dispatchMode: "manual", execMode: "sync", environment: "sandbox" },
+      dimensions: { tenantId: "t1", dispatchMode: "manual", execMode: "sync", environment: "paper" },
     });
     recorder.recordApiRequest({
       status: 500,
@@ -705,7 +705,7 @@ describe("fetch-stack end to end: boundary → handler → observation", () => {
     expect(sample.tenantId).toBe("tenant-e2e");
     expect(sample.dispatchMode).toBe("manual");
     expect(sample.execMode).toBe("sync");
-    expect(sample.environment).toBe("sandbox");
+    expect(sample.environment).toBe("paper");
   });
 
   it("enforce mode + legacy session → 403 NO_PRINCIPAL before any route runs", async () => {

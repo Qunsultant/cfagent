@@ -13,12 +13,12 @@ import { DatabaseSync } from "node:sqlite";
 import {
   handleMaintenanceRoutes,
   type MaintenanceRouteDeps,
-} from "../src/agents/routes/maintenance";
+} from "../src/server/routes/handlers/maintenance";
 import {
   handleKvWipeRoutes,
   type KvWipeRouteDeps,
   type KvWipeStores,
-} from "../src/agents/routes/kvWipe";
+} from "../src/server/routes/handlers/kvWipe";
 import type { SqlStorage } from "../src/orm";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 

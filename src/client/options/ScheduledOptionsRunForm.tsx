@@ -18,6 +18,7 @@
  * Defaults are the production job's parameters: NASDAQ100 universe,
  * maxItems 100, bullish thesis, balanced risk profile.
  */
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import { useState } from "react";
 import { Button, CardHeader, Checkbox, Notice, Select, TextInput } from "../components/ui";
 import { apiFetch as fetch } from "../apiFetch";
@@ -35,7 +36,7 @@ import type { ScheduleFormState } from "../scheduledOptionsManager/types";
 import { universeOptions, withLegacyValue } from "../vocabularyOptions";
 
 export interface ScheduledOptionsRunFormProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
 }
 

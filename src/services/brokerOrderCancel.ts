@@ -24,6 +24,7 @@ import {
   TradingPlatformRegistry,
   type BrokerId,
 } from "../trading";
+import type { TradingMode } from "../config/modeSwitch";
 import { resolveTenantBroker } from "./tenantProviders";
 import { createSqlCancelPreviewStore } from "./cancelPreviewStore";
 import {
@@ -50,7 +51,7 @@ export interface BrokerOrderCancelInput {
   /** A caller's note, audited and never sent to the broker. */
   reason?: string;
   /** The resolved trade environment (TEST / LIVE), as the routes resolve it. */
-  requestedEnv?: string;
+  requestedEnv?: TradingMode;
 }
 
 export interface BrokerOrderCancelResult {
@@ -176,7 +177,7 @@ export function cancelPortForBroker(
   env: Env,
   orm: DatabaseORM | undefined,
   userLogin: string,
-  requestedEnv?: string,
+  requestedEnv?: TradingMode,
 ): CancelBrokerPort | null {
   if (usesServiceCancelPort(broker)) return createCancelBrokerPort(env);
   const platform = TradingPlatformRegistry.getPlatform(
@@ -200,11 +201,11 @@ export function cancelPortForBroker(
  */
 export function scopedCancelLedger(
   broker: string,
-  requestedEnv?: string,
+  requestedEnv?: TradingMode,
 ): { broker: string; mode: "live" | "paper" } {
   return {
     broker,
-    mode: requestedEnv === "PROD" || requestedEnv === "live" ? "live" : "paper",
+    mode: requestedEnv === "live" ? "live" : "paper",
   };
 }
 
@@ -214,7 +215,7 @@ export interface BrokerOrdersListInput {
   userLogin: string;
   status?: "open" | "all";
   symbol?: string;
-  requestedEnv?: string;
+  requestedEnv?: TradingMode;
 }
 
 export interface BrokerOrdersListResult {
@@ -317,7 +318,7 @@ export interface BrokerOrderCancelTickerInput {
   dryRun?: boolean;
   reason?: string;
   readSetting?: (key: string) => string | null;
-  requestedEnv?: string;
+  requestedEnv?: TradingMode;
 }
 
 export interface BrokerScopedCancelResult {
@@ -421,7 +422,7 @@ export interface BrokerOrderCancelAllInput {
   dryRun?: boolean;
   reason?: string;
   readSetting?: (key: string) => string | null;
-  requestedEnv?: string;
+  requestedEnv?: TradingMode;
 }
 
 /**

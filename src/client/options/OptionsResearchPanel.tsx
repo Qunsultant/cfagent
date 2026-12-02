@@ -1,3 +1,4 @@
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import { useContext, useEffect, useMemo, useState, createContext, useRef } from "react";
 import { Badge, Button, Card, CardHeader, Checkbox, DetailCard, FieldShell, Flex, Grid, Notice, PageSection, Select, Stack, Table, TextInput } from "../components/ui";
 import { subscribeToRouteChanges } from "../router";
@@ -39,7 +40,7 @@ import "./optionsResearch.deprecated.css";
 import { optionScreenEndpoint } from "../brokerEndpoints";
 
 interface OptionsResearchPanelProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
   onPreviewTrade?: (ctx: TradeOrderContext) => void;
   onJobStateChange?: (state: "idle" | "running" | "ready") => void;

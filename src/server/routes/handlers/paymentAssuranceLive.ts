@@ -50,12 +50,12 @@
  * invoked from OrchestratorAgent.routeRequest in sequence.
  */
 
-import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
-import { buildScenario } from "../../services/goalScenarioEngine";
-import { buildGoalScreenCommand } from "../../services/goalScreenWorkflowSubmission";
-import type { CardSessionEvidence, CheckoutPorts } from "../../services/checkoutPorts";
-import { createCheckoutPorts, type CheckoutEnv } from "../../services/createCheckoutPorts";
-import type { CommercialAccount } from "../../services/cfpayMonetization";
+import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { buildScenario } from "../../../services/goalScenarioEngine";
+import { buildGoalScreenCommand } from "../../../services/goalScreenWorkflowSubmission";
+import type { CardSessionEvidence, CheckoutPorts } from "../../../services/checkoutPorts";
+import { createCheckoutPorts, type CheckoutEnv } from "../../../services/createCheckoutPorts";
+import type { CommercialAccount } from "../../../services/cfpayMonetization";
 import {
   buildPaymentWorkflowParams,
   deliverPaymentApprovalViaHost,
@@ -63,13 +63,13 @@ import {
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
   type PaymentWorkflowHost,
-} from "../../services/paymentWorkflowSubmission";
+} from "../../../services/paymentWorkflowSubmission";
 
-import { codedMessage } from "../../outcomes/outcomeAspects";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { codedMessage } from "../../../outcomes/outcomeAspects";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -294,7 +294,7 @@ async function handleStart(request: Request, deps: PaymentAssuranceLiveDeps, log
     tenantId,
     scenario,
     scenarioSource: "built",
-    environment: "TEST",
+    environment: "paper",
   });
   const params = buildPaymentWorkflowParams({
     runRequestId,

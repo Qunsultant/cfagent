@@ -95,7 +95,7 @@ import {
   COPILOT_CHANNEL_DISABLED,
   isCopilotRegistrationId,
   type CopilotRegistrationId,
-} from "../../services/copilotChannels";
+} from "../../../services/copilotChannels";
 import {
   AGENT_CONFIG_INVALID_VALUE,
   AGENT_CONFIG_PINNED,
@@ -105,9 +105,9 @@ import {
   resolveAgentConfig,
   writeAgentConfigValue,
   type AgentConfigIdentity,
-} from "../../services/agentConfigRegistry";
-import "../../services/agentScheduleLoopSettings";
-import { SCREENER_ND_AGENT_CLASS } from "../../config/screenerModes";
+} from "../../../services/agentConfigRegistry";
+import "../../../services/agentScheduleLoopSettings";
+import { SCREENER_ND_AGENT_CLASS } from "../../../config/screenerModes";
 import {
   isVoiceSurfaceId,
   resolveVoiceBackend,
@@ -115,20 +115,20 @@ import {
   VOICE_STT_MODEL_FAILED,
   VOICE_TTS_MODEL_FAILED,
   type VoiceSurfaceId,
-} from "../../services/copilotVoiceBackend";
-import { base64ToBytes } from "../../services/reportBlobStore";
-import { resolveTenantBroker } from "../../services/tenantProviders";
-import { resolveAiModelName } from "../model";
+} from "../../../services/copilotVoiceBackend";
+import { base64ToBytes } from "../../../services/reportBlobStore";
+import { resolveTenantBroker } from "../../../services/tenantProviders";
+import { resolveAiModelName } from "../../../agents/model";
 import {
   projectCopilotChannelStatuses,
   projectCopilotVoiceBackend,
   projectVoiceBackend,
 } from "./copilotChannelProjection";
 import { channelBrokerRefusal } from "./tradingIntegrations";
-import type { Env } from "../../types";
-import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { Env } from "../../../types";
+import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface this handler needs. */
 export interface CopilotChannelsRouteDeps {

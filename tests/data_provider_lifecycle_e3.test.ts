@@ -13,7 +13,7 @@
  *    moves, credential-REFERENCE-only configuration, a real verify
  *    step recording evidence, and an audit emission for every
  *    accepted AND rejected transition;
- *  - an HTTP surface (src/agents/routes/dataProviders.ts):
+ *  - an HTTP surface (src/server/routes/handlers/dataProviders.ts):
  *    GET /data-providers (configs + routes + servability computed by
  *    the registry's own resolveRoute), GET /data-providers/:id, and
  *    POST /data-providers/:id/{register,configure,verify,enable,
@@ -55,7 +55,7 @@ import {
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import type { Env } from "../src/types";
 
 // ---------------------------------------------------------------------------

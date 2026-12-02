@@ -39,7 +39,7 @@ import { TRADING_PAID_SERVICES } from "../src/services/agenticPayments";
 import {
   handlePremiumRoutes,
   type PremiumRouteDeps,
-} from "../src/agents/routes/premium";
+} from "../src/server/routes/handlers/premium";
 import { PaidOptionsScreenerCommand } from "../src/mcps/openaimp/agenticPaymentCommands";
 import { executeNLQQueryAsync } from "../src/agents/nlq";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -294,7 +294,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
       expect(typeof def.rateLimitPerMin).toBe("number");
     }
     for (const file of [
-      "src/agents/routes/premium.ts",
+      "src/server/routes/handlers/premium.ts",
       "src/mcps/openaimp/agenticPaymentCommands.ts",
       "src/agents/nlq/execution.ts",
       "src/services/agenticPayments.ts",

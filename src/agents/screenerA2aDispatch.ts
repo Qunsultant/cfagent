@@ -28,6 +28,7 @@
  * ScreenerAgent-bound, so the class injects its bound methods and
  * the dispatch fails honestly when no executor is configured.
  */
+import type { TradingMode } from "../config/modeSwitch";
 import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../aspects/errorCodes";
 import { getServiceUserLogin } from "../security/serviceIdentity";
 import type { Env } from "../types";
@@ -206,12 +207,12 @@ function triggerArg(args: Record<string, unknown>, operation: string): "manual" 
 function environmentArg(
   args: Record<string, unknown>,
   operation: string,
-): "TEST" | "PROD" | undefined {
+): TradingMode | undefined {
   const value = args.environment;
   if (value === undefined) return undefined;
-  if (value === "TEST" || value === "PROD") return value;
+  if (value === "paper" || value === "live") return value;
   throw new ScreenerA2AInputError(
-    `Operation "${operation}" requires "environment" to be "TEST" or "PROD" when present.`,
+    `Operation "${operation}" requires "environment" to be "paper" or "live" when present.`,
   );
 }
 

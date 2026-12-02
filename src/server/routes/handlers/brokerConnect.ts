@@ -20,9 +20,9 @@
  * Errors are outcome-coded through the single catalog — no raw upstream body, no
  * invented message, no code that a resolver cannot render (#3197).
  */
-import type { Env } from "../../types";
-import type { DatabaseORM } from "../../orm";
-import { codedMessage, getOutcome } from "../../outcomes/outcomeAspects";
+import type { Env } from "../../../types";
+import type { DatabaseORM } from "../../../orm";
+import { codedMessage, getOutcome } from "../../../outcomes/outcomeAspects";
 // Issue #290: the trading boundary index is the only path out of src/trading.
 import {
   alpacaTradingSide,
@@ -34,14 +34,15 @@ import {
   storeAlpacaCredentials,
   verifyAlpacaAccount,
   type AlpacaSide,
-} from "../../trading";
+} from "../../../trading";
 import { resolveTradeEnvironmentFromSettings } from "./brokerEnvironment";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { getPublicConnectionStatus } from "../../security/publicOAuth";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { getPublicConnectionStatus } from "../../../security/publicOAuth";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
+import type { TradingMode } from "../../../config/modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -306,11 +307,10 @@ export async function handleBrokerConnectRoutes(
 function resolveEnvironmentFor(
   deps: BrokerConnectRouteDeps,
   explicitEnv?: string | null,
-): string {
+): TradingMode {
   if (explicitEnv) {
-    const norm = explicitEnv.trim().toUpperCase();
-    if (norm === "PROD" || norm === "LIVE") return "PROD";
-    if (norm === "TEST" || norm === "PAPER") return "TEST";
+    const norm = explicitEnv.trim().toLowerCase();
+    if (norm === "live" || norm === "paper") return norm;
   }
   const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
   return resolveTradeEnvironmentFromSettings(readSetting, deps.env);

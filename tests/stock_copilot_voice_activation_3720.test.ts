@@ -108,7 +108,7 @@ import {
   CHANNEL_BROKER_UNAVAILABLE,
   handleTradingIntegrationsRoutes,
   type TradingIntegrationsRouteDeps,
-} from "../src/agents/routes/tradingIntegrations";
+} from "../src/server/routes/handlers/tradingIntegrations";
 import { resolveAgentCapabilityManifest } from "../src/actors/capabilityManifest";
 import { findCopilot } from "../src/client/chat/copilotRegistry";
 import { ETradeRestClient } from "../src/trading/etrade/client";

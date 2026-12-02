@@ -9,6 +9,7 @@
  * the ONE client exporter, ../runExport.ts, and this component now
  * imports them from there.
  */
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "../components/ui";
 import {
@@ -20,7 +21,7 @@ import "./strategyDiscovery.deprecated.css";
 
 export interface OptionsDataDownloadDropdownProps {
   symbol: string;
-  activeEnv?: "TEST" | "PROD";
+  activeEnv?: BrokerEnvironment;
   userLogin?: string;
   label?: string;
   className?: string;
@@ -28,7 +29,7 @@ export interface OptionsDataDownloadDropdownProps {
 
 export function OptionsDataDownloadDropdown({
   symbol,
-  activeEnv = "TEST",
+  activeEnv = "paper",
   userLogin,
   label = "📥 Download Options Data",
   className = "",

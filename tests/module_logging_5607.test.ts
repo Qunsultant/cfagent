@@ -23,14 +23,14 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { handlePlatformTenantRoutes } from "../src/agents/routes/platformTenants";
-import { handlePlatformChannelRoutes } from "../src/agents/routes/platformChannels";
-import { handlePlatformAccountRoutes } from "../src/agents/routes/platformAccounts";
+import { handlePlatformTenantRoutes } from "../src/server/routes/handlers/platformTenants";
+import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platformChannels";
+import { handlePlatformAccountRoutes } from "../src/server/routes/handlers/platformAccounts";
 import type {
   PlatformAccountPorts,
   PlatformAccountRouteDeps,
-} from "../src/agents/routes/platformAccounts";
-import { handlePaymentAssuranceLiveRoutes } from "../src/agents/routes/paymentAssuranceLive";
+} from "../src/server/routes/handlers/platformAccounts";
+import { handlePaymentAssuranceLiveRoutes } from "../src/server/routes/handlers/paymentAssuranceLive";
 import type {
   CardSessionEvidence,
   CheckoutPort,
@@ -48,10 +48,10 @@ import { codedMessage, getOutcome } from "../src/outcomes/outcomeAspects";
 import outcomeCatalog from "../src/outcomes/outcomeCatalog.json";
 
 const CONVERTED = [
-  "src/agents/routes/platformTenants.ts",
-  "src/agents/routes/platformAccounts.ts",
-  "src/agents/routes/platformChannels.ts",
-  "src/agents/routes/paymentAssuranceLive.ts",
+  "src/server/routes/handlers/platformTenants.ts",
+  "src/server/routes/handlers/platformAccounts.ts",
+  "src/server/routes/handlers/platformChannels.ts",
+  "src/server/routes/handlers/paymentAssuranceLive.ts",
 ];
 
 interface StructuredEvent {
@@ -203,7 +203,7 @@ describe("module logging #5607: source pins", () => {
   });
 
   it("the hard-to-drive degrade sites exist (source presence)", () => {
-    const accounts = readFileSync("src/agents/routes/platformAccounts.ts", "utf8");
+    const accounts = readFileSync("src/server/routes/handlers/platformAccounts.ts", "utf8");
     expect(accounts).toContain("platformAccounts.identity_resolve_degraded");
     expect(accounts).toContain("platformAccounts.signup_attribution_failed");
     expect(accounts).toContain("platform.account.referral_attribution_failed");
@@ -279,7 +279,7 @@ describe("module logging #5607: tenants (G2)", () => {
     await seedTenants(c);
     const { result, events } = await captureInfo(() => callTenants(c, "/platform-tenants", "GET"));
     expect(result.res?.status).toBe(200);
-    const ev = forComponent(events, "agents/routes/platformTenants");
+    const ev = forComponent(events, "server/routes/handlers/platformTenants");
     expect(has(ev, "platformTenants.request_started", "info", { action: "list" })).toBeDefined();
     expect(has(ev, "platformTenants.tenants_listed", "info")).toBeDefined();
 
@@ -289,7 +289,7 @@ describe("module logging #5607: tenants (G2)", () => {
       code: "FAILURE_COMMERCIAL_UNAUTHORIZED",
       error: codedMessage("FAILURE_COMMERCIAL_UNAUTHORIZED"),
     });
-    const refusedEv = forComponent(refused.events, "agents/routes/platformTenants");
+    const refusedEv = forComponent(refused.events, "server/routes/handlers/platformTenants");
     expect(
       has(refusedEv, "platformTenants.request_refused", "warn", {
         code: "FAILURE_COMMERCIAL_UNAUTHORIZED",
@@ -334,7 +334,7 @@ describe("module logging #5607: tenants (G2)", () => {
     );
     expect(created.result.res?.status).toBe(201);
     expect(
-      has(forComponent(created.events, "agents/routes/platformTenants"), "platformTenants.tenant_created", "info", {
+      has(forComponent(created.events, "server/routes/handlers/platformTenants"), "platformTenants.tenant_created", "info", {
         created: true,
       }),
     ).toBeDefined();
@@ -343,7 +343,7 @@ describe("module logging #5607: tenants (G2)", () => {
     );
     expect(again.result.res?.status).toBe(200);
     expect(
-      has(forComponent(again.events, "agents/routes/platformTenants"), "platformTenants.tenant_created", "info", {
+      has(forComponent(again.events, "server/routes/handlers/platformTenants"), "platformTenants.tenant_created", "info", {
         created: false,
       }),
     ).toBeDefined();
@@ -351,7 +351,7 @@ describe("module logging #5607: tenants (G2)", () => {
     const detail = await captureInfo(() => callTenants(c, "/platform-tenants/tenant-a", "GET"));
     expect(detail.result.res?.status).toBe(200);
     expect(
-      has(forComponent(detail.events, "agents/routes/platformTenants"), "platformTenants.tenant_detail_read", "info"),
+      has(forComponent(detail.events, "server/routes/handlers/platformTenants"), "platformTenants.tenant_detail_read", "info"),
     ).toBeDefined();
 
     const settings = await captureInfo(() =>
@@ -360,7 +360,7 @@ describe("module logging #5607: tenants (G2)", () => {
     expect(settings.result.res?.status).toBe(200);
     expect(
       has(
-        forComponent(settings.events, "agents/routes/platformTenants"),
+        forComponent(settings.events, "server/routes/handlers/platformTenants"),
         "platformTenants.tenant_settings_updated",
         "info",
       ),
@@ -384,7 +384,7 @@ describe("module logging #5607: tenants (G2)", () => {
     expect(degraded.result.res?.status).toBe(200);
     expect(
       has(
-        forComponent(degraded.events, "agents/routes/platformTenants"),
+        forComponent(degraded.events, "server/routes/handlers/platformTenants"),
         "platformTenants.operator_list_degraded",
         "warn",
       ),
@@ -402,7 +402,7 @@ describe("module logging #5607: tenants (G2)", () => {
     expect(created.result.res?.status).toBe(201);
     expect(
       has(
-        forComponent(created.events, "agents/routes/platformTenants"),
+        forComponent(created.events, "server/routes/handlers/platformTenants"),
         "platformTenants.audit_annotation_failed",
         "warn",
       ),
@@ -459,7 +459,7 @@ describe("module logging #5607: channels (G4)", () => {
       callChannels(c, "/platform-channels/tenant-a", "GET"),
     );
     expect(result.res?.status).toBe(200);
-    const ev = forComponent(events, "agents/routes/platformChannels");
+    const ev = forComponent(events, "server/routes/handlers/platformChannels");
     expect(has(ev, "platformChannels.request_started", "info", { action: "read" })).toBeDefined();
     expect(has(ev, "platformChannels.channels_read", "info")).toBeDefined();
 
@@ -472,7 +472,7 @@ describe("module logging #5607: channels (G4)", () => {
       error: codedMessage("FAILURE_COMMERCIAL_UNAUTHORIZED"),
     });
     expect(
-      has(forComponent(refused.events, "agents/routes/platformChannels"), "platformChannels.request_refused", "warn", {
+      has(forComponent(refused.events, "server/routes/handlers/platformChannels"), "platformChannels.request_refused", "warn", {
         code: "FAILURE_COMMERCIAL_UNAUTHORIZED",
         status: 401,
       }),
@@ -506,7 +506,7 @@ describe("module logging #5607: channels (G4)", () => {
     expect(webhookGet.result.res?.status).toBe(200);
     expect(
       has(
-        forComponent(webhookGet.events, "agents/routes/platformChannels"),
+        forComponent(webhookGet.events, "server/routes/handlers/platformChannels"),
         "platformChannels.webhook_url_read",
         "info",
       ),
@@ -519,7 +519,7 @@ describe("module logging #5607: channels (G4)", () => {
     expect(webhookPut.result.res?.status).toBe(200);
     expect(
       has(
-        forComponent(webhookPut.events, "agents/routes/platformChannels"),
+        forComponent(webhookPut.events, "server/routes/handlers/platformChannels"),
         "platformChannels.webhook_url_updated",
         "info",
       ),
@@ -531,7 +531,7 @@ describe("module logging #5607: channels (G4)", () => {
     expect(slackGet.result.res?.status).toBe(200);
     expect(
       has(
-        forComponent(slackGet.events, "agents/routes/platformChannels"),
+        forComponent(slackGet.events, "server/routes/handlers/platformChannels"),
         "platformChannels.slack_channel_read",
         "info",
       ),
@@ -544,7 +544,7 @@ describe("module logging #5607: channels (G4)", () => {
     expect(slackPut.result.res?.status).toBe(200);
     expect(
       has(
-        forComponent(slackPut.events, "agents/routes/platformChannels"),
+        forComponent(slackPut.events, "server/routes/handlers/platformChannels"),
         "platformChannels.slack_channel_updated",
         "info",
       ),
@@ -558,7 +558,7 @@ describe("module logging #5607: channels (G4)", () => {
     expect(patch.result.res?.status).toBe(200);
     expect(
       has(
-        forComponent(patch.events, "agents/routes/platformChannels"),
+        forComponent(patch.events, "server/routes/handlers/platformChannels"),
         "platformChannels.channels_updated",
         "info",
       ),
@@ -581,7 +581,7 @@ describe("module logging #5607: channels (G4)", () => {
     expect(degraded.result.res?.status).toBe(200);
     expect(
       has(
-        forComponent(degraded.events, "agents/routes/platformChannels"),
+        forComponent(degraded.events, "server/routes/handlers/platformChannels"),
         "platformChannels.operator_list_degraded",
         "warn",
       ),
@@ -600,7 +600,7 @@ describe("module logging #5607: channels (G4)", () => {
     expect(patched.result.res?.status).toBe(200);
     expect(
       has(
-        forComponent(patched.events, "agents/routes/platformChannels"),
+        forComponent(patched.events, "server/routes/handlers/platformChannels"),
         "platformChannels.audit_annotation_failed",
         "warn",
       ),
@@ -661,7 +661,7 @@ describe("module logging #5607: accounts (G3)", () => {
       callAccounts(ctx, accountReq("GET", "/platform/accounts/self", "alice")),
     );
     expect(result?.status).toBe(200);
-    const ev = forComponent(events, "agents/routes/platformAccounts");
+    const ev = forComponent(events, "server/routes/handlers/platformAccounts");
     expect(has(ev, "platformAccounts.request_started", "info", { route: "self" })).toBeDefined();
     expect(has(ev, "platformAccounts.account_self_read", "info")).toBeDefined();
 
@@ -674,7 +674,7 @@ describe("module logging #5607: accounts (G3)", () => {
       getOutcome("FAILURE_COMMERCIAL_UNAUTHORIZED")!.businessMessage,
     );
     expect(
-      has(forComponent(refused.events, "agents/routes/platformAccounts"), "platformAccounts.request_refused", "warn", {
+      has(forComponent(refused.events, "server/routes/handlers/platformAccounts"), "platformAccounts.request_refused", "warn", {
         code: "FAILURE_COMMERCIAL_UNAUTHORIZED",
         status: 401,
       }),
@@ -735,7 +735,7 @@ describe("module logging #5607: accounts (G3)", () => {
     expect(lookup.result?.status).toBe(200);
     expect(
       has(
-        forComponent(lookup.events, "agents/routes/platformAccounts"),
+        forComponent(lookup.events, "server/routes/handlers/platformAccounts"),
         "platformAccounts.account_lookup_succeeded",
         "info",
       ),
@@ -748,7 +748,7 @@ describe("module logging #5607: accounts (G3)", () => {
     expect(onboardingGet.result?.status).toBe(200);
     expect(
       has(
-        forComponent(onboardingGet.events, "agents/routes/platformAccounts"),
+        forComponent(onboardingGet.events, "server/routes/handlers/platformAccounts"),
         "platformAccounts.onboarding_state_read",
         "info",
       ),
@@ -762,7 +762,7 @@ describe("module logging #5607: accounts (G3)", () => {
     expect(onboardingSave.result?.status).toBe(200);
     expect(
       has(
-        forComponent(onboardingSave.events, "agents/routes/platformAccounts"),
+        forComponent(onboardingSave.events, "server/routes/handlers/platformAccounts"),
         "platformAccounts.onboarding_state_saved",
         "info",
       ),
@@ -775,7 +775,7 @@ describe("module logging #5607: accounts (G3)", () => {
     expect(setupExisting.result?.body.created).toBe(false);
     expect(
       has(
-        forComponent(setupExisting.events, "agents/routes/platformAccounts"),
+        forComponent(setupExisting.events, "server/routes/handlers/platformAccounts"),
         "platformAccounts.account_setup_succeeded",
         "info",
         { created: false },
@@ -788,7 +788,7 @@ describe("module logging #5607: accounts (G3)", () => {
     expect(setupCreated.result?.body.created).toBe(true);
     expect(
       has(
-        forComponent(setupCreated.events, "agents/routes/platformAccounts"),
+        forComponent(setupCreated.events, "server/routes/handlers/platformAccounts"),
         "platformAccounts.account_setup_succeeded",
         "info",
         { created: true },
@@ -818,7 +818,7 @@ describe("module logging #5607: accounts (G3)", () => {
     expect(refused.result?.status).toBe(403);
     expect(
       has(
-        forComponent(refused.events, "agents/routes/platformAccounts"),
+        forComponent(refused.events, "server/routes/handlers/platformAccounts"),
         "platformAccounts.operator_list_degraded",
         "warn",
       ),
@@ -846,7 +846,7 @@ describe("module logging #5607: accounts (G3)", () => {
     expect(self.result?.body.catalogueAvailable).toBe(false);
     expect(
       has(
-        forComponent(self.events, "agents/routes/platformAccounts"),
+        forComponent(self.events, "server/routes/handlers/platformAccounts"),
         "platformAccounts.catalogue_read_failed",
         "warn",
       ),
@@ -981,7 +981,7 @@ describe("module logging #5607: payment assurance (G9)", () => {
       ),
     );
     expect(result.res?.status).toBe(200);
-    const ev = forComponent(events, "agents/routes/paymentAssuranceLive");
+    const ev = forComponent(events, "server/routes/handlers/paymentAssuranceLive");
     expect(
       has(ev, "paymentAssuranceLive.request_started", "info", { route: "start" }),
     ).toBeDefined();
@@ -1003,7 +1003,7 @@ describe("module logging #5607: payment assurance (G9)", () => {
     });
     expect(
       has(
-        forComponent(disabled.events, "agents/routes/paymentAssuranceLive"),
+        forComponent(disabled.events, "server/routes/handlers/paymentAssuranceLive"),
         "paymentAssuranceLive.request_refused",
         "warn",
         { code: "FAILURE_PAYMENT_ASSURANCE_DISABLED", status: 403 },
@@ -1086,7 +1086,7 @@ describe("module logging #5607: payment assurance (G9)", () => {
     expect(result.body.instanceStatus).toBe("running");
     expect(
       has(
-        forComponent(events, "agents/routes/paymentAssuranceLive"),
+        forComponent(events, "server/routes/handlers/paymentAssuranceLive"),
         "paymentAssuranceLive.status_read",
         "info",
       ),
@@ -1112,7 +1112,7 @@ describe("module logging #5607: payment assurance (G9)", () => {
     expect(degraded.result.body.instanceStatus).toBe("unknown");
     expect(
       has(
-        forComponent(degraded.events, "agents/routes/paymentAssuranceLive"),
+        forComponent(degraded.events, "server/routes/handlers/paymentAssuranceLive"),
         "paymentAssuranceLive.instance_status_degraded",
         "warn",
       ),
@@ -1134,7 +1134,7 @@ describe("module logging #5607: payment assurance (G9)", () => {
     expect(delivered.result.body.delivered).toBe(true);
     expect(
       has(
-        forComponent(delivered.events, "agents/routes/paymentAssuranceLive"),
+        forComponent(delivered.events, "server/routes/handlers/paymentAssuranceLive"),
         "paymentAssuranceLive.check_payment_delivered",
         "info",
         { delivered: true },
@@ -1154,7 +1154,7 @@ describe("module logging #5607: payment assurance (G9)", () => {
     expect(unfulfilled.result.body.delivered).toBe(false);
     expect(
       has(
-        forComponent(unfulfilled.events, "agents/routes/paymentAssuranceLive"),
+        forComponent(unfulfilled.events, "server/routes/handlers/paymentAssuranceLive"),
         "paymentAssuranceLive.check_payment_not_fulfilled",
         "info",
         { delivered: false },

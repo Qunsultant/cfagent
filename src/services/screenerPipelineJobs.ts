@@ -28,6 +28,7 @@
  * through untouched from feed to deliver (never persisted,
  * never delivered — runScreenInner's dup rule).
  */
+import type { TradingMode } from "../config/modeSwitch";
 import { screenerOutcomeFromRunResult } from "../services/screenerFollowups";
 import type { ScreenerRunOutcome } from "../services/screenerFollowups";
 import type { AsyncJobChannel, Env, ScreenedStockItem, StageChainConfig, StockScreenResult } from "../types";
@@ -1363,7 +1364,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
             trigger: ctx.trigger,
             idempotencyKey: ctx.runId,
             ...(params.environment
-              ? { environment: params.environment as "TEST" | "PROD" }
+              ? { environment: params.environment as TradingMode }
               : {}),
             ...(goalScreen.provider ? { provider: goalScreen.provider } : {}),
           })
@@ -1417,7 +1418,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
             trigger: ctx.trigger,
             idempotencyKey: ctx.runId,
             ...(params.environment
-              ? { environment: params.environment as "TEST" | "PROD" }
+              ? { environment: params.environment as TradingMode }
               : {}),
           })
         : await runGoalOptionsLegOnEngineNodes({

@@ -79,10 +79,10 @@ describe("brokerCatalog — the vocabulary default, read not rebuilt", () => {
   });
 
   it("environmentForTradingType inverts the catalog mapping", () => {
-    expect(environmentForTradingType("alpaca", "paper")).toBe("TEST");
-    expect(environmentForTradingType("alpaca", "live")).toBe("PROD");
-    expect(environmentForTradingType("etrade", "paper")).toBe("TEST");
-    expect(environmentForTradingType("etrade", "live")).toBe("PROD");
+    expect(environmentForTradingType("alpaca", "paper")).toBe("paper");
+    expect(environmentForTradingType("alpaca", "live")).toBe("live");
+    expect(environmentForTradingType("etrade", "paper")).toBe("paper");
+    expect(environmentForTradingType("etrade", "live")).toBe("live");
   });
 });
 
@@ -96,9 +96,9 @@ describe("resolveScreenSelection — unconfigured falls back to the existing def
     expect(result).toEqual({
       resolved: true,
       selection: {
-        connectionId: "alpaca:TEST:alice",
+        connectionId: "alpaca:paper:alice",
         brokerId: "alpaca",
-        environment: "TEST",
+        environment: "paper",
         mode: "paper",
         externalAccountId: "acct-1",
       },
@@ -114,9 +114,9 @@ describe("resolveScreenSelection — unconfigured falls back to the existing def
     expect(result).toEqual({
       resolved: true,
       selection: {
-        connectionId: "alpaca:TEST:alice",
+        connectionId: "alpaca:paper:alice",
         brokerId: "alpaca",
-        environment: "TEST",
+        environment: "paper",
         mode: "paper",
         externalAccountId: "acct-1",
       },
@@ -144,15 +144,15 @@ describe("resolveScreenSelection — unconfigured falls back to the existing def
     const result = await resolveScreenSelection(
       screenReaders({
         commercial: { getTenantBrokerSelection: async () => "alpaca" },
-        readSettingRaw: () => "TEST",
+        readSettingRaw: () => "paper",
       }),
     );
     expect(result).toEqual({
       resolved: true,
       selection: {
-        connectionId: "alpaca:TEST:alice",
+        connectionId: "alpaca:paper:alice",
         brokerId: "alpaca",
-        environment: "TEST",
+        environment: "paper",
         mode: "paper",
         externalAccountId: "acct-1",
       },

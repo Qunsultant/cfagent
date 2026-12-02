@@ -21,6 +21,7 @@
 import type { DatabaseORM } from "../orm";
 import type { ETradeService } from "./etrade";
 import type { Env, ShardChainContext } from "../types";
+import type { TradingMode } from "../config/modeSwitch";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { OptionChainSource } from "../trading";
 import { isBrokerId } from "./tenantProviders";
@@ -99,7 +100,7 @@ export interface ShardExecutorDeps {
   orm: DatabaseORM;
   /** Durable Object storage: the blob seam + capture deps. */
   storage: any;
-  createETradeService: (userLogin: string, environment?: string) => ETradeService;
+  createETradeService: (userLogin: string, environment?: TradingMode) => ETradeService;
   /**
    * Issue #4417: records one failed attempt of this shard (the async job row
    * owns the durable history). Absent in unit callers — history is optional.
@@ -192,7 +193,7 @@ export async function resolveShardChainSource(
   > & {
     getChainSourceForBroker?: (
       broker: string,
-      args: { env: unknown; userLogin: string; environment?: string }
+      args: { env: unknown; userLogin: string; environment?: TradingMode }
     ) => OptionChainSource | null;
   },
   chain: ShardChainContext

@@ -12,7 +12,7 @@ import {
   dispatchResearchEngineRun,
   executeResearchStageControl,
 } from "../src/workflows/researchScreenEngine";
-import { handleScreenerResearchRoutes } from "../src/agents/routes/screenerResearch";
+import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 
 describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () => {
   it("refuses createDefaultResearchStepDeps stub execution unless allowTestStub or real runOodaAnalysis is provided", async () => {

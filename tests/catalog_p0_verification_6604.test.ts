@@ -29,7 +29,7 @@ import {
 } from "../src/data/d1CatalogAdapter";
 import { CatalogService } from "../src/services/catalogService";
 import { CatalogUnknownIdError } from "../src/data/catalogPorts";
-import { handleCatalogRoutes, type CatalogRouteDeps } from "../src/agents/routes/catalog";
+import { handleCatalogRoutes, type CatalogRouteDeps } from "../src/server/routes/handlers/catalog";
 import { P0_SEED_ENTRIES } from "./fixtures/catalog-p0-seed-entries";
 
 /** Minimal in-memory D1 stand-in (the d1_unified_schedule_6503.test.ts shape). */

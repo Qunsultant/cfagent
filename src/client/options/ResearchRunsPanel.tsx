@@ -13,6 +13,7 @@
  * READ-ONLY: no order path exists from this panel. Research only.
  */
 
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Badge,
@@ -451,7 +452,7 @@ export function StageOutputView({ output, stepStatus }: { output: unknown; stepS
 }
 
 interface ResearchRunsPanelProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
   onSendPrompt?: (prompt: string) => void;
   /**

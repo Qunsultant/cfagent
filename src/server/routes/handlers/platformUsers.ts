@@ -63,33 +63,33 @@
  *     ensured on a read path (mirroring the pricing GET).
  */
 
-import { createCommercialAdapter } from "../../data/createCommercialPorts";
-import type { CommercialStore } from "../../data/commercialPorts";
-import { PLATFORM_ROUTE_SUFFIXES } from "../../data/platformUrlCatalog";
-import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
-import type { SubscriptionStore } from "../../data/subscriptionPorts";
+import { createCommercialAdapter } from "../../../data/createCommercialPorts";
+import type { CommercialStore } from "../../../data/commercialPorts";
+import { PLATFORM_ROUTE_SUFFIXES } from "../../../data/platformUrlCatalog";
+import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
+import type { SubscriptionStore } from "../../../data/subscriptionPorts";
 import {
   resolvePlatformIdentity,
   type CurrentTenantAuthoritySource,
   type PlatformIdentity,
-} from "../../services/platformIdentity";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
-import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
-import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
+} from "../../../services/platformIdentity";
+import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
+import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
+import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
 import { resolveActingSession } from "./serviceUser";
-import { sessionStore } from "../../security/session";
-import { isLoginShaped } from "../../security/serviceIdentity";
+import { sessionStore } from "../../../security/session";
+import { isLoginShaped } from "../../../security/serviceIdentity";
 import type {
   Membership,
   MembershipStore,
-} from "../../security/authorization";
-import type { KvLike } from "../../security/kvResilience";
-import type { Env, SessionData } from "../../types";
-import { createEnsuredAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
-import type { AuditPolicyPort } from "../../data/auditPolicyPorts";
-import { appendAuditChainBestEffort } from "../../services/auditGate";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../security/authorization";
+import type { KvLike } from "../../../security/kvResilience";
+import type { Env, SessionData } from "../../../types";
+import { createEnsuredAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
+import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
+import { appendAuditChainBestEffort } from "../../../services/auditGate";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface PlatformUsersRouteDeps {
   /** Worker env (carries the SESSION_STORE + AGENT_DB bindings). */

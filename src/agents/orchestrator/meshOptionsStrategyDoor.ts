@@ -382,7 +382,7 @@ export async function runOptionsStrategyScreenViaDoor(
         deps.env,
         deps.orm,
         login,
-        runContext.mode === "live" ? "PROD" : "TEST",
+        runContext.mode,
       );
       const source = platformChainSource(platform);
       if (!source) {

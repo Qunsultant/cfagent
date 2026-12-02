@@ -25,7 +25,7 @@ vi.mock("../src/services/orderCancellation", async (importOriginal) => {
   return { ...actual, createCancelBrokerPort: () => alpacaPort.current };
 });
 
-import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/agents/routes/brokerOrders";
+import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/server/routes/handlers/brokerOrders";
 import { TradingPlatformRegistry, BROKER_CATALOG } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";

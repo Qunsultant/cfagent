@@ -2,7 +2,7 @@
  * Issue #359-14: characterization for the market-data research route extraction.
  *
  * Pins (a) the route inventory and relative order of the two extracted
- * handlers in src/agents/routes/marketDataResearch.ts — the matching order in
+ * handlers in src/server/routes/handlers/marketDataResearch.ts — the matching order in
  * routeRequest is load-bearing, so each module handler must match the
  * (path, method) pairs in the same sequence as the original inline blocks;
  * (b) the two delegation call sites in orchestrator.ts, at the exact
@@ -158,7 +158,7 @@ import {
   handleMarketDataQuoteResearchRoutes,
   handleMarketDataCompareScreenRoutes,
   type MarketDataResearchRouteDeps,
-} from "../src/agents/routes/marketDataResearch";
+} from "../src/server/routes/handlers/marketDataResearch";
 import * as marketDataMod from "../src/services/marketDataResearch";
 
 const marketDataMocks = (marketDataMod as any).__mockMarketData as {
@@ -225,15 +225,15 @@ function assertOrdered(srcText: string, markers: string[]) {
 
 describe("market-data research route inventory (extraction #377)", () => {
   it("the quote/research route conditions appear in the module in the original relative order", () => {
-    assertOrdered(src("agents/routes/marketDataResearch.ts").split("handleMarketDataCompareScreenRoutes")[0], QUOTE_MARKERS);
+    assertOrdered(src("server/routes/handlers/marketDataResearch.ts").split("handleMarketDataCompareScreenRoutes")[0], QUOTE_MARKERS);
   });
 
   it("the compare/screen route conditions appear in the module in the original relative order", () => {
-    assertOrdered(src("agents/routes/marketDataResearch.ts").split("handleMarketDataCompareScreenRoutes")[1], SCREEN_MARKERS);
+    assertOrdered(src("server/routes/handlers/marketDataResearch.ts").split("handleMarketDataCompareScreenRoutes")[1], SCREEN_MARKERS);
   });
 
   it("the alpaca-named market-data routes are NOT owned by this module", () => {
-    const moduleSrc = src("agents/routes/marketDataResearch.ts");
+    const moduleSrc = src("server/routes/handlers/marketDataResearch.ts");
     for (const p of ["/market-data/snapshot", "/market-data/alpaca/account", "/market-data/alpaca/order"]) {
       expect(moduleSrc).not.toContain(`"${p}"`);
     }

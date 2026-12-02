@@ -11,14 +11,14 @@
  * one engine job). Reusing that path means the UX flow schedules through the
  * same alarm machinery every other schedule uses.
  */
-import { jobDefinitionSpec, listJobDefinitionSpecs, type JobDefinitionSpec } from "../../config/jobDefinitionCatalog";
-import { resolveEnumSource } from "../../config/jobDefinitionParamRegistry";
-import { axisValueIds } from "../../config/vocabulary";
-import { RETRY_BUCKET_NAMES, isRetryBucketName } from "../../services/pipelinePolicy";
-import type { JobExecutionMode } from "../../data/jobPipelinePorts";
-import type { StageRetryBucket } from "../../workflows/stageRunnerPorts";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { jobDefinitionSpec, listJobDefinitionSpecs, type JobDefinitionSpec } from "../../../config/jobDefinitionCatalog";
+import { resolveEnumSource } from "../../../config/jobDefinitionParamRegistry";
+import { axisValueIds } from "../../../config/vocabulary";
+import { RETRY_BUCKET_NAMES, isRetryBucketName } from "../../../services/pipelinePolicy";
+import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
+import type { StageRetryBucket } from "../../../workflows/stageRunnerPorts";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface JobDefinitionDefineResult {
   jobId: string;

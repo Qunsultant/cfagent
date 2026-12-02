@@ -12,13 +12,13 @@
  *
  * Green when: the trading client (second allow-list over the same
  * MCP transport) places/previews/cancels through fakes; the
- * platform maps the neutral shapes; TEST-mode placement is refused
+ * platform maps the neutral shapes; paper-mode placement is refused
  * with FAILURE_PUBLIC_NO_PAPER_MODE before any MCP call; the
  * catalog + registry + presentation + identities carry public; the
  * scopes carry trading.write; the neutral connect read answers.
  *
  * No live network, no live orders: every MCP call goes through an
- * injected fake fetch; PROD-mode tests assert the call that WOULD
+ * injected fake fetch; live-mode tests assert the call that WOULD
  * be made, never a real one.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -179,7 +179,7 @@ function stubDataProvider() {
   };
 }
 
-function makePlatform(calls: RpcCall[], overrideEnv: "TEST" | "PROD", orm?: unknown) {
+function makePlatform(calls: RpcCall[], overrideEnv: "paper" | "live", orm?: unknown) {
   return new PublicTradingPlatform({} as Env, orm as never, "test-login", overrideEnv, {
     accessTokenProvider: tokenProvider,
     fetchImpl: fakePublicFetch(calls) as typeof fetch,
@@ -272,14 +272,14 @@ describe("Slice C — the trading client is a second allow-list over the same tr
 describe("Slice C — the Public platform maps the neutral shapes", () => {
   it("status names Public, its own protocol, and configured-ness from the token", async () => {
     const calls: RpcCall[] = [];
-    const platform = makePlatform(calls, "TEST");
+    const platform = makePlatform(calls, "paper");
     const status = await platform.getStatus();
     expect(status.broker).toBe("public");
     expect(status.name).toBe("Public.com");
     expect(status.configured).toBe(true);
     expect(status.protocol).toBe("mcp_json_rpc");
-    expect(status.activeEnvironment).toBe("TEST");
-    const noToken = new PublicTradingPlatform({} as Env, undefined, "test-login", "TEST", {
+    expect(status.activeEnvironment).toBe("paper");
+    const noToken = new PublicTradingPlatform({} as Env, undefined, "test-login", "paper", {
       accessTokenProvider: async () => null,
       fetchImpl: fakePublicFetch(calls) as typeof fetch,
     });
@@ -288,7 +288,7 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
 
   it("preview is a preflight, never a placement — stock and single-leg option alike", async () => {
     const calls: RpcCall[] = [];
-    const platform = makePlatform(calls, "TEST");
+    const platform = makePlatform(calls, "paper");
     const draft = await platform.previewOrder({
       symbol: "AAPL",
       action: "BUY",
@@ -303,7 +303,7 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
     expect(toolsCalled).not.toContain("place_order");
 
     const optionCalls: RpcCall[] = [];
-    const optionPlatform = makePlatform(optionCalls, "TEST");
+    const optionPlatform = makePlatform(optionCalls, "paper");
     await optionPlatform.previewOrder({
       assetClass: "options",
       symbol: "AAPL260320C00100000",
@@ -316,9 +316,9 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
     expect(preflight?.args?.instrument_type).toBe("OPTION");
   });
 
-  it("TEST-mode placement is refused with FAILURE_PUBLIC_NO_PAPER_MODE before any MCP call", async () => {
+  it("paper-mode placement is refused with FAILURE_PUBLIC_NO_PAPER_MODE before any MCP call", async () => {
     const calls: RpcCall[] = [];
-    const platform = makePlatform(calls, "TEST");
+    const platform = makePlatform(calls, "paper");
     const result = await platform.placeOrderRemote({
       orderId: "draft-1",
       symbol: "AAPL",
@@ -332,7 +332,7 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
     expect(calls).toEqual([]);
   });
 
-  it("TEST-mode executeOrder refuses the same way and leaves the previewed draft untouched", async () => {
+  it("paper-mode executeOrder refuses the same way and leaves the previewed draft untouched", async () => {
     const calls: RpcCall[] = [];
     const draft = {
       symbol: "AAPL",
@@ -351,7 +351,7 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
         },
       },
     };
-    const platform = makePlatform(calls, "TEST", orm);
+    const platform = makePlatform(calls, "paper", orm);
     const result = await platform.executeOrder("draft-1", "did:test:authorizer", "approved");
     expect(result.success).toBe(false);
     expect(result.message).toContain("FAILURE_PUBLIC_NO_PAPER_MODE");
@@ -360,9 +360,9 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
     expect(draft.status).toBe("previewed");
   });
 
-  it("PROD-mode placement calls place_order once and returns the broker order ref", async () => {
+  it("live-mode placement calls place_order once and returns the broker order ref", async () => {
     const calls: RpcCall[] = [];
-    const platform = makePlatform(calls, "PROD");
+    const platform = makePlatform(calls, "live");
     const result = await platform.placeOrderRemote({
       orderId: "draft-1",
       symbol: "AAPL",
@@ -380,9 +380,9 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
     expect(placed[0].args?.order_side).toBe("BUY");
   });
 
-  it("PROD-mode bracket placement carries order_class BRACKET with the TP/SL legs", async () => {
+  it("live-mode bracket placement carries order_class BRACKET with the TP/SL legs", async () => {
     const calls: RpcCall[] = [];
-    const platform = makePlatform(calls, "PROD");
+    const platform = makePlatform(calls, "live");
     await platform.placeOrderRemote({
       orderId: "draft-1",
       symbol: "AAPL",
@@ -403,7 +403,7 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
 
   it("order history reads get_orders and cancel reads cancel_order", async () => {
     const calls: RpcCall[] = [];
-    const platform = makePlatform(calls, "PROD");
+    const platform = makePlatform(calls, "live");
     const history = await platform.getOrderHistory!("all");
     expect(history).toHaveLength(1);
     expect(history[0].orderId).toBe("ord-1");
@@ -421,7 +421,7 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
     const calls: RpcCall[] = [];
     const quote = { symbol: "AAPL", lastPrice: 342.37 };
     const chain = { symbol: "AAPL", underlyingPrice: 342.37, pairs: [] };
-    const platform = makePlatform(calls, "TEST");
+    const platform = makePlatform(calls, "paper");
     (platform as unknown as { dataProvider: unknown }).dataProvider = {
       getQuote: async () => ({ providerId: "public", capability: "quotes", result: quote }),
       getOptionsChain: async () => ({ providerId: "public", capability: "optionsChains", result: chain }),
@@ -461,11 +461,11 @@ describe("Slice C — catalog, registry, presentation, identities carry public",
     expect(entry.supports.positionLots).toBe(true);
     expect(entry.supports.watchlists).toBe(false);
     expect(entry.supports.alerts).toBe(false);
-    // Public has no paper mode: TEST resolves to the paper bucket for
-    // the platform's mode machinery, and placement in TEST is refused
+    // Public has no paper trading: paper remains the canonical mode
+    // value, and placement in paper is refused
     // with FAILURE_PUBLIC_NO_PAPER_MODE at the platform seam.
-    expect(tradingTypeFor("public", "TEST")).toBe("paper");
-    expect(tradingTypeFor("public", "PROD")).toBe("live");
+    expect(tradingTypeFor("public", "paper")).toBe("paper");
+    expect(tradingTypeFor("public", "live")).toBe("live");
     expect(entry.statusVocabulary.protocol).toBe("mcp_json_rpc");
     expect(entry.copilot.supported).toBe(true);
     expect(entry.copilot.bracketOrders).toBe("native");
@@ -491,7 +491,7 @@ describe("Slice C — catalog, registry, presentation, identities carry public",
     expect((ROUTED_BROKER_IDS as readonly string[])).toContain("public");
   });
 
-  it("presentation names Public in its own words — preview-only in TEST, never paper trading", () => {
+  it("presentation names Public in its own words — preview-only in paper mode, never paper trading", () => {
     const presentation = brokerPresentation("public");
     expect(presentation.known).toBe(true);
     expect(presentation.label).toBe("Public.com");
@@ -602,11 +602,13 @@ describe("Slice C — the neutral Public connect read", () => {
       headers: { "x-user-login": "test-login" },
     });
     const res = await handleConnectRoute(
+      undefined,
+      undefined,
+      ctx(env),
       request,
       new URL("https://app.test/api/broker/connect/public"),
       "/broker/connect/public",
       "session-test",
-      ctx(env),
     );
     expect(res).not.toBeNull();
     const body = (await res!.json()) as Record<string, unknown>;
@@ -625,11 +627,13 @@ describe("Slice C — the neutral Public connect read", () => {
       headers: { "x-user-login": "test-login" },
     });
     const res = await handleConnectRoute(
+      undefined,
+      undefined,
+      ctx(env),
       request,
       new URL("https://app.test/api/broker/connect/public"),
       "/broker/connect/public",
       "session-test",
-      ctx(env),
     );
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.configured).toBe(false);
@@ -647,11 +651,13 @@ describe("Slice C — the neutral Public connect read", () => {
       headers: { "x-user-login": "test-login" },
     });
     const res = await handleConnectRoute(
+      undefined,
+      undefined,
+      ctx(env),
       request,
       new URL("https://app.test/api/broker/connect/public"),
       "/broker/connect/public",
       "session-test",
-      ctx(env),
     );
     const body = (await res!.json()) as Record<string, unknown>;
     // configured by the deployment key, but THIS login never signed in

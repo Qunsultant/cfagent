@@ -138,9 +138,9 @@ export function buildScheduleRowColumns(
         const modeLabel =
           typeof payload.mode === "string" && payload.mode
             ? payload.mode
-            : environment === "TEST"
+            : environment === "paper"
               ? "paper"
-              : environment === "PROD"
+              : environment === "live"
                 ? "live"
                 : "";
         return (

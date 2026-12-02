@@ -318,7 +318,7 @@ export async function establishMcpToolContext(
     taskId: `mcp:${traceId}`,
     serviceId: "mcp",
     permission: "task:read",
-    environment: "sandbox",
+    environment: "paper",
     nowMs,
     traceId,
     correlationId,

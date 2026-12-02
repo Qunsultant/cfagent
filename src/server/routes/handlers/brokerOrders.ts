@@ -23,14 +23,15 @@
  * stays on the legacy E*TRADE route); remote orders and cancel stay
  * E*TRADE-only. The legacy /api/etrade/* routes are untouched.
  */
-import { orderCapabilitiesFor } from "../../config/orderCapabilities";
-import { ACCOUNT_BINDING_CONFIG, maskAccountId } from "../../config/accountBindings";
-import { codedMessage, getOutcome } from "../../outcomes/outcomeAspects";
+import type { TradingMode } from "../../../config/modeSwitch";
+import { orderCapabilitiesFor } from "../../../config/orderCapabilities";
+import { ACCOUNT_BINDING_CONFIG, maskAccountId } from "../../../config/accountBindings";
+import { codedMessage, getOutcome } from "../../../outcomes/outcomeAspects";
 import {
   accountBindingAuditFields,
   resolveValidatedExecutionAccountContext,
   type ExecutionAccountContext,
-} from "../../services/accountBindings";
+} from "../../../services/accountBindings";
 // Issue #4654/#4656: one derivation of the draft's approved terms for both
 // execute routes.
 import { deriveOrderExecutionTerms } from "./orderExecutionTerms";
@@ -45,8 +46,8 @@ import {
   TIME_IN_FORCE_VALUES,
   type BrokerId,
   type NormalizedTimeInForce,
-} from "../../trading";
-import type { BrokerAccount } from "../../types";
+} from "../../../trading";
+import type { BrokerAccount } from "../../../types";
 import { handleBrokerLimitRoutes } from "./brokerLimits";
 import {
   cancelAllOrders,
@@ -56,15 +57,15 @@ import {
   markDraftRowCancelledIfPresent,
   recordCancelOutcome,
   recordScopedCancelOutcome,
-} from "../../services/orderCancellation";
+} from "../../../services/orderCancellation";
 import {
   cancelPortForBroker,
   scopedCancelLedger,
-} from "../../services/brokerOrderCancel";
-import { createSqlCancelPreviewStore } from "../../services/cancelPreviewStore";
-import { resolveTradingLimits } from "../../trading";
-import { resolveTenantBroker } from "../../services/tenantProviders";
-import type { DatabaseORM } from "../../orm";
+} from "../../../services/brokerOrderCancel";
+import { createSqlCancelPreviewStore } from "../../../services/cancelPreviewStore";
+import { resolveTradingLimits } from "../../../trading";
+import { resolveTenantBroker } from "../../../services/tenantProviders";
+import type { DatabaseORM } from "../../../orm";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 import { unauthenticatedResponse } from "./routeIdentity";
 import { resolveTradeEnvironmentFromSettings } from "./brokerEnvironment";
@@ -77,12 +78,12 @@ import {
   checkEtradeExecuteGate,
   checkEtradeExecuteImmutability,
   etradeGateErrorResponse,
-} from "../../services/etradeExecutionGate";
-import { getUserDid } from "../../agents/did";
+} from "../../../services/etradeExecutionGate";
+import { getUserDid } from "../../../agents/did";
 import { parseStrategyOrder, orderPayloadHash } from "./orderPayloadHash";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -102,8 +103,8 @@ export type BrokerOrderRouteDeps = EtradeBrokerRouteDeps;
  * BROKER_CAPABILITY_NOT_IMPLEMENTED, never provider_unsupported — the
  * capability is declared, the implementation is what is missing.
  */
-function modeFromEnvironment(requestedEnv: "TEST" | "PROD" | undefined): "live" | "paper" {
-  return requestedEnv === "PROD" ? "live" : "paper";
+function modeFromEnvironment(requestedEnv: TradingMode | undefined): TradingMode {
+  return requestedEnv ?? "paper";
 }
 
 /**
@@ -225,7 +226,7 @@ export async function handleBrokerOrderRoutes(
   sessionId: string,
   ctx: BrokerOrderRouteDeps,
 ): Promise<Response | null> {
-  const requestedEnv: "TEST" | "PROD" | undefined =
+  const requestedEnv: TradingMode | undefined =
     resolveTradeEnvironmentFromSettings(ctx.readSettingRaw, ctx.env);
 
   // Issue #3888: the externalized trading limits — one read/change

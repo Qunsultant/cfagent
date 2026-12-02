@@ -70,7 +70,7 @@ function fakeContext(overrides: Partial<ExecutionContext> = {}): ExecutionContex
     initiatingPrincipalId: "user-do",
     taskId: `do:${TRACE_ID}`,
     serviceId: "do",
-    environment: "sandbox",
+    environment: "paper",
     policyVersion: "iaaa-authorization-2",
     correlationId: TRACE_ID,
     sessionId: "do-session-1",
@@ -191,7 +191,7 @@ describe("establishDoRoutePlatformContext (#6714)", () => {
     expect(input.sessionId).toBe("do-session-1");
     expect(input.serviceId).toBe("do");
     expect(input.permission).toBe("task:read");
-    expect(input.environment).toBe("sandbox");
+    expect(input.environment).toBe("paper");
     expect(input.taskId).toBe(`do:${TRACE_ID}`);
     expect(input.traceId).toBe(TRACE_ID);
     expect(input.correlationId).toBe(TRACE_ID);

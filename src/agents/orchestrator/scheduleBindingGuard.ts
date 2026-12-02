@@ -175,7 +175,7 @@ export async function enforceScheduleBinding(
       deps.env,
       deps.getOrm(),
       userLogin,
-      mode === "live" ? "PROD" : "TEST",
+      mode,
     ).getAccounts();
   } catch (err) {
     throw new Error(

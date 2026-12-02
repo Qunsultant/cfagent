@@ -31,7 +31,7 @@ import {
   handlePlatformAccountRoutes,
   type PlatformAccountPorts,
   type PlatformAccountRouteDeps,
-} from "../src/agents/routes/platformAccounts";
+} from "../src/server/routes/handlers/platformAccounts";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";

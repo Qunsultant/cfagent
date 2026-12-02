@@ -11,14 +11,14 @@
  * a 404; an unknown or ambiguous stage refuses with the stages that do
  * exist, never a silent null.
  */
-import type { JobStatusView } from "../../services/jobPipelineEngine";
+import type { JobStatusView } from "../../../services/jobPipelineEngine";
 import {
   buildJobStatusReport,
   resolveSubJob,
   type JobStatusReport,
-} from "../../services/jobStageStatus";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../services/jobStageStatus";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export type JobStageOperation = "run" | "rerun" | "stop" | "resume" | "cancel";
 

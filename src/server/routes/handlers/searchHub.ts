@@ -58,21 +58,21 @@
  * route shapes from the same typed runner result
  * (AiSearchAgentSearchResult) the command shapes from.
  */
-import type { AISearchQueryResponse } from "../../services/aiSearch";
-import { aiSearchAgentResultToQueryResponse } from "../aiSearchPaths";
-import { searchPlatformKnowledge } from "../../services/platformKnowledge";
+import type { AISearchQueryResponse } from "../../../services/aiSearch";
+import { aiSearchAgentResultToQueryResponse } from "../../../agents/aiSearchPaths";
+import { searchPlatformKnowledge } from "../../../services/platformKnowledge";
 import { unauthenticatedResponse } from "./routeIdentity";
-import { createMAS, type MASOptions } from "../mas";
-import { AgentErrorCode } from "../../aspects/errorCodes";
+import { createMAS, type MASOptions } from "../../../agents/mas";
+import { AgentErrorCode } from "../../../aspects/errorCodes";
 import type {
   AiSearchAgentResultItem,
   AiSearchAgentSearchOptions,
   AiSearchAgentSearchResult,
   AiSearchPath,
-} from "../aiSearchPaths";
-import type { Env } from "../../types";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../agents/aiSearchPaths";
+import type { Env } from "../../../types";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The AiSearchAgent service instance (mirrors the #2250 command). */
 const AI_SEARCH_AGENT_SERVICE_INSTANCE = "aisearch";

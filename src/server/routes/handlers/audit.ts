@@ -22,32 +22,32 @@
  * back-references into the class.
  */
 
-import type { AgentName } from "../../types";
-import { DatabaseORM, type SqlStorage } from "../../orm";
-import { codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
-import { requestInvalidResponse } from "../../api/requestValidation";
+import type { AgentName } from "../../../types";
+import { DatabaseORM, type SqlStorage } from "../../../orm";
+import { codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
+import { requestInvalidResponse } from "../../../api/requestValidation";
 import { runRestTool } from "./restToolBridge";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
 import {
   AUDIT_WRITE_MODE_SWITCH,
   auditConfigErrorEvent,
   resolveAuditWriteMode,
   validateStrictAuditWrite,
   type AuditWriteMode,
-} from "../../config/restTwinsModes";
-import { levelsFromOutcome } from "../../config/modeSwitch";
-import { universalModesOf } from "../../config/universalModes";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
-import { COMMERCIAL_DEFAULTS } from "../../config/commercialDefaults";
-import { settingReadFromSql } from "../../services/screeningFlags";
+} from "../../../config/restTwinsModes";
+import { levelsFromOutcome } from "../../../config/modeSwitch";
+import { universalModesOf } from "../../../config/universalModes";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
+import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
+import { settingReadFromSql } from "../../../services/screeningFlags";
 import {
   AUDIT_CHAIN_LAST_VERIFICATION_KEY,
   parseAuditChainVerificationRecord,
-} from "../../services/auditChainVerification";
+} from "../../../services/auditChainVerification";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

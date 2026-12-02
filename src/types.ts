@@ -1,3 +1,4 @@
+import type { TradingMode } from "./config/modeSwitch";
 import type { NormalizedTimeInForce } from "./trading";
 
 // Env fields marked "#6720 unread (kept for reference)" are declared but never read
@@ -1479,9 +1480,8 @@ export interface TradeRecord {
    * with decodeOrderPriceSource. Absent on legacy rows (pre-#3782
    * drafts carry no provenance). */
   priceSourceJson?: string;
-  /** Issue #4532 (slice 2): live/paper mode stamped at preview time
-   * from the resolved trading environment (TEST resolves to paper,
-   * PROD to live). Absent on legacy rows — those carry no mode. */
+  /** Issue #4532 (slice 2): canonical live/paper mode stamped at preview time.
+   * Absent on legacy rows — those carry no mode. */
   mode?: "live" | "paper";
   /** Issue #4654 (matrix gap 4): the STOP/STOP_LIMIT trigger price the
    * ticket sent, carried from preview to execute. `price` is the quote
@@ -2164,9 +2164,9 @@ export interface BrokerStatus {
   mode: "live_oauth" | "sandbox_api" | "paper_api" | "live_api" | "mcp_remote" | "simulated_engine";
   protocol: "mcp_json_rpc" | "etrade_oauth_rest" | "alpaca_rest_v2" | "tastytrade_oauth2_rest" | "sandbox_simulated";
   mcpServerUrl?: string;
-  /** `paper` is first-class since #3232; `sandbox` stays for legacy producers. */
-  environment: "paper" | "sandbox" | "live";
-  activeEnvironment?: "TEST" | "PROD" | string;
+  /** Broker status always uses the canonical trading-mode pair. */
+  environment: TradingMode;
+  activeEnvironment?: TradingMode;
   apiUrl?: string;
   /**
    * Issue #3866: the base URL the deployment configured, beside the one the
@@ -3148,7 +3148,7 @@ export interface ShardChainContext {
   chainId: string;
   universe: string;
   userLogin: string;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   /**
    * Issue #3655: the tenant selections recorded at chain submission,
    * never re-derived per shard. The shard chain-source resolver

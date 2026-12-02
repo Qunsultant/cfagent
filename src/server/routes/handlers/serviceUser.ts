@@ -74,29 +74,29 @@
  *   privilege survives offboarding.
  */
 
-import { createKvMembershipStore, grantMembership } from "../../security/iaaaMembershipStore";
-import { resolveGrantDefaultExpiryDays } from "../../security/grantRules";
-import { resolveEnvironmentConfig } from "../../config/environment";
+import { createKvMembershipStore, grantMembership } from "../../../security/iaaaMembershipStore";
+import { resolveGrantDefaultExpiryDays } from "../../../security/grantRules";
+import { resolveEnvironmentConfig } from "../../../config/environment";
 import {
   exchangeETradeVerifier,
   getETradeRequestToken,
   getStoredTokens,
   revokeRemoteAccessToken,
-} from "../../security/etradeOAuth";
-import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
-import { createKvPermissionDenialStore } from "../../security/iaaaPermissionDenialStore";
-import { requiresStepUpForAction } from "../../security/iaaaGates";
-import { evaluateRoutePep } from "../../security/pepGateway";
-import { isWiringEnabled } from "../../security/providers";
-import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
-import { resolveLogins } from "../../security/identityDisplay";
+} from "../../../security/etradeOAuth";
+import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
+import { createKvPermissionDenialStore } from "../../../security/iaaaPermissionDenialStore";
+import { requiresStepUpForAction } from "../../../security/iaaaGates";
+import { evaluateRoutePep } from "../../../security/pepGateway";
+import { isWiringEnabled } from "../../../security/providers";
+import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
+import { resolveLogins } from "../../../security/identityDisplay";
 import {
   getServiceUserLogin,
   isLoginShaped,
   serviceUserInternalUserId,
-} from "../../security/serviceIdentity";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { getSession, getSessionId, sessionStore } from "../../security/session";
+} from "../../../security/serviceIdentity";
+import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { getSession, getSessionId, sessionStore } from "../../../security/session";
 import {
   listServiceTokens,
   mintServiceToken,
@@ -104,12 +104,12 @@ import {
   revokeServiceToken,
   serviceTokenStore,
   type ServiceTokenTier,
-} from "../../security/serviceTokens";
-import type { MembershipStore, PermissionDenialReader } from "../../security/authorization";
-import type { KvLike } from "../../security/kvResilience";
-import type { Env, SessionData } from "../../types";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../security/serviceTokens";
+import type { MembershipStore, PermissionDenialReader } from "../../../security/authorization";
+import type { KvLike } from "../../../security/kvResilience";
+import type { Env, SessionData } from "../../../types";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface ServiceUserRouteDeps {
   /** Worker env (carries the SESSION_STORE binding). */

@@ -47,7 +47,7 @@ function requireMcpSymbol(input: any): string {
 
 /** The copilot's stored broker environment as the platform's paper/live mode. */
 function publicModeFromEnvironment(environment: BrokerEnvironment): "paper" | "live" {
-  return environment === "PROD" ? "live" : "paper";
+  return environment;
 }
 
 async function publicPlatform(context: McpToolContext) {

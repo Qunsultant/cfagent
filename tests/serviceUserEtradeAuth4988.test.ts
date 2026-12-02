@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   handleServiceUserRoutes,
   type ServiceUserRouteDeps,
-} from "../src/agents/routes/serviceUser";
+} from "../src/server/routes/handlers/serviceUser";
 import {
   createMemoryMembershipStore,
   type Membership,

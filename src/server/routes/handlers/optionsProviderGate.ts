@@ -35,15 +35,15 @@
  * later slice, because it would change strategy selection/content.
  */
 
-import type { Env } from "../../types";
-import { resolveTenantProviders } from "../../services/tenantProviders";
+import type { Env } from "../../../types";
+import { resolveTenantProviders } from "../../../services/tenantProviders";
 import {
   dataCapabilityUnavailable,
   optionsChainsServingProvider,
-} from "../../services/optionsProviderContext";
-import { codedMessage, getOutcome } from "../../outcomes/outcomeAspects";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../services/optionsProviderContext";
+import { codedMessage, getOutcome } from "../../../outcomes/outcomeAspects";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /**
  * Pure gate decision: null when the selected provider serves live

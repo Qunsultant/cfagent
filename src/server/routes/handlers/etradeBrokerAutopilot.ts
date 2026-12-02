@@ -21,9 +21,9 @@
  * autopilot stopped still falls through with a null verdict, exactly
  * as the inline block did.
  */
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import type { OrderIntent, PolicyVerdict } from "../../services/riskPolicyEngine";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import type { OrderIntent, PolicyVerdict } from "../../../services/riskPolicyEngine";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

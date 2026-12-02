@@ -34,6 +34,7 @@
  * publish through the residency's queue binding, the same queue the
  * sync dispatch publishes through.
  */
+import type { TradingMode } from "../config/modeSwitch";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { Env } from "../types";
@@ -138,7 +139,7 @@ export function goalLegDispatchRoute(input: {
  */
 export async function resolveGoalLegHostDispatch(
   env: Env,
-  requestedEnv: "TEST" | "PROD" | undefined,
+  requestedEnv: TradingMode | undefined,
   gate: {
     goalRunId: string | null;
     hasSymbols: boolean;
@@ -193,7 +194,7 @@ export interface GoalLegHostSeams {
  */
 export interface GoalLegHostInput {
   env: Env;
-  requestedEnv?: "TEST" | "PROD";
+  requestedEnv?: TradingMode;
   universe?: UniverseDepsStageInput;
   seams?: GoalLegHostSeams;
 }

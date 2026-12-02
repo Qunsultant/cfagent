@@ -15,6 +15,7 @@
  * always wins, and the input env is never mutated.
  */
 import type { Env } from "../../types";
+import type { TradingMode } from "../../config/modeSwitch";
 
 export type AlpacaSide = "paper" | "live";
 
@@ -42,33 +43,32 @@ export function normalizeAlpacaBaseUrl(raw: unknown, fallback = "https://paper-a
 }
 
 /** Which trading side this env/selection is on. */
-export function alpacaTradingSide(env: Env, overrideEnv?: string): AlpacaSide {
-  const selection = String(overrideEnv ?? "").trim().toUpperCase();
+export function alpacaTradingSide(env: Env, overrideEnv?: TradingMode): AlpacaSide {
+  const selection = String(overrideEnv ?? "").trim().toLowerCase();
   // Issue #3277 — a research run's explicit paper selection is a scoped
   // downshift and must be honored even when the Worker is pinned to live.
-  if (selection === "PAPER") return "paper";
+  if (selection === "paper") return "paper";
 
   const pin = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
   if (pin === "paper" || pin === "live") return pin;
 
-  if (selection === "TEST") return "paper";
-  if (selection === "PROD") return "live";
+  if (selection === "live") return "live";
 
   const base = env.ALPACA_BASE_URL;
   return base && !base.includes("paper-api") ? "live" : "paper";
 }
 
 /** Map the deployed pair for this env's side onto the generic names. */
-export function withAlpacaCredentials(env: Env, overrideEnv?: string): Env {
-  const selection = String(overrideEnv ?? "").trim().toUpperCase();
-  if (selection === "PAPER") {
+export function withAlpacaCredentials(env: Env, overrideEnv?: TradingMode): Env {
+  const selection = String(overrideEnv ?? "").trim().toLowerCase();
+  if (selection === "paper") {
     const paperKey = env.ALPACA_PAPER_API_KEY;
     const paperSecret = env.ALPACA_PAPER_SECRET_KEY;
     const hasModeSpecificPair = Boolean(
       paperKey || paperSecret || env.ALPACA_LIVE_API_KEY || env.ALPACA_LIVE_SECRET_KEY || env.ALPACA_LIVE_URL,
     );
     const pin = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
-    const pinnedLive = pin === "live" || pin === "prod";
+    const pinnedLive = pin === "live";
     const baseLooksLive = Boolean(
       env.ALPACA_BASE_URL && !env.ALPACA_BASE_URL.toLowerCase().includes("paper-api"),
     );

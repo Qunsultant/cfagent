@@ -345,7 +345,7 @@ describe("#1726 divergent pairs behind switches (MCP surface)", () => {
   it("status rest mode threads the requested environment (PROD override changes the reported environment)", async () => {
     const cmd = McpToolFactory.getTool("etrade_auth_status");
     const mcpStatus = await cmd.execute({ mode: "mcp" }, ctx.mcpContext);
-    expect(mcpStatus.environment).toBe("sandbox");
+    expect(mcpStatus.environment).toBe("paper");
     const restStatus = await cmd.execute({ mode: "rest", environment: "PROD" }, ctx.mcpContext);
     expect(restStatus.environment).toBe("live");
   });

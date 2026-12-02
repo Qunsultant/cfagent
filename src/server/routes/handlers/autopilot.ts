@@ -23,29 +23,30 @@
  * no back-references into the class.
  */
 
+import type { TradingMode } from "../../../config/modeSwitch";
 import { unauthenticatedResponse } from "./routeIdentity";
-import { createOrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
-import type { AgentName, Env } from "../../types";
-import type { SqlStorage } from "../../orm";
+import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
+import type { AgentName, Env } from "../../../types";
+import type { SqlStorage } from "../../../orm";
 import {
   normalizeAutopilotLimits,
   type AutopilotPolicyLimits,
   type OrderIntent,
   type PolicyVerdict,
   type PolicyVerdictAttestation,
-} from "../../services/riskPolicyEngine";
-import type { ExecutionAccountContext } from "../../services/accountBindings";
-import { resolveValidatedExecutionAccountContext } from "../../services/accountBindings";
-import { ACCOUNT_BINDING_CONFIG } from "../../config/accountBindings";
-import { codedMessage, getOutcome } from "../../outcomes/outcomeAspects";
-import { tradingTypeFor } from "../../trading";
-import { listD1JobOutcomes } from "../../services/runLedgerReads";
+} from "../../../services/riskPolicyEngine";
+import type { ExecutionAccountContext } from "../../../services/accountBindings";
+import { resolveValidatedExecutionAccountContext } from "../../../services/accountBindings";
+import { ACCOUNT_BINDING_CONFIG } from "../../../config/accountBindings";
+import { codedMessage, getOutcome } from "../../../outcomes/outcomeAspects";
+import { tradingTypeFor } from "../../../trading";
+import { listD1JobOutcomes } from "../../../services/runLedgerReads";
 import {
   resolveAutopilotVerdictTrendPolicy,
   summarizeAutopilotVerdictTrend,
-} from "../../services/autopilotVerdictTrend";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../services/autopilotVerdictTrend";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Shape of the server-owned autopilot run state (see getAutopilotState). */
 export interface AutopilotState {
@@ -215,8 +216,8 @@ export async function handleAutopilotRoutes(
       const limitPrice = body.limitPrice !== undefined ? Number(body.limitPrice) : undefined;
       // This endpoint is declared before the E*TRADE routes resolve the
       // environment header, so it resolves the same value locally.
-      const envHeader = (request.headers.get("x-environment") || url.searchParams.get("env") || "").toUpperCase().trim();
-      const snapshotEnv: "TEST" | "PROD" | undefined = envHeader === "TEST" || envHeader === "PROD" ? envHeader : undefined;
+      const envHeader = (request.headers.get("x-environment") || url.searchParams.get("env") || "").toLowerCase().trim();
+      const snapshotEnv: TradingMode | undefined = envHeader === "paper" || envHeader === "live" ? envHeader : undefined;
       // Issue #5100 (F3 of #5094): the evaluation resolves the bound
       // account first — an unbound tenant is refused with the coded
       // failure, and the resolved tuple rides the verdict record.
@@ -231,7 +232,7 @@ export async function handleAutopilotRoutes(
           { status: getOutcome(bindingMissing)?.httpStatus ?? 404 },
         );
       }
-      const { readTenantBrokerSelection } = await import("../../services/providerConnections");
+      const { readTenantBrokerSelection } = await import("../../../services/providerConnections");
       const brokerRead = await readTenantBrokerSelection(deps.env);
       if (brokerRead.status !== "ok") {
         return Response.json(
@@ -240,7 +241,7 @@ export async function handleAutopilotRoutes(
         );
       }
       const evaluateBroker = brokerRead.brokerId;
-      const evaluateMode = tradingTypeFor(evaluateBroker, snapshotEnv ?? "TEST");
+      const evaluateMode = tradingTypeFor(evaluateBroker, snapshotEnv ?? "paper");
       const bindingRes = await resolveValidatedExecutionAccountContext(deps.env, userLogin, {
         broker: evaluateBroker,
         mode: evaluateMode,

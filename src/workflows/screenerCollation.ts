@@ -37,6 +37,7 @@
  * analysis: failed "never reached analysis" — never invented
  * completed.
  */
+import type { TradingMode } from "../config/modeSwitch";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { projectLegOutcomes } from "../data/shardJobProjection";
@@ -911,7 +912,7 @@ export interface ShardScreenRequest {
   provider?: string;
   filters?: Record<string, unknown>;
   userLogin: string;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   portfolioContext?: boolean;
   maxItems?: number;
   maxSymbols?: number;
@@ -938,7 +939,7 @@ export interface GoalShardRequest {
   trigger: JobRunTrigger;
   idempotencyKey: string;
   userLogin: string;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   assetClasses?: ("stocks" | "options")[];
   symbols?: string[];
   provider?: "yahoo";

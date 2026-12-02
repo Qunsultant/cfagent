@@ -8,7 +8,7 @@ import {
   resolvePlatformIdentity,
   toPlatformIdentityView,
 } from "../src/services/platformIdentity";
-import { handlePlatformUsersRoutes, type PlatformUsersRouteDeps } from "../src/agents/routes/platformUsers";
+import { handlePlatformUsersRoutes, type PlatformUsersRouteDeps } from "../src/server/routes/handlers/platformUsers";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";

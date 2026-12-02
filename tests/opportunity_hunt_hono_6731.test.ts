@@ -42,7 +42,7 @@ import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
 import {
   handleOpportunityHuntRoutes,
   type OpportunityHuntRouteDeps,
-} from "../src/agents/routes/opportunityHunt";
+} from "../src/server/routes/handlers/opportunityHunt";
 import { handleCoreLateRoutes } from "../src/server/routes/core";
 import {
   JOB_DEFINITION_SPECS,

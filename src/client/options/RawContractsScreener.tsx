@@ -1,3 +1,4 @@
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import { useState } from "react";
 import { Button, CardHeader, Flex, Grid, Notice, PageSection, Select, Table, TextInput, type TableColumn } from "../components/ui";
 import { apiFetch as fetch } from "../apiFetch";
@@ -17,7 +18,7 @@ import type { RiskSubject } from "./riskManagementEngine";
 import { optionScreenEndpoint } from "../brokerEndpoints";
 
 interface RawContractsScreenerProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
   initialSymbol?: string;
   onPreviewTrade?: (ctx: TradeOrderContext) => void;

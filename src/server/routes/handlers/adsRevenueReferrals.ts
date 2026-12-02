@@ -22,18 +22,18 @@
  * new globals and no back-references into the class.
  */
 
-import type { AdRecord, AgentName, CategoryRecord, ExternalAdRecord } from "../../types";
-import type { Env } from "../../types";
-import type { MarketplacePorts } from "../../data/marketplacePorts";
-import { buildMarketplacePorts } from "../../data/buildMarketplacePorts";
-import type { DatabaseORM, SqlStorage } from "../../orm";
+import type { AdRecord, AgentName, CategoryRecord, ExternalAdRecord } from "../../../types";
+import type { Env } from "../../../types";
+import type { MarketplacePorts } from "../../../data/marketplacePorts";
+import { buildMarketplacePorts } from "../../../data/buildMarketplacePorts";
+import type { DatabaseORM, SqlStorage } from "../../../orm";
 import { runRestTool } from "./restToolBridge";
-import { resolveAdsTier, resolveServerAdsConfig } from "../../services/adsTier";
-import { resolveEnvironmentConfig } from "../../config/environment";
-import { createCommercialAdapter } from "../../data/createCommercialPorts";
-import { COMMERCIAL_DEFAULTS } from "../../config/commercialDefaults";
-import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
-import { resolveEffectiveTier } from "../../data/subscriptionPorts";
+import { resolveAdsTier, resolveServerAdsConfig } from "../../../services/adsTier";
+import { resolveEnvironmentConfig } from "../../../config/environment";
+import { createCommercialAdapter } from "../../../data/createCommercialPorts";
+import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
+import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
+import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
 import {
   ADS_REVENUE_SWITCHES,
   adsRevenueConfigErrorEvent,
@@ -53,14 +53,14 @@ import {
   resolveAdsRevenueMode,
   type AdsRevenueDomain,
   type AdsRevenueMode,
-} from "../../config/adsRevenueModes";
-import { levelsFromOutcome } from "../../config/modeSwitch";
-import { universalModesOf } from "../../config/universalModes";
+} from "../../../config/adsRevenueModes";
+import { levelsFromOutcome } from "../../../config/modeSwitch";
+import { universalModesOf } from "../../../config/universalModes";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

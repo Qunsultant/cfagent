@@ -21,12 +21,12 @@
  * shape: it returns a Response when its path matches, or null when
  * it does not.
  */
-import type { SqlStorage } from "../../orm";
-import { createRunRegistryPorts } from "../../data/createRunRegistryPorts";
-import { lookupRunIdInD1 } from "../../data/d1WorkerApiQueryAdapter";
-import { toIdResolution } from "../../services/idResolution";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { SqlStorage } from "../../../orm";
+import { createRunRegistryPorts } from "../../../data/createRunRegistryPorts";
+import { lookupRunIdInD1 } from "../../../data/d1WorkerApiQueryAdapter";
+import { toIdResolution } from "../../../services/idResolution";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface the id-resolve handler needs. */
 export interface IdResolveRouteDeps {

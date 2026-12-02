@@ -101,13 +101,13 @@ export function ScheduleFormModal(props: ScheduleFormModalProps) {
   // come from the tenant's server-resolved selections (Settings), and
   // the create route stamps them server-side — the form never submits
   // a broker/mode value of its own. Mode derives from the broker
-  // environment (TEST → paper, PROD → live). Names come from
+  // canonical trading mode (paper or live). Names come from
   // brokerPresentation (total over unknown ids), never a hardcoded
   // broker name.
   const [tenantProviders] = useTenantProviders();
   const brokerEnvironment = useBrokerEnvironment();
   const dialogBrokerId = tenantProviders.brokerId;
-  const dialogMode = brokerEnvironment === "TEST" ? "paper" : "live";
+  const dialogMode = brokerEnvironment;
   const dialogPresentation = brokerPresentation(dialogBrokerId);
   useEffect(() => {
     if (props.jobType !== "marketScreen") return;

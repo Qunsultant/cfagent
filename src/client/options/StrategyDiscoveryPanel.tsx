@@ -1,3 +1,4 @@
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import {
   generateExpirations,
@@ -135,7 +136,7 @@ const SENTIMENT_ITEMS: Array<{
 
 interface StrategyDiscoveryPanelProps {
   initialSymbol?: string;
-  activeEnv?: "TEST" | "PROD";
+  activeEnv?: BrokerEnvironment;
   userLogin?: string;
   onPreviewTrade?: (ctx: TradeOrderContext) => void;
   onSendPrompt?: (prompt: string, sourceTab?: string) => void;
@@ -262,7 +263,7 @@ export function matrixCellBg(cell: Matrix2dCell, maxPnl: number, minPnl: number)
 
 export function StrategyDiscoveryPanel({
   initialSymbol = "TSLA",
-  activeEnv = "TEST",
+  activeEnv = "paper",
   userLogin,
   onPreviewTrade,
   onSendPrompt,
