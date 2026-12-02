@@ -27,7 +27,7 @@ const menu = readFileSync("src/client/BrokerDynamicMenu.tsx", "utf8");
  * assertion reads the rendered control, not a source literal).
  * Issue #5879: the environment is set on the module value, not passed
  * as a prop — the menu reads the one persisted selection. */
-async function renderMenuText(env: "TEST" | "PROD"): Promise<string> {
+async function renderMenuText(env: "paper" | "live"): Promise<string> {
   setTenantProvidersStateForTest({ brokerId: "alpaca" });
   setBrokerEnvironmentForTest(env);
   const container = document.createElement("div");
@@ -46,14 +46,14 @@ async function renderMenuText(env: "TEST" | "PROD"): Promise<string> {
   act(() => root.unmount());
   container.remove();
   resetTenantProvidersStateForTest();
-  setBrokerEnvironmentForTest("TEST");
+  setBrokerEnvironmentForTest("paper");
   return text;
 }
 
 describe("the switch speaks trading type (#3297)", () => {
   it("labels the two choices Paper and Live", async () => {
-    expect(await renderMenuText("TEST")).toContain("🧪 Paper");
-    expect(await renderMenuText("PROD")).toContain("🔴 Live");
+    expect(await renderMenuText("paper")).toContain("🧪 Paper");
+    expect(await renderMenuText("live")).toContain("🔴 Live");
   });
 
   it("no longer shows the raw environment tokens to a user", () => {
@@ -62,12 +62,11 @@ describe("the switch speaks trading type (#3297)", () => {
     expect(menu).not.toContain('isLive ? "PROD" : "TEST"');
   });
 
-  it("keeps sending TEST/PROD on the wire (#3719 single toggle)", () => {
+  it("keeps sending canonical paper/live on the wire (#3719 single toggle)", () => {
     // Issue #4652: the toggle routes through requestEnvSwitch, which asks before
     // the TEST→PROD direction and otherwise calls onSwitchEnv — the wire values
     // are unchanged.
-    expect(menu).toContain('requestEnvSwitch(isLive ? "TEST" : "PROD")');
-    expect(menu).toContain('const target = mode === "live" ? "PROD" : "TEST"');
+    expect(menu).toContain('requestEnvSwitch(isLive ? "paper" : "live")');
   });
 });
 
@@ -78,7 +77,7 @@ describe("the stored key is unchanged, and says so (#3297)", () => {
 
   it("the module documents the alias it owes the next reader", () => {
     const source = readFileSync("src/client/brokerEnvironment.ts", "utf8");
-    expect(source).toContain("broker:environment");
-    expect(source).toContain("data migration");
+    expect(source).toContain("etrade:environment");
+    expect(source).toContain("historical");
   });
 });

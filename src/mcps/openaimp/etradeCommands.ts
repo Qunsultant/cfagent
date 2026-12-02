@@ -64,10 +64,12 @@ function auditEtradeConfigError(context: McpToolContext, switchName: string, res
   });
 }
 
-/** TEST/PROD override from a per-call `environment` input (REST route rule: anything else = unset). */
+/** Legacy TEST/PROD compatibility at the per-call boundary. */
 function etradeRequestedEnv(input: any): TradingMode | undefined {
-  const raw = typeof input?.environment === "string" ? input.environment.toUpperCase().trim() : "";
-  return raw === "TEST" || raw === "PROD" ? raw : undefined;
+  const raw = typeof input?.environment === "string" ? input.environment.toLowerCase().trim() : "";
+  if (raw === "test" || raw === "paper") return "paper";
+  if (raw === "prod" || raw === "live") return "live";
+  return undefined;
 }
 
 /**

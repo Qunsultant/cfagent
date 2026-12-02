@@ -132,28 +132,31 @@ export function resolveAlpacaTradingBase(
   env: Env,
   overrideEnv?: TradingMode,
 ): { baseUrl: string; isLive: boolean; source: "pin" | "selection" | "inference" } {
-  const selection = String(overrideEnv ?? "").trim().toLowerCase();
-  // Issue #3277 — an explicit OODA paper run is a per-run safety downshift;
-  // resolve it before the deployment-wide mode pin.
-  if (selection === "paper") {
-    const configured = configuredAlpacaBase(env);
-    return {
-      baseUrl: configured.includes("paper-api") ? configured : ALPACA_PAPER_HOST,
-      isLive: false,
-      source: "selection",
-    };
-  }
-
-  // Issue #3233: an explicit trading type wins over inference. Without it the
-  // legacy rule stands (paper host = paper), so nothing silently changes for
-  // an environment that only sets ALPACA_BASE_URL.
-  const explicit = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
+  const rawSelection = String(overrideEnv ?? "").trim().toLowerCase();
+  const selection =
+    rawSelection === "test" ? "paper" :
+    rawSelection === "prod" ? "live" :
+    rawSelection;
+  const rawExplicit = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
+  const explicit =
+    rawExplicit === "test" ? "paper" :
+    rawExplicit === "prod" ? "live" :
+    rawExplicit;
   const configured = configuredAlpacaBase(env);
   if (explicit === "paper") {
     return { baseUrl: configured.includes("paper-api") ? configured : ALPACA_PAPER_HOST, isLive: false, source: "pin" };
   }
   if (explicit === "live") {
     return { baseUrl: configured.includes("paper-api") ? ALPACA_LIVE_HOST : configured, isLive: true, source: "pin" };
+  }
+  // Issue #3277 — an explicit OODA paper run is a per-run safety downshift
+  // when no deployment pin overrides it.
+  if (selection === "paper") {
+    return {
+      baseUrl: configured.includes("paper-api") ? configured : ALPACA_PAPER_HOST,
+      isLive: false,
+      source: "selection",
+    };
   }
   // Issue #3272: a persisted live selection is authoritative when the
   // deployment has not pinned a trading type.

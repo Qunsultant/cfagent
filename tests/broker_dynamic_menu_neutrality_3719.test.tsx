@@ -107,7 +107,7 @@ describe("BrokerDynamicMenu harmonization and neutrality (#3719)", () => {
     expect(dialog, "the live-switch confirmation").not.toBeNull();
     expect(dialog!.textContent).toContain("Switch to live trading on Alpaca?");
 
-    // Confirming is what flips to PROD.
+    // Confirming is what flips to live.
     const confirm = [...dialog!.querySelectorAll("button")].find((b) =>
       b.textContent?.includes("Switch to live trading"),
     ) as HTMLButtonElement | undefined;
@@ -116,7 +116,7 @@ describe("BrokerDynamicMenu harmonization and neutrality (#3719)", () => {
       confirm!.click();
     });
     expect(handleSwitchEnvironment).toHaveBeenCalledTimes(1);
-    expect(handleSwitchEnvironment).toHaveBeenCalledWith("PROD");
+    expect(handleSwitchEnvironment).toHaveBeenCalledWith("live");
   });
 
   it("removes account details card and tuning controls from the dynamic menu", () => {

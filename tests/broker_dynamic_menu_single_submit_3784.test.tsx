@@ -127,7 +127,7 @@ describe("one switch action posts /environment/switch exactly once (#3784)", () 
     // Issue #4652: the click asks first; nothing is posted yet.
     expect(switchPosts).toEqual([]);
     await confirmLiveSwitch();
-    expect(switchPosts).toEqual([{ environment: "PROD" }]);
+    expect(switchPosts).toEqual([{ environment: "live" }]);
   });
 
   it("menu toggle with no prop posts once via the direct import", async () => {
@@ -135,14 +135,14 @@ describe("one switch action posts /environment/switch exactly once (#3784)", () 
     await click(buttonByText("Paper"));
     expect(switchPosts).toEqual([]);
     await confirmLiveSwitch();
-    expect(switchPosts).toEqual([{ environment: "PROD" }]);
+    expect(switchPosts).toEqual([{ environment: "live" }]);
   });
 
   it("Policy Mode pill posts once (was: switch + toggle = 3)", async () => {
     await renderMenu({
       handleSwitchEnvironment: (target) => void switchBrokerEnvironment(target),
-      // Chat's handleToggleAccountMode: paper -> PROD, posts directly.
-      onToggleAccountMode: () => void switchBrokerEnvironment("PROD"),
+      // Chat's handleToggleAccountMode: paper -> live, posts directly.
+      onToggleAccountMode: () => void switchBrokerEnvironment("live"),
     });
     const pillGroup = container.querySelector('[aria-label="Policy account mode"]');
     expect(pillGroup).not.toBeNull();
@@ -153,7 +153,7 @@ describe("one switch action posts /environment/switch exactly once (#3784)", () 
     await click(livePill!);
     expect(switchPosts).toEqual([]);
     await confirmLiveSwitch();
-    expect(switchPosts).toEqual([{ environment: "PROD" }]);
+    expect(switchPosts).toEqual([{ environment: "live" }]);
   });
 
   it("banner Switch to TEST & Connect posts once (was: switch + switch-and-connect = 3)", async () => {
@@ -166,6 +166,6 @@ describe("one switch action posts /environment/switch exactly once (#3784)", () 
       },
     });
     await click(buttonByText("Switch to TEST"));
-    expect(switchPosts).toEqual([{ environment: "TEST" }]);
+    expect(switchPosts).toEqual([{ environment: "paper" }]);
   });
 });

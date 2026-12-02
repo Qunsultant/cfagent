@@ -44,12 +44,20 @@ export function normalizeAlpacaBaseUrl(raw: unknown, fallback = "https://paper-a
 
 /** Which trading side this env/selection is on. */
 export function alpacaTradingSide(env: Env, overrideEnv?: TradingMode): AlpacaSide {
-  const selection = String(overrideEnv ?? "").trim().toLowerCase();
+  const rawSelection = String(overrideEnv ?? "").trim().toLowerCase();
+  const selection =
+    rawSelection === "test" ? "paper" :
+    rawSelection === "prod" ? "live" :
+    rawSelection;
   // Issue #3277 — a research run's explicit paper selection is a scoped
   // downshift and must be honored even when the Worker is pinned to live.
   if (selection === "paper") return "paper";
 
-  const pin = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
+  const rawPin = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
+  const pin =
+    rawPin === "test" ? "paper" :
+    rawPin === "prod" ? "live" :
+    rawPin;
   if (pin === "paper" || pin === "live") return pin;
 
   if (selection === "live") return "live";
@@ -60,14 +68,34 @@ export function alpacaTradingSide(env: Env, overrideEnv?: TradingMode): AlpacaSi
 
 /** Map the deployed pair for this env's side onto the generic names. */
 export function withAlpacaCredentials(env: Env, overrideEnv?: TradingMode): Env {
-  const selection = String(overrideEnv ?? "").trim().toLowerCase();
+  const rawSelection = String(overrideEnv ?? "").trim().toLowerCase();
+  const selection =
+    rawSelection === "test" ? "paper" :
+    rawSelection === "prod" ? "live" :
+    rawSelection;
   if (selection === "paper") {
+    const hasModeSpecificPair = Boolean(
+      env.ALPACA_PAPER_API_KEY ||
+      env.ALPACA_PAPER_SECRET_KEY ||
+      env.ALPACA_PAPER_URL ||
+      env.ALPACA_LIVE_API_KEY ||
+      env.ALPACA_LIVE_SECRET_KEY ||
+      env.ALPACA_LIVE_URL
+    );
+    const hasGenericPair = Boolean(
+      env.ALPACA_API_KEY ||
+      env.ALPACA_API_KEY_ID ||
+      env.ALPACA_SECRET_KEY ||
+      env.ALPACA_API_SECRET_KEY
+    );
+    if (!hasModeSpecificPair && hasGenericPair) return env;
     const paperKey = env.ALPACA_PAPER_API_KEY;
     const paperSecret = env.ALPACA_PAPER_SECRET_KEY;
-    const hasModeSpecificPair = Boolean(
-      paperKey || paperSecret || env.ALPACA_LIVE_API_KEY || env.ALPACA_LIVE_SECRET_KEY || env.ALPACA_LIVE_URL,
-    );
-    const pin = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
+    const rawPin = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
+    const pin =
+      rawPin === "test" ? "paper" :
+      rawPin === "prod" ? "live" :
+      rawPin;
     const pinnedLive = pin === "live";
     const baseLooksLive = Boolean(
       env.ALPACA_BASE_URL && !env.ALPACA_BASE_URL.toLowerCase().includes("paper-api"),
