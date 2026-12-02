@@ -1,0 +1,87 @@
+# SupraTap — the data ingestion capability
+
+**Status:** Capability document, 2026-12-01. Issue: #7033.
+**Capability map:** [`supralab.md`](supralab.md). **Execution account:**
+[`supraflo.md`](supraflo.md).
+
+Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
+
+SupraTap owns market-data ingestion and normalization: providers, feeds,
+universes/index lists, and feature inputs. It holds provider data and its
+stored copies — the platform's local copy of what a provider said. A read
+serves from that copy; a read never fetches.
+
+SupraTap does not evaluate strategies. It provides the data that screens,
+research, and evaluation consume.
+
+## 1. Ingestion contract
+
+1. **One provider, one adapter.** Each provider is reached through its
+   adapter; the adapter normalizes to the platform's shape. A surface must
+   not carry a private provider client.
+2. **A stored copy is the read path.** Ingestion persists the provider's data
+   as the platform's local copy (the feed-dataset store). Reads serve from
+   the copy; a read never fetches live.
+3. **Universes are data, not queries.** Index lists and universes are stored
+   artifacts (one per index and snapshot date), refreshed by the feed job's
+   universe-hydration step.
+4. **Derived projections are rebuildable.** AI Search and Vectorize views are
+   derived projections over the stored copy, never the home of the data.
+
+## 2. Ingestion on main
+
+Providers, feeds, and universes are live. Provider adapters run in Workers;
+canonical structured records live in D1; raw and larger artifacts live in R2;
+Queues decouple ingest; AI Search/Vectorize serve only as derived
+projections. The point-in-time feature store is incomplete.
+
+## 3. Boundaries
+
+- **SupraTap vs SupraRes:** SupraTap provides data and universes. SupraRes
+  screens and researches over them. A screen never fetches its own data.
+- **SupraTap vs SupraSim:** SupraTap does not evaluate strategies.
+  Evaluation is SupraSim's, over SupraTap's stored copies.
+- **SupraTap vs SupraKno:** SupraTap holds the stored copies of provider
+  data. SupraKno holds the searchable institutional record. A stored copy is
+  data; the searchable record is memory.
+- **SupraTap vs SupraFlo:** Feed pulls run as SupraFlo jobs (parameterized
+  feed jobs, R2 by default). SupraTap owns the provider shape; SupraFlo owns
+  the run.
+
+## 4. Landed vs open
+
+**Landed on main:**
+
+- Providers, feeds, and universes live; feed jobs run on workflow residency.
+
+**Open:**
+
+- Point-in-time feature store incomplete (supralab.md §4). The gap is a
+  stated boundary, not a tracked issue in this record.
+
+## Platform qualities, products, and features
+
+This capability is independently configurable through SupraSet and independently
+deployable as a platform in a multi-Worker environment by boundary: its products,
+features, configuration, records, and deployment seams are named here so it can be
+configured, deployed, scaled, secured, reused, and maintained without duplicating
+another capability's implementation. Current deployment state remains as stated in
+the landed-vs-open section above.
+
+**Complete enumeration scope:** every product surface in this capability's contract
+on main is listed below. Finite code/registry lists are enumerated in full. Registry
+data rows remain single-sourced in their code/config reader and are enumerated by
+that reader's validation, not copied into this document as a second list.
+
+| Product | Complete features | Evidence |
+|---|---|---|
+| Provider adapters | One adapter per provider; normalized platform shape | Workers provider adapters, supralab.md §3 |
+| Feed dataset store | Stored copies as the read path; reads never fetch | D1 canonical records; R2 raw/larger artifacts |
+| Universes/index lists | Stored artifacts per (index, snapshotDate); feed-job hydration | `mas_index_lists`, supralab.md §3 |
+| Decoupled ingest | Queues decouple ingest from consumption | Queues, supralab.md §3 |
+
+**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+around the one capability boundary above, secure by fail-closed named refusals,
+scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
+through the one definition/implementation rule, and maintainable through the
+landed-vs-open evidence in this document.

@@ -119,6 +119,10 @@ machinery and never places an order itself.
 - **SupraPay vs SupraRec:** SupraPay produces payment/receipt evidence.
   Run-related payment facts become run evidence through SupraRec records;
   the payments ledger remains the payment reconciliation record.
+- **SupraPay vs SupraSub:** SupraSub owns billing servicing (subscription
+  state, invoices, refunds); SupraPay owns the payment leg (price gate,
+  proof, receipts). A refund approval is SupraSub's; the money movement
+  that settles it is SupraPay's.
 - **SupraPay vs SupraWho:** payer/actor attribution comes from SupraWho
   context or verified session identity. SupraPay never invents a payer.
 - **SupraPay vs SupraPub:** SupraPub publishes run outputs. A payment receipt
