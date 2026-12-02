@@ -184,7 +184,7 @@ describe("handleEtradeBrokerRoutes behavior", () => {
     const res = await handleEtradeBrokerRoutes(undefined, undefined, ctx, req("POST", "/api/broker/etrade/environment", { environment: "BOGUS" }), urlOf("/api/broker/etrade/environment"), "/api/broker/etrade/environment", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
-    expect(((await res!.json()) as any).error).toMatch(/TEST or PROD/);
+    expect(((await res!.json()) as any).error).toMatch(/paper or live/);
   });
 
   it("owned broker paths return a Response (not null) even when the backend fails", async () => {

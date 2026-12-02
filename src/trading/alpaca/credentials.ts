@@ -44,6 +44,13 @@ export function normalizeAlpacaBaseUrl(raw: unknown, fallback = "https://paper-a
 
 /** Which trading side this env/selection is on. */
 export function alpacaTradingSide(env: Env, overrideEnv?: TradingMode): AlpacaSide {
+  const rawPin = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
+  const pin =
+    rawPin === "test" ? "paper" :
+    rawPin === "prod" ? "live" :
+    rawPin;
+  if (pin === "paper" || pin === "live") return pin;
+
   const rawSelection = String(overrideEnv ?? "").trim().toLowerCase();
   const selection =
     rawSelection === "test" ? "paper" :
@@ -53,12 +60,6 @@ export function alpacaTradingSide(env: Env, overrideEnv?: TradingMode): AlpacaSi
   // downshift and must be honored even when the Worker is pinned to live.
   if (selection === "paper") return "paper";
 
-  const rawPin = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
-  const pin =
-    rawPin === "test" ? "paper" :
-    rawPin === "prod" ? "live" :
-    rawPin;
-  if (pin === "paper" || pin === "live") return pin;
 
   if (selection === "live") return "live";
 

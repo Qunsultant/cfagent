@@ -65,10 +65,18 @@ export function normalizeTastytradeBaseUrl(raw: unknown, fallback: string): stri
 }
 
 export function tastytradeTradingSide(env: Env, overrideEnv?: TradingMode): TastytradeSide {
-  const pin = String(env.TASTYTRADE_TRADING_TYPE ?? "").trim().toLowerCase();
+  const rawPin = String(env.TASTYTRADE_TRADING_TYPE ?? "").trim().toLowerCase();
+  const pin =
+    rawPin === "test" ? "paper" :
+    rawPin === "prod" ? "live" :
+    rawPin;
   if (pin === "paper" || pin === "live") return pin;
 
-  const selection = String(overrideEnv ?? "").trim().toLowerCase();
+  const rawSelection = String(overrideEnv ?? "").trim().toLowerCase();
+  const selection =
+    rawSelection === "test" ? "paper" :
+    rawSelection === "prod" ? "live" :
+    rawSelection;
   if (selection === "paper" || selection === "live") return selection;
 
   const base = String(env.TASTYTRADE_BASE_URL ?? "").trim();

@@ -69,7 +69,7 @@ describe("/broker/status (#3293)", () => {
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
-    expect(body.environment).toBe("TEST");
+    expect(body.environment).toBe("paper");
     expect(body.status.protocol).toBe("alpaca_rest_v2");
     expect(body.status.mode).toBe("paper_api");
     expect(getPlatform.mock.calls[0][0]).toBe("alpaca");

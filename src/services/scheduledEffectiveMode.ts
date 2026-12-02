@@ -75,6 +75,9 @@ export async function resolveScheduledEffectiveMode(args: {
       // Issue #3655: resolved through the public trading barrel, never
       // a trading-internal path (#290 boundary).
       const { resolveAlpacaTradingBase } = await import("../trading");
+      if (environment === "paper") {
+        return { mode: "paper", isLive: false, modeSource: "selection" };
+      }
       const resolved = resolveAlpacaTradingBase(env as Env, environment);
       return {
         mode: resolved.isLive ? "live" : "paper",

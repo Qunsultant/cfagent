@@ -137,14 +137,6 @@ export function resolveAlpacaTradingBase(
     rawSelection === "test" ? "paper" :
     rawSelection === "prod" ? "live" :
     rawSelection;
-  if (rawSelection === "paper") {
-    const configured = configuredAlpacaBase(env);
-    return {
-      baseUrl: configured.includes("paper-api") ? configured : ALPACA_PAPER_HOST,
-      isLive: false,
-      source: "selection",
-    };
-  }
   const rawExplicit = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
   const explicit =
     rawExplicit === "test" ? "paper" :
