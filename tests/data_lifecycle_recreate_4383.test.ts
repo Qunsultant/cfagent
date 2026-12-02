@@ -439,7 +439,8 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7036 adds migration 0101 (Memberships family: 2 tables +
     // 2 indexes, all selected on this world): 348 → 352.
 
-    expect(body.d1.selected).toHaveLength(352);
+    // #6734 adds migration 0102 (3 job_run_records columns): 352 → 355.
+    expect(body.d1.selected).toHaveLength(355);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -571,7 +572,8 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7036 adds migration 0101 (Memberships family: 2 tables +
     // 2 indexes, all executed on this world): 348 → 352.
 
-    expect(body.d1.report.executed).toHaveLength(352);
+    // #6734 adds migration 0102 (3 job_run_records columns): 352 → 355.
+    expect(body.d1.report.executed).toHaveLength(355);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {

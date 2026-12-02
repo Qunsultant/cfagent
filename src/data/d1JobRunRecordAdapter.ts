@@ -29,7 +29,7 @@ import {
   MIGRATION_0086_JOB_RUN_RECORDS_OUTCOME_FACTS,
   MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE,
   MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
-  MIGRATION_0099_HUNT_RUN_RECORD_RULES_BARS,
+  MIGRATION_0102_HUNT_RUN_RECORD_RULES_BARS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -50,7 +50,7 @@ export function createD1JobRunRecordDb(d1: D1Database): JobRunRecordDb {
   return createDrizzleD1Db(d1, { schema: { jobRunRecords } });
 }
 
-/** Idempotent schema-ensure: applies migrations 0047 + 0072 + 0073 + 0076 + 0081 + 0084 + 0086 + 0091 + 0093 + 0099 if unapplied. */
+/** Idempotent schema-ensure: applies migrations 0047 + 0072 + 0073 + 0076 + 0081 + 0084 + 0086 + 0091 + 0093 + 0102 if unapplied. */
 export async function ensureJobRunRecordsSchema(db: JobRunRecordDb): Promise<number[]> {
   return applyMigrations(db as unknown as MigrationDb, [
     MIGRATION_0047_JOB_RUN_RECORDS,
@@ -62,7 +62,7 @@ export async function ensureJobRunRecordsSchema(db: JobRunRecordDb): Promise<num
     MIGRATION_0086_JOB_RUN_RECORDS_OUTCOME_FACTS,
     MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE,
     MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
-    MIGRATION_0099_HUNT_RUN_RECORD_RULES_BARS,
+    MIGRATION_0102_HUNT_RUN_RECORD_RULES_BARS,
   ]);
 }
 

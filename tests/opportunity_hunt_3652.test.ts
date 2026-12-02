@@ -161,6 +161,7 @@ describe("executeOpportunityHunt (#3652)", () => {
   it("fails with a named reason when the bar source throws", async () => {
     await expect(
       executeOpportunityHunt({
+        trigger: "manual",
         loadCloses: async () => {
           throw new Error("boom");
         },
@@ -170,15 +171,31 @@ describe("executeOpportunityHunt (#3652)", () => {
 
   it("fails with a named reason when no bars are available", async () => {
     await expect(
-      executeOpportunityHunt({ loadCloses: async () => new Map() }),
+      executeOpportunityHunt({
+        trigger: "manual",
+        loadCloses: async () => ({
+          closes: new Map(),
+          universe: null,
+          asOf: null,
+          stale: false,
+          ageSeconds: null,
+        }),
+      }),
     ).rejects.toThrow(/opportunity_hunt_no_bars/);
   });
 
   it("returns the hunt over a readable source", async () => {
     const result = await executeOpportunityHunt({
-      loadCloses: async () => asMap({ DDD: DIP }),
+      trigger: "manual",
+      loadCloses: async () => ({
+        closes: asMap({ DDD: DIP }),
+        universe: "test",
+        asOf: null,
+        stale: false,
+        ageSeconds: null,
+      }),
     });
-    expect(result.setups.length).toBe(3);
+    expect(result.result.setups.length).toBe(3);
   });
 });
 
