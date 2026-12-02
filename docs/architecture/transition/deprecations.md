@@ -698,3 +698,21 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `GET /api/mcp/catalog` + `src/client/mcpCatalog.ts` (`fetchMcpCatalog`, `toClientCatalog`); REST entries moved verbatim to `src/client/restEndpointsData.ts` (REST cannot be derived from the OpenAPI spec in this slice — the spec covers only a subset and carries no runner samples; deriving it is #6439 follow-up).
 - Consumers at deprecation: zero production consumers — `ToolSearchTab.tsx`, `McpApiExplorer.tsx`, `IaaaAdminPanel.tsx`, and `iaaaEndpointCatalog.ts` (now `buildMcpCorrelationRows`) all read the served catalogue in the same slice. One test reads the file as text (`tests/payment_seed_transactions_removed.test.ts`); it now reads the `.deprecated.ts` path.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
+## 2026-12-02 — #7096 retires the Main Audit workflow (dead detector)
+
+- File: `.github/workflows/main-audit.yml` → `.github/workflows/main-audit.yml.deprecated` (rename only, gitops §22: never deleted). The renamed file no longer ends in `.yml`, so GitHub Actions ignores it and the workflow never runs.
+- Date: 2026-12-02
+- Reason: Issue #7096 (CI/CD lean optimization). The workflow was a detector that detected nothing: red on 27 of 27 runs since 2026-10-26 (root cause: `gh api -f` sends POST to GET-only endpoints; issue #6096). The owner decision was to delete it; the standing no-deletion rule (gitops §22, gate check (i)) requires deprecation by rename instead, so it is renamed and frozen here. Deletion needs the gate amendment, which is outside this program slice.
+- Replacement: the ruleset (`protectmain`, id 25543527) blocks direct pushes to `main` at the API level (`pull_request` required, `deletion`/`non_fast_forward` blocked), so a detector for a direct push that cannot land is redundant. The §23 process-documentation-drift detection the second Main Audit job carried is retired with the workflow; the Policy Gate (§22) remains the enforcement — it fails any PR whose body lacks the §9 process-documentation checklist line.
+- Consumers at deprecation: zero — no workflow, script, or test invokes Main Audit; it ran on a schedule and on manual dispatch only.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
+## 2026-12-02 — #7096 retires the self-heal fixer workflow (deprecated no-op)
+
+- File: `.github/workflows/self-heal-fixer-nocopilot.yml` → `.github/workflows/self-heal-fixer-nocopilot.yml.deprecated` (rename only, gitops §22: never deleted). The renamed file no longer ends in `.yml`, so GitHub Actions ignores it and the workflow never runs.
+- Date: 2026-12-02
+- Reason: Issue #7096 (CI/CD lean optimization). The workflow was a deprecated no-op: both jobs echo only, and the Copilot auto-assignment steps were already commented out (owner directive 2026-10-18: no tasks to Copilot). The owner decision was to delete it; the standing no-deletion rule (gitops §22, gate check (i)) requires deprecation by rename instead, so it is renamed and frozen here. Deletion needs the gate amendment, which is outside this program slice.
+- Replacement: the Muse fixer pollers (`ci-failure-fast-poll`, every 10 min; `self-heal-fixer-poll`, every 30 min) claim `[QA self-heal]` issues directly. Copilot auto-assignment no longer happens.
+- Consumers at deprecation: zero — no workflow, script, or test invokes the fixer; `ci-failure-self-heal.yml` files the `[QA self-heal]` issues the pollers claim.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
