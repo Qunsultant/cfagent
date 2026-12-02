@@ -99,7 +99,7 @@ import {
 } from "../src/services/feedJobs";
 import {
   handleOpportunityHuntRoutes,
-  type OpportunityHuntRouteContext,
+  type OpportunityHuntRouteDeps,
 } from "../src/server/routes/handlers/opportunityHunt";
 import { SUB_MENU_CONFIGS } from "../src/client/navConfig";
 import {
@@ -116,7 +116,7 @@ import type { YahooDailyBar } from "../src/trading/technicals";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-const ctx: OpportunityHuntRouteContext = {
+const ctx: OpportunityHuntRouteDeps = {
   // Issue #6734 — the route writes its run record through the
   // run-record port, which is stubbed in-memory above (jsdom cannot
   // bundle node:sqlite, so no real mock D1 here). A bare {} is the
@@ -177,11 +177,13 @@ describe("POST /opportunity-hunt/run (issue 6273)", () => {
       ]),
     );
     const res = await handleOpportunityHuntRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("POST", "/opportunity-hunt/run"),
       urlOf("/opportunity-hunt/run"),
       "/opportunity-hunt/run",
       "s1",
-      ctx,
     );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
@@ -251,11 +253,13 @@ describe("POST /opportunity-hunt/run (issue 6273)", () => {
     // handler records it — the inner reason stays in the message.
     vi.mocked(createFeedDatasetAdapter).mockReturnValue(null);
     const res = await handleOpportunityHuntRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("POST", "/opportunity-hunt/run"),
       urlOf("/opportunity-hunt/run"),
       "/opportunity-hunt/run",
       "s1",
-      ctx,
     );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(500);
@@ -268,11 +272,13 @@ describe("POST /opportunity-hunt/run (issue 6273)", () => {
   it("fails named when no bars are available", async () => {
     vi.mocked(readPersistedTechnicalsBars).mockResolvedValue(undefined as never);
     const res = await handleOpportunityHuntRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("POST", "/opportunity-hunt/run"),
       urlOf("/opportunity-hunt/run"),
       "/opportunity-hunt/run",
       "s1",
-      ctx,
     );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(500);
@@ -284,11 +290,13 @@ describe("POST /opportunity-hunt/run (issue 6273)", () => {
   it("fails named when the persisted copy is stale", async () => {
     mockBars(new Map([["AAAA", bars(Array(15).fill(100))]]), true);
     const res = await handleOpportunityHuntRoutes(
+      undefined,
+      undefined,
+      ctx,
       req("POST", "/opportunity-hunt/run"),
       urlOf("/opportunity-hunt/run"),
       "/opportunity-hunt/run",
       "s1",
-      ctx,
     );
     expect(res).not.toBeNull();
     const body = await res!.json();
@@ -299,20 +307,24 @@ describe("POST /opportunity-hunt/run (issue 6273)", () => {
   it("returns null for non-owned paths and methods", async () => {
     expect(
       await handleOpportunityHuntRoutes(
+        undefined,
+        undefined,
+        ctx,
         req("GET", "/nope"),
         urlOf("/nope"),
         "/nope",
         "s1",
-        ctx,
       ),
     ).toBeNull();
     expect(
       await handleOpportunityHuntRoutes(
+        undefined,
+        undefined,
+        ctx,
         req("GET", "/opportunity-hunt/run"),
         urlOf("/opportunity-hunt/run"),
         "/opportunity-hunt/run",
         "s1",
-        ctx,
       ),
     ).toBeNull();
   });
