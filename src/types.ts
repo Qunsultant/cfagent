@@ -925,7 +925,7 @@ export interface Env {
   // process-wide static pair is deleted and the vars are unread. Access
   // tokens are per-user, stored in the SessionStore.
   ETRADE_ACCOUNT_ID_KEY?: string;
-  ETRADE_ENVIRONMENT?: "sandbox" | "live";
+  ETRADE_ENVIRONMENT?: "sandbox" | "paper" | "live";
   ETRADE_MCP_SERVER_URL?: string;
   IBKR_MCP_SERVER_URL?: string;
   ETAPI_CONFIG?: string;

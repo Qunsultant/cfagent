@@ -389,16 +389,21 @@ export function discoveryBrokerStageInput(
   env: Env,
   overrideEnv?: TradingMode,
 ): BrokerStageInput | null {
+  const rawOverride = String(overrideEnv ?? "").trim().toLowerCase();
+  const canonicalOverride =
+    rawOverride === "test" ? "paper" :
+    rawOverride === "prod" ? "live" :
+    rawOverride === "paper" || rawOverride === "live" ? rawOverride : undefined;
   switch (platformId) {
     case "etrade":
       return {
         broker: "etrade",
-        mode: resolveEnvironmentConfig(env, overrideEnv).isLive ? "live" : "paper",
+        mode: resolveEnvironmentConfig(env, canonicalOverride).isLive ? "live" : "paper",
       };
     case "alpaca":
-      return { broker: "alpaca", mode: alpacaTradingSide(env, overrideEnv) };
+      return { broker: "alpaca", mode: alpacaTradingSide(env, canonicalOverride) };
     case "public":
-      return { broker: "public", mode: overrideEnv === "live" ? "live" : "paper" };
+      return { broker: "public", mode: canonicalOverride === "live" ? "live" : "paper" };
     default:
       return null;
   }

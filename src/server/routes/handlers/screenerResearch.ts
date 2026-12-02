@@ -327,6 +327,24 @@ export async function handleScreenerResearchRoutes(
 ): Promise<Response | null> {
   void execution;
   void universal;
+  if (
+    execution instanceof Request &&
+    universal instanceof URL &&
+    typeof deps === "string" &&
+    typeof request === "string" &&
+    url && typeof (url as any) === "object"
+  ) {
+    const legacyDeps = url as unknown as ScreenerResearchRouteDeps;
+    return handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      legacyDeps,
+      execution,
+      universal,
+      deps,
+      request,
+    );
+  }
     // Issue #212/#261: latest screener runs (GET /api/screener/latest).
     // Served by ScreenerAgent — one agent owns all screening results.
     // Note: server.ts strips the /api prefix before forwarding, so the DO

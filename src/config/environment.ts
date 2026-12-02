@@ -442,7 +442,7 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
   // file value, either level yields the same name).
   const envNameCandidate =
     adapterEnvironmentOverride ||
-    (env?.ETRADE_ENVIRONMENT === "sandbox" ? "TEST" : env?.ETRADE_ENVIRONMENT === "live" ? "PROD" : undefined) ||
+    (env?.ETRADE_ENVIRONMENT === "sandbox" || env?.ETRADE_ENVIRONMENT === "paper" ? "TEST" : env?.ETRADE_ENVIRONMENT === "live" ? "PROD" : undefined) ||
     (env?.APP_ENV && env.APP_ENV !== defaultConfig.environment ? env.APP_ENV : undefined) ||
     defaultConfig.environment ||
     env?.APP_ENV ||

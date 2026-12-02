@@ -154,7 +154,7 @@ function modeDeps(overrides: Partial<StockCopilotDeps>): StockCopilotDeps {
     selection: PAPER_SELECTION,
     loadBars: async () => sawtoothCloses(),
     now: MARKET_OPEN_NOW,
-    universe: ["paper"],
+    universe: ["TEST"],
     strategies: ["mean_reversion"],
     ...overrides,
   };
@@ -296,7 +296,7 @@ describe("stock copilot cycle â€” mode matrix (#3451)", () => {
     expect(result.refusal).toBeUndefined();
     expect(result.entriesPlaced).toBe(1);
     expect(fake.placed).toHaveLength(1);
-    expect(fake.placed[0]).toMatchObject({ action: "BUY", symbol: "paper" });
+    expect(fake.placed[0]).toMatchObject({ action: "BUY", symbol: "TEST" });
   });
 
   it("no broker selection stored â‡’ the resolved default (alpaca/paper) reaches evaluation â€” zero inactive records", async () => {

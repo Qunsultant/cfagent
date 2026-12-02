@@ -112,7 +112,7 @@ describe("Issue #3694 â€” Broker live/paper parity, Alpaca sync & mode butt
 
     const trigger = container.querySelector(".broker-dynamic-menu-trigger") as HTMLButtonElement;
     expect(trigger).not.toBeNull();
-    expect(trigger.title).toContain("Settings (Alpaca Â· Paper)");
+    expect(trigger.title).toContain("Settings (Alpaca · Paper)");
 
     // Open dropdown to inspect badge and buttons
     await act(async () => {
@@ -124,7 +124,7 @@ describe("Issue #3694 â€” Broker live/paper parity, Alpaca sync & mode butt
 
     // Paper toggle button has active class, not prod
     const testBtn = container.querySelector(".btn-env-mini:not(.prod)");
-    expect(testBtn?.textContent).toContain("ðŸ§ª Paper");
+    expect(testBtn?.textContent).toContain("🧪 Paper");
     expect(testBtn?.classList.contains("active")).toBe(true);
 
     act(() => {
@@ -151,7 +151,7 @@ describe("Issue #3694 â€” Broker live/paper parity, Alpaca sync & mode butt
     });
 
     const trigger = container.querySelector(".broker-dynamic-menu-trigger") as HTMLButtonElement;
-    expect(trigger.title).toContain("Settings (Alpaca Â· Live)");
+    expect(trigger.title).toContain("Settings (Alpaca · Live)");
 
     // Open dropdown to inspect badge
     await act(async () => {

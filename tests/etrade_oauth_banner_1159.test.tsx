@@ -77,10 +77,10 @@ function mockFetch(start: StartMode) {
       return okJson({ authorizeUrl: start.authorizeUrl, requestToken: "rt", requestTokenSecret: "rs" });
     }
     if (url.startsWith("/api/etrade/oauth/status")) {
-      return okJson({ authenticated: false, environment: "TEST", renewable: false });
+      return okJson({ authenticated: false, environment: "paper", renewable: false });
     }
     if (url.startsWith("/api/etrade/status")) {
-      return okJson({ oauthAuthenticated: false, activeEnvironment: "TEST", environment: "TEST", configured: true, hasApiKey: true });
+      return okJson({ oauthAuthenticated: false, activeEnvironment: "paper", environment: "paper", configured: true, hasApiKey: true });
     }
     return okJson({});
   });
