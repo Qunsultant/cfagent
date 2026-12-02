@@ -341,21 +341,11 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   // user_request_quota_charges + user_request_quota_overrides +
   // 1 index): 4 statements.
   97: 4,
-<<<<<<< HEAD
-  // #6874 adds migration 0098 and #6926 adds migrations 0099/0100:
-  // each migration has two statements.
+  // #6874 adds migration 0098 (account bindings + broker registry):
+  // 2 statements.
   98: 2,
+  // #6926 adds migrations 0099/0100, each with a table and index.
   99: 2,
-=======
-  // #6874 adds migration 0098 (account bindings + broker registry
-  // on D1: 2 tables): 2 statements.
-  98: 2,
-  // #6926 adds migration 0099 (mas_opportunity_scans D1 mirror:
-  // table + 1 index): 2 statements.
-  99: 2,
-  // #6926 adds migration 0100 (mas_discovery_runs D1 mirror:
-  // table + 1 index): 2 statements.
->>>>>>> 116db8e (fix(6945): rebase onto main a0bc024 — migrations renumbered 0099/0100, hunk-merge syntax repaired)
   100: 2,
 };
 
