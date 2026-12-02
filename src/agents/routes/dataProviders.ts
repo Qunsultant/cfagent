@@ -120,7 +120,6 @@ import {
   FEED_JOB_TIMEOUTS,
   FeedJobTimeoutError,
   resolveFeedJobTimeoutMs,
-  resolveFeedJobTimeouts,
   withFeedDeadline,
 } from "../../services/feedJobTimeouts";
 import {
@@ -128,6 +127,26 @@ import {
   buildFeedJobSurfaceView,
   type FeedJobSurfaceView,
 } from "../../services/feedPipelineJobs";
+import {
+  loadFeedJobConfigSnapshot,
+  loadFeedJobConfigSnapshotOrDefaults,
+  type ResolvedFeedJobConfig,
+} from "../../services/feedJobConfig";
+import {
+  createFeedJobConfigAdapter,
+  ensureFeedJobConfigSchema,
+} from "../../data/createFeedJobConfigPorts";
+import {
+  assertFeedJobConfigKey,
+  parseFeedJobConfigRow,
+  type FeedJobConfigRow,
+} from "../../data/feedJobConfigPorts";
+import { resolveStoreOperatorAccess } from "../../security/storeOperatorGate";
+import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { sessionStore } from "../../security/session";
+import type { MembershipStore } from "../../security/authorization";
+import type { KvLike } from "../../security/kvResilience";
 import { ENRICH_JOB_CODES } from "../../services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
@@ -169,6 +188,12 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 export interface DataProviderRoutesContext {
   env: Env;
+  /**
+   * #6799 — the resolved feed-job config for this request,
+   * memoized by feedJobConfigFor (one D1 read per request).
+   * Absent until first read; the route helpers load it lazily.
+   */
+  feedJobConfig?: ResolvedFeedJobConfig;
   /** The host Durable Object's storage SQL (the platform stores live there). */
   sql?: SqlStorage;
   /**
@@ -506,14 +531,118 @@ const CAPTURE_TENANT_ID = DEPLOYMENT_DEFAULT_TENANT_ID;
 /* #3530 S1 — feed jobs: registry/wiring resolution + status view      */
 /* ------------------------------------------------------------------ */
 
-function feedRegistryFor(ctx: DataProviderRoutesContext): FeedJobRegistry {
-  const knobs: Record<string, string | undefined> = {};
-  for (const [key, value] of Object.entries(
-    ctx.env as unknown as Record<string, unknown>,
-  )) {
-    if (typeof value === "string") knobs[key] = value;
+function feedRegistryFor(
+  ctx: DataProviderRoutesContext,
+): Promise<FeedJobRegistry> {
+  return feedJobConfigFor(ctx).then((feedJobConfig) => {
+    const knobs: Record<string, string | undefined> = {};
+    for (const [key, value] of Object.entries(
+      ctx.env as unknown as Record<string, unknown>,
+    )) {
+      if (typeof value === "string") knobs[key] = value;
+    }
+    return buildFeedJobRegistry(feedJobConfig.mergedKnobs(knobs));
+  });
+}
+
+/**
+ * #6799 — the per-job rows the config route serves: the feed-job
+ * registry plus the pipeline universe jobs (wikipedia / holdings /
+ * listings). The universe jobs are pipeline jobs, not feed-registry
+ * entries — but their cadences ARE feed-job config (the snapshot
+ * resolves cadenceMinutes for any job id), so the route and the UX
+ * must list them or their cadences are not manageable through the
+ * one surface. Values always come from the snapshot, never from a
+ * stale registry: the GET registry is built from the same snapshot,
+ * and the POST registry predates the writes.
+ */
+function feedJobConfigJobs(
+  snapshot: ResolvedFeedJobConfig,
+  registry: FeedJobRegistry,
+) {
+  const rows = registry.list().map((def) => ({
+    id: def.id,
+    sourceId: def.sourceId,
+    dataset: def.dataset,
+    cadenceMinutes: snapshot.cadenceMinutes(def.id),
+    staleAfterMinutes: snapshot.staleAfterMinutes(def.id),
+    cadenceSource: snapshot.cadenceSource(def.id),
+    staleSource: snapshot.staleSource(def.id),
+  }));
+  for (const entry of FEED_PIPELINE_CATALOG) {
+    if (entry.dataset !== "universe") continue;
+    rows.push({
+      id: entry.jobId,
+      sourceId: entry.sourceId,
+      dataset: entry.dataset,
+      cadenceMinutes: snapshot.cadenceMinutes(entry.jobId),
+      staleAfterMinutes: snapshot.staleAfterMinutes(entry.jobId),
+      cadenceSource: snapshot.cadenceSource(entry.jobId),
+      staleSource: snapshot.staleSource(entry.jobId),
+    });
   }
-  return buildFeedJobRegistry(knobs);
+  return rows;
+}
+
+/**
+ * #6799 — the store-operator gate for the feed-job config route,
+ * through the one helper (#6180, the dlq.ts shape). The membership
+ * is the gate; the deprecated login list is the lossless fallback
+ * (logged). No founding bypass: this is steady-state config.
+ * A store failure degrades to the legacy list — never a 500, never
+ * a lockout — exactly as before.
+ */
+async function isFeedJobConfigOperator(
+  env: unknown,
+  login: string | null,
+): Promise<boolean> {
+  if (!login) return false;
+  const tenantId = resolveIaaaTenant(env as Partial<Env> | null | undefined);
+  let kv: KvLike | undefined;
+  let membershipStore: MembershipStore | undefined;
+  try {
+    kv = sessionStore(env as Env);
+    membershipStore = createKvMembershipStore(kv);
+  } catch {
+    kv = undefined;
+    membershipStore = undefined;
+  }
+  const access = await resolveStoreOperatorAccess({
+    login,
+    tenantId,
+    nowMs: Date.now(),
+    kv,
+    membershipStore,
+    env: env as Record<string, unknown>,
+  });
+  if (access.via === "legacy-list") {
+    structuredLog.warn("data_providers.feed_job_config_legacy_fallback", {
+      login,
+    });
+  }
+  return access.allowed;
+}
+
+/**
+ * #6799 — the resolved feed-job config for this request,
+ * loaded once (memoized on the ctx) through the degrade path:
+ * a transport failure reading the D1 rows falls back to env +
+ * file defaults (logged, never fails the request); an invalid
+ * stored row still throws, by name.
+ */
+async function feedJobConfigFor(
+  ctx: DataProviderRoutesContext,
+): Promise<ResolvedFeedJobConfig> {
+  if (!ctx.feedJobConfig) {
+    ctx.feedJobConfig = await loadFeedJobConfigSnapshotOrDefaults(
+      ctx.env,
+      (err) =>
+        structuredLog.warn("data_providers.feed_job_config_load_failed", {
+          message: `[data-providers] feed-job config could not be read — serving this request on env + file defaults: ${err instanceof Error ? err.message : String(err)}`,
+        }),
+    );
+  }
+  return ctx.feedJobConfig;
 }
 
 function feedDatasetStoreFor(
@@ -534,7 +663,7 @@ async function feedViewFor(
   ctx: DataProviderRoutesContext,
   providerId: DataProviderId,
 ): Promise<unknown> {
-  const def = feedRegistryFor(ctx).forSource(providerId);
+  const def = (await feedRegistryFor(ctx)).forSource(providerId);
   if (!def) return null;
   const store = feedDatasetStoreFor(ctx);
   if (!store) {
@@ -646,9 +775,7 @@ async function boundedFeedDispatch<T>(
   jobId: string,
   work: () => Promise<T>,
 ): Promise<T> {
-  const timeouts = resolveFeedJobTimeouts(
-    ctx.env as unknown as Record<string, unknown>,
-  );
+  const timeouts = (await feedJobConfigFor(ctx)).timeouts;
   const boundMs = timeouts.executionMs + timeouts.captureMs;
   try {
     return await withFeedDeadline(
@@ -912,7 +1039,7 @@ async function catalogFeedJobSurfaceViews(
 ): Promise<FeedJobSurfaceView[]> {
   const rows = await buildCatalogFeedJobSurfaceViews({
     providerId,
-    registry: feedRegistryFor(ctx),
+    registry: await feedRegistryFor(ctx),
     datasetStore: feedDatasetStoreFor(ctx),
     nowMs: Date.now(),
   });
@@ -1077,6 +1204,10 @@ export async function handleDataProviderRoutes(
   const feedRunMatch = path.match(/^\/data-providers\/([^/]+)\/feed-run$/);
   // #3535: the pipeline feed-jobs surface (list + per-job actions).
   const feedJobsMatch = path.match(/^\/data-providers\/([^/]+)\/feed-jobs$/);
+  // #6799 — the feed-job config route (operator-only read/write).
+  // A literal path: "feed-jobs" would otherwise parse as a provider
+  // id with action "config" under the generic action match below.
+  const feedJobsConfigMatch = path === "/data-providers/feed-jobs/config";
   // #6048 - the bounded artifact preview (the page's Output action).
   const feedArtifactMatch = path.match(/^\/data-providers\/([^/]+)\/feed-artifact$/);
   const feedJobActionMatch = path.match(
@@ -1114,9 +1245,156 @@ export async function handleDataProviderRoutes(
   const pipelineChainActionMatch = path.match(
     /^\/data-providers\/([^/]+)\/pipeline-chains\/([^/]+)\/([a-z_]+)$/,
   );
-  if (!isList && !oneMatch && !actionMatch && !feedRunMatch && !feedJobsMatch && !feedArtifactMatch && !feedJobActionMatch && !enrichJobsMatch && !enrichJobActionMatch && !analyzeJobsMatch && !analyzeJobActionMatch && !generateJobsMatch && !generateJobActionMatch && !deliverJobsMatch && !deliverJobActionMatch && !pipelineChainsMatch && !pipelineChainActionMatch) return null;
+  if (!isList && !oneMatch && !actionMatch && !feedRunMatch && !feedJobsMatch && !feedJobsConfigMatch && !feedArtifactMatch && !feedJobActionMatch && !enrichJobsMatch && !enrichJobActionMatch && !analyzeJobsMatch && !analyzeJobActionMatch && !generateJobsMatch && !generateJobActionMatch && !deliverJobsMatch && !deliverJobActionMatch && !pipelineChainsMatch && !pipelineChainActionMatch) return null;
 
   try {
+    // #6799 — GET/POST /data-providers/feed-jobs/config
+    // (operator-only feed-job config read/write; externally
+    // /api/data-providers/feed-jobs/config through the Worker
+    // mount). GET returns the effective values + their source
+    // (env / d1 / file). POST validates each entry fail-closed
+    // (unknown key / mistyped / out-of-range → 400 naming the
+    // key) and writes the D1 rows, then returns the fresh view.
+    // Handled before the generic action match (see above).
+    if (feedJobsConfigMatch && (request.method === "GET" || request.method === "POST")) {
+      const login = ctx.userLogin;
+      if (!login) {
+        return Response.json(
+          { error: "Unauthorized: verified login required." },
+          { status: 401 },
+        );
+      }
+      if (!(await isFeedJobConfigOperator(ctx.env, login))) {
+        return Response.json(
+          { error: "Forbidden: only a store operator may read or set feed-job config." },
+          { status: 403 },
+        );
+      }
+      if (request.method === "GET") {
+        let snapshot;
+        try {
+          // One memoized load (feedJobConfigFor), shared with the
+          // registry below: the view and the jobs array come from
+          // the same snapshot. A stored row that fails validation
+          // throws FEED_JOB_CONFIG_INVALID → 500 (fail-closed);
+          // a transport failure degrades to env+file defaults.
+          snapshot = await feedJobConfigFor(ctx);
+        } catch (err) {
+          if (
+            err instanceof Error &&
+            err.message.startsWith("FEED_JOB_CONFIG_INVALID")
+          ) {
+            return Response.json({ error: err.message }, { status: 500 });
+          }
+          return Response.json(
+            { error: "Feed-job config store unavailable." },
+            { status: 503 },
+          );
+        }
+        const registry = await feedRegistryFor(ctx);
+        return Response.json({
+          config: snapshot.view(),
+          jobs: feedJobConfigJobs(snapshot, registry),
+        });
+      }
+      const adapter = createFeedJobConfigAdapter(ctx.env);
+      if (!adapter) {
+        return Response.json(
+          { error: "Feed-job config store unavailable: AGENT_DB is not bound." },
+          { status: 503 },
+        );
+      }
+      try {
+        await ensureFeedJobConfigSchema(adapter.db);
+      } catch {
+        return Response.json(
+          { error: "Feed-job config store unavailable." },
+          { status: 503 },
+        );
+      }
+      const body = (await request.json().catch(() => ({}))) as unknown;
+      const values = (body as { values?: unknown })?.values;
+      if (!values || typeof values !== "object" || Array.isArray(values)) {
+        return Response.json(
+          { error: "POST body must be { values: { \"<key>\": <value>, ... } }." },
+          { status: 400 },
+        );
+      }
+      const rows: FeedJobConfigRow[] = [];
+      const deleted: string[] = [];
+      try {
+        for (const [key, value] of Object.entries(
+          values as Record<string, unknown>,
+        )) {
+          // A null value clears the override: the D1 row is
+          // deleted and the value returns to env / file. The key
+          // shape is validated (same single grammar as the value
+          // validator); a delete of a missing row is a no-op.
+          if (value === null) {
+            assertFeedJobConfigKey(key);
+            deleted.push(key);
+            continue;
+          }
+          const row: FeedJobConfigRow = {
+            key,
+            valueJson: JSON.stringify(value),
+            updatedAtMs: Date.now(),
+          };
+          parseFeedJobConfigRow(row);
+          rows.push(row);
+        }
+        // Per-job keys name a registered job: a cadence/stale
+        // override for an unregistered job id is a typo, not
+        // config — refuse it by name before writing anything.
+        // (Applies to deletes too: clearing a row for a job that
+        // was never registered is the same typo.) Registered =
+        // the feed-job registry plus the pipeline universe jobs
+        // (#6799: their cadences are feed-job config too, and the
+        // route lists them — refusing them here would make the
+        // universe cadences unwritable through the one surface).
+        const registry = await feedRegistryFor(ctx);
+        const universeJobIds = new Set(
+          FEED_PIPELINE_CATALOG.filter((e) => e.dataset === "universe").map(
+            (e) => e.jobId,
+          ),
+        );
+        for (const key of [...rows.map((row) => row.key), ...deleted]) {
+          const m = key.match(
+            /^feedJob:(.+):(cadenceMinutes|staleAfterMinutes)$/,
+          );
+          if (m && !registry.get(m[1]) && !universeJobIds.has(m[1])) {
+            throw new Error(
+              `FEED_JOB_CONFIG_INVALID: unknown feed job "${m[1]}" — no such feed job is registered.`,
+            );
+          }
+        }
+      } catch (err) {
+        return Response.json(
+          { error: err instanceof Error ? err.message : String(err) },
+          { status: 400 },
+        );
+      }
+      for (const row of rows) await adapter.set(row.key, row.valueJson);
+      for (const key of deleted) await adapter.delete(key);
+      await ctx.recordAudit("data_provider.feed_job_config_set", "orchestrator", {
+        actor: login,
+        keys: rows.map((row) => row.key),
+        ...(deleted.length > 0 ? { deleted } : {}),
+      });
+      const snapshot = await loadFeedJobConfigSnapshot(ctx.env);
+      const registry = await feedRegistryFor(ctx);
+      return Response.json({
+        config: snapshot.view(),
+        // Job ids / source / dataset come from the registry plus
+        // the universe jobs (feedJobConfigJobs); the cadence /
+        // stale VALUES come from the fresh snapshot, not the
+        // registry — the memoized registry predates the writes
+        // above and would report the old values.
+        jobs: feedJobConfigJobs(snapshot, registry),
+        updated: rows.map((row) => row.key),
+        ...(deleted.length > 0 ? { deleted } : {}),
+      });
+    }
     // ---- reads ----
     // #2303: when the host wires the config port, reads run on
     // D1 through it; otherwise the legacy DO-store reads run.
@@ -1211,7 +1489,7 @@ export async function handleDataProviderRoutes(
     // fetches (the read path has no provider in its inputs).
     if (request.method === "GET" && actionMatch && actionMatch[2] === "feed") {
       const id = decodeURIComponent(actionMatch[1]) as DataProviderId;
-      const def = feedRegistryFor(ctx).forSource(id);
+      const def = (await feedRegistryFor(ctx)).forSource(id);
       if (!def) {
         return Response.json(
           {
@@ -1249,7 +1527,7 @@ export async function handleDataProviderRoutes(
     // persisted copy only; a missing copy is a coded 404, never a fetch.
     if (request.method === "GET" && feedArtifactMatch) {
       const id = decodeURIComponent(feedArtifactMatch[1]) as DataProviderId;
-      const def = feedRegistryFor(ctx).forSource(id);
+      const def = (await feedRegistryFor(ctx)).forSource(id);
       if (!def) {
         return Response.json(
           {
@@ -1323,7 +1601,7 @@ export async function handleDataProviderRoutes(
         );
       }
       const id = decodeURIComponent(feedRunMatch[1]) as DataProviderId;
-      const registry = feedRegistryFor(ctx);
+      const registry = await feedRegistryFor(ctx);
       const def = registry.forSource(id);
       if (!def) {
         return Response.json(

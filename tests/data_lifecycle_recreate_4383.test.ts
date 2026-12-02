@@ -436,7 +436,11 @@ describe("recreate, tenant scope (#4383)", () => {
     // #6874 adds migration 0098 (account_bindings +
     // account_binding_registries tables, both selected on this
     // world): 342 → 344.
-    expect(body.d1.selected).toHaveLength(344);
+    // #6799 adds migration 0099 (agent_feed_job_config table +
+    // 2 goal tombstones): the table creation is selected (+1); the
+    // 2 tombstone UPDATEs are seed-kind and skipped on this world
+    // (their table's creation is not selected) — 344 → 345.
+    expect(body.d1.selected).toHaveLength(345);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -444,7 +448,10 @@ describe("recreate, tenant scope (#4383)", () => {
     // #6101's 0093 adds 1 skipped D1 step on this world: the carriers
     // DROP is unselected (nothing to drop — the CREATE leg is gone):
     // 33 → 34.
-    expect(body.d1.skipped).toHaveLength(34);
+    // #6799's 0099 adds 2 skipped D1 steps on this world: the 2 goal
+    // tombstone UPDATEs are seed-kind and skipped (their table's
+    // creation is not selected) — 34 → 36.
+    expect(body.d1.skipped).toHaveLength(36);
     // Two member instances (alice, bob), each planning the fresh DO leg.
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {
@@ -565,7 +572,8 @@ describe("recreate, tenant scope (#4383)", () => {
     // #6874 adds migration 0098 (account_bindings +
     // account_binding_registries tables, both executed on this
     // world): 342 → 344.
-    expect(body.d1.report.executed).toHaveLength(344);
+    // #6799: migration 0099, same +1 as the preview above.
+    expect(body.d1.report.executed).toHaveLength(345);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {

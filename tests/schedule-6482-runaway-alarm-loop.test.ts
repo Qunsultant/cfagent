@@ -1361,8 +1361,11 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
     // (the five system seeds moved to the onStart reconcile), so
     // the store holds 10 with the created row — and the created id
     // appears exactly once, which is the no-second-row assertion.
+    // #6799: migration 0092 seeds only the 7 goal rows now (the two
+    // index-refresh goals are retired), so the store holds 8 with the
+    // created row.
     const rows = await d1Store(mockD1).list();
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(8);
     expect(rows.filter((row) => row.id === (first.body.schedule as Record<string, unknown>).id)).toHaveLength(1);
   });
 });

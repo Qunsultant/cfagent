@@ -85,7 +85,7 @@ describe("built-in scheduled goals endpoint (#3996)", () => {
     expect(res.status).toBe(401);
   });
 
-  it("authenticated GET lists all 9 built-ins with their canonical values", async () => {
+  it("authenticated GET lists all 7 built-ins with their canonical values", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(req("GET", "/api/schedule/builtin-goals", undefined, SESSION_ID), env);
     expect(res.status).toBe(200);
@@ -102,9 +102,9 @@ describe("built-in scheduled goals endpoint (#3996)", () => {
       }[];
     };
     expect(body.ok).toBe(true);
-    expect(body.goals).toHaveLength(9);
+    expect(body.goals).toHaveLength(7); // #6799: 9 − 2 retired index-refresh goals
     const byId = new Map(body.goals.map((g) => [g.id, g]));
-    expect(new Set(body.goals.map((g) => g.id)).size).toBe(9);
+    expect(new Set(body.goals.map((g) => g.id)).size).toBe(7);
     expect(byId.get("daily-qa-sweep")).toMatchObject({
       name: "Daily QA sweep",
       cron: "0 6 * * *",
@@ -150,19 +150,10 @@ describe("built-in scheduled goals endpoint (#3996)", () => {
       enabled: true,
       timeZone: "UTC",
     });
-    expect(byId.get("index-refresh-wikipedia")).toMatchObject({
-      cron: "0 4 * * 0",
-      operation: "index.refresh_wikipedia",
-      enabled: true,
-      timeZone: "UTC",
-    });
-    expect(byId.get("index-refresh-holdings")).toMatchObject({
-      cron: "0 3 * * *",
-      operation: "index.refresh_holdings",
-      budgetCents: 1,
-      enabled: false,
-      timeZone: "UTC",
-    });
+    // Issue #6799 — the index-refresh goals are retired: the
+    // refresh rides the feed job, not the goals list.
+    expect(byId.get("index-refresh-wikipedia")).toBeUndefined();
+    expect(byId.get("index-refresh-holdings")).toBeUndefined();
     // Issue #4411: the monthly Autopilot evaluation.
     expect(byId.get("autopilot-monthly-evaluation")).toMatchObject({
       name: "Autopilot monthly evaluation",
@@ -180,8 +171,6 @@ describe("built-in scheduled goals endpoint (#3996)", () => {
       "resource-daily-rollup",
       "resource-cap-alert",
       "resource-dashboard-comparison",
-      "index-refresh-wikipedia",
-      "index-refresh-holdings",
       "autopilot-monthly-evaluation",
     ]);
   });

@@ -168,7 +168,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // 567 → 571.
     // #6874 adds migration 0098 (account_bindings +
     // account_binding_registries tables, each one step): 571 → 573.
-    expect(p.steps).toHaveLength(573);
+    // #6799 adds migration 0099 (agent_feed_job_config table + 2 goal
+    // tombstone UPDATEs, each one step): 573 → 576.
+    expect(p.steps).toHaveLength(576);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -230,7 +232,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // 567 → 571.
     // #6874 adds migration 0098 (account_bindings +
     // account_binding_registries tables, each one step): 571 → 573.
-    expect(harness).toHaveLength(573);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    // #6799 adds migration 0099 (agent_feed_job_config table + 2 goal
+    // tombstone UPDATEs, each one step): 573 → 576.
+    expect(harness).toHaveLength(576);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -432,8 +436,14 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // #6874 adds migration 0098 (account_bindings +
     // account_binding_registries tables, both selected on a fresh D1
     // leg): 330 → 332.
-    expect(selected.schema).toHaveLength(332);
-    expect(selected.seeds).toHaveLength(19);
+    // #6799 adds migration 0099 (agent_feed_job_config CREATE TABLE,
+    // selected on a fresh D1 leg): 332 → 333. The 2 goal tombstone
+    // UPDATEs are seed-form and ARE selected as seeds on a fresh leg:
+    // seeds 19 → 21 (CORRECTION of the earlier "seeds stays 19" note —
+    // the first run of this test failed at the schema pin first, so
+    // the seeds pin had not run yet).
+    expect(selected.schema).toHaveLength(333);
+    expect(selected.seeds).toHaveLength(21);
     // #6101's 0093 adds 1 skipped D1 step: the carriers DROP is
     // unselected on a fresh D1 leg (nothing to drop — the CREATE leg
     // is gone): 26 → 27.

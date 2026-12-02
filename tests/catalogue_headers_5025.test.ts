@@ -72,7 +72,8 @@ describe("#5025 schemaComponent barrel & membership store naming", () => {
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes): D1 320 → 327.
     // #6699 adds migration 0097 (D1 delivery-claims and quota tables + the quota scope index): D1 327 → 331.
     // #6874 adds migration 0098 (account_bindings + account_binding_registries tables): D1 331 → 333.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(333);
+    // #6799 adds migration 0099 (agent_feed_job_config table + 2 goal tombstones): D1 333 → 336.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(336);
     expect(ORM_CATALOGUE_ENTRIES.length).toBe(35);
     // Issue #6167 adds 1 remainder entry (mas_async_jobs.host_version):
     // 64 → 65. Issue #5100 (F3 of #5094) adds 13 remainder entries (4

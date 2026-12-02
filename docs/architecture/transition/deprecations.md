@@ -43,6 +43,15 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: `runShardedRetired5828` — none in live code; five route test files keep a throwing fake under the retired name as a tripwire (`tests/market_data_research_routes_extraction.test.ts`, `tests/paid_screen_stock_routes_2373.test.ts`, `tests/screener_workflow_routes.test.ts`, `tests/screening_schema_parity.test.ts`, `tests/stock_entry_routing_4278.test.ts`). `createScreenerStepRegistryRetired5828` — no production callers; five test files keep calling the retired name (`tests/goal_composition_nodes_6072.test.ts`, `tests/screener_cutover_4192.test.ts`, `tests/screener_deliver_generic_5826.test.ts`, `tests/screener_goal_definition_5873.test.ts`, `tests/screener_substrate_4190.test.ts`).
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
 
+## 2026-12-01 — #6799 retires the index-refresh goals, the J6 discrete wrapper, and the standalone nasdaq100 universe job
+
+- File: `config/builtin-scheduled-goals.json` (the `index-refresh-wikipedia` and `index-refresh-holdings` entries removed; the goal tick branches in `src/agents/scheduled-agent.ts` removed with them); `src/services/discreteJobExecutors.ts` (`executeIndexRefreshJob` marked `@deprecated` in place, removed from `DISCRETE_JOB_IDS` and `DISCRETE_JOB_EXECUTORS`); `src/services/feedPipelineJobs.ts` (the standalone nasdaq100 universe job removed from `FEED_PIPELINE_CATALOG`; `buildNasdaqUniverseJobDefinition` and `NASDAQ100_UNIVERSE_JOB_ID` marked `@deprecated` in place).
+- Date: 2026-12-01
+- Reason: Issue #6799 (SupraFlo R2 parity, B item 5). The index-list refresh is the parameterized feed job's universe-hydration step and its scheduled universe jobs — one feed job, no goals, no discrete wrapper, no standalone job. The two goal entries are retired through the #6503 tombstone mechanism (migration 0099); the stored nasdaq100 definition is redefined once with its schedule disabled by `ensureFeedPipelineJobs`, because `registerSchedules` enumerates stored definitions.
+- Replacement: the group universe jobs (`wikipedia-universe` weekly, `holdings-universe` daily, `listings-universe` weekly) on the `feed.universe` step in `JobPipelineWorkflow`, fired by the pipeline tick; the hydration step for cold stores.
+- Consumers at deprecation: zero live callers — the wikipedia goal tick was the discrete wrapper's only live caller and the goal is retired with it; the nasdaq100 definition's only firing path was its stored schedule, disabled by the ensure path. Legacy unit tests only.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-11-29 — #6836 retires the bespoke screener workflow host
 
 - File: `src/workflows/screenerWorkflow.ts` (marked DEPRECATED in place; the workflow class export removed from `src/server.ts` and `src/server/exports.ts`; the workflow binding removed from `wrangler.jsonc` and `src/types.ts`).

@@ -53,10 +53,12 @@ import {
   executeIndexListRefreshJob,
   type IndexListJobResult,
 } from "./indexListJob";
+import type { ResolvedFeedJobConfig } from "./feedJobConfig";
 import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
   withFeedDeadline,
+  type FeedJobTimeouts,
 } from "./feedJobTimeouts";
 import type { IndexListFetchService } from "./indexListProducer";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
@@ -76,7 +78,16 @@ import {
 export const FEED_PULL_STEP = "feed.pull";
 export const FEED_UNIVERSE_STEP = "feed.universe";
 
-/** The Nasdaq-100 universe job (the stored index list's refresh). */
+/**
+ * @deprecated #6799 — the standalone Nasdaq-100 universe job is
+ * subsumed by the wikipedia group job (`wikipedia-universe`).
+ * Superseded by src/services/feedPipelineJobs.ts
+ * (`buildUniverseJobDefinition`: `wikipedia-universe` /
+ * `holdings-universe` / `listings-universe`). The
+ * constant stays exported for the deprecated builder below and
+ * for lineage pins; no new definition uses it. See
+ * docs/architecture/transition/deprecations.md.
+ */
 export const NASDAQ100_UNIVERSE_JOB_ID = "nasdaq-nasdaq100-universe";
 
 /** One catalog entry: how the surfaces name and find a feed job. */
@@ -91,6 +102,20 @@ export interface FeedPipelineCatalogEntry {
   label: string;
   /** Lower-case name fragments the copilot/UX resolution accepts. */
   aliases: readonly string[];
+  /**
+   * #6799 — universe jobs only: the indices the job refreshes
+   * (one job per refresh group, parameter = its index set).
+   * Absent = not a universe job.
+   */
+  indices?: readonly IndexId[];
+  /**
+   * #6799 — universe jobs only: the initial schedule cadence
+   * in minutes (the file default; a D1 feed-job config row
+   * `feedJob:<jobId>:cadenceMinutes` overrides it for a NEW
+   * definition — the stored schedule of an existing definition
+   * is operator configuration).
+   */
+  cadenceMinutes?: number;
 }
 
 /**
@@ -344,13 +369,47 @@ export const FEED_PIPELINE_CATALOG: readonly FeedPipelineCatalogEntry[] = [
     aliases: ["public options chains"],
   },
   {
-    jobId: NASDAQ100_UNIVERSE_JOB_ID,
+    jobId: "wikipedia-universe",
     sourceId: "nasdaq",
     dataset: "universe",
-    family: "index100",
+    family: "index",
     consumers: ["feed jobs"],
-    label: "Nasdaq-100 universe (stored index list)",
-    aliases: ["nasdaq", "nasdaq100", "nasdaq-100", "nasdaq universe"],
+    label: "Wikipedia index universes (stored index lists)",
+    aliases: ["wikipedia", "wikipedia universe", "index universe"],
+    // #6799 — the Wikipedia refresh group (dow, sp500, sp100,
+    // nasdaq100, sp400 + 11 sectors), weekly. sourceId stays
+    // "nasdaq": the catalog's sourceId is the closed 5-provider
+    // taxonomy (DataProviderId) and the universe step's lineage
+    // already names "nasdaq" for every universe run.
+    indices: INDEX_REFRESH_INDICES.wikipedia,
+    cadenceMinutes: 10080,
+  },
+  {
+    jobId: "holdings-universe",
+    sourceId: "nasdaq",
+    dataset: "universe",
+    family: "index",
+    consumers: ["feed jobs"],
+    label: "iShares holdings universes (stored index lists)",
+    aliases: ["ishares", "holdings", "holdings universe"],
+    // #6799 — the ETF holdings refresh group (russell2000,
+    // russell1000, russell3000), daily. The holdings fetcher
+    // (§4) is the source; the job is the schedule.
+    indices: INDEX_REFRESH_INDICES.holdings,
+    cadenceMinutes: 1440,
+  },
+  {
+    jobId: "listings-universe",
+    sourceId: "nasdaq",
+    dataset: "universe",
+    family: "index",
+    consumers: ["feed jobs"],
+    label: "Listings universes (stored index lists)",
+    aliases: ["listings", "listings universe"],
+    // #6799 — the listings-derived refresh group (tech, etf,
+    // lev_etf), weekly.
+    indices: INDEX_REFRESH_INDICES.listings,
+    cadenceMinutes: 10080,
   },
 ];
 
@@ -397,29 +456,82 @@ export function buildFeedPipelineJobDefinition(def: FeedJobDefinition): unknown 
   };
 }
 
-/** The raw J1 definition for the Nasdaq-100 universe job. */
-export function buildNasdaqUniverseJobDefinition(cadenceMinutes: number): unknown {
+/**
+ * #6799 — the raw J1 definition for one universe job: one
+ * `feed.universe` step over the job's index set, on the given
+ * cadence. One job per refresh group, parameter = its indices.
+ */
+export function buildUniverseJobDefinition(
+  jobId: string,
+  label: string,
+  indices: readonly IndexId[],
+  cadenceMinutes: number,
+): unknown {
   return {
-    jobId: NASDAQ100_UNIVERSE_JOB_ID,
-    name: "Feed — Nasdaq-100 universe (stored index list)",
+    jobId,
+    name: `Feed — ${label}`,
     root: {
       kind: "feed",
-      steps: [{ step: FEED_UNIVERSE_STEP, params: { index: "nasdaq100" } }],
+      steps: [{ step: FEED_UNIVERSE_STEP, params: { indices: [...indices] } }],
       inputs: { sources: ["nasdaq"], datasets: ["universe"] },
       schedule: { enabled: true, interval: `every ${cadenceMinutes} minutes` },
     },
   };
 }
 
+/**
+ * @deprecated #6799 — the standalone Nasdaq-100 universe job is
+ * subsumed by the wikipedia group job (`wikipedia-universe`, §5).
+ * Superseded by src/services/feedPipelineJobs.ts
+ * (`buildUniverseJobDefinition`: `wikipedia-universe` /
+ * `holdings-universe` / `listings-universe`).
+ * Kept as a thin wrapper so the retired definition's shape stays
+ * constructible (the ensure path redefines a stored copy with its
+ * schedule disabled); no new definition uses it. See
+ * docs/architecture/transition/deprecations.md.
+ */
+export function buildNasdaqUniverseJobDefinition(cadenceMinutes: number): unknown {
+  return buildUniverseJobDefinition(
+    NASDAQ100_UNIVERSE_JOB_ID,
+    "Nasdaq-100 universe (stored index list)",
+    ["nasdaq100"],
+    cadenceMinutes,
+  );
+}
+
 /** Every raw feed-job definition, in catalog order. */
 export function buildAllFeedPipelineJobDefinitions(
   env: Record<string, string | undefined>,
+  // #6799 — the resolved feed-job config, when the caller
+  // resolved it: its merged knobs (env > D1 row > file
+  // default) build the registry, so a D1 cadence edit sets
+  // the stored schedule interval of a NEW definition. The
+  // stored schedule of an existing definition is still
+  // operator configuration (withSchedulePreserved).
+  feedJobConfig?: ResolvedFeedJobConfig,
 ): unknown[] {
-  const registry = buildFeedJobRegistry(env);
+  const registry = buildFeedJobRegistry(
+    feedJobConfig ? feedJobConfig.mergedKnobs(env) : env,
+  );
   const definitions: unknown[] = FEED_PIPELINE_CATALOG.map((entry) => {
-    if (entry.jobId === NASDAQ100_UNIVERSE_JOB_ID) {
-      const yahoo = registry.get("yahoo-nasdaq100-quotes");
-      return buildNasdaqUniverseJobDefinition(yahoo?.cadenceMinutes ?? FEED_JOB_DEFAULTS.cadenceMinutes);
+    // #6799 — a universe job is one `feed.universe` step over its
+    // index set. Its cadence resolves env knob > D1 row > the
+    // catalog's file default, through the same snapshot the
+    // registry uses — a D1 cadence edit sets the stored schedule
+    // interval of a NEW definition (an existing definition's
+    // stored schedule is operator configuration).
+    if (entry.dataset === "universe") {
+      const indices = entry.indices ?? ["nasdaq100"];
+      const cadenceMinutes =
+        feedJobConfig?.cadenceMinutes(entry.jobId) ??
+        entry.cadenceMinutes ??
+        FEED_JOB_DEFAULTS.cadenceMinutes;
+      return buildUniverseJobDefinition(
+        entry.jobId,
+        entry.label,
+        indices,
+        cadenceMinutes,
+      );
     }
     const def = registry.get(entry.jobId);
     if (!def) {
@@ -442,9 +554,12 @@ export async function ensureFeedPipelineJobs(
   control: JobPipelineControl,
   stores: JobPipelineStores,
   env: Record<string, string | undefined>,
+  // #6799 — the resolved feed-job config, when the caller
+  // resolved it (see buildAllFeedPipelineJobDefinitions).
+  feedJobConfig?: ResolvedFeedJobConfig,
 ): Promise<string[]> {
   const ensured: string[] = [];
-  for (const raw of buildAllFeedPipelineJobDefinitions(env)) {
+  for (const raw of buildAllFeedPipelineJobDefinitions(env, feedJobConfig)) {
     const jobId = (raw as { jobId: string }).jobId;
     const existing = await stores.definitions.getDefinition(jobId);
     // #3530: the stored schedule is operator configuration — a
@@ -459,6 +574,32 @@ export async function ensureFeedPipelineJobs(
     }
     await control.defineJob(effective);
     ensured.push(jobId);
+  }
+  // #6799 — retire the stored nasdaq100 universe definition
+  // (subsumed by the wikipedia group job): a stored definition
+  // outlives its catalog entry, and registerSchedules enumerates
+  // STORED definitions — so the stored copy is redefined once
+  // with its schedule disabled. Without this the orphaned
+  // definition would keep firing on its 30-day interval. The
+  // check is idempotent: an already-disabled copy is left alone.
+  const retiredNasdaq = await stores.definitions.getDefinition(
+    NASDAQ100_UNIVERSE_JOB_ID,
+  );
+  if (retiredNasdaq) {
+    const raw = retiredNasdaq.rawConfig as {
+      root?: { schedule?: Record<string, unknown> };
+    } | null;
+    const schedule = raw?.root?.schedule;
+    if (schedule && schedule.enabled !== false) {
+      const disabled = {
+        ...((retiredNasdaq.rawConfig as Record<string, unknown>) ?? {}),
+        root: {
+          ...((raw?.root as Record<string, unknown>) ?? {}),
+          schedule: { ...schedule, enabled: false },
+        },
+      };
+      await control.defineJob(disabled);
+    }
   }
   return ensured;
 }
@@ -514,6 +655,14 @@ export interface FeedStepDeps {
    * method "unavailable"); the other feed jobs ignore it.
    */
   env?: Env;
+  /**
+   * #6799 — the resolved feed-job timeouts, when the caller
+   * resolved the config (one read path: env > D1 row > file
+   * default). Omitted ⇒ the timeouts resolve from env knobs +
+   * file defaults, exactly as before. Rides into the runner
+   * deps so every feed leg shares it.
+   */
+  feedJobTimeouts?: FeedJobTimeouts;
 }
 
 /** The coded refusal every unwired feed step fails its run with. */
@@ -782,8 +931,13 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
               service: deps.indexRefresh.service,
               indices: [effectiveUniverse!],
             }),
-            resolveFeedJobTimeouts(
-              (deps.env ?? {}) as Record<string, unknown>,
+            // #6799 — the resolved timeouts when the caller
+            // resolved the config, else env knobs + file defaults.
+            (
+              deps.feedJobTimeouts ??
+              resolveFeedJobTimeouts(
+                (deps.env ?? {}) as Record<string, unknown>,
+              )
             ).refreshMs,
             FEED_JOB_CODES.refreshTimeout,
           );
@@ -870,6 +1024,11 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       // dataset (not only sentiment), so the feed leg bounds
       // resolve from their env knobs on every feed run.
       ...(deps.env ? { env: deps.env } : {}),
+      // #6799 — the resolved timeouts ride with the runner deps
+      // when the caller resolved the config.
+      ...(deps.feedJobTimeouts
+        ? { feedJobTimeouts: deps.feedJobTimeouts }
+        : {}),
     };
     const result: FeedRunResult =
       def.dataset === "fundamentals"
@@ -955,38 +1114,61 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
 
   registry.register(FEED_UNIVERSE_STEP, async (ctx: JobStepContext) => {
     if (!deps.indexRefresh) {
-      throw feedNotConfigured(NASDAQ100_UNIVERSE_JOB_ID, "the index-refresh wiring");
+      throw feedNotConfigured(ctx.jobId, "the index-refresh wiring");
     }
-    const index = resolveUniverseIndex(ctx.params);
+    // #6799 — one step over the job's index set (the `indices`
+    // param); a single `index` param still resolves to one
+    // index, so the historical nasdaq100 invocation is unchanged.
+    const indices = resolveUniverseIndices(ctx.params);
     const result: IndexListJobResult = await executeIndexListRefreshJob({
       store: deps.indexRefresh.store,
       service: deps.indexRefresh.service,
-      indices: [index],
+      indices,
     });
     // executeIndexListRefreshJob throws when every index failed,
-    // so reaching here means the stored list was refreshed (a
-    // partial result still names its failures in the output).
-    const artifact = result.artifacts[0];
+    // so reaching here means at least one stored list was refreshed
+    // (a partial result still names its failures in the output).
+    const artifacts = result.artifacts.map((artifact) => ({
+      artifactId: artifact.artifactId,
+      index: artifact.index,
+      memberCount: artifact.memberCount,
+      snapshotDate: artifact.snapshotDate,
+    }));
+    const first = result.artifacts[0];
     return {
       output: {
-        // #5499: the nasdaq100 job keeps its constant id byte-for-byte; a
-        // run of any other index names its own job, never the nasdaq100 one.
-        feedJobId: index === "nasdaq100" ? NASDAQ100_UNIVERSE_JOB_ID : ctx.jobId,
+        // A run names its own job — never the retired nasdaq100 one.
+        feedJobId: ctx.jobId,
         sourceId: "nasdaq",
         dataset: "universe",
-        index,
+        indices,
         status: result.status,
-        artifactId: artifact?.artifactId ?? null,
-        memberCount: artifact?.memberCount ?? 0,
-        snapshotDate: artifact?.snapshotDate ?? null,
+        artifacts,
+        // Single-index runs keep the scalar fields the old
+        // nasdaq100 output carried (back-compat for readers).
+        ...(indices.length === 1
+          ? {
+              index: indices[0],
+              artifactId: first?.artifactId ?? null,
+              memberCount: first?.memberCount ?? 0,
+              snapshotDate: first?.snapshotDate ?? null,
+              ...(first?.artifactId
+                ? { snapshotId: first.artifactId }
+                : {}),
+              ...(first?.snapshotDate
+                ? { freshness: first.snapshotDate }
+                : {}),
+            }
+          : {}),
         // Issue #6762: the same lineage shape as feed.pull
         // (connector resolves from sourceId in the linkage).
         connectorVersion: "unversioned",
-        ...(artifact?.artifactId ? { snapshotId: artifact.artifactId } : {}),
-        ...(artifact?.snapshotDate ? { freshness: artifact.snapshotDate } : {}),
         failures: result.failures,
       },
-      descriptor: `${index} universe refreshed: ${artifact?.memberCount ?? 0} members (snapshot ${artifact?.snapshotDate ?? "unknown"})`,
+      descriptor:
+        indices.length === 1
+          ? `${indices[0]} universe refreshed: ${first?.memberCount ?? 0} members (snapshot ${first?.snapshotDate ?? "unknown"})`
+          : `${indices.length} universes refreshed: ${result.artifacts.map((a) => `${a.index} (${a.memberCount})`).join(", ")}`,
     };
   });
 
@@ -1139,10 +1321,10 @@ export async function buildFeedJobSurfaceView(args: {
 /**
  * Issue #5499 — the universe step serves every index the refresh service can
  * serve, not nasdaq100 only. The known set is the refresh registry itself
- * (Wikipedia + holdings lists), so a new index reaches this step by being
- * added to that one list; an unknown id refuses by name with the known ones.
- * Absent means nasdaq100, the historical default, resolved here (not in the
- * handler) so the rule is one function.
+ * (Wikipedia + holdings + listings lists, #5956), so a new index reaches
+ * this step by being added to that one list; an unknown id refuses by name
+ * with the known ones. Absent means nasdaq100, the historical default,
+ * resolved here (not in the handler) so the rule is one function.
  */
 export function resolveUniverseIndex(params: Record<string, unknown>): IndexId {
   const raw = typeof params?.index === "string" ? params.index.trim() : "";
@@ -1150,6 +1332,7 @@ export function resolveUniverseIndex(params: Record<string, unknown>): IndexId {
   const known: readonly string[] = [
     ...INDEX_REFRESH_INDICES.wikipedia,
     ...INDEX_REFRESH_INDICES.holdings,
+    ...INDEX_REFRESH_INDICES.listings,
   ];
   if (!known.includes(index)) {
     throw new Error(
@@ -1157,4 +1340,34 @@ export function resolveUniverseIndex(params: Record<string, unknown>): IndexId {
     );
   }
   return index as IndexId;
+}
+
+/**
+ * #6799 — the universe step's index set: an `indices` array param
+ * (the group universe jobs), each entry resolved through the one
+ * rule above; a single `index` param (or none) resolves to one
+ * index, so the historical invocation is unchanged. An empty array
+ * refuses by name — a universe job with no indices is a definition
+ * error, never a silent no-op.
+ */
+export function resolveUniverseIndices(
+  params: Record<string, unknown>,
+): IndexId[] {
+  const raw = params?.indices;
+  if (raw !== undefined) {
+    if (!Array.isArray(raw) || raw.length === 0) {
+      throw new Error(
+        `${FEED_JOB_CODES.jobNotFound}: step "${FEED_UNIVERSE_STEP}" requires a non-empty "indices" array.`,
+      );
+    }
+    return raw.map((entry) => {
+      if (typeof entry !== "string") {
+        throw new Error(
+          `${FEED_JOB_CODES.jobNotFound}: step "${FEED_UNIVERSE_STEP}" requires string indices; got ${typeof entry}.`,
+        );
+      }
+      return resolveUniverseIndex({ index: entry });
+    });
+  }
+  return [resolveUniverseIndex(params)];
 }

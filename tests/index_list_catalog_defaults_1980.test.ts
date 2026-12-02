@@ -14,22 +14,12 @@ describe("catalog and defaults (real modules, no mocks)", () => {
     expect(entry!.operations).toEqual(["index.refresh_wikipedia", "index.refresh_holdings"]);
   });
 
-  it("DEFAULT_SCHEDULES carries the two index refresh goals with UTC cadences", () => {
+  it("DEFAULT_SCHEDULES no longer carries the index refresh goals (#6799)", () => {
     const byId = new Map(DEFAULT_SCHEDULES.map((g) => [g.id, g]));
-    expect(byId.get("index-refresh-wikipedia")).toMatchObject({
-      cron: "0 4 * * 0",
-      timeZone: "UTC",
-      operation: "index.refresh_wikipedia",
-      enabled: true,
-    });
-    // Holdings ships DISABLED: no holdings fetcher binding exists
-    // in code yet (see src/schedule.ts); forced triggerGoal still
-    // exercises it, and the operator enables it once bound.
-    expect(byId.get("index-refresh-holdings")).toMatchObject({
-      cron: "0 3 * * *",
-      timeZone: "UTC",
-      operation: "index.refresh_holdings",
-      enabled: false,
-    });
+    expect(byId.get("index-refresh-wikipedia")).toBeUndefined();
+    expect(byId.get("index-refresh-holdings")).toBeUndefined();
+    // The refresh rides the feed job (group universe jobs +
+    // hydration), not the goals list — seven built-ins remain.
+    expect(DEFAULT_SCHEDULES).toHaveLength(7);
   });
 });

@@ -36,7 +36,15 @@ import {
 } from "../data/d1JobRunRecordAdapter";
 import { declaredTaskIntervalSeconds, filterUndeclaredTasks } from "../services/unifiedScheduleManagement";
 import { isDue } from "../schedule";
+import { loadFeedJobConfigSnapshotOrDefaults } from "./feedJobConfig";
+import { createStructuredLogger } from "../observability/structuredLogger";
+import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { Env } from "../types";
+
+/** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
+const structuredLog = createStructuredLogger(createObservabilitySink({}), {
+  component: "services/pipelineTick",
+});
 
 export interface PipelineTickResult {
   /** Specs dispatched this tick. */
@@ -59,8 +67,20 @@ export async function fireDuePipelineSchedules(
 ): Promise<PipelineTickResult> {
   const result: PipelineTickResult = { fired: 0, skipped: 0, errors: [] };
   const seams = readPipelineDispatcherSeams(env);
+  // #6799 — the feed-job config resolves once per tick (one D1
+  // read) and rides the tick's context, so every feed run this
+  // tick shares one snapshot. A transport failure reading the
+  // rows degrades to env + file defaults (the previous behavior)
+  // and is logged, never fails the tick; an invalid stored row
+  // still throws, by name.
+  const feedJobConfig = await loadFeedJobConfigSnapshotOrDefaults(env, (err) =>
+    structuredLog.warn("pipeline_tick.feed_job_config_load_failed", {
+      message: `[pipeline-tick] feed-job config could not be read — running this tick on env + file defaults: ${err instanceof Error ? err.message : String(err)}`,
+    }),
+  );
   const ctx: ScheduledTasksPipelineContext = {
     env,
+    feedJobConfig,
     ...(seams.control ? { control: seams.control } : {}),
     ...(seams.startWorkflow ? { startWorkflow: seams.startWorkflow } : {}),
     ...(seams.workflowStatus ? { workflowStatus: seams.workflowStatus } : {}),

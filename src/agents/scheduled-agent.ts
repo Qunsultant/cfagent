@@ -302,6 +302,7 @@ import {
   resolveFeedJobTimeouts,
   withFeedDeadline,
 } from "../services/feedJobTimeouts";
+import { loadFeedJobConfigSnapshotOrDefaults } from "../services/feedJobConfig";
 import {
   buildFeedJobSurfaceView,
   FEED_PIPELINE_CATALOG,
@@ -396,10 +397,6 @@ import {
   releaseGoalFiring,
   type GoalFiringMarker,
 } from "../services/goalFiringClaims";
-import type {
-  IndexListJobResult,
-  IndexRefreshOperation,
-} from "../services/indexListJob";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -541,17 +538,6 @@ export interface ScheduledAgentCronOpts {
    * so a failed run stamps nothing and leaves the goal due.
    */
   chainExecutor?: (step: CompiledChainStep) => Promise<unknown>;
-  /**
-   * #1980: injected index-list refresh executor (tests, or a
-   * caller that already owns a store + fetchers). Absent, the
-   * branch below runs the Wikipedia goal's production path
-   * (D1 store via AGENT_DB + global fetch) and fails the
-   * holdings goal visibly until its fetcher is bound — never
-   * a silent no-op, never an invented holdings URL.
-   */
-  indexRefreshExecutor?: (
-    operation: IndexRefreshOperation,
-  ) => Promise<IndexListJobResult>;
   /**
    * #4411: injected monthly Autopilot evaluation executor (tests, or
    * a caller that already owns an evaluate path). Absent, the branch
@@ -2745,14 +2731,27 @@ export class ScheduledAgent extends PortThink {
         `feed_job_dispatch_start_refused: job "${jobId}" is not a feed job; no run was started.`,
       );
     }
-    const envStrings: Record<string, string> = {};
-    for (const [key, value] of Object.entries(this.env as Record<string, unknown>)) {
-      if (typeof value === "string") envStrings[key] = value;
-    }
-    const timeouts = resolveFeedJobTimeouts(envStrings);
+    // #6799 — the feed-job config resolves once per dispatch
+    // and rides the dispatch context; a transport failure
+    // reading the rows degrades to env + file defaults
+    // (logged, never fails the dispatch).
+    const feedJobConfig = await loadFeedJobConfigSnapshotOrDefaults(
+      this.env,
+      (err) =>
+        structuredLog.warn(
+          "scheduledAgent.feed_job_config_load_failed",
+          {
+            message: `[scheduled-agent] feed-job config could not be read — dispatching this feed job on env + file defaults: ${err instanceof Error ? err.message : String(err)}`,
+          },
+        ),
+    );
+    // The snapshot always resolves (the degrade path returns
+    // env + file defaults), so its timeouts are the bound.
+    const timeouts = feedJobConfig.timeouts;
     const doorBoundMs = timeouts.executionMs + timeouts.captureMs;
     const startWork = async (): Promise<{ jobId: string; dispatchId: string; residency: string }> => {
       const ctx = this.pipelineContext();
+      ctx.feedJobConfig = feedJobConfig;
       const control = createScheduledAgentPipelineControl(ctx, opts?.userLogin);
       await ensureScheduledAgentPipelineJobs(ctx, control);
       const operation = opts?.operation ?? "run";
@@ -3345,10 +3344,10 @@ export class ScheduledAgent extends PortThink {
         // goal id; the trigger derives from `triggeredBy` (forced →
         // manual, tick → scheduled); the async job id rides the
         // success branches that create an Orchestrator job (null
-        // elsewhere — social/resource/index/pipeline firings create
+        // elsewhere — social/resource/pipeline firings create
         // no Orchestrator job); workflowId is null except where the
         // success branch passes one — the discrete-job dispatches
-        // (opportunity-hunt, index-refresh-wikipedia, #6798) ride a
+        // (opportunity-hunt, #6798) ride a
         // workflow and pass its instance id. The values are identical
         // to the S1 hand-built ones; the resolver is now the one
         // place that derives them, so the write site cannot drift
@@ -3818,143 +3817,10 @@ export class ScheduledAgent extends PortThink {
           continue;
         }
 
-        if (
-          goal.operation === "index.refresh_wikipedia" ||
-          goal.operation === "index.refresh_holdings" ||
-          goal.operation === "index.refresh_listings"
-        ) {
-          // #1980 index-list refresh goals execute directly
-          // through the refresh job (the social.publish /
-          // resource.* precedent), never through createJob —
-          // createJob mints a pending descriptor and executes
-          // nothing. The catalog entry exists so addGoal accepts
-          // these operations.
-          //
-          // An injected executor wins (tests; a caller that
-          // already owns a store + fetchers). Otherwise the
-          // Wikipedia goal dispatches to the discrete-job
-          // workflow (#6798 D10) — the executor owns the D1
-          // store + the #1852 adapter's own Wikipedia URLs.
-          // The listings goal (#5956) runs the production path
-          // below with the listings-derived adapter bound to the
-          // live listings feed — its fetcher IS bound in code,
-          // so the goal is executable (its built-in entry is a
-          // follow-up activation). The holdings
-          // goal has no production fetcher binding in code (no
-          // ETF holdings-file URL is established anywhere in
-          // the repo): it fails visibly and stays due instead
-          // of fetching from an invented URL, and it ships
-          // DISABLED in the built-in goals config until the binding
-          // lands (see src/config/builtinScheduledGoals.ts). An all-failed job
-          // throws into the loop's catch below: tick error,
-          // goal stays due — the feed job's rule. A partial
-          // job stamps lastRun with its failures named as tick
-          // errors: the run happened, the fed indices are
-          // stored, and the next cadence re-fetches the failed
-          // ones (no retry storm inside one tick).
-          let refreshResult: IndexListJobResult;
-          if (opts?.indexRefreshExecutor) {
-            refreshResult = await opts.indexRefreshExecutor(
-              goal.operation as IndexRefreshOperation,
-            );
-          } else if (goal.operation === "index.refresh_holdings") {
-            tick.errors.push(
-              `${goal.id}: holdings fetcher not bound — no ETF holdings-file fetcher is bound in this deployment, goal left due`,
-            );
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", {
-              detail: "holdings fetcher not bound — no ETF holdings-file fetcher is bound in this deployment, goal left due",
-            });
-            continue;
-          } else if (goal.operation === "index.refresh_wikipedia") {
-            // Issue #6798 (D10) — the Wikipedia refresh executes on
-            // the discrete-job workflow (R2), not in this DO: the
-            // executor re-checks the D1 store and fetches through
-            // the #1852 adapter's own Wikipedia URLs. The dispatch
-            // is awaited, so a dispatch failure is a tick error and
-            // the goal stays due (the feed job's rule).
-            const { dispatchDiscreteJob } = await import(
-              "../services/discreteJobDispatch",
-            );
-            const result = await dispatchDiscreteJob(env, "index-refresh-wikipedia", {
-              scheduleId: goal.id,
-              trigger: triggeredBy,
-            });
-            // A failed outcome is a tick error, not a success row:
-            // the loop's catch below records the failure and the
-            // goal stays due (the feed job's rule).
-            if (result.outcome.outcome !== "success") {
-              throw new Error(result.outcome.error ?? result.outcome.descriptor);
-            }
-            goal.lastRun = now.toISOString();
-            tick.jobsCreated++;
-            await recordGoalRun("success", {
-              descriptor: result.outcome.descriptor,
-              workflowId: result.workflowInstanceId ?? null,
-            });
-            continue;
-          } else {
-            const db = (env as unknown as { AGENT_DB?: unknown }).AGENT_DB;
-            if (!db) {
-              tick.errors.push(`${goal.id}: AGENT_DB binding unavailable, goal left due`);
-              tick.jobsSkipped++;
-              await recordGoalRun("skipped", { detail: "AGENT_DB binding unavailable, goal left due" });
-              continue;
-            }
-            const { createD1IndexListDb, D1IndexListStore } = await import(
-              "../data/d1IndexListAdapter"
-            );
-            const {
-              createIndexMembershipService,
-              createListingsDerivedIndexMembershipAdapter,
-              createWikipediaIndexMembershipAdapter,
-            } = await import("../trading");
-            const {
-              createIndexListRefreshExecutor,
-              fetchWikipediaIndexHtml,
-            } = await import("../services/indexListJob");
-            const { fetchAllUsStockListings } = await import(
-              "../services/nasdaqListings"
-            );
-            const service = createIndexMembershipService({
-              wikipedia: createWikipediaIndexMembershipAdapter(fetchWikipediaIndexHtml),
-              holdings: {
-                getMembers: async () => {
-                  throw new Error(
-                    "holdings fetcher not bound — the Wikipedia refresh path never calls it",
-                  );
-                },
-              },
-              // #5956 — the listings-derived adapter (tech / etf /
-              // lev_etf): bound for real, never a stub — the
-              // listings goal refreshes through it.
-              listings: createListingsDerivedIndexMembershipAdapter(
-                fetchAllUsStockListings,
-              ),
-            });
-            refreshResult = await createIndexListRefreshExecutor({
-              store: new D1IndexListStore(createD1IndexListDb(db as D1Database)),
-              service,
-            })(goal.operation as IndexRefreshOperation);
-          }
-          for (const f of refreshResult.failures) {
-            tick.errors.push(`${goal.id}: ${f.index}: ${f.error}`);
-          }
-          goal.lastRun = now.toISOString();
-          tick.jobsCreated++;
-          await recordGoalRun("success", {
-            descriptor:
-              refreshResult.failures.length > 0
-                ? `stored ${refreshResult.artifacts.length} index lists; failed: ${refreshResult.failures.map((f) => f.index).join(", ")}`
-                : `stored ${refreshResult.artifacts.length} index lists`,
-          });
-          continue;
-        }
-
         if (goal.operation === "autopilot.evaluate") {
           // #4411 monthly Autopilot evaluation: executes directly
           // through the existing POST /api/autopilot/evaluate path
-          // (the social.publish / resource.* / index.* precedent),
+          // (the social.publish / resource.* precedent),
           // never through createJob — createJob mints a pending
           // descriptor and executes nothing. The catalog entry
           // exists so addGoal accepts the operation.

@@ -1843,6 +1843,21 @@ export const MIGRATION_0098_ACCOUNT_BINDINGS_D1: DataMigration = {
   sql: d1MigrationSql(98),
 };
 
+/**
+ * Migration 0099 — the feed-job config table + the index-refresh goal
+ * retirements (#6799). One table: `agent_feed_job_config` (one row per
+ * feed-job config key: key / value_json / updated_at_ms — the
+ * billing-policy shape). Two tombstones: the `index-refresh-wikipedia`
+ * and `index-refresh-holdings` goal rows in `unified_schedules` flip to
+ * state `deleted` (#6503 mechanism), so the seed rule never resurrects
+ * them. The CREATE is idempotent and the UPDATEs are idempotent.
+ */
+export const MIGRATION_0099_FEED_JOB_CONFIG: DataMigration = {
+  version: 99,
+  name: "0099_feed_job_config",
+  sql: d1MigrationSql(99),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -1941,6 +1956,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0096_IAAA_SESSIONS,
   MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA,
   MIGRATION_0098_ACCOUNT_BINDINGS_D1,
+  MIGRATION_0099_FEED_JOB_CONFIG,
 ];
 
 function splitStatements(sqlText: string): string[] {

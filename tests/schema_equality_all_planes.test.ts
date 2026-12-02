@@ -72,7 +72,7 @@ function fixtureSha256(name: string): string {
 }
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (201 tables / 128 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (202 tables / 128 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -104,7 +104,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #6874 adds migration 0098 (account_bindings +
     // account_binding_registries tables): 199 → 201 tables, indexes
     // unchanged at 128.
-    expect(Object.keys(model.tables).length).toBe(201);
+    // #6799 adds migration 0099 (agent_feed_job_config table):
+    // 201 → 202 tables, indexes unchanged at 128.
+    expect(Object.keys(model.tables).length).toBe(202);
     expect(Object.keys(model.indexes).length).toBe(128);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
@@ -150,8 +152,10 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #6874 adds migration 0098 (account_bindings +
     // account_binding_registries tables): d1 tables 125 → 127, d1
     // indexes unchanged at 89.
+    // #6799 adds migration 0099 (agent_feed_job_config table):
+    // d1 tables 127 → 128, d1 indexes unchanged at 89.
     const counts: Record<string, [number, number]> = {
-      d1: [127, 89],
+      d1: [128, 89],
       do: [70, 41],
       orm: [13, 14],
       remainder: [19, 15],
@@ -203,7 +207,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #6699 adds migration 0097 (3 D1 tables + 1 index): 557 → 561 entries.
     // #6874 adds migration 0098 (account_bindings +
     // account_binding_registries tables): 561 → 563 entries.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(563);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // #6799 adds migration 0099 (agent_feed_job_config table + 2
+    // goal-retirement tombstones): 563 → 566 entries.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(566);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -287,7 +293,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // statement): 568 → 572.
     // #6874 adds migration 0098 (account_bindings +
     // account_binding_registries tables, each one statement): 572 → 574.
-    expect(executedStatements).toBe(574);
+    // #6799 adds migration 0099 (1 table + 2 tombstones, each one
+    // statement): 574 → 577.
+    expect(executedStatements).toBe(577);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(isEmptyDiff(diff)).toBe(true);

@@ -11,9 +11,12 @@
  * - reports-index-backfill: the guard-skip path and
  *   latestSuccessfulBackfillRunAt against seeded ledger rows; the
  *   full path against seeded D1 reports.
- * - opportunity-hunt / index-refresh-wikipedia: the unbound-store
- *   named failures (the full paths need live feed stores / fetch
- *   and are covered by the tick tests through the dispatch seams).
+ * - opportunity-hunt: the unbound-store named failure (the full
+ *   path needs live feed stores / fetch and is covered by the tick
+ *   tests through the dispatch seams). The index-refresh executor
+ *   is deprecated in place (#6799 — the refresh rides the feed
+ *   job); its direct-call test below pins that the retired
+ *   function still executes, not that any live path dispatches it.
  */
 import { describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";

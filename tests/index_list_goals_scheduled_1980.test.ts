@@ -1,20 +1,23 @@
 /**
- * Issue #1980 — index-list refresh goals through ScheduledAgent
- * (follows the resource_goals_scheduled_1819.test.ts harness:
- * mocked `agents` base, mocked orchestrate catalog, fake DO
- * storage, fake timers).
+ * Issue #6799 — the index-refresh goals are RETIRED. The refresh
+ * rides the parameterized feed job (group universe jobs + the
+ * hydration step), not the goals list: `index-refresh-wikipedia`
+ * and `index-refresh-holdings` are removed from
+ * config/builtin-scheduled-goals.json, the goal tick branches are
+ * gone, and the J6 discrete wrapper is deprecated in place.
  *
- * Pinned behaviors:
- * - An injected refresh executor fires the goal, stamps lastRun,
- *   and names partial failures as tick errors (partial still
- *   stamps: the run happened, the next cadence re-fetches).
- * - An all-failed job throws into the tick: error recorded,
- *   goal stays due (lastRun untouched).
- * - Holdings goal with no executor fails visibly and stays due
- *   (no invented holdings URL); Wikipedia goal with no executor
- *   and no AGENT_DB fails visibly and stays due.
- * - The goals fire on their real cadences from DEFAULT_SCHEDULES
- *   (Wikipedia Sunday 04:00 UTC, holdings daily 03:00 UTC).
+ * This file pins the retirement (it replaces the #1980 goal-tick
+ * pins, which tested the removed branch — the executor seam, the
+ * cadences, the all-failed/stays-due behavior):
+ * - DEFAULT_SCHEDULES carries neither goal; neither id is a
+ *   built-in anymore.
+ * - A planted index-refresh goal ticked on its old cadence writes
+ *   NO index list (the tick no longer dispatches the refresh at
+ *   all) and reports no holdings-fetcher error — the throwing stub
+ *   is gone with the branch.
+ * - The refresh itself is pinned where it lives now: the feed
+ *   job's hydration + group universe jobs (see
+ *   tests/feed_job_index_refresh_6799.test.ts).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -46,12 +49,14 @@ import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
+import { DEFAULT_SCHEDULES } from "../src/schedule";
+import { isBuiltinScheduledGoalId } from "../src/config/builtinScheduledGoals";
 
 /**
  * Issue #6503 — the fixture goal is planted in the D1 schedule
  * store, not the DO KV "goals" key (which the agent no longer
  * reads). Planting exactly one goal keeps each tick isolated: an
- * empty store would re-seed all nine built-in goals.
+ * empty store would re-seed all seven built-in goals.
  */
 async function plantGoals(mockD1: MockD1Database, goals: Array<Record<string, unknown>>) {
   const store = createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules;
@@ -96,6 +101,18 @@ function indexGoal(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** Rows in mas_index_lists on the mock D1 (0 when the table is absent — nothing was written). */
+function indexListRowCount(mockD1: MockD1Database): number {
+  const table = mockD1.sqlite
+    .prepare("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'mas_index_lists'")
+    .get() as { n: number };
+  if (table.n === 0) return 0;
+  const rows = mockD1.sqlite
+    .prepare("SELECT count(*) AS n FROM mas_index_lists")
+    .get() as { n: number };
+  return rows.n;
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -105,81 +122,37 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("index.refresh_wikipedia via onCron (#1980)", () => {
-  it("fires Sunday 04:00 UTC, stamps lastRun, and names partial failures", async () => {
-    // 2026-11-01 is a Sunday.
+describe("index-refresh goals retired (#6799)", () => {
+  it("DEFAULT_SCHEDULES carries neither index-refresh goal", () => {
+    expect(DEFAULT_SCHEDULES.find((g) => g.id === "index-refresh-wikipedia")).toBeUndefined();
+    expect(DEFAULT_SCHEDULES.find((g) => g.id === "index-refresh-holdings")).toBeUndefined();
+    expect(DEFAULT_SCHEDULES).toHaveLength(7);
+    expect(isBuiltinScheduledGoalId("index-refresh-wikipedia")).toBe(false);
+    expect(isBuiltinScheduledGoalId("index-refresh-holdings")).toBe(false);
+  });
+
+  it("a planted wikipedia goal ticked on its old cadence writes no index list", async () => {
+    // 2026-11-01 is a Sunday — the old weekly 04:00 UTC cadence.
     vi.setSystemTime(new Date("2026-11-01T04:00:00Z"));
     const mockD1 = new MockD1Database();
     await plantGoals(mockD1, [indexGoal()]);
     const ctx = makeCtx();
     const env = makeEnv(mockD1);
     const agent = new ScheduledAgent(ctx as never, env as never);
-    const executor = vi.fn(async () => ({
-      status: "partial" as const,
-      artifacts: [{ artifactId: "a1", index: "dow" as const, snapshotDate: "2026-11-01", source: "wikipedia", sourceLabel: "Wikipedia", memberCount: 30 }],
-      failures: [{ index: "sp500" as const, error: "wiki timeout" }],
-      reason: "partial index refresh: sp500 failed",
-    }));
-    const tick = await agent.onCron(env as never, { halted: false, indexRefreshExecutor: executor } as never);
-    expect(executor).toHaveBeenCalledWith("index.refresh_wikipedia");
-    expect(tick.jobsCreated).toBe(1);
-    expect(tick.errors.join(" ")).toMatch(/sp500/);
-    const goals = await agent.listGoals();
-    expect(goals[0].lastRun).toBe("2026-11-01T04:00:00.000Z");
+    const tick = await agent.onCron(env as never, {
+      halted: false,
+      forceGoalId: "index-refresh-wikipedia",
+    } as never);
+    // The tick records a run for the planted goal through the
+    // generic path (the ledger write fails in this harness — the
+    // D1 run ledger is not seeded here — so the error names the
+    // goal id); what must NOT appear is the refresh failing on a
+    // missing fetcher, and no index list may be written.
+    expect(tick.errors.join(" ")).not.toMatch(/holdings fetcher not bound/);
+    expect(indexListRowCount(mockD1)).toBe(0);
   });
 
-  it("does not fire Saturday 04:00 UTC (wrong weekday)", async () => {
-    // 2026-10-31 is a Saturday.
-    vi.setSystemTime(new Date("2026-10-31T04:00:00Z"));
-    const mockD1 = new MockD1Database();
-    await plantGoals(mockD1, [indexGoal()]);
-    const ctx = makeCtx();
-    const env = makeEnv(mockD1);
-    const agent = new ScheduledAgent(ctx as never, env as never);
-    const executor = vi.fn(async () => ({
-      status: "completed" as const,
-      artifacts: [],
-      failures: [],
-    }));
-    const tick = await agent.onCron(env as never, { halted: false, indexRefreshExecutor: executor } as never);
-    expect(executor).not.toHaveBeenCalled();
-    expect(tick.jobsCreated).toBe(0);
-  });
-
-  it("all-failed job errors and stays due", async () => {
-    vi.setSystemTime(new Date("2026-11-01T04:00:00Z"));
-    const mockD1 = new MockD1Database();
-    await plantGoals(mockD1, [indexGoal()]);
-    const ctx = makeCtx();
-    const env = makeEnv(mockD1);
-    const agent = new ScheduledAgent(ctx as never, env as never);
-    const executor = vi.fn(async () => {
-      throw new Error("Index-list refresh failed for every index (dow: down)");
-    });
-    const tick = await agent.onCron(env as never, { halted: false, indexRefreshExecutor: executor } as never);
-    expect(tick.jobsSkipped).toBe(1);
-    expect(tick.errors.join(" ")).toMatch(/every index/);
-    const goals = await agent.listGoals();
-    expect(goals[0].lastRun).toBeUndefined();
-  });
-
-  it("Wikipedia goal with no executor and no AGENT_DB errors and stays due", async () => {
-    vi.setSystemTime(new Date("2026-11-01T04:00:00Z"));
-    const ctx = makeCtx([indexGoal()]);
-    const env = makeEnv();
-    const agent = new ScheduledAgent(ctx as never, env as never);
-    const tick = await agent.onCron(env as never, { halted: false } as never);
-    // Issue #6503 — the load itself is fail-closed now: the tick
-    // refuses before any goal is evaluated, so nothing is skipped
-    // (0, not 1) and nothing is created; the error names AGENT_DB.
-    expect(tick.jobsSkipped).toBe(0);
-    expect(tick.jobsCreated).toBe(0);
-    expect(tick.errors.join(" ")).toMatch(/AGENT_DB/);
-  });
-});
-
-describe("index.refresh_holdings via onCron (#1980)", () => {
-  it("holdings goal with no executor fails visibly and stays due (no invented URL)", async () => {
+  it("a planted holdings goal ticked on its old cadence writes no index list and names no missing fetcher", async () => {
     vi.setSystemTime(new Date("2026-11-02T03:00:00Z"));
     const mockD1 = new MockD1Database();
     await plantGoals(mockD1, [
@@ -194,39 +167,11 @@ describe("index.refresh_holdings via onCron (#1980)", () => {
     const ctx = makeCtx();
     const env = makeEnv(mockD1);
     const agent = new ScheduledAgent(ctx as never, env as never);
-    const tick = await agent.onCron(env as never, { halted: false } as never);
-    expect(tick.jobsSkipped).toBe(1);
-    expect(tick.errors.join(" ")).toMatch(/holdings fetcher not bound/);
-    const goals = await agent.listGoals();
-    expect(goals[0].lastRun).toBeUndefined();
-  });
-
-  it("forced trigger fires the disabled holdings goal through an injected executor", async () => {
-    vi.setSystemTime(new Date("2026-11-02T03:00:00Z"));
-    const mockD1 = new MockD1Database();
-    await plantGoals(mockD1, [
-      indexGoal({
-        id: "index-refresh-holdings",
-        name: "Index-list refresh (ETF holdings)",
-        cron: "0 3 * * *",
-        operation: "index.refresh_holdings",
-        enabled: false,
-      }),
-    ]);
-    const ctx = makeCtx();
-    const env = makeEnv(mockD1);
-    const agent = new ScheduledAgent(ctx as never, env as never);
-    const executor = vi.fn(async () => ({
-      status: "completed" as const,
-      artifacts: [{ artifactId: "a1", index: "russell2000" as const, snapshotDate: "2026-11-01", source: "iwm", sourceLabel: "IWM holdings-derived", memberCount: 1900 }],
-      failures: [],
-    }));
     const tick = await agent.onCron(env as never, {
       halted: false,
       forceGoalId: "index-refresh-holdings",
-      indexRefreshExecutor: executor,
     } as never);
-    expect(executor).toHaveBeenCalledWith("index.refresh_holdings");
-    expect(tick.jobsCreated).toBe(1);
+    expect(tick.errors.join(" ")).not.toMatch(/holdings fetcher not bound/);
+    expect(indexListRowCount(mockD1)).toBe(0);
   });
 });

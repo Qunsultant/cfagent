@@ -44,7 +44,6 @@ import {
 } from "../src/services/feedJobs";
 import {
   FEED_PIPELINE_CATALOG,
-  NASDAQ100_UNIVERSE_JOB_ID,
   buildAllFeedPipelineJobDefinitions,
   buildFeedJobSurfaceView,
   createFeedStepRegistry,
@@ -236,7 +235,12 @@ describe("feed pipeline catalog + resolution (#3535)", () => {
       "etrade-options-chains",
       "alpaca-options-chains",
       "public-options-chains",
-      "nasdaq-nasdaq100-universe",
+      // #6799: the standalone nasdaq100 universe job is retired;
+      // the refresh rides three group universe jobs (one per
+      // source family), parameter = their index sets.
+      "wikipedia-universe",
+      "holdings-universe",
+      "listings-universe",
     ]);
   });
 
@@ -245,7 +249,13 @@ describe("feed pipeline catalog + resolution (#3535)", () => {
     expect(resolveFeedJob("Alpaca")?.jobId).toBe("alpaca-nasdaq100-quotes");
     expect(resolveFeedJob("etrade")?.jobId).toBe("etrade-nasdaq100-quotes");
     expect(resolveFeedJob("public")?.jobId).toBe("public-nasdaq100-quotes");
-    expect(resolveFeedJob("nasdaq100")?.jobId).toBe(NASDAQ100_UNIVERSE_JOB_ID);
+    // #6799 — the standalone nasdaq100 universe job is retired:
+    // "nasdaq100" names no job anymore; the group jobs answer
+    // for their source family.
+    expect(resolveFeedJob("nasdaq100")).toBeNull();
+    expect(resolveFeedJob("wikipedia")?.jobId).toBe("wikipedia-universe");
+    expect(resolveFeedJob("holdings")?.jobId).toBe("holdings-universe");
+    expect(resolveFeedJob("listings")?.jobId).toBe("listings-universe");
     expect(resolveFeedJob("SP100")?.jobId).toBe("yahoo-sp100-quotes");
     expect(resolveFeedJob("fundamentals")?.jobId).toBe("yahoo-nasdaq100-fundamentals");
     expect(resolveFeedJob("alpaca-nasdaq100-quotes")?.jobId).toBe("alpaca-nasdaq100-quotes");
@@ -258,7 +268,10 @@ describe("feed pipeline catalog + resolution (#3535)", () => {
   it("every catalog job is a valid J1 definition by configuration alone", () => {
     const raws = buildAllFeedPipelineJobDefinitions({});
     // #4065 pin update: three options-chains jobs join the catalog.
-    expect(raws).toHaveLength(26);
+    // #6799: the standalone nasdaq universe job is replaced by
+    // three group universe jobs (wikipedia / holdings / listings),
+    // so the catalog grows by two.
+    expect(raws).toHaveLength(28);
     for (const raw of raws) {
       const resolved = resolveJobDefinition(raw);
       expect(resolved.root.kind).toBe("feed");
@@ -284,7 +297,7 @@ describe("feed pipeline catalog + resolution (#3535)", () => {
     });
     const first = await ensureFeedPipelineJobs(control, stores, {});
     // #4065 pin update: three options-chains jobs join the plane.
-    expect(first).toHaveLength(26);
+    expect(first).toHaveLength(28); // #6799: 26 + 2 group universe jobs (nasdaq → 3 groups)
     const versions = new Map<string, number>();
     for (const def of await stores.definitions.listDefinitions()) {
       versions.set(def.jobId, def.version);
@@ -375,12 +388,12 @@ describe("feed jobs through the control plane (#3535)", () => {
     expect(view.feed?.snapshot?.rowsPersisted).toBe(SYMBOLS.length);
   });
 
-  it("the Nasdaq-100 universe job refreshes the stored index list", async () => {
+  it("the wikipedia group universe job refreshes the stored index lists", async () => {
     const h = await makeHarness((def) => fakeProvider(def.sourceId));
-    const dispatch = await h.control.runJob(NASDAQ100_UNIVERSE_JOB_ID);
+    const dispatch = await h.control.runJob("wikipedia-universe");
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
-    expect(h.runStore.listByJob(NASDAQ100_UNIVERSE_JOB_ID)[0]?.outcome).toBe("success");
+    expect(h.runStore.listByJob("wikipedia-universe")[0]?.outcome).toBe("success");
   });
 
   it("an unwired provider fails the run with FEED_JOB_NOT_CONFIGURED", async () => {
@@ -482,7 +495,8 @@ describe("feed job management through the control plane (#3535)", () => {
       },
     });
     // #4065 pin update: three options-chains jobs join the plane.
-    expect(registrations).toHaveLength(26);
+    // #6799: +2 (nasdaq universe job → three group universe jobs).
+    expect(registrations).toHaveLength(28);
     expect(specs.every((s) => s.nodePath === "")).toBe(true);
     expect(specs.map((s) => s.jobId).sort()).toEqual(
       FEED_PIPELINE_CATALOG.map((e) => e.jobId).sort(),

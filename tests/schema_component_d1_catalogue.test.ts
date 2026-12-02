@@ -184,7 +184,7 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   // indexes + the built-in-goals seed): 5 statements. The five
   // system-schedule seeds are Recreate steps, not migration-applied
   // (#6503 step 7: a fresh store starts empty).
-  92: "c79093d94c6ee5eec808cb3f449619ba1de498d2ebf77d53a00c98a84a60a421",
+  92: "341f666879e5dfbdfca3165d521036fee8786c8066236926fad0a906ce4bdf00",
   // #6101 adds migration 0093 (run-record identity columns +
   // carrier-table drop): 6 statements.
   93: "883dd6c711bbb3dd9bd5cad36cb5d0a900a9308d88f1198c8df7a3400f2a7621",
@@ -203,6 +203,9 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   // #6874 adds migration 0098 (account bindings + broker registry
   // on D1: 2 tables): 2 statements.
   98: "f15a748f1acfa80edb74154ee49665a71ff52e5b7a8db97c4a62a0d9b5e22980",
+  // #6799 adds migration 0099 (agent_feed_job_config table + 2
+  // goal-retirement tombstones): 3 statements.
+  99: "f6c6f8ca31340ca87af1319bb7467cfd7d15d798bc1e2cb2d4a99b26dfcacf93",
 };
 
 /** Per-version statement counts, measured from the base runner. */
@@ -338,9 +341,12 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   // #6874 adds migration 0098 (account bindings + broker registry
   // on D1: 2 tables): 2 statements.
   98: 2,
+  // #6799 adds migration 0099 (agent_feed_job_config table + 2
+  // goal-retirement tombstones): 3 statements.
+  99: 3,
 };
 
-/** The 19 seed-DML statements, exact text, measured from the base runner. */
+/** The 21 seed-DML statements, exact text, measured from the base runner. */
 const D1_SEED_STATEMENTS: string[] = [
   "INSERT OR IGNORE INTO agent_referral_rules (id, earn_amount_usd, vesting_delay_ms, redemption_scope, updated_at_ms) VALUES ('default', 0.5, 604800000, 'pay-per-run', 0)",
   "INSERT OR IGNORE INTO agent_free_run_allowances (family, runs, updated_at_ms) VALUES\n  ('stock', 10, 0),\n  ('goal', 10, 0),\n  ('options', 10, 0),\n  ('strategy', 10, 0)",
@@ -364,7 +370,12 @@ const D1_SEED_STATEMENTS: string[] = [
   `INSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, definition_json, owner_login, provenance_json, alarm_id, paused_at, created_at, updated_at) VALUES ('nightly-research', 'internal', 'active', 'runResearchSchedule', NULL, '{"type":"interval","intervalSeconds":86400,"callback":"runResearchSchedule"}', NULL, '{"origin":"system","createdBy":"system","reason":"nightly-research","createdAt":"2026-11-25T00:00:00.000Z"}', NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z')`,
   `INSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, definition_json, owner_login, provenance_json, alarm_id, paused_at, created_at, updated_at) VALUES ('sweep-stale-async-jobs', 'internal', 'paused', 'sweepStaleAsyncJobs', NULL, '{"type":"interval","intervalSeconds":2592000,"callback":"sweepStaleAsyncJobs"}', NULL, '{"origin":"system","createdBy":"system","reason":"sweep-stale-async-jobs","createdAt":"2026-11-25T00:00:00.000Z"}', NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z')`,
   `INSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, definition_json, owner_login, provenance_json, alarm_id, paused_at, created_at, updated_at) VALUES ('schedule-watchdog', 'internal', 'paused', 'watchdogMissedSchedules', NULL, '{"type":"interval","intervalSeconds":2592000,"callback":"watchdogMissedSchedules"}', NULL, '{"origin":"system","createdBy":"system","reason":"schedule-watchdog","createdAt":"2026-11-25T00:00:00.000Z"}', NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z')`,
-  `INSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, definition_json, owner_login, provenance_json, alarm_id, paused_at, created_at, updated_at) VALUES ('daily-qa-sweep', 'goal', 'active', NULL, 'qa.run_sweep', '{"budgetCents":500,"cron":"0 6 * * *","enabled":true,"id":"daily-qa-sweep","name":"Daily QA sweep","operation":"qa.run_sweep"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('opportunity-hunt', 'goal', 'active', NULL, 'search.opportunity_hunt', '{"budgetCents":1000,"cron":"0 7 * * *","enabled":true,"id":"opportunity-hunt","name":"Opportunity hunt","operation":"search.opportunity_hunt"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('daily-social-post', 'goal', 'paused', NULL, 'social.publish', '{"budgetCents":1,"cron":"0 9 * * 1-5","enabled":false,"id":"daily-social-post","name":"Daily social post","operation":"social.publish","timeZone":"America/New_York"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-daily-rollup', 'goal', 'active', NULL, 'resource.rollup_daily', '{"budgetCents":1,"cron":"30 1 * * *","enabled":true,"id":"resource-daily-rollup","name":"SessionStore daily resource rollup","operation":"resource.rollup_daily","timeZone":"UTC"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-cap-alert', 'goal', 'active', NULL, 'resource.cap_alert', '{"budgetCents":1,"cron":"0 0 * * *","enabled":true,"id":"resource-cap-alert","name":"SessionStore 70% cap alert","operation":"resource.cap_alert","timeZone":"UTC"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-dashboard-comparison', 'goal', 'active', NULL, 'resource.dashboard_comparison', '{"budgetCents":1,"cron":"0 2 * * *","enabled":true,"id":"resource-dashboard-comparison","name":"SessionStore dashboard comparison","operation":"resource.dashboard_comparison","timeZone":"UTC"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('index-refresh-wikipedia', 'goal', 'active', NULL, 'index.refresh_wikipedia', '{"budgetCents":1,"cron":"0 4 * * 0","enabled":true,"id":"index-refresh-wikipedia","name":"Index-list refresh (Wikipedia)","operation":"index.refresh_wikipedia","timeZone":"UTC"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('index-refresh-holdings', 'goal', 'paused', NULL, 'index.refresh_holdings', '{"budgetCents":1,"cron":"0 3 * * *","enabled":false,"id":"index-refresh-holdings","name":"Index-list refresh (ETF holdings)","operation":"index.refresh_holdings","timeZone":"UTC"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('autopilot-monthly-evaluation', 'goal', 'active', NULL, 'autopilot.evaluate', '{"budgetCents":1,"cron":"0 9 1 * *","enabled":true,"id":"autopilot-monthly-evaluation","name":"Autopilot monthly evaluation","operation":"autopilot.evaluate","timeZone":"UTC"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z')`
+  // #6799 adds migration 0099 (the two goal-retirement tombstones —
+  // the 0092 seed statement above is NOT edited: the tombstones
+  // cover fresh and deployed DBs alike).
+  `UPDATE unified_schedules SET state = 'deleted', updated_at = '2026-12-01T00:00:00.000Z' WHERE id = 'index-refresh-wikipedia'`,
+  `UPDATE unified_schedules SET state = 'deleted', updated_at = '2026-12-01T00:00:00.000Z' WHERE id = 'index-refresh-holdings'`,
+  `INSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, definition_json, owner_login, provenance_json, alarm_id, paused_at, created_at, updated_at) VALUES ('daily-qa-sweep', 'goal', 'active', NULL, 'qa.run_sweep', '{"budgetCents":500,"cron":"0 6 * * *","enabled":true,"id":"daily-qa-sweep","name":"Daily QA sweep","operation":"qa.run_sweep"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('opportunity-hunt', 'goal', 'active', NULL, 'search.opportunity_hunt', '{"budgetCents":1000,"cron":"0 7 * * *","enabled":true,"id":"opportunity-hunt","name":"Opportunity hunt","operation":"search.opportunity_hunt"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('daily-social-post', 'goal', 'paused', NULL, 'social.publish', '{"budgetCents":1,"cron":"0 9 * * 1-5","enabled":false,"id":"daily-social-post","name":"Daily social post","operation":"social.publish","timeZone":"America/New_York"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-daily-rollup', 'goal', 'active', NULL, 'resource.rollup_daily', '{"budgetCents":1,"cron":"30 1 * * *","enabled":true,"id":"resource-daily-rollup","name":"SessionStore daily resource rollup","operation":"resource.rollup_daily","timeZone":"UTC"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-cap-alert', 'goal', 'active', NULL, 'resource.cap_alert', '{"budgetCents":1,"cron":"0 0 * * *","enabled":true,"id":"resource-cap-alert","name":"SessionStore 70% cap alert","operation":"resource.cap_alert","timeZone":"UTC"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-dashboard-comparison', 'goal', 'active', NULL, 'resource.dashboard_comparison', '{"budgetCents":1,"cron":"0 2 * * *","enabled":true,"id":"resource-dashboard-comparison","name":"SessionStore dashboard comparison","operation":"resource.dashboard_comparison","timeZone":"UTC"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('autopilot-monthly-evaluation', 'goal', 'active', NULL, 'autopilot.evaluate', '{"budgetCents":1,"cron":"0 9 1 * *","enabled":true,"id":"autopilot-monthly-evaluation","name":"Autopilot monthly evaluation","operation":"autopilot.evaluate","timeZone":"UTC"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z')`
 ];
 
 const FIXTURE_PATH = path.join(
@@ -389,7 +400,7 @@ function expectedD1Model(): SchemaModel {
 }
 
 describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
-  it("catalogues all 333 runner statements: 314 schema + 19 seed", () => {
+  it("catalogues all 336 runner statements: 315 schema + 21 seed", () => {
     const catalogue = buildD1Catalogue();
     // #5086 adds migration 0070 (otel_config_overrides table): 224 → 225.
     // #4767 adds migrations 0071/0072 (4 D1 ALTERs): 225 → 229.
@@ -426,9 +437,10 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // user_request_quota_charges + user_request_quota_overrides +
     // 1 index): 327 → 331.
     // #6874 adds migration 0098 (account_bindings + account_binding_registries): 331 → 333.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(333);
-    expect(catalogue.size()).toBe(333);
-    expect(catalogue.byKind("schema").length).toBe(314);    expect(catalogue.byKind("seed").length).toBe(19);
+    // #6799 adds migration 0099 (agent_feed_job_config table + 2 goal-retirement tombstones): 333 → 336.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(336);
+    expect(catalogue.size()).toBe(336);
+    expect(catalogue.byKind("schema").length).toBe(315);    expect(catalogue.byKind("seed").length).toBe(21);
     const verbs = new Map<string, number>();
     const classify = (statement: string): string => {
       const upper = statement.trim().toUpperCase();
@@ -452,7 +464,7 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
       const verb = classify(entry.statement);
       verbs.set(verb, (verbs.get(verb) ?? 0) + 1);
     }
-    expect(verbs.get("CREATE TABLE")).toBe(129);
+    expect(verbs.get("CREATE TABLE")).toBe(130);
     expect(verbs.get("CREATE INDEX")).toBe(78);
     expect(verbs.get("CREATE UNIQUE INDEX")).toBe(11);
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
@@ -468,7 +480,7 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     expect(verbs.get("ALTER TABLE")).toBe(93);    expect(verbs.get("DROP TABLE")).toBe(3);
     expect(verbs.get("INSERT OR IGNORE")).toBe(14);
     expect(verbs.get("INSERT INTO")).toBe(2);
-    expect(verbs.get("UPDATE")).toBe(3);
+    expect(verbs.get("UPDATE")).toBe(5);
   });
 
   it("every migration version has a code list matching the base count, with no orphan entries", () => {
@@ -494,8 +506,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes).
     // #6699 adds migration 0097 (claims + quota D1 tables).
     // #6874 adds migration 0098 (account bindings + broker registry).
+    // #6799 adds migration 0099 (feed-job config + goal tombstones).
     expect(versions).toEqual(
-      Array.from({ length: 98 }, (_, i) => i + 1),
+      Array.from({ length: 99 }, (_, i) => i + 1),
     );    const allCodes = new Set<string>();
     for (const version of versions) {
       const codes = D1_MIGRATION_CODES[version];
@@ -525,7 +538,7 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     expect(allCodes).toEqual(entryCodes);
   });
 
-  it("the 19 seed entries carry the exact base seed statements", () => {
+  it("the 21 seed entries carry the exact base seed statements", () => {
     const catalogue = buildD1Catalogue();
     const seedStatements = catalogue
       .byKind("seed")

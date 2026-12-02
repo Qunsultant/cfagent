@@ -1,7 +1,7 @@
 /**
  * Discrete-job residency configuration (#6798, SupraFlo R2 parity slice A3).
  *
- * Every discrete scheduled job (opportunity-hunt, index-refresh-wikipedia,
+ * Every discrete scheduled job (opportunity-hunt,
  * the lifecycle digest pass, the reports canonical-index backfill) executes
  * in workflow residency by default: the dispatcher starts a
  * DiscreteJobWorkflow instance (R2) over the same D1 stores the host
