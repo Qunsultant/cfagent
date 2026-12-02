@@ -4,14 +4,21 @@
  * selector.
  *
  * `DISCRETE_JOB_RESIDENCY` governs every discrete scheduled job that moves
- * to R2 (opportunity-hunt, index-refresh-wikipedia, the lifecycle digest
+ * to R2 (opportunity-hunt, the lifecycle digest
  * pass, the reports canonical-index backfill): "workflow" (R2) by default,
  * "host" (R1) or "in-memory" (R3) by configuration, never by a code change.
+ * (The index-refresh job was deregistered here by #6799 — the refresh
+ * rides the feed job.)
  * The pipeline jobs keep their own selector (`PIPELINE_JOB_RESIDENCY`,
  * #6796) and feed jobs theirs (`FEED_JOB_RESIDENCY`, #4171/#6715) untouched
  * — this selector answers a question neither answers.
  */
 import { describe, expect, it } from "vitest";
+import {
+  DISCRETE_JOB_EXECUTORS,
+  DISCRETE_JOB_IDS,
+  runDiscreteJobExecutor,
+} from "../src/services/discreteJobExecutors";
 import {
   DISCRETE_JOB_RESIDENCY_ENV,
   resolveDiscreteJobResidency,
@@ -65,5 +72,19 @@ describe("discrete-job residency selector (#6798)", () => {
     expect(
       resolveDiscreteJobResidency({ FEED_JOB_RESIDENCY: "host" }),
     ).toBe("workflow");
+  });
+
+  it("#6799 deregisters the index-refresh discrete job (the refresh rides the feed job)", async () => {
+    expect(DISCRETE_JOB_IDS).toEqual([
+      "opportunity-hunt",
+      "lifecycle-digest",
+      "reports-index-backfill",
+    ]);
+    expect(
+      (DISCRETE_JOB_EXECUTORS as Record<string, unknown>)["index-refresh-wikipedia"],
+    ).toBeUndefined();
+    await expect(
+      runDiscreteJobExecutor({} as never, "index-refresh-wikipedia"),
+    ).rejects.toThrow(/discrete_job_unknown: no discrete job "index-refresh-wikipedia"/);
   });
 });

@@ -138,16 +138,17 @@ describe("ScheduledAgent schedule watchdog (#3788)", () => {
     const heartbeat = await agent.listJobRuns("schedule-watchdog-heartbeat");
     expect(heartbeat).toHaveLength(1);
     expect(heartbeat[0].outcome).toBe("success");
-    // Issue #6503 — the D1 store seeds all nine built-in goals on
+    // Issue #6503 — the D1 store seeds all seven built-in goals on
     // first use (migration 92, `seed.d1.unified_schedules.insert_builtin_goals`
-    // in d1Catalogue), so the watchdog examines 7 enabled goals, not
-    // just the planted one: daily-qa-sweep + the six other enabled
-    // built-ins (daily-social-post and index-refresh-holdings are
-    // disabled). The pre-D1 `examined=1` pinned a DO store holding
-    // only the fixture goal. Only daily-qa-sweep misses: the other
-    // six are first seen on this tick, so no past tick is ever
-    // attributed to them. `missed=1` is unchanged.
-    expect(heartbeat[0].detail).toContain("examined=7");
+    // in d1Catalogue), so the watchdog examines 6 enabled goals, not
+    // just the planted one: daily-qa-sweep + the five other enabled
+    // built-ins (daily-social-post is disabled; the two
+    // index-refresh goals are retired, #6799). The pre-D1
+    // `examined=1` pinned a DO store holding only the fixture goal.
+    // Only daily-qa-sweep misses: the other five are first seen on
+    // this tick, so no past tick is ever attributed to them.
+    // `missed=1` is unchanged.
+    expect(heartbeat[0].detail).toContain("examined=6");
     expect(heartbeat[0].detail).toContain("missed=1");
   });
 

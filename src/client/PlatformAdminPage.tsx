@@ -67,6 +67,7 @@ import { TenantAdminPanel } from "./TenantAdminPanel";
 import { ChannelsAdminPanel } from "./ChannelsAdminPanel";
 import { AccountAdminPanel } from "./AccountAdminPanel";
 import { EngineTuningPanel } from "./options/EtapiConfigModal";
+import { FeedJobConfigSection } from "./FeedJobConfigSection";
 import NavAdminConfigPanel from "./NavAdminConfigPanel";
 import {
   AdsSection,
@@ -248,6 +249,9 @@ export function PlatformAdminPage({
       <TabPanel idBase="platform-admin" tabId="engine-tuning" active={active === "engine-tuning"}>
         <Card>
           <EngineTuningPanel userLogin={user?.login} />
+        </Card>
+        <Card>
+          <FeedJobConfigSection />
         </Card>
       </TabPanel>
 

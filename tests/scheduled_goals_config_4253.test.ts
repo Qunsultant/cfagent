@@ -7,7 +7,8 @@
  * `autopilot-monthly-evaluation`), but main has since removed
  * `feed-refresh` (#4350, "feat(4306): remove the hourly
  * feed-refresh goal") and added `autopilot-monthly-evaluation`
- * (#4411) — the current nine are pinned here instead. The daily
+ * (#4411) — the current seven are pinned here instead (#6799
+ * retires the two index-refresh goals). The daily
  * crons for opportunity-hunt (`0 7 * * *`, was `0 *\/6 * * *`) and
  * resource-cap-alert (`0 0 * * *`, was `0 * * * *`) are the
  * daily-defaults directive applied in the config; P08 pins that
@@ -15,11 +16,11 @@
  *
  * Pinned behaviors (D1-backed store — the branch where an empty
  * list re-seeds — plus the no-D1 fail-closed path, #6503):
- * - 4253-P01 fresh store seeds all nine goals from config, in
+ * - 4253-P01 fresh store seeds all seven goals from config, in
  *   config order, with config values.
  * - 4253-P02 a removed built-in goal is NOT re-seeded when the
- *   list empties; the other eight are.
- * - 4253-P03 removing all nine leaves the list empty — no
+ *   list empties; the other six are.
+ * - 4253-P03 removing all seven leaves the list empty — no
  *   resurrection on re-seed or redeploy (same storage, re-read).
  * - 4253-P04 a config change takes effect without a code change
  *   (override seam: changed cron/budget seed on a fresh store).
@@ -130,8 +131,6 @@ const BUILTIN_IDS = [
   "resource-daily-rollup",
   "resource-cap-alert",
   "resource-dashboard-comparison",
-  "index-refresh-wikipedia",
-  "index-refresh-holdings",
   "autopilot-monthly-evaluation",
 ] as const;
 
@@ -141,7 +140,7 @@ afterEach(() => {
 });
 
 describe("built-in goals from config (#4253)", () => {
-  it("4253-P01 fresh SQL store seeds all nine goals from config, in config order", async () => {
+  it("4253-P01 fresh SQL store seeds all seven goals from config, in config order", async () => {
     const config = getBuiltinScheduledGoals();
     expect(config.map((g) => g.id)).toEqual([...BUILTIN_IDS]);
     const { agent } = await makeSqlAgent();
@@ -167,7 +166,7 @@ describe("built-in goals from config (#4253)", () => {
   it("4253-P02 a removed built-in is not re-seeded when the list empties", async () => {
     const { agent, store } = await makeSqlAgent();
     const seeded = await agent.listGoals();
-    expect(seeded).toHaveLength(9);
+    expect(seeded).toHaveLength(7);
     expect(await agent.removeGoal("autopilot-monthly-evaluation")).toBe(true);
     // Empty the list without recording removals for the rest
     // (direct store removal, not removeGoal): only
@@ -179,7 +178,7 @@ describe("built-in goals from config (#4253)", () => {
     }
     const after = await agent.listGoals();
     expect(after.map((g: any) => g.id)).not.toContain("autopilot-monthly-evaluation");
-    expect(after).toHaveLength(8);
+    expect(after).toHaveLength(6);
     expect(after.map((g: any) => g.id)).toEqual([
       "daily-qa-sweep",
       "opportunity-hunt",
@@ -187,15 +186,13 @@ describe("built-in goals from config (#4253)", () => {
       "resource-daily-rollup",
       "resource-cap-alert",
       "resource-dashboard-comparison",
-      "index-refresh-wikipedia",
-      "index-refresh-holdings",
     ]);
   });
 
-  it("4253-P03 removing all nine leaves the list empty on re-read (no resurrection)", async () => {
+  it("4253-P03 removing all seven leaves the list empty on re-read (no resurrection)", async () => {
     const { agent } = await makeSqlAgent();
     const seeded = await agent.listGoals();
-    expect(seeded).toHaveLength(9);
+    expect(seeded).toHaveLength(7);
     for (const goal of seeded) {
       expect(await agent.removeGoal(goal.id)).toBe(true);
     }
@@ -247,7 +244,7 @@ describe("built-in goals from config (#4253)", () => {
     await store.remove("autopilot-monthly-evaluation");
     const after = await agent.listGoals();
     expect(after.map((g: any) => g.id)).toContain("autopilot-monthly-evaluation");
-    expect(after).toHaveLength(9);
+    expect(after).toHaveLength(7);
   });
 
   it("4253-P06 the no-D1 path fails closed (no KV fallback)", async () => {

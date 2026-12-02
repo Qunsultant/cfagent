@@ -72,7 +72,7 @@ describe("schedule seeds agree with their automatic paths (#6503)", () => {
     const goals = JSON.parse(readFileSync(GOALS_PATH, "utf8")) as Array<
       Record<string, unknown>
     >;
-    expect(goals).toHaveLength(9);
+    expect(goals).toHaveLength(7); // #6799: the seed carries exactly the 7 goals in the JSON
     const entry = seedEntry("seed.d1.unified_schedules.insert_builtin_goals");
     const rows = [...entry.statement.matchAll(GOAL_TUPLE)].map((m) => ({
       id: m[1],
@@ -82,7 +82,7 @@ describe("schedule seeds agree with their automatic paths (#6503)", () => {
       createdAt: m[5],
       updatedAt: m[6],
     }));
-    expect(rows).toHaveLength(9);
+    expect(rows).toHaveLength(7); // #6799: the 0092 seed statement no longer seeds the retired goals
     const byId = new Map(rows.map((r) => [r.id, r]));
     for (const goal of goals) {
       const row = byId.get(goal.id as string);

@@ -177,7 +177,7 @@ describe("pipeline host wiring (#3543)", () => {
     // join the plane - every stage family gains its four sector members.
     // #4250 pin update (§7): the last three GICS sector Yahoo quotes jobs
     // join the plane - every stage family gains its three sector members.
-    expect(pipelineJobIds()).toHaveLength(26);
+    expect(pipelineJobIds()).toHaveLength(28); // #6799: 26 feed jobs + 2 group universe jobs (nasdaq -> 3 groups)
     expect(pipelineEnrichJobIds()).toHaveLength(19);
     expect(pipelineAnalyzeJobIds()).toHaveLength(19);
     expect(pipelineGenerateJobIds()).toHaveLength(19);
@@ -202,11 +202,20 @@ describe("pipeline host wiring (#3543)", () => {
       ...pipelineJobIds(),
       ...pipelineChainJobIds(),
     ]);
+    // #6799: the three group universe jobs keep their own refresh
+    // cadences (wikipedia weekly, holdings daily, listings weekly),
+    // not the monthly dataset cadence.
+    const universeIntervals = new Map([
+      ["wikipedia-universe", "every 10080 minutes"],
+      ["holdings-universe", "every 1440 minutes"],
+      ["listings-universe", "every 10080 minutes"],
+    ]);
     for (const id of ids) {
       const spec = specs.find((s) => s.jobId === id);
       expect(spec).toBeDefined();
       expect(spec!.cron ?? spec!.interval).toBe(
-        monthlyIds.has(id) ? "every 43200 minutes" : "every 60 minutes",
+        universeIntervals.get(id) ??
+          (monthlyIds.has(id) ? "every 43200 minutes" : "every 60 minutes"),
       );
     }
   });

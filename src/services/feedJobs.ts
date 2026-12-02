@@ -78,6 +78,7 @@ import {
   resolveFeedJobTimeouts,
   FeedJobTimeoutError,
   withFeedDeadline,
+  type FeedJobTimeouts,
 } from "./feedJobTimeouts";
 // Issue #4068: the coded errors live in the leaf ./feedJobCodes (re-exported
 // here, so every existing importer keeps its path) — jobPipelineEngine
@@ -256,8 +257,12 @@ export class FeedJobRegistry {
 /* FEED_JOB_<JOB_ID>_CADENCE_MINUTES / FEED_JOB_<JOB_ID>_STALE_MINUTES */
 /* ------------------------------------------------------------------ */
 
-function knobKey(jobId: string, suffix: string): string {
+export function feedJobKnobKey(jobId: string, suffix: string): string {
   return `FEED_JOB_${jobId.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_${suffix}`;
+}
+
+function knobKey(jobId: string, suffix: string): string {
+  return feedJobKnobKey(jobId, suffix);
 }
 
 function resolveMinutesKnob(
@@ -770,6 +775,13 @@ export interface FeedJobDeps {
    * The other feed jobs ignore it.
    */
   env?: Env;
+  /**
+   * #6799 — the resolved feed-job timeouts, when the caller
+   * resolved the config (one read path: env > D1 row > file
+   * default). Omitted ⇒ the timeouts resolve from env knobs +
+   * file defaults, exactly as before.
+   */
+  feedJobTimeouts?: FeedJobTimeouts;
 }
 
 export interface RunFeedJobOptions {
@@ -897,6 +909,18 @@ export function normalizeSymbolsInput(
  *   and may still land its snapshot in the background) but the
  *   run settles and records exactly once.
  */
+/**
+ * #6799 — the one timeout resolution for every feed runner: the
+ * resolved config's timeouts when the caller resolved them (env >
+ * D1 row > file default), else the env knobs + file defaults.
+ */
+function timeoutsFor(deps: FeedJobDeps): FeedJobTimeouts {
+  return (
+    deps.feedJobTimeouts ??
+    resolveFeedJobTimeouts((deps.env ?? {}) as Record<string, unknown>)
+  );
+}
+
 async function resolveUniverseListWithHydration(
   deps: FeedJobDeps,
   universeIndex: IndexId,
@@ -908,7 +932,7 @@ async function resolveUniverseListWithHydration(
   // #4312 — the refresh bound resolves from env (defaults when
   // no knob is set); every runner shares this helper, so the
   // bound is resolved once per hydration, never per leg.
-  const timeouts = resolveFeedJobTimeouts((deps.env ?? {}) as Record<string, unknown>);
+  const timeouts = timeoutsFor(deps);
   const list = await deps.universeStore.latest(universeIndex);
   if (list && symbolsOfList(list).length > 0) return { list };
   if (!deps.indexRefresh) return { list };
@@ -1012,7 +1036,7 @@ export async function runFeedJob(
   }
   // #4312 — the leg bounds resolve from env once per run;
   // absent knobs fall back to the recorded defaults.
-  const timeouts = resolveFeedJobTimeouts((deps.env ?? {}) as Record<string, unknown>);
+  const timeouts = timeoutsFor(deps);
   const now = opts.now ?? (() => new Date());
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
@@ -1372,7 +1396,7 @@ export async function runFeedFundamentalsJob(
   }
   // #4312 — the leg bounds resolve from env once per run;
   // absent knobs fall back to the recorded defaults.
-  const timeouts = resolveFeedJobTimeouts((deps.env ?? {}) as Record<string, unknown>);
+  const timeouts = timeoutsFor(deps);
   const now = opts.now ?? (() => new Date());
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
@@ -1665,7 +1689,7 @@ export async function runFeedTechnicalsJob(
   }
   // #4312 — the leg bounds resolve from env once per run;
   // absent knobs fall back to the recorded defaults.
-  const timeouts = resolveFeedJobTimeouts((deps.env ?? {}) as Record<string, unknown>);
+  const timeouts = timeoutsFor(deps);
   const now = opts.now ?? (() => new Date());
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
@@ -2008,7 +2032,7 @@ export async function runFeedSentimentJob(
   }
   // #4312 — the leg bounds resolve from env once per run;
   // absent knobs fall back to the recorded defaults.
-  const timeouts = resolveFeedJobTimeouts((deps.env ?? {}) as Record<string, unknown>);
+  const timeouts = timeoutsFor(deps);
   const now = opts.now ?? (() => new Date());
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
@@ -2447,7 +2471,7 @@ export async function runFeedOptionsChainsJob(
   }
   // #4312 — the leg bounds resolve from env once per run;
   // absent knobs fall back to the recorded defaults.
-  const timeouts = resolveFeedJobTimeouts((deps.env ?? {}) as Record<string, unknown>);
+  const timeouts = timeoutsFor(deps);
   const now = opts.now ?? (() => new Date());
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
