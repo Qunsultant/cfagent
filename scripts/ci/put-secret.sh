@@ -31,21 +31,28 @@ put_secret() {
   local api_token="${CLOUDFLARE_API_TOKEN:-}"
 
   # High-speed direct Cloudflare REST API path (~200ms vs ~12s per secret via npx wrangler)
+  # #7096: the direct path retries like the wrangler fallback below (3 attempts,
+  # 10s then 20s backoff) instead of falling through on the first transient blip.
   if [ -n "$account_id" ] && [ -n "$api_token" ] && command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
-    local json_payload http_code
+    local json_payload http_code direct_attempt=0
     json_payload="$(jq -n --arg n "$name" --arg v "$payload" '{name: $n, text: $v, type: "secret_text"}')"
-    http_code="$(curl -s -w "%{http_code}" -o /dev/null -X PUT \
-      "https://api.cloudflare.com/client/v4/accounts/$account_id/workers/scripts/$script_name/secrets" \
-      -H "Authorization: Bearer $api_token" \
-      -H "Content-Type: application/json" \
-      -d "$json_payload" 2>/dev/null || echo "000")"
-
-    if [ "$http_code" = "200" ] || [ "$http_code" = "201" ]; then
-      summary "- \`$name\` pushed"
-      return 0
-    else
-      echo "put_secret direct API return status $http_code for '$name'; falling back to wrangler..." >&2
-    fi
+    while [ "$direct_attempt" -lt 3 ]; do
+      http_code="$(curl -s -w "%{http_code}" -o /dev/null -X PUT \
+        "https://api.cloudflare.com/client/v4/accounts/$account_id/workers/scripts/$script_name/secrets" \
+        -H "Authorization: Bearer $api_token" \
+        -H "Content-Type: application/json" \
+        -d "$json_payload" 2>/dev/null || echo "000")"
+      if [ "$http_code" = "200" ] || [ "$http_code" = "201" ]; then
+        summary "- \`$name\` pushed"
+        return 0
+      fi
+      direct_attempt=$((direct_attempt + 1))
+      if [ "$direct_attempt" -lt 3 ]; then
+        echo "put_secret direct API return status $http_code for '$name' (attempt $direct_attempt/3); retrying in $((direct_attempt * 10))s..." >&2
+        sleep $((direct_attempt * 10))
+      fi
+    done
+    echo "put_secret direct API return status $http_code for '$name' after 3 attempts; falling back to wrangler..." >&2
   fi
 
   # Fallback path via wrangler
