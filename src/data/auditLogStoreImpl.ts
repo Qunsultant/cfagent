@@ -1,31 +1,27 @@
 /**
  * Issue #2435 (#1976 step 5d) — the shared AuditLog port
- * implementation over an injected backend seam. Both
- * production-shaped adapters run through here, so the DO
- * adapter and the in-memory adapter differ ONLY in the
- * backend handles:
+ * implementation over an injected backend seam.
  *
- * #5084 (observability S5) — this module is the SINGLE
- * production client implementation of the SessionStore DO's
- * `audit-append` op. The security layer's createAtomicAuditStore
- * (src/security/iaaaAuditStore.ts) is a thin adapter over it, so
- * both AUDIT_PORTS_ENABLED states serve this one
- * implementation. The DO-side handler of the op lives in
- * src/security/sessionStore.ts (the server end of the same op,
- * not a second client); the in-memory adapter's op mirror
- * (src/data/inMemoryAuditLogAdapter.ts) is a test double of the
- * DO op, not a production store. See
- * docs/architecture/security/audit-canonical-store-5084.md.
+ * #7080 (#6803 Audit family) — the DO production client is
+ * gone: this module no longer backs any production store. It
+ * survives as the shared implementation behind the in-memory
+ * test double (src/data/inMemoryAuditLogAdapter.ts), which
+ * mirrors the retired SessionStore DO's `audit-append` op
+ * over its own map — same caps, same clamps, same rotation,
+ * same storeFull signal, same corrupt-bytes refusal. The DO-side
+ * handler of the op lives in src/security/sessionStore.ts (the
+ * server end of the same op); the canonical store is the D1
+ * store (src/data/d1AuditAdapter.ts) and does not use this
+ * module.
  *
  *  - sendAppend speaks ONE audit-append operation (the
- *    SessionStore DO op on the DO adapter; the in-memory
- *    op mirror on the in-memory adapter) — chaining and the
- *    cap live behind that op, server-side in the DO's case,
- *    exactly as they did before this slice; #3251 (O1) adds
- *    the substrate: the payload carries `substrate: "table"`
- *    on the flag-ON composition (the append-only table) and
- *    omits it on the segment substrate, where rotation still
- *    lives behind the op;
+ *    in-memory op mirror on the in-memory adapter) — chaining
+ *    and the cap live behind that op, exactly as they did
+ *    before this slice; #3251 (O1) adds the substrate: the
+ *    payload carries `substrate: "table"` on the flag-ON
+ *    composition (the append-only table) and omits it on the
+ *    segment substrate, where rotation still lives behind
+ *    the op;
  *  - listEntries returns the raw entries in chain order: on
  *    the table substrate one entry per event (keys under the
  *    `iaaa-audit:table:` prefix, value = one event JSON); on

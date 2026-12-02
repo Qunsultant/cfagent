@@ -9,8 +9,14 @@
  *
  * The mock overrides only the resolved config (via importOriginal,
  * so the real resolver/defaults stay in place); the DO under test
- * is the real SessionStore over node:sqlite, exactly as
- * audit_store_atomic_1760.test.ts builds it.
+ * is the real SessionStore over node:sqlite.
+ *
+ * #7080: the audit client (createAtomicAuditStore) is removed —
+ * the canonical store is D1 now — so this suite drives the DO's
+ * `audit-append` op directly (the op handler still reads the
+ * config ceilings; the DO itself is not deleted by this slice).
+ * The pin is the same: the DO clamps requested caps to the
+ * config ceilings.
  */
 import { describe, it, expect, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
@@ -31,14 +37,8 @@ vi.mock("../src/config/sessionStoreConfig", async (importOriginal) => {
 });
 
 import { SessionStore } from "../src/security/sessionStore";
-import {
-  createAtomicAuditStore,
-  IAAA_AUDIT_LOG_KEY,
-} from "../src/security/iaaaAuditStore";
-import {
-  recordAuditEvent,
-  type CreateIaaaAuditEventInput,
-} from "../src/security/iaaaAudit";
+import { IAAA_AUDIT_LOG_KEY } from "../src/security/iaaaAuditStore";
+import type { CreateIaaaAuditEventInput } from "../src/security/iaaaAudit";
 
 function makeDoNamespace() {
   const db = new DatabaseSync(":memory:");
@@ -79,6 +79,20 @@ function makeDoNamespace() {
   return { namespace, store };
 }
 
+async function callDo(
+  store: SessionStore,
+  body: Record<string, unknown>,
+): Promise<{ status: number; reply: Record<string, unknown> }> {
+  const res = await store.fetch(
+    new Request("https://session-store.internal/kv", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
+  return { status: res.status, reply: (await res.json()) as Record<string, unknown> };
+}
+
 function auditInput(action: string, timestamp: number): CreateIaaaAuditEventInput {
   return {
     timestamp,
@@ -97,30 +111,55 @@ function auditInput(action: string, timestamp: number): CreateIaaaAuditEventInpu
 
 describe("sessionstore config wiring (#6191)", () => {
   it("a non-default audit ceiling takes effect in the real SessionStore", async () => {
-    const { namespace } = makeDoNamespace();
+    const { store } = makeDoNamespace();
     // The client requests LARGE caps — the DO must clamp them to
     // the config ceilings (live 2, segment 2, maxSegments 1),
     // so the store fills at 4 events, not at 100 + 100*100.
-    const store = createAtomicAuditStore(namespace, {
+    // #7080: driven through the audit-append op directly (the
+    // audit client is removed; the DO op handler still reads
+    // the config).
+    for (let i = 0; i < 4; i++) {
+      const { reply } = await callDo(store, {
+        op: "audit-append",
+        ns: "sessions",
+        key: IAAA_AUDIT_LOG_KEY,
+        value: JSON.stringify(auditInput(`event:${i}`, 3_000_000 + i)),
+        liveMax: 100,
+        segmentSize: 100,
+        maxArchiveSegments: 100,
+      });
+      expect(reply.ok).toBe(true);
+    }
+    const listed = await callDo(store, {
+      op: "audit-list",
+      ns: "sessions",
+      key: IAAA_AUDIT_LOG_KEY,
+    });
+    const entries = listed.reply.entries as Array<{ key: string; value: string }>;
+    const events = entries.flatMap((e) => JSON.parse(e.value) as unknown[]);
+    expect(events).toHaveLength(4);
+    // The 5th append hits the config total cap (2 + 1*2 = 4).
+    const full = await callDo(store, {
+      op: "audit-append",
+      ns: "sessions",
+      key: IAAA_AUDIT_LOG_KEY,
+      value: JSON.stringify(auditInput("event:4", 3_000_004)),
       liveMax: 100,
       segmentSize: 100,
       maxArchiveSegments: 100,
     });
-    for (let i = 0; i < 4; i++) {
-      const result = await recordAuditEvent(store, auditInput(`event:${i}`, 3_000_000 + i));
-      expect(result.ok).toBe(true);
-    }
-    const events = await store.list();
-    expect(events).toHaveLength(4);
-    // The 5th append hits the config total cap (2 + 1*2 = 4).
-    const full = await recordAuditEvent(store, auditInput("event:4", 3_000_004));
-    expect(full.ok).toBe(false);
-    if (!full.ok) {
-      expect(full.code).toBe("AUDIT_STORE_FULL");
-    }
+    expect(full.reply.storeFull).toBe(true);
     // Nothing was deleted by the full signal.
-    const after = await store.list();
-    expect(after).toHaveLength(4);
-    expect(after[0].action).toBe("event:0");
+    const after = await callDo(store, {
+      op: "audit-list",
+      ns: "sessions",
+      key: IAAA_AUDIT_LOG_KEY,
+    });
+    const afterEntries = after.reply.entries as Array<{ key: string; value: string }>;
+    const afterEvents = afterEntries.flatMap(
+      (e) => JSON.parse(e.value) as Array<{ action: string }>,
+    );
+    expect(afterEvents).toHaveLength(4);
+    expect(afterEvents[0].action).toBe("event:0");
   });
 });

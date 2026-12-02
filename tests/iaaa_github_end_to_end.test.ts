@@ -45,7 +45,7 @@ import {
   buildLoginSuccessAuditEventInput,
   recordWiredAuthAudit,
 } from "../src/security/iaaaAuthAudit";
-import { createKvAuditStore } from "../src/security/iaaaAuditStore";
+import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import type { KvLike } from "../src/security/kvResilience";
 import {
   IAAA_DEFAULT_TENANT_ID,
@@ -511,16 +511,12 @@ describe("PDP route permission helper", () => {
 
 describe("audit best-effort", () => {
   it("a failing audit store returns ok:false and never throws", async () => {
-    const throwingKv: KvLike = {
-      async get() {
-        return null;
-      },
-      async put() {
-        throw new Error("store unavailable");
-      },
-      async delete() {},
+    // #7080: the legacy Kv audit store is removed; the failing
+    // store is a memory store whose append throws.
+    const store = createMemoryAuditStore();
+    store.append = async () => {
+      throw new Error("store unavailable");
     };
-    const store = createKvAuditStore(throwingKv);
     const result = await recordWiredAuthAudit(
       store,
       buildLoginSuccessAuditEventInput({
@@ -534,7 +530,7 @@ describe("audit best-effort", () => {
   });
 
   it("a good audit store records the login event", async () => {
-    const store = createKvAuditStore(memoryKv());
+    const store = createMemoryAuditStore();
     const result = await recordWiredAuthAudit(
       store,
       buildLoginSuccessAuditEventInput({

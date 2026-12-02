@@ -7,42 +7,29 @@
  * slice; that module now re-exports it — the pure model,
  * validation and failure policy do NOT move).
  *
- * FLAG (Q-2(b), #1169 semantics): `AUDIT_PORTS_ENABLED` —
- * "1"/"true"/"on" (trimmed, case-insensitive) = ON; absence
- * or any other value = OFF. The var is deliberately NOT in
- * wrangler.jsonc; rollback is unsetting it. Flag selection
- * lives in the façade (security/iaaaAuditStore.ts's
- * createWiredAuditStore), which delegates to this family's
- * composition root (createAuditPorts.ts) only when the flag
- * is on. Flag-off composition is today's atomic client in
- * iaaaAuditStore.ts, byte-identical; flag-on composition is
- * the adapters in this family over the SAME SessionStore DO —
- * the flag switches the serving code path only, AND the append
- * substrate with it: flag-on appends and lists through the
- * append-only `iaaa_audit_events` table (#3251 O1), flag-off
- * through the segment keys. No data migration, no dual-write:
- * the table substrate migrates the segment bytes (lazily, on
- * first table append, or explicitly through the DO's
- * `audit-migrate` op) and the old segment rows are retained;
- * bytes written before this slice (including pre-#1760
- * legacy-shape segments) read and verify identically in both
- * flag states (pinned by the conformance suite's
- * cross-composition rows).
+ * FLAG REMOVED (#7080, #6803 Audit family): `AUDIT_PORTS_ENABLED`
+ * (Q-2(b), #1169 semantics) is gone. The flag used to select
+ * between two DO compositions of this family — flag-off the
+ * atomic client in security/iaaaAuditStore.ts (segment
+ * substrate), flag-on the composition root
+ * (src/data/createAuditPorts.ts) over the SAME SessionStore DO
+ * (the append-only `iaaa_audit_events` table, #3251 O1). Both
+ * compositions are removed in this slice: the canonical store
+ * is the D1 audit store (src/data/d1AuditAdapter.ts), wired
+ * unconditionally by createWiredAuditStore, with no flag and
+ * no DO fallback. The in-memory adapter
+ * (src/data/inMemoryAuditLogAdapter.ts) keeps mirroring the
+ * old DO op shapes as a test double only.
  *
- * THE MECHANISM MOVED (#3251, O1 — Q-1's deferral resolved):
- * the DO adapter's append remains the SessionStore
- * `audit-append` op — one DO request reads the tail, chains
- * the event, and writes back, serialized by the DO runtime —
- * but the substrate behind the op is now the append-only
- * table when the flag is on: the tail is one indexed row, the
- * cap is a COUNT(*), the write is one row insert. Rotation
- * ceases to exist as a storage shape on the table substrate
- * (the archive/live split was a segment detail, not a contract
- * shape); `list()` still returns chain order. D-F.3's
- * append-substrate replacement is BUILT here, as decided on
- * #3251 (comment 6974500501) — in full alignment with S5
- * (#5084): one store, one owner, one purpose; the table lives
- * in the same DO as the segments it replaces.
+ * THE MECHANISM THAT MOVED (#3251, O1 — historical): the DO
+ * adapter's append was the SessionStore `audit-append` op —
+ * one DO request reads the tail, chains the event, and writes
+ * back, serialized by the DO runtime — with the substrate
+ * behind the op the append-only table when the flag was on.
+ * That op and its client are gone; the D1 store chains in
+ * the Worker (computeEventHash) and inserts one row per event,
+ * with the seq PRIMARY KEY as the concurrency arbiter and a
+ * bounded retry on seq conflict.
  *
  * APPEND ATOMICITY IS THE CONTRACT'S CENTRE: one backend
  * operation chains and stores; a caller-chained event can
@@ -50,19 +37,22 @@
  * throws by design). recordAuditEvent prefers `appendAtomic`
  * whenever the backend exposes it.
  *
- * CAP SEMANTICS ARE CONTRACT (capacity, NOT retention): the
- * live key holds at most liveMax events (default 2000); when
- * it overflows, the oldest segmentSize events (default 2000)
- * rotate into the next archive segment key, oldest first,
- * chain order preserved; at most maxArchiveSegments segments
- * (default 10) exist, so the store caps at
- * liveMax + maxArchiveSegments * segmentSize (default
- * 22,000) events. A caller may request SMALLER caps only —
- * the DO clamps larger requests to these hard ceilings.
- * Reaching the cap refuses the append as AUDIT_STORE_FULL
- * data; NO audit event is ever deleted for age (Q-4), and
- * the cap-refusal is the designed end-state until the Q7
- * retention answer lands elsewhere.
+ * CAP SEMANTICS ARE CONTRACT (capacity, NOT retention) — for
+ * the in-memory test double only: the live key holds at most
+ * liveMax events (default 2000); when it overflows, the oldest
+ * segmentSize events (default 2000) rotate into the next
+ * archive segment key, oldest first, chain order preserved; at
+ * most maxArchiveSegments segments (default 10) exist, so the
+ * store caps at liveMax + maxArchiveSegments * segmentSize
+ * (default 22,000) events. The production D1 store carries NO
+ * cap (see src/data/d1AuditAdapter.ts): appends never refuse
+ * for capacity, and AUDIT_STORE_FULL is never returned there.
+ * A caller may request SMALLER caps only — the DO clamps
+ * larger requests to these hard ceilings. Reaching the cap
+ * refuses the append as AUDIT_STORE_FULL data; NO audit event
+ * is ever deleted for age (Q-4), and the cap-refusal is the
+ * designed end-state until the Q7 retention answer lands
+ * elsewhere.
  *
  * CORRUPTION IS LOUD: a live or archive value that is not a
  * JSON array fails the append/read, and the corrupt bytes
@@ -95,22 +85,6 @@ import type {
   IaaaAuditEvent,
 } from "../security/iaaaAudit";
 
-/** Q-2(b) flag name for this family. */
-export const AUDIT_PORTS_FLAG = "AUDIT_PORTS_ENABLED";
-
-/**
- * #1169 flag semantics: "1"/"true"/"on" (trimmed,
- * case-insensitive) = ON; absence = OFF; NOT in wrangler.
- */
-export function isAuditPortsEnabled(
-  env?: { AUDIT_PORTS_ENABLED?: string } | null,
-): boolean {
-  const v = env?.AUDIT_PORTS_ENABLED;
-  if (typeof v !== "string") return false;
-  const norm = v.trim().toLowerCase();
-  return norm === "1" || norm === "true" || norm === "on";
-}
-
 /** Prefix for every IAAA audit key in the SessionStore DO. */
 export const IAAA_AUDIT_KEY_PREFIX = "iaaa-audit:";
 
@@ -124,9 +98,13 @@ export const IAAA_AUDIT_ARCHIVE_KEY_PREFIX = `${IAAA_AUDIT_KEY_PREFIX}archive:`;
  * #3251 (O1) — the append-only audit table in the SAME SessionStore
  * DO SQLite (`src/data/schemaComponent/doCatalogue.ts`,
  * `schema.do.iaaa_audit_events.create_table`): one row per event,
- * `seq` = 1-based chain position. The flag-ON composition appends
- * and lists through this table; the flag-OFF composition keeps the
- * segment substrate below. Old segment rows are RETAINED (their
+ * `seq` = 1-based chain position. Historical: the flag-ON
+ * composition appended and listed through this DO table; the
+ * flag-OFF composition kept the segment substrate. Both are
+ * removed in #7080 — the canonical table is now the D1
+ * `iaaa_audit_events` table (migration 0104), and these
+ * constants survive only for the in-memory test double's op
+ * mirror and the DO fake. Old segment rows are RETAINED (their
  * removal is a separate named step after migration verification).
  */
 export const IAAA_AUDIT_TABLE_NAME = "iaaa_audit_events";
@@ -150,10 +128,9 @@ export interface AuditLogPortOptions {
    * #3251 (O1) — which append substrate the composed store speaks.
    * "segments" (default) is the whole-log JSON store (#1760);
    * "table" is the append-only `iaaa_audit_events` table in the
-   * same DO. The flag-ON composition root
-   * (src/data/createAuditPorts.ts) sets "table"; every other
-   * composer keeps the default, so the flag still switches the
-   * serving code path — and now the substrate with it.
+   * same DO. #7080 removed the DO composition root that set
+   * "table": the substrate option now only steers the
+   * in-memory test double's op mirror.
    */
   substrate?: "segments" | "table";
 }
@@ -165,7 +142,7 @@ export interface AuditLogPortOptions {
  * an event atomically exposes `appendAtomic`, and recordAuditEvent
  * prefers it over the list-then-link-then-append path. The legacy
  * path (list + append) stays for backends without an atomic op
- * (the in-memory store, the Kv store), but it is NOT safe under
+ * (the in-memory store), but it is NOT safe under
  * concurrency: two parallel recordAuditEvent calls can read the
  * same tail and fork the chain or lose an event. Production wiring
  * (createWiredAuditStore) is atomic; an atomic backend's append()
@@ -178,9 +155,10 @@ export interface AuditStore {
   /**
    * Atomically chain (assign id, previousEventHash, eventHash) and
    * store one validated event input. The whole step is one backend
-   * operation on atomic backends (one SessionStore DO request), so
-   * parallel appends cannot interleave between the tail read and
-   * the write. Absent on legacy backends.
+   * operation on atomic backends (one D1 insert, seq-conflict
+   * retried, on the D1 store), so parallel appends cannot
+   * interleave between the tail read and the write. Absent on
+   * legacy backends.
    */
   appendAtomic?(input: CreateIaaaAuditEventInput): Promise<AuditResult>;
 }

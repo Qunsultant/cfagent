@@ -6860,6 +6860,96 @@
       ],
       "constraints": {}
     },
+    "mas_opportunity_scans": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "generated_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "mode",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "model_version",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "schedule_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "async_job_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "workflow_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "summary_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "result_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_discovery_runs": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "summary_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "run_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "iaaa_memberships": {
       "columns": [
         {
@@ -6967,6 +7057,36 @@
         },
         {
           "name": "event_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "prev_hash",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "event_hash",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "actor_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "action",
           "type": "TEXT",
           "pk": 0
         }
@@ -7739,41 +7859,6 @@
         }
       }
     },
-    "mas_discovery_runs": {
-      "columns": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "pk": 1
-        },
-        {
-          "name": "created_at",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "status",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "user_login",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "summary_json",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "run_json",
-          "type": "TEXT",
-          "pk": 0
-        }
-      ],
-      "constraints": {}
-    },
     "mas_discovery_setup_runs": {
       "columns": [
         {
@@ -8131,61 +8216,6 @@
         },
         {
           "name": "v",
-          "type": "TEXT",
-          "pk": 0
-        }
-      ],
-      "constraints": {}
-    },
-    "mas_opportunity_scans": {
-      "columns": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "pk": 1
-        },
-        {
-          "name": "generated_at",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "mode",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "model_version",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "user_login",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "schedule_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "async_job_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "workflow_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "summary_json",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "result_json",
           "type": "TEXT",
           "pk": 0
         }
@@ -11204,6 +11234,20 @@
       ],
       "unique": false
     },
+    "idx_mas_opportunity_scans_generated_at": {
+      "table": "mas_opportunity_scans",
+      "columns": [
+        "generated_at DESC"
+      ],
+      "unique": false
+    },
+    "idx_mas_discovery_runs_created_at": {
+      "table": "mas_discovery_runs",
+      "columns": [
+        "created_at DESC"
+      ],
+      "unique": false
+    },
     "iaaa_memberships_internal_user_id_idx": {
       "table": "iaaa_memberships",
       "columns": [
@@ -11215,6 +11259,27 @@
       "table": "iaaa_memberships",
       "columns": [
         "tenant_id"
+      ],
+      "unique": false
+    },
+    "iaaa_audit_events_tenant_id_idx": {
+      "table": "iaaa_audit_events",
+      "columns": [
+        "tenant_id"
+      ],
+      "unique": false
+    },
+    "iaaa_audit_events_actor_id_idx": {
+      "table": "iaaa_audit_events",
+      "columns": [
+        "actor_id"
+      ],
+      "unique": false
+    },
+    "iaaa_audit_events_action_idx": {
+      "table": "iaaa_audit_events",
+      "columns": [
+        "action"
       ],
       "unique": false
     },
@@ -11286,13 +11351,6 @@
       ],
       "unique": false
     },
-    "idx_mas_discovery_runs_created_at": {
-      "table": "mas_discovery_runs",
-      "columns": [
-        "created_at DESC"
-      ],
-      "unique": false
-    },
     "idx_mas_discovery_setup_runs_created_at": {
       "table": "mas_discovery_setup_runs",
       "columns": [
@@ -11346,13 +11404,6 @@
       "table": "mas_job_outcomes",
       "columns": [
         "created_at DESC"
-      ],
-      "unique": false
-    },
-    "idx_mas_opportunity_scans_generated_at": {
-      "table": "mas_opportunity_scans",
-      "columns": [
-        "generated_at DESC"
       ],
       "unique": false
     },

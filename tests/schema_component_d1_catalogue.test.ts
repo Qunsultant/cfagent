@@ -18,8 +18,9 @@
  *  - The expected-model fixture
  *    (tests/schema_component_d1_expected_model.json): the D1 schema
  *    model built by executing the base runner's migrations, in version
- *    order, through the P0 InMemorySchemaInstance — 100 tables, 59
- *    indexes (97 + 3 bundle tables, 56 + 3 bundle indexes, #2781). Regenerate only with SCHEMA_D1_FIXTURE_WRITE=1 from a
+ *    order, through the P0 InMemorySchemaInstance — 132 tables, 96
+ *    indexes (#7080: migration 0104 adds iaaa_audit_events + 3
+ *    indexes). Regenerate only with SCHEMA_D1_FIXTURE_WRITE=1 from a
  *    clean checkout, and review the refreshed fixture in the PR diff:
  *    a refresh that changes an existing table without a migration is
  *    a defect, not a cleanup (same discipline as the grep baseline).
@@ -217,6 +218,9 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   // #6799 adds migration 0103 (agent_feed_job_config table + 2
   // goal-retirement tombstones): 3 statements.
   103: "f6c6f8ca31340ca87af1319bb7467cfd7d15d798bc1e2cb2d4a99b26dfcacf93",
+  // #7080 adds migration 0104 (Audit family: iaaa_audit_events
+  // + 3 indexes): 4 statements.
+  104: "09e65d4a7f56c7a02db8b90bd28620f38f767066db61c6364f48464cc25f3d2b",
 
 };
 
@@ -364,6 +368,9 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   // #6799 adds migration 0103 (agent_feed_job_config table + 2
   // goal-retirement tombstones): 3 statements.
   103: 3,
+  // #7080 adds migration 0104 (Audit family: 1 table +
+  // 3 indexes): 4 statements.
+  104: 4,
 
 };
 
@@ -460,10 +467,12 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #6874 adds migration 0098 (2 account-binding tables): 331 → 333.
     // #6926 adds migrations 0099/0100 (2 tables + 2 indexes): 333 → 337.
     // #7036 adds migration 0101 (Memberships family: iaaa_memberships + iaaa_genesis_markers + 2 indexes): 337 → 341.
+    // #6734 adds migration 0102 (3 job_run_records provenance columns): 341 → 344.
     // #6799 adds migration 0103 (agent_feed_job_config table + 2 goal-retirement tombstones): 344 → 347.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(347);
-    expect(catalogue.size()).toBe(347);
-    expect(catalogue.byKind("schema").length).toBe(326);
+    // #7080 adds migration 0104 (Audit family: iaaa_audit_events + 3 indexes): 347 → 351.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(351);
+    expect(catalogue.size()).toBe(351);
+    expect(catalogue.byKind("schema").length).toBe(330);
     expect(catalogue.byKind("seed").length).toBe(21);
 
     const verbs = new Map<string, number>();
@@ -489,8 +498,8 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
       const verb = classify(entry.statement);
       verbs.set(verb, (verbs.get(verb) ?? 0) + 1);
     }
-    expect(verbs.get("CREATE TABLE")).toBe(134);
-    expect(verbs.get("CREATE INDEX")).toBe(82);
+    expect(verbs.get("CREATE TABLE")).toBe(135);
+    expect(verbs.get("CREATE INDEX")).toBe(85);
     expect(verbs.get("CREATE UNIQUE INDEX")).toBe(11);
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes): CREATE TABLE 115 → 118, CREATE INDEX 69 → 72.
@@ -504,6 +513,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // CREATE TABLE 129 → 131, CREATE INDEX 78 → 80.
     // #7036 adds migration 0101 (Memberships family: 2 tables +
     // 2 indexes): CREATE TABLE 131 → 133, CREATE INDEX 80 → 82.
+    // #6799 adds migration 0103 (agent_feed_job_config table): CREATE TABLE 133 → 134, CREATE INDEX 82 → 82.
+    // #7080 adds migration 0104 (Audit family: 1 table +
+    // 3 indexes): CREATE TABLE 134 → 135, CREATE INDEX 82 → 85.
 
     // #6101 adds migration 0093 (run-record identity columns: 5
     // ALTERs + the carrier-table drop): ALTER 88 → 93, DROP 2 → 3.
@@ -537,9 +549,11 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #6699 adds migration 0097 (claims + quota D1 tables).
     // #6874 adds migration 0098 and #6926 migrations 0099/0100.
     // #7036 adds migration 0101 (Memberships family).
+    // #6734 adds migration 0102 (hunt run record provenance).
+    // #6799 adds migration 0103 (feed-job config + goal tombstones).
+    // #7080 adds migration 0104 (Audit family).
     expect(versions).toEqual(
-      // #6799 adds migration 0103 (feed-job config + goal tombstones).
-      Array.from({ length: 103 }, (_, i) => i + 1),
+      Array.from({ length: 104 }, (_, i) => i + 1),
 
     );    const allCodes = new Set<string>();
     for (const version of versions) {

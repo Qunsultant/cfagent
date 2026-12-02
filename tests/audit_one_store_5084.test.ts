@@ -1,23 +1,15 @@
 /**
- * Issue #5084 (observability S5) — one audit store.
+ * Issue #5084 (observability S5) — one audit store. #7080 moves
+ * the one store to D1.
  *
  * The canonical audit store is the IAAA audit store: the contract in
  * src/data/auditLogPorts.ts, the pure model + single write path
  * recordAuditEvent in src/security/iaaaAudit.ts, the wiring
  * createWiredAuditStore in src/security/iaaaAuditStore.ts, backed by
- * the SessionStore DO's audit-append op on `iaaa-audit:` keys.
- *
- * The duplicate this slice eliminates is the CLIENT implementation:
- * createAtomicAuditStore (security/iaaaAuditStore.ts) and
- * createAuditLogStore (data/auditLogStoreImpl.ts) both spoke the same
- * DO op on the same keys with the same reply mapping, selected by
- * the AUDIT_PORTS_ENABLED flag. After S5 the audit-append op is
- * spoken by exactly one production client implementation
- * (createAuditLogStore); createAtomicAuditStore is a thin adapter
- * over it. Both flag states still serve (the flag selects the
- * composition root only), and both compositions read/write the same
- * bytes — pinned by the cross-composition tests below and by the
- * #2435 conformance suite.
+ * the D1 `iaaa_audit_events` table (migration 0104) — one store, one
+ * substrate, one chain. The DO compositions (flag-OFF atomic client,
+ * flag-ON composition root) and the AUDIT_PORTS_ENABLED flag are
+ * gone; there is no second composition left to cross-read.
  *
  * NOT a duplicate (recorded in docs/architecture/security/
  * audit-canonical-store-5084.md): the #1688 audit REPORT family
@@ -25,23 +17,25 @@
  * chain lifecycle rows in D1); and the Audit Vault page
  * (?tab=audit-vault) reads the older mas_events table, a third
  * record outside this spec's two layers — its read path needs its
- * own decision (filed out-of-scope). The canonical audit surface
- * this slice proves is the IAAA Admin Overview Audit events view,
- * which reads the one store.
+ * own decision (filed out-of-scope, #5264). The canonical audit
+ * surface this slice proves is the IAAA Admin Overview Audit events
+ * view, which reads the one store.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import {
-  createAtomicAuditStore,
-  createWiredAuditStore,
-} from "../src/security/iaaaAuditStore";
-import { createAuditPortsFromNamespace } from "../src/data/createAuditPorts";
+  createD1AuditDb,
+  D1AuditStore,
+  ensureIaaaAuditSchema,
+} from "../src/data/d1AuditAdapter";
+import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
 import {
   classifyAuditFailure,
   isAuditedSuccess,
   recordAuditEvent,
   shouldBlockAction,
   verifyChain,
+  type AuditStore,
   type CreateIaaaAuditEventInput,
 } from "../src/security/iaaaAudit";
 import { buildAdminOverview } from "../src/security/iaaaAdminOverview";
@@ -50,8 +44,8 @@ import {
   type Membership,
 } from "../src/security/authorization";
 import type { KvLike } from "../src/security/kvResilience";
-import { makeFakeSessionStore } from "./fake-session-store";
 import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
 
 const NOW = 1792660000000;
 const ADMIN_ID = "11111111-1111-4111-8111-111111111111";
@@ -105,13 +99,20 @@ function mapKv(): KvLike {
   };
 }
 
-describe("S5 single-sourcing (structural pin)", () => {
+async function freshD1() {
+  const d1 = new MockD1Database();
+  const db = createD1AuditDb(d1 as unknown as D1Database);
+  await ensureIaaaAuditSchema(db);
+  return { d1, db };
+}
+
+describe("S5 single-sourcing (structural pin, D1 — #7080)", () => {
   const iaaaStoreSrc = readFileSync(
     new URL("../src/security/iaaaAuditStore.ts", import.meta.url),
     "utf8",
   );
-  const familyImplSrc = readFileSync(
-    new URL("../src/data/auditLogStoreImpl.ts", import.meta.url),
+  const d1AdapterSrc = readFileSync(
+    new URL("../src/data/d1AuditAdapter.ts", import.meta.url),
     "utf8",
   );
 
@@ -119,57 +120,66 @@ describe("S5 single-sourcing (structural pin)", () => {
     expect(iaaaStoreSrc).not.toContain('op: "audit-append"');
   });
 
-  it("the security layer delegates to the AuditLog family implementation", () => {
-    expect(iaaaStoreSrc).toContain("createAuditLogStore");
+  it("the security layer wires the D1 audit store, unconditionally", () => {
+    expect(iaaaStoreSrc).toContain("D1AuditStore");
+    expect(iaaaStoreSrc).toContain("createD1AuditDb");
   });
 
-  it("exactly one production client implementation speaks the audit-append op", () => {
-    expect(familyImplSrc).toContain('op: "audit-append"');
+  it("no audit code references SESSION_STORE", () => {
+    expect(iaaaStoreSrc).not.toContain("SESSION_STORE");
+    expect(d1AdapterSrc).not.toContain("SESSION_STORE");
+  });
+
+  it("exactly one production implementation owns the canonical table", () => {
+    expect(d1AdapterSrc).toContain("iaaa_audit_events");
   });
 });
 
-describe("one store, two compositions", () => {
-  it("an event written via the flag-OFF composition reads via the flag-ON composition (and vice versa)", async () => {
-    const fake = makeFakeSessionStore();
-    const offStore = createAtomicAuditStore(fake.namespace as never);
-    const onStore = createAuditPortsFromNamespace(fake.namespace as never);
+describe("one store on D1", () => {
+  it("an event written via the wired store reads via a direct D1 store (and vice versa)", async () => {
+    const { d1, db } = await freshD1();
+    const env = { AGENT_DB: d1 as unknown as D1Database } as unknown as Env;
+    const wired = createWiredAuditStore(env);
+    const direct = new D1AuditStore(db);
 
     const r1 = await recordAuditEvent(
-      offStore,
-      validInput({ correlationId: "corr-off-to-on" }),
+      wired,
+      validInput({ correlationId: "corr-wired-to-direct" }),
     );
     expect(r1.ok).toBe(true);
-    const listedOn = await onStore.list();
-    expect(listedOn.map((e) => e.correlationId)).toContain("corr-off-to-on");
-    expect(await verifyChain(listedOn)).toBe(true);
+    const listedDirect = await direct.list();
+    expect(listedDirect.map((e) => e.correlationId)).toContain(
+      "corr-wired-to-direct",
+    );
+    expect(await verifyChain(listedDirect)).toBe(true);
 
     const r2 = await recordAuditEvent(
-      onStore,
-      validInput({ correlationId: "corr-on-to-off" }),
+      direct,
+      validInput({ correlationId: "corr-direct-to-wired" }),
     );
     expect(r2.ok).toBe(true);
-    const listedOff = await offStore.list();
-    expect(listedOff.map((e) => e.correlationId)).toContain("corr-on-to-off");
-    expect(listedOff).toHaveLength(2);
-    expect(await verifyChain(listedOff)).toBe(true);
+    const listedWired = await wired.list();
+    expect(listedWired.map((e) => e.correlationId)).toContain(
+      "corr-direct-to-wired",
+    );
+    expect(listedWired).toHaveLength(2);
+    expect(await verifyChain(listedWired)).toBe(true);
   });
 
-  it("createWiredAuditStore serves one store in both flag states", async () => {
-    const fake = makeFakeSessionStore();
-    const offEnv = { SESSION_STORE: fake.namespace } as unknown as Env;
-    const onEnv = {
-      SESSION_STORE: fake.namespace,
+  it("createWiredAuditStore serves one store with or without the removed flag", async () => {
+    const { d1 } = await freshD1();
+    const env = {
+      AGENT_DB: d1 as unknown as D1Database,
       AUDIT_PORTS_ENABLED: "1",
     } as unknown as Env;
-    const offStore = createWiredAuditStore(offEnv);
-    const onStore = createWiredAuditStore(onEnv);
+    const store = createWiredAuditStore(env);
 
     const r = await recordAuditEvent(
-      offStore,
+      store,
       validInput({ correlationId: "corr-flag" }),
     );
     expect(r.ok).toBe(true);
-    const listed = await onStore.list();
+    const listed = await store.list();
     expect(listed.map((e) => e.correlationId)).toContain("corr-flag");
     expect(await verifyChain(listed)).toBe(true);
   });
@@ -177,8 +187,8 @@ describe("one store, two compositions", () => {
 
 describe("the canonical audit surface reads the one store", () => {
   it("an event written once via recordAuditEvent appears in the Admin Overview Audit events view", async () => {
-    const fake = makeFakeSessionStore();
-    const env = { SESSION_STORE: fake.namespace } as unknown as Env;
+    const { d1 } = await freshD1();
+    const env = { AGENT_DB: d1 as unknown as D1Database } as unknown as Env;
     const store = createWiredAuditStore(env);
 
     const result = await recordAuditEvent(
@@ -211,8 +221,26 @@ describe("the canonical audit surface reads the one store", () => {
 
 describe("audit-before-allow is preserved", () => {
   it("a failed audit write is visible data and blocks a consequential action", async () => {
-    const noBackend = createAtomicAuditStore(undefined);
-    const result = await recordAuditEvent(noBackend, validInput());
+    // No backend at all is now a configuration error at the
+    // factory: an unbound AGENT_DB throws instead of returning
+    // a store that fails visible.
+    expect(() => createWiredAuditStore({} as unknown as Env)).toThrow(
+      /AGENT_DB is not bound/,
+    );
+
+    // A store that fails the write still reports ok:false data.
+    const failing: AuditStore = {
+      append: async () => {
+        throw new Error("store unavailable");
+      },
+      list: async () => [],
+      appendAtomic: async () => ({
+        ok: false as const,
+        code: "AUDIT_WRITE_FAILED" as const,
+        error: "audit event could not be recorded",
+      }),
+    };
+    const result = await recordAuditEvent(failing, validInput());
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.code).toBe("AUDIT_WRITE_FAILED");
 

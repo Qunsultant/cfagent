@@ -1,21 +1,18 @@
 /**
  * Issue #2435 (#1976 step 5d) — the production (DO
- * wire-protocol) adapter for the audit log family. It is a
- * client of the existing funnel exactly as today's atomic
- * client in security/iaaaAuditStore.ts is: the audit-append
- * sender and the entry lister are built by the composition
- * root (createAuditPorts.ts) from createStoreSender /
- * the DO's `audit-list` op over the SAME SessionStore instance,
- * bucket "sessions" — so wire payloads and store_op metrics
- * behaviour are byte-identical to the flag-off path by
- * construction (same funnel, same payload shapes, and the
- * append remains the DO's own `audit-append` op: #3251 (O1)
- * moves the substrate behind that op to the append-only table
- * on the flag-ON composition, while the flag-OFF client keeps
- * the segment substrate).
+ * wire-protocol) adapter for the audit log family.
  *
- * #CDO-mha7
+ * @deprecated Removed in #7080 (#6803 Audit family): the
+ * canonical audit store is the D1 store — superseded by
+ * src/data/d1AuditAdapter.ts (D1AuditStore); use
+ * createWiredAuditStore instead. This file is retained
+ * (deprecation in place, gitops §22) only because the
+ * no-deletion rule forbids deleting it; nothing imports it
+ * anymore and no test may re-adopt it as a production path.
+ * Kept working so existing DO-op mirrors keep compiling, not
+ * as a live store.
  */
+
 import type {
   AuditResult,
   CreateIaaaAuditEventInput,
@@ -27,6 +24,7 @@ import {
   type AuditLogBackend,
 } from "./auditLogStoreImpl";
 
+/** @deprecated See the file header: superseded by src/data/d1AuditAdapter.ts (D1AuditStore); use createWiredAuditStore instead. */
 export class DoAuditLogAdapter implements AuditLogPort {
   readonly legacyFallback = false as const;
   private readonly store: AuditLogPort;

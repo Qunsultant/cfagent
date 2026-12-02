@@ -87,14 +87,10 @@ import {
 } from "../src/security/etradeOAuth";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import {
-  createAtomicAuditStore,
   IAAA_AUDIT_ARCHIVE_KEY_PREFIX,
   IAAA_AUDIT_LOG_KEY,
 } from "../src/security/iaaaAuditStore";
-import {
-  recordAuditEvent,
-  type CreateIaaaAuditEventInput,
-} from "../src/security/iaaaAudit";
+import type { CreateIaaaAuditEventInput } from "../src/security/iaaaAudit";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import type { Env, SessionData } from "../src/types";
@@ -270,15 +266,23 @@ describe("§3.5 audit append: corrupt archive segment (real SessionStore DO)", (
   }
 
   it("a corrupt archive segment fails the append loud and leaves every byte untouched", async () => {
-    const { store: doInstance, namespace } = makeRealDo();
-    const store = createAtomicAuditStore(namespace, {
-      liveMax: 2,
-      segmentSize: 2,
-      maxArchiveSegments: 2,
-    });
+    const { store: doInstance } = makeRealDo();
+    // #7080: the audit client is removed — drive the DO's
+    // `audit-append` op directly (the op handler is the
+    // behaviour under test here, not the client).
+    const append = (i: number) =>
+      callDo(doInstance, {
+        op: "audit-append",
+        ns: "sessions",
+        key: IAAA_AUDIT_LOG_KEY,
+        value: JSON.stringify(auditInput(`event:${i}`, 5_000_000 + i)),
+        liveMax: 2,
+        segmentSize: 2,
+        maxArchiveSegments: 2,
+      });
     for (let i = 0; i < 3; i++) {
-      const r = await recordAuditEvent(store, auditInput(`event:${i}`, 5_000_000 + i));
-      expect(r.ok).toBe(true);
+      const { reply } = await append(i);
+      expect(reply.ok).toBe(true);
     }
     const archiveKey = `${IAAA_AUDIT_ARCHIVE_KEY_PREFIX}000000`;
     const before = await callDo(doInstance, { op: "get", ns: "sessions", key: IAAA_AUDIT_LOG_KEY });
@@ -286,8 +290,8 @@ describe("§3.5 audit append: corrupt archive segment (real SessionStore DO)", (
 
     await callDo(doInstance, { op: "put", ns: "sessions", key: archiveKey, value: "{corrupt" });
 
-    const result = await recordAuditEvent(store, auditInput("event:3", 5_000_003));
-    expect(result.ok).toBe(false);
+    const failed = await append(3);
+    expect(failed.reply.error).toBe("audit log corrupt");
 
     const archiveAfter = await callDo(doInstance, { op: "get", ns: "sessions", key: archiveKey });
     expect(archiveAfter.reply.value).toBe("{corrupt");

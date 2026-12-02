@@ -382,6 +382,33 @@ export const iaaaGenesisMarkers = sqliteTable(
 );
 
 /**
+ * Issue #7080 (#6803 Audit family) — the canonical IAAA audit
+ * events on D1. Grain: one row per event, `seq` the 1-based
+ * append-only chain position (INTEGER PRIMARY KEY, the chain
+ * arbiter under concurrency). The typed columns are the
+ * queryable projection (Phase 0 §3.3: tenant_id, actor_id,
+ * action indexes, created_at_ms); event_json holds the full
+ * IaaaAuditEvent (lossless, like session_json/membership_json)
+ * so no field is lost. prev_hash / event_hash are the async
+ * SHA-256 hash chain (src/security/iaaaAudit.ts). The D1 table
+ * carries NO capacity cap (unlike the DO store's 22,000-event
+ * bound): appends never refuse for capacity; retention is the
+ * Q7 owner decision, not a storage bound. Zero data migration:
+ * the table starts empty; the DO audit history is retained in
+ * place, unread by the canonical store.
+ */
+export const iaaaAuditEvents = sqliteTable("iaaa_audit_events", {
+  seq: integer("seq").primaryKey(),
+  eventJson: text("event_json").notNull(),
+  prevHash: text("prev_hash"),
+  eventHash: text("event_hash").notNull(),
+  createdAtMs: integer("created_at_ms").notNull(),
+  tenantId: text("tenant_id").notNull(),
+  actorId: text("actor_id").notNull(),
+  action: text("action").notNull(),
+});
+
+/**
  * Issue #1688: agent_reports projection table. Grain: one row
  * per (tenant, report, version). Canonical rows are written
  * only by the projection path; deletion happens only via
