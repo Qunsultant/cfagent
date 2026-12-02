@@ -69,6 +69,7 @@ vi.mock("../src/data/createJobRunRecordPorts", async (importOriginal) => {
                 .filter((r: any) => r.jobId === jobId)
                 .slice(0, limit),
           };
+    },
   };
 });
 
@@ -232,10 +233,10 @@ describe("4203-P03 partial: a failed half degrades, never throws unmapped", () =
 });
 
 describe("4203-P04 one read path (source pins)", () => {
-  it("exactly one listJobRuns call site remains in trading.ts", () => {
+  it("the D1 ledger has no SCHEDULED_AGENT listJobRuns call site in trading.ts", () => {
     const trading = readFileSync("src/server/routes/trading.ts", "utf8");
     const calls = trading.match(/\.listJobRuns\(/g) ?? [];
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(0);
     expect(trading).toContain("readMergedLedgerRuns(request, env, session.githubLogin)");
     const delegations = trading.match(/readMergedLedgerRuns\(request, env, session\.githubLogin\)/g) ?? [];
     expect(delegations).toHaveLength(2);
