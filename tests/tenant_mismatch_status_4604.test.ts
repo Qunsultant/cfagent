@@ -157,7 +157,7 @@ describe("Issue #4604 — pin tenant-mismatch HTTP status per caller", () => {
   });
 
   it("every HTTP route file referencing Tenant mismatch uses TENANT_MISMATCH_HTTP_STATUS (403)", () => {
-    const routesDir = join(process.cwd(), "src", "agents", "routes");
+    const routesDir = join(process.cwd(), "src", "server", "routes", "handlers");
     const files = readdirSync(routesDir).filter((f) => f.endsWith(".ts"));
     const offenders: string[] = [];
     for (const file of files) {

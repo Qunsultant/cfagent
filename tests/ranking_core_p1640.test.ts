@@ -101,7 +101,7 @@ describe("live routes on one weights system (#1640 §3)", () => {
     // must not trip this pin.
     expect(screenerResearch).not.toMatch(/services\/strategyWeights"/);
     const v2Names = new Set(
-      [...screenerResearch.matchAll(/const \{ ([^}]*) \} = await import\("..\/..\/services\/strategyWeightsV2"\)/g)]
+      [...screenerResearch.matchAll(/const \{ ([^}]*) \} = await import\("\.\.\/\.\.\/\.\.\/services\/strategyWeightsV2"\)/g)]
         .flatMap((m) => m[1].split(",").map((s) => s.trim()).filter(Boolean))
     );
     for (const name of ["buildWeightPolicyEvaluation", "isoWeekKey", "WEIGHTS_LAST_RUN_WEEK_KEY"]) {
