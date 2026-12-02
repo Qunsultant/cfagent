@@ -14,7 +14,7 @@
  * inMemoryAsyncJobAdapter.ts (test double). The legacy modules
  * (src/agents/orchestrator/asyncJobs.ts, src/services/
  * asyncJobGate.ts, src/services/shardJobs.ts' chain reader,
- * src/agents/routes/workflowRuns.ts, src/agents/routes/
+ * src/server/routes/handlers/workflowRuns.ts, src/server/routes/handlers/
  * maintenance.ts) serve through these ports; their pure domain
  * logic (display names, follow-up planning, chain planning,
  * payload classification) stays where it lives.

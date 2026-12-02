@@ -4,7 +4,7 @@
  * The hunt's API surface moves out of the OrchestratorAgent DO into the
  * Worker (DO is agent-only; every API endpoint lives outside it). Three
  * routes, same contract as the DO route they supersede
- * (src/agents/routes/opportunityHunt.ts, now deprecated as a route):
+ * (src/server/routes/handlers/opportunityHunt.ts, now deprecated as a route):
  *
  *   POST /api/opportunity-hunt/run — sync-inline run, same response
  *     shape as today ({ ok: true, ...OpportunityHuntResult }).

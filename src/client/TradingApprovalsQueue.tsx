@@ -72,7 +72,7 @@ export interface TradeProposal {
  * `{ kind: "strategy-order-v1", optionLegs, strategyNetDebit }`.
  * Parsed defensively: anything else yields no strategy section, never
  * an invented leg. Mirrors the server parser in
- * `src/agents/routes/orderPayloadHash.ts` (client-local copy: the queue
+ * `src/server/routes/handlers/orderPayloadHash.ts` (client-local copy: the queue
  * must not import server route modules).
  */
 export function parseApprovalStrategy(trade: Pick<TradeProposal, "previewNotes">): {

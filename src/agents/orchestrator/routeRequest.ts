@@ -202,7 +202,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     createSettingsChangeNotifier(deps.env, (promise) => deps.ctx.waitUntil(promise));
 
   // Issue #359-01: reports + HITL routes are handled by
-  // src/agents/routes/reports.ts. Invoked at this exact position in the
+  // src/server/routes/handlers/reports.ts. Invoked at this exact position in the
   // sequential path.endsWith matching sequence; a non-null return matched.
   const reportsResponse = await handleReportsRoutes(request, url, path, sessionId, {
     env: deps.env,
@@ -242,7 +242,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (presetsResponse) return presetsResponse;
 
   // Issue #359-02: MCP + chat + NLQ routes are handled by
-  // src/agents/routes/mcpChatNlq.ts. Invoked at this exact position in the
+  // src/server/routes/handlers/mcpChatNlq.ts. Invoked at this exact position in the
   // sequential path.endsWith matching sequence; a non-null return matched.
   const mcpChatNlqResponse = await handleMcpChatNlqRoutes(request, url, path, sessionId, {
     getOrm: () => deps.getOrm(),
@@ -270,7 +270,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (mcpChatNlqResponse) return mcpChatNlqResponse;
 
   // Issue #359-17: schema introspection routes (GET /schema/tables,
-  // POST /schema/query) are handled by src/agents/routes/schema.ts.
+  // POST /schema/query) are handled by src/server/routes/handlers/schema.ts.
   // Invoked at this exact position in the sequential path.endsWith
   // matching sequence (between the MCP/chat/NLQ handler and the
   // ads/revenue/referrals handler); a non-null return matched.
@@ -282,7 +282,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
 
   // Issue #359-03: ads / revenue / referrals (inventory group: categories,
   // revenue, external ads) are handled by
-  // src/agents/routes/adsRevenueReferrals.ts. Invoked at this exact
+  // src/server/routes/handlers/adsRevenueReferrals.ts. Invoked at this exact
   // position in the sequential path.endsWith matching sequence (between
   // /schema/query and /audit); a non-null return matched.
   const adsRevenueReferralsResponse = await handleAdsRevenueReferralsRoutes(request, url, path, sessionId, {
@@ -294,7 +294,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (adsRevenueReferralsResponse) return adsRevenueReferralsResponse;
 
   // Issue #359-04: audit routes (GET/POST /audit, POST /audit/event) are
-  // handled by src/agents/routes/audit.ts. Invoked at this exact position
+  // handled by src/server/routes/handlers/audit.ts. Invoked at this exact position
   // in the sequential path.endsWith matching sequence (between the
   // ads/revenue/referrals handler and the autopilot block); a non-null
   // return matched.
@@ -308,7 +308,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (auditResponse) return auditResponse;
 
   // Issue #5175 slice 5: id-resolve route (GET /api/ids/resolve) is
-  // handled by src/agents/routes/idResolve.ts. Invoked at this exact
+  // handled by src/server/routes/handlers/idResolve.ts. Invoked at this exact
   // position in the sequential path.endsWith matching sequence (after
   // the audit handler, before the meter handler); a non-null return
   // matched.
@@ -324,7 +324,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (dlq) return dlq;
 
   // Issue #1170 (E3): data-provider lifecycle routes are handled
-  // by src/agents/routes/dataProviders.ts. Invoked here (after the
+  // by src/server/routes/handlers/dataProviders.ts. Invoked here (after the
   // audit handler); a non-null return matched. The verified login
   // (set by src/server.ts from the session, #1156) gates mutations
   // and is the audit actor.
@@ -361,7 +361,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
 
   // Issue #1169 (S1): knowledge-corpus admin upload routes (POST
   // /knowledge/corpus) are handled by
-  // src/agents/routes/knowledgeCorpus.ts. Invoked at this exact
+  // src/server/routes/handlers/knowledgeCorpus.ts. Invoked at this exact
   // position in the sequential matching sequence (after the
   // data-provider handler, before autopilot); a non-null return
   // matched. The verified login (set by src/server.ts from the
@@ -402,7 +402,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Issue #359-05: autopilot control center routes (GET /autopilot,
   // POST /autopilot/state, POST /autopilot/kill-switch,
   // POST|PUT /autopilot/limits, POST /autopilot/evaluate) are handled
-  // by src/agents/routes/autopilot.ts. Invoked at this exact position
+  // by src/server/routes/handlers/autopilot.ts. Invoked at this exact position
   // in the sequential matching sequence (between the audit handler and
   // the Persistent Memory endpoint); a non-null return matched.
   const autopilotResponse = await handleAutopilotRoutes(request, url, path, sessionId, {
@@ -418,7 +418,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
 
   // Issue #359-06: memory + reset routes (GET/POST/DELETE /memory,
   // POST|DELETE|GET /clear|/reset) are handled by
-  // src/agents/routes/memoryReset.ts. Invoked at this exact position
+  // src/server/routes/handlers/memoryReset.ts. Invoked at this exact position
   // in the sequential path.endsWith matching sequence (between the
   // autopilot handler and the referrals+ads handler); a non-null
   // return matched.
@@ -437,7 +437,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (memoryResetResponse) return memoryResetResponse;
 
   // Issue #359-03: referrals + sponsored ads (community group) are
-  // handled by src/agents/routes/adsRevenueReferrals.ts. Invoked at this
+  // handled by src/server/routes/handlers/adsRevenueReferrals.ts. Invoked at this
   // exact position in the sequential path.endsWith matching sequence
   // (between /memory and the payments block); a non-null return matched.
   const referralsAdsResponse = await handleReferralsAdsRoutes(request, url, path, sessionId, {
@@ -449,7 +449,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (referralsAdsResponse) return referralsAdsResponse;
 
   // Issue #359-07: payments routes (Multi-Gateway Payments & DID
-  // Management API) are handled by src/agents/routes/payments.ts.
+  // Management API) are handled by src/server/routes/handlers/payments.ts.
   // Invoked at this exact position in the sequential path.endsWith
   // matching sequence (between the referrals+ads handler and the
   // Cloudflare Agentic Payments block); a non-null return matched.
@@ -483,7 +483,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Issue #359-17: Cloudflare Agentic Payments routes (x402 & MPP:
   // GET /payments/agentic/wallet, GET|POST
   // /payments/agentic/auto-approve-limit) are handled by
-  // src/agents/routes/agenticPayments.ts. Invoked at this exact
+  // src/server/routes/handlers/agenticPayments.ts. Invoked at this exact
   // position in the sequential path.endsWith matching sequence
   // (between the payments handler and the premium handler);
   // a non-null return matched.
@@ -498,7 +498,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (agenticPaymentsResponse) return agenticPaymentsResponse;
 
   // Issue #2220 (program #2218 slice 2): user administration
-  // routes live in src/agents/routes/platformUsers.ts. Invoked
+  // routes live in src/server/routes/handlers/platformUsers.ts. Invoked
   // immediately after the agentic-payments handler, before
   // premium; a non-null return matched.
   const platformUsersResponse = await handlePlatformUsersRoutes(request, url, path, sessionId, {
@@ -538,7 +538,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
 
   // Issue #359-08: premium paid-trading routes (Paid Trading Service:
   // Institutional Options Screener, Equity Research, Anomaly Signals)
-  // are handled by src/agents/routes/premium.ts. Invoked at this exact
+  // are handled by src/server/routes/handlers/premium.ts. Invoked at this exact
   // position in the sequential matching sequence (between the Cloudflare
   // Agentic Payments block and the Environment & E*TRADE Trading APIs
   // block); a non-null return matched.
@@ -612,7 +612,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (accountBindingResponse) return accountBindingResponse;
 
   // Provider/broker slice 1: the broker gate delegation
-  // (src/agents/routes/brokerGate.ts). Invoked at this exact
+  // (src/server/routes/handlers/brokerGate.ts). Invoked at this exact
   // position in the sequential matching sequence (after the
   // premium delegation, before the E*TRADE broker delegation);
   // a non-null return matched. It returns the coded
@@ -625,7 +625,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (brokerGateResponse) return brokerGateResponse;
 
   // Issue #359-09: E*TRADE broker routes (Environment & E*TRADE Trading
-  // APIs block) are handled by src/agents/routes/etradeBroker.ts
+  // APIs block) are handled by src/server/routes/handlers/etradeBroker.ts
   // (handleEtradeBrokerRoutes). Invoked at this exact position in the
   // sequential matching sequence (after the premium delegation);
   // a non-null return matched.
@@ -686,7 +686,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
 
   // Issue #359-10: omnichannel trading channel routes (email / slack /
   // browser / voice trading integrations) are handled by
-  // src/agents/routes/tradingIntegrations.ts
+  // src/server/routes/handlers/tradingIntegrations.ts
   // (handleTradingIntegrationsRoutes). Invoked at this exact position in
   // the sequential path.endsWith matching sequence (after the E*TRADE
   // broker routes block, before the broker activity delegation); a
@@ -708,7 +708,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
 
   // Issue #359-09: E*TRADE broker account-activity routes (transactions,
   // alerts, product lookup) are handled by
-  // src/agents/routes/etradeBroker.ts (handleEtradeBrokerActivityRoutes).
+  // src/server/routes/handlers/etradeBroker.ts (handleEtradeBrokerActivityRoutes).
   // Invoked at this exact position in the sequential matching sequence
   // (after the trading channels block, before the options block);
   // a non-null return matched.
@@ -730,7 +730,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (etradeBrokerActivityResponse) return etradeBrokerActivityResponse;
 
   // Provider/broker slice 2 (issue #2598): the options feed gate
-  // delegation (src/agents/routes/optionsProviderGate.ts). Invoked at
+  // delegation (src/server/routes/handlers/optionsProviderGate.ts). Invoked at
   // this exact position in the sequential matching sequence
   // (immediately before the E*TRADE options delegation); a non-null
   // return matched. It returns the coded
@@ -746,7 +746,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Issue #359-11: E*TRADE options routes (chains / expire-dates / scans /
   // iv-history / profiles / strategy) and the trading/options routes
   // (llm-ideas / compare / recommend / catalog / strategies / screen /
-  // unified / config) are handled by src/agents/routes/etradeOptions.ts
+  // unified / config) are handled by src/server/routes/handlers/etradeOptions.ts
   // (handleEtradeOptionsRoutes). Invoked at this exact position in the
   // sequential path.endsWith matching sequence (after the E*TRADE broker
   // account-activity delegation, before the watchlists block); a non-null
@@ -767,7 +767,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (etradeOptionsResponse) return etradeOptionsResponse;
 
   // Issue #359-12: E*TRADE watchlists routes (list / details / create /
-  // save-screen / delete) are handled by src/agents/routes/watchlists.ts
+  // save-screen / delete) are handled by src/server/routes/handlers/watchlists.ts
   // (handleWatchlistsRoutes). Invoked at this exact position in the
   // sequential path.endsWith matching sequence (after the E*TRADE options
   // delegation, before the Alpaca block); a non-null return matched. The
@@ -822,7 +822,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // ==========================================
 
   // Issue #359-15: screener + autonomous research routes (/screener/*,
-  // options PDF, /research/*) live in src/agents/routes/screenerResearch.ts
+  // options PDF, /research/*) live in src/server/routes/handlers/screenerResearch.ts
   // (handleScreenerResearchRoutes), invoked at this exact position in the
   // sequential path.endsWith sequence (after the market-data compare/screen
   // delegation, before the task schedules block); a non-null return
@@ -843,7 +843,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   });
   if (screenerResearchResponse) return screenerResearchResponse;
   // Issue 6273: Opportunity Hunt on-demand run (POST /opportunity-hunt/run)
-  // lives in src/agents/routes/opportunityHunt.ts
+  // lives in src/server/routes/handlers/opportunityHunt.ts
   // (handleOpportunityHuntRoutes), invoked at this exact position in the
   // sequential path.endsWith sequence (right after the screener + research
   // delegation, before the maintenance block); a non-null return matched.
@@ -926,7 +926,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (migrationResponse) return migrationResponse;
 
   // Issue #359-16: schedules task-scheduling routes (list/create/cancel/
-  // trigger-*) are handled by src/agents/routes/schedules.ts
+  // trigger-*) are handled by src/server/routes/handlers/schedules.ts
   // (handleSchedulesRoutes). Invoked at this exact position in the
   // sequential path.endsWith matching sequence (after the screener +
   // research delegation, before the Not-found fallthrough); a non-null

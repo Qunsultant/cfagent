@@ -1,7 +1,7 @@
 /**
  * Issue #5766 — replace ONE open order on whichever routed broker holds it.
  *
- * The neutral route (`src/agents/routes/brokerOrders.ts`, `POST
+ * The neutral route (`src/server/routes/handlers/brokerOrders.ts`, `POST
  * /broker/order/replace`) and the MCP tool both call this function: one
  * validation, one routing rule, so the two surfaces cannot give different
  * answers about one order.

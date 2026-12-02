@@ -1,7 +1,7 @@
 /**
  * Issue #3186 step 3d - the manual entry's shapeReport / deliver for
  * the one options pipeline, extracted from executeOptionsScreen
- * (src/agents/routes/etradeOptionsScreen.ts). The handler's report +
+ * (src/server/routes/handlers/etradeOptionsScreen.ts). The handler's report +
  * delivery blocks move here unchanged in behavior; the pipeline runs
  * them as stages 7-8.
  *

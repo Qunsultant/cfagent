@@ -7,7 +7,7 @@
  * structural interface, so the gate is substitutable in tests).
  *
  * The gate encodes the REST route's checks VERBATIM (messages and
- * HTTP statuses copied from src/agents/routes/etradeBroker.ts):
+ * HTTP statuses copied from src/server/routes/handlers/etradeBroker.ts):
  *   403 — authorizer DID is an agent DID (autonomous execution is
  *         strictly prohibited; orders require verified human auth).
  *   404 — no draft record exists for the order id.

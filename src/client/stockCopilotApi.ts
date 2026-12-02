@@ -6,7 +6,7 @@
  * state (flag, pause control, sessions, positions, activity); the
  * control writes are the panel's pause/resume (#3422) and its
  * enabled-sessions choice (#3398). Shapes mirror
- * src/agents/routes/stockCopilot.ts.
+ * src/server/routes/handlers/stockCopilot.ts.
  */
 
 import { apiFetch } from "./apiFetch";

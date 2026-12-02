@@ -4,7 +4,7 @@
  *
  * A workflow step calls this route; ScheduledAgent's follow-up is
  * minted on the async-job chain by the OrchestratorAgent DO route
- * (src/agents/routes/schedules.ts) through the one submitAsyncJob
+ * (src/server/routes/handlers/schedules.ts) through the one submitAsyncJob
  * minter. This module is the single-owner edge handler, following
  * the NLQ webhook precedent (src/server/routes/messaging.ts,
  * handleNlqWebhookRequest) exactly:

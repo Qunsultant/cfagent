@@ -187,10 +187,10 @@ function methodsFor(entry: ApiEndpointEntry, path: string): string[] {
  * Issue #2860 (Factor 13, API-First) — hand-written schemas for the
  * stock routes, beyond the pilot set. Shapes are read from the
  * handlers (not invented): market-data screen from
- * src/agents/routes/marketDataResearch.ts, reports list/detail/
- * replay from src/agents/routes/reports.ts, presets from
- * src/agents/routes/screenerPresets.ts, report artifacts +
- * regenerate from src/agents/routes/screenerResearch.ts.
+ * src/server/routes/handlers/marketDataResearch.ts, reports list/detail/
+ * replay from src/server/routes/handlers/reports.ts, presets from
+ * src/server/routes/handlers/screenerPresets.ts, report artifacts +
+ * regenerate from src/server/routes/handlers/screenerResearch.ts.
  * The stock routes are NOT in the IAAA-UI catalog (the spec's
  * generator source), so they are declared here explicitly, like the
  * /openapi.json + /api/docs spike routes below — never silently

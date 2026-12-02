@@ -86,7 +86,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/brokerOrders",
+  component: "server/routes/handlers/brokerOrders",
 });
 
 export type BrokerOrderRouteContext = EtradeBrokerRouteContext;

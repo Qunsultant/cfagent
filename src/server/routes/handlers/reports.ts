@@ -55,7 +55,7 @@ import { createStructuredLogger } from "../../../observability/structuredLogger"
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/reports",
+  component: "server/routes/handlers/reports",
 });
 import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";

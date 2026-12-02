@@ -230,7 +230,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     kind: "http",
     auth: "session",
     authNote: "Platform-admin (resolveCaller) + Q4 step-up (integration-credential-management, 5-min) + PDP integration:connect; returns the E*TRADE authorize URL for the service login. #4988.",
-    source: "src/agents/routes/serviceUser.ts: POST /admin/service-user/etrade/start",
+    source: "src/server/routes/handlers/serviceUser.ts: POST /admin/service-user/etrade/start",
   },
   {
     id: "service-user-etrade-verifier",
@@ -240,7 +240,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     kind: "http",
     auth: "session",
     authNote: "Platform-admin (resolveCaller) + PDP integration:connect; exchanges the verifier PIN for the service login's token only. #4988.",
-    source: "src/agents/routes/serviceUser.ts: POST /admin/service-user/etrade/verifier",
+    source: "src/server/routes/handlers/serviceUser.ts: POST /admin/service-user/etrade/verifier",
   },
   {
     id: "service-user-etrade-revoke",
@@ -250,7 +250,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     kind: "http",
     auth: "session",
     authNote: "Platform-admin (resolveCaller); deletes only the service login's token keys. #4988.",
-    source: "src/agents/routes/serviceUser.ts: POST /admin/service-user/etrade/revoke",
+    source: "src/server/routes/handlers/serviceUser.ts: POST /admin/service-user/etrade/revoke",
   },
   {
     id: "public-client-metadata",
@@ -1099,7 +1099,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     kind: "http",
     auth: "service",
     authNote: "Internal ORCHESTRATOR_AGENT stub channel only (service identity); not publicly routed — server.ts has no branch for this path. 400 for a missing/invalid receiptId, protocol other than stripe/x402, missing userLogin, non-positive priceUSD, or category other than saga; 500 on store failure (fail-closed, never served unmetered). Writes one usage_events row (category saga) via the DO usage port; a retried step re-inserts the same receipt-scoped id and reports duplicate, never a second row (issue #2041 G-METERING).",
-    source: "src/agents/routes/meter.ts via OrchestratorAgent dispatch (ORCHESTRATOR_AGENT channel)",
+    source: "src/server/routes/handlers/meter.ts via OrchestratorAgent dispatch (ORCHESTRATOR_AGENT channel)",
   },
   {
     id: "reports-list",

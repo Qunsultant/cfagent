@@ -6,7 +6,7 @@
  * spec is generated from them (chanfana fromHono), so the documented
  * shapes and the enforced shapes cannot drift apart. They are a zod
  * translation of the shapes the DO route enforced by hand
- * (isOpportunityHuntResult in src/agents/routes/opportunityHunt.ts)
+ * (isOpportunityHuntResult in src/server/routes/handlers/opportunityHunt.ts)
  * plus the nested fields that check only ever implied — a result whose
  * setup is missing `detail`, or whose holdings status is missing
  * `available`, is malformed and is refused (400), never rendered into

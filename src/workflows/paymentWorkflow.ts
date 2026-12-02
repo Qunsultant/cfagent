@@ -35,7 +35,7 @@
  *     this workflow: the submission seams
  *     (src/services/paidScreenSubmission.ts and
  *     src/services/paymentWorkflowSubmission.ts) serve the HTTP
- *     routes (src/agents/routes/agenticPayments.ts and
+ *     routes (src/server/routes/handlers/agenticPayments.ts and
  *     screenerResearch.ts), the mesh paid door used by chat, and
  *     scheduled tasks. A route must NOT start a screener for free
  *     when monetization is on and the payment workflow cannot

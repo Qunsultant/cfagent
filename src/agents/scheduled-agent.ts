@@ -1597,7 +1597,7 @@ export class ScheduledAgent extends PortThink {
   // ---------------------------------------------------------------------
   // Issue #3121 (SupraTik phase 1, item 1) — the /api/schedules route
   // family, mounted on this host. The routes module
-  // (src/agents/routes/schedules.ts) is unchanged; only the host
+  // (src/server/routes/handlers/schedules.ts) is unchanged; only the host
   // changed, so the paths and contracts are the same ones the
   // orchestrator served. The management surface (list/create/cancel/
   // pause/resume/controls/flags/runs) executes here against the D1

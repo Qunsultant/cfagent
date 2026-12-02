@@ -3,7 +3,7 @@
  *
  * GET /api/enrichment/status and POST /api/enrichment/killswitch
  * 404'd in production: the handler lives in the Orchestrator DO
- * route chain (src/agents/routes/enrichment.ts) and zero-API-in-DO
+ * route chain (src/server/routes/handlers/enrichment.ts) and zero-API-in-DO
  * routing (#6858) fails unmatched /api/* closed in the Worker.
  *
  * The enrichment store is DO-resident (SqlEnrichmentStore on DO

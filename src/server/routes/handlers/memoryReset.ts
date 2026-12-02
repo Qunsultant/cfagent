@@ -41,7 +41,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/memoryReset",
+  component: "server/routes/handlers/memoryReset",
 });
 
 /** The subset of OrchestratorAgent surface the memory/reset handlers need. */

@@ -3,7 +3,7 @@
  * panel for the Platform Admin page ("Accounts" tab).
  *
  * Two surfaces in one panel, both read through the platform
- * account routes (src/agents/routes/platformAccounts.ts):
+ * account routes (src/server/routes/handlers/platformAccounts.ts):
  *
  * SELF-SERVICE (every signed-in user): the read-only identity
  * (user, tenant, tier, credits, included runs) that the payment

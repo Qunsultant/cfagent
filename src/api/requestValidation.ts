@@ -101,7 +101,7 @@ export function validateRequestShape<T>(
  * The outcome-catalog code for a malformed request (httpStatus 400;
  * pinned by `tests/request_validation_5604.test.ts` to resolve in
  * the catalog). The agenticPayments precedent
- * (`src/agents/routes/agenticPayments.ts:1126`): `{code, error}` —
+ * (`src/server/routes/handlers/agenticPayments.ts:1126`): `{code, error}` —
  * the code is catalog-coded and the existing specific message stays
  * in `error`, so clients reading `.error` are untouched.
  */

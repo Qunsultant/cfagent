@@ -2,7 +2,7 @@
  * Issue #2359 (#1976 step 4d) — the DO-SQLite implementation
  * of the policy-verdict port: the mas_policy_verdicts INSERT
  * from src/agents/orchestrator/autopilot.ts and the
- * control-center SELECT from src/agents/routes/autopilot.ts,
+ * control-center SELECT from src/server/routes/handlers/autopilot.ts,
  * moved into the data layer statement-for-statement, plus
  * the table's DDL + index from OrchestratorAgent.ensureTables
  * (its ONE home now). The ledger is append-only: the port

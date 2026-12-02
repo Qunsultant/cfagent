@@ -76,7 +76,7 @@ import type { TrackRecord } from "./researchTrackRecord";
  * here — the header's claim and the call graph stay in step.
  */
 export const STRATEGY_WEIGHTS_V2_READERS = [
-  { path: "src/agents/routes/screenerResearch.ts", purpose: "reselection tick proposals (proposal-only, never applied live)" },
+  { path: "src/server/routes/handlers/screenerResearch.ts", purpose: "reselection tick proposals (proposal-only, never applied live)" },
   { path: "src/services/championChallenger.ts", purpose: "challenger evaluation + weights-table bootstrap" },
   { path: "src/services/fitDiscoveryRunner.ts", purpose: "fit-discovery runner: bounds and policy evaluation" },
   { path: "src/services/proposalChallengerBridge.ts", purpose: "type-only: regime vocabulary" },

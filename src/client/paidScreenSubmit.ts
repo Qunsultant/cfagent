@@ -1,7 +1,7 @@
 /**
  * Issue #3239 — client side of the #2373 paid seam for manual stock screens.
  *
- * The server seam (src/agents/routes/paidStockScreenSeam.ts) refuses a
+ * The server seam (src/server/routes/handlers/paidStockScreenSeam.ts) refuses a
  * SYNC screen with 402 `monetization_enabled_workflow_required` when
  * monetization is ON; the paid path is async submission (`async: true`)
  * plus the checkout contact (`email`). These pure helpers are the ONE

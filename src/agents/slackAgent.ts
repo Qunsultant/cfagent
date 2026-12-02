@@ -16,7 +16,7 @@
  * Issue #2412 (Agent Mesh S13, G10): Slack ingress is ONE
  * implementation. Production ingress runs src/server.ts routes →
  * OrchestratorAgent instances named slack_<teamId> →
- * handleTradingIntegrationsRoutes (src/agents/routes/
+ * handleTradingIntegrationsRoutes (src/server/routes/handlers/
  * tradingIntegrations.ts) → the service. This class's onRequest
  * previously carried a parallel ingress (its own principal
  * resolution and a service construction with NO NLQ dep set, so
@@ -193,7 +193,7 @@ export class SlackAgent extends PortThink {
 
   /**
    * Issue #2412: the route context the shared channel handler
-   * (src/agents/routes/tradingIntegrations.ts) runs against when
+   * (src/server/routes/handlers/tradingIntegrations.ts) runs against when
    * THIS class hosts it — the same handler the production
    * server.ts forwards reach on OrchestratorAgent instances.
    */

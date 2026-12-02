@@ -595,7 +595,7 @@ export interface Env {
   // stays the global fallback): resolved by
   // resolvePaymentsFlowModeScoped in src/config/paymentsFlowModes.ts
   // via the payments route context; the legacy env-only
-  // resolvePaymentsFlowMode in src/agents/routes/payments.ts is kept
+  // resolvePaymentsFlowMode in src/server/routes/handlers/payments.ts is kept
   // unchanged. The run value is execution-owner-set, never request
   // input (a caller must not flip their own execution to immediate).
   PAYMENTS_FLOW_MODE?: string;

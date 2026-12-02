@@ -164,7 +164,7 @@ import {
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/dataProviders",
+  component: "server/routes/handlers/dataProviders",
 });
 
 export interface DataProviderRoutesContext {

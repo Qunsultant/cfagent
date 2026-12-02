@@ -9,7 +9,7 @@
  * - Source of truth: the tenant row in D1 agent_tenant_settings
  *   (migration 0026), served by GET/POST
  *   /api/tenant/settings/auto-refresh (handler in
- *   src/agents/routes/reports.ts, reached through the Worker's
+ *   src/server/routes/handlers/reports.ts, reached through the Worker's
  *   generic /api/ forwarder). The tenant is server-resolved
  *   (resolveIaaaTenant); the client never supplies it.
  * - Execution context: the app shell loads the tenant setting

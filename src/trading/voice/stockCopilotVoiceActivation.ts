@@ -23,7 +23,7 @@
  *   value the chat turns carry, stamped on the voice turn request
  *   by the client/forwarder) AND that entry resolves enabled.
  *
- * The route that hosts the desk (src/agents/routes/
+ * The route that hosts the desk (src/server/routes/handlers/
  * tradingIntegrations.ts) composes the activation with the desk's
  * broker gate: an active stock-context turn is served under the
  * copilot's own selection (#3451's resolveCopilotTradingSelection),

@@ -348,7 +348,7 @@ export const REPORTS_INDEX_BACKFILL_LAST_RUN_KEY =
 
 /**
  * Issue #6798 — the backfill failure code, moved here from the route's local
- * const (`src/agents/routes/reports.ts`) so the route and the
+ * const (`src/server/routes/handlers/reports.ts`) so the route and the
  * DiscreteJobWorkflow executor name the same code from one home.
  */
 export const REPORTS_BACKFILL_FAILED_CODE = "reports_index_backfill_failed";

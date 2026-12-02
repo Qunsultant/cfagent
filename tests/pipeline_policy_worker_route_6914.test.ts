@@ -201,7 +201,7 @@ describe("Issue #6914 — pipeline-policy Worker route", () => {
 
   it("pin: the unreachable DO handler is gone (one handler)", () => {
     const reports = readFileSync(
-      join(__dirname, "..", "src", "agents", "routes", "reports.ts"),
+      join(__dirname, "..", "src", "server", "routes", "handlers", "reports.ts"),
       "utf8",
     );
     expect(reports).not.toContain("/trading/settings/pipeline-policy");

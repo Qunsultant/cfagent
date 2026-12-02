@@ -43,7 +43,7 @@ import { getPublicConnectionStatus } from "../../../security/publicOAuth";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/brokerConnect",
+  component: "server/routes/handlers/brokerConnect",
 });
 
 export interface BrokerConnectRouteContext {

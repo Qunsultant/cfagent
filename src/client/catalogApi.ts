@@ -3,7 +3,7 @@
  * GET /api/catalog/entries, POST /api/catalog/entries, and
  * POST /api/catalog/entries/<id>/status.
  *
- * Shapes mirror src/agents/routes/catalog.ts. Throws on a non-OK
+ * Shapes mirror src/server/routes/handlers/catalog.ts. Throws on a non-OK
  * response carrying the server's named error code — callers render
  * the error, never a silent stale catalog. Mutations send the CSRF
  * header (apiFetch's csrfHeaders), the server gate's double-submit

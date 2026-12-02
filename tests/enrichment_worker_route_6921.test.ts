@@ -5,7 +5,7 @@
  * calibration, POST /api/enrichment/run|killswitch).
  *
  * The handler lives in the Orchestrator DO route chain
- * (src/agents/routes/enrichment.ts) because the enrichment store
+ * (src/server/routes/handlers/enrichment.ts) because the enrichment store
  * is DO-resident (SqlEnrichmentStore on DO SQLite; no D1
  * enrichment adapter exists); zero-API-in-DO Worker routing
  * (#6858) 404s unmatched /api/* in the Worker, so the client

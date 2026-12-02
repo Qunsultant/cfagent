@@ -22,7 +22,7 @@ export type { ETradeAlert, ETradeAlertDetails, ETradeCancelOrderResult, ETradeRe
  *
  * The broker routes now answer a failure with the coded form
  * `{ code, message, retryable }` (see
- * `src/agents/routes/brokerCodedError.ts`). These helpers render
+ * `src/server/routes/handlers/brokerCodedError.ts`). These helpers render
  * exactly that coded message — `"[CODE] business message"` — and
  * NEVER the server's `error` field, which used to carry the raw
  * broker `lastError` string (raw upstream body included, e.g.

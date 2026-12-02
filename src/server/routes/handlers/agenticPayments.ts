@@ -4,7 +4,7 @@
  * move - no behavior change. Slice #359-07 deliberately left this block
  * inline; this FINAL slice of the #359 orchestrator breakup extracts it,
  * leaving routeRequest a thin ordered dispatcher over
- * src/agents/routes/.
+ * src/server/routes/handlers/.
  *
  * Owns the agentic-payments block (invoked at the EXACT original position
  * in routeRequest's sequential matching sequence, between the payments
@@ -367,7 +367,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/agenticPayments",
+  component: "server/routes/handlers/agenticPayments",
 });
 
 import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
@@ -1156,7 +1156,7 @@ export async function handleAgenticPaymentsRoutes(
     return null;
   };
   // Issue #2522: email content selection resolves the effective
-  // tier the same way the premium gate does (src/agents/routes/
+  // tier the same way the premium gate does (src/server/routes/handlers/
   // premium.ts resolvePremiumTier) — two indexed D1 point reads,
   // on send routes only, never on a hot path.
   // Issue #6798 — the resolver lives in the digest module now

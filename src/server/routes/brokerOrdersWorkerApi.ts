@@ -3,7 +3,7 @@
  *
  * POST /api/broker/order/preview|execute|cancel 404'd in production:
  * the handler lives in the Orchestrator DO route chain
- * (src/agents/routes/brokerOrders.ts) and zero-API-in-DO routing
+ * (src/server/routes/handlers/brokerOrders.ts) and zero-API-in-DO routing
  * (#6858) fails unmatched /api/* closed in the Worker.
  *
  * Order drafts are DO-resident execution state (mas_trades via the

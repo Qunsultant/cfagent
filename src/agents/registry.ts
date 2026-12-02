@@ -259,7 +259,7 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     statusReason:
       "Bound on SLACK_AGENT; ingress converged onto the shared channel handler (S13); no recorded degradation.",
     notes:
-      "Production Slack ingress arrives via the src/server.ts forwarder routes onto per-team OrchestratorAgent instances. Since S13/G10 (#2412) the agent's own gated ingress is no longer a parallel implementation: onRequest delegates to the same shared channel handler (src/agents/routes/tradingIntegrations.ts) with an agent-hosted context, so the gate, principal resolution, NLQ dep set, event dedup, and service are identical on both hosts (the channel record carries the full posture). Chat reaches its outbound side through the G1 door (#2351, src/agents/orchestrator/meshDoors.ts), addressed to the fixed instance \"slack\" (A2A parity): the pre-trade approval ticket (posts the HITL gate; approves/executes nothing) and the transaction snap, with no caller-supplied webhookUrl.",
+      "Production Slack ingress arrives via the src/server.ts forwarder routes onto per-team OrchestratorAgent instances. Since S13/G10 (#2412) the agent's own gated ingress is no longer a parallel implementation: onRequest delegates to the same shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) with an agent-hosted context, so the gate, principal resolution, NLQ dep set, event dedup, and service are identical on both hosts (the channel record carries the full posture). Chat reaches its outbound side through the G1 door (#2351, src/agents/orchestrator/meshDoors.ts), addressed to the fixed instance \"slack\" (A2A parity): the pre-trade approval ticket (posts the HITL gate; approves/executes nothing) and the transaction snap, with no caller-supplied webhookUrl.",
   },
   {
     className: "AiSearchAgent",
@@ -592,7 +592,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     parity:
       "Full: the channel runs the shared NLQ dependency set and the shared approval engine (#1262); channel NLQ is flagged untrustedContent unconditionally (#880).",
     adapter:
-      "src/agents/routes/tradingIntegrations.ts — the shared channel handler (handleTradingIntegrationsRoutes) both the production forward and SlackAgent.onRequest delegate to; the service is ETradeSlackTradingService (src/trading/slack/agent.ts).",
+      "src/server/routes/handlers/tradingIntegrations.ts — the shared channel handler (handleTradingIntegrationsRoutes) both the production forward and SlackAgent.onRequest delegate to; the service is ETradeSlackTradingService (src/trading/slack/agent.ts).",
     notes:
       "Converged in S13 (#2412): SlackAgent.onRequest previously carried a parallel ingress (own principal resolution, service built with no NLQ deps); it now delegates to the shared handler with an agent-hosted context, so behavior cannot differ by entry point. The production host stays the per-team orchestrator instance because the NLQ dep set is host-bound (scheduling callbacks live on OrchestratorAgent; the draft ledger lives in the host instance's ORM).",
   },
@@ -610,7 +610,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     parity:
       "Full: shared NLQ pipeline + shared approval engine (#1262), with the social-brief port withheld from untrusted-origin NLQ.",
     adapter:
-      "src/trading/email/agent.ts — handleCloudflareEmailMessage + ETradeEmailTradingService; DO-side route in src/agents/routes/tradingIntegrations.ts.",
+      "src/trading/email/agent.ts — handleCloudflareEmailMessage + ETradeEmailTradingService; DO-side route in src/server/routes/handlers/tradingIntegrations.ts.",
     notes: "Trading actions over email are identity-hardened (#1262): sender-to-login mapping plus signed approval links.",
   },
   {
@@ -627,7 +627,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     parity:
       "Full: same channel services and shared approval engine (#1262); voice adopted the ChannelIntake principal contract in Phase 1.",
     adapter:
-      "src/trading/voice/agent.ts — createOrchestratorVoiceTurnForwarder + ETradeVoiceTradingService; DO-side route in src/agents/routes/tradingIntegrations.ts.",
+      "src/trading/voice/agent.ts — createOrchestratorVoiceTurnForwarder + ETradeVoiceTradingService; DO-side route in src/server/routes/handlers/tradingIntegrations.ts.",
   },
   {
     id: "webhook",
@@ -678,7 +678,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     parity:
       "Follow-up minting only — the webhook mints T4 follow-ups onto the async-job chain; it does not arm schedules, run tools, or change T4 chain semantics (retry, recovery, stuck detection).",
     adapter:
-      "src/server/routes/scheduleWebhook.ts — handleScheduleWebhookRequest (edge) → src/agents/routes/schedules.ts webhook branch (DO mint).",
+      "src/server/routes/scheduleWebhook.ts — handleScheduleWebhookRequest (edge) → src/server/routes/handlers/schedules.ts webhook branch (DO mint).",
   },
 ];
 
@@ -990,7 +990,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "recallFacts",
     ],
     notes:
-      "AI-SDK tool set, not McpToolFactory-registered. The production route caller is POST /search/mas (src/agents/routes/searchHub.ts), which invokes searchKnowledge; the same set serves the orchestrator turn.",
+      "AI-SDK tool set, not McpToolFactory-registered. The production route caller is POST /search/mas (src/server/routes/handlers/searchHub.ts), which invokes searchKnowledge; the same set serves the orchestrator turn.",
   },
   {
     id: "remote-mcp-servers",
@@ -1113,7 +1113,7 @@ export const MESH_DOORS: MeshDoorEntry[] = [
   {
     id: "http-routes",
     name: "HTTP routes",
-    entryPoint: "src/server.ts routeRequest + src/agents/routes/*",
+    entryPoint: "src/server.ts routeRequest + src/server/routes/handlers/*",
     gate: "Per-route session/API authentication.",
   },
   {
@@ -1370,7 +1370,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: [],
     gate: "Per-route session/API authentication.",
     notes:
-      "Worker routes terminate on this class: the DO route handlers under src/agents/routes/* plus the route families server.ts dispatches to the shared/per-login instances.",
+      "Worker routes terminate on this class: the DO route handlers under src/server/routes/handlers/* plus the route families server.ts dispatches to the shared/per-login instances.",
   },
   {
     className: "OrchestratorAgent",

@@ -1,7 +1,7 @@
 /**
  * Data Lifecycle panel (issue #3250): the Platform Admin section
  * for clean-state reset, platform bootstrap, and tenant
- * bootstrap, over src/agents/routes/dataLifecycle.ts via
+ * bootstrap, over src/server/routes/handlers/dataLifecycle.ts via
  * dataLifecycleApi.ts.
  *
  * Built strictly with src/client/components/ui/ primitives and

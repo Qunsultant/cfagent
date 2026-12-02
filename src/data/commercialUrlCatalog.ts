@@ -22,7 +22,7 @@
  * Consumers derive paths from this module, never from a literal string:
  * - the dispatcher (`src/server/routes/platform.ts`) uses
  *   `COMMERCIAL_BARE_PREFIX` / `PAYMENTS_API_PREFIX`;
- * - the handlers (`src/agents/routes/agenticPayments.ts`) match
+ * - the handlers (`src/server/routes/handlers/agenticPayments.ts`) match
  *   `COMMERCIAL_ROUTE_SUFFIXES.<id>` (the exact `endsWith` string);
  * - the clients (`src/client/*Api.ts`, panels) build paths from
  *   `COMMERCIAL_API_BASE` or `commercialPath(id)`;

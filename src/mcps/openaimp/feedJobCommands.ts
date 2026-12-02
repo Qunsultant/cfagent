@@ -237,7 +237,7 @@ export interface FeedJobSchedulePatchInput {
 
 /**
  * Validate a schedule patch with the schedule route's rules
- * (src/agents/routes/dataProviders.ts), in the route's terms: an
+ * (src/server/routes/handlers/dataProviders.ts), in the route's terms: an
  * empty patch, an unknown field, a non-boolean enabled, a
  * non-positive-integer intervalMinutes, an empty cron, or
  * intervalMinutes + cron together all refuse typed — before any

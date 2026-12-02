@@ -103,7 +103,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/platformChannels",
+  component: "server/routes/handlers/platformChannels",
 });
 
 

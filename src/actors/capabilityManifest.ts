@@ -272,7 +272,7 @@ const FLEET_DEFAULT_POSTURE: Record<CapabilityId, CapabilityEntry> = {
   ),
   slack: entry(
     "not-implemented",
-    "This class is not a Slack host. Slack ingress runs the shared channel handler (src/agents/routes/tradingIntegrations.ts) on OrchestratorAgent (production) and SlackAgent (SDK-routed) only; the uniform invocation surface is S5.",
+    "This class is not a Slack host. Slack ingress runs the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) on OrchestratorAgent (production) and SlackAgent (SDK-routed) only; the uniform invocation surface is S5.",
   ),
   voice: entry(
     "not-implemented",
@@ -346,7 +346,7 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
     ),
     slack: entry(
       "enabled",
-      "Production Slack ingress terminates on per-team instances of this class (slack_<teamId>), running the shared channel handler (src/agents/routes/tradingIntegrations.ts) — the #1262 trading/NLQ pipeline. The uniform any-copilot invocation surface is S5.",
+      "Production Slack ingress terminates on per-team instances of this class (slack_<teamId>), running the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) — the #1262 trading/NLQ pipeline. The uniform any-copilot invocation surface is S5.",
     ),
     voice: entry(
       "enabled",
@@ -399,7 +399,7 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
   SlackAgent: {
     slack: entry(
       "enabled",
-      "Hosts the shared Slack channel handler on SDK-routed ingress (onRequest delegates to src/agents/routes/tradingIntegrations.ts); production ingress is the Worker forwarder onto OrchestratorAgent instances. The uniform any-copilot invocation surface is S5.",
+      "Hosts the shared Slack channel handler on SDK-routed ingress (onRequest delegates to src/server/routes/handlers/tradingIntegrations.ts); production ingress is the Worker forwarder onto OrchestratorAgent instances. The uniform any-copilot invocation surface is S5.",
     ),
   },
   AiSearchAgent: {

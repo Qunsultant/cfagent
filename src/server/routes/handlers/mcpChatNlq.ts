@@ -71,7 +71,7 @@ import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/mcpChatNlq",
+  component: "server/routes/handlers/mcpChatNlq",
 });
 
 /** The subset of OrchestratorAgent surface the MCP/chat/NLQ handlers need. */

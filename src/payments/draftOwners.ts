@@ -69,7 +69,7 @@ export const DRAFT_OWNER_KEY_PREFIX = "draftowner:";
  * header to steer settlement: the worker's webhook interception always
  * lands on the receiver instance, whose own identity never matches a
  * header naming someone else (see the webhook handler in
- * src/agents/routes/payments.ts).
+ * src/server/routes/handlers/payments.ts).
  */
 export const SETTLEMENT_OWNER_HEADER = "x-webhook-settlement-owner";
 

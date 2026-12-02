@@ -44,7 +44,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/etradeOptionsEvaluate",
+  component: "server/routes/handlers/etradeOptionsEvaluate",
 });
 
 /** Mutable llm-ideas retrieval state shared with the dispatcher's catch. */

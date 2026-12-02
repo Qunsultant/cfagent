@@ -4,7 +4,7 @@
  * READ-ONLY views, nothing here edits a user, a tenant, or an
  * account: grants live in the IAAA surfaces and account writes
  * in the commercial operator surfaces. Two views, both served by
- * src/agents/routes/platformUsers.ts:
+ * src/server/routes/handlers/platformUsers.ts:
  * - Your profile: the signed-in account's verified-login
  *   identity, tenant memberships, and commercial account
  *   linkage, fetched from the self-only endpoint. The panel
