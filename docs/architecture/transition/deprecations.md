@@ -33,6 +33,15 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-12-01 — #7012 retires the options shard-executor path (planner gate + row-handler refusal)
+
+- Function: the old `shard.execute` executor path for options chains → retired; the chain advance no longer rides the `mas_async_jobs` completion hook.
+- Date: 2026-12-01
+- Reason: Issue #7012 (sub-issue of #3957). The options chain runs as engine units on the `options-chain:<chainId>` job since #4780; the #4780 entry's reservation ("The chain advance still rides the mas_async_jobs completion hook for in-flight chains") is now discharged. `planShardAdvance` (`src/services/shardJobs.ts`) returns no specs for an options chain, and the `shard.execute` row handler (`src/agents/orchestrator/asyncJobs.ts`) refuses options shard rows by name (`options_shard_retired`), so no `shard.execute` row is minted or executed on the options-chain path. Stock sharded chains keep the planner and handler, unchanged.
+- Replacement: `startOptionsChainWorkflow` + `buildOptionsChainJobDefinition`, the engine's `planStageFanout` over the feed node's per-symbol units.
+- Consumers at deprecation: no live callers remain — no new options chain starts on the old rails since #4780. A legacy options row (pre-#4780 chain, or a retried stuck row) fails loudly with the named refusal instead of executing its scan; re-dispatch goes through `startOptionsChainWorkflow`.
+- Kept, never deleted: `executeShardJob`'s options feed branch (`src/services/shardExecutors.ts`) and the chain-stage bridge helpers (`chainStageUnits`' options case, `chainStageCheckpoint`, `chainStageNext`, `chainStageResumeUnits`) stay in place — the bridge helpers still project options rows for the tests, and the executor branch is shared code the stock path owns. The planner's three options blocks were removed in this slice, not kept: the #7012 gate narrows `screenType` past `"options"`, so tsc (TS2367) proves them unreachable — removing compiler-proven dead code inside the retired path, not a capability deletion. Their behavior lives on in the engine chain's steps (per-symbol failed outcomes in the feed step, per-format failed outcomes in generate/store, #4780 P04/P05). Further removal (the executor branch, the bridge helpers) is #3957's follow-up, never part of this slice. Deletion condition: zero consumers plus an owner decision plus a gate amendment.
+
 ## 2026-12-01 — #5828 retires runSharded + createScreenerStepRegistry by rename
 
 - Name: `runSharded` → `runShardedRetired5828` (`ScreenerAgent`, `src/agents/screener-agent.ts`)

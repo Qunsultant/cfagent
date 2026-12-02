@@ -625,25 +625,6 @@ function stageRows(rows: ShardRow[], stage: PipelineStage): ShardRow[] {
   return rows.filter((r) => r.stage === stage);
 }
 
-/** One (stage, unit) checkpoint entry, or undefined when the stage's plan
- *  carries no such unit. */
-function checkpointEntry(
-  chain: ShardChainContext,
-  rows: ShardRow[],
-  stage: PipelineStage,
-  key: string,
-): { status: string; error?: string } | undefined {
-  return chainStageCheckpoint(chain, rows, stage).units.find((u) => u.unitId === key);
-}
-
-/** A shard key counts as healed when ANY row for it completed —
- *  retryAsyncJob keeps the failed row (the failure record) and
- *  adds a new row, so "every row completed" would stall a healed
- *  chain forever. Read off the runner checkpoint (issue 2610). */
-function keyHasCompleted(chain: ShardChainContext, rows: ShardRow[], stage: PipelineStage, key: string): boolean {
-  return checkpointEntry(chain, rows, stage, key)?.status === "completed";
-}
-
 /** True when every required key of the stage has a completed row. */
 function stageComplete(chain: ShardChainContext, rows: ShardRow[], stage: PipelineStage, keys: readonly string[]): boolean {
   const checkpoint = chainStageCheckpoint(chain, rows, stage);
@@ -703,34 +684,13 @@ export function planShardAdvance(input: {
   nowIso: string;
 }): AsyncJobSubmission[] {
   const { chain, rows, completedStage, completedKey, rootJobId, nowIso } = input;
+  // Issue #7012 — the options chain runs as engine units on the
+  // options-chain job (startOptionsChainWorkflow → the engine's
+  // planStageFanout); the old shard-executor path plans nothing
+  // for options chains anymore. Stock chains keep the planner
+  // below, unchanged.
+  if (chain.screenType === "options") return [];
   if (completedStage === "feed") {
-    if (chain.screenType === "options") {
-      // Issue 2610: the terminal decision runs on the runner checkpoint.
-      // The resume set (the runner's resume operation) names the failed
-      // symbols — the units an operator retry must re-run. A symbol is
-      // terminal when it completed or when it failed (and is therefore in
-      // the resume set); a symbol whose retry is queued is NOT terminal
-      // yet — assembly waits for its data, or its late completion would
-      // arrive after assembly and be dropped.
-      const symbols = chainStageUnits(chain, "feed");
-      const plan = chainStagePlan(chain, "feed");
-      const checkpoint = chainStageCheckpoint(chain, rows, "feed");
-      const failed = new Set(
-        resumeUnits(plan, checkpoint)
-          .filter((r) => r.checkpoint.status === "failed")
-          .map((r) => r.unit.unitId),
-      );
-      const terminal = symbols.every((symbol) => {
-        const status = checkpoint.units.find((u) => u.unitId === symbol)?.status;
-        return status === "completed" || failed.has(symbol);
-      });
-      const allTerminal =
-        symbols.length > 0 &&
-        terminal &&
-        chainStageInflightRetries(chain, rows, "feed").length === 0;
-      if (!allTerminal || nextStageSubmitted(chain, rows, "generate")) return [];
-      return [planAssembleShard(chain, rootJobId)];
-    }
     if (stageHasFailure(chain, rows, "feed", FEED_SHARD_KEYS)) return [];
     const next = planNextFeedShard(chain, completedKey, rootJobId);
     if (next) {
@@ -752,48 +712,12 @@ export function planShardAdvance(input: {
     return planGenerateShards(chain, input.assembleJobId ?? rootJobId, nowIso);
   }
   if (completedStage === "generate") {
-    if (chain.screenType === "options") {
-      // Issue #2599 (F2/F4): an options generate leg is a
-      // per-format outcome, not a chain failure. The assemble
-      // shard is still a blocker (a missing dataset blocks every
-      // format, not one leg). Once assemble completed and every
-      // format is terminal, the completed formats advance to
-      // store; when NO format completed, serve is still planned
-      // so the run ends as a coded skipped serve (the serve
-      // outcome carries every leg's error) instead of a chain
-      // stalled forever with no record. A still-running format
-      // waits — see stageTerminal.
-      if (!keyHasCompleted(chain, rows, "generate", "assemble")) return [];
-      if (!stageTerminal(chain, rows, "generate", REPORT_FORMATS)) return [];
-      if (nextStageSubmitted(chain, rows, "store")) return [];
-      const generated = generateResultsFromRows(rows);
-      if (generated.length === 0) {
-        if (nextStageSubmitted(chain, rows, "serve")) return [];
-        return [planServeJob(chain, input.assembleJobId ?? rootJobId, rows, nowIso)];
-      }
-      return planStoreShards(chain, input.assembleJobId ?? rootJobId, rows, nowIso);
-    }
     if (stageHasFailure(chain, rows, "generate", ["assemble", ...REPORT_FORMATS])) return [];
     if (!stageComplete(chain, rows, "generate", ["assemble", ...REPORT_FORMATS])) return [];
     if (nextStageSubmitted(chain, rows, "store")) return [];
     return planStoreShards(chain, input.assembleJobId ?? rootJobId, rows, nowIso);
   }
   if (completedStage === "store") {
-    if (chain.screenType === "options") {
-      // Issue #2599 (F2/F4): same per-format rule for store —
-      // only formats that were actually stored are terminal
-      // candidates (a format that never generated has no store
-      // row and is not waited on). Serve reads the generate
-      // rows overlaid with store failures (see planServeJob),
-      // so a store-failed format drops from the serve links
-      // with its error, while stored formats still serve.
-      const storedFormats = REPORT_FORMATS.filter((k) =>
-        rows.some((r) => r.stage === "store" && r.shardKey === k),
-      );
-      if (!stageTerminal(chain, rows, "store", storedFormats)) return [];
-      if (nextStageSubmitted(chain, rows, "serve")) return [];
-      return [planServeJob(chain, input.assembleJobId ?? rootJobId, rows, nowIso)];
-    }
     if (stageHasFailure(chain, rows, "store", REPORT_FORMATS)) return [];
     if (!stageComplete(chain, rows, "store", REPORT_FORMATS)) return [];
     if (nextStageSubmitted(chain, rows, "serve")) return [];
