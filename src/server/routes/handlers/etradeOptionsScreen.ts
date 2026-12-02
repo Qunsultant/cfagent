@@ -75,7 +75,7 @@ import { generationId, newRunId } from "../../../services/executionTreeIds";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/etradeOptionsScreen",
+  component: "server/routes/handlers/etradeOptionsScreen",
 });
 
 type OptionsScreenValue = Extract<ReturnType<typeof parseOptionsScreenRequest>, { ok: true }>["value"];

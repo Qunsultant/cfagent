@@ -19,7 +19,7 @@
  * IAAA admin gate consumed by the admin routes in
  * src/server/routes/), src/server/routes/auth.ts (the SecHub
  * policy/PDP/PEP/PIP branch), and the resolveCaller gates in
- * src/agents/routes/adminTenantQueues.ts, kvWipe.ts,
+ * src/server/routes/handlers/adminTenantQueues.ts, kvWipe.ts,
  * platformUsers.ts, serviceUser.ts, and dataLifecycle.ts, plus the
  * pre-existing agent/obligation call sites below. Grepping for
  * checkPermission / checkPlatformPermission callers must return

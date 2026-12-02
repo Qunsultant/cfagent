@@ -122,7 +122,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/payments",
+  component: "server/routes/handlers/payments",
 });
 
 import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";

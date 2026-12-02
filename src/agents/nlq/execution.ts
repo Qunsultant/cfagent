@@ -312,7 +312,7 @@ function stockScreenEnvelopeFromServiceRun(
  * for a payment that never happened). The verified rail already exists:
  * the premium endpoint the tier names answers 402, the payer's wallet
  * pays, the claim is verified on-chain, and only then is a verified
- * receipt recorded from the settlement (src/agents/routes/premium.ts).
+ * receipt recorded from the settlement (src/server/routes/handlers/premium.ts).
  * So the paid actions refuse here — nothing executed, nothing recorded —
  * the same disposition channels apply to these actions (#183,
  * src/trading/channels/intake.ts).

@@ -5,7 +5,7 @@
  *
  * Phase 4 retires the 5 structural mirrors of the canonical
  * `ScreenerExecutionContext` (scheduleMaintenance.ts) and fixes
- * the 2 inline shadows. A 6th mirror — `src/agents/routes/catalog.ts`,
+ * the 2 inline shadows. A 6th mirror — `src/server/routes/handlers/catalog.ts`,
  * added by #6604 on main after Phase 4 was built — is retired here
  * the same way, so the pin's "exactly one definition" holds on the
  * current base. The mirrors existed because of the
@@ -41,13 +41,13 @@ const CANONICAL_FILE = "src/agents/orchestrator/scheduleMaintenance.ts";
 /** Every former mirror/shadow site — each must import the canonical type. */
 const FORMER_MIRROR_FILES: string[] = [
   "src/agents/orchestrator.ts",
-  "src/agents/routes/screenerResearch.ts",
-  "src/agents/routes/schedules.ts",
-  "src/agents/routes/copilotChannels.ts",
-  "src/agents/routes/stockCopilot.ts",
-  "src/agents/routes/catalog.ts",
-  "src/agents/routes/reports.ts",
-  "src/agents/routes/workspace.ts",
+  "src/server/routes/handlers/screenerResearch.ts",
+  "src/server/routes/handlers/schedules.ts",
+  "src/server/routes/handlers/copilotChannels.ts",
+  "src/server/routes/handlers/stockCopilot.ts",
+  "src/server/routes/handlers/catalog.ts",
+  "src/server/routes/handlers/reports.ts",
+  "src/server/routes/handlers/workspace.ts",
   "src/actors/thinkAdapter.ts",
 ];
 
@@ -228,9 +228,9 @@ describe("ScreenerExecutionContext single definition (#6714 Phase 4)", () => {
     // `{ userLogin?: string }` anonymous shadow in the route/actor
     // files that used to carry one.
     for (const file of [
-      "src/agents/routes/workspace.ts",
+      "src/server/routes/handlers/workspace.ts",
       "src/actors/thinkAdapter.ts",
-      "src/agents/routes/reports.ts",
+      "src/server/routes/handlers/reports.ts",
     ]) {
       expect(
         readFileSync(file, "utf-8"),

@@ -3,7 +3,7 @@
  * audit-failure policy (pure evidence model, no wiring).
  *
  * This module is deliberately NOT live audit enforcement. It does
- * not touch src/agents/routes/audit.ts, the mas_events table, any
+ * not touch src/server/routes/handlers/audit.ts, the mas_events table, any
  * audit route, API, job, tool, storage backend, or consequential
  * action flow, and it changes no production audit data. A later
  * slice wires these pure rules into live call sites; until then

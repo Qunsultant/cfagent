@@ -24,7 +24,7 @@
  * no enforcement itself and changes no decision — it only removes
  * the duplication between the four call sites.
  * Issue #4988 (#945 Q10): the service-login E*TRADE start +
- * verifier routes in src/agents/routes/serviceUser.ts are two
+ * verifier routes in src/server/routes/handlers/serviceUser.ts are two
  * further integration:connect call sites of this same helper,
  * listed in PEP_GATE_INVENTORY below like the original four.
  */
@@ -211,7 +211,7 @@ export const PEP_GATE_INVENTORY: readonly PepGateInfo[] = [
     method: "POST",
     permission: "task:create",
     gateway: "evaluateAgentSchedulePdp",
-    source: "src/agents/routes/schedules.ts",
+    source: "src/server/routes/handlers/schedules.ts",
     denied:
       "403 — this webhook caller is not authorized to mint a schedule follow-up (denial audited)",
   },
@@ -220,7 +220,7 @@ export const PEP_GATE_INVENTORY: readonly PepGateInfo[] = [
     method: "POST",
     permission: "action:approve",
     gateway: "evaluateAgentSchedulePdp",
-    source: "src/agents/routes/schedules.ts",
+    source: "src/server/routes/handlers/schedules.ts",
     denied: "403 — approval denied by policy",
   },
   {
@@ -228,7 +228,7 @@ export const PEP_GATE_INVENTORY: readonly PepGateInfo[] = [
     method: "POST",
     permission: "integration:connect",
     gateway: "evaluateRoutePep",
-    source: "src/agents/routes/serviceUser.ts",
+    source: "src/server/routes/handlers/serviceUser.ts",
     denied: PEP_DENIED_ROUTE,
   },
   {
@@ -236,7 +236,7 @@ export const PEP_GATE_INVENTORY: readonly PepGateInfo[] = [
     method: "POST",
     permission: "integration:connect",
     gateway: "evaluateRoutePep",
-    source: "src/agents/routes/serviceUser.ts",
+    source: "src/server/routes/handlers/serviceUser.ts",
     denied: PEP_DENIED_ROUTE,
   },
 ];

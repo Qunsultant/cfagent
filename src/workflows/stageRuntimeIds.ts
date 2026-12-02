@@ -64,7 +64,7 @@ export type TradeApprovalStepId = (typeof TRADE_APPROVAL_STEP_IDS)[number];
 /**
  * The options screen's real phases. Options is not a durable workflow: the
  * request handler IS the runtime, so `step.do` ids would be invention. Each
- * phase is pinned to a real call in src/agents/routes/etradeOptionsScreen.ts.
+ * phase is pinned to a real call in src/server/routes/handlers/etradeOptionsScreen.ts.
  */
 export const OPTIONS_SCREEN_PHASES = ["provider-screen", "report-pipeline", "deliver"] as const;
 

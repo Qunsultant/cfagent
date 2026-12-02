@@ -1,7 +1,7 @@
 /**
  * Issue #2359 (#1976 step 4d) — the DO-SQLite implementation
  * of the screener-preset port: the mas_screener_presets
- * statements from src/agents/routes/screenerPresets.ts (list,
+ * statements from src/server/routes/handlers/screenerPresets.ts (list,
  * insert, existence probe, delete) and
  * src/services/screenerPresetResolution.ts (the run-time
  * resolution read), moved into the data layer

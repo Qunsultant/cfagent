@@ -54,7 +54,7 @@ import { withProvenanceTuple } from "../../../observability/provenanceTuple";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/paidStockScreenSeam",
+  component: "server/routes/handlers/paidStockScreenSeam",
 });
 
 /**

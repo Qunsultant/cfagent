@@ -219,13 +219,13 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
     capabilityId: "serve-options-latest",
     kind: "route",
     entryPoint:
-      "src/agents/routes/etradeOptions.ts#handleEtradeOptionsRoutes",
+      "src/server/routes/handlers/etradeOptions.ts#handleEtradeOptionsRoutes",
   },
   {
     capabilityId: "serve-report-pdf",
     kind: "route",
     entryPoint:
-      "src/agents/routes/screenerResearch.ts#handleScreenerResearchRoutes",
+      "src/server/routes/handlers/screenerResearch.ts#handleScreenerResearchRoutes",
   },
   {
     capabilityId: "serve-feed-dataset",
@@ -250,7 +250,7 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
     capabilityId: "deliver-channel",
     kind: "route",
     entryPoint:
-      "src/agents/routes/screenerResearch.ts#handleScreenerResearchRoutes",
+      "src/server/routes/handlers/screenerResearch.ts#handleScreenerResearchRoutes",
   },
   {
     capabilityId: "deliver-social",

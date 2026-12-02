@@ -62,7 +62,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/adsRevenueReferrals",
+  component: "server/routes/handlers/adsRevenueReferrals",
 });
 
 /** The subset of OrchestratorAgent surface the ads/revenue/referrals handlers need. */

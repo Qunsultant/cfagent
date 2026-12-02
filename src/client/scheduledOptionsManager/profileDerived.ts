@@ -11,7 +11,7 @@ export function parseDerivedSymbols(text: string): string[] {
     .filter(Boolean);
 }
 
-// Mirrors the create route's ticker check (src/agents/routes/
+// Mirrors the create route's ticker check (src/server/routes/handlers/
 // schedules.ts) so an invalid ticker fails in the form, not at the
 // route; the route remains the backstop.
 export const DERIVED_SYMBOL_RE = /^[A-Z0-9./-]{1,16}$/;

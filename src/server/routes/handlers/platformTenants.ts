@@ -106,7 +106,7 @@ import {
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/platformTenants",
+  component: "server/routes/handlers/platformTenants",
 });
 
 

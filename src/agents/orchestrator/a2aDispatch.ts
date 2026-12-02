@@ -10,7 +10,7 @@
  * - search.query / payments.draft / payments.confirm / tasks.create /
  *   memory.remember / memory.recall run through the MAS tool factory
  *   (src/agents/mas.ts createMAS), constructed exactly as the one
- *   production caller (src/agents/routes/searchHub.ts) constructs it.
+ *   production caller (src/server/routes/handlers/searchHub.ts) constructs it.
  * - nlq.execute runs the NLQ async executor. Its ports are
  *   OrchestratorAgent-bound, so there is NO module-local default:
  *   the class injects the real executor; without one the dispatch

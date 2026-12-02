@@ -36,7 +36,10 @@ describe("#6775 Permanent zero-MCP-in-DO CI boundary gate", () => {
 
   it("OrchestratorAgent, ScheduledAgent, and AiSearchAgent carry zero DO MCP server/client dependencies", () => {
     const orchestrator = readFileSync(join(ROOT, "src", "agents", "orchestrator.ts"), "utf8");
-    const mcpChatNlq = readFileSync(join(ROOT, "src", "agents", "routes", "mcpChatNlq.ts"), "utf8");
+    const mcpChatNlq = readFileSync(
+      join(ROOT, "src", "server", "routes", "handlers", "mcpChatNlq.ts"),
+      "utf8",
+    );
     const aiSearchPaths = readFileSync(join(ROOT, "src", "agents", "aiSearchPaths.ts"), "utf8");
 
     expect(orchestrator).not.toContain("waitForMcpConnections");

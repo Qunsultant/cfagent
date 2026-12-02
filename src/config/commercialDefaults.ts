@@ -8,15 +8,15 @@
  *
  * Values are UNCHANGED from the inline literals they replace (verified
  * by `tests/commercial_url_catalog_2846.test.ts`):
- * - receipts list: default 50, cap 100 (`src/agents/routes/payments.ts`);
- * - transactions list: default 50, both modes (`src/agents/routes/payments.ts`);
- * - ledger payments list: default 50 (`src/agents/routes/agenticPayments.ts`).
+ * - receipts list: default 50, cap 100 (`src/server/routes/handlers/payments.ts`);
+ * - transactions list: default 50, both modes (`src/server/routes/handlers/payments.ts`);
+ * - ledger payments list: default 50 (`src/server/routes/handlers/agenticPayments.ts`).
  *
  * Issue #5230 adds one more (value unchanged from the inline literal):
- * - marketplace ads list: 20 (`src/agents/routes/adsRevenueReferrals.ts`).
+ * - marketplace ads list: 20 (`src/server/routes/handlers/adsRevenueReferrals.ts`).
  *
  * Issue #5611 adds one more (value unchanged from the inline literal):
- * - audit list: default 50 (`src/agents/routes/audit.ts`).
+ * - audit list: default 50 (`src/server/routes/handlers/audit.ts`).
  *
  * NOT here, by design: top-up bounds (operator-set via the billing
  * policy, never a code default); refund windows/proration (the

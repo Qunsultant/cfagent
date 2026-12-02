@@ -213,7 +213,7 @@ import { createAsyncCapabilityStepRegistry } from "../services/asyncCapabilitySt
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-// Issue #359-01: reports + HITL routes live in src/agents/routes/reports.ts;
+// Issue #359-01: reports + HITL routes live in src/server/routes/handlers/reports.ts;
 // routeRequest delegates to handleReportsRoutes at the original position.
 import { handleReportsRoutes } from "../server/routes/handlers/reports";
 
@@ -241,7 +241,7 @@ import type { D1ProviderCaptureAdapter } from "../data/d1ProviderCaptureAdapter"
 
 
 
-// Issue #359-08: premium routes live in src/agents/routes/premium.ts;
+// Issue #359-08: premium routes live in src/server/routes/handlers/premium.ts;
 // routeRequest delegates to handlePremiumRoutes at the original position.
 import { handlePremiumRoutes } from "../server/routes/handlers/premium";
 

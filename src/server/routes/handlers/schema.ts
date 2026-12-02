@@ -2,7 +2,7 @@
  * Issue #359-17: schema introspection routes extracted from
  * OrchestratorAgent.routeRequest (src/agents/orchestrator.ts). Pure move -
  * no behavior change. FINAL slice of the #359 orchestrator breakup:
- * routeRequest is now a thin ordered dispatcher over src/agents/routes/.
+ * routeRequest is now a thin ordered dispatcher over src/server/routes/handlers/.
  *
  * Owns the two schema blocks (invoked at the EXACT original position in
  * routeRequest's sequential matching sequence, between the MCP/chat/NLQ

@@ -58,7 +58,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/meter",
+  component: "server/routes/handlers/meter",
 });
 
 
@@ -68,7 +68,7 @@ export interface MeterRouteContext {
   /**
    * Test seam: override the tier resolver. Defaults to the store
    * resolver below — the same rule the premium route uses
-   * (resolvePremiumTier in src/agents/routes/premium.ts).
+   * (resolvePremiumTier in src/server/routes/handlers/premium.ts).
    */
   resolveTier?: (userLogin: string) => Promise<StoreTier | null>;
 }

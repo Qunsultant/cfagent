@@ -64,7 +64,7 @@ export const ALARM_SURFACE_REGISTER: readonly AlarmSurfaceEntry[] = [
     singleShot: true,
   },
   {
-    file: "src/agents/routes/maintenance.ts",
+    file: "src/server/routes/handlers/maintenance.ts",
     kind: "framework-queue-maintenance",
     what: "Operator maintenance over the framework queue rows (inspection/cleanup paths).",
     documentedGap:
@@ -72,7 +72,7 @@ export const ALARM_SURFACE_REGISTER: readonly AlarmSurfaceEntry[] = [
     singleShot: true,
   },
   {
-    file: "src/agents/routes/schedules.ts",
+    file: "src/server/routes/handlers/schedules.ts",
     kind: "agent-schedule",
     what: "The schedules surface: creates/updates the Agents SDK schedule rows that fire one run each.",
     documentedGap:

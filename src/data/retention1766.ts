@@ -5,7 +5,7 @@
  * and purge-run audit events.
  *
  * Pure module: no Cloudflare imports, no I/O, no network. The
- * nightly trigger-retention route (src/agents/routes/schedules.ts)
+ * nightly trigger-retention route (src/server/routes/handlers/schedules.ts)
  * and the AgentDB purge route wiring (src/server.ts) consume
  * these; this module decides nothing about live bindings.
  *

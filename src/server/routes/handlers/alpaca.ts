@@ -19,7 +19,7 @@
  * Group 2 (between the /market-data/research block and the /market-data/compare block):
  * the alpaca-named market-data routes (the non-alpaca /market-data/quote, /market-data/fundamentals,
  * /market-data/bars, /market-data/research and /market-data/compare blocks moved to slice
- * #359-14's market-data research module — src/agents/routes/marketDataResearch.ts) —
+ * #359-14's market-data research module — src/server/routes/handlers/marketDataResearch.ts) —
  *   GET         /market-data/snapshot
  *   GET         /market-data/alpaca/account
  *   GET         /market-data/alpaca/positions

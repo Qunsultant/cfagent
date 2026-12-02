@@ -7,7 +7,7 @@
  * summary. The exact payload is the body
  * TradeHub.handleExecuteDraft POSTs to
  * /api/broker/order/execute. Execution itself is driven by the
- * stored draft (src/agents/routes/etradeBroker.ts re-reads the
+ * stored draft (src/server/routes/handlers/etradeBroker.ts re-reads the
  * record and checks the body's action/symbol/quantity against it),
  * so the preview also restates the draft terms the server will
  * execute. Fees: the draft carries exactly one fee field

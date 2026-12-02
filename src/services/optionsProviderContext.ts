@@ -48,12 +48,12 @@
  * same PR.
  *
  * Wiring (this slice, not the draft): the options feed gate
- * (`src/agents/routes/optionsProviderGate.ts`, delegated from
+ * (`src/server/routes/handlers/optionsProviderGate.ts`, delegated from
  * OrchestratorAgent immediately before the options delegation) enforces
  * the optionsChains capability on every live-chain options route; the
  * strategies/best-trade unified record already stamps provenance via
  * slice 1, and the contract-screen / unified canonical reports stamp
- * body.provenance in `src/agents/routes/etradeOptionsScreen.ts`.
+ * body.provenance in `src/server/routes/handlers/etradeOptionsScreen.ts`.
  * The gate never substitutes another provider's feed: a tenant whose
  * selected provider lacks optionsChains gets the coded unavailable
  * response, and the E*TRADE-backed feed still serves etrade/public

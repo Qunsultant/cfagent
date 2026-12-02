@@ -10,7 +10,7 @@
  *  - idsCreatedBefore: the retention selector (oldest first,
  *    bounded) — replaces storageRetention's execQuery SELECT;
  *  - deleteBySessionId: the reset route's purge — replaces the
- *    raw DELETE in agents/routes/memoryReset.ts; returns the
+ *    raw DELETE in server/routes/handlers/memoryReset.ts; returns the
  *    number of rows removed.
  *
  * #CDO-mha7

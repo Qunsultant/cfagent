@@ -371,7 +371,7 @@ describe("audit-before-write: BizCopilot path (#5867)", () => {
 describe("audit-before-write: structural pins (#5867)", () => {
   it("the route handler records through recordAuditEvent and blocks consequential actions on failure", () => {
     const src = readFileSync(
-      join(process.cwd(), "src", "agents", "routes", "platformChannels.ts"),
+      join(process.cwd(), "src", "server", "routes", "handlers", "platformChannels.ts"),
       "utf8",
     );
     expect(src).toContain("recordAuditEvent");

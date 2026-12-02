@@ -1,7 +1,7 @@
 /**
  * Issue #5765 — cancel ONE order on whichever routed broker holds it.
  *
- * The neutral route (`src/agents/routes/brokerOrders.ts`, `POST
+ * The neutral route (`src/server/routes/handlers/brokerOrders.ts`, `POST
  * /broker/order/cancel`) and the new MCP tool both call this function:
  * one routing rule, two surfaces, so they cannot give different answers
  * about one order (#3883's concern, now past a single provider).

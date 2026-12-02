@@ -92,7 +92,7 @@ import {
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/premium",
+  component: "server/routes/handlers/premium",
 });
 
 /** The subset of OrchestratorAgent surface the premium handlers need. */

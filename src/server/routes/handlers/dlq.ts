@@ -38,7 +38,7 @@ import type { Env } from "../../../types";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/dlq",
+  component: "server/routes/handlers/dlq",
 });
 
 export interface DlqRouteContext {

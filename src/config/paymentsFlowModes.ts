@@ -58,7 +58,7 @@
  * can write.
  *
  * One deliberate tightening vs the legacy env-only resolver
- * (resolvePaymentsFlowMode in src/agents/routes/payments.ts, kept
+ * (resolvePaymentsFlowMode in src/server/routes/handlers/payments.ts, kept
  * unchanged): a NON-STRING value (possible only in tests — Worker
  * env vars are strings) was silently treated as unset by the legacy
  * resolver (hitl, not invalid, no audit). The scoped resolver

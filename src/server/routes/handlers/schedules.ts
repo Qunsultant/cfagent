@@ -265,7 +265,7 @@ import { RECORDED_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/schedu
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/schedules",
+  component: "server/routes/handlers/schedules",
 });
 
 /** Structural mirror of OrchestratorAgent's private ETradeEnvironment

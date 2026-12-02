@@ -294,7 +294,7 @@ function applyScheduleCadence(
  * Named correction vs the panel's legacy hand-assembled body: the
  * payload now carries `trigger: "scheduled"` — the value the create
  * route stamps server-side when it is absent
- * (src/agents/routes/schedules.ts), so the stored schedule is
+ * (src/server/routes/handlers/schedules.ts), so the stored schedule is
  * identical; the client body gains the stamp the form path has
  * always sent. Golden-pinned in tests/screening_hub_s8.test.tsx.
  */

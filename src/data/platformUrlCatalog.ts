@@ -11,7 +11,7 @@
  * prefix; `platformPath(id)` is the canonical `/api` spelling.
  *
  * Consumers derive paths from this module, never from a literal string:
- * - the handlers (`src/agents/routes/platform*.ts`) match
+ * - the handlers (`src/server/routes/handlers/platform*.ts`) match
  *   `PLATFORM_ROUTE_SUFFIXES.<id>` / `PLATFORM_ROUTE_INCLUDES.<id>` /
  *   `PLATFORM_ROUTE_TAILS.<id>`;
  * - the clients (`src/client/*Api.ts`, panels, bizCopilot services) build

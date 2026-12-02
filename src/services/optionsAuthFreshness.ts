@@ -27,7 +27,7 @@
  *   is substituted for the missing live chains (see below).
  *
  * Where the label is computed matters: the panel route file
- * (src/agents/routes/etradeOptions.ts) sits 90 B under the #359
+ * (src/server/routes/handlers/etradeOptions.ts) sits 90 B under the #359
  * 50 KB ratchet on main (tests/etrade_routes_resplit_995.test.ts),
  * so the route call MUST stay terse — one import, two lines, no
  * comment; the reasoning lives here, in panelAuthResponse's
@@ -225,7 +225,7 @@ export async function guardManualOptionsAuth(
 
 /**
  * The route-facing seam for the manual panel guard, kept terse on
- * purpose: src/agents/routes/etradeOptions.ts sits 276 B under the
+ * purpose: src/server/routes/handlers/etradeOptions.ts sits 276 B under the
  * #359 50 KB ratchet on main, so the route call is one import plus
  * two lines (`const blocked = await panelAuthResponse(...); if
  * (blocked) return blocked;`) with no comment — this docstring is

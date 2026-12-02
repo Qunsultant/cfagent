@@ -8,7 +8,7 @@
  * env reads): the capability allow-list, the submission builder, and
  * the mint ledger-record builder. The edge handler
  * (src/server/routes/scheduleWebhook.ts) owns HMAC/throttle/replay;
- * the DO route (src/agents/routes/schedules.ts) owns identity, PDP,
+ * the DO route (src/server/routes/handlers/schedules.ts) owns identity, PDP,
  * and the submitAsyncJob call.
  *
  * Rules consumed from #3122 (not re-invented):

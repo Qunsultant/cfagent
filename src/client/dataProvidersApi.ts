@@ -1,7 +1,7 @@
 /**
  * Client for the data-provider lifecycle endpoints (issue #1180,
  * E4 of epic #1116; server: issue #1170 in
- * src/agents/routes/dataProviders.ts):
+ * src/server/routes/handlers/dataProviders.ts):
  *
  *   GET  /api/data-providers
  *   POST /api/data-providers/:id/register|configure|verify|enable|disable|deprovision

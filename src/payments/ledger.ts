@@ -6,7 +6,7 @@
  * keys) and that ledger:
  *
  * - Pure mapping/derivation helpers (used by the ledger owner's route
- *   handlers in src/agents/routes/agenticPayments.ts, and unit-pinned
+ *   handlers in src/server/routes/handlers/agenticPayments.ts, and unit-pinned
  *   in tests/payments_ledger_state.test.ts).
  * - A client that reaches the ledger owner over the same ORCHESTRATOR_AGENT
  *   Durable Object channel other cross-agent writes use (the

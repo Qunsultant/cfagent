@@ -40,7 +40,7 @@
  * text never uses the "#NNNN" form).
  *
  * LIVE mode (issue 2059) sits next to the simulation below. It
- * calls the server routes in src/agents/routes/paymentAssuranceLive.ts
+ * calls the server routes in src/server/routes/handlers/paymentAssuranceLive.ts
  * and runs the REAL PaymentWorkflow instance on Cloudflare with
  * test inputs (live-test run id, TEST goal screener command, test
  * account). Coverage mode needs no cfpay key; checkout mode

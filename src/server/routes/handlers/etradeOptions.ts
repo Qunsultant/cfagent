@@ -119,7 +119,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/etradeOptions",
+  component: "server/routes/handlers/etradeOptions",
 });
 
 /** The subset of OrchestratorAgent surface the E*TRADE options handlers need. */

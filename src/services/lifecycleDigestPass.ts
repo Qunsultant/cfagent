@@ -111,7 +111,7 @@ export function shouldFireDigestPass(
 /**
  * Issue #6798 (SupraFlo R2 parity slice A3) — the lifecycle mail sender,
  * moved verbatim from the commercial route's closure
- * (`src/agents/routes/agenticPayments.ts`) so the digest pass has ONE
+ * (`src/server/routes/handlers/agenticPayments.ts`) so the digest pass has ONE
  * construction: the route and the DiscreteJobWorkflow executor build the
  * same sender from the same env. cfpay A2A email first, env.EMAIL fallback
  * — the research-delivery pattern. No new mail transport.

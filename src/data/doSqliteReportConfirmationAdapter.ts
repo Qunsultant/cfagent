@@ -3,7 +3,7 @@
  * of the report-confirmation port: the mas_report_confirmations
  * statements from src/agents/orchestrator/reportDispatch.ts
  * (create sweep + insert, get, decide) and
- * src/agents/routes/reports.ts (pending list, per-report
+ * src/server/routes/handlers/reports.ts (pending list, per-report
  * list), moved into the data layer statement-for-statement,
  * plus the table's DDL + probed report_id migration from
  * OrchestratorAgent.ensureTables (its ONE home now).

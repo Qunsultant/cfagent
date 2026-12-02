@@ -28,7 +28,7 @@ import type { EtradeBrokerRouteContext } from "./etradeBroker";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/etradeBrokerAutopilot",
+  component: "server/routes/handlers/etradeBrokerAutopilot",
 });
 
 export interface AutopilotExecutionVerdictInput {

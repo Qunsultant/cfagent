@@ -82,7 +82,7 @@ import {
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/routes/screenerResearch",
+  component: "server/routes/handlers/screenerResearch",
 });
 
 /** The subset of OrchestratorAgent surface the screener/research handlers need. */

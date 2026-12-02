@@ -3,7 +3,7 @@
  * MCP layer carries the one validated ExecutionContext.
  *
  * The resolution happens ONCE per MCP exchange at the DO route
- * shell (src/agents/routes/mcpChatNlq.ts, POST /mcp), before
+ * shell (src/server/routes/handlers/mcpChatNlq.ts, POST /mcp), before
  * handleOpenaimpMcpHttpRequest, and is carried unchanged through
  * the tool call on the handler context (OpenaimpMcpHandlerContext
  * .executionContext). The permission gate reads it (role-derived
