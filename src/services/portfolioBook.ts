@@ -9,7 +9,7 @@
  */
 import type { ETradeService } from "./etrade";
 import type { PortfolioContextSnapshot } from "./portfolioContextRanking";
-import type { StockScreenProvider } from "../trading/screenerPipeline";
+import type { StockScreenProvider } from "../trading";
 
 /**
  * Issue #5874 ([One engine] #4437 slice 3c) — the gather leg's
