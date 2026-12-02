@@ -74,16 +74,19 @@ const advance = (c: ShardChainContext, rows: ShardRow[], completedKey = "csv") =
 const outcomeOf = (sub: unknown) => (sub as { payload: { outcome: Record<string, unknown> } }).payload.outcome;
 
 describe("F2 options generate gate (planShardAdvance)", () => {
-  it("advances completed formats to store when a sibling leg failed", () => {
+  it("retired (#7012): plans nothing for an options chain — the per-format advance lives on the engine chain", () => {
+    // Issue #7012: the options chain runs as engine units, so the
+    // old planner plans nothing for options chains. The per-format
+    // rule this test used to pin (completed formats advance past a
+    // failed leg) lives in the engine chain's generate/store steps
+    // now (a failed unit is a per-format FAILED outcome, #4780 P05).
     const specs = advance(chain(), [
       assembleRow(),
       row({ jobId: "gen-pdf", stage: "generate", shardKey: "pdf", status: "failed", error: "PDF renderer boom" }),
       gen("xlsx", "options:xlsx:1"),
       gen("csv", "options:csv:1"),
     ]);
-    const keys = specs.map((s) => (s.payload as { shard: { key: string } }).shard.key).sort();
-    expect(keys).toEqual(["csv", "xlsx"]);
-    expect(specs.every((s) => s.stage === "store")).toBe(true);
+    expect(specs).toEqual([]);
   });
 
   it("waits while any format is still running (no strand-behind-store)", () => {
@@ -95,21 +98,19 @@ describe("F2 options generate gate (planShardAdvance)", () => {
     expect(specs).toEqual([]);
   });
 
-  it("plans serve (not a stall) when every format failed", () => {
+  it("retired (#7012): plans nothing for an options chain — the all-failed serve outcome lives on the engine chain", () => {
+    // Issue #7012: the old planner plans nothing for options
+    // chains. The serve outcome this test used to pin (every leg's
+    // error carried, no fabricated link) is assembled by the engine
+    // chain's serve step now (assembleOptionsResultForServe over
+    // the store units' outputs, #4780 P06).
     const specs = advance(chain(), [
       assembleRow(),
       row({ jobId: "gen-pdf", stage: "generate", shardKey: "pdf", status: "failed", error: "PDF renderer boom" }),
       row({ jobId: "gen-xlsx", stage: "generate", shardKey: "xlsx", status: "failed", error: "XLSX boom" }),
       row({ jobId: "gen-csv", stage: "generate", shardKey: "csv", status: "failed", error: "CSV boom" }),
     ]);
-    expect(specs).toHaveLength(1);
-    expect(specs[0].stage).toBe("serve");
-    const outcome = outcomeOf(specs[0]);
-    expect(outcome.pdfStatus).toBe("failed");
-    expect(outcome.pdfError).toBe("PDF renderer boom");
-    expect(outcome.xlsxError).toBe("XLSX boom");
-    expect(outcome.csvError).toBe("CSV boom");
-    expect(outcome.pdfKeys).toEqual([]);
+    expect(specs).toEqual([]);
   });
 
   it("still blocks on a failed assemble shard (a blocker, not a leg)", () => {
@@ -141,7 +142,10 @@ describe("F2 options generate gate (planShardAdvance)", () => {
 });
 
 describe("F2 options store gate (planShardAdvance)", () => {
-  it("advances to serve when a stored format exists and the rest are terminal", () => {
+  it("retired (#7012): plans nothing for an options chain — the serve outcome lives on the engine chain", () => {
+    // Issue #7012: the old planner plans nothing for options
+    // chains. The serve outcome this test used to pin is assembled
+    // by the engine chain's serve step now (#4780 P06).
     const specs = planShardAdvance({
       chain: chain(),
       rows: [
@@ -156,8 +160,7 @@ describe("F2 options store gate (planShardAdvance)", () => {
       rootJobId: "root",
       nowIso: "2026-10-24T12:00:00.000Z",
     });
-    expect(specs).toHaveLength(1);
-    expect(specs[0].stage).toBe("serve");
+    expect(specs).toEqual([]);
   });
 
   it("waits while a planned store leg is still running", () => {

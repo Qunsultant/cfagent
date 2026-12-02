@@ -2589,12 +2589,26 @@ async function executeShardExecuteCapability(
   const executionDeadline = execution.deadline;
   let result: unknown;
   let responseStatus: number | undefined;
+  // Issue #7012 — the options chain runs as engine units on the
+  // options-chain job (startOptionsChainWorkflow → the engine's
+  // planStageFanout). A shard.execute row for an options chain is
+  // a legacy row — no new options chain starts on the old rails
+  // since #4780 — and must not execute its scan there: refuse by
+  // name, so the row fails loudly with its home named instead of
+  // completing a scan the new path never sees. Stock rows execute
+  // below, unchanged. The refusal runs before any import or
+  // executor touch, so it needs nothing but the payload.
+  const shardPayload = payload as unknown as import("../../services/shardJobs").ShardPayload;
+  if (shardPayload?.chain?.screenType === "options") {
+    throw new Error(
+      `options_shard_retired: shard.execute for options chains is retired (#7012) — the options chain runs as engine units on the options-chain:${shardPayload.chain.chainId} job; re-dispatch through startOptionsChainWorkflow, do not retry this row.`,
+    );
+  }
   // Issue #1355: one shard of a sharded scheduled screen. The
   // executor owns policy + job state; the handler owns the
   // shard's work (providers, pipeline, store seams).
   const { executeShardJob, resolveShardChainSource } = await import("../../services/shardExecutors");
   const { ETradeService } = await import("../../services/etrade");
-  const shardPayload = payload as unknown as import("../../services/shardJobs").ShardPayload;
   // Issue #3655: one E*TRADE factory closure, shared by the legacy
   // executor seam and the broker-aware chain-source resolver
   // below — a second inline construction would trip the #291

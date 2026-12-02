@@ -308,15 +308,19 @@ describe("planShardAdvance == bridge decisions: stock feed (issue 2610)", () => 
 });
 
 describe("planShardAdvance == bridge decisions: options feed (issue 2610)", () => {
-  it("advances to assemble once every symbol is terminal — failed symbols ride the resume set", () => {
+  it("retired (#7012): plans nothing for an options chain — the bridge still names the failed symbol resumable", () => {
+    // Issue #7012: the old planner plans nothing for options
+    // chains — the assemble decision lives in the engine's
+    // assemble step now. The bridge projection itself is unchanged:
+    // the failed symbol still rides the resume set, and no retry
+    // is in flight for it.
     const c = optionsChain();
     const rows = [
       row({ jobId: "f-a", stage: "feed", shardKey: "AAPL", status: "completed" }),
       row({ jobId: "f-m", stage: "feed", shardKey: "MSFT", status: "failed", error: "MSFT boom" }),
     ];
     const specs = advanceFeed(c, rows, "AAPL");
-    expect(specs).toHaveLength(1);
-    expect(shardKeysOf(specs)).toEqual(["assemble"]);
+    expect(specs).toEqual([]);
     expect(chainStageResumeUnits(c, rows, "feed")).toEqual(["MSFT"]);
     expect(chainStageInflightRetries(c, rows, "feed")).toEqual([]);
   });
@@ -352,7 +356,12 @@ describe("planShardAdvance == bridge decisions: options generate (issue 2610)", 
   const advanceGenerate = (c: ShardChainContext, rows: ShardRow[]) =>
     planShardAdvance({ chain: c, rows, completedStage: "generate", completedKey: "csv", rootJobId: "root", nowIso: T1 });
 
-  it("advances completed formats past a failed leg — planNext still names the failed leg outstanding", () => {
+  it("retired (#7012): plans nothing for an options chain — planNext still names the failed leg outstanding", () => {
+    // Issue #7012: the old planner plans nothing for options
+    // chains — the per-format advance lives in the engine chain's
+    // generate/store steps now. The bridge projection itself is
+    // unchanged: planNext still treats the failed leg as
+    // outstanding to the runner, and the resume set still names it.
     const c = optionsChain(["AAPL"]);
     const rows = [
       assembleRow(),
@@ -361,8 +370,7 @@ describe("planShardAdvance == bridge decisions: options generate (issue 2610)", 
       gen("csv"),
     ];
     const specs = advanceGenerate(c, rows);
-    expect(shardKeysOf(specs)).toEqual(["csv", "pdf"]);
-    expect(specs.every((s) => s.stage === "store")).toBe(true);
+    expect(specs).toEqual([]);
     // The deliberate difference, pinned: planNext treats failed as
     // non-terminal (the leg is outstanding to the runner), while the
     // chain's per-format rule advances past it once every leg is terminal.
