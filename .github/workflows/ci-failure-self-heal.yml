@@ -2,8 +2,11 @@ name: Workflow Failure Watch
 
 # Watches EVERYTHING in GitHub Actions, not just CI: every 15 minutes it
 # sweeps all workflows' recent runs on the default branch and auto-files a
-# [QA self-heal] issue for any failed/timed-out run. The self-heal-fixer
-# workflow assigns Copilot; the Muse fixer pollers claim the rest.
+# [QA self-heal] issue for any failed/timed-out run. The Muse fixer
+# pollers claim the filed issues. (The self-heal-fixer workflow that used
+# to auto-assign Copilot was a deprecated no-op and was deprecated
+# (renamed to .yml.deprecated) in #7096, so Copilot auto-assignment no
+# longer happens.)
 #
 # Replaces the old event-driven CI-only watcher (which also had the wrong
 # workflow name "CI" for a while and never fired). A scheduled sweep needs

@@ -2,9 +2,11 @@ name: Deploy NextGenTP
 
 permissions: {}
 
-concurrency:
-  group: production-deploy
-  cancel-in-progress: false
+# #7096: no workflow-level serial lock. The actual Cloudflare deploy is
+# serialized by the `deploy` job's own concurrency group below; the other
+# jobs (tag-release, QA, secret sync) are gated by deploy_allowed and by
+# `needs: deploy`, so they cannot run ahead of the deploy they belong to.
+# A queued deploy no longer blocks an unrelated job from a newer run.
 
 # Versioned canary rollout is deferred until #7034 provides distinct candidate
 # and stable URLs with version-specific metrics.
@@ -13,10 +15,13 @@ concurrency:
 # runner migration is a deliberate, tested change.
 
 on:
-  # Deploy only after a push-triggered CI run for this repository's main branch.
-  workflow_run:
-    workflows: ["Continuous Integration & Test Verification"]
-    types: [completed]
+  # #7096: Deploy on every push to main directly. The merge-group CI already
+  # validated the tree that lands, so waiting for a post-merge CI run (which
+  # ci.yml no longer performs) added a full redundant test run before every
+  # deploy. A merge that bypassed the queue would deploy without the
+  # post-merge check; the ruleset enforces the queue, so that only happens
+  # on an admin override.
+  push:
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -37,11 +42,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     if: >-
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository &&
-       github.event.workflow_run.head_branch == 'main' &&
-       github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     outputs:
       target_env: ${{ steps.read-env.outputs.target_env }}
@@ -54,7 +55,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           sparse-checkout: |
             src/config/environment.config.json
@@ -62,7 +63,7 @@ jobs:
       - name: Read Active Environment from Config or Input
         id: read-env
         env:
-          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          DEPLOY_SHA: ${{ github.sha }}
           TARGET_INPUT: ${{ inputs.target_env }}
         run: |
           set -euo pipefail
@@ -102,6 +103,12 @@ jobs:
   # ── Step 2: build & deploy using secrets from the GitHub Environment ──
   deploy:
     runs-on: ubuntu-24.04
+    # #7096: the actual Cloudflare deploy is serialized here (one live deploy
+    # at a time). The workflow-level serial lock is gone, so a queued deploy
+    # no longer blocks the other jobs from a newer run.
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
     # Backstop for the secret-push steps: a hung Cloudflare API call is bounded
     # per attempt (see put_secret) and the whole job must never sit for hours.
     timeout-minutes: 60
@@ -222,7 +229,21 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-        run: node scripts/ci/deploy-worker.mjs
+        run: |
+          # #7096: retry a transient Cloudflare deploy failure (3 attempts,
+          # 15s then 30s backoff). A single transient API blip must not fail
+          # the deploy and pause the lane; a real failure still fails after
+          # the third attempt.
+          attempt=1
+          until node scripts/ci/deploy-worker.mjs; do
+            if [ "$attempt" -ge 3 ]; then
+              echo "::error::Deploy failed after 3 attempts."
+              exit 1
+            fi
+            echo "Deploy attempt $attempt failed; retrying in $((attempt * 15))s..."
+            sleep $((attempt * 15))
+            attempt=$((attempt + 1))
+          done
 
       - name: Capture built client asset
         id: client

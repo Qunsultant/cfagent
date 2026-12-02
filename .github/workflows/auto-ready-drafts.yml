@@ -90,6 +90,7 @@ jobs:
     name: Mark eligible drafts ready when all checks are green
     if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Create short-lived GitHub App token (flip scope)
         id: app-token
