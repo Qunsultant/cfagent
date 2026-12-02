@@ -28,10 +28,10 @@ import type { TradingMode } from "../config/modeSwitch";
 
 export type BrokerId = "etrade" | "alpaca" | "public" | "tastytrade";
 
-/** @deprecated Use TradingMode. Retained as a source-compatible type name. */
+/** @deprecated Superseded by src/config/modeSwitch.ts (TradingMode). Retained as a source-compatible type name. */
 export type TradingEnvironment = TradingMode;
 
-/** @deprecated Use TradingMode. Retained as a source-compatible type name. */
+/** @deprecated Superseded by src/config/modeSwitch.ts (TradingMode). Retained as a source-compatible type name. */
 export type TradingType = TradingMode;
 
 /** How this broker authenticates. Each kind has exactly one seam (#2755). */
