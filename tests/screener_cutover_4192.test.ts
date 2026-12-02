@@ -918,7 +918,16 @@ describe("goal-leg dispatch (#4192)", () => {
         symbols: ["AAPL"],
       },
     });
-    const c = await runScreenOnGenericHost(fakeStep, dispatchDeps(h), h.flowDeps, command);
+    // Keep the fixture's wall-clock DTE (30 days) stable as the
+    // calendar advances; the engine's run clock remains pinned at T0.
+    const wallClockMs = Date.now();
+    vi.setSystemTime(new Date(T0 + 10 * 24 * 60 * 60_000));
+    let c;
+    try {
+      c = await runScreenOnGenericHost(fakeStep, dispatchDeps(h), h.flowDeps, command);
+    } finally {
+      vi.setSystemTime(wallClockMs);
+    }
     expect(c.lifecycle).toBe("ReportGenerated");
     expect(quotaSpy).toHaveBeenCalledTimes(1);
     // Issue #6073 — the nested stock dispatch never runs on the
