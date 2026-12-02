@@ -320,7 +320,13 @@ describe("shard planner + completeness gate on mas_async_jobs rows (issue #1355)
     expect(definition.chain.scheduleId).toBe("sched-9");
   });
 
-  it("plans options assembly only after every symbol is terminal", () => {
+  it("plans nothing for an options chain — the old advance is retired (#7012)", () => {
+    // Issue #7012: the options chain runs as engine units on the
+    // options-chain job, so the old planner plans nothing for
+    // options chains — the per-symbol assembly decision lives in
+    // the engine's assemble step now (pinned by #4780 P03/P04).
+    // Both cases below used to plan the assemble shard; both now
+    // plan nothing, whatever the symbols' terminal states.
     const optionsChain = chain({
       screenType: "options",
       options: { symbols: ["AAPL", "MSFT"] },
@@ -342,7 +348,7 @@ describe("shard planner + completeness gate on mas_async_jobs rows (issue #1355)
       rootJobId: "aapl",
       nowIso: "2026-10-24T12:00:00.000Z",
     });
-    expect((ready[0]?.payload as any)?.shard).toEqual({ stage: "generate", key: "assemble" });
+    expect(ready).toEqual([]);
   });
   it("the chain starts with the nasdaq feed shard (chain root, no parent)", () => {
     const spec = planFeedStart(chain()) as any;
