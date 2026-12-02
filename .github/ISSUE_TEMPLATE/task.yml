@@ -206,6 +206,63 @@ body:
     validations:
       required: true
 
+  - type: textarea
+    id: runtime_used_capabilities
+    attributes:
+      label: SupraStack capabilities used at runtime
+      description: "List every SupraStack capability this change uses when it runs, each with its role in this use-case / user-journey. A capability the run does not exercise belongs in the not-used list below, not here."
+      placeholder: |
+        | Capability | Role in this use-case / user-journey |
+        |---|---|
+        |  |  |
+    validations:
+      required: true
+
+  - type: textarea
+    id: runtime_not_used_capabilities
+    attributes:
+      label: SupraStack capabilities NOT used at runtime
+      description: "List every SupraStack capability this change does NOT use when it runs, each with a reason. A capability listed here must not appear in the used list above."
+      placeholder: |
+        | Capability | Reason not used |
+        |---|---|
+        |  |  |
+    validations:
+      required: true
+
+  - type: textarea
+    id: workflows_changed
+    attributes:
+      label: Workflows changed
+      description: "Name every workflow this change touches: job families / job specs, and the SupraFlo residency each runs on."
+      placeholder: |
+        | Workflow / job family | Job spec | Residency |
+        |---|---|---|
+        |  |  |  |
+    validations:
+      required: true
+
+  - type: textarea
+    id: residency
+    attributes:
+      label: Residency
+      description: "Which SupraFlo residency does this change run on? Residency: R2 (default R2 always). Any other residency needs a named reason."
+      placeholder: "R2"
+    validations:
+      required: true
+
+  - type: textarea
+    id: live_verification_plan
+    attributes:
+      label: Live-verification plan
+      description: "How this change will be verified live: the production surfaces, with expected-versus-actual counts where counts apply. Verification runs in the non-cloud browser by default, performed autonomously."
+      placeholder: |
+        | Surface | Expected | Actual (fill after the run) |
+        |---|---|---|
+        |  |  |  |
+    validations:
+      required: true
+
   - type: markdown
     attributes:
       value: |

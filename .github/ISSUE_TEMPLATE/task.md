@@ -62,6 +62,39 @@ List every SupraStack capability built/optimized/retired for this use-case and u
 |---|---|---|
 |  | Build / Optimize / Retire |  |
 
+### SupraStack capabilities used at runtime (REQUIRED)
+List every SupraStack capability this change uses when it runs, each with its role in this use-case / user-journey. A capability the run does not exercise belongs in the not-used list below, not here.
+
+| Capability | Role in this use-case / user-journey |
+|---|---|
+|  |  |
+
+### SupraStack capabilities NOT used at runtime (REQUIRED)
+List every SupraStack capability this change does NOT use when it runs, each with a reason. A capability listed here must not appear in the used list above.
+
+| Capability | Reason not used |
+|---|---|
+|  |  |
+
+### Workflows changed (REQUIRED)
+Name every workflow this change touches: job families / job specs, and the SupraFlo residency each runs on.
+
+| Workflow / job family | Job spec | Residency |
+|---|---|---|
+|  |  |  |
+
+### Residency (REQUIRED)
+Which SupraFlo residency does this change run on? Residency: R2 (default R2 always). Any other residency needs a named reason.
+
+Residency:
+
+### Live-verification plan (REQUIRED)
+How this change will be verified live: the production surfaces, with expected-versus-actual counts where counts apply. Verification runs in the non-cloud browser by default, performed autonomously.
+
+| Surface | Expected | Actual (fill after the run) |
+|---|---|---|
+|  |  |  |
+
 ## Existing / similar issues (required — search BEFORE creating)
 - [ ] I searched existing issues (open and closed) for the same or similar work before creating this issue.
 - Same or similar issues found (reference each by number; state whether it already covers this work, only overlaps it, or is distinct):

@@ -51,6 +51,7 @@ Repository policies cannot override higher-priority security requirements, tool 
 15. Never publish, deploy, merge, delete, or change repository settings without the required authorization.
 16. Every issue title MUST name its SupraHub capability, product, feature, and Build/Optimize/Retire verb in the title itself (§5).
 17. All changes MUST be systematic, systemic, platform-wide, full-stack, and with no loose ends. Every change MUST be defined and implemented once and only once and reused without duplication (§5).
+18. Every issue MUST name the SupraStack capabilities it uses at runtime, the capabilities it does not use, the workflows it changes, the SupraFlo residency it runs on (default R2 always), and its live-verification plan (non-cloud browser by default, performed autonomously) (§5).
 
 ### Required issue lifecycle
 
@@ -160,6 +161,8 @@ Every issue title MUST use this grammar: `[SupraHub: <SupraStack capability>][Pr
 
 Every issue MUST also name its use-case and user-journey and list all SupraStack capabilities built/optimized/retired for that use-case and user-journey, each capability with its own Build/Optimize/Retire verb. All changes MUST be systematic, systemic, platform-wide, full-stack, and with no loose ends; every change MUST be defined and implemented once and only once and reused without duplication.
 
+Every issue MUST also name the five runtime answers for that use-case and user-journey: the SupraStack capabilities used at runtime, each with its role; the SupraStack capabilities NOT used at runtime, each with a reason; the workflows changed, with job families / job specs and residency; the SupraFlo residency the change runs on (default R2 always); and the live-verification plan — the production surfaces with expected-versus-actual counts, verified in the non-cloud browser by default, performed autonomously.
+
 ```markdown
 ## Agent
 #<agent-hashtag>
@@ -216,6 +219,39 @@ List every SupraStack capability built/optimized/retired for this use-case and u
 | Capability | Verb | Role in this use-case / user-journey |
 |---|---|---|
 |  | Build / Optimize / Retire |  |
+
+### SupraStack capabilities used at runtime (REQUIRED)
+List every SupraStack capability this change uses when it runs, each with its role in this use-case / user-journey. A capability the run does not exercise belongs in the not-used list below, not here.
+
+| Capability | Role in this use-case / user-journey |
+|---|---|
+|  |  |
+
+### SupraStack capabilities NOT used at runtime (REQUIRED)
+List every SupraStack capability this change does NOT use when it runs, each with a reason. A capability listed here must not appear in the used list above.
+
+| Capability | Reason not used |
+|---|---|
+|  |  |
+
+### Workflows changed (REQUIRED)
+Name every workflow this change touches: job families / job specs, and the SupraFlo residency each runs on.
+
+| Workflow / job family | Job spec | Residency |
+|---|---|---|
+|  |  |  |
+
+### Residency (REQUIRED)
+Which SupraFlo residency does this change run on? Residency: R2 (default R2 always). Any other residency needs a named reason.
+
+Residency:
+
+### Live-verification plan (REQUIRED)
+How this change will be verified live: the production surfaces, with expected-versus-actual counts where counts apply. Verification runs in the non-cloud browser by default, performed autonomously.
+
+| Surface | Expected | Actual (fill after the run) |
+|---|---|---|
+|  |  |  |
 
 ## Existing / similar issues (required — search BEFORE creating)
 - [ ] I searched existing issues (open and closed) for the same or similar work before creating this issue.
