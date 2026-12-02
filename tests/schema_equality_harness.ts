@@ -114,8 +114,15 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** #6734 (migration 0102) re-seeds it: rules_json, bars_as_of, and
  *  bars_stale on job_run_records. */
 /** #6799 (migration 0103, renumbered from 0099 at re-push) re-seeds it: agent_feed_job_config table. */
+/** #7080 (Audit family, migration 0104) re-seeds it:
+ *  iaaa_audit_events + 3 indexes. The table already lived in
+ *  the union via the DO plane (new overlap, not a new table);
+ *  the 3 indexes are D1-only. Re-seeded via computeCombinedUnion
+ *  — this also re-aligns mas_opportunity_scans /
+ *  mas_discovery_runs to their D1-plane positions, which #6926's
+ *  hand-merged re-seed had left at their pre-D1 positions. */
 export const COMBINED_FIXTURE_SHA256 =
-  "e15a12a84d1be006c1e8fb6c657e0591ce3fc1f6a63b5cda0f9a4a31b4a9f03e";
+  "72af6dd4ea561814928f38a154e369c0561f922ddf1b94a30de73fc8bdeb4521";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

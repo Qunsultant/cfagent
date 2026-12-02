@@ -11,8 +11,9 @@
  *   No default tenant is ever invented.
  * - Step-up pilot predicate for API-key minting: off means never
  *   required; on means fail-closed on stale/missing authTimeMs.
- * - Kv-backed audit store: append/list round trip, hash-chain
- *   integrity, corrupt-log refusal, and key-prefix separation.
+ * - In-memory audit store: append/list round trip and hash-chain
+ *   integrity (the legacy Kv-backed store is removed in #7080;
+ *   the canonical store is D1).
  */
 import { describe, expect, it } from "vitest";
 import type { SessionData } from "../src/types";
@@ -26,12 +27,10 @@ import {
   requiresStepUpForMint,
 } from "../src/security/iaaaGates";
 import {
-  createKvAuditStore,
-  IAAA_AUDIT_KEY_PREFIX,
-  IAAA_AUDIT_LOG_KEY,
-} from "../src/security/iaaaAuditStore";
-import { recordAuditEvent, verifyChain } from "../src/security/iaaaAudit";
-import type { KvLike } from "../src/security/kvResilience";
+  createMemoryAuditStore,
+  recordAuditEvent,
+  verifyChain,
+} from "../src/security/iaaaAudit";
 
 function baseSession(overrides: Partial<SessionData> = {}): SessionData {
   return {
@@ -53,32 +52,6 @@ function wiredSession(overrides: Partial<SessionData> = {}): SessionData {
     lastActivityMs: 1_000_000,
     ...overrides,
   });
-}
-
-/** In-memory KvLike with call counters and key inspection. */
-function memoryKv(): KvLike & {
-  keys(): string[];
-  gets: number;
-  puts: number;
-} {
-  const map = new Map<string, string>();
-  const kv = {
-    gets: 0,
-    puts: 0,
-    keys: () => [...map.keys()],
-    async get(key: string) {
-      kv.gets += 1;
-      return map.get(key) ?? null;
-    },
-    async put(key: string, value: string) {
-      kv.puts += 1;
-      map.set(key, value);
-    },
-    async delete(key: string) {
-      map.delete(key);
-    },
-  };
-  return kv;
 }
 
 function depsFor(store: {
@@ -319,10 +292,9 @@ describe("requiresStepUpForMint (API-key mint pilot)", () => {
   });
 });
 
-describe("createKvAuditStore (append-only, iaaa-audit: keys)", () => {
+describe("createMemoryAuditStore (append-only, in-memory — #7080)", () => {
   it("appends and lists events in order with a verifiable hash chain", async () => {
-    const kv = memoryKv();
-    const store = createKvAuditStore(kv);
+    const store = createMemoryAuditStore();
     const base = {
       timestamp: 1_000_000,
       type: "auth.logout",
@@ -349,19 +321,20 @@ describe("createKvAuditStore (append-only, iaaa-audit: keys)", () => {
       expect(events[1].previousEventHash).toBe(events[0].eventHash);
     }
     expect(await verifyChain(events)).toBe(true);
-    expect(kv.keys().every((key) => key.startsWith(IAAA_AUDIT_KEY_PREFIX))).toBe(true);
-    expect(kv.keys()).toContain(IAAA_AUDIT_LOG_KEY);
   });
 
-  it("refuses to overwrite a corrupt log instead of silently destroying evidence", async () => {
-    const kv = memoryKv();
-    await kv.put(IAAA_AUDIT_LOG_KEY, "{not json");
-    const store = createKvAuditStore(kv);
-    // recordWiredAuthAudit converts the store's loud failure (list()
-    // throws on corrupt bytes) into an ok:false result; the corrupt
-    // bytes must survive untouched, never silently overwritten.
+  it("a failing store converts to an ok:false result, never a throw (audit-before-allow)", async () => {
+    // The legacy Kv store's corrupt-bytes refusal is gone with
+    // it; the behaviour this row pins — a loud store failure
+    // surfaces as ok:false data — is preserved via a throwing
+    // store. (Corrupt-bytes refusal on the production path is
+    // pinned on the D1 store in tests/iaaa_audit_d1_7080.test.ts.)
     const { recordWiredAuthAudit } = await import("../src/security/iaaaAuthAudit");
-    const result = await recordWiredAuthAudit(store, {
+    const failing = createMemoryAuditStore();
+    failing.append = async () => {
+      throw new Error("store unavailable");
+    };
+    const result = await recordWiredAuthAudit(failing, {
       timestamp: 1_000_000,
       type: "auth.logout",
       actorPrincipalId: "user-1",
@@ -375,12 +348,10 @@ describe("createKvAuditStore (append-only, iaaa-audit: keys)", () => {
       outcome: "succeeded",
     });
     expect(result.ok).toBe(false);
-    expect(await kv.get(IAAA_AUDIT_LOG_KEY)).toBe("{not json");
   });
 
   it("list returns copies: mutating the result does not corrupt the store", async () => {
-    const kv = memoryKv();
-    const store = createKvAuditStore(kv);
+    const store = createMemoryAuditStore();
     await recordAuditEvent(store, {
       timestamp: 1_000_000,
       type: "auth.logout",

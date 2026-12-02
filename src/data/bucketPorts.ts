@@ -59,8 +59,10 @@
  * FLAG END-STATE (decided in this slice, per the issue's
  * requirement — recorded here and on the PR): the per-family
  * step-5 flags (SESSION_PORTS_ENABLED, TOKEN_PORTS_ENABLED,
- * AUDIT_PORTS_ENABLED and this family's BUCKET_PORTS_ENABLED)
- * are RETAINED as permanent rollback levers. None of them
+ * and this family's BUCKET_PORTS_ENABLED) are RETAINED as
+ * permanent rollback levers. (AUDIT_PORTS_ENABLED was removed
+ * in #7080: the audit store is D1 unconditionally, so its
+ * flag had no rollback meaning left.) None of them
  * has ever been ON in production, so no soak period exists;
  * removing them now would delete the only rollback for code
  * paths never yet exercised live. A flag-on soak and any

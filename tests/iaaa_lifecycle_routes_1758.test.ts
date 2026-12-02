@@ -40,6 +40,7 @@ vi.mock("agents/x402", () => {
 import worker from "../src/server";
 import { createMembership } from "../src/security/authorization";
 import { getSession } from "../src/security/session";
+import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
 import type { Env } from "../src/types";
 
 const ADMIN_SESSION = "0d9a3120-1c2b-4e3f-8a5b-3120000000a1";
@@ -316,9 +317,8 @@ describe("self-service deactivation (#1758 F-17)", () => {
     expect(fake.store.has("api_keys:key:key-1")).toBe(false);
     expect(fake.store.has("etrade:etrade:token:TEST:target-user")).toBe(false);
     expect(fake.store.has(`sessions:iaaa-mail-suppression:${TARGET_ID}`)).toBe(true);
-    const auditRaw = fake.store.get("sessions:iaaa-audit:events");
-    expect(auditRaw).toBeTruthy();
-    const events = JSON.parse(auditRaw as string) as Array<{ action: string }>;
+    // #7080: audit lives on D1 now — assert against the D1 audit store, not the DO fake.
+    const events = await createWiredAuditStore(env).list();
     expect(events.some((e) => e.action === "iaaa.deactivate")).toBe(true);
   });
 

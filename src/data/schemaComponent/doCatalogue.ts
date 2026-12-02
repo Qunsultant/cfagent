@@ -258,13 +258,35 @@ export const DO_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  // #7080 (#6803 Audit family) — the DO table carries the same 8
+  // columns as the canonical D1 table (migration 0102). The DO
+  // op handlers (audit-append / audit-list) still read and write
+  // only (seq, event_json) — the six typed columns are
+  // unpopulated here and therefore nullable (the D1 table holds
+  // them NOT NULL; the harness models name/type/pk only, so the
+  // two CREATEs agree for the combined-catalogue equality pin).
+  // The two planes' CREATEs must agree column-for-column: the
+  // combined catalogue executes both into one model and the
+  // harness's CREATE replaces (last-wins), so a narrower DO
+  // CREATE would erase the D1 columns from the executed model
+  // (the mas_events precedent: identical CREATEs on both planes).
+  // Existing DO instances keep their 2-column table (CREATE
+  // TABLE IF NOT EXISTS is a no-op there); fresh instances get
+  // the 8-column shape with NULL projections. The D1 table is
+  // canonical; this DO table is legacy, retained in place.
   {
     code: "schema.do.iaaa_audit_events.create_table",
     plane: "do",
     table: "iaaa_audit_events",
     statement: `CREATE TABLE IF NOT EXISTS iaaa_audit_events (
       seq INTEGER PRIMARY KEY,
-      event_json TEXT NOT NULL
+      event_json TEXT NOT NULL,
+      prev_hash TEXT,
+      event_hash TEXT,
+      created_at_ms INTEGER,
+      tenant_id TEXT,
+      actor_id TEXT,
+      action TEXT
     )`,
     kind: "schema",
     form: "literal",

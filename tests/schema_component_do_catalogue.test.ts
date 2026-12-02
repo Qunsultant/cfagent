@@ -164,7 +164,7 @@ import { listAppliedDoSchemaMigrations } from "../src/data/doSchemaMigrations";
 
 /** sha256 of each catalogue entry's statement, measured from the base helpers. */
 const DO_STATEMENT_SHA256: Record<string, string> = {
-  "schema.do.iaaa_audit_events.create_table": "b5203033167ffa5f40d52a439f9da86bb9edf6437d3d6760e2ba89315345d010",
+  "schema.do.iaaa_audit_events.create_table": "5e4ecaebabb81b993c7e53531bcbd9f8c944c1399a41ad7ce6a59f4400f1c027",
   "schema.do.job_analyzed_datasets.create_table": "27e6d73511b1f28cde32f099b94ce509fbbd86bce368bfcb3eb68d19211e9c15",
   "schema.do.job_delivery_datasets.create_table": "9b2956cad80923dda2660f45541488b0da2d26ef5f2b18c18638afafef2d9054",
   "schema.do.job_enriched_datasets.create_table": "d86886dbf7ed0391ad5d3d4454fe8f89d3530fcc22afad37e4e8a17322e0d969",

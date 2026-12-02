@@ -1,85 +1,52 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
-import { DatabaseSync } from "node:sqlite";
-import { SessionStore } from "../src/security/sessionStore";
 import {
-  createAtomicAuditStore,
-  IAAA_AUDIT_LOG_KEY,
-} from "../src/security/iaaaAuditStore";
+  createD1AuditDb,
+  D1AuditStore,
+  ensureIaaaAuditSchema,
+} from "../src/data/d1AuditAdapter";
 import {
   recordAuditEvent,
   verifyChain,
   type CreateIaaaAuditEventInput,
+  type IaaaAuditEvent,
 } from "../src/security/iaaaAudit";
+import { MockD1Database } from "./mock-d1";
 
 /**
  * Issue #1760 — the audit store's read-modify-write race, closed by a
- * transactional append.
+ * transactional append. #7080 moves the atomic store to D1.
  *
  * The production guarantee has two halves, and this suite is honest
  * about which half it proves:
  *
- * 1. The append itself is ONE Durable Object request (the new
- *    `audit-append` op): the DO reads the tail, chains the event,
- *    rotates, and writes back inside that request. No client-side
- *    list-then-link step exists on this path, so there is no
- *    interleaving window for a second appender to slip into.
- * 2. The DO runtime serializes requests to one instance (the same
- *    premise the `consume` replay guard already relies on: "A DO
- *    handles one request at a time, so this read-then-write cannot
- *    interleave"). The namespace stub below models that input gate
- *    with a promise-chain mutex around the real SessionStore
- *    instance — without it, Node's event loop would interleave two
- *    concurrent fetch() calls at the WebCrypto await, which the
- *    real DO runtime does not do.
+ * 1. The append itself is ONE D1 insert: the store reads the tail,
+ *    chains the event, and inserts seq = tail.seq + 1. No
+ *    client-side list-then-link step exists on this path, so there
+ *    is no interleaving window for a second appender to slip into.
+ * 2. The seq PRIMARY KEY is the arbiter under concurrency: a
+ *    seq-conflict insert failure retries the whole step bounded
+ *    (re-read tail, recompute hash, re-insert; max 5 attempts).
+ *    Same-instance appends additionally serialize through the
+ *    store's promise-chain gate (the in-memory adapter's shape),
+ *    so one instance never burns its retry budget on itself;
+ *    distinct instances still race on the key, and the retry is
+ *    what orders those (pinned in
+ *    tests/iaaa_audit_d1_7080.test.ts).
  *
  * What the concurrency test therefore proves: under parallel client
- * appends against a serialized DO, no event is lost and the chain
- * never forks. The contrasting Red evidence for the legacy path (a
- * delaying Kv store under parallel recordAuditEvent calls loses
- * events / forks the chain) is recorded in the #1760 PR body, not
- * as a committed test — a test asserting loss on the legacy path
- * would be timing-fragile by construction.
+ * appends, no event is lost and the chain never forks. The
+ * contrasting Red evidence for the legacy path (a delaying Kv store
+ * under parallel recordAuditEvent calls loses events / forks the
+ * chain) is recorded in the #1760 PR body, not as a committed test
+ * — a test asserting loss on the legacy path would be
+ * timing-fragile by construction.
+ *
+ * The DO store's 22,000-event cap does NOT carry to D1: the table
+ * is append-only with no cap, so the old rotation/cap rows are
+ * replaced here by a no-cap row (appends past the old totalCap
+ * all succeed).
  */
-
-function makeDoNamespace() {
-  const db = new DatabaseSync(":memory:");
-  const ctx = {
-    storage: {
-      sql: {
-        exec(sql: string, ...params: unknown[]) {
-          const stmt = db.prepare(sql);
-          if (/^\s*SELECT/i.test(sql)) {
-            const rows = stmt.all(...params);
-            return {
-              toArray: () => rows,
-              rowsRead: rows.length,
-              rowsWritten: 0,
-            };
-          }
-          const info = stmt.run(...params);
-          return { toArray: () => [], rowsRead: 0, rowsWritten: info.changes };
-        },
-      },
-    },
-  };
-  const store = new SessionStore(ctx as never, {} as never);
-  // Model the DO input gate: one fetch at a time, in call order.
-  let queue: Promise<unknown> = Promise.resolve();
-  const namespace = {
-    idFromName: (name: string) => name,
-    get: () => ({
-      fetch: (request: Request) => {
-        const run = queue.then(() => store.fetch(request));
-        queue = run.then(
-          () => undefined,
-          () => undefined,
-        );
-        return run;
-      },
-    }),
-  };
-  return { namespace, store };
-}
 
 function auditInput(action: string, timestamp: number): CreateIaaaAuditEventInput {
   return {
@@ -97,10 +64,16 @@ function auditInput(action: string, timestamp: number): CreateIaaaAuditEventInpu
   };
 }
 
-describe("atomic audit backend (#1760)", () => {
+async function freshStore() {
+  const d1 = new MockD1Database();
+  const db = createD1AuditDb(d1 as unknown as D1Database);
+  await ensureIaaaAuditSchema(db);
+  return { d1, db, store: new D1AuditStore(db) };
+}
+
+describe("atomic audit backend (#1760, D1 — #7080)", () => {
   it("parallel appends lose no events and fork no chain", async () => {
-    const { namespace } = makeDoNamespace();
-    const store = createAtomicAuditStore(namespace);
+    const { store } = await freshStore();
     const count = 40;
     const results = await Promise.all(
       Array.from({ length: count }, (_, i) =>
@@ -115,82 +88,57 @@ describe("atomic audit backend (#1760)", () => {
     expect(await verifyChain(events)).toBe(true);
   });
 
-  it("rotation preserves the chain and the total cap fails visible, never deleting", async () => {
-    const { namespace, store: doInstance } = makeDoNamespace();
-    const store = createAtomicAuditStore(namespace, {
-      liveMax: 5,
-      segmentSize: 2,
-      maxArchiveSegments: 2,
-    });
-    // Cap = live 5 + 2 segments x 2 = 9 events.
-    for (let i = 0; i < 9; i++) {
+  it("no capacity cap on D1: appends past the old totalCap all succeed, nothing deleted", async () => {
+    const { store } = await freshStore();
+    // The old DO totalCap in the small-caps shape was 9 events;
+    // the D1 table has no cap at all.
+    for (let i = 0; i < 30; i++) {
       const result = await recordAuditEvent(store, auditInput(`event:${i}`, 2_000_000 + i));
       expect(result.ok).toBe(true);
     }
     const events = await store.list();
-    expect(events).toHaveLength(9);
+    expect(events).toHaveLength(30);
     expect(await verifyChain(events)).toBe(true);
-    // The first event survives rotation: nothing was deleted.
+    // The first event survives: nothing was deleted.
     expect(events[0].action).toBe("event:0");
-    expect(events[8].action).toBe("event:8");
-
-    const full = await recordAuditEvent(store, auditInput("event:9", 2_000_009));
-    expect(full.ok).toBe(false);
-    if (!full.ok) {
-      expect(full.code).toBe("AUDIT_STORE_FULL");
-    }
-    const after = await store.list();
-    expect(after).toHaveLength(9);
-    expect(await verifyChain(after)).toBe(true);
-
-    // The live key alone is bounded: it never holds more than liveMax.
-    const liveRaw = await doInstance.fetch(
-      new Request("https://session-store.internal/kv", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ op: "get", ns: "sessions", key: IAAA_AUDIT_LOG_KEY }),
-      }),
-    );
-    const liveReply = (await liveRaw.json()) as { value: string };
-    expect((JSON.parse(liveReply.value) as unknown[]).length).toBeLessThanOrEqual(5);
+    expect(events[29].action).toBe("event:29");
   });
 
-  it("a corrupt live log fails visible and the corrupt bytes are left untouched", async () => {
-    const { namespace, store: doInstance } = makeDoNamespace();
-    await doInstance.fetch(
-      new Request("https://session-store.internal/kv", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          op: "put",
-          ns: "sessions",
-          key: IAAA_AUDIT_LOG_KEY,
-          value: "{not json",
-        }),
-      }),
-    );
-    const store = createAtomicAuditStore(namespace);
+  it("a corrupt row fails visible and the corrupt bytes are left untouched", async () => {
+    const { d1, store } = await freshStore();
+    d1.sqlite
+      .prepare(
+        "INSERT INTO iaaa_audit_events (seq, event_json, prev_hash, event_hash, created_at_ms, tenant_id, actor_id, action) VALUES (1, '{not json', NULL, 'abc', 3000000, 'tenant-1', 'user-1', 'auth.login:0')",
+      )
+      .run();
+    await expect(store.list()).rejects.toThrow(/corrupt/);
     const result = await recordAuditEvent(store, auditInput("auth.login:0", 3_000_000));
     expect(result.ok).toBe(false);
-    const raw = await doInstance.fetch(
-      new Request("https://session-store.internal/kv", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ op: "get", ns: "sessions", key: IAAA_AUDIT_LOG_KEY }),
-      }),
-    );
-    const reply = (await raw.json()) as { value: string };
-    expect(reply.value).toBe("{not json");
+    const raw = d1.sqlite
+      .prepare("SELECT event_json FROM iaaa_audit_events WHERE seq = 1")
+      .get() as { event_json: string };
+    expect(raw.event_json).toBe("{not json");
   });
 
   it("an empty store chains the first event from null", async () => {
-    const { namespace } = makeDoNamespace();
-    const store = createAtomicAuditStore(namespace);
+    const { store } = await freshStore();
     const result = await recordAuditEvent(store, auditInput("auth.login:0", 4_000_000));
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.event.previousEventHash).toBeNull();
     }
     expect(await verifyChain(await store.list())).toBe(true);
+  });
+
+  it("append() throws: append through recordAuditEvent (appendAtomic), not append()", async () => {
+    const { store } = await freshStore();
+    const event: IaaaAuditEvent = {
+      ...auditInput("forged:0", 5_000_000),
+      id: "forged-id",
+      previousEventHash: null,
+      eventHash: "forged-hash",
+    };
+    await expect(store.append(event)).rejects.toThrow(/appendAtomic/);
+    expect(await store.list()).toHaveLength(0);
   });
 });

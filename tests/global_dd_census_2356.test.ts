@@ -922,29 +922,31 @@ function funnelCallSites(): Array<[string, string, string]> {
  *  5e's ClaimPort. kvWipe.ts's etrade sites also REMAIN: the
  *  admin wipe route's own composition, not the token
  *  lifecycle family's.
- *  Step 5d (#2435) delta, honestly recorded: NO site retires
- *  — iaaaAuditStore.ts's two sessions-bucket sites REMAIN
- *  (the flag-off branch of createWiredAuditStore still
- *  composes the atomic client there, the 5b/5c shape); the
- *  audit family's composition root
- *  (src/data/createAuditPorts.ts) is a NEW funnel composition
- *  site (createStoreSender "sessions" + listStoreEntries
- *  "sessions", inside its one shared backend builder). The
- *  root the flag-on path composes through is pinned in the
+ *  Step 5d (#2435) delta, honestly recorded: #7080 (#6803
+ *  Audit family) RETIRES both of the audit family's funnel
+ *  sites — iaaaAuditStore.ts no longer composes the atomic
+ *  client (createWiredAuditStore returns the D1 store
+ *  unconditionally) and the composition root
+ *  (src/data/createAuditPorts.ts) no longer composes the DO
+ *  backend (its DO functions are removed; only the in-memory
+ *  test-double composer remains). The audit family has left
+ *  the funnel entirely: no createStoreSender "sessions" site
+ *  remains in either file. The retirement is pinned in the
  *  STEP5D section below.
  *  #3251 (O1) delta, honestly recorded: the audit root's
- *  listStoreEntries site RETIRES — the flag-ON list seam moves
+ *  listStoreEntries site RETIRED — the flag-ON list seam moved
  *  from the generic `list` op into the audit family's own
  *  `audit-list` op on the same shared createStoreSender, so
- *  the root composes exactly one funnel site
- *  (createStoreSender "sessions"). The #3251 fix retires the
- *  flag-OFF site too: iaaaAuditStore.ts's list seam moves onto
+ *  the root composed exactly one funnel site
+ *  (createStoreSender "sessions"). The #3251 fix retired the
+ *  flag-OFF site too: iaaaAuditStore.ts's list seam moved onto
  *  the same `audit-list` op (the generic kv `list` only ever
  *  saw segment rows, so a table-substrate write was invisible
  *  to the flag-OFF composition — the S5 one-store property,
  *  tests/audit_one_store_5084.test.ts:152), so the security
- *  layer composes exactly one funnel site as well
- *  (createStoreSender "sessions").
+ *  layer composed exactly one funnel site as well
+ *  (createStoreSender "sessions"). Both sites are now gone
+ *  under #7080 (see the 5d delta above).
  *  Step 5e (#2436) delta, honestly recorded: the funnel
  *  itself MOVES into the data layer (src/security/durableKv.ts
  *  → src/data/durableKv.ts, a rename — every importer now
@@ -964,7 +966,6 @@ function funnelCallSites(): Array<[string, string, string]> {
  *  the 5b–5d shape). The roots the flag-on paths compose
  *  through are pinned in the STEP5E section below. */
 const STEP5_FUNNEL_SITES: Array<[string, string, string]> = [
-  ["src/data/createAuditPorts.ts", "createStoreSender", "sessions"],
   ["src/data/createBucketPorts.ts", "createStoreKv", "<dynamic>"],
   ["src/data/createBucketPorts.ts", "createStoreSender", "<dynamic>"],
   ["src/data/createSessionPorts.ts", "createStoreKv", "sessions"],
@@ -981,7 +982,6 @@ const STEP5_FUNNEL_SITES: Array<[string, string, string]> = [
   ["src/security/etradeOAuth.ts", "consumeStoreKey", "etrade"],
   ["src/security/etradeOAuth.ts", "createStoreKv", "etrade"],
   ["src/security/etradeOAuth.ts", "listStoreEntries", "etrade"],
-  ["src/security/iaaaAuditStore.ts", "createStoreSender", "sessions"],
   // Issue #4676 / #3410: IBKR OAuth 2.1 + PKCE + DCR tokens live in SessionStore DO.
   ["src/security/ibkrOAuth.ts", "createStoreKv", "ibkr"],
   ["src/security/publicOAuth.ts", "createStoreKv", "<dynamic>"],
@@ -1231,9 +1231,9 @@ describe("global D-D census: step 5b — session family port composition sites (
       ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "sessions"],
       // #3251 (O1): the audit root's listStoreEntries site retired —
       // its list seam is the family's own `audit-list` op on the
-      // same shared createStoreSender.
-      ["src/data/createAuditPorts.ts", "createStoreSender", "sessions"],
-      ["src/security/iaaaAuditStore.ts", "createStoreSender", "sessions"],
+      // same shared createStoreSender. #7080 retires the audit
+      // family's funnel sites entirely (both the root's
+      // createStoreSender site and the façade's site are gone).
     ].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
   });
 });
@@ -1325,16 +1325,13 @@ describe("global D-D census: step 5c — token family port composition sites (#2
 // Step 5d (#2435) — IAAA audit log family port composition
 // ---------------------------------------------------------------------------
 //
-// The "composes ports" evidence for 5d: the family's façade
-// (createWiredAuditStore in security/iaaaAuditStore.ts)
-// routes through the composition root when AUDIT_PORTS_ENABLED
-// is on, as an exact [file, function, count] set (definition
-// sites counted, comments stripped). A façade that stops
-// composing ports — or a new composition site — fails here.
-// This pin is also the flag-wiring evidence: the
-// dual-composition behaviour is identical by design, so a
-// façade that ignored AUDIT_PORTS_ENABLED would show up here
-// as a missing branch call, not as a behaviour difference.
+// #7080 (#6803 Audit family) RETIRED the 5d port composition:
+// the AUDIT_PORTS_ENABLED flag and the DO composition root are
+// gone — createWiredAuditStore returns the D1 audit store
+// unconditionally. This pin is the retirement evidence: NO call
+// site of createAuditPorts / isAuditPortsEnabled may remain in
+// src (comments stripped). A re-introduced DO composition site
+// fails here.
 
 const STEP5D_PORT_FUNCTIONS = [
   "createAuditPorts",
@@ -1353,33 +1350,28 @@ function step5dPortSites(): Array<[string, string, number]> {
   return out.sort((a, b) => a.join("|").localeCompare(b.join("|")));
 }
 
-const STEP5D_PORT_SITES: Array<[string, string, number]> = [
-  ["src/data/auditLogPorts.ts", "isAuditPortsEnabled", 1],
-  ["src/data/createAuditPorts.ts", "createAuditPorts", 1],
-  ["src/security/iaaaAuditStore.ts", "createAuditPorts", 1],
-  ["src/security/iaaaAuditStore.ts", "isAuditPortsEnabled", 1],
-];
+const STEP5D_PORT_SITES: Array<[string, string, number]> = [];
 
-describe("global D-D census: step 5d — audit log family port composition sites (#2435)", () => {
-  it("the family's façade composes ports at exactly the pinned sites", () => {
+describe("global D-D census: step 5d — audit log family port composition sites (#2435, retired #7080)", () => {
+  it("the audit family composes no DO ports anymore (flag + root removed)", () => {
     expect(step5dPortSites()).toEqual(STEP5D_PORT_SITES);
   });
 
   it("sessions-bucket funnel use outside every step-5 family's factories is exactly the named remainder", () => {
-    // Outside all four step-5 factory/root pairs (session
-    // 5b, token 5c — different buckets — and audit 5d: the
-    // façade iaaaAuditStore.ts + the root
-    // createAuditPorts.ts), the only remaining
-    // funnel-for-"sessions" sites are the admin-tenant-queues
-    // route's ctx-injected listing seams and the admin wipe
-    // route's own composition. This is the remainder 5e
-    // inherits for this bucket. Any NEW outside-factory
-    // consumer fails here.
+    // Outside the step-5 factory/root pairs (session 5b,
+    // token 5c — different buckets — and the residual-bucket
+    // 5e family), the only remaining funnel-for-"sessions"
+    // sites are the admin-tenant-queues route's ctx-injected
+    // listing seams and the admin wipe
+    // route's own composition. The audit family (5d) left the
+    // funnel entirely in #7080: its façade (iaaaAuditStore.ts)
+    // and its root (createAuditPorts.ts) are no longer
+    // factories, so a funnel site in either file would fail
+    // here. This is the remainder 5e inherits for this bucket.
+    // Any NEW outside-factory consumer fails here.
     const factories = new Set([
       "src/security/session.ts",
       "src/data/createSessionPorts.ts",
-      "src/security/iaaaAuditStore.ts",
-      "src/data/createAuditPorts.ts",
     ]);
     const rest = funnelCallSites().filter(
       ([f, , bucket]) => bucket === "sessions" && !factories.has(f),
@@ -1514,7 +1506,6 @@ describe("global D-D census: step 5e — residual bucket family port composition
       ["src/agents/social/durableStores.ts", "../../data/durableKv"],
       ["src/agents/social/pipeline.ts", "../../data/durableKv"],
       ["src/data/auditLogStoreImpl.ts", "./durableKv"],
-      ["src/data/createAuditPorts.ts", "./durableKv"],
       ["src/data/createBucketPorts.ts", "./durableKv"],
       ["src/data/createSessionPorts.ts", "./durableKv"],
       ["src/data/createTokenPorts.ts", "./durableKv"],
@@ -1522,7 +1513,6 @@ describe("global D-D census: step 5e — residual bucket family port composition
       ["src/payments/draftOwners.ts", "../data/durableKv"],
       ["src/security/apiKeys.ts", "../data/durableKv"],
       ["src/security/etradeOAuth.ts", "../data/durableKv"],
-      ["src/security/iaaaAuditStore.ts", "../data/durableKv"],
       ["src/security/ibkrOAuth.ts", "../data/durableKv"],
       ["src/security/publicOAuth.ts", "../data/durableKv"],
       ["src/security/serviceTokens.ts", "../data/durableKv"],

@@ -1,20 +1,5 @@
 {
   "tables": {
-    "iaaa_audit_events": {
-      "columns": [
-        {
-          "name": "seq",
-          "type": "INTEGER",
-          "pk": 1
-        },
-        {
-          "name": "event_json",
-          "type": "TEXT",
-          "pk": 0
-        }
-      ],
-      "constraints": {}
-    },
     "job_analyzed_datasets": {
       "columns": [
         {
@@ -305,6 +290,36 @@
         {
           "name": "version",
           "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "job_pipeline_definition_versions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "job_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "definition_json",
+          "type": "TEXT",
           "pk": 0
         },
         {
@@ -621,6 +636,51 @@
           ]
         }
       }
+    },
+    "iaaa_audit_events": {
+      "columns": [
+        {
+          "name": "seq",
+          "type": "INTEGER",
+          "pk": 1
+        },
+        {
+          "name": "event_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "prev_hash",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "event_hash",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "actor_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "action",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
     },
     "kv_store": {
       "columns": [
@@ -3305,36 +3365,6 @@
         }
       ],
       "constraints": {}
-    },
-    "job_pipeline_definition_versions": {
-      "columns": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "pk": 1
-        },
-        {
-          "name": "job_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "version",
-          "type": "INTEGER",
-          "pk": 0
-        },
-        {
-          "name": "definition_json",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "updated_at",
-          "type": "TEXT",
-          "pk": 0
-        }
-      ],
-      "constraints": {}
     }
   },
   "indexes": {
@@ -3629,18 +3659,18 @@
       ],
       "unique": false
     },
-    "idx_usage_events_tenant": {
-      "table": "usage_events",
-      "columns": [
-        "tenant_id",
-        "created_at DESC"
-      ],
-      "unique": false
-    },
     "idx_usage_events_user": {
       "table": "usage_events",
       "columns": [
         "user_login",
+        "created_at DESC"
+      ],
+      "unique": false
+    },
+    "idx_usage_events_tenant": {
+      "table": "usage_events",
+      "columns": [
+        "tenant_id",
         "created_at DESC"
       ],
       "unique": false

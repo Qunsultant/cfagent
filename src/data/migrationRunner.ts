@@ -1894,6 +1894,7 @@ export const MIGRATION_0101_IAAA_MEMBERSHIPS: DataMigration = {
 };
 
 /**
+/**
  * Migration 0102 — hunt run rules + bars provenance (#6734).
  */
 export const MIGRATION_0102_HUNT_RUN_RECORD_RULES_BARS: DataMigration = {
@@ -1915,6 +1916,24 @@ export const MIGRATION_0103_FEED_JOB_CONFIG: DataMigration = {
   version: 103,
   name: "0103_feed_job_config",
   sql: d1MigrationSql(103),
+};
+
+/**
+ * Migration 0104 — the canonical IAAA audit events on D1
+ * (#7080, #6803 Audit family). Clean-slate cutover with zero
+ * historical data migration: the table starts empty; the DO
+ * audit history is retained in place, unread by the canonical
+ * store. One table: `iaaa_audit_events` (one row per event,
+ * seq the 1-based append-only chain position, event_json the
+ * lossless record) + 3 indexes (tenant_id, actor_id, action).
+ * The D1 table carries NO capacity cap: the DO store's
+ * 22,000-event bound does not carry over; retention is the Q7
+ * owner decision, not a storage bound.
+ */
+export const MIGRATION_0104_IAAA_AUDIT_EVENTS: DataMigration = {
+  version: 104,
+  name: "0104_iaaa_audit_events",
+  sql: d1MigrationSql(104),
 };
 
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
@@ -2020,6 +2039,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0101_IAAA_MEMBERSHIPS,
   MIGRATION_0102_HUNT_RUN_RECORD_RULES_BARS,
   MIGRATION_0103_FEED_JOB_CONFIG,
+  MIGRATION_0104_IAAA_AUDIT_EVENTS,
 ];
 
 function splitStatements(sqlText: string): string[] {

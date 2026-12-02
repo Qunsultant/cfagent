@@ -76,7 +76,8 @@ describe("#5025 schemaComponent barrel & membership store naming", () => {
     // #7036 adds migration 0101 (Memberships family: 2 tables + 2 indexes): D1 337 → 341.
     // #6734 adds migration 0102 (3 run-record provenance columns): D1 341 → 344.
     // #6799 adds migration 0103 (agent_feed_job_config table + 2 goal tombstones): D1 344 → 347.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(347);
+    // #7080 adds migration 0104 (Audit family: 1 table + 3 indexes): D1 347 → 351.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(351);
     expect(ORM_CATALOGUE_ENTRIES.length).toBe(35);
     // Issue #6167 adds 1 remainder entry (mas_async_jobs.host_version):
     // 64 → 65. Issue #5100 (F3 of #5094) adds 13 remainder entries (4

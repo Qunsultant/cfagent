@@ -29,6 +29,7 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
+import { createD1AuditDb, ensureIaaaAuditSchema } from "../src/data/d1AuditAdapter";
 
 /**
  * #945 IAAA-UI v1 (read-only) — GET /api/iaaa/overview route gating.
@@ -61,8 +62,10 @@ async function makeEnv() {
   });
   // #6989: sessions live on D1 now — seed the three session rows
   // there and bind AGENT_DB (the DO fake's session rows are never
-  // read). Memberships, audit, and the genesis marker stay in the
-  // DO fake: those families have not moved yet.
+  // read). #7036: memberships and the genesis marker live on D1
+  // now too — seed them there (the DO fake's membership and marker
+  // rows are never read). #7080: audit lives on D1 now too — seed
+  // the events into the D1 audit table below.
   const d1 = new MockD1Database();
   const membershipDb = createD1MembershipDb(d1 as unknown as D1Database);
   const memberships = new D1MembershipStore(membershipDb);
@@ -109,8 +112,12 @@ async function makeEnv() {
     tenantId: "primary", internalUserId: ADMIN_ID, grantedTo: ADMIN_ID,
     roles: ["platform-admin"], claimedAtMs: NOW - 1000,
   });
-  // Audit log (single iaaa-audit:events key) + genesis marker.
-  seed("sessions", "iaaa-audit:events", [
+  // #7080: audit lives on D1 now — seed the two events into the
+  // D1 audit table (the same event JSON as the old DO-fake seed,
+  // so the id/correlationId pins below still hold).
+  const auditDb = createD1AuditDb(d1 as unknown as D1Database);
+  await ensureIaaaAuditSchema(auditDb);
+  const auditEvents = [
     {
       id: "evt-1",
       timestamp: NOW - 1000,
@@ -143,7 +150,16 @@ async function makeEnv() {
       previousEventHash: "hash-1",
       eventHash: "hash-2",
     },
-  ]);
+  ];
+  for (let i = 0; i < auditEvents.length; i++) {
+    const e = auditEvents[i];
+    await d1
+      .prepare(
+        "INSERT INTO iaaa_audit_events (seq, event_json, prev_hash, event_hash, created_at_ms, tenant_id, actor_id, action) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .bind(i + 1, JSON.stringify(e), e.previousEventHash, e.eventHash, e.timestamp, e.tenantId, e.actorPrincipalId, e.action)
+      .run();
+  }
   seed("sessions", "iaaa-bootstrap:platform-genesis:primary", JSON.stringify({ grantedTo: ADMIN_ID }));
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,

@@ -61,6 +61,7 @@ vi.mock("agents/x402", () => {
 import worker from "../src/server";
 import { createSession, createState, getSession, listSessionFamilyEntries, verifyState } from "../src/security/session";
 import { createWiredBindingStore } from "../src/security/iaaaLogin";
+import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
 import { MockD1Database } from "./mock-d1";
 import { getProvider } from "../src/security/providers";
 import type { Env } from "../src/types";
@@ -82,8 +83,9 @@ function makeEnv(overrides: Record<string, unknown> = {}) {
     SESSION_STORE: namespace,
     // #6989: sessions, bindings, and aliases live on D1 now —
     // the env binds a working AGENT_DB (node:sqlite double);
-    // the DO fake stays for the not-yet-moved families
-    // (memberships, audit, access requests).
+    // #7080: audit lives on D1 now too — the DO fake stays for
+    // the not-yet-moved families (access requests, credentials,
+    // proposals, quotas).
     AGENT_DB: new MockD1Database() as unknown as D1Database,
     // Phase 3 (#6550): IAAA_WIRING_ENABLED lives in
     // environment.config.json (ON in production), so a bare env no
@@ -168,9 +170,9 @@ function stubGithub(impl: {
   return calls;
 }
 
-function auditEvents(store: Map<string, string>): any[] {
-  const raw = store.get("sessions:iaaa-audit:events");
-  return raw ? JSON.parse(raw) : [];
+/** Audit events the wired login/logout flow recorded — read from the D1 store (#7080). */
+async function auditEvents(env: Env): Promise<any[]> {
+  return createWiredAuditStore(env).list();
 }
 
 afterEach(() => {
@@ -230,7 +232,7 @@ describe("deleted exact legacy paths (PR-B fall-through)", () => {
 
   it("exact /auth/callback falls through in both wiring modes: no session, no upstream call", async () => {
     for (const overrides of [{}, { IAAA_WIRING_ENABLED: "1" }]) {
-      const { env, store } = makeEnv(overrides);
+      const { env } = makeEnv(overrides);
       const calls = stubGithub({});
       const state = await createState(env);
       const res = await worker.fetch(
@@ -258,7 +260,7 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
   }
 
   it("success: wired session fields, binding, and a login success audit event", async () => {
-    const { env, store } = makeEnv(WIRED);
+    const { env } = makeEnv(WIRED);
     stubGithub({});
     const res = await wiredCallback(env);
     expect(res.status).toBe(302);
@@ -311,7 +313,7 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
     // recording, then the login success. The pin is the pair, not
     // the login event alone — the alias event is new evidence, not
     // a duplicate login event.
-    const events = auditEvents(store);
+    const events = await auditEvents(env);
     expect(events).toHaveLength(2);
     expect(events[0].type).toBe("iaaa.alias.record");
     expect(events[0].actorPrincipalId).toBe(s.internalUserId);
@@ -333,7 +335,7 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
   });
 
   it("null profile name falls back to the login in the session", async () => {
-    const { env, store } = makeEnv(WIRED);
+    const { env } = makeEnv(WIRED);
     stubGithub({ profileBody: { ...PROFILE, name: null } });
     const res = await wiredCallback(env);
     expect(res.status).toBe(302);
@@ -406,7 +408,7 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
   });
 
   it("profile without a stable id → login redirect, no session/binding, MISSING_SUBJECT_ID failure audit", async () => {
-    const { env, store } = makeEnv(WIRED);
+    const { env } = makeEnv(WIRED);
     stubGithub({
       profileBody: { login: "octocat", avatar_url: "https://avatars.example/x" },
     });
@@ -418,7 +420,7 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
     expect(
       await createWiredBindingStore(env).getByProvider("https://github.com", "4242"),
     ).toBeNull();
-    const events = auditEvents(store);
+    const events = await auditEvents(env);
     expect(events).toHaveLength(1);
     expect(events[0].type).toBe("auth.login");
     expect(events[0].outcome).toBe("failed");
@@ -428,20 +430,20 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
   });
 
   it("profile without a login → login redirect, no session, and no audit event", async () => {
-    const { env, store } = makeEnv(WIRED);
+    const { env } = makeEnv(WIRED);
     stubGithub({ profileBody: { id: 99, avatar_url: "https://avatars.example/x" } });
     const res = await wiredCallback(env);
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/login?auth_outcome=signin_failed");
     // #6989: no session on D1.
     expect(await listSessionFamilyEntries(env, "")).toHaveLength(0);
-    expect(auditEvents(store)).toHaveLength(0);
+    expect(await auditEvents(env)).toHaveLength(0);
   });
 });
 
 describe("logout (characterization)", () => {
   it("wiring OFF: clears the cookie, deletes the session, redirects home", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const sessionId = await createSession(env, {
       githubLogin: "octocat",
       githubAvatar: "https://avatars.example/4242",
@@ -462,7 +464,7 @@ describe("logout (characterization)", () => {
   });
 
   it("wiring ON: a wired session's logout records an auth.logout audit event", async () => {
-    const { env, store } = makeEnv({ IAAA_WIRING_ENABLED: "1" });
+    const { env } = makeEnv({ IAAA_WIRING_ENABLED: "1" });
     const sessionId = await createSession(env, {
       githubLogin: "octocat",
       githubAvatar: "https://avatars.example/4242",
@@ -479,7 +481,7 @@ describe("logout (characterization)", () => {
     expect(res.status).toBe(302);
     // #6989: the session lived on D1 — logout deletes it there.
     expect(await getSession(env, sessionId)).toBeNull();
-    const events = auditEvents(store);
+    const events = await auditEvents(env);
     expect(events).toHaveLength(1);
     expect(events[0].type).toBe("auth.logout");
     expect(events[0].action).toBe("auth.logout");

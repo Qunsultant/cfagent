@@ -8,7 +8,7 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 337 statements. The
+ * Contents: 345 statements. The
  * pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. The one re-create of an
@@ -4491,6 +4491,30 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     form: "literal",
   },
   {
+    // Issue #7080 (#6803 Audit family) — the canonical IAAA
+    // audit events move from the SessionStore DO to D1.
+    // Clean-slate cutover, zero historical data migration: the
+    // table starts empty; the DO audit history is retained in
+    // place, unread by the canonical store. seq is the 1-based
+    // append-only chain position (the PK arbiter under
+    // concurrency); event_json is the lossless record.
+    code: "schema.d1.iaaa_audit_events.create_table",
+    plane: "d1",
+    table: "iaaa_audit_events",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_audit_events (
+  seq INTEGER PRIMARY KEY,
+  event_json TEXT NOT NULL,
+  prev_hash TEXT,
+  event_hash TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL,
+  tenant_id TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  action TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
     // Issue #6799 — retire the index-refresh goals: the #6503 tombstone
     // for index-refresh-wikipedia. The row exists (migration 0092's seed
     // plants it, and the runtime seed re-plants it); the UPDATE flips it
@@ -4512,6 +4536,36 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     table: "unified_schedules",
     statement: `UPDATE unified_schedules SET state = 'deleted', updated_at = '2026-12-01T00:00:00.000Z' WHERE id = 'index-refresh-holdings'`,
     kind: "seed",    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_tenant_id_idx",
+    plane: "d1",
+    table: "iaaa_audit_events",
+    index: "iaaa_audit_events_tenant_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_audit_events_tenant_id_idx
+  ON iaaa_audit_events (tenant_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_actor_id_idx",
+    plane: "d1",
+    table: "iaaa_audit_events",
+    index: "iaaa_audit_events_actor_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_audit_events_actor_id_idx
+  ON iaaa_audit_events (actor_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_action_idx",
+    plane: "d1",
+    table: "iaaa_audit_events",
+    index: "iaaa_audit_events_action_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_audit_events_action_idx
+  ON iaaa_audit_events (action)`,
+    kind: "schema",
+    form: "literal",
   },
 ];
 
@@ -5043,6 +5097,14 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.job_run_records.alter_table_add_column_rules_json",
     "schema.d1.job_run_records.alter_table_add_column_bars_as_of",
     "schema.d1.job_run_records.alter_table_add_column_bars_stale",
+  ],
+  // Issue #7080 (#6803 Audit family) — the canonical IAAA
+  // audit events on D1 (1 table + 3 indexes): 4 statements.
+  104: [
+    "schema.d1.iaaa_audit_events.create_table",
+    "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_tenant_id_idx",
+    "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_actor_id_idx",
+    "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_action_idx",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",
