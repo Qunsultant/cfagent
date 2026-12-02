@@ -170,7 +170,7 @@ function baseInput(
     taskId: "task-1",
     serviceId: "screener",
     permission: "task:create",
-    environment: "sandbox",
+    environment: "paper",
     nowMs: NOW,
     ...overrides,
   };

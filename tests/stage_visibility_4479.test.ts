@@ -135,6 +135,14 @@ describe("4479-P05 the route and the client carry the cadence", () => {
   it("passes stageSchedules through", async () => {
     let seen: unknown = null;
     const res = await handleJobDefinitionsRoutes(
+      undefined,
+      undefined,
+      {
+        defineJobFromSpec: async (_specId, jobId, _params, overrides) => {
+          seen = overrides;
+          return { jobId, name: "Screen", version: 1, stages: 6 };
+        },
+      },
       new Request("https://x/api/job-definitions/screener/define", {
         method: "POST",
         body: JSON.stringify({
@@ -145,12 +153,7 @@ describe("4479-P05 the route and the client carry the cadence", () => {
       }),
       new URL("https://x/api/job-definitions/screener/define"),
       "/api/job-definitions/screener/define",
-      {
-        defineJobFromSpec: async (_specId, jobId, _params, overrides) => {
-          seen = overrides;
-          return { jobId, name: "Screen", version: 1, stages: 6 };
-        },
-      },
+      "session-1",
     );
     expect(res!.status).toBe(200);
     expect(seen).toEqual({ stageSchedules: { feed: { intervalMinutes: 60 } } });

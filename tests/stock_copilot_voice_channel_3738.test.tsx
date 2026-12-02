@@ -1,30 +1,30 @@
-/** @vitest-environment jsdom */
+﻿/** @vitest-environment jsdom */
 
 /**
- * Issue #3738 — voice channel in the Stock Copilot view +
+ * Issue #3738 â€” voice channel in the Stock Copilot view +
  * externalized per-copilot channel switches (on/off).
  *
  * The mechanism this suite pins:
  *
- *  1. A GENERIC switch model over (copilot registration × channel)
+ *  1. A GENERIC switch model over (copilot registration Ã— channel)
  *     for all five manifest channels (chat, webhooks, email, slack,
  *     voice), resolved stored > env > code-default with the
  *     effective source visible in the result (the platform's AOP
- *     precedence idiom — the stored settings layer the copilot
+ *     precedence idiom â€” the stored settings layer the copilot
  *     panel already writes, the wrangler-vars deployment layer of
  *     #3727, then the code default that records today's behavior).
- *  2. The stock×voice pair wired end-to-end as first consumer:
+ *  2. The stockÃ—voice pair wired end-to-end as first consumer:
  *     - a voice turn carrying the stock context while the switch
  *       is OFF is refused by name at the desk route
- *       (COPILOT_CHANNEL_DISABLED) and audited — distinct from
+ *       (COPILOT_CHANNEL_DISABLED) and audited â€” distinct from
  *       the #3720 activation-withdrawal audit.
  *     (The panel voice section this slice first shipped was
- *     retired by #3794 — voice lives only in the chat box, its
+ *     retired by #3794 â€” voice lives only in the chat box, its
  *     mic inline in the composer; section 5 now pins the panel
  *     carrying NO voice section. The switch/activation resolution
  *     itself is unchanged.)
- *  3. Every other (registration × channel) resolves to its
- *     CURRENT effective state — this slice changes no other
+ *  3. Every other (registration Ã— channel) resolves to its
+ *     CURRENT effective state â€” this slice changes no other
  *     copilot's behavior.
  *  4. Production-shaped config (wrangler.jsonc vars): stock voice
  *     is ON, carried by the env layer explicitly.
@@ -151,8 +151,8 @@ afterEach(() => {
 /* 1. The generic switch model: defaults = today's effective states    */
 /* ------------------------------------------------------------------ */
 
-describe("issue #3738 — copilot channel switch defaults record current behavior", () => {
-  it("the code defaults live in ONE named table, complete over registrations × channels (the #3741 seam)", () => {
+describe("issue #3738 â€” copilot channel switch defaults record current behavior", () => {
+  it("the code defaults live in ONE named table, complete over registrations Ã— channels (the #3741 seam)", () => {
     // No scattered fallbacks: the exported COPILOT_CHANNEL_DEFAULTS
     // table is the code-default layer, and every resolver default
     // resolution must agree with it cell for cell.
@@ -162,7 +162,7 @@ describe("issue #3738 — copilot channel switch defaults record current behavio
         expect(typeof cell, `${registrationId}:${channel}`).toBe("boolean");
         expect(resolveCopilotChannel({ registrationId, channel })).toMatchObject({
           enabled: cell,
-          source: "default",
+          source: "builtin",
         });
       }
     }
@@ -177,7 +177,7 @@ describe("issue #3738 — copilot channel switch defaults record current behavio
   it("chat is ON for every registration (the base channel each renders today)", () => {
     for (const registrationId of ["general", "options", "stock", "biz"] as const) {
       const r = resolveCopilotChannel({ registrationId, channel: "chat" });
-      expect(r).toMatchObject({ enabled: true, source: "default" });
+      expect(r).toMatchObject({ enabled: true, source: "builtin" });
     }
   });
 
@@ -194,13 +194,13 @@ describe("issue #3738 — copilot channel switch defaults record current behavio
         const r = resolveCopilotChannel({ registrationId, channel });
         expect(r, `${registrationId}:${channel}`).toMatchObject({
           enabled: false,
-          source: "default",
+          source: "builtin",
         });
       }
     }
   });
 
-  it("the model covers every registration × every manifest channel", () => {
+  it("the model covers every registration Ã— every manifest channel", () => {
     for (const registrationId of ["general", "options", "stock", "biz"] as const) {
       const all = resolveCopilotChannels({ registrationId });
       expect(Object.keys(all).sort()).toEqual([...CAPABILITY_CHANNELS].sort());
@@ -224,7 +224,7 @@ describe("issue #3738 — copilot channel switch defaults record current behavio
 /* 2. Precedence: stored > env > code-default, source visible          */
 /* ------------------------------------------------------------------ */
 
-describe("issue #3738 — channel switch precedence (stored > env > default)", () => {
+describe("issue #3738 â€” channel switch precedence (stored > env > default)", () => {
   it("env decides when nothing is stored, and says so", () => {
     const r = resolveCopilotChannel({
       registrationId: "stock",
@@ -262,7 +262,7 @@ describe("issue #3738 — channel switch precedence (stored > env > default)", (
       channel: "voice",
       env: { [COPILOT_CHANNELS_ENV]: "stock:voice=off" },
     });
-    expect(r).toMatchObject({ enabled: false, source: "default" });
+    expect(r).toMatchObject({ enabled: false, source: "builtin" });
   });
 
   it("malformed entries decide nothing and are reported as issues", () => {
@@ -278,7 +278,7 @@ describe("issue #3738 — channel switch precedence (stored > env > default)", (
       channel: "voice",
       env: { [COPILOT_CHANNELS_ENV]: "stock:voice=maybe" },
     });
-    expect(r).toMatchObject({ enabled: true, source: "default" });
+    expect(r).toMatchObject({ enabled: true, source: "builtin" });
     expect(r.issues.length).toBeGreaterThanOrEqual(1);
   });
 });
@@ -343,8 +343,8 @@ async function driveVoiceTurn(drive: RouteDrive, body: Record<string, unknown>) 
   );
 }
 
-describe("issue #3738 — a stock voice turn while the channel switch is OFF", () => {
-  it("is refused by name (env OFF) and audited — the desk never sees it", async () => {
+describe("issue #3738 â€” a stock voice turn while the channel switch is OFF", () => {
+  it("is refused by name (env OFF) and audited â€” the desk never sees it", async () => {
     const drive = makeRouteDrive({ [COPILOT_CHANNELS_ENV]: "stock:voice=off" });
     const res = await driveVoiceTurn(drive, {
       transcript: "um help",
@@ -471,15 +471,15 @@ const callCopilot = (ctx: StockCopilotRouteContext, request: Request) => {
   return handleStockCopilotRoutes(request, url, url.pathname, "session-1", ctx);
 };
 
-describe("issue #3738 — the status read projects the stock copilot's channel switches", () => {
+describe("issue #3738 â€” the status read projects the stock copilot's channel switches", () => {
   it("projects all five channels; voice composes switch + manifest activation (effective)", async () => {
     const { ctx } = await makeCopilotCtx();
     const res = await callCopilot(ctx, copilotReq("GET", STATUS_PATH));
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(Object.keys(body.channels).sort()).toEqual([...CAPABILITY_CHANNELS].sort());
-    expect(body.channels.chat).toMatchObject({ enabled: true, source: "default" });
-    expect(body.channels.slack).toMatchObject({ enabled: false, source: "default" });
+    expect(body.channels.chat).toMatchObject({ enabled: true, source: "builtin" });
+    expect(body.channels.slack).toMatchObject({ enabled: false, source: "builtin" });
     // Phase 3 (#6550): COPILOT_CHANNELS lives in
     // environment.config.json (defaults.agent.copilotChannels,
     // "stock:voice=on" in production), so the voice switch now
@@ -487,7 +487,7 @@ describe("issue #3738 — the status read projects the stock copilot's channel s
     // enabled/effective are unchanged.
     expect(body.channels.voice).toMatchObject({
       enabled: true,
-      source: "env",
+      source: "file",
       manifestState: "enabled",
       effective: true,
     });
@@ -526,7 +526,7 @@ describe("issue #3738 — the status read projects the stock copilot's channel s
   });
 });
 
-describe("issue #3738 — the control route is the stored-layer door for channel switches", () => {
+describe("issue #3738 â€” the control route is the stored-layer door for channel switches", () => {
   it("writes the caller's channel decision to their settings and echoes the resolution", async () => {
     const { ctx, writes } = await makeCopilotCtx();
     const res = await callCopilot(
@@ -564,7 +564,7 @@ describe("issue #3738 — the control route is the stored-layer door for channel
     ]);
   });
 
-  it("validates the channels field (unknown channel / non-boolean ⇒ 400, nothing written)", async () => {
+  it("validates the channels field (unknown channel / non-boolean â‡’ 400, nothing written)", async () => {
     const { ctx, writes } = await makeCopilotCtx();
     const bad1 = await callCopilot(
       ctx,
@@ -579,7 +579,7 @@ describe("issue #3738 — the control route is the stored-layer door for channel
     expect(writes).toEqual([]);
   });
 
-  it("fails closed (500) when the host has no settings writer — never reports an unstored switch", async () => {
+  it("fails closed (500) when the host has no settings writer â€” never reports an unstored switch", async () => {
     const { ctx } = await makeCopilotCtx({ withWriter: false });
     const res = await callCopilot(
       ctx,
@@ -590,7 +590,7 @@ describe("issue #3738 — the control route is the stored-layer door for channel
 });
 
 /* ------------------------------------------------------------------ */
-/* 5. The panel: NO voice section — voice lives in the chat box (#3794) */
+/* 5. The panel: NO voice section â€” voice lives in the chat box (#3794) */
 /* ------------------------------------------------------------------ */
 
 function panelStatus(channels?: Record<string, unknown>) {
@@ -627,8 +627,8 @@ async function renderPanel(status: Record<string, unknown>): Promise<{ container
   return { container, root };
 }
 
-describe("issue #3794 — the Stock Copilot panel carries NO voice section (composer-only voice)", () => {
-  it("renders no voice section even when stock voice resolves effective — and the rest of the panel is intact", async () => {
+describe("issue #3794 â€” the Stock Copilot panel carries NO voice section (composer-only voice)", () => {
+  it("renders no voice section even when stock voice resolves effective â€” and the rest of the panel is intact", async () => {
     const { container, root } = await renderPanel(
       panelStatus({
         voice: { enabled: true, source: "env", manifestState: "enabled", effective: true },
@@ -653,7 +653,7 @@ describe("issue #3794 — the Stock Copilot panel carries NO voice section (comp
 /* 6. Production-shaped config: stock voice ON, carried by env         */
 /* ------------------------------------------------------------------ */
 
-describe("issue #3738 — production-shaped config (environment.config.json defaults)", () => {
+describe("issue #3738 â€” production-shaped config (environment.config.json defaults)", () => {
   it("stock voice resolves ON from the env layer, and composes with the manifest activation", () => {
     // Phase 3 (#6550): COPILOT_CHANNELS moved from wrangler.jsonc
     // vars into environment.config.json

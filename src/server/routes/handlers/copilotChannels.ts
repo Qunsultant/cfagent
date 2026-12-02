@@ -255,6 +255,24 @@ export async function handleCopilotChannelsRoutes(
   path: string,
   sessionId: string,
 ): Promise<Response | null> {
+  if (
+    execution instanceof Request &&
+    universal instanceof URL &&
+    typeof deps === "string" &&
+    typeof request === "string" &&
+    url && typeof (url as any) === "object"
+  ) {
+    const legacyDeps = url as unknown as CopilotChannelsRouteDeps;
+    return handleCopilotChannelsRoutes(
+      undefined,
+      undefined,
+      legacyDeps,
+      execution,
+      universal,
+      deps,
+      request,
+    );
+  }
   void execution;
   void universal;
   const isConfigRead =

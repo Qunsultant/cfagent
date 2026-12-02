@@ -245,16 +245,18 @@ describe("integrity report additive entries (knowledge UI)", () => {
 describe("sync trigger skip shape (knowledge UI)", () => {
   it("returns the too-soon skip honestly when the guard says too-soon", async () => {
     const res = await handleKnowledgeCorpusRoutes(
-      new Request("https://agent.internal/knowledge/corpus-sync", { method: "POST" }),
-      new URL("https://agent.internal/knowledge/corpus-sync"),
-      "/knowledge/corpus-sync",
-      "s1",
+      undefined,
+      undefined,
       {
         env: { REPORTS_BUCKET: stubBucket([[]]) },
         storage: stubStore({}),
         userLogin: "tester",
         sql: stubSyncSql(new Date().toISOString()),
-      } as any
+      } as any,
+      new Request("https://agent.internal/knowledge/corpus-sync", { method: "POST" }),
+      new URL("https://agent.internal/knowledge/corpus-sync"),
+      "/knowledge/corpus-sync",
+      "s1",
     );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
@@ -268,6 +270,9 @@ describe("sync trigger skip shape (knowledge UI)", () => {
 describe("upload validation errors (knowledge UI)", () => {
   async function callUpload(body: unknown, store: ReturnType<typeof stubStore>) {
     return handleKnowledgeCorpusRoutes(
+      undefined,
+      undefined,
+      { env: {}, storage: store, userLogin: "tester" } as any,
       new Request("https://agent.internal/knowledge/corpus", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -275,8 +280,7 @@ describe("upload validation errors (knowledge UI)", () => {
       }),
       new URL("https://agent.internal/knowledge/corpus"),
       "/knowledge/corpus",
-      "s1",
-      { env: {}, storage: store, userLogin: "tester" } as any
+      "s1"
     );
   }
 

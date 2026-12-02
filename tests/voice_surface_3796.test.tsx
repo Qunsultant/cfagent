@@ -1,7 +1,7 @@
-/** @vitest-environment jsdom */
+﻿/** @vitest-environment jsdom */
 
 /**
- * Issue #3796 — ONE reusable voice implementation: the backend
+ * Issue #3796 â€” ONE reusable voice implementation: the backend
  * switch, the STT/TTS endpoints, and the client seam are keyed by
  * SURFACE, and every surface consumes the same implementation.
  *
@@ -9,7 +9,7 @@
  *
  *  1. Surface-parameterized resolution (src/services/
  *     copilotVoiceBackend.ts generalized): surfaces are the
- *     copilot registrations (general / options / stock — stored
+ *     copilot registrations (general / options / stock â€” stored
  *     keys and behavior byte-identical to #3773) plus the trading
  *     desk as a first-class surface key in the same namespace
  *     (`copilot_voice_backend:trading-desk`), resolved stored >
@@ -18,7 +18,7 @@
  *     stored/env decision never moves another's.
  *  2. Surface-parameterized endpoints: POST /api/voice/stt and
  *     /api/voice/tts?surface=<id> serve the model backend for any
- *     surface, behind THAT surface's availability gate — copilot
+ *     surface, behind THAT surface's availability gate â€” copilot
  *     surfaces keep the #3738 channel gate (403
  *     COPILOT_CHANNEL_DISABLED); the desk surface composes with
  *     the desk's own #3429 gate (a non-desk-broker tenant gets
@@ -32,7 +32,7 @@
  *     resolve to the model backend (never a silent fallback),
  *     502 named model failures.
  *  3. The client seam (src/client/voiceBackend.ts): ONE adapter
- *     pair serves every surface — createVoiceBackend for copilot
+ *     pair serves every surface â€” createVoiceBackend for copilot
  *     registrations (unchanged, #3773) and
  *     createSurfaceVoiceBackend for a named surface; the desk
  *     adapter posts to the surface endpoints, the webspeech
@@ -79,7 +79,7 @@ import { CHANNEL_BROKER_UNAVAILABLE } from "../src/server/routes/handlers/tradin
 /* 1. Surface-parameterized resolution                                 */
 /* ------------------------------------------------------------------ */
 
-describe("issue #3796 — the voice backend switch resolves per SURFACE", () => {
+describe("issue #3796 â€” the voice backend switch resolves per SURFACE", () => {
   const readFrom = (settings: Map<string, string>) => (key: string) =>
     settings.get(key) ?? null;
 
@@ -107,7 +107,7 @@ describe("issue #3796 — the voice backend switch resolves per SURFACE", () => 
     expect(resolved).toMatchObject({
       surfaceId: "trading-desk",
       backend: "webspeech",
-      source: "default",
+      source: "builtin",
       issues: [],
     });
   });
@@ -131,7 +131,7 @@ describe("issue #3796 — the voice backend switch resolves per SURFACE", () => 
     expect(resolved).toMatchObject({ backend: "webspeech", source: "stored" });
   });
 
-  it("surfaces resolve independently — one surface's decision never moves another's", () => {
+  it("surfaces resolve independently â€” one surface's decision never moves another's", () => {
     const settings = new Map([
       [voiceBackendSettingKey(TRADING_DESK_VOICE_SURFACE_ID), "model"],
     ]);
@@ -144,7 +144,7 @@ describe("issue #3796 — the voice backend switch resolves per SURFACE", () => 
     ).toMatchObject({ backend: "model", source: "stored" });
     expect(
       resolveVoiceBackend({ surfaceId: "stock", readSettingRaw }),
-    ).toMatchObject({ backend: "webspeech", source: "default" });
+    ).toMatchObject({ backend: "webspeech", source: "builtin" });
 
     const env = { [COPILOT_VOICE_BACKEND_ENV]: "stock=model" };
     expect(resolveVoiceBackend({ surfaceId: "stock", env })).toMatchObject({
@@ -153,7 +153,7 @@ describe("issue #3796 — the voice backend switch resolves per SURFACE", () => 
     });
     expect(
       resolveVoiceBackend({ surfaceId: TRADING_DESK_VOICE_SURFACE_ID, env }),
-    ).toMatchObject({ backend: "webspeech", source: "default" });
+    ).toMatchObject({ backend: "webspeech", source: "builtin" });
   });
 
   it("malformed desk entries decide nothing and surface as issues", () => {
@@ -162,7 +162,7 @@ describe("issue #3796 — the voice backend switch resolves per SURFACE", () => 
       env: { [COPILOT_VOICE_BACKEND_ENV]: "trading-desk=banana" },
     });
     expect(fromEnv.backend).toBe("webspeech");
-    expect(fromEnv.source).toBe("default");
+    expect(fromEnv.source).toBe("builtin");
     expect(fromEnv.issues).toHaveLength(1);
 
     const settings = new Map([
@@ -173,7 +173,7 @@ describe("issue #3796 — the voice backend switch resolves per SURFACE", () => 
       readSettingRaw: readFrom(settings),
     });
     expect(fromStored.backend).toBe("webspeech");
-    expect(fromStored.source).toBe("default");
+    expect(fromStored.source).toBe("builtin");
     expect(fromStored.issues).toHaveLength(1);
   });
 
@@ -235,7 +235,7 @@ function callSurface(
 const AUDIO_B64 = Buffer.from("fake-audio-bytes").toString("base64");
 const MP3_BYTES = Buffer.from("fake-mp3-bytes");
 
-describe("issue #3796 — GET /api/voice/backend projects any surface's backend", () => {
+describe("issue #3796 â€” GET /api/voice/backend projects any surface's backend", () => {
   beforeEach(() => {
     brokerState.broker = "etrade";
   });
@@ -249,7 +249,7 @@ describe("issue #3796 — GET /api/voice/backend projects any surface's backend"
     expect(res?.status).toBe(200);
     expect(await res!.json()).toEqual({
       surface: "trading-desk",
-      voiceBackend: { backend: "webspeech", source: "default" },
+      voiceBackend: { backend: "webspeech", source: "builtin" },
     });
   });
 
@@ -299,7 +299,7 @@ describe("issue #3796 — GET /api/voice/backend projects any surface's backend"
   });
 });
 
-describe("issue #3796 — the surface STT/TTS endpoints compose with each surface's own gate", () => {
+describe("issue #3796 â€” the surface STT/TTS endpoints compose with each surface's own gate", () => {
   beforeEach(() => {
     brokerState.broker = "etrade";
   });
@@ -446,7 +446,7 @@ describe("issue #3796 — the surface STT/TTS endpoints compose with each surfac
 });
 
 /* ------------------------------------------------------------------ */
-/* 3. The client seam — one adapter pair, every surface                */
+/* 3. The client seam â€” one adapter pair, every surface                */
 /* ------------------------------------------------------------------ */
 
 /* The network boundary: apiFetch, routed by URL. */
@@ -562,7 +562,7 @@ class MockMediaRecorder {
 
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-describe("issue #3796 — the surface client: projection read + endpoints keyed by surface", () => {
+describe("issue #3796 â€” the surface client: projection read + endpoints keyed by surface", () => {
   beforeEach(() => {
     apiState.calls = [];
     apiState.sttErrorBody = null;
@@ -595,7 +595,7 @@ describe("issue #3796 — the surface client: projection read + endpoints keyed 
   });
 });
 
-describe("issue #3796 — the desk consumes the same seam (createSurfaceVoiceBackend)", () => {
+describe("issue #3796 â€” the desk consumes the same seam (createSurfaceVoiceBackend)", () => {
   const savedGlobals: Record<string, unknown> = {};
 
   beforeEach(() => {
@@ -641,7 +641,7 @@ describe("issue #3796 — the desk consumes the same seam (createSurfaceVoiceBac
     expect(handle).not.toBeNull();
     await flush();
     handle!.stop();
-    // The finalize chain (recorder stop → FileReader → endpoint)
+    // The finalize chain (recorder stop â†’ FileReader â†’ endpoint)
     // completes asynchronously; poll for the outcome rather than
     // counting ticks (fixed tick counts flake under shard load).
     await vi.waitFor(() =>

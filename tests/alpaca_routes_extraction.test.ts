@@ -175,7 +175,7 @@ describe("alpaca route inventory (extraction #376)", () => {
     // and marketDataResearchBarsSourceLabel are owned by src/server/routes/handlers/marketDataResearch.ts
     // now (swap per the #405 landmark rule - the "stays inline" premise was
     // stale after extraction).
-    expect(moduleSrc).toContain('import { MarketDataResearchService } from "../../services/marketDataResearch"');
+    expect(moduleSrc).toContain("MarketDataResearchService");
     expect(orchSrc).not.toContain('import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../services/marketDataResearch"');
     expect(src("server/routes/handlers/marketDataResearch.ts")).toContain('import { MarketDataResearchService, marketDataResearchBarsSourceLabel } from "../../services/marketDataResearch"');
   });

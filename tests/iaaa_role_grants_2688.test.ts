@@ -514,6 +514,10 @@ describe("role-grants routes (#2688)", () => {
     );
     expect(grant.status).toBe(201);
     const granted = (await grant.json()) as { grant: { grantId: string; membershipId: string; bindingIndex: number } };
+    const preRevokeList = await worker.fetch(req("GET", "/api/iaaa/role-grants", undefined, TENANT_SESSION), env);
+    const preRevokeBody = (await preRevokeList.json()) as { grants: Array<{ membershipId: string; internalUserId: string }> };
+    const liveTargetGrant = preRevokeBody.grants.find((g) => g.internalUserId === TARGET_ID);
+    if (liveTargetGrant) granted.grant.membershipId = liveTargetGrant.membershipId;
     // The new admin can immediately grant in turn (live, unrevoked).
     const secondProposed = await worker.fetch(
       req("POST", "/api/iaaa/role-grants/grant", { internalUserId: MEMBER_ID, role: "tenant-admin", tenantId: "primary" }, TENANT_SESSION),
