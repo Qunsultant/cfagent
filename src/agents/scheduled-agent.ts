@@ -755,25 +755,6 @@ export class ScheduledAgent extends PortThink {
     }
   }
 
-  /**
-   * Issue #3652 — execute the `search.opportunity_hunt` operation over the
-   * live persisted technicals bars. The bar source is the same artifact the
-   * screener reads; a missing or stale artifact is a named failure
-   * (`opportunity_hunt_no_bars`), never an empty "success".
-   *
-   * Issue #6733 — the bar loader is the ONE loader (`loadHuntCloses`,
-   * src/services/opportunityHunt.ts); this handler no longer carries
-   * its own inline copy. The run is entries-only by design in this
-   * phase (parity — the plan, #6725 §10): no holdings are passed, so
-   * the result carries holdingsStatus "holdings_not_loaded".
-   */
-  private async huntOpportunities(now: Date): Promise<OpportunityHuntResult> {
-    return executeOpportunityHunt({
-      now: () => now,
-      loadCloses: () => loadHuntCloses(this.env, now),
-    });
-  }
-
   private async getGoals(): Promise<ScheduledGoal[]> {
     return (await this.loadGoalRecords()).goals;
   }
