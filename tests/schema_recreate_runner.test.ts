@@ -173,7 +173,7 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // #7036 adds migration 0101 (Memberships family: 2 tables +
     // 2 indexes, each one step): 577 → 581.
 
-    expect(p.steps).toHaveLength(581);
+    expect(p.steps).toHaveLength(584);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -240,7 +240,7 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // #7036 adds migration 0101 (Memberships family: 2 tables +
     // 2 indexes, each one step): 577 → 581.
 
-    expect(harness).toHaveLength(581);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    expect(harness).toHaveLength(584);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -447,7 +447,7 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // #7036 adds migration 0101 (Memberships family: 2 tables +
     // 2 indexes, all selected on a fresh D1 leg): 336 → 340.
 
-    expect(selected.schema).toHaveLength(340);
+    expect(selected.schema).toHaveLength(343);
     expect(selected.seeds).toHaveLength(19);
     // #6101's 0093 adds 1 skipped D1 step: the carriers DROP is
     // unselected on a fresh D1 leg (nothing to drop — the CREATE leg

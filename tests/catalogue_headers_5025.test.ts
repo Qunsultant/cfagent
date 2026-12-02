@@ -74,8 +74,8 @@ describe("#5025 schemaComponent barrel & membership store naming", () => {
     // #6874 adds migration 0098 (account_bindings + account_binding_registries tables): D1 331 → 333.
     // #6926 adds migrations 0099/0100 (options-discovery scan + discovery runs): D1 333 → 337.
     // #7036 adds migration 0101 (Memberships family: 2 tables + 2 indexes): D1 337 → 341.
-
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(341);
+    // #6734 adds migration 0102 (3 run-record provenance columns): D1 341 → 344.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(344);
     expect(ORM_CATALOGUE_ENTRIES.length).toBe(35);
     // Issue #6167 adds 1 remainder entry (mas_async_jobs.host_version):
     // 64 → 65. Issue #5100 (F3 of #5094) adds 13 remainder entries (4

@@ -212,6 +212,8 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   // #7036 adds migration 0101 (Memberships family: iaaa_memberships
   // + iaaa_genesis_markers + 2 indexes): 4 statements.
   101: "bd4e8ff31ea9ee543b019a4f18aad476ec599d450c9bab923c2a12262c210c7b",
+  // #6734 adds migration 0102 (3 job_run_records provenance columns).
+  102: "319934affda37eb8f06a5c88f42afc42ce5ebe5411c72b7a0f9dde141dda09a1",
 
 };
 
@@ -354,6 +356,8 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   // #7036 adds migration 0101 (Memberships family: 2 tables +
   // 2 indexes): 4 statements.
   101: 4,
+  // #6734 adds migration 0102 (3 ALTERs on job_run_records).
+  102: 3,
 
 };
 
@@ -445,9 +449,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #6874 adds migration 0098 (2 account-binding tables): 331 → 333.
     // #6926 adds migrations 0099/0100 (2 tables + 2 indexes): 333 → 337.
     // #7036 adds migration 0101 (Memberships family: iaaa_memberships + iaaa_genesis_markers + 2 indexes): 337 → 341.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(341);
-    expect(catalogue.size()).toBe(341);
-    expect(catalogue.byKind("schema").length).toBe(322);
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(344);
+    expect(catalogue.size()).toBe(344);
+    expect(catalogue.byKind("schema").length).toBe(325);
     expect(catalogue.byKind("seed").length).toBe(19);
 
     const verbs = new Map<string, number>();
@@ -491,7 +495,7 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
 
     // #6101 adds migration 0093 (run-record identity columns: 5
     // ALTERs + the carrier-table drop): ALTER 88 → 93, DROP 2 → 3.
-    expect(verbs.get("ALTER TABLE")).toBe(93);    expect(verbs.get("DROP TABLE")).toBe(3);
+    expect(verbs.get("ALTER TABLE")).toBe(96);    expect(verbs.get("DROP TABLE")).toBe(3);
     expect(verbs.get("INSERT OR IGNORE")).toBe(14);
     expect(verbs.get("INSERT INTO")).toBe(2);
     expect(verbs.get("UPDATE")).toBe(3);
@@ -522,7 +526,7 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #6874 adds migration 0098 and #6926 migrations 0099/0100.
     // #7036 adds migration 0101 (Memberships family).
     expect(versions).toEqual(
-      Array.from({ length: 101 }, (_, i) => i + 1),
+      Array.from({ length: 102 }, (_, i) => i + 1),
 
     );    const allCodes = new Set<string>();
     for (const version of versions) {
