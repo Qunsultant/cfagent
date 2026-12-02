@@ -7,7 +7,7 @@
  * 403. Creation is PDP-checked through Slice 3 (the delegator
  * must hold every delegated permission in the tenant).
  *
- * RED FIRST: written against src/agents/routes/delegations.ts
+ * RED FIRST: written against src/server/routes/handlers/delegations.ts
  * before that module exists. Mirrors the serviceUser route test
  * harness (memory membership store + alias KV seed).
  */
@@ -15,7 +15,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   handleDelegationRoutes,
   type DelegationRouteDeps,
-} from "../src/agents/routes/delegations";
+} from "../src/server/routes/handlers/delegations";
 import {
   createMemoryMembershipStore,
   type Membership,

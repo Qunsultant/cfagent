@@ -15,6 +15,7 @@
  *     `tastytrade` (`verify-before-store` via `GET /customers/me/accounts`).
  */
 import type { Env } from "../../types";
+import type { TradingMode } from "../../config/modeSwitch";
 import { TASTYTRADE_CONFIG } from "../../config/tastytrade";
 import { createStoreKv, type DoNamespaceLike } from "../../data/durableKv";
 
@@ -63,13 +64,12 @@ export function normalizeTastytradeBaseUrl(raw: unknown, fallback: string): stri
   return value;
 }
 
-export function tastytradeTradingSide(env: Env, overrideEnv?: string): TastytradeSide {
+export function tastytradeTradingSide(env: Env, overrideEnv?: TradingMode): TastytradeSide {
   const pin = String(env.TASTYTRADE_TRADING_TYPE ?? "").trim().toLowerCase();
   if (pin === "paper" || pin === "live") return pin;
 
-  const selection = String(overrideEnv ?? "").trim().toUpperCase();
-  if (selection === "TEST") return "paper";
-  if (selection === "PROD") return "live";
+  const selection = String(overrideEnv ?? "").trim().toLowerCase();
+  if (selection === "paper" || selection === "live") return selection;
 
   const base = String(env.TASTYTRADE_BASE_URL ?? "").trim();
   if (!base) return "paper";
@@ -81,7 +81,7 @@ export function tastytradeTradingSide(env: Env, overrideEnv?: string): Tastytrad
   }
 }
 
-export function resolveTastytradeBaseUrl(env: Env, overrideEnv?: string): string {
+export function resolveTastytradeBaseUrl(env: Env, overrideEnv?: TradingMode): string {
   const side = tastytradeTradingSide(env, overrideEnv);
   const explicit = env.TASTYTRADE_BASE_URL;
   if (typeof explicit === "string" && explicit.trim()) {
@@ -197,7 +197,7 @@ export async function revokeTastytradeCredentials(env: Env, userLogin: string): 
 export async function resolveTastytradeCredentials(
   env: Env,
   userLogin: string,
-  overrideEnv?: string,
+  overrideEnv?: TradingMode,
 ): Promise<TastytradeCredentialPair | null> {
   const side = tastytradeTradingSide(env, overrideEnv);
   const baseUrl = resolveTastytradeBaseUrl(env, overrideEnv);

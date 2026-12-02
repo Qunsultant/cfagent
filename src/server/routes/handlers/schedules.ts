@@ -44,25 +44,26 @@
  * arrive via the context.
  */
 
+import type { TradingMode } from "../../../config/modeSwitch";
 import type { AgentContext, Schedule, ScheduleCriteria } from "agents";
-import { defaultAccountTypeForCallback } from "../../config/accountBindings";
-import { resolveEnvironmentConfig } from "../../config/environment";
-import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
-import { getStoredTokens, isTokenExpiredEt, etradeIdentityFromLogin } from "../../security/etradeOAuth";
+import { defaultAccountTypeForCallback } from "../../../config/accountBindings";
+import { resolveEnvironmentConfig } from "../../../config/environment";
+import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import { getStoredTokens, isTokenExpiredEt, etradeIdentityFromLogin } from "../../../security/etradeOAuth";
 import {
   BROKER_DISPLAY_NAMES,
   isBrokerId,
   resolveTenantProviders,
-} from "../../services/tenantProviders";
+} from "../../../services/tenantProviders";
 import {
   accountBindingAuditFields,
   resolveValidatedExecutionAccountContext,
   type ExecutionAccountContext,
-} from "../../services/accountBindings";
-import { TradingPlatformRegistry, tradingTypeFor } from "../../trading";
-import { createScreenerAgentDoor } from "../scheduledTasksPipeline";
-import { AGENTIC_LOOP_UNAVAILABLE_REASON } from "../../schedule";
-import type { BrokerAccount } from "../../types";
+} from "../../../services/accountBindings";
+import { TradingPlatformRegistry, tradingTypeFor } from "../../../trading";
+import { createScreenerAgentDoor } from "../../../agents/scheduledTasksPipeline";
+import { AGENTIC_LOOP_UNAVAILABLE_REASON } from "../../../schedule";
+import type { BrokerAccount } from "../../../types";
 // Issue #5104 (DEFAULT part of B1): the brokerCatalog helpers are
 // re-exported by the trading barrel (src/trading/index.ts), which is
 // the sole public import surface of src/trading/ (#290 boundary).
@@ -71,10 +72,10 @@ import type { BrokerAccount } from "../../types";
 // The barrel's load cycle with providerConnections is a load-time
 // concern only — defaultBrokerId()/defaultTradingMode() are called
 // at request time, after all modules have initialized.
-import { defaultBrokerId, defaultTradingMode } from "../../trading";
-import { isLoginShaped, getServiceUserLogin } from "../../security/serviceIdentity";
-import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
-import { findDuplicateSchedule } from "../../services/scheduleDedupe";
+import { defaultBrokerId, defaultTradingMode } from "../../../trading";
+import { isLoginShaped, getServiceUserLogin } from "../../../security/serviceIdentity";
+import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { findDuplicateSchedule } from "../../../services/scheduleDedupe";
 
 /**
  * Issue #5516 — the creation-time broker when the tenant store cannot be read.
@@ -93,48 +94,48 @@ import {
   isSubDailyInterval,
   isValidCron,
   stampScheduleProvenance,
-} from "../../services/consolidatedScheduling";
-import { runStorageRetention } from "../../security/storageRetention";
-import { createAuditPolicyAdapter } from "../../data/createAuditPolicyPorts";
-import { auditEventPort } from "../../data/createAuditEventPorts";
-import { pruneAuditChainForTenant } from "../../data/auditPolicyPorts";
-import { createProfileAdapter } from "../../data/createProfilePorts";
-import { createOrmPorts } from "../../data/createOrmPorts";
-import { loadIdpProfileConfig } from "../../security/idpProfileConfig";
-import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "../../services/auditTamperAlert";
+} from "../../../services/consolidatedScheduling";
+import { runStorageRetention } from "../../../security/storageRetention";
+import { createAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { pruneAuditChainForTenant } from "../../../data/auditPolicyPorts";
+import { createProfileAdapter } from "../../../data/createProfilePorts";
+import { createOrmPorts } from "../../../data/createOrmPorts";
+import { loadIdpProfileConfig } from "../../../security/idpProfileConfig";
+import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "../../../services/auditTamperAlert";
 import {
   verifyStoredAuditChainAndAlertCheckpointedD1,
   type CheckpointedTamperAlertResult,
-} from "../../services/auditChainVerification";
-import { settingReadFromSql, settingWriteFromSql } from "../../services/screeningFlags";
-import { createBlobStore } from "../../services/blobStoreR2Adapter";
-import { pruneJobOutcomes } from "../../services/jobOutcomes";
-import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
+} from "../../../services/auditChainVerification";
+import { settingReadFromSql, settingWriteFromSql } from "../../../services/screeningFlags";
+import { createBlobStore } from "../../../services/blobStoreR2Adapter";
+import { pruneJobOutcomes } from "../../../services/jobOutcomes";
+import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import {
   applyScheduleChannelToggle,
   resolveScheduleChannelFlagsView,
-} from "../../features/scheduleChannelFlags";
-import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "../../config/scheduleFrequencyFloor";
+} from "../../../features/scheduleChannelFlags";
+import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "../../../config/scheduleFrequencyFloor";
 import {
   SCHEDULE_BELOW_FREQUENCY_FLOOR,
   isBelowFrequencyFloorError,
   refuseBelowFloorTiming,
   type ScheduleFloorTiming,
-} from "../../services/scheduleFrequencyFloor";
+} from "../../../services/scheduleFrequencyFloor";
 import {
   applyScheduleControlsPatch,
   resolveEffectiveScheduleFloor,
   resolveEffectiveSchedulePausedTriggerEnabled,
   resolveEffectiveScheduleStartPaused,
   resolveScheduleControlsView,
-} from "../../services/scheduleControls";
-import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
-import { isTenantAdminForTenant } from "../../data/referralCodePorts";
-import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
-import { sessionStore } from "../../security/session";
+} from "../../../services/scheduleControls";
+import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
+import { isTenantAdminForTenant } from "../../../data/referralCodePorts";
+import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
+import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
+import { sessionStore } from "../../../security/session";
 
-import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../orchestrator/scheduleCallbackRunRecords";
+import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
 import {
   buildSnapshotManifest,
   ORPHAN_SWEEP_PREFIX,
@@ -143,17 +144,17 @@ import {
   resolveSnapshotEnabled,
   SNAPSHOT_ROW_LIMIT,
   snapshotObjectKey,
-} from "../../data/retention1766";
+} from "../../../data/retention1766";
 import {
   buildSchedulePayload,
   validateStrategyRequest,
-} from "../../trading";
+} from "../../../trading";
 import {
   buildOptionsDiscoveryPorts,
   createOptionsDiscoveryPorts,
-} from "../../data/createOptionsDiscoveryPorts";
-import { ScheduledTasksService } from "../../services/scheduledTasks";
-import { pickFeedLoadParams } from "../../services/feedSnapshotStore";
+} from "../../../data/createOptionsDiscoveryPorts";
+import { ScheduledTasksService } from "../../../services/scheduledTasks";
+import { pickFeedLoadParams } from "../../../services/feedSnapshotStore";
 import {
   activateCreatedSchedule,
   collapseScheduleListItems,
@@ -193,8 +194,8 @@ import {
   type ResolvedScheduleTiming,
   type ScheduleAlarms,
   type ScheduleAlarmLike,
-} from "../../services/unifiedScheduleManagement";
-import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../services/scheduleWatchdog";
+} from "../../../services/unifiedScheduleManagement";
+import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../../services/scheduleWatchdog";
 import {
   TICKER_INSTANCE_NAME,
   resolveTickerPushStaleAfterIntervals,
@@ -208,12 +209,12 @@ import {
   recordLedgerRunD1,
   resolveLedgerAttribution,
   type D1JobRunRecordStore,
-} from "../../data/createJobRunRecordPorts";
-import { buildJobRunRecord, scheduleIdToLedgerJobId, type JobRunRecordInput } from "../../services/jobRunRecords";
-import { RENEWAL_DISPATCH_CRON, RETENTION_DISPATCH_CRON } from "../../services/heartbeatDueChecks";
-import { resolveActorAttribution } from "../../security/backgroundAttribution";
-import type { DatabaseORM } from "../../orm";
-import type { AgentName, AgentScheduleItem, Env } from "../../types";
+} from "../../../data/createJobRunRecordPorts";
+import { buildJobRunRecord, scheduleIdToLedgerJobId, type JobRunRecordInput } from "../../../services/jobRunRecords";
+import { RENEWAL_DISPATCH_CRON, RETENTION_DISPATCH_CRON } from "../../../services/heartbeatDueChecks";
+import { resolveActorAttribution } from "../../../security/backgroundAttribution";
+import type { DatabaseORM } from "../../../orm";
+import type { AgentName, AgentScheduleItem, Env } from "../../../types";
 import {
   agentScheduleProvenance,
   createAgentScheduleExecutorDepsForDo,
@@ -229,42 +230,42 @@ import {
   type AgentSdkScheduleAdapter,
   type AgentSdkTiming,
   type AgentWorkflowStageScheduleAdapter,
-} from "../../services/agentScheduleCapability";
+} from "../../../services/agentScheduleCapability";
 import {
   createWorkflowStageScheduleAdapter,
   validateWorkflowStageScheduleInput,
   type WorkflowStageRegistry,
-} from "../../services/workflowStageSchedule";
-import { getPipelineDispatcher } from "../pipelineDispatcher";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+} from "../../../services/workflowStageSchedule";
+import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
+import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
   shouldBlockAction,
   type AuditStore,
-} from "../../security/iaaaAudit";
-import { createWiredAuditStore } from "../../security/iaaaAuditStore";
-import { scheduleWebhookFollowupBodySchema } from "../../api/ingressSchemas";
+} from "../../../security/iaaaAudit";
+import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
+import { scheduleWebhookFollowupBodySchema } from "../../../api/ingressSchemas";
 import {
   buildScheduleWebhookFollowupSubmission,
   buildScheduleWebhookMintRecord,
   SCHEDULE_WEBHOOK_AUDIT_EVENTS,
-} from "../../services/scheduleWebhookFollowup";
+} from "../../../services/scheduleWebhookFollowup";
 import {
   deriveScheduleWebhookIdempotencyKey,
   OrmReplayStore,
   resolveScheduleWebhookIdempotencyTtlMs,
   sharedMemoryReplayStore,
   type ReplayStore,
-} from "../../security/webhookReplay";
-import { createPendingScheduleApprovalPort } from "../../data/doSqlitePendingScheduleApprovalsAdapter";
+} from "../../../security/webhookReplay";
+import { createPendingScheduleApprovalPort } from "../../../data/doSqlitePendingScheduleApprovalsAdapter";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { handleCronDispatchRecordRoute } from "./cronDispatchRecord";
-import { RECORDED_SCHEDULE_CALLBACKS } from "../orchestrator/scheduleCallbacks";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { RECORDED_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -273,7 +274,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 /** Structural mirror of OrchestratorAgent's private ETradeEnvironment
  * (src/agents/orchestrator.ts). */
-type ETradeEnvironment = "TEST" | "PROD";
+type ETradeEnvironment = TradingMode;
 
 /** The subset of OrchestratorAgent surface the schedules handlers need. */
 export interface SchedulesRouteDeps {
@@ -331,14 +332,14 @@ export interface SchedulesRouteDeps {
    *  through the schedule routes (optional — hosts without it keep
    *  the service's event-bus behavior). */
   scheduleScreenerFollowups?: (
-    outcome: import("../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
     userLogin: string,
     chainReport?: boolean,
   ) => Promise<void>;
   /** Consolidation #1236 (feed seam): submit an async job (owner:
    *  OrchestratorAgent.submitAsyncJob). Used by the feed-snapshot
    *  route; hosts without it cannot submit feed jobs. */
-  submitAsyncJob?: (spec: import("../../types").AsyncJobSubmission) => Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
+  submitAsyncJob?: (spec: import("../../../types").AsyncJobSubmission) => Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
   /** Scheduled market screen (owner: OrchestratorAgent.autonomousMarketScreen - was `this.autonomousMarketScreen`). */
   autonomousMarketScreen(payload?: {
     sector?: string;
@@ -352,9 +353,9 @@ export interface SchedulesRouteDeps {
     slackChannel?: string;
     webhookUrl?: string;
     pushToSlack?: boolean;
-    filters?: import("../../types").StockScreenerFilter;
-    provider?: import("../../trading").StockScreenProvider;
-    stageChain?: import("../../types").StageChainConfig;
+    filters?: import("../../../types").StockScreenerFilter;
+    provider?: import("../../../trading").StockScreenProvider;
+    stageChain?: import("../../../types").StageChainConfig;
   }): Promise<void>;
   /** E*TRADE token renewal (owner: OrchestratorAgent.autoRenewETradeTokens - was `this.autoRenewETradeTokens`). */
   autoRenewETradeTokens(payload?: { userLogin?: string; env?: string }): Promise<void>;
@@ -369,19 +370,19 @@ export interface SchedulesRouteDeps {
    * (tests and local in-memory runtimes). Absent, the routes resolve
    * createFeatureFlagPort(deps.env) per request.
    */
-  featureFlagPort?: import("../../features/featureFlagPorts").FeatureFlagPort;
+  featureFlagPort?: import("../../../features/featureFlagPorts").FeatureFlagPort;
   /**
    * Issue #4260 — injectable membership store for the platform-admin
    * probe behind the schedules/flags toggle (tests). Absent, the
    * probe builds it from the session store, as AdminTenantQueues does.
    */
-  flagMembershipStore?: import("../../security/authorization").MembershipStore;
+  flagMembershipStore?: import("../../../security/authorization").MembershipStore;
   /**
    * Issue #4260 — injectable alias KV for the login→internal-id
    * lookup behind the schedules/flags toggle (tests). Absent, the
    * probe uses the session store.
    */
-  flagAliasKv?: import("../../security/kvResilience").KvLike;
+  flagAliasKv?: import("../../../security/kvResilience").KvLike;
   /**
    * Issue #3121 (SupraTik phase 1, completion sweep) — when true,
    * this host serves only the delegated execution triggers (POST +
@@ -537,7 +538,7 @@ export function makeScheduleAlarmsPort(
  * shadow the signed-in owner and send the credential lookup to the wrong
  * connection (the stale connection has no stored credential for the owner).
  */
-type ScheduleEnv = "TEST" | "PROD";
+type ScheduleEnv = TradingMode;
 
 export function resolveTrustedScheduleIdentity(input: {
   headerLogin: string | null | undefined;
@@ -547,7 +548,7 @@ export function resolveTrustedScheduleIdentity(input: {
 }): { userLogin: string; environment: ScheduleEnv } {
   const headerLogin = isLoginShaped(input.headerLogin) ? input.headerLogin : "";
   const headerEnv =
-    input.headerEnvironment === "TEST" || input.headerEnvironment === "PROD"
+    input.headerEnvironment === "paper" || input.headerEnvironment === "live"
       ? (input.headerEnvironment as ScheduleEnv)
       : undefined;
   return {
@@ -908,9 +909,9 @@ export async function resolveScheduleControlCaller(
   }
   const trusted = resolveTrustedScheduleIdentity({
     headerLogin: request.headers.get("x-user-login") || "",
-    headerEnvironment: (request.headers.get("x-environment") || "").toUpperCase(),
+    headerEnvironment: (request.headers.get("x-environment") || "").toLowerCase(),
     context,
-    configuredEnvironment: resolveEnvironmentConfig(deps.env).name as ScheduleEnv,
+    configuredEnvironment: defaultTradingMode(),
   });
   if (!trusted.userLogin) {
     return { kind: "unauthenticated" };
@@ -1585,9 +1586,9 @@ export async function handleSchedulesRoutes(
         const context = await deps.getScreenerExecutionContext();
         const trusted = resolveTrustedScheduleIdentity({
           headerLogin: request.headers.get("x-user-login") || "",
-          headerEnvironment: (request.headers.get("x-environment") || "").toUpperCase(),
+          headerEnvironment: (request.headers.get("x-environment") || "").toLowerCase(),
           context,
-          configuredEnvironment: resolveEnvironmentConfig(deps.env).name as ScheduleEnv,
+          configuredEnvironment: defaultTradingMode(),
         });
         if (!trusted.userLogin) {
           return Response.json({ error: "An authenticated user identity is required for a schedule webhook follow-up." }, { status: 401 });
@@ -1671,7 +1672,7 @@ export async function handleSchedulesRoutes(
           });
           return Response.json({ error: "Duplicate schedule webhook delivery." }, { status: 409 });
         }
-        let submission: import("../../types").AsyncJobSubmission;
+        let submission: import("../../../types").AsyncJobSubmission;
         try {
           submission = buildScheduleWebhookFollowupSubmission(validBody);
         } catch (err) {
@@ -2108,9 +2109,9 @@ export async function handleSchedulesRoutes(
         const context = await deps.getScreenerExecutionContext();
         const trusted = resolveTrustedScheduleIdentity({
           headerLogin: request.headers.get("x-user-login") || "",
-          headerEnvironment: (request.headers.get("x-environment") || "").toUpperCase(),
+          headerEnvironment: (request.headers.get("x-environment") || "").toLowerCase(),
           context,
-          configuredEnvironment: resolveEnvironmentConfig(deps.env).name as ScheduleEnv,
+          configuredEnvironment: defaultTradingMode(),
         });
         if (!trusted.userLogin) {
           return Response.json({ error: "An authenticated user identity is required to decide a schedule approval." }, { status: 401 });
@@ -2817,9 +2818,9 @@ export async function handleSchedulesRoutes(
         const context = await deps.getScreenerExecutionContext();
         const trusted = resolveTrustedScheduleIdentity({
           headerLogin: request.headers.get("x-user-login") || "",
-          headerEnvironment: (request.headers.get("x-environment") || "").toUpperCase(),
+          headerEnvironment: (request.headers.get("x-environment") || "").toLowerCase(),
           context,
-          configuredEnvironment: resolveEnvironmentConfig(deps.env).name as ScheduleEnv,
+          configuredEnvironment: defaultTradingMode(),
         });
         if (!trusted.userLogin) {
           const reason = "An authenticated user identity is required to create a stage-schedule.";
@@ -2963,7 +2964,7 @@ export async function handleSchedulesRoutes(
         // payload.userLogin to select another account's E*TRADE credentials.
         const context = await deps.getScreenerExecutionContext();
         const headerUserLogin = request.headers.get("x-user-login") || "";
-        const headerEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
+        const headerEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
         // #4004 follow-up: the Worker-established header is THIS request's
         // verified identity; the stored screener context is per-instance
         // and can be stale (a previous login, or an agent identity such as
@@ -2974,7 +2975,7 @@ export async function handleSchedulesRoutes(
           headerLogin: headerUserLogin,
           headerEnvironment,
           context,
-          configuredEnvironment: resolveEnvironmentConfig(deps.env).name as ScheduleEnv,
+          configuredEnvironment: defaultTradingMode(),
         });
         const trustedUserLogin = trusted.userLogin;
         const trustedEnvironment = trusted.environment;
@@ -3015,7 +3016,7 @@ export async function handleSchedulesRoutes(
           // unifiedOptionsService → providerConnections); a static
           // import here would bind unifiedOptionsService to the real
           // reader instead of a test's vi.mock of it.
-          const { readTenantBrokerSelection } = await import("../../services/providerConnections");
+          const { readTenantBrokerSelection } = await import("../../../services/providerConnections");
           const brokerRead = await readTenantBrokerSelection(deps.env);
           // Issue #5516: the unreadable-store leg keeps the pre-#3655
           // E*TRADE bootstrap, named rather than inlined — see
@@ -3033,7 +3034,7 @@ export async function handleSchedulesRoutes(
                 ? defaultBrokerId()
                 : LEGACY_UNREADABLE_BROKER;
           createBrokerId = brokerId;
-          const createEnvironment = trustedEnvironment === "TEST" ? "TEST" : "PROD";
+          const createEnvironment = trustedEnvironment === "paper" ? "paper" : "live";
           createMode =
             brokerRead.status === "unconfigured"
               ? defaultTradingMode()
@@ -3059,7 +3060,7 @@ export async function handleSchedulesRoutes(
           } else {
             // Issue #3655: lazy import — same cycle as the broker read
             // above; never a static import of providerConnections here.
-            const { resolveScreenSelection } = await import("../../services/providerConnections");
+            const { resolveScreenSelection } = await import("../../../services/providerConnections");
             const selection = await resolveScreenSelection({
               env: deps.env,
               userLogin: trustedUserLogin,
@@ -3099,7 +3100,7 @@ export async function handleSchedulesRoutes(
         let stampedScheduleKind: "one_off" | "recurring" | undefined;
         if (callback === "autonomousMarketScreen") {
           const monetizationOn = await (
-            await import("../../features/createFeatureFlagPort")
+            await import("../../../features/createFeatureFlagPort")
           ).createFeatureFlagPort(deps.env).isEnabled("monetization");
           if (monetizationOn) {
             const claimedKind = (safePayload as Record<string, unknown>).scheduleKind;
@@ -3171,7 +3172,7 @@ export async function handleSchedulesRoutes(
                   deps.env,
                   (deps.getOrm?.() as any),
                   trustedUserLogin,
-                  trustedEnvironment === "TEST" ? "TEST" : "PROD",
+                  trustedEnvironment === "paper" ? "paper" : "live",
                 ).getAccounts();
               } catch (enumErr) {
                 return Response.json(
@@ -3493,8 +3494,8 @@ export async function handleSchedulesRoutes(
       try {
         const body = (await request.json().catch(() => ({}))) as any;
         const userLogin = request.headers.get("x-user-login") || undefined;
-        const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
-        const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD" ? rawEnvironment : undefined;
+        const rawEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
+        const environment = rawEnvironment === "paper" || rawEnvironment === "live" ? rawEnvironment : undefined;
         // Issue #959: trigger bodies validate through the same shared
         // schedule builder as schedule creation — identity keys in the
         // body are stripped and re-stamped from the trusted context.
@@ -3517,8 +3518,8 @@ export async function handleSchedulesRoutes(
         const context = await deps.getScreenerExecutionContext();
         const userLogin = request.headers.get("x-user-login") || context?.userLogin;
         if (!userLogin) return Response.json({ success: false, error: "An authenticated broker account is required." }, { status: 401 });
-        const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
-        const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD" ? rawEnvironment : context?.environment;
+        const rawEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
+        const environment = rawEnvironment === "paper" || rawEnvironment === "live" ? rawEnvironment : context?.environment;
         await deps.autoRenewETradeTokens({ userLogin, env: environment });
         return Response.json({ success: true, message: "E*TRADE token renewal triggered" });
       } catch (err: any) {
@@ -3532,8 +3533,8 @@ export async function handleSchedulesRoutes(
         const body = (await request.json().catch(() => ({}))) as any;
         const context = await deps.getScreenerExecutionContext();
         const userLogin = request.headers.get("x-user-login") || context?.userLogin || "";
-        const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
-        const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD"
+        const rawEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
+        const environment = rawEnvironment === "paper" || rawEnvironment === "live"
           ? rawEnvironment
           : context?.environment;
         const service = new ScheduledTasksService(deps.env, (deps.getOrm?.() as any), userLogin, createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage, env: deps.env }, undefined, deps.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) });
@@ -3989,8 +3990,8 @@ export async function handleSchedulesRoutes(
         const context = await deps.getScreenerExecutionContext();
         const userLogin = request.headers.get("x-user-login") || context?.userLogin;
         if (!userLogin) return Response.json({ success: false, error: "An authenticated broker account is required." }, { status: 401 });
-        const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
-        const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD" ? rawEnvironment : context?.environment;
+        const rawEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
+        const environment = rawEnvironment === "paper" || rawEnvironment === "live" ? rawEnvironment : context?.environment;
         // Issue #2337 cutover (R-2): the on-demand trigger
         // collects through the env-aware build's IV store —
         // D1 when AGENT_DB is bound — the same store the
@@ -4030,8 +4031,8 @@ export async function handleSchedulesRoutes(
         const context = await deps.getScreenerExecutionContext();
         const userLogin = request.headers.get("x-user-login") || context?.userLogin;
         if (!userLogin) return Response.json({ success: false, error: "An authenticated broker account is required." }, { status: 401 });
-        const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
-        const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD"
+        const rawEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
+        const environment = rawEnvironment === "paper" || rawEnvironment === "live"
           ? rawEnvironment
           : context?.environment;
         // Issue #1661: platformDeps threads the DO storage handle so
@@ -4084,8 +4085,8 @@ export async function handleSchedulesRoutes(
         const context = await deps.getScreenerExecutionContext();
         const userLogin = request.headers.get("x-user-login") || context?.userLogin;
         if (!userLogin) return Response.json({ success: false, error: "An authenticated broker account is required." }, { status: 401 });
-        const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
-        const environment = rawEnvironment === "TEST" || rawEnvironment === "PROD"
+        const rawEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
+        const environment = rawEnvironment === "paper" || rawEnvironment === "live"
           ? rawEnvironment
           : context?.environment;
         if (!deps.submitAsyncJob) return Response.json({ success: false, error: "Feed submission is not wired on this host." }, { status: 500 });
@@ -4151,7 +4152,7 @@ export async function handleSchedulesRoutes(
           },
           stage: "feed",
           ...(chainId ? { chainId } : {}),
-        } as import("../../types").AsyncJobSubmission);
+        } as import("../../../types").AsyncJobSubmission);
         return Response.json({ ...submitted, stage: "feed", ...(chainId ? { chainId } : {}) });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to submit feed snapshot" }, { status: 500 });

@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { handleCatalogRoutes, type CatalogRouteDeps } from "../src/agents/routes/catalog";
+import { handleCatalogRoutes, type CatalogRouteDeps } from "../src/server/routes/handlers/catalog";
 import {
   getFileDefinition,
   type CatalogFileDefinition,

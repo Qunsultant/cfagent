@@ -97,6 +97,7 @@
  * projection replays are no-ops.
  */
 
+import type { TradingMode } from "../config/modeSwitch";
 import type { StageName } from "../messaging/messagingPorts";
 import type { ScenarioDefinition } from "../services/goalScenarioEngine";
 import type { OptionScreenerFilter, StageChainConfig, StockScreenerFilter } from "../types";
@@ -340,7 +341,7 @@ export interface WorkflowJobCommand {
   filters?: Record<string, unknown>;
   maxItems?: number;
   maxSymbols?: number;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   portfolioContext?: boolean;
   /** Whether the deliver step runs (manual routes resolve it via #6761 delivery defaults). */
   deliver?: boolean;

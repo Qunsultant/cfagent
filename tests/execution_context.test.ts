@@ -91,7 +91,7 @@ function baseInput(
     tenantId: "tenant-a",
     taskId: "task-1",
     serviceId: "screener",
-    environment: "sandbox",
+    environment: "paper",
     permission: "task:create",
     nowMs: NOW,
     ...overrides,
@@ -126,7 +126,7 @@ describe("resolveExecutionContext", () => {
     expect(result.context.initiatingPrincipalId).toBe("user-1");
     expect(result.context.taskId).toBe("task-1");
     expect(result.context.serviceId).toBe("screener");
-    expect(result.context.environment).toBe("sandbox");
+    expect(result.context.environment).toBe("paper");
     expect(result.context.policyVersion).toBe(AUTHORIZATION_POLICY_VERSION);
     expect(result.context.correlationId).toBe("corr-1");
     expect(Object.isFrozen(result.context)).toBe(true);
@@ -334,21 +334,21 @@ describe("narrowExecutionContext", () => {
     expect(child.context.delegationId).toBe("delegation-1");
   });
 
-  it("denies sandbox to live escalation", async () => {
+  it("denies paper to live escalation", async () => {
     const parent = await resolvedContext();
     const child = narrowExecutionContext(parent, { environment: "live" });
     expect(child.ok).toBe(false);
     if (!child.ok) expect(child.code).toBe("ENVIRONMENT_ESCALATION");
   });
 
-  it("allows live to sandbox narrowing", async () => {
+  it("allows live to paper narrowing", async () => {
     const parent = await resolvedContext({
       environment: "live",
       approvalReference: "approval-1",
     });
-    const child = narrowExecutionContext(parent, { environment: "sandbox" });
+    const child = narrowExecutionContext(parent, { environment: "paper" });
     expect(child.ok).toBe(true);
-    if (child.ok) expect(child.context.environment).toBe("sandbox");
+    if (child.ok) expect(child.context.environment).toBe("paper");
   });
 
   it("denies changing the connection on an existing context", async () => {

@@ -26,6 +26,7 @@
  * `tenantProviders` â†” trading cycle that `channelBroker.ts` documents.
  */
 import type { Env } from "../types";
+import type { TradingMode } from "../config/modeSwitch";
 import { BROKER_CATALOG, isBrokerId, type BrokerId } from "../trading";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import { resolveTenantBroker } from "./tenantProviders";
@@ -64,8 +65,8 @@ export interface RunBrokerContext {
 
 export interface ResolveRunBrokerContextInput {
   readonly env: Env;
-  /** The schedule's environment (TEST/PROD) used for mode inference. */
-  readonly environment?: string;
+  /** The schedule's canonical trading mode used for mode inference. */
+  readonly environment?: TradingMode;
   readonly selection?: RunBrokerSelection;
   /** When set, the broker must declare this capability or the run is refused. */
   readonly requireCapability?: BrokerCapability;

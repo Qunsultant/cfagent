@@ -1,3 +1,4 @@
+import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useMemo } from "react";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { SCREENING_ASSET_CLASSES } from "./screeningAdapters";
@@ -69,7 +70,7 @@ export function isValidScreenerTab(tab: unknown): tab is ScreenersHubTab {
 }
 
 interface ScreenersHubProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
   onStocksLoaded?: (rows: ScreenedStockItem[]) => void;
   onSendPrompt?: (prompt: string, sourceTab?: string) => void;

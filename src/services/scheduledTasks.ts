@@ -8,6 +8,7 @@
  * - Persistent scheduled task reminders with SQLite auditing.
  */
 
+import type { TradingMode } from "../config/modeSwitch";
 import type { Env, ScheduledTaskResult, StageChainConfig, TradeRecord, ScreenedStockItem } from "../types";
 import { DatabaseORM, type SqlStorage } from "../orm";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
@@ -234,7 +235,7 @@ export interface AutonomousOptionsAnalysisOptions {
   slackChannel?: string;
   emailTo?: string;
   webhookUrl?: string;
-  environment?: string;
+  environment?: TradingMode;
   trigger?: JobRunTrigger;
   userLogin?: string;
   /** Issue #2216: the arming schedule's id, when the caller knows it
@@ -274,7 +275,7 @@ export interface AutonomousStrategyDiscoveryOptions {
    *  constraints only. No thesis, target, or IV direction exists on
    *  the type; validateNoViewRequest rejects smuggled view fields. */
   constraintSets?: NoViewStrategyRequest[];
-  environment?: string;
+  environment?: TradingMode;
   trigger?: JobRunTrigger;
   userLogin?: string;
   /** Issue #5100 (F3 of #5094): the binding tuple stamped at
@@ -528,7 +529,7 @@ export function resolveScheduledStockProvider(
  */
 async function resolveDiscoveryRunMode(
   env: import("../types").Env,
-  environment: string | undefined
+  environment: TradingMode | undefined
 ): Promise<{ mode: "live" | "paper"; modeSource: EffectiveModeSource } | undefined> {
   const brokerId = await resolveTenantBroker(env);
   const effective = await resolveScheduledEffectiveMode({ env, brokerId, environment });
@@ -618,7 +619,7 @@ export interface ScheduledFirerHostDispatch {
  */
 export async function resolveScheduledFirerHostDispatch(
   env: Env,
-  environment: string | undefined,
+  environment: TradingMode | undefined,
   snapshotInput?: FeedSnapshotInput,
   // Issue #5189: the schedule's own broker/mode/account selection, when stored.
   selection?: RunBrokerSelection,
@@ -841,7 +842,7 @@ export class ScheduledTasksService {
    * env-first: ETradeService's orm-first overload would otherwise
    * drop the env argument.
    */
-  private createETradeService(userLogin: string, environment?: string): ETradeService {
+  private createETradeService(userLogin: string, environment?: TradingMode): ETradeService {
     return this.orm
       ? new ETradeService(this.orm, this.env, userLogin, environment)
       : new ETradeService(this.env, undefined, userLogin, environment);
@@ -1024,7 +1025,7 @@ export class ScheduledTasksService {
    */
   private async guardScheduledAuth(
     userLogin: string,
-    environment: string | undefined,
+    environment: TradingMode | undefined,
     kind: "stock" | "options",
     label: string,
     trace?: ScreenerTrace
@@ -1314,7 +1315,7 @@ export class ScheduledTasksService {
       universe?: string;
       maxItems?: number;
       userLogin?: string;
-      environment?: "TEST" | "PROD";
+      environment?: TradingMode;
       trigger?: JobRunTrigger;
       emailTo?: string;
       slackChannel?: string;
@@ -1599,7 +1600,7 @@ export class ScheduledTasksService {
     universe?: string;
     maxItems?: number;
     userLogin?: string;
-    environment?: "TEST" | "PROD";
+    environment?: TradingMode;
     trigger?: JobRunTrigger;
     emailTo?: string;
     slackChannel?: string;
@@ -2260,7 +2261,7 @@ export class ScheduledTasksService {
     symbols?: string[];
     assetClasses?: ("stocks" | "options")[];
     userLogin?: string;
-    environment?: "TEST" | "PROD";
+    environment?: TradingMode;
     trigger?: "manual" | "scheduled";
     emailTo?: string;
     /** Issue #2216: the arming schedule's id, when the caller knows it. */
@@ -3282,7 +3283,7 @@ export class ScheduledTasksService {
           screenType: "options",
           universe: effectiveUniverse || "symbols",
           userLogin,
-          environment: options.environment as "TEST" | "PROD" | undefined,
+          environment: options.environment as TradingMode | undefined,
           brokerId: chainBrokerId,
           dataProviderId: chainTenantProviders.dataProviderId,
           ...(chainEffectiveMode
@@ -5725,7 +5726,7 @@ export class ScheduledTasksService {
    * / diagnostic runs); the daily schedule passes nothing.
    */
   async collectDailyIvHistory(
-    options: { symbols?: string[]; environment?: string } = {}
+    options: { symbols?: string[]; environment?: TradingMode } = {}
   ): Promise<ScheduledTaskResult<IvCollectionReport & { trackedCount: number }>> {
     const timestamp = new Date().toISOString();
 

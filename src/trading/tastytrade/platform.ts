@@ -30,6 +30,7 @@ import type {
   PlaceOrderParams,
 } from "../interfaces";
 import { TASTYTRADE_CONFIG } from "../../config/tastytrade";
+import type { TradingMode } from "../../config/modeSwitch";
 import { AGENT_DIDS, createDidAttestationSync, getUserDid } from "../../agents/did";
 import { NeutralMarketScreener } from "../neutralMarketScreener";
 import { platformQuoteSource } from "../stockQuoteSource";
@@ -113,7 +114,7 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
   private readonly env: Env;
   private readonly orm: DatabaseORM | undefined;
   private readonly userLogin: string;
-  private readonly overrideEnv?: string;
+  private readonly overrideEnv?: TradingMode;
   private readonly fetchImpl: typeof fetch;
   private readonly userAgent: string;
   private session: TastytradeOAuthSession | null = null;
@@ -123,7 +124,7 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
     env: Env,
     orm: DatabaseORM | undefined,
     userLogin: string,
-    overrideEnv?: string,
+    overrideEnv?: TradingMode,
     deps: TastytradePlatformDeps = {},
   ) {
     this.env = env;
@@ -205,7 +206,7 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
         mode: vocabulary.mode[side],
         protocol: vocabulary.protocol,
         environment: vocabulary.environment[side],
-        activeEnvironment: side === "live" ? "PROD" : "TEST",
+        activeEnvironment: side,
         apiUrl: baseUrl,
         credentialSource: "none",
         oauthAuthenticated: false,
@@ -222,7 +223,7 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
         mode: vocabulary.mode[side],
         protocol: vocabulary.protocol,
         environment: vocabulary.environment[side],
-        activeEnvironment: side === "live" ? "PROD" : "TEST",
+        activeEnvironment: side,
         apiUrl: creds.baseUrl,
         credentialSource: creds.source === "stored" ? "user" : "deployment",
         oauthAuthenticated: true,
@@ -237,7 +238,7 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
         mode: vocabulary.mode[side],
         protocol: vocabulary.protocol,
         environment: vocabulary.environment[side],
-        activeEnvironment: side === "live" ? "PROD" : "TEST",
+        activeEnvironment: side,
         apiUrl: creds.baseUrl,
         credentialSource: creds.source === "stored" ? "user" : "deployment",
         oauthAuthenticated: false,

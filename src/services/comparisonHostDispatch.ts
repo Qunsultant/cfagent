@@ -29,6 +29,7 @@
  * fetch, the envelope, and the response. The sync branches are
  * the route's dispatch verbatim, moved, not rewritten.
  */
+import type { TradingMode } from "../config/modeSwitch";
 import type { Env } from "../types";
 import type { SqlStorage } from "../orm";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
@@ -118,7 +119,7 @@ export function comparisonDispatchRoute(input: {
 export function resolveComparisonHostDispatch(
   env: Env,
   brokerId: string,
-  overrideEnv: "TEST" | "PROD" | undefined,
+  overrideEnv: TradingMode | undefined,
   userLogin?: string,
 ): { decision: ComparisonHostDispatchDecision; broker: BrokerStageInput | null } {
   const broker = discoveryBrokerStageInput(brokerId, env, overrideEnv);
@@ -234,7 +235,7 @@ export async function runComparisonViaHost(args: {
  */
 export async function runPanelComparison(args: {
   env: Env;
-  requestedEnv: "TEST" | "PROD" | undefined;
+  requestedEnv: TradingMode | undefined;
   userLogin: string;
   brokerId: string;
   request: StrategyRequest;

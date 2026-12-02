@@ -16,11 +16,11 @@
 import { unauthenticatedResponse } from "./routeIdentity";
 import { executeUnifiedOptions } from "./etradeOptionsScreen";
 import type { EtradeOptionsRouteDeps } from "./etradeOptions";
-import { rebuildOptionsRegenerateRequest } from "../../services/optionsRegenerate";
+import { rebuildOptionsRegenerateRequest } from "../../../services/optionsRegenerate";
 import {
   listScheduledReports,
   resolveCanonicalReportBodyWithBackfill,
-} from "../../services/scheduledReports";
+} from "../../../services/scheduledReports";
 
 /**
  * Match and handle `POST /trading/options/regenerate`.

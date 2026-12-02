@@ -1,3 +1,4 @@
+import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { apiFetch as fetch } from "./apiFetch";
@@ -130,7 +131,7 @@ interface Tracking {
 }
 
 interface GoalScreenPanelProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
 }
 

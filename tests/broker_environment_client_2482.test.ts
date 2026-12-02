@@ -43,13 +43,13 @@ describe("broker environment client module (#2482)", () => {
   // in CI shard 4/4 (run #11564) and locally on the PR-head tree.
   // Same slow-first-import pattern as trading-boundary.test.ts,
   // which also uses 120s. Assertions unchanged.
-  it("clears both stale keys on import and defaults to TEST (paper, #3857)", { timeout: 120_000 }, async () => {
+  it("clears both stale keys on import and defaults to paper (#3857)", { timeout: 120_000 }, async () => {
     window.localStorage.setItem("cfagent_env", "TEST");
     window.localStorage.setItem("etrade_active_env", "PROD");
     const mod = await importModule();
     expect(window.localStorage.getItem("cfagent_env")).toBeNull();
     expect(window.localStorage.getItem("etrade_active_env")).toBeNull();
-    expect(mod.getBrokerEnvironment()).toBe("TEST");
+    expect(mod.getBrokerEnvironment()).toBe("paper");
   });
 
   it("stale-key disagreement resolves to TEST, never to either stale key", async () => {
@@ -58,16 +58,14 @@ describe("broker environment client module (#2482)", () => {
     window.localStorage.setItem("cfagent_env", "TEST");
     window.localStorage.setItem("etrade_active_env", "PROD");
     const mod = await importModule();
-    expect(mod.getBrokerEnvironment()).toBe("TEST");
+    expect(mod.getBrokerEnvironment()).toBe("paper");
     expect(window.localStorage.getItem("cfagent_env")).toBeNull();
     expect(window.localStorage.getItem("etrade_active_env")).toBeNull();
   });
 
   it("fetch adopts the server selection and broadcasts it", async () => {
-    // The server returns PROD — a change from the TEST (paper) import
-    // default, so adoption broadcasts. (A server TEST would adopt
-    // silently: the value is already TEST, so there is nothing to
-    // converge — setCurrent is a no-op when the value is unchanged.)
+    // The server returns live — a change from the paper import default,
+    // so adoption broadcasts.
     const seen: unknown[] = [];
     window.addEventListener("etrade-env-changed", (e) => {
       seen.push((e as CustomEvent).detail?.env);
@@ -76,26 +74,26 @@ describe("broker environment client module (#2482)", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         expect(String(input)).toBe("/api/broker/etrade/environment");
-        return jsonResponse({ environment: "PROD" });
+        return jsonResponse({ environment: "live" });
       }),
     );
     const mod = await importModule();
     const adopted = await mod.fetchBrokerEnvironment();
-    expect(adopted).toBe("PROD");
-    expect(mod.getBrokerEnvironment()).toBe("PROD");
-    expect(seen).toEqual(["PROD"]);
+    expect(adopted).toBe("live");
+    expect(mod.getBrokerEnvironment()).toBe("live");
+    expect(seen).toEqual(["live"]);
   });
 
   it("fetch failure or an invalid server value keeps the current value", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ environment: "BOGUS" })));
     const mod = await importModule();
-    expect(await mod.fetchBrokerEnvironment()).toBe("TEST");
-    expect(mod.getBrokerEnvironment()).toBe("TEST");
+    expect(await mod.fetchBrokerEnvironment()).toBe("paper");
+    expect(mod.getBrokerEnvironment()).toBe("paper");
 
     vi.stubGlobal("fetch", vi.fn(async () => {
       throw new Error("network down");
     }));
-    expect(await mod.fetchBrokerEnvironment()).toBe("TEST");
+    expect(await mod.fetchBrokerEnvironment()).toBe("paper");
   });
 
   it("switch POSTs the target, adopts the echoed value, and writes no local key", async () => {
@@ -104,16 +102,16 @@ describe("broker environment client module (#2482)", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         calls.push({ url: String(input), body: init?.body ? JSON.parse(String(init.body)) : undefined });
-        return jsonResponse({ success: true, environment: "TEST" });
+        return jsonResponse({ success: true, environment: "paper" });
       }),
     );
     const mod = await importModule();
-    const adopted = await mod.switchBrokerEnvironment("TEST");
-    expect(adopted).toBe("TEST");
-    expect(mod.getBrokerEnvironment()).toBe("TEST");
+    const adopted = await mod.switchBrokerEnvironment("paper");
+    expect(adopted).toBe("paper");
+    expect(mod.getBrokerEnvironment()).toBe("paper");
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe("/api/environment/switch");
-    expect(calls[0].body).toEqual({ environment: "TEST" });
+    expect(calls[0].body).toEqual({ environment: "paper" });
     expect(window.localStorage.getItem("cfagent_env")).toBeNull();
     expect(window.localStorage.getItem("etrade_active_env")).toBeNull();
   });
@@ -121,7 +119,7 @@ describe("broker environment client module (#2482)", () => {
   it("switch failure keeps the current value and writes nothing", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: "nope" }, 500)));
     const mod = await importModule();
-    expect(await mod.switchBrokerEnvironment("TEST")).toBe("TEST");
-    expect(mod.getBrokerEnvironment()).toBe("TEST");
+    expect(await mod.switchBrokerEnvironment("paper")).toBe("paper");
+    expect(mod.getBrokerEnvironment()).toBe("paper");
   });
 });

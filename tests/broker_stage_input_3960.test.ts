@@ -427,10 +427,10 @@ describe("residency factory resolves the chain source from the stage input (#396
     const platform = fakePlatform();
     const env = { SOME: "env" } as unknown as Env;
     for (const [broker, mode, token] of [
-      ["alpaca", "paper", "TEST"],
-      ["alpaca", "live", "PROD"],
-      ["etrade", "paper", "TEST"],
-      ["public", "live", "PROD"],
+      ["alpaca", "paper", "paper"],
+      ["alpaca", "live", "live"],
+      ["etrade", "paper", "paper"],
+      ["public", "live", "live"],
     ] as const) {
       const source = resolveChainSourceForRequest(
         env,
@@ -453,10 +453,10 @@ describe("residency factory resolves the chain source from the stage input (#396
       expect((source as OptionChainSource).overrideEnv).toBe(token);
     }
     expect(calls).toEqual([
-      { broker: "alpaca", overrideEnv: "TEST", login: "tester" },
-      { broker: "alpaca", overrideEnv: "PROD", login: "tester" },
-      { broker: "etrade", overrideEnv: "TEST", login: "tester" },
-      { broker: "public", overrideEnv: "PROD", login: "tester" },
+      { broker: "alpaca", overrideEnv: "paper", login: "tester" },
+      { broker: "alpaca", overrideEnv: "live", login: "tester" },
+      { broker: "etrade", overrideEnv: "paper", login: "tester" },
+      { broker: "public", overrideEnv: "live", login: "tester" },
     ]);
   });
 
@@ -564,7 +564,7 @@ describe("residency factory resolves the chain source from the stage input (#396
         expect(source).toBeDefined();
         expect(typeof source?.getOptionChains).toBe("function");
         expect(typeof source?.getOptionExpireDates).toBe("function");
-        expect(source?.overrideEnv).toBe(mode === "paper" ? "TEST" : "PROD");
+        expect(source?.overrideEnv).toBe(mode);
       }
     }
   });
@@ -572,7 +572,7 @@ describe("residency factory resolves the chain source from the stage input (#396
   it("multiple pairs resolve simultaneously — no singleton state, no cross-run leakage", () => {
     const seen: Array<{ broker: string; mode: string }> = [];
     const resolvePlatform = (broker: string, _env: Env, _login: string, overrideEnv?: string) => {
-      seen.push({ broker, mode: overrideEnv === "PROD" ? "live" : "paper" });
+      seen.push({ broker, mode: overrideEnv === "live" ? "live" : "paper" });
       return fakePlatform();
     };
     const first = resolveChainSourceForRequest(

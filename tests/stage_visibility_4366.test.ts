@@ -26,7 +26,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
-import { handleJobDefinitionsRoutes } from "../src/agents/routes/jobDefinitions";
+import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
 import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator/scheduleCallbacks";
 import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "../src/config/jobDefinitionScheduling";
@@ -217,7 +217,7 @@ describe("4366-P06 the run parameters are bound and the mutation is CSRF-safe", 
   });
 
   it("the route passes the parameters through, and the client sends them with CSRF", () => {
-    const route = readFileSync(join(root, "src/agents/routes/jobDefinitions.ts"), "utf8");
+    const route = readFileSync(join(root, "src/server/routes/handlers/jobDefinitions.ts"), "utf8");
     expect(route).toContain("deps.defineJobFromSpec(spec.id, jobId, params, {");
     const client = readFileSync(join(root, "src/client/WorkflowDefinitionFlow.tsx"), "utf8");
     expect(client).toContain("csrfHeaders()");

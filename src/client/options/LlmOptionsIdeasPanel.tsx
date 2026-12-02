@@ -1,3 +1,4 @@
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import { useState } from "react";
 import { Button, Card, CardHeader, Flex, Notice, PageSection, Stack, Table, TextInput, FieldShell, type TableColumn } from "../components/ui";
 import { apiFetch as fetch } from "../apiFetch";
@@ -60,7 +61,7 @@ const contractColumns: TableColumn<ContractDetailRow>[] = [
 ];
 
 export interface LlmOptionsIdeasPanelProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
 }
 

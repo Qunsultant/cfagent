@@ -24,6 +24,7 @@ import {
 import { resolveTenantBroker } from "./tenantProviders";
 import type { Env } from "../types";
 import type { DatabaseORM } from "../orm";
+import type { TradingMode } from "../config/modeSwitch";
 
 const ACTIONS = ["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"] as const;
 const ORDER_TYPES = ["MARKET", "LIMIT", "STOP", "STOP_LIMIT"] as const;
@@ -45,7 +46,7 @@ export interface BrokerOrderPreviewInput {
   assetClass?: string;
   optionLegs?: unknown[];
   strategyNetDebit?: number;
-  requestedEnv?: string;
+  requestedEnv?: TradingMode;
 }
 
 export interface BrokerOrderPreviewResult {

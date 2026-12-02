@@ -1,3 +1,4 @@
+import type { TradingMode } from "../config/modeSwitch";
 import { PortThink } from "../actors/thinkAdapter";
 import type {
   ThinkStepContext,
@@ -102,7 +103,7 @@ import {
   makeRunScheduleCallback,
   makeScheduleAlarmsPort,
   type SchedulesRouteDeps,
-} from "./routes/schedules";
+} from "../server/routes/handlers/schedules";
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
   CREATABLE_SCHEDULE_CALLBACKS,
@@ -1607,14 +1608,14 @@ export class ScheduledAgent extends PortThink {
     // orchestrator keeps both for its own requests until then.
     await this.ensureScheduleTables();
     const userLogin = request.headers.get("x-user-login") || "";
-    const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
+    const rawEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
     const storage = this.ctx?.storage;
     if (isLoginShaped(userLogin) && storage && typeof storage.put === "function") {
       const previous = await this.getScreenerExecutionContext();
       const context: ScreenerExecutionContext = {
         userLogin,
         environment:
-          rawEnvironment === "TEST" || rawEnvironment === "PROD"
+          rawEnvironment === "paper" || rawEnvironment === "live"
             ? rawEnvironment
             : previous?.environment,
       };
@@ -2180,7 +2181,7 @@ export class ScheduledAgent extends PortThink {
     broadcast?: boolean;
     trigger?: JobRunTrigger;
     userLogin?: string;
-    environment?: "TEST" | "PROD";
+    environment?: TradingMode;
     emailTo?: string;
     slackChannel?: string;
     webhookUrl?: string;
@@ -2231,7 +2232,7 @@ export class ScheduledAgent extends PortThink {
     assetClasses?: ("stocks" | "options")[];
     trigger?: "manual" | "scheduled";
     userLogin?: string;
-    environment?: "TEST" | "PROD";
+    environment?: TradingMode;
     emailTo?: string;
     slackChannel?: string;
     pushToSlack?: boolean;
@@ -2399,7 +2400,7 @@ export class ScheduledAgent extends PortThink {
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (collectIvHistory);
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks).
-  async collectIvHistory(payload?: { symbols?: string[]; environment?: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
+  async collectIvHistory(payload?: { symbols?: string[]; environment?: TradingMode; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
     return recordScheduleCallbackRun(
       this.ctx.storage.sql,
       "collectIvHistory",

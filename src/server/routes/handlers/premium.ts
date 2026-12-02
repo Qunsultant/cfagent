@@ -43,24 +43,24 @@ import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
   payerScopeId,
-} from "../../services/agenticPayments";
-import { MarketDataResearchService } from "../../services/marketDataResearch";
-import { UnifiedOptionsService } from "../../trading";
-import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
-import { parseOptionsScreenRequest } from "../../trading";
-import type { CaptureBlobStorage } from "../../trading";
-import { getCuratedStockBySymbol } from "../../config/curatedStockUniverse";
-import type { NasdaqStockListing } from "../../services/nasdaqListings";
-import { sha256Hex } from "../../services/scheduledReports";
+} from "../../../services/agenticPayments";
+import { MarketDataResearchService } from "../../../services/marketDataResearch";
+import { UnifiedOptionsService } from "../../../trading";
+import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { parseOptionsScreenRequest } from "../../../trading";
+import type { CaptureBlobStorage } from "../../../trading";
+import { getCuratedStockBySymbol } from "../../../config/curatedStockUniverse";
+import type { NasdaqStockListing } from "../../../services/nasdaqListings";
+import { sha256Hex } from "../../../services/scheduledReports";
 import {
   manualWorkflowJobId,
   tryStartScreenerWorkflow,
   workflowTenantId,
-} from "../../workflows/screenerWorkflowRoutes";
-import { runStockScreenViaEngine } from "../../workflows/runStockScreenViaEngine";
-import type { Env } from "../../types";
-import type { DatabaseORM, SqlStorage } from "../../orm";
-import type { ScreenerAgent } from "../screener-agent";
+} from "../../../workflows/screenerWorkflowRoutes";
+import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
+import type { Env } from "../../../types";
+import type { DatabaseORM, SqlStorage } from "../../../orm";
+import type { ScreenerAgent } from "../../../agents/screener-agent";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
   PAYMENTS_CONFIRM_MODE_SWITCH,
@@ -78,33 +78,34 @@ import {
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
   type ResolvedPaymentsSwitch,
-} from "../../config/agenticPaymentsModes";
-import { levelsFromOutcome } from "../../config/modeSwitch";
-import { universalModesOf } from "../../config/universalModes";
-import { createCanonicalReportStorePorts } from "../../data/createCanonicalReportStorePorts";
-import { createCommercialAdapter } from "../../data/createCommercialPorts";
-import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
-import { resolveTenantDataProviderSelection } from "../../services/tenantProviders";
-import type { StoreTier } from "../../data/commercialPorts";
-import { isUnlimitedFreeGrantActive } from "../../data/commercialPorts";
-import { resolveEffectiveTier } from "../../data/subscriptionPorts";
-import type { MeteredGateOptions } from "../../services/meteredPaymentGate";
-import { meteredGateRefusal } from "../../services/meteredPaymentGate";
-import { getApprovedPremiumPrice } from "../../data/createPriceCataloguePorts";
-import type { PremiumPriceFamily } from "../../data/priceCataloguePorts";
-import { screenAlreadyRunningDetails } from "../../services/screenInFlight";
-import { quotaExceededDetails } from "../../security/userRequestQuota";
-import { generationId, newRunId } from "../../services/executionTreeIds";
-import { PREMIUM_QUOTA_KINDS, chargePremiumQuota, premiumQuotaRefusalBody } from "../../services/premiumQuota";
+} from "../../../config/agenticPaymentsModes";
+import { levelsFromOutcome } from "../../../config/modeSwitch";
+import { universalModesOf } from "../../../config/universalModes";
+import { createCanonicalReportStorePorts } from "../../../data/createCanonicalReportStorePorts";
+import { createCommercialAdapter } from "../../../data/createCommercialPorts";
+import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
+import { resolveTenantDataProviderSelection } from "../../../services/tenantProviders";
+import type { StoreTier } from "../../../data/commercialPorts";
+import { isUnlimitedFreeGrantActive } from "../../../data/commercialPorts";
+import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
+import type { MeteredGateOptions } from "../../../services/meteredPaymentGate";
+import { meteredGateRefusal } from "../../../services/meteredPaymentGate";
+import { getApprovedPremiumPrice } from "../../../data/createPriceCataloguePorts";
+import type { PremiumPriceFamily } from "../../../data/priceCataloguePorts";
+import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
+import { quotaExceededDetails } from "../../../security/userRequestQuota";
+import { generationId, newRunId } from "../../../services/executionTreeIds";
+import { PREMIUM_QUOTA_KINDS, chargePremiumQuota, premiumQuotaRefusalBody } from "../../../services/premiumQuota";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import {
   resolvePayerWalletIdentity,
   type WalletLoginResolver,
-} from "../../security/payerWalletIdentity";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../security/payerWalletIdentity";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
+import type { TradingMode } from "../../../config/modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -127,7 +128,7 @@ export interface PremiumRouteDeps {
    * only so a test can substitute the seam — it never selects
    * a different engine.
    */
-  runStockScreenViaEngine?: import("../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
+  runStockScreenViaEngine?: import("../../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
   /** Canonical-copy screener persistence (owner: OrchestratorAgent.persistScreenerReportCanonical) — optional in Worker mode. */
   persistScreenerReportCanonical?: (result: {
     timestamp: string;
@@ -480,8 +481,8 @@ export async function handlePremiumRoutes(
         if (!quota.ok) {
           return { success: false, service: tier.name, receipt, ...premiumQuotaRefusalBody(quota) };
         }
-        const rawEnvHdr = (request.headers.get("x-environment") || url.searchParams.get("env") || "").toUpperCase().trim();
-        const reqEnvLocal = (rawEnvHdr === "TEST" || rawEnvHdr === "PROD") ? rawEnvHdr : undefined;
+        const rawEnvHdr = (request.headers.get("x-environment") || url.searchParams.get("env") || "").toLowerCase().trim();
+        const reqEnvLocal: TradingMode | undefined = rawEnvHdr === "paper" || rawEnvHdr === "live" ? rawEnvHdr : undefined;
         // Issue #982 (screening consolidation S2): the paid scan
         // executes through UnifiedOptionsService — the same service
         // the REST routes call — instead of a route-local engine. The

@@ -1214,9 +1214,9 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
             ? payload.mode === "live"
               ? "live"
               : "paper"
-            : environment === "TEST"
+            : environment === "paper"
               ? "paper"
-              : environment === "PROD"
+              : environment === "live"
                 ? "live"
                 : "";
         const account = accountScoped

@@ -1,23 +1,21 @@
 /**
- * Effective live/paper mode for a scheduled run (issue #3655, item 4
+ * Effective paper/live mode for a scheduled run (issue #3655, item 4
  * as amended 2026-11-07).
  *
  * The schedule's stated environment is NOT the run's mode. For
  * Alpaca, resolveAlpacaTradingBase (src/trading/alpaca/platform.ts)
- * prioritizes an explicit env.ALPACA_TRADING_TYPE="live" pin over the
- * schedule's environment (overrideEnv="TEST"): a run can execute LIVE
- * while its schedule says paper. #3668 owns the toggle itself — this
- * module does not re-fix it. What this module does is record what
- * actually governed the run, so the run record can never claim
- * "paper" while the run executed live:
+ * honors an explicit paper schedule as a safety downshift before the
+ * deployment-wide ALPACA_TRADING_TYPE pin. #3668 owns the toggle
+ * itself — this module does not re-fix it. What this module does is
+ * record what actually governed the run:
  *
  *   mode: the EFFECTIVE live/paper mode for this run.
  *   isLive: the same fact as a boolean (mode === "live"), carried
  *     explicitly so a reader never has to re-derive it.
  *   modeSource: which resolver leg produced it —
- *     "pin" (an explicit ALPACA_TRADING_TYPE deployment pin),
- *     "selection" (the tenant's schedule environment, TEST→paper /
- *       PROD→live, the catalog mapping), or
+ *   "pin" (an explicit ALPACA_TRADING_TYPE deployment pin),
+ *     "selection" (the tenant's canonical scheduled mode, per the
+ *       catalog mapping), or
  *     "inference" (the Alpaca base URL's host, paper-api or not).
  *
  * For a non-Alpaca broker there is no pin/inference leg: the mode is
@@ -37,6 +35,7 @@
 import { tradingTypeFor } from "../trading";
 import type { BrokerId } from "./tenantProviders";
 import type { Env } from "../types";
+import type { TradingMode } from "../config/modeSwitch";
 
 /** Which resolver leg produced the run's effective mode. */
 export type EffectiveModeSource = "pin" | "selection" | "inference";
@@ -63,7 +62,7 @@ export function isEffectiveModeSource(value: unknown): value is EffectiveModeSou
 export async function resolveScheduledEffectiveMode(args: {
   env: Partial<Env>;
   brokerId: BrokerId | string;
-  environment?: string;
+  environment?: TradingMode;
 }): Promise<ScheduledEffectiveMode | undefined> {
   const { env, brokerId, environment } = args;
   try {
@@ -78,7 +77,7 @@ export async function resolveScheduledEffectiveMode(args: {
         modeSource: resolved.source,
       };
     }
-    if (environment !== "TEST" && environment !== "PROD") return undefined;
+    if (environment !== "paper" && environment !== "live") return undefined;
     const mode = tradingTypeFor(brokerId as BrokerId, environment);
     return { mode, isLive: mode === "live", modeSource: "selection" };
   } catch {

@@ -31,8 +31,8 @@ import { TradingPlatformRegistry, brokerSupports } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { isFeatureEnabled } from "../../../config/featureFlags";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The flag that owns this surface (#2853). */
 export const BROKER_PANEL_CONTRACT_FLAG = "broker_panel_contract";

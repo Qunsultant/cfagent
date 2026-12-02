@@ -4,8 +4,8 @@
  * What these tests defend:
  *   1. The broker list has ONE source (the catalog), so a second hand-written
  *      copy cannot drift again.
- *   2. `sandbox` is an environment, not a broker: it resolves to (etrade, TEST,
- *      paper) and never reaches a broker-facing surface as a broker name.
+ *   2. Trading selection accepts only canonical paper/live values; sandbox is
+ *      not a broker id or a trading mode.
  *   3. A broker reports ITS OWN status vocabulary — Alpaca must never report
  *      E*TRADE's protocol (the defect this slice fixes).
  *   4. The shared contract is broker-neutral: the E*TRADE-named types still
@@ -52,8 +52,8 @@ describe("broker catalog is the one source of broker facts (#3232)", () => {
 
   it("maps every environment to a trading type for every broker (total mapping)", () => {
     for (const id of ROUTED_BROKER_IDS) {
-      expect(tradingTypeFor(id, "TEST")).toBe("paper");
-      expect(tradingTypeFor(id, "PROD")).toBe("live");
+      expect(tradingTypeFor(id, "paper")).toBe("paper");
+      expect(tradingTypeFor(id, "live")).toBe("live");
     }
   });
 
@@ -64,23 +64,22 @@ describe("broker catalog is the one source of broker facts (#3232)", () => {
   });
 });
 
-describe("legacy `sandbox` resolves to the pair it always meant (#3232)", () => {
-  it("resolves sandbox to etrade + TEST + paper, flagged legacy", () => {
-    expect(resolveBrokerSelection({ broker: "sandbox" })).toEqual({
+describe("broker selection uses the canonical mode vocabulary (#3232, #6983)", () => {
+  it("accepts paper/live modes and rejects legacy mode spellings", () => {
+    expect(resolveBrokerSelection({ broker: "etrade", environment: "paper" })).toEqual({
       broker: "etrade",
-      environment: "TEST",
+      environment: "paper",
       tradingType: "paper",
-      legacy: true,
     });
-  });
-
-  it("is case-insensitive and lets an explicit environment win", () => {
-    expect(resolveBrokerSelection({ broker: "SANDBOX", environment: "prod" })).toEqual({
-      broker: "etrade",
-      environment: "PROD",
+    expect(resolveBrokerSelection({ broker: "ALPACA", environment: "LIVE" })).toEqual({
+      broker: "alpaca",
+      environment: "live",
       tradingType: "live",
-      legacy: true,
     });
+    expect(resolveBrokerSelection({ broker: "etrade", environment: "TEST" })).toBeNull();
+    expect(resolveBrokerSelection({ broker: "etrade", environment: "PROD" })).toBeNull();
+    expect(resolveBrokerSelection({ broker: "etrade", environment: "sandbox" })).toBeNull();
+    expect(resolveBrokerSelection({ broker: "sandbox", environment: "paper" })).toBeNull();
   });
 
   it("refuses an unknown broker instead of defaulting to one", () => {
@@ -89,17 +88,16 @@ describe("legacy `sandbox` resolves to the pair it always meant (#3232)", () => 
     expect(resolveBrokerSelection({})).toBeNull();
   });
 
-  it("refuses an unknown environment instead of silently choosing PROD", () => {
+  it("refuses an unknown mode instead of silently choosing one", () => {
     expect(resolveBrokerSelection({ broker: "alpaca", environment: "staging" })).toBeNull();
   });
 
-  it("requires an environment for a real broker rather than assuming one", () => {
+  it("requires a mode for a real broker rather than assuming one", () => {
     expect(resolveBrokerSelection({ broker: "alpaca" })).toBeNull();
-    expect(resolveBrokerSelection({ broker: "alpaca", environment: "TEST" })).toEqual({
+    expect(resolveBrokerSelection({ broker: "alpaca", environment: "paper" })).toEqual({
       broker: "alpaca",
-      environment: "TEST",
+      environment: "paper",
       tradingType: "paper",
-      legacy: false,
     });
   });
 });
@@ -110,7 +108,7 @@ describe("each broker reports its own status vocabulary (#3232)", () => {
     expect(paperStatus.protocol).toBe("alpaca_rest_v2");
     expect(paperStatus.mode).toBe("paper_api");
     expect(paperStatus.environment).toBe("paper");
-    expect(paperStatus.activeEnvironment).toBe("TEST");
+    expect(paperStatus.activeEnvironment).toBe("paper");
     // The defect being fixed: one broker's protocol surfacing on the other.
     expect(JSON.stringify(paperStatus).toLowerCase()).not.toContain("etrade");
     expect(JSON.stringify(paperStatus).toLowerCase()).not.toContain("oauth_rest");
@@ -122,7 +120,7 @@ describe("each broker reports its own status vocabulary (#3232)", () => {
     ).getStatus();
     expect(liveStatus.mode).toBe("live_api");
     expect(liveStatus.environment).toBe("live");
-    expect(liveStatus.activeEnvironment).toBe("PROD");
+    expect(liveStatus.activeEnvironment).toBe("live");
   });
 
   it("names the credential kind each broker actually uses", () => {
@@ -159,7 +157,7 @@ describe("the shared contract is broker-neutral, with the old names kept as alia
   it("the platform contract names no broker", () => {
     const source = readFileSync(new URL("../src/trading/interfaces.ts", import.meta.url), "utf8");
     expect(source).not.toContain("ETrade");
-    expect(source).toContain("export type TradingPlatformId = BrokerId | \"sandbox\";");
+    expect(source).toContain("export type TradingPlatformId = BrokerId;");
   });
 });
 

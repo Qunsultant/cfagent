@@ -35,7 +35,7 @@
  */
 import type { AgentContext, Schedule, ScheduleCriteria } from "agents";
 import type { Env } from "../../types";
-import type { SchedulesRouteDeps } from "../../agents/routes/schedules";
+import type { SchedulesRouteDeps } from "./handlers/schedules";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import { unifiedRecordToAgentSdkScheduleItem } from "../../services/agentScheduleCapability";
 import {

@@ -18,7 +18,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 
-import { handleReportsRoutes, type ReportsRouteDeps } from "../src/agents/routes/reports";
+import { handleReportsRoutes, type ReportsRouteDeps } from "../src/server/routes/handlers/reports";
 import { MockD1Database } from "./mock-d1";
 import { storeReportAtGeneration } from "../src/services/scheduledReports";
 

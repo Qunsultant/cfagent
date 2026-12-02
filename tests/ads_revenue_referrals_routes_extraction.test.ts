@@ -14,7 +14,7 @@
  * The domain's blocks are NOT contiguous in routeRequest (inventory group
  * between /schema/query and /audit; community group between /memory and the
  * payments block), so the extraction produced TWO handlers in
- * src/agents/routes/adsRevenueReferrals.ts, each invoked at the exact
+ * src/server/routes/handlers/adsRevenueReferrals.ts, each invoked at the exact
  * position its original blocks occupied. This pins (a) the route inventory
  * and relative order inside each handler, (b) the two call-site positions
  * in orchestrator.ts (route matching order is load-bearing), and (c) the
@@ -29,7 +29,7 @@ import {
   handleAdsRevenueReferralsRoutes,
   handleReferralsAdsRoutes,
   type AdsRevenueReferralsRouteDeps,
-} from "../src/agents/routes/adsRevenueReferrals";
+} from "../src/server/routes/handlers/adsRevenueReferrals";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -117,7 +117,7 @@ const callB = (method: string, path: string, body?: unknown, ctx?: AdsRevenueRef
 };
 
 describe("ads/revenue/referrals route inventory (extraction #366)", () => {
-  const moduleSrc = () => src("agents/routes/adsRevenueReferrals.ts");
+  const moduleSrc = () => src("server/routes/handlers/adsRevenueReferrals.ts");
 
   it("handler A conditions appear in the module in the original relative order", () => {
     const srcText = moduleSrc();
@@ -205,12 +205,12 @@ describe("ads/revenue/referrals route inventory (extraction #366)", () => {
     // Landmark rule (#405): anchor to the DELEGATION CALL, never to a
     // neighboring domain's inline block — slice 06 (#369) moved the inline
     // `if (path.endsWith("/memory"))` block into
-    // src/agents/routes/memoryReset.ts, so anchoring to the inline condition
+    // src/server/routes/handlers/memoryReset.ts, so anchoring to the inline condition
     // would resolve to indexOf -1 (trivially true, meaningless).
     const callBIdx = dispatchSrc.indexOf("handleReferralsAdsRoutes(execution, universal, ");
     expect(callBIdx).toBeGreaterThan(dispatchSrc.indexOf("handleMemoryResetRoutes(execution, universal, "));
     // Landmark swap (#370): slice 07 extracted the payments block into
-    // src/agents/routes/payments.ts, so the "// Multi-Gateway Payments & DID
+    // src/server/routes/handlers/payments.ts, so the "// Multi-Gateway Payments & DID
     // Management API" banner comment is gone from orchestrator.ts — anchoring
     // to it would resolve to indexOf -1. The payments DELEGATION CALL stands
     // at exactly the position the banner occupied.

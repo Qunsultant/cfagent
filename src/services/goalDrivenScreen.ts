@@ -32,6 +32,7 @@
  * READ-ONLY: screening never places, modifies, or cancels orders.
  */
 
+import type { TradingMode } from "../config/modeSwitch";
 import type {
   OptionScreenerFilter,
   StockScreenResult,
@@ -384,7 +385,7 @@ export async function runGoalStockLegViaWorkflow(args: {
   userLogin?: string;
   trigger: JobRunTrigger;
   idempotencyKey?: string;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   provider?: GoalScreenProvider;
 }): Promise<ScreeningResult> {
   const { stock } = args;
@@ -618,7 +619,7 @@ export interface GoalStockLegInput {
   userLogin: string;
   trigger: JobRunTrigger;
   idempotencyKey: string;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   provider?: GoalScreenProvider;
 }
 
@@ -633,7 +634,7 @@ export interface GoalOptionsLegInput {
   userLogin: string;
   trigger: JobRunTrigger;
   idempotencyKey: string;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
 }
 
 /**
@@ -818,7 +819,7 @@ export async function runGoalDrivenScreen(input: {
    *  call (a goal run carrying the provider override runs its
    *  stock leg on that provider). */
   stockWorkflow?: StockWorkflowDeps;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   provider?: GoalScreenProvider;
 }): Promise<GoalDrivenScreenResult> {
   const plan = buildGoalScreenPlan(input.scenario, {
@@ -925,7 +926,7 @@ export async function runGoalDrivenScreenWithLedger(input: {
   goalLegHost?: GoalLegHostInput;
   /** Issue #4279 ([One engine] #3550 S4): threaded to runGoalDrivenScreen - the stock leg runs the engine when present. */
   stockWorkflow?: StockWorkflowDeps;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   provider?: GoalScreenProvider;
 }): Promise<{ task: ScreenerTask; executed: boolean; result?: GoalDrivenScreenResult }> {
   const existing = (await input.ledger.list(200)).find(

@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,
@@ -349,16 +349,16 @@ describe("coded errors #5606: grep pins on the other converted route files", () 
     // (#6102 shifted the line from :995: the branch added 3 lines
     // above it in payments.ts; the line itself is unchanged.
     // #6983 batch 4 shifted it :999 → :1008 for the same reason.)
-    const documentedExceptions = new Set(["src/agents/routes/payments.ts:1008"]);
+    const documentedExceptions = new Set(["src/server/routes/handlers/payments.ts:1008"]);
     for (const file of [
-      "src/agents/routes/platformTenants.ts",
-      "src/agents/routes/platformAccounts.ts",
-      "src/agents/routes/platformChannels.ts",
-      "src/agents/routes/payments.ts",
-      "src/agents/routes/premium.ts",
-      "src/agents/routes/meter.ts",
-      "src/agents/routes/adsRevenueReferrals.ts",
-      "src/agents/routes/audit.ts",
+      "src/server/routes/handlers/platformTenants.ts",
+      "src/server/routes/handlers/platformAccounts.ts",
+      "src/server/routes/handlers/platformChannels.ts",
+      "src/server/routes/handlers/payments.ts",
+      "src/server/routes/handlers/premium.ts",
+      "src/server/routes/handlers/meter.ts",
+      "src/server/routes/handlers/adsRevenueReferrals.ts",
+      "src/server/routes/handlers/audit.ts",
     ]) {
       readSrc(file).split("\n").forEach((line, idx) => {
         if (documentedExceptions.has(`${file}:${idx + 1}`)) return;
@@ -377,7 +377,7 @@ describe("coded errors #5606: grep pins on the other converted route files", () 
   });
 
   it("meter.ts classifies duplicates by type, never by storage-dialect text", () => {
-    const src = readSrc("src/agents/routes/meter.ts");
+    const src = readSrc("src/server/routes/handlers/meter.ts");
     // v5: the dialect strings appear in the file's header COMMENT
     // (prose about the table's UNIQUE/PRIMARY KEY shape), not in
     // code — strip comments before matching, code only.
@@ -393,7 +393,7 @@ describe("coded errors #5606: grep pins on the other converted route files", () 
     // src/mcps/openaimp/commands.ts:810, which FS-5 (no MCP) leaves
     // unconverted; the route keeps the regex but answers a coded
     // 404 with a generic message. Any second site is a regression.
-    const src = readSrc("src/agents/routes/payments.ts");
+    const src = readSrc("src/server/routes/handlers/payments.ts");
     const hits = src.split("\n").filter((l) => /\.test\((message|err\.message)/.test(l));
     expect(hits).toHaveLength(1);
     expect(hits[0]).toContain("not found");

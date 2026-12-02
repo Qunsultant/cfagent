@@ -28,6 +28,7 @@ import type { ExecutionContext } from "../src/security/executionContext";
 import { resolvePlatformId, DEFAULT_PLATFORM_ID } from "../src/security/attributionEnvelope";
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
 import type { Env } from "../src/types";
+import type { TradingMode } from "../src/config/modeSwitch";
 
 /** The `ResolvedEnvironment` core of a universal context (no dimensions/sources). */
 function coreOf(ctx: UniversalEnvContext): ResolvedEnvironment {
@@ -85,7 +86,7 @@ describe("resolveUniversalContext — value equality with resolveEnvironmentConf
   const cases: Array<{
     label: string;
     env: Partial<Env>;
-    overrideEnv?: string;
+    overrideEnv?: TradingMode;
     input?: { tenantId?: string; principalId?: string };
   }> = [
     { label: "defaults (file PROD)", env: {} },
@@ -115,8 +116,8 @@ describe("resolveUniversalContext — value equality with resolveEnvironmentConf
     },
     { label: "APP_ENV TEST", env: { APP_ENV: "TEST" } },
     { label: "APP_ENV PROD (equals the file default)", env: { APP_ENV: "PROD" } },
-    { label: "overrideEnv TEST", env: {}, overrideEnv: "TEST" },
-    { label: "overrideEnv beats a live env", env: { ETRADE_ENVIRONMENT: "live" }, overrideEnv: "TEST" },
+    { label: "overrideEnv paper", env: {}, overrideEnv: "paper" },
+    { label: "overrideEnv beats a live env", env: { ETRADE_ENVIRONMENT: "live" }, overrideEnv: "paper" },
     {
       label: "service identity + agent-schedule gating + paypal env",
       env: {
@@ -138,7 +139,7 @@ describe("resolveUniversalContext — value equality with resolveEnvironmentConf
     {
       label: "request overrides do not touch the core",
       env: {},
-      overrideEnv: "TEST",
+      overrideEnv: "paper",
       input: { tenantId: "tenant-x", principalId: "user-x" },
     },
   ];
@@ -151,8 +152,8 @@ describe("resolveUniversalContext — value equality with resolveEnvironmentConf
     });
   }
 
-  it("no setting changes value between TEST and PROD", () => {
-    for (const name of ["TEST", "PROD"] as const) {
+  it("the canonical mode pair resolves through the adapter without changing value", () => {
+    for (const name of ["paper", "live"] as const) {
       const old = resolveEnvironmentConfig({}, name);
       const next = resolveUniversalContext({}, { overrideEnv: name });
       expect(next.name).toBe(old.name);
@@ -322,7 +323,7 @@ describe("resolveUniversalContext — per-setting sources (#6540)", () => {
   });
 
   it("overrideEnv reports run, and the derived payments settings follow it", () => {
-    const { sources } = resolveUniversalContext({}, { overrideEnv: "TEST" });
+    const { sources } = resolveUniversalContext({}, { overrideEnv: "paper" });
     expect(sources.environmentName).toBe("run");
     expect(sources.paymentsMode).toBe("run");
     expect(sources.paypalEnvironment).toBe("run");

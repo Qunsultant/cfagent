@@ -24,7 +24,7 @@
  * rule): serviceId "do"; permission "task:read" (the broadest
  * tenant permission — held by member, auditor, tenant-admin,
  * and workspace-admin); taskId "do:<traceId>"; environment
- * "sandbox" (the boundary context never claims live — live
+ * "paper" (the boundary context never claims live — live
  * operations resolve their own operation contexts); dispatch
  * "manual", exec "sync" (an HTTP request is manually dispatched
  * and awaited); correlationId = traceId (the incoming
@@ -255,7 +255,7 @@ export async function establishDoRoutePlatformContext(
     taskId: `do:${trace.traceId}`,
     serviceId: "do",
     permission: "task:read",
-    environment: "sandbox",
+    environment: "paper",
     nowMs: Date.now(),
     traceId: trace.traceId,
     correlationId: trace.traceId,

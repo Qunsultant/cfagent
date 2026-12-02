@@ -1,3 +1,4 @@
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import React, { useState, useEffect } from "react";
 import { apiFetch as fetch } from "../apiFetch";
 import { CardHeader, Modal, TextInput, Select, Notice, Button, Flex, Stack, Card } from "../components/ui";
@@ -6,7 +7,7 @@ import type { EtapiConfig, AiModelDefinition } from "../../config/etapiConfig";
 export interface EtapiConfigModalProps {
   isOpen?: boolean;
   onClose?: () => void;
-  activeEnv?: "TEST" | "PROD";
+  activeEnv?: BrokerEnvironment;
   userLogin?: string;
   onConfigChanged?: (newConfig: EtapiConfig) => void;
   embedded?: boolean;
@@ -15,7 +16,7 @@ export interface EtapiConfigModalProps {
 export function EtapiConfigModal({
   isOpen = true,
   onClose = () => {},
-  activeEnv = "PROD",
+  activeEnv = "live",
   userLogin,
   onConfigChanged,
   embedded = false,
@@ -831,11 +832,11 @@ export function EtapiConfigModal({
 }
 
 export function EngineTuningPanel({
-  activeEnv = "PROD",
+  activeEnv = "live",
   userLogin,
   onConfigChanged,
 }: {
-  activeEnv?: "TEST" | "PROD";
+  activeEnv?: BrokerEnvironment;
   userLogin?: string;
   onConfigChanged?: (newConfig: EtapiConfig) => void;
 }) {

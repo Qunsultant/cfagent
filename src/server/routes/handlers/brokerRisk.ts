@@ -39,8 +39,8 @@ import { sharedCorrelationService } from "../../../services/correlationService";
 import { sizeCandidateAgainstPortfolio, type SizingCandidate } from "../../../services/positionSizing";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
 import { BROKER_PANEL_CONTRACT_FLAG } from "./brokerReads";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface BrokerRiskRouteDeps {
   env: Env;

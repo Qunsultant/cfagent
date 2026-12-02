@@ -3,11 +3,9 @@
  * carries the EFFECTIVE mode — isLive + resolver source — not just
  * the schedule's stated environment.
  *
- * Pin: an Alpaca tenant whose deployment pins ALPACA_TRADING_TYPE=live
- * but whose schedule says TEST records mode "live" with source "pin"
- * on the run (return data) and on the screen request; without the pin
- * the same TEST schedule records "paper" with source "selection".
- * The record can never claim "paper" while the run executed live.
+ * Pin: an explicit paper schedule is a safety downshift and overrides
+ * ALPACA_TRADING_TYPE=live; the run records paper with source
+ * "selection". Without the pin it also records paper.
  *
  * The tenantProviders module is mocked file-wide here (Alpaca tenant)
  * because resolveTenantProviders reads the commercial D1 store; the
@@ -97,7 +95,7 @@ const delegateSeamFake = (runScreen: (req: any) => Promise<any>) => async (input
     return { service, runScreen };
   }
 
-  it("an Alpaca live pin beats a TEST schedule: the run records live, source pin", async () => {
+  it("a paper schedule downshifts an Alpaca live pin", async () => {
     const env = {
       ALPACA_TRADING_TYPE: "live",
       ETRADE_ENVIRONMENT: "sandbox",
@@ -107,24 +105,24 @@ const delegateSeamFake = (runScreen: (req: any) => Promise<any>) => async (input
       MONETIZATION_ENABLED: "false",
     } as unknown as Env;
     const { service, runScreen } = stockService(env);
-    const result = await service.autonomousMarketScreen({ environment: "TEST" });
+    const result = await service.autonomousMarketScreen({ environment: "paper" });
     expect(result.success).toBe(true);
-    expect((result as any).data.mode).toBe("live");
-    expect((result as any).data.modeSource).toBe("pin");
+    expect((result as any).data.mode).toBe("paper");
+    expect((result as any).data.modeSource).toBe("selection");
     expect((result as any).data.brokerId).toBe("alpaca");
     expect((result as any).data.dataProviderId).toBe("alpaca");
     const req = runScreen.mock.calls[0][0];
-    expect(req.mode).toBe("live");
-    expect(req.modeSource).toBe("pin");
+    expect(req.mode).toBe("paper");
+    expect(req.modeSource).toBe("selection");
   });
 
-  it("without the pin, the same TEST schedule records paper, source selection", async () => {
+  it("without the pin, the same paper schedule records paper, source selection", async () => {
     // Phase 3 (#6550): monetization is ON via
     // environment.config.json; this test pins effective-mode
     // resolution, not the paid gate, so it stays off.
     const env = { ETRADE_ENVIRONMENT: "sandbox", MONETIZATION_ENABLED: "false" } as unknown as Env;
     const { service, runScreen } = stockService(env);
-    const result = await service.autonomousMarketScreen({ environment: "TEST" });
+    const result = await service.autonomousMarketScreen({ environment: "paper" });
     expect(result.success).toBe(true);
     expect((result as any).data.mode).toBe("paper");
     expect((result as any).data.modeSource).toBe("selection");

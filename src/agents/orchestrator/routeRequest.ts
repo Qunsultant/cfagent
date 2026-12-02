@@ -13,7 +13,8 @@
  * the class passes itself (cast — the members are the class's methods,
  * mostly private, which only the class may name; at runtime they are the
  * same functions the inline body called). Nothing here reaches the class
- * itself, so there is no import cycle back to orchestrator.ts.
+ * itself, so there is no import type { TradingMode } from "../../config/modeSwitch";
+import cycle back to orchestrator.ts.
  */
 import type { AgentContext } from "agents";
 import type { Env, AgentName, AsyncJobRecord } from "../../types";
@@ -26,13 +27,13 @@ import type { D1ProviderCaptureAdapter } from "../../data/d1ProviderCaptureAdapt
 import type { AsyncJobsDeps } from "./asyncJobs";
 import type { ScreenerRunOutcome } from "../../services/screenerFollowups";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
-import type { ReportsRouteDeps } from "../routes/reports";
+import type { ReportsRouteDeps } from "../../server/routes/handlers/reports";
 import type { ReportDispatchDeps } from "./reportDispatch";
-import type { McpChatNlqRouteDeps } from "../routes/mcpChatNlq";
-import type { AutopilotRouteDeps } from "../routes/autopilot";
-import type { SchedulesRouteDeps } from "../routes/schedules";
-import type { EtradeBrokerRouteDeps } from "../routes/etradeBroker";
-import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../routes/reports";
+import type { McpChatNlqRouteDeps } from "../../server/routes/handlers/mcpChatNlq";
+import type { AutopilotRouteDeps } from "../../server/routes/handlers/autopilot";
+import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
+import type { EtradeBrokerRouteDeps } from "../../server/routes/handlers/etradeBroker";
+import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";
 import {
   createSettingsChangeNotifier,
   type SettingsChangeNotifier,
@@ -103,7 +104,7 @@ export interface RouteRequestDeps {
   getStorageSql: McpChatNlqRouteDeps["getStorageSql"];
   getStorage: McpChatNlqRouteDeps["getStorage"];
   audit(type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>): void;
-  recordAudit: import("../routes/audit").AuditRouteDeps["recordAudit"];
+  recordAudit: import("../../server/routes/handlers/audit").AuditRouteDeps["recordAudit"];
   getScreenerAgent: ReportsRouteDeps["getScreenerAgent"];
   getScreenerExecutionContext: ReportsRouteDeps["getScreenerExecutionContext"];
   getReportDispatchHitl: ReportsRouteDeps["getReportDispatchHitl"];
@@ -680,7 +681,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Issue #2482: the binding is the persisted per-login environment
   // selection, never the request header — options and watchlist data
   // must agree with every other broker surface.
-  const requestedEnv: "TEST" | "PROD" | undefined =
+  const requestedEnv: TradingMode | undefined =
     resolveBrokerEnvironmentFromSettings((key) => deps.readSettingRaw(key), deps.env);
 
   // Issue #359-10: omnichannel trading channel routes (email / slack /
@@ -1021,3 +1022,4 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
 
   return new Response("Not found", { status: 404 });
 }
+import type { TradingMode } from "../../config/modeSwitch";

@@ -7,6 +7,7 @@
  * - Multi-turn agent dogfooding for stock scanning, quote inspection, and order placement.
  */
 
+import type { TradingMode } from "../../config/modeSwitch";
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import { ETradeService } from "../../services/etrade";
@@ -64,7 +65,7 @@ function auditEtradeConfigError(context: McpToolContext, switchName: string, res
 }
 
 /** TEST/PROD override from a per-call `environment` input (REST route rule: anything else = unset). */
-function etradeRequestedEnv(input: any): "TEST" | "PROD" | undefined {
+function etradeRequestedEnv(input: any): TradingMode | undefined {
   const raw = typeof input?.environment === "string" ? input.environment.toUpperCase().trim() : "";
   return raw === "TEST" || raw === "PROD" ? raw : undefined;
 }

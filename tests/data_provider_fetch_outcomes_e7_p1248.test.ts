@@ -65,7 +65,7 @@ import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfig
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import { ETradeError, ETradeErrorCode } from "../src/aspects/errorCodes";
 import { PublicMcpClient, PublicMcpError } from "../src/mcps/public/publicMcp";
 import { PublicDataError } from "../src/services/publicData";

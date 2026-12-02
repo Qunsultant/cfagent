@@ -1,3 +1,4 @@
+import type { BrokerEnvironment } from "../brokerEnvironment";
 import React, { useEffect, useState } from "react";
 import { apiFetch as fetch } from "../apiFetch";
 import {
@@ -62,7 +63,7 @@ interface LlmOptionsIdeasResponse {
 export interface LlmStrategyEvalModalProps {
   isOpen: boolean;
   onClose: () => void;
-  activeEnv?: "TEST" | "PROD";
+  activeEnv?: BrokerEnvironment;
   userLogin?: string;
   strategy: StrategyToEvaluate | null;
   onPreviewTrade?: (ctx: TradeOrderContext) => void;
@@ -71,7 +72,7 @@ export interface LlmStrategyEvalModalProps {
 export function LlmStrategyEvalModal({
   isOpen,
   onClose,
-  activeEnv = "TEST",
+  activeEnv = "paper",
   userLogin,
   strategy,
   onPreviewTrade,

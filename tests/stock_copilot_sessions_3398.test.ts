@@ -52,8 +52,8 @@ import {
 import {
   handleStockCopilotRoutes,
   type StockCopilotRouteDeps,
-} from "../src/agents/routes/stockCopilot";
-import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/agents/routes/brokerEnvironment";
+} from "../src/server/routes/handlers/stockCopilot";
+import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
 

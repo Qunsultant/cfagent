@@ -27,6 +27,7 @@
 import type { Env, ReplaceOrderParams, BrokerReplaceOrderResult } from "../../types";
 import type { DatabaseORM } from "../../orm";
 import { BROKER_CATALOG, type TradingEnvironment, type TradingType } from "../brokerCatalog";
+import type { TradingMode } from "../../config/modeSwitch";
 import type {
   ITradingPlatform,
   OrderPreviewParams,
@@ -91,7 +92,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
   private readonly env: Env;
   private readonly orm: DatabaseORM | undefined;
   private readonly userLogin: string;
-  private readonly overrideEnv?: string;
+  private readonly overrideEnv?: TradingMode;
   private readonly trading: PublicTradingMcpClient;
   private readonly tokenProvider: () => Promise<string | null>;
   private dataProvider: DataProvider;
@@ -101,7 +102,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
     env: Env,
     orm: DatabaseORM | undefined,
     userLogin: string,
-    overrideEnv?: string,
+    overrideEnv?: TradingMode,
     deps?: PublicPlatformDeps
   ) {
     if (!userLogin) {
@@ -123,13 +124,13 @@ export class PublicTradingPlatform implements ITradingPlatform {
       createPublicDataProviderFromEnv(env, userLogin, { fetchImpl: deps?.fetchImpl });
   }
 
-  /** The resolved environment: the neutral routes pass requestedEnv; absent means TEST (the mode default). */
+  /** The canonical mode; absent means paper. */
   private environment(): TradingEnvironment {
-    return this.overrideEnv === "PROD" ? "PROD" : "TEST";
+    return this.overrideEnv ?? "paper";
   }
 
   private tradingType(): TradingType {
-    return this.environment() === "PROD" ? "live" : "paper";
+    return this.environment();
   }
 
   /**
@@ -155,7 +156,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
    * while the stored mode says paper.
    */
   private noPaperModeRefusalCode(): { code: string; message: string } | null {
-    if (this.environment() !== "TEST") return null;
+    if (this.environment() !== "paper") return null;
     if (!publicNoPaperModeOutcomeExists()) {
       throw new Error(
         "FAILURE_PUBLIC_NO_PAPER_MODE is missing from the outcome catalog; refusing to proceed rather than silently calling the broker."

@@ -2,7 +2,7 @@
  * Issue #359-08: characterization for the premium route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/agents/routes/premium.ts — the matching order in routeRequest is
+ * src/server/routes/handlers/premium.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the delegation call site
  * in orchestrator.ts — one call site, between the Cloudflare Agentic
@@ -25,7 +25,7 @@ import { readFileSync } from "node:fs";
 import {
   handlePremiumRoutes,
   type PremiumRouteDeps,
-} from "../src/agents/routes/premium";
+} from "../src/server/routes/handlers/premium";
 // #5609 (G-7): the premium routes resolve their price from the
 // catalogue (getApprovedPremiumPrice). This suite binds no D1, so
 // the catalogue resolves from the approved in-memory fixture —
@@ -61,7 +61,7 @@ const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
 describe("premium route inventory (extraction #371)", () => {
   it("the route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/premium.ts");
+    const moduleSrc = src("server/routes/handlers/premium.ts");
     const markers = [
       'path.includes("/premium/options-scan")',
       'path.includes("/premium/market-research")',
@@ -89,7 +89,7 @@ describe("premium route inventory (extraction #371)", () => {
       expect(orchSrc, `inline condition should be gone: ${cond}`).not.toContain(cond);
     }
     // The extracted module is the sole owner of these blocks now.
-    const moduleSrc = src("agents/routes/premium.ts");
+    const moduleSrc = src("server/routes/handlers/premium.ts");
     expect(moduleSrc).toContain("// Paid Trading Service: Institutional Options & Greeks Screener");
     expect(moduleSrc).toContain("// Paid Trading Service: Autonomous Equity Research Report");
     expect(moduleSrc).toContain("// Paid Trading Service: Real-Time Quantitative Anomaly Signals");
@@ -109,7 +109,7 @@ describe("premium route inventory (extraction #371)", () => {
     expect(agenticIdx).toBeGreaterThan(-1);
     expect(myIdx, "premium delegation must follow the agentic-payments delegation").toBeGreaterThan(agenticIdx);
     // Upper bound: the E*TRADE broker delegation call (the "Environment &
-    // E*TRADE Trading APIs" banner moved into src/agents/routes/etradeBroker.ts
+    // E*TRADE Trading APIs" banner moved into src/server/routes/handlers/etradeBroker.ts
     // with slice #359-09, so the landmark anchors on the delegation call per
     // the #405 rule).
     const etradeIdx = dispatchSrc.indexOf("handleEtradeBrokerRoutes(execution, universal, ");

@@ -44,12 +44,13 @@ import {
   type ETradeWatchlist,
 } from "./accountApi";
 import { fmtUsd } from "./portfolioRiskApi";
+import type { BrokerEnvironment } from "./brokerEnvironment";
 import "./accountPanels.deprecated.css";
 
 const fmtTime = (epochMs: number | undefined) => (epochMs ? new Date(epochMs).toLocaleString() : "—");
 
 interface AccountPanelsProps {
-  activeEnv: string;
+  activeEnv: BrokerEnvironment;
   onUnreadAlertsChange?: (count: number) => void;
 }
 
@@ -172,7 +173,7 @@ export function AccountPanels({ activeEnv, onUnreadAlertsChange }: AccountPanels
       <Flex gap="1" align="center" wrap>
         <ActiveBindingBadge
           broker={tenantProviders.brokerId}
-          mode={activeEnv === "PROD" ? "live" : "paper"}
+          mode={activeEnv}
           accountType="stock"
           scope="tenant"
         />

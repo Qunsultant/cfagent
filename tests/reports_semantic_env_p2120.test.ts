@@ -9,7 +9,7 @@ import {
 import {
   handleReportsRoutes,
   type ReportsRouteDeps,
-} from "../src/agents/routes/reports";
+} from "../src/server/routes/handlers/reports";
 
 /**
  * #2120 slice 0: Reports semantic-search env wiring.

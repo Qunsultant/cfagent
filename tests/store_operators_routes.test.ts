@@ -20,7 +20,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
-} from "../src/agents/routes/agenticPayments";
+} from "../src/server/routes/handlers/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
 import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
 import { createMembership } from "../src/security/authorization";

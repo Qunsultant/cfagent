@@ -113,21 +113,19 @@ export async function resolveCopilotTradingSelection(
     typeof readers.readSettingRaw === "function"
       ? readers.readSettingRaw(BROKER_ENVIRONMENT_SETTING_KEY)
       : null;
-  if (storedEnv === "TEST" || storedEnv === "PROD") {
+  if (storedEnv === "paper" || storedEnv === "live") {
     environment = storedEnv;
   } else {
     // #3541/#3557: When no tenant environment is stored, align with externalized
     // copilot mode or deployment pin. An explicit STOCK_COPILOT_MODE ("paper" | "live")
-    // takes precedence. Unset defaults to Alpaca Paper (TEST).
+    // takes precedence.
     const explicitCopilotMode = String(readers.env?.STOCK_COPILOT_MODE ?? "").trim().toLowerCase();
-    if (explicitCopilotMode === "paper" || explicitCopilotMode === "test") {
-      environment = "TEST";
-    } else if (explicitCopilotMode === "live" || explicitCopilotMode === "prod") {
-      environment = "PROD";
+    if (explicitCopilotMode === "paper" || explicitCopilotMode === "live") {
+      environment = explicitCopilotMode;
     } else {
       const explicitMode = String(readers.env?.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
-      if (explicitMode === "live" || explicitMode === "prod") {
-        environment = "PROD";
+      if (explicitMode === "paper" || explicitMode === "live") {
+        environment = explicitMode;
       } else {
         environment = resolveTradeEnvironmentFromSettings(
           readers.readSettingRaw,
@@ -136,10 +134,6 @@ export async function resolveCopilotTradingSelection(
       }
     }
   }
-  const mode = isBrokerId(brokerId)
-    ? tradingTypeFor(brokerId, environment)
-    : environment === "TEST"
-      ? "paper"
-      : "live";
+  const mode = isBrokerId(brokerId) ? tradingTypeFor(brokerId, environment) : environment;
   return { resolved: true, selection: { brokerId, environment, mode } };
 }

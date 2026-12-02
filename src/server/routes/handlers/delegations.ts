@@ -43,31 +43,31 @@
  *   agent grant backs an invocation through that gate.
  */
 
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
-import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
-import { isLoginShaped } from "../../security/serviceIdentity";
-import { sessionStore } from "../../security/session";
+import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
+import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
+import { isLoginShaped } from "../../../security/serviceIdentity";
+import { sessionStore } from "../../../security/session";
 import {
   createDelegation,
   revokeDelegation,
   type DelegationStore,
-} from "../../security/delegation";
+} from "../../../security/delegation";
 import {
   createKvAgentGrantStore,
   createKvDelegationStore,
   parseAgentIdentityId,
   revokeGrantsForDelegation,
   type AgentGrantStore,
-} from "../../security/agentAccess";
+} from "../../../security/agentAccess";
 import {
   PERMISSIONS,
   type MembershipStore,
   type Permission,
-} from "../../security/authorization";
-import type { KvLike } from "../../security/kvResilience";
-import type { Env } from "../../types";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../security/authorization";
+import type { KvLike } from "../../../security/kvResilience";
+import type { Env } from "../../../types";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface DelegationRouteDeps {
   /** Worker env (carries the SESSION_STORE binding). */

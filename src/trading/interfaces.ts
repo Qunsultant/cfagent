@@ -40,11 +40,8 @@ export interface OptionRequestBudget {
 
 /**
  * Broker ids the platform contract accepts (#3232, program #3216).
- * `sandbox` is NOT a broker — it was E*TRADE's test environment leaking into
- * the id space. It stays accepted, as a declared legacy alias that resolves to
- * (etrade, TEST) via `resolveBrokerSelection`; new code must use {@link BrokerId}.
  */
-export type TradingPlatformId = BrokerId | "sandbox";
+export type TradingPlatformId = BrokerId;
 /** Asset classes with implemented order forms and broker routing. Extend this union with a dedicated order adapter when a new market is added. */
 export type TradeAssetClass = "equity" | "options";
 

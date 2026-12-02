@@ -22,18 +22,21 @@
  * normalized by src/services/workflowRuns.ts (secret-shaped keys
  * redacted, long values clipped) and the raw rows are never returned.
  */
-import { createAsyncJobPorts } from "../../data/createAsyncJobPorts";
-import type { ScanRunSummary } from "../../data/scanRunPorts";
-import { createShardJobAdapter } from "../../data/createShardJobPorts";
-import type { ShardJobReader, ShardJobRow } from "../../data/shardJobPorts";
-import { d1JobRunRecordId, listD1JobRunRecords } from "../../services/jobRunRecordReads";
-import type { JobRunRecord } from "../../services/jobRunRecords";
-import { listScreeningActivity } from "../../services/screeningActivity";
-import { runSummaryFromReport, scanRunMatchesLedgerRow, type RunSummary } from "../../services/runSummaries";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../config/tenantDefaults";
-import { sagaAuditOwnerStub, type AuditOwnerStub } from "../../workflows/sagaJourneyGate";
-import type { SqlStorage } from "../../orm";
+import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
+import type { ScanRunSummary } from "../../../data/scanRunPorts";
+import { createShardJobAdapter } from "../../../data/createShardJobPorts";
+import type { ShardJobReader, ShardJobRow } from "../../../data/shardJobPorts";
+import { d1JobRunRecordId, listD1JobRunRecords } from "../../../services/jobRunRecordReads";
+import type { JobRunRecord } from "../../../services/jobRunRecords";
+import { listScreeningActivity } from "../../../services/screeningActivity";
+import { runSummaryFromReport, scanRunMatchesLedgerRow, type RunSummary } from "../../../services/runSummaries";
+import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
+import type { Env } from "../../../types";
+import { readSagaAuditRowsFromD1 } from "../../../workflows/sagaJourneyGate";
+import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { unifiedRecordToAgentSdkScheduleItem } from "../../../services/agentScheduleCapability";
+import type { SqlStorage } from "../../../orm";
 import {
   buildWorkflowRunsPage,
   d1RecordLinkedToJobs,
@@ -50,29 +53,29 @@ import {
   type WorkflowRunOutcomeRow,
   type WorkflowRunStage,
   type WorkflowRunStageTransition,
-} from "../../services/workflowRuns";
+} from "../../../services/workflowRuns";
 import {
   scheduleRunsFromItems,
-} from "../../services/workflowLifecycle";
-import { mapSagaAuditToJobs, readSagaAuditRows } from "./sagaStatus";
-import { getPipelineDispatcher } from "../pipelineDispatcher";
-import { resolveWorkflowRunsStageReadLimit } from "../../config/workflowRunsStageRead";
+} from "../../../services/workflowLifecycle";
+import { mapSagaAuditToJobs } from "./sagaStatus";
+import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
+import { resolveWorkflowRunsStageReadLimit } from "../../../config/workflowRunsStageRead";
 import {
   readStagesFromPipelineStores,
   type JobPipelineDeps,
   type JobRunRecorder,
   type JobStageView,
   type JobStagesRead,
-} from "../../services/jobPipelineEngine";
-import { createJobPipelineStoresFromD1, createJobPipelineStoresFromSql } from "../../data/createJobPipelinePorts";
-import { createResearchStorePorts } from "../../data/createResearchStorePorts";
-import { readResearchStages } from "../../workflows/researchScreenEngine";
-import { RESEARCH_JOB_ID_PREFIX } from "../../workflows/researchDataPorts";
-import { jobStageId } from "../../workflows/stageRunnerPorts";
-import { isInnerShardScanJobId } from "../../workflows/optionsScreenEngine";
-import { jobIdForGenerationId } from "../../services/scheduledReports";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../services/jobPipelineEngine";
+import { createJobPipelineStoresFromD1, createJobPipelineStoresFromSql } from "../../../data/createJobPipelinePorts";
+import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
+import { readResearchStages } from "../../../workflows/researchScreenEngine";
+import { RESEARCH_JOB_ID_PREFIX } from "../../../workflows/researchDataPorts";
+import { jobStageId } from "../../../workflows/stageRunnerPorts";
+import { isInnerShardScanJobId } from "../../../workflows/optionsScreenEngine";
+import { jobIdForGenerationId } from "../../../services/scheduledReports";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface WorkflowRunsSql {
   exec: (query: string, ...args: unknown[]) => Iterable<unknown>;
@@ -82,9 +85,9 @@ export interface WorkflowRunsRouteDeps {
   ensureTables?: () => SqlStorage;
   /** The verified login (src/server.ts sets x-user-login from the session). */
   userLogin: string;
-  env?: unknown;
-  /** Saga read seams (issue #2780). Production builds them from env. */
-  sagaAuditStub?: AuditOwnerStub;
+  env?: Env;
+  /** Test seam for the D1 saga audit read; production reads from env. */
+  sagaAuditReader?: () => Promise<Array<Record<string, unknown>>>;
   sagaProjectionReader?: Pick<ShardJobReader, "listJobsForChain">;
   sagaTenantId?: string;
   /**
@@ -573,15 +576,11 @@ export function buildSagaChainRuns(input: SagaChainRunsInput): WorkflowRun[] {
   return runs;
 }
 
-/** Production schedule reader: the orchestrator's schedule list over its stub (same stub as the saga audit read). */
-export async function readScheduleItemsFromOrchestrator(env: unknown): Promise<unknown[]> {
-  const stub = sagaAuditOwnerStub(env);
-  const res = await stub.fetch(new Request("https://agent.internal/api/schedules", { method: "GET" }));
-  if (!res.ok) {
-    throw new Error(`Schedule list read failed: HTTP ${res.status}.`);
-  }
-  const body = (await res.json().catch(() => null)) as { schedules?: unknown } | null;
-  return Array.isArray(body?.schedules) ? body.schedules : [];
+/** Production schedule reader over the unified D1 schedule store. */
+export async function readScheduleItemsFromD1(env: Env | undefined): Promise<unknown[]> {
+  if (!env) throw new Error("Schedule list unavailable: Worker environment is missing.");
+  const store = createD1UnifiedSchedulePorts({ d1: env.AGENT_DB }).unifiedSchedules;
+  return (await store.list()).map(unifiedRecordToAgentSdkScheduleItem);
 }
 
 /**
@@ -785,7 +784,7 @@ export async function handleWorkflowRunsRoutes(
   // validated against the registry; an invalid value is a 400,
   // never a silent empty page. The page builder applies it
   // BEFORE slicing, like every other filter.
-  const { parseBindingFilter } = await import("../../services/bindingFilter");
+  const { parseBindingFilter } = await import("../../../services/bindingFilter");
   const bindingResult = parseBindingFilter(url.searchParams);
   if (!bindingResult.ok) {
     return Response.json({ error: bindingResult.error }, { status: 400 });
@@ -800,7 +799,7 @@ export async function handleWorkflowRunsRoutes(
   // (no DO read in the path, no mode switch). The resolved mode is
   // gone from the response (Q5) — there is one mode now.
   const { listProjectedReportSummaries, listProjectedWorkflowRunJobs, listD1JobOutcomes } =
-    await import("../../services/runLedgerReads");
+    await import("../../../services/runLedgerReads");
   const tenantId =
     deps.env !== undefined ? resolveIaaaTenant(deps.env as never) : DEPLOYMENT_DEFAULT_TENANT_ID;
   let linkedJobRunIds = new Set<string>();
@@ -925,8 +924,9 @@ export async function handleWorkflowRunsRoutes(
   let sagaRuns: WorkflowRun[] = [];
   if (deps.env !== undefined && deps.userLogin) {
     try {
-      const stub = deps.sagaAuditStub ?? sagaAuditOwnerStub(deps.env);
-      const auditRows = await readSagaAuditRows(stub);
+      const auditRows = deps.sagaAuditReader
+        ? await deps.sagaAuditReader()
+        : await readSagaAuditRowsFromD1(deps.env);
       const tenantId = deps.sagaTenantId ?? resolveIaaaTenant(deps.env as never);
       const reader = deps.sagaProjectionReader ?? createShardJobAdapter(deps.env as never);
       const ownSagaIds = [
@@ -963,7 +963,7 @@ export async function handleWorkflowRunsRoutes(
   let scheduleRuns: WorkflowRun[] = [];
   if (deps.env !== undefined && deps.userLogin) {
     try {
-      const reader = deps.scheduleReader ?? (() => readScheduleItemsFromOrchestrator(deps.env));
+      const reader = deps.scheduleReader ?? (() => readScheduleItemsFromD1(deps.env));
       const items = await reader();
       scheduleRuns = scheduleRunsFromItems(items, deps.userLogin);
     } catch (err) {
@@ -999,7 +999,7 @@ export async function handleWorkflowRunsRoutes(
       // one row).
       let keptRecords = records;
       if (linkedJobRunIds.size > 0) {
-        const { d1JobRunRecordId } = await import("../../services/jobRunRecordReads");
+        const { d1JobRunRecordId } = await import("../../../services/jobRunRecordReads");
         keptRecords = records.filter((r) => !linkedJobRunIds.has(d1JobRunRecordId(r)));
       }
       // Issue #4357 — the join key: an engine D1 record whose
@@ -1186,7 +1186,7 @@ export async function handleWorkflowRunsRoutes(
       const reader =
         deps.scanRunReader ??
         (async (readLimit: number) => {
-          const { createOptionsDiscoveryPorts } = await import("../../data/createOptionsDiscoveryPorts");
+          const { createOptionsDiscoveryPorts } = await import("../../../data/createOptionsDiscoveryPorts");
           return createOptionsDiscoveryPorts({ sql: deps.ensureTables!() }).scanRuns.list({
             limit: readLimit,
             userLogin: deps.userLogin,

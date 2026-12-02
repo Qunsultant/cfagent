@@ -2,7 +2,7 @@
  * Issue #359-07: characterization for the payments route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/agents/routes/payments.ts — the matching order in routeRequest is
+ * src/server/routes/handlers/payments.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the delegation call site
  * in orchestrator.ts — one call site, after the referrals+ads handler and
@@ -34,7 +34,7 @@ import { readFileSync } from "node:fs";
 import {
   handlePaymentsRoutes,
   type PaymentsRouteDeps,
-} from "../src/agents/routes/payments";
+} from "../src/server/routes/handlers/payments";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -67,7 +67,7 @@ const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 
 describe("payments route inventory (extraction #370)", () => {
   it("the route conditions appear in the extracted module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/payments.ts");
+    const moduleSrc = src("server/routes/handlers/payments.ts");
     const markers = [
       'path.endsWith("/payments/gateways") || path.endsWith("/payments/status")',
       'path.endsWith("/payments/dids")',
@@ -107,7 +107,7 @@ describe("payments route inventory (extraction #370)", () => {
       expect(orchSrc, `inline condition should be gone: ${cond}`).not.toContain(cond);
     }
     // The extracted module is the sole owner of these blocks now.
-    const moduleSrc = src("agents/routes/payments.ts");
+    const moduleSrc = src("server/routes/handlers/payments.ts");
     expect(moduleSrc).toContain("// Multi-Gateway Payments & DID Management API");
     // Single call site.
     const calls = [...dispatchSrc.matchAll(/handlePaymentsRoutes\(execution, universal, /g)];
@@ -130,7 +130,7 @@ describe("payments route inventory (extraction #370)", () => {
     // The agentic block is NOT part of slice 07: its conditions live in
     // routes/agenticPayments.ts and no longer appear inline in the router.
     expect(orchSrc).not.toContain('path.endsWith("/payments/agentic/wallet")');
-    expect(src("agents/routes/agenticPayments.ts")).toContain('path.endsWith("/payments/agentic/wallet")');
+    expect(src("server/routes/handlers/agenticPayments.ts")).toContain('path.endsWith("/payments/agentic/wallet")');
   });
 });
 

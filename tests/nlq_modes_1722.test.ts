@@ -90,7 +90,7 @@ vi.mock("../src/agents/nlq", async (importOriginal) => {
 import {
   handleMcpChatNlqRoutes,
   type McpChatNlqRouteDeps,
-} from "../src/agents/routes/mcpChatNlq";
+} from "../src/server/routes/handlers/mcpChatNlq";
 import { resolveUniversalModes } from "../src/config/universalModes";
 import type { UniversalEnvContext } from "../src/config/environment";
 import { executeNaturalLanguageQuery } from "../src/agents/nlq";

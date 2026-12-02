@@ -7,16 +7,17 @@
  * run read actually answered (`GET /research/runs/:runId/stages`), never a
  * client-side list: until a read lands they say "read from the run".
  */
+import type { BrokerEnvironment } from "./brokerEnvironment";
 import React, { useState } from "react";
 import { Badge, Flex, KpiRibbon, PageSection, PageTemplate } from "./components/ui";
 import { ResearchRunsPanel } from "./options/ResearchRunsPanel";
 
 export interface OodaResearchPageProps {
-  activeEnv?: "PROD" | "TEST";
+  activeEnv?: BrokerEnvironment;
   userLogin?: string;
 }
 
-export function OodaResearchPage({ activeEnv = "PROD", userLogin }: OodaResearchPageProps) {
+export function OodaResearchPage({ activeEnv = "live", userLogin }: OodaResearchPageProps) {
   // Issue #6034 — reported by the stage read, not asserted here.
   const [stageIds, setStageIds] = useState<string[]>([]);
   const stageValue = stageIds.length > 0 ? `${stageIds.length} stages` : "read from the run";

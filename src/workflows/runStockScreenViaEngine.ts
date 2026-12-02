@@ -56,6 +56,7 @@
  * literal. Poll cadence is the shared chat await cadence
  * (resolveChatAwaitPollMs(env), #4782 S3).
  */
+import type { TradingMode } from "../config/modeSwitch";
 import type { Env } from "../types";
 import type { ScreenerRunResult } from "../agents/screener-agent";
 import type { ShardJobRow } from "../data/shardJobPorts";
@@ -125,7 +126,7 @@ export interface RunStockScreenViaEngineInput {
   spec: StockScreenRunSpec;
   userLogin: string;
   /** Optional: the broker route passes its requested env; market-data passes none. */
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   /** Optional: the broker route passes its flag; market-data passes none. */
   portfolioContext?: boolean;
   commandOverrides?: EngineScreenCommandOverrides;

@@ -18,22 +18,21 @@
  *
  * Vocabulary, fixed here so the rest of the tree can stop inventing it:
  *   - BrokerId          which firm executes (etrade, alpaca, public) — never an environment.
- *   - TradingEnvironment the platform's environment token (TEST, PROD) — what
- *                       existing routes and settings already carry.
- *   - TradingType       what the user is doing (paper, live) — the user-facing
- *                       answer to "type of trading", mapped per broker.
+ *   - TradingMode       what the user is doing (paper, live), used throughout
+ *                       the broker-neutral platform contract.
  */
 
 /** Brokers with a registered `ITradingPlatform`. Never an environment. */
 import { vocabularyDefaults } from "../config/vocabulary";
+import type { TradingMode } from "../config/modeSwitch";
 
 export type BrokerId = "etrade" | "alpaca" | "public" | "tastytrade";
 
-/** The platform environment token carried by routes/settings today. */
-export type TradingEnvironment = "TEST" | "PROD";
+/** @deprecated Use TradingMode. Retained as a source-compatible type name. */
+export type TradingEnvironment = TradingMode;
 
-/** What the user is actually doing. `paper` is first-class, not an inference. */
-export type TradingType = "paper" | "live";
+/** @deprecated Use TradingMode. Retained as a source-compatible type name. */
+export type TradingType = TradingMode;
 
 /** How this broker authenticates. Each kind has exactly one seam (#2755). */
 export type BrokerCredentialKind =
@@ -240,10 +239,9 @@ export const BROKER_CATALOG = {
     label: "E*TRADE",
     credentialKind: "oauth1_per_login",
     assetClasses: ["equity", "options"],
-    // This broker really does switch hosts per environment: live against the
-    // production host, otherwise the sandbox. TEST places simulated orders.
+    // E*TRADE maps paper/live to its sandbox/production hosts at its adapter.
     paperMode: true,
-    tradingTypeForEnvironment: { TEST: "paper", PROD: "live" },
+    tradingTypeForEnvironment: { paper: "paper", live: "live" },
     supports: {
       quote: true,
       detailedQuote: true,
@@ -299,10 +297,10 @@ export const BROKER_CATALOG = {
     label: "Alpaca",
     credentialKind: "api_key_pair",
     assetClasses: ["equity", "options"],
-    // This broker's paper account is real: TEST places against the paper host,
+    // This broker's paper account is real: paper places against the paper host,
     // not against a simulation.
     paperMode: true,
-    tradingTypeForEnvironment: { TEST: "paper", PROD: "live" },
+    tradingTypeForEnvironment: { paper: "paper", live: "live" },
     supports: {
       quote: true,
       detailedQuote: true,
@@ -379,10 +377,10 @@ export const BROKER_CATALOG = {
     // Public has NO paper trading mode. TEST resolves to the paper
     // bucket for the platform's mode machinery (the type stays
     // total, and every mode call site keeps working), and placement
-    // in TEST is refused with FAILURE_PUBLIC_NO_PAPER_MODE at the
+    // in paper is refused with FAILURE_PUBLIC_NO_PAPER_MODE at the
     // platform seam — the refusal, not the mapping, is the honest
-    // statement. PROD is live, an explicit act.
-    tradingTypeForEnvironment: { TEST: "paper", PROD: "live" },
+    // statement. Live is an explicit act.
+    tradingTypeForEnvironment: { paper: "paper", live: "live" },
     supports: {
       quote: true,
       detailedQuote: true,
@@ -458,7 +456,7 @@ export const BROKER_CATALOG = {
     credentialKind: "oauth2_refresh_token",
     assetClasses: ["equity", "options"],
     paperMode: true,
-    tradingTypeForEnvironment: { TEST: "paper", PROD: "live" },
+    tradingTypeForEnvironment: { paper: "paper", live: "live" },
     supports: {
       quote: true,
       detailedQuote: true,
@@ -509,24 +507,11 @@ export const BROKER_CATALOG = {
  */
 export const ROUTED_BROKER_IDS = Object.keys(BROKER_CATALOG) as readonly BrokerId[];
 
-/**
- * Legacy ids that were never brokers. `sandbox` is E*TRADE's test environment;
- * it has been accepted as a platform id since the registry was introduced.
- * Resolve it to the pair it always meant instead of rejecting historical
- * callers, and never let it reach a broker-facing surface as a broker name.
- */
-const LEGACY_BROKER_ALIASES: Readonly<
-  Record<string, { readonly broker: BrokerId; readonly environment: TradingEnvironment }>
-> = {
-  sandbox: { broker: "etrade", environment: "TEST" },
-};
-
+/** A canonical broker and trading-mode selection. */
 export interface BrokerSelection {
   readonly broker: BrokerId;
   readonly environment: TradingEnvironment;
   readonly tradingType: TradingType;
-  /** True when the input used a legacy alias (e.g. `sandbox`). */
-  readonly legacy: boolean;
 }
 
 /**
@@ -570,7 +555,7 @@ export function defaultTradingMode(): TradingType {
   );
 }
 
-/** Environment → trading type for one broker. Unknown broker is a caller bug. */
+/** Trading mode lookup for one broker. Unknown broker is a caller bug. */
 export function tradingTypeFor(broker: BrokerId, environment: TradingEnvironment): TradingType {
   return BROKER_CATALOG[broker].tradingTypeForEnvironment[environment];
 }
@@ -596,9 +581,8 @@ export function environmentForTradingType(
 /**
  * Resolve a (broker, environment) request into the pair the platform acts on.
  *
- * Accepts the legacy `sandbox` id as (etrade, TEST). Refuses anything else it
- * does not know — an unknown broker must never silently become the default,
- * and an unknown environment must never silently become PROD.
+ * Accepts only canonical broker and trading-mode values. Unknown input never
+ * silently becomes the default.
  */
 export function resolveBrokerSelection(input: {
   broker?: unknown;
@@ -607,24 +591,18 @@ export function resolveBrokerSelection(input: {
   const rawBroker = typeof input.broker === "string" ? input.broker.trim().toLowerCase() : "";
   if (!rawBroker) return null;
 
-  const legacy = LEGACY_BROKER_ALIASES[rawBroker];
-  const broker: BrokerId | null = legacy ? legacy.broker : isBrokerId(rawBroker) ? (rawBroker as BrokerId) : null;
-  if (!broker) return null;
+  if (!isBrokerId(rawBroker)) return null;
+  const broker = rawBroker;
 
-  const rawEnv = typeof input.environment === "string" ? input.environment.trim().toUpperCase() : "";
+  const rawMode = typeof input.environment === "string" ? input.environment.trim().toLowerCase() : "";
   const environment: TradingEnvironment | null =
-    rawEnv === "TEST" || rawEnv === "PROD"
-      ? (rawEnv as TradingEnvironment)
-      : rawEnv === ""
-        ? (legacy?.environment ?? null)
-        : null;
+    rawMode === "paper" || rawMode === "live" ? rawMode : null;
   if (!environment) return null;
 
   return {
     broker,
     environment,
     tradingType: tradingTypeFor(broker, environment),
-    legacy: Boolean(legacy),
   };
 }
 
@@ -665,9 +643,7 @@ export function isCopilotBroker(broker: string): broker is BrokerId {
  * catalog entry fails here instead of surfacing as an unlabeled broker.
  */
 export function assertBrokerCatalogComplete(registeredIds: readonly string[]): void {
-  const missing = registeredIds.filter(
-    (id) => !isBrokerId(id) && !Object.prototype.hasOwnProperty.call(LEGACY_BROKER_ALIASES, id.toLowerCase()),
-  );
+  const missing = registeredIds.filter((id) => !isBrokerId(id));
   if (missing.length > 0) {
     throw new Error(
       `Broker catalog incomplete (#3232): registered platform id(s) without a catalog entry: ${missing.join(", ")}. ` +

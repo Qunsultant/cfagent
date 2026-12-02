@@ -9,6 +9,7 @@
  * mode switches did. Panels mount on first visit and stay preserved
  * in the DOM, the same retention pattern ScreenersHub/StockHub use.
  */
+import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useEffect, useState } from "react";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import {
@@ -114,7 +115,7 @@ function legacyTabFromUrl(): OptionsHubTab | null {
 }
 
 interface OptionsHubProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
   user?: { name?: string; login: string };
   onPreviewTrade?: (ctx: TradeOrderContext) => void;

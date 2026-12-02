@@ -78,6 +78,7 @@ import {
   fetchBrokerEnvironment,
   switchBrokerEnvironment,
   useBrokerEnvironment,
+  type BrokerEnvironment,
 } from "./brokerEnvironment";
 import { safeNumberFormat, safePriceFormat } from "./formatters";
 import { EtapiConfigModal } from "./options/EtapiConfigModal";
@@ -820,7 +821,7 @@ export function TradeHub({
   // broadcast and does not re-POST or double-refetch.
   const switchingRef = useRef(false);
 
-  const handleSwitchEnvironment = async (target: "TEST" | "PROD") => {
+  const handleSwitchEnvironment = async (target: BrokerEnvironment) => {
     // Writes through to the server source of truth; adopt the echoed
     // value so the UI never displays a switch the server did not store.
     switchingRef.current = true;
@@ -828,7 +829,7 @@ export function TradeHub({
       const adopted = await switchBrokerEnvironment(target);
       setActiveDraft(null);
       setLastExecutionResult(null);
-      setOauthMsg(`Switched to ${adopted === "PROD" ? "Production (Live)" : "Sandbox (TEST)"} mode.`);
+      setOauthMsg(`Switched to ${adopted === "live" ? "Live" : "Paper"} mode.`);
       await Promise.all([
         // Issue #3669: E*TRADE OAuth status is E*TRADE's — refetch it
         // only for an E*TRADE tenant.
@@ -925,7 +926,7 @@ export function TradeHub({
       // the module needs no second POST — reset drafts and refetch).
       if (switchingRef.current) return;
       const target = e.detail?.env;
-      if (target === "TEST" || target === "PROD") {
+      if (target === "paper" || target === "live") {
         setActiveDraft(null);
         setLastExecutionResult(null);
         void Promise.all([
@@ -964,7 +965,7 @@ export function TradeHub({
   };
 
   const handleStartOAuth = async (override?: unknown) => {
-    const envToUse = typeof override === "string" && (override === "TEST" || override === "PROD") ? override : activeEnv;
+    const envToUse = override === "paper" || override === "live" ? override : activeEnv;
     setOauthLoading(true);
     setOauthMsg("");
     setBlockedAuthUrl(null);
@@ -1025,7 +1026,7 @@ export function TradeHub({
     }
   };
 
-  const handleSwitchAndConnect = async (target: "TEST" | "PROD") => {
+  const handleSwitchAndConnect = async (target: BrokerEnvironment) => {
     await handleSwitchEnvironment(target);
     await handleStartOAuth(target);
   };
@@ -1217,7 +1218,7 @@ export function TradeHub({
           broker: "alpaca",
           environment: envToUse,
           status: isConfigured ? "healthy" : "not_configured",
-          apiUrl: envToUse === "PROD" ? "https://api.alpaca.markets" : "https://paper-api.alpaca.markets",
+          apiUrl: envToUse === "live" ? "https://api.alpaca.markets" : "https://paper-api.alpaca.markets",
           ping: `${latency}ms`,
           roundTripMs: latency,
           authenticated: isConfigured,
@@ -1233,7 +1234,7 @@ export function TradeHub({
             accounts: accountData ? [{
               accountId: accountData.account_number || accountData.id || "Alpaca-Account",
               accountKey: accountData.status || "ACTIVE",
-              accountType: `${envToUse === "PROD" ? "Live" : "Paper"} (${accountData.currency || "USD"})`,
+              accountType: `${envToUse === "live" ? "Live" : "Paper"} (${accountData.currency || "USD"})`,
               cash: accountData.cash,
               buyingPower: accountData.buying_power,
             }] : [],
@@ -1906,7 +1907,7 @@ export function TradeHub({
   // read reported live it stuck true even after the user clicked Paper.
   // #3668 fixed `isLive` to the same selection, so the two now agree —
   // the separate derivation stays as the badge's own contract.
-  const orderTradingType: "paper" | "live" = activeEnv === "PROD" ? "live" : "paper";
+  const orderTradingType: "paper" | "live" = activeEnv;
 
   useEffect(() => {
     onBrokerPropsChange?.({
@@ -1972,8 +1973,8 @@ export function TradeHub({
           {oauthMsg}
           {(oauthMsg.includes("SANDBOX") || oauthMsg.includes("switch environment to TEST")) && (
             <div>
-              <Button type="button" variant="primary" size="sm" onClick={() => void handleSwitchAndConnect("TEST")}>
-                Switch to TEST &amp; Connect
+              <Button type="button" variant="primary" size="sm" onClick={() => void handleSwitchAndConnect("paper")}>
+                Switch to Paper &amp; Connect
               </Button>
             </div>
           )}
@@ -2572,7 +2573,7 @@ export function TradeHub({
                       {diagnostics.status === "healthy" ? "🟢 Live REST Upstream Connected & Verified" : (diagnostics.status === "auth_required" ? "🟡 Authentication / Session Required" : (diagnostics.status === "not_configured" ? "🟡 Unconfigured / Sign-in Required" : "🔴 Upstream Gateway Error"))}
                     </Badge>
                     <span className="ui-meta-sm">
-                      Gateway: <code>{diagnostics.apiUrl || (diagnostics.broker === "alpaca" ? (diagnostics.environment === "PROD" ? "https://api.alpaca.markets" : "https://paper-api.alpaca.markets") : "Unknown")}</code>
+                      Gateway: <code>{diagnostics.apiUrl || (diagnostics.broker === "alpaca" ? (diagnostics.environment === "live" ? "https://api.alpaca.markets" : "https://paper-api.alpaca.markets") : "Unknown")}</code>
                     </span>
                   </Flex>
 
@@ -2592,8 +2593,8 @@ export function TradeHub({
                             size="sm"
                             onClick={async () => {
                               setShowDiagnosticsModal(false);
-                              await handleSwitchEnvironment("TEST");
-                              await runDiagnostics(diagnostics?.broker, "TEST");
+                              await handleSwitchEnvironment("paper");
+                              await runDiagnostics(diagnostics?.broker, "paper");
                             }}
                           >
                             🧪 Switch to TEST &amp; Re-run

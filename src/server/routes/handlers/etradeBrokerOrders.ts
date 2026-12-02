@@ -12,14 +12,15 @@
  * original inline block returned.
  */
 
-import { ETradeSlackTradingService, decodeOrderPriceSource, type NormalizedTimeInForce } from "../../trading";
-import { ETradeBrowserService } from "../../services/browserAgent";
+import type { TradingMode } from "../../../config/modeSwitch";
+import { ETradeSlackTradingService, decodeOrderPriceSource, type NormalizedTimeInForce } from "../../../trading";
+import { ETradeBrowserService } from "../../../services/browserAgent";
 import { orderPayloadHash } from "./orderPayloadHash";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
-import type { PolicyVerdict } from "../../services/riskPolicyEngine";
+import type { PolicyVerdict } from "../../../services/riskPolicyEngine";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -68,7 +69,7 @@ export async function completeEtradeOrderPreview(args: {
   sessionId: string;
   preview: any;
   userLogin: string;
-  requestedEnv: "TEST" | "PROD" | undefined;
+  requestedEnv: TradingMode | undefined;
 }): Promise<Response> {
   const { ctx, sessionId, preview, userLogin, requestedEnv } = args;
   // Issue #1703 (A3-a): record the approved payload version at preview

@@ -120,8 +120,8 @@ import {
   projectCopilotChannelStatuses,
   projectCopilotVoiceBackend,
 } from "./copilotChannelProjection";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** The subset of OrchestratorAgent surface these handlers need. */
 export interface StockCopilotRouteDeps {

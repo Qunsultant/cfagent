@@ -77,54 +77,54 @@
  * because display must not be mistaken for "no prices exist".
  * No store client imports, no env.AGENT_DB references, no SQL.
  */
-import { createCommercialAdapter } from "../../data/createCommercialPorts";
-import { createLifecycleAdapter } from "../../data/createLifecyclePorts";
-import { createOnboardingAdapter } from "../../data/createOnboardingPorts";
-import { createPriceCatalogueAdapter } from "../../data/createPriceCataloguePorts";
-import { createProfileAdapter } from "../../data/createProfilePorts";
-import { createReferralCodeAdapters } from "../../data/createReferralCodePorts";
-import { createStoreOperatorsAdapter, parseEnvOperators } from "../../data/createStoreOperatorsPorts";
-import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
-import { PLATFORM_ROUTE_SUFFIXES } from "../../data/platformUrlCatalog";
-import type { CommercialStore } from "../../data/commercialPorts";
-import type { LifecycleStore } from "../../data/lifecyclePorts";
-import type { ReferralCodeRuleStore, ReferralCodeStore } from "../../data/referralCodePorts";
-import type { OnboardingStateStore } from "../../data/onboardingPorts";
-import type { UserProfileStore } from "../../data/profilePorts";
-import type { PriceCatalogue, PriceEntry } from "../../data/priceCataloguePorts";
-import type { StoreOperators } from "../../data/storeOperatorsPorts";
-import type { SubscriptionStore } from "../../data/subscriptionPorts";
+import { createCommercialAdapter } from "../../../data/createCommercialPorts";
+import { createLifecycleAdapter } from "../../../data/createLifecyclePorts";
+import { createOnboardingAdapter } from "../../../data/createOnboardingPorts";
+import { createPriceCatalogueAdapter } from "../../../data/createPriceCataloguePorts";
+import { createProfileAdapter } from "../../../data/createProfilePorts";
+import { createReferralCodeAdapters } from "../../../data/createReferralCodePorts";
+import { createStoreOperatorsAdapter, parseEnvOperators } from "../../../data/createStoreOperatorsPorts";
+import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
+import { PLATFORM_ROUTE_SUFFIXES } from "../../../data/platformUrlCatalog";
+import type { CommercialStore } from "../../../data/commercialPorts";
+import type { LifecycleStore } from "../../../data/lifecyclePorts";
+import type { ReferralCodeRuleStore, ReferralCodeStore } from "../../../data/referralCodePorts";
+import type { OnboardingStateStore } from "../../../data/onboardingPorts";
+import type { UserProfileStore } from "../../../data/profilePorts";
+import type { PriceCatalogue, PriceEntry } from "../../../data/priceCataloguePorts";
+import type { StoreOperators } from "../../../data/storeOperatorsPorts";
+import type { SubscriptionStore } from "../../../data/subscriptionPorts";
 import {
   resolveEffectiveTenantId,
   resolvePlatformIdentity,
   toPlatformIdentityView,
   type PlatformIdentity,
-} from "../../services/platformIdentity";
-import { captureSignupAttribution } from "../../services/referralAttribution";
-import { activateTrialSubscription } from "../../services/trialSubscriptionActivation";
+} from "../../../services/platformIdentity";
+import { captureSignupAttribution } from "../../../services/referralAttribution";
+import { activateTrialSubscription } from "../../../services/trialSubscriptionActivation";
 import {
   extractIdempotencyKey,
   toUserProfileView,
   validateProfileInput,
-} from "../../services/userProfile";
-import { BusinessError, getOutcome } from "../../outcomes/outcomeAspects";
-import { logAspectEvent } from "../../aspects/loggingAspect";
+} from "../../../services/userProfile";
+import { BusinessError, getOutcome } from "../../../outcomes/outcomeAspects";
+import { logAspectEvent } from "../../../aspects/loggingAspect";
 import {
   accountLookupQuerySchema,
   onboardingSaveBodySchema,
   profileSaveBodySchema,
   requestInvalidResponse,
   validateRequestShape,
-} from "../../api/requestValidation";
-import type { AgentName, Env } from "../../types";
+} from "../../../api/requestValidation";
+import type { AgentName, Env } from "../../../types";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { sessionStore } from "../../security/session";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
+import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { sessionStore } from "../../../security/session";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

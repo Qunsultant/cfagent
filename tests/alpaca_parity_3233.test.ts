@@ -236,7 +236,7 @@ describe("paper vs live is a stated choice (#3233)", () => {
     ).getStatus();
     expect(status.environment).toBe("paper");
     expect(status.mode).toBe("paper_api");
-    expect(status.activeEnvironment).toBe("TEST");
+    expect(status.activeEnvironment).toBe("paper");
     expect(status.apiUrl).toBe("https://paper-api.alpaca.markets");
   });
 
@@ -248,7 +248,7 @@ describe("paper vs live is a stated choice (#3233)", () => {
     ).getStatus();
     expect(status.environment).toBe("live");
     expect(status.mode).toBe("live_api");
-    expect(status.activeEnvironment).toBe("PROD");
+    expect(status.activeEnvironment).toBe("live");
     expect(status.apiUrl).toBe("https://api.alpaca.markets");
   });
 

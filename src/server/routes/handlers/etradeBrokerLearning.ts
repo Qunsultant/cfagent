@@ -13,7 +13,7 @@
  */
 
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
-import { resolveScheduledJobAlertThreshold } from "../../config/scheduledJobAlert";
+import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
 import {
   SCHEDULED_JOB_OUTCOME_TYPE,
   buildScheduledJobOutcomePayload,
@@ -22,10 +22,10 @@ import {
   type ScheduledJobOutcomeInput,
   type ScheduledJobOutcomeRow,
   type ScheduledJobOutcomeStore,
-} from "../../observability/scheduledJobOutcomes";
-import { postSlackText, resourceSlackPost } from "../resourceGoals";
-import type { SlackDeliveryEnv } from "../social/delivery";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+} from "../../../observability/scheduledJobOutcomes";
+import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
 
 /**
  * Issue Qunsultant/cfagent#2037 — the reflection job's outcome
@@ -98,7 +98,7 @@ async function recordReflectionOutcome(
 
 export async function handleTradingSetupCatalog(): Promise<Response> {
   try {
-    const { listSetups } = await import("../../trading");
+    const { listSetups } = await import("../../../trading");
     return Response.json({ setups: listSetups() });
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : "Failed to load catalog" }, { status: 500 });
@@ -107,7 +107,7 @@ export async function handleTradingSetupCatalog(): Promise<Response> {
 
 export async function handleLearningsList(request: Request, url: URL, ctx: EtradeBrokerRouteDeps): Promise<Response> {
   try {
-    const { getActiveLearnings, getLearningHistory } = await import("../../services/learnings");
+    const { getActiveLearnings, getLearningHistory } = await import("../../../services/learnings");
     const domain = url.searchParams.get("domain") || undefined;
     const history = url.searchParams.get("history") === "true";
     const learnings = history
@@ -121,7 +121,7 @@ export async function handleLearningsList(request: Request, url: URL, ctx: Etrad
 
 export async function handleLearningsCreate(request: Request, ctx: EtradeBrokerRouteDeps): Promise<Response> {
   try {
-    const { recordLearning } = await import("../../services/learnings");
+    const { recordLearning } = await import("../../../services/learnings");
     const body = (await request.json().catch(() => ({}))) as any;
     if (!body.domain || !body.observation) {
       return Response.json({ error: "domain and observation required" }, { status: 400 });
@@ -141,7 +141,7 @@ export async function handleLearningsCreate(request: Request, ctx: EtradeBrokerR
 
 export async function handleReflectionRun(ctx: EtradeBrokerRouteDeps): Promise<Response> {
   try {
-    const { runReflection } = await import("../../services/reflection");
+    const { runReflection } = await import("../../../services/reflection");
     const result = runReflection((ctx.getOrm?.() as any), new Date(), ctx.env);
     // Issue Qunsultant/cfagent#2037 — every outcome leaves a record
     // in the single sink, including the Tuesday skip that used to be

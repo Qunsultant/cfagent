@@ -1,3 +1,4 @@
+import type { TradingMode } from "../config/modeSwitch";
 import type { AgentContext, Schedule } from "agents";
 import type {
   ChatResponseResult,
@@ -98,9 +99,9 @@ import {
   jobStatusRouteContext,
   getPipelineJobStatusViaDoor,
 } from "./orchestrator/meshDoors";
-import { handleJobStatusRoutes } from "./routes/jobStatus";
-import { handleJobDefinitionsRoutes } from "./routes/jobDefinitions";
-import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "./routes/schedules";
+import { handleJobStatusRoutes } from "../server/routes/handlers/jobStatus";
+import { handleJobDefinitionsRoutes } from "../server/routes/handlers/jobDefinitions";
+import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../server/routes/handlers/schedules";
 import { buildChatErrorFallback, type ChatErrorFallbackDeps } from "./chatErrorFallback";
 import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceDeps, type ScheduledAgentMaintenanceStub, type ScreenerExecutionContext } from "./orchestrator/scheduleMaintenance";
 import { handleSettingsWebhook } from "./orchestrator/settingsWebhook";
@@ -295,7 +296,7 @@ export { CREATABLE_SCHEDULE_CALLBACKS, type CreatableScheduleCallback } from "./
 // re-export keeps existing importers (incl. tests) working.
 export { STRATEGY_SCAN_CRON } from "./orchestrator/scheduleMaintenance";
 
-type ETradeEnvironment = "TEST" | "PROD";
+type ETradeEnvironment = TradingMode;
 /**
  * Issue #624: research task heartbeat interval while a run is in flight (2 minutes). */
 const RESEARCH_TASK_HEARTBEAT_MS = 120_000;
@@ -2352,7 +2353,7 @@ export class OrchestratorAgent extends PortThink {
   // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
   // an alarm armed on this host keeps firing; the run is recorded once,
   // on ScheduledAgent.
-  async collectIvHistory(payload?: { symbols?: string[]; environment?: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
+  async collectIvHistory(payload?: { symbols?: string[]; environment?: TradingMode; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
     await this.scheduledAgentCallbacks().collectIvHistory(payload, schedule);
   }
 
@@ -3632,7 +3633,7 @@ export class OrchestratorAgent extends PortThink {
    * identical degraded answer from the same implementation.
    * Issue #686: the shadow is gone; the context now serves the
    * production class alone. */
-  private chatErrorFallbackContext(): ChatErrorFallbackDeps {
+  private async chatErrorFallbackContext(): Promise<ChatErrorFallbackDeps> {
     return {
       env: this.env,
       orm: this.getOrm(),
@@ -3686,7 +3687,7 @@ export class OrchestratorAgent extends PortThink {
     userText: string,
     userLogin: string
   ): Promise<string> {
-    return buildChatErrorFallback(undefined, undefined, this.chatErrorFallbackContext(), this.sessionKey(), streamErr, userText, userLogin);
+    return buildChatErrorFallback(undefined, undefined, await this.chatErrorFallbackContext(), this.sessionKey(), streamErr, userText, userLogin);
   }
 
   async onRequest(request: Request): Promise<Response> {
@@ -3698,13 +3699,13 @@ export class OrchestratorAgent extends PortThink {
     // owner/environment on every authenticated app request, not only the
     // schedules panel, so all existing cron records gain the right context.
     const userLogin = request.headers.get("x-user-login") || "";
-    const rawEnvironment = (request.headers.get("x-environment") || "").toUpperCase();
+    const rawEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
     const storage = this.ctx?.storage;
     if (isLoginShaped(userLogin) && storage && typeof storage.put === "function") {
       const previous = await this.getScreenerExecutionContext();
       const context: ScreenerExecutionContext = {
         userLogin,
-        environment: rawEnvironment === "TEST" || rawEnvironment === "PROD"
+        environment: rawEnvironment === "paper" || rawEnvironment === "live"
           ? rawEnvironment
           : previous?.environment,
       };

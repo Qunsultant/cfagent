@@ -82,8 +82,8 @@ export function DataHubHome({ userLogin }: DataHubHomeProps = {}) {
         <Card>
           <CardHeader title="BYOK Provider Credentials" subtitle="Bring Your Own Keys for broker execution and market data" />
           <Grid columns={2} gap="3">
-            <AlpacaSignInCard activeEnv="TEST" collapsedWhenConfigured={false} />
-            <AlpacaSignInCard activeEnv="PROD" collapsedWhenConfigured={false} />
+            <AlpacaSignInCard activeEnv="paper" collapsedWhenConfigured={false} />
+            <AlpacaSignInCard activeEnv="live" collapsedWhenConfigured={false} />
           </Grid>
         </Card>
       </TabPanel>

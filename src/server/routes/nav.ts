@@ -350,7 +350,7 @@ async function resolveNavCaller(
       taskId,
       serviceId: "nav",
       permission: "task:read",
-      environment: "sandbox",
+      environment: "paper",
       nowMs,
     },
   );

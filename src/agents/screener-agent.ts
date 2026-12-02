@@ -17,6 +17,7 @@
  * State is persisted via ctx.storage (Durable Object storage).
  */
 
+import type { TradingMode } from "../config/modeSwitch";
 import { PortThink } from "../actors/thinkAdapter";
 import { loadPortfolioBook } from "../services/portfolioBook";
 import { codedMessage } from "../outcomes/outcomeAspects";
@@ -233,7 +234,7 @@ export interface ScreenerRunRequest {
    */
   tenantId?: string;
   /** E*TRADE environment selected by the signed-in user. */
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   /**
    * Issue #1007: data provider for this run (#5516: absent → the
    * externalized default). The
@@ -396,7 +397,7 @@ export interface ScreenerGoalRunner {
     trigger: JobRunTrigger;
     idempotencyKey: string;
     userLogin?: string;
-    environment?: "TEST" | "PROD";
+    environment?: TradingMode;
     assetClasses?: ("stocks" | "options")[];
     symbols?: string[];
     provider?: "yahoo";
@@ -541,7 +542,7 @@ export interface ScreenerRunResult {
    */
   broker?: "etrade" | "alpaca" | "public"; // Issue #3990
   /** Issue #3331: the environment the run read quotes in (TEST = paper). */
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   /**
    * Issue #3655: live/paper mode for this run. Absent on runs
    * recorded before mode provenance existed.
@@ -843,9 +844,9 @@ export class ScreenerAgent extends PortThink {
     return this.orm;
   }
 
-  async claimScheduledExecution(jobKey: string, environment?: string): Promise<boolean> {
+  async claimScheduledExecution(jobKey: string, environment?: TradingMode): Promise<boolean> {
     const slot = new Date().toISOString().slice(0, 16);
-    const key = `screening:scheduled:last-slot:${environment || "PROD"}:${jobKey}`;
+    const key = `screening:scheduled:last-slot:${environment || "live"}:${jobKey}`;
     const storage = this.ctx.storage as any;
     if (typeof storage.transaction === "function") {
       return storage.transaction(async (txn: any) => {
@@ -3177,7 +3178,7 @@ export class ScreenerAgent extends PortThink {
    * behind the options leg. One site, so the trading-extraction
    * ledger's construction count does not grow per runner.
    */
-  private tradeService(userLogin: string, environment?: "TEST" | "PROD"): ETradeService {
+  private tradeService(userLogin: string, environment?: TradingMode): ETradeService {
     return new ETradeService(this.getOrm(), this.env, userLogin, environment);
   }
 
@@ -3185,7 +3186,7 @@ export class ScreenerAgent extends PortThink {
     tradeClient: ETradeService;
     goalUniverseDeps?: import("../trading").NasdaqUniverseDeps;
     userLogin: string;
-    environment?: "TEST" | "PROD";
+    environment?: TradingMode;
     idempotencyKey: string;
   }): Promise<{
     optionsScreener: Pick<DynamicOptionsScreener, "screenOptions">;
@@ -3490,7 +3491,7 @@ export class ScreenerAgent extends PortThink {
     userLogin?: string;
     /** Issue #2842: tenant partition for the quota charge (defaults to the owner login, as in runScreen). */
     tenantId?: string;
-    environment?: "TEST" | "PROD";
+    environment?: TradingMode;
     assetClasses?: ScreeningProviderAssetClass[];
     symbols?: string[];
     baseStockFilter?: StockScreenerFilter;

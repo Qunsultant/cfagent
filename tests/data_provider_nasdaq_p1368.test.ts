@@ -63,7 +63,7 @@ import { runDataProviderConformance } from "../src/trading/dataProviders/conform
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import { executeShardJob } from "../src/services/shardExecutors";
 import { resolveUniverse } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";

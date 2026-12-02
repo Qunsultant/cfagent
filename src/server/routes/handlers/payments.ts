@@ -71,30 +71,30 @@ import {
   isSupportedGateway,
   SUPPORTED_GATEWAYS,
   type SupportedGateway,
-} from "../../services/payments";
-import { AGENT_DIDS, getUserDid, resolveAgentDidDocument } from "../did";
+} from "../../../services/payments";
+import { AGENT_DIDS, getUserDid, resolveAgentDidDocument } from "../../../agents/did";
 import {
   SETTLEMENT_OWNER_HEADER,
   registerDraftOwner,
   resolveDraftOwner,
-} from "../../payments/draftOwners";
+} from "../../../payments/draftOwners";
 import {
   createNativeLedgerAdapter,
   ensureNativeLedgerSchema,
-} from "../../data/createNativeLedgerPorts";
+} from "../../../data/createNativeLedgerPorts";
 import {
   isNativeScreenerDraft,
   isNativeSubscriptionDraft,
   nativeWebhookRecordInput,
-} from "../../services/nativeWebhook";
-import type { AgentName, Env, TransactionRecord } from "../../types";
-import { DatabaseORM, type SqlStorage } from "../../orm";
-import { checkAuditGate } from "../../services/auditGate";
-import { recordBlockingAuditAsync } from "../../security/auditChain";
-import { auditEventPort } from "../../data/createAuditEventPorts";
-import type { AuditPolicyPort } from "../../data/auditPolicyPorts";
-import { executePlatformCommand } from "../../services/platformCommandRegistry";
-import "../../services/platformDomainCommands";
+} from "../../../services/nativeWebhook";
+import type { AgentName, Env, TransactionRecord } from "../../../types";
+import { DatabaseORM, type SqlStorage } from "../../../orm";
+import { checkAuditGate } from "../../../services/auditGate";
+import { recordBlockingAuditAsync } from "../../../security/auditChain";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
+import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
+import { executePlatformCommand } from "../../../services/platformCommandRegistry";
+import "../../../services/platformDomainCommands";
 import { runRestTool } from "./restToolBridge";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
@@ -114,33 +114,33 @@ import {
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
   type ResolvedPaymentsSwitch,
-} from "../../config/agenticPaymentsModes";
+} from "../../../config/agenticPaymentsModes";
 import {
   resolvePaymentsFlowModeScoped,
-} from "../../config/paymentsFlowModes";
-import { levelsFromOutcome } from "../../config/modeSwitch";
-import { universalModesOf } from "../../config/universalModes";
-import { readReceipts, type ReceiptKind } from "../../services/receiptSurface";
+} from "../../../config/paymentsFlowModes";
+import { levelsFromOutcome } from "../../../config/modeSwitch";
+import { universalModesOf } from "../../../config/universalModes";
+import { readReceipts, type ReceiptKind } from "../../../services/receiptSurface";
 // #2779: the receipts read path must ensure usage_events before the
 // SELECT — the write path is its only creator, so a store with zero
 // metered calls 500s on the read with "no such table: usage_events".
 // The DDL's one home stays the usage port's ensureSchema (#2359);
 // this call never throws (it logs and continues on ensure failure).
-import { ensureUsageEventsTable } from "../../services/scheduledReports";
-import { actorGateway } from "../../services/cloudflareActorGateway";
+import { ensureUsageEventsTable } from "../../../services/scheduledReports";
+import { actorGateway } from "../../../services/cloudflareActorGateway";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/payments",
 });
 
-import { COMMERCIAL_DEFAULTS } from "../../config/commercialDefaults";
-import { codedMessage } from "../../outcomes/outcomeAspects";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
+import { codedMessage } from "../../../outcomes/outcomeAspects";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 /** The subset of OrchestratorAgent surface the payments handlers need. */
 export interface PaymentsRouteDeps {
   /** Worker environment (owner: OrchestratorAgent — was `this.env`). */

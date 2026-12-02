@@ -17,6 +17,7 @@
  * market callers keep their null-fallback semantics; only the
  * goal start classifies a null port into a thrown code.
  */
+import type { TradingMode } from "../config/modeSwitch";
 import {
   createWorkflowPorts,
   type WorkflowEnv,
@@ -74,7 +75,7 @@ export interface GoalScreenSubmissionInput {
    * workflow's deliver stage bridges with its delays.
    */
   stageChain?: import("../types").StageChainConfig;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   /** Issue #4436: "yahoo" runs the stock leg on the Yahoo engine (scheduled full-dataset runs). */
   provider?: "yahoo";
   /**

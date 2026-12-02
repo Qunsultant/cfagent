@@ -58,11 +58,11 @@ import { nightlyResearchDispatchCron } from "../src/services/researchScheduleGua
 import { DEFAULT_RESEARCH_JOB_CONFIG } from "../src/config/researchJobConfig";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
 import { scheduleTitle } from "../src/client/scheduledOptionsManager/scheduleDetail";
-import { recordNightlyResearchLedgerRun } from "../src/agents/routes/screenerResearch";
+import { recordNightlyResearchLedgerRun } from "../src/server/routes/handlers/screenerResearch";
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,
-} from "../src/agents/routes/schedules";
+} from "../src/server/routes/handlers/schedules";
 
 function source(rel: string): string {
   return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
@@ -643,7 +643,7 @@ describe("4241 Schedules home renders the nightly research row (source pins)", (
     expect(guard).not.toContain("NIGHTLY_RESEARCH_DISPATCH_CRON =");
     // The fired run is recorded in the ledger from the scheduled-tick
     // handler, after the durable marker write.
-    const route = source("src/agents/routes/screenerResearch.ts");
+    const route = source("src/server/routes/handlers/screenerResearch.ts");
     expect(route).toContain("recordNightlyResearchLedgerRun");
   });
 });

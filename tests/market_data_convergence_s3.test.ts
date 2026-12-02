@@ -39,12 +39,12 @@ import { buildSchedulePayload } from "../src/trading/screeningSchemas";
 import {
   handleMarketDataCompareScreenRoutes,
   type MarketDataResearchRouteDeps,
-} from "../src/agents/routes/marketDataResearch";
+} from "../src/server/routes/handlers/marketDataResearch";
 import { persistScreenerReportCanonical } from "../src/agents/orchestrator/reportDispatch";
 import {
   handlePremiumRoutes,
   type PremiumRouteDeps,
-} from "../src/agents/routes/premium";
+} from "../src/server/routes/handlers/premium";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -384,7 +384,7 @@ describe("S3 (b) — market-data route persists a canonical report with provider
 
 describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-derived values", () => {
   it("source pins: the 0.88 constant and the retired engine are gone from premium.ts", () => {
-    const src = readFileSync("src/agents/routes/premium.ts", "utf8");
+    const src = readFileSync("src/server/routes/handlers/premium.ts", "utf8");
     expect(src).not.toContain("0.88");
     expect(src).not.toContain("YFinanceMarketScreener");
     expect(src).not.toContain("confidence: 0.");
@@ -496,7 +496,7 @@ describe("S3 (d) — no production caller executes the retired engine path", () 
     // The two former caller routes must not call ANY screenMarkets
     // engine entry point (screenMarkets is also a generic platform
     // method name elsewhere — the retired path is scoped to these).
-    for (const route of ["src/agents/routes/marketDataResearch.ts", "src/agents/routes/premium.ts"]) {
+    for (const route of ["src/server/routes/handlers/marketDataResearch.ts", "src/server/routes/handlers/premium.ts"]) {
       expect(readFileSync(route, "utf8")).not.toContain("screenMarkets");
     }
   });

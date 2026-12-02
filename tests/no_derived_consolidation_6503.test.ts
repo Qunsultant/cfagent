@@ -69,11 +69,11 @@ import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedScheduleP
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,
-} from "../src/agents/routes/schedules";
+} from "../src/server/routes/handlers/schedules";
 import {
   handleMaintenanceRoutes,
   type MaintenanceRouteDeps,
-} from "../src/agents/routes/maintenance";
+} from "../src/server/routes/handlers/maintenance";
 import {
   createMemoryAuditStore,
   type AuditStore,

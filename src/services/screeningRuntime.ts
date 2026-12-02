@@ -40,6 +40,7 @@
  *    reason — never fabricated.
  */
 
+import type { TradingMode } from "../config/modeSwitch";
 import type {
   Env,
   OptionScreenerFilter,
@@ -172,7 +173,7 @@ export interface GoalScreenRunRequest {
   trigger: JobRunTrigger;
   idempotencyKey: string;
   userLogin?: string;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   assetClasses?: ScreeningProviderAssetClass[];
   symbols?: string[];
   baseStockFilter?: StockScreenerFilter;
@@ -234,7 +235,7 @@ export async function runProductionGoalScreen(input: {
    *  engine deps (the S3 seam's env + agent). Absent -> the
    *  registry path, unchanged. */
   stockWorkflow?: StockWorkflowDeps;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   provider?: GoalScreenProvider;
 }): Promise<{ task: ScreenerTask; executed: boolean; result?: GoalDrivenScreenResult }> {
   const registry = createProductionScreeningRegistry({
@@ -335,7 +336,7 @@ export async function executeGoalScreenRun(input: {
   scenarioSource: "built" | "stored";
   trigger: JobRunTrigger;
   idempotencyKey: string;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   assetClasses?: ScreeningProviderAssetClass[];
   symbols?: string[];
   baseStockFilter?: StockScreenerFilter;

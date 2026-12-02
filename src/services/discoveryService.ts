@@ -43,6 +43,7 @@ import {
 import { resolveEnvironmentConfig } from "../config/environment";
 import type { Env } from "../types";
 import type { DatabaseORM } from "../orm";
+import type { TradingMode } from "../config/modeSwitch";
 import { platformChainSource, type ITradingPlatform } from "../trading";
 import { getSymbolEventCalendar, toEventCalendarInfo, type SymbolEventCalendar } from "./eventCalendar";
 import {
@@ -386,7 +387,7 @@ export async function runDiscovery(
 export function discoveryBrokerStageInput(
   platformId: string,
   env: Env,
-  overrideEnv?: string,
+  overrideEnv?: TradingMode,
 ): BrokerStageInput | null {
   switch (platformId) {
     case "etrade":
@@ -397,7 +398,7 @@ export function discoveryBrokerStageInput(
     case "alpaca":
       return { broker: "alpaca", mode: alpacaTradingSide(env, overrideEnv) };
     case "public":
-      return { broker: "public", mode: overrideEnv === "PROD" ? "live" : "paper" };
+      return { broker: "public", mode: overrideEnv === "live" ? "live" : "paper" };
     default:
       return null;
   }
@@ -586,7 +587,7 @@ export function createDiscoveryPanelRunner(args: {
 export function createDiscoveryService(args: {
   env: Env;
   userLogin: string;
-  overrideEnv?: string;
+  overrideEnv?: TradingMode;
   orm?: DatabaseORM;
   sql: { exec(query: string, ...params: unknown[]): Iterable<unknown> };
   /**

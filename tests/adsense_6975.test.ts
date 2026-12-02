@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import {
   ADSENSE_SCRIPT_URL,
   adsenseScriptTag,
@@ -119,9 +119,9 @@ function walkFiles(dir: string): string[] {
 
 describe("publisher ID never hardcoded (#6975)", () => {
   it("the real publisher ID appears in src/ only in environment.config.json", () => {
-    const hits = walkFiles("src").filter((f) =>
-      readFileSync(f, "utf8").includes(REAL_PUBLISHER_ID),
-    );
+    const hits = walkFiles("src")
+      .filter((f) => readFileSync(f, "utf8").includes(REAL_PUBLISHER_ID))
+      .map((f) => f.split(sep).join("/"));
     expect(hits).toEqual(["src/config/environment.config.json"]);
   });
 

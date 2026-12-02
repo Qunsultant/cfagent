@@ -34,56 +34,56 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
+import { codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import {
   triggerManualResearch,
   runWithResearchRunId,
-} from "../../services/researchTriggers";
-import { createAgentResearchStepDeps } from "../../services/researchPipelineJobs";
+} from "../../../services/researchTriggers";
+import { createAgentResearchStepDeps } from "../../../services/researchPipelineJobs";
 import {
   NIGHTLY_RESEARCH_RECORD_ID,
-} from "../../services/researchScheduleGuard";
-import { resolveResearchJobConfig } from "../../config/researchJobConfig";
-import { auditEventPort } from "../../data/createAuditEventPorts";
-import { describeResearchExecution } from "../../services/researchExecutionView";
-import { researchUniverseIds } from "../../trading";
-import type { ScreenerExecutionContext } from "../orchestrator/scheduleMaintenance";
+} from "../../../services/researchScheduleGuard";
+import { resolveResearchJobConfig } from "../../../config/researchJobConfig";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { describeResearchExecution } from "../../../services/researchExecutionView";
+import { researchUniverseIds } from "../../../trading";
+import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type {
   ResearchStageModes,
   ResearchStageRetryBuckets,
   ResearchStageTimeouts,
-} from "../../config/researchJobConfig";
-import { isResearchVenueRefusal, resolveResearchVenue } from "../../services/researchVenue";
+} from "../../../config/researchJobConfig";
+import { isResearchVenueRefusal, resolveResearchVenue } from "../../../services/researchVenue";
 import {
   recordLedgerRunD1,
   type D1JobRunRecordStore,
   type LedgerAttribution,
-} from "../../data/createJobRunRecordPorts";
-import { resolveScheduledJobAlertThreshold } from "../../config/scheduledJobAlert";
+} from "../../../data/createJobRunRecordPorts";
+import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
 import {
   recordScheduledJobOutcome,
   scheduledJobOutcomeStoreFromAuditEvents,
   type ScheduledJobId,
   type ScheduledJobOutcomeInput,
-} from "../../observability/scheduledJobOutcomes";
-import { postSlackText, resourceSlackPost } from "../resourceGoals";
-import type { SlackDeliveryEnv } from "../social/delivery";
-import type { Env } from "../../types";
-import type { ScreenerAgent } from "../screener-agent";
-import type { ResearchAgent } from "../research-agent";
-import type { DatabaseORM, SqlStorage } from "../../orm";
+} from "../../../observability/scheduledJobOutcomes";
+import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
+import type { Env } from "../../../types";
+import type { ScreenerAgent } from "../../../agents/screener-agent";
+import type { ResearchAgent } from "../../../agents/research-agent";
+import type { DatabaseORM, SqlStorage } from "../../../orm";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import {
   controlResearchStage,
   dispatchResearchEngineRun,
   executeResearchStageControl,
   readResearchStages,
   type ResearchStageOp,
-} from "../../workflows/researchScreenEngine";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../workflows/researchScreenEngine";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -173,7 +173,7 @@ export interface ScreenerResearchRouteDeps {
       mode?: string;
       runId?: string;
       stage?: "analyze" | "generate" | "deliver";
-      report?: import("../../services/researchPipeline").ResearchReport;
+      report?: import("../../../services/researchPipeline").ResearchReport;
       publication?: unknown;
     },
   ): Promise<{
@@ -900,7 +900,7 @@ export async function handleScreenerResearchRoutes(
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
-      const { buildCalibrationFromTrackRecord } = await import("../../services/calibrationReport");
+      const { buildCalibrationFromTrackRecord } = await import("../../../services/calibrationReport");
       const trackRecord = await agent.getTrackRecord();
       return Response.json({ calibration: buildCalibrationFromTrackRecord(trackRecord.ideas) });
     }
@@ -915,13 +915,13 @@ export async function handleScreenerResearchRoutes(
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
-      const { buildWeightPolicyEvaluation } = await import("../../services/strategyWeightsV2");
+      const { buildWeightPolicyEvaluation } = await import("../../../services/strategyWeightsV2");
       const trackRecord = await agent.getTrackRecord();
       // Consolidation #1257 flip (C5's flag is retired): v2 always
       // (collapsed to plain strategy keys so the hub renders
       // unchanged, plus the full regime map for transparency); the
       // evaluation builder is the same, fed the collapsed map.
-      const { getStrategyWeightsV2, getStrategyWeightsV2Collapsed } = await import("../../services/strategyWeightsV2");
+      const { getStrategyWeightsV2, getStrategyWeightsV2Collapsed } = await import("../../../services/strategyWeightsV2");
       const weights = getStrategyWeightsV2Collapsed(deps.getOrm?.() as DatabaseORM);
       return Response.json({
         weights,
@@ -950,9 +950,9 @@ export async function handleScreenerResearchRoutes(
       // inside the v2 job. The v2 result carries regime per entry;
       // the v1-only skipped detail fields are absent (documented
       // C5 delta).
-      const { buildWeightsV2Slices, runWeightsV2Adjustment } = await import("../../services/strategyWeightsV2");
-      const { isoWeekKey, WEIGHTS_LAST_RUN_WEEK_KEY } = await import("../../services/strategyWeightsV2");
-      const { RESEARCH_CONFIG_DEFAULTS } = await import("../../services/researchConfig");
+      const { buildWeightsV2Slices, runWeightsV2Adjustment } = await import("../../../services/strategyWeightsV2");
+      const { isoWeekKey, WEIGHTS_LAST_RUN_WEEK_KEY } = await import("../../../services/strategyWeightsV2");
+      const { RESEARCH_CONFIG_DEFAULTS } = await import("../../../services/researchConfig");
       const trackRecord = await agent.getTrackRecord();
       const researchConfig = await agent.getResearchConfig().catch(() => null);
       const costs = {
@@ -1023,7 +1023,7 @@ export async function handleScreenerResearchRoutes(
     // challengers (kind/title/regime/spec/status/evaluation).
     if (path.endsWith("/adaptation/candidates") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { listChallengers } = await import("../../services/championChallenger");
+      const { listChallengers } = await import("../../../services/championChallenger");
       const candidates = listChallengers(deps.getOrm?.() as DatabaseORM, userLogin);
       return Response.json({ candidates });
     }
@@ -1033,7 +1033,7 @@ export async function handleScreenerResearchRoutes(
     // with its store; proposals are the only generation source.
     if (path.endsWith("/adaptation/candidates/generate") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { generateChallengersFromProposals } = await import("../../services/proposalChallengerBridge");
+      const { generateChallengersFromProposals } = await import("../../../services/proposalChallengerBridge");
       const result = generateChallengersFromProposals(deps.getOrm?.() as DatabaseORM, userLogin);
       return Response.json({
         success: true,
@@ -1049,9 +1049,9 @@ export async function handleScreenerResearchRoutes(
     // differing only in what its kind changes — never invented here.
     // Gate runs the same evaluation and returns its verdict.
     async function evaluateChallengerRoute(candidateId: string, userLogin: string) {
-      const { getChallenger, evaluateChallenger, getActiveStrategySet } = await import("../../services/championChallenger");
-      const { getStrategyWeightsV2ForRegime } = await import("../../services/strategyWeightsV2");
-      const { buildEvaluationSpecs } = await import("../../services/proposalChallengerBridge");
+      const { getChallenger, evaluateChallenger, getActiveStrategySet } = await import("../../../services/championChallenger");
+      const { getStrategyWeightsV2ForRegime } = await import("../../../services/strategyWeightsV2");
+      const { buildEvaluationSpecs } = await import("../../../services/proposalChallengerBridge");
       const orm = deps.getOrm?.() as DatabaseORM;
       const challenger = getChallenger(orm, userLogin, candidateId);
       if (!challenger) {
@@ -1092,7 +1092,7 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId query parameter is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { getChallenger } = await import("../../services/championChallenger");
+      const { getChallenger } = await import("../../../services/championChallenger");
       const challenger = getChallenger(deps.getOrm?.() as DatabaseORM, userLogin, candidateId);
       // Fail-soft read (the panel idiom): an unknown challenger has
       // no evaluations, not an error.
@@ -1108,7 +1108,7 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId query parameter is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { listChallengerApprovals } = await import("../../services/championChallenger");
+      const { listChallengerApprovals } = await import("../../../services/championChallenger");
       return Response.json({ approvals: listChallengerApprovals(deps.getOrm?.() as DatabaseORM, userLogin, candidateId) });
     }
     if (path.endsWith("/adaptation/candidates/verdicts") && request.method === "GET") {
@@ -1117,8 +1117,8 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId query parameter is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { getChallenger } = await import("../../services/championChallenger");
-      const { verdictReasons } = await import("../../services/proposalChallengerBridge");
+      const { getChallenger } = await import("../../../services/championChallenger");
+      const { verdictReasons } = await import("../../../services/proposalChallengerBridge");
       const challenger = getChallenger(deps.getOrm?.() as DatabaseORM, userLogin, candidateId);
       if (!challenger?.evaluation) {
         return Response.json({ verdicts: [] });
@@ -1155,7 +1155,7 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "decision (approved|rejected) is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { getChallenger, recordChallengerApproval } = await import("../../services/championChallenger");
+      const { getChallenger, recordChallengerApproval } = await import("../../../services/championChallenger");
       if (!getChallenger(deps.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
         return Response.json({ error: `challenger ${candidateId} not found.` }, { status: 404 });
       }
@@ -1177,7 +1177,7 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { verdictReasons } = await import("../../services/proposalChallengerBridge");
+      const { verdictReasons } = await import("../../../services/proposalChallengerBridge");
       const out = await evaluateChallengerRoute(candidateId, userLogin);
       if (out instanceof Response) return out;
       return Response.json({
@@ -1204,7 +1204,7 @@ export async function handleScreenerResearchRoutes(
       if (!userLogin) return unauthenticatedResponse();
       try {
         const sql = (deps.getOrm?.() as DatabaseORM | undefined)?.getSql();
-        const { readPromotionsActiveCheck } = await import("../../data/promotionsReadAdapter");
+        const { readPromotionsActiveCheck } = await import("../../../data/promotionsReadAdapter");
         const { inFlight, byStage } = readPromotionsActiveCheck(sql);
         return Response.json({
           inFlight,
@@ -1231,7 +1231,7 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId query parameter is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { listPromotionRecords } = await import("../../services/championChallenger");
+      const { listPromotionRecords } = await import("../../../services/championChallenger");
       return Response.json({ promotions: listPromotionRecords(deps.getOrm?.() as DatabaseORM, userLogin, candidateId) });
     }
     // Consolidation #1257: challenger promotion + rollback. The
@@ -1249,7 +1249,7 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { getChallenger, promoteChallenger } = await import("../../services/championChallenger");
+      const { getChallenger, promoteChallenger } = await import("../../../services/championChallenger");
       if (!getChallenger(deps.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
         return Response.json({ error: `challenger ${candidateId} not found.` }, { status: 404 });
       }
@@ -1272,7 +1272,7 @@ export async function handleScreenerResearchRoutes(
         return Response.json({ error: "candidateId is required." }, { status: 400 });
       }
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { getChallenger, rollbackChallengerPromotion } = await import("../../services/championChallenger");
+      const { getChallenger, rollbackChallengerPromotion } = await import("../../../services/championChallenger");
       if (!getChallenger(deps.getOrm?.() as DatabaseORM, userLogin, candidateId)) {
         return Response.json({ error: `challenger ${candidateId} not found.` }, { status: 404 });
       }
@@ -1311,7 +1311,7 @@ export async function handleScreenerResearchRoutes(
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
-      const patch = (await request.json().catch(() => null)) as Partial<import("../../services/researchConfig").ResearchConfig> | null;
+      const patch = (await request.json().catch(() => null)) as Partial<import("../../../services/researchConfig").ResearchConfig> | null;
       const out = await agent.saveConfig(patch ?? {});
       // Issue #6032 — an unknown universe is refused here with the accepted
       // set, not persisted to fail later as an empty run.
@@ -1343,7 +1343,7 @@ export async function handleScreenerResearchRoutes(
     if (path.endsWith("/screening/activity") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const limitParam = Number(url.searchParams.get("limit") || 50);
-      const { buildScreeningActivityFeed } = await import("../../services/screeningActivity");
+      const { buildScreeningActivityFeed } = await import("../../../services/screeningActivity");
       const feed = buildScreeningActivityFeed(deps.getOrm?.() as DatabaseORM, userLogin, limitParam);
       return Response.json({ count: feed.length, feed });
     }
@@ -1354,7 +1354,7 @@ export async function handleScreenerResearchRoutes(
     // fail-safes applied; writes are validated, and every change is
     // recorded in the activity log with the session as actor.
     if (path.endsWith("/screening/controls") && request.method === "GET") {
-      const { readScreeningControls } = await import("../../services/screeningFlags");
+      const { readScreeningControls } = await import("../../../services/screeningFlags");
       return Response.json(readScreeningControls((key) => deps.readSettingRaw(key)));
     }
     if (path.endsWith("/screening/controls") && request.method === "POST") {
@@ -1369,7 +1369,7 @@ export async function handleScreenerResearchRoutes(
       if (!body || typeof body !== "object") {
         return Response.json({ error: "A JSON body with at least one control is required." }, { status: 400 });
       }
-      const flags = await import("../../services/screeningFlags");
+      const flags = await import("../../../services/screeningFlags");
       const { SCREENING_FLAG_KEYS, isScreeningRolloutStage, readScreeningControls } = flags;
       if (body.rolloutStage !== undefined && !isScreeningRolloutStage(body.rolloutStage)) {
         return Response.json(
@@ -1398,7 +1398,7 @@ export async function handleScreenerResearchRoutes(
       if (changes.length === 0) {
         return Response.json({ error: "No recognized control was supplied." }, { status: 400 });
       }
-      const { recordScreeningActivity } = await import("../../services/screeningActivity");
+      const { recordScreeningActivity } = await import("../../../services/screeningActivity");
       recordScreeningActivity(deps.getOrm?.() as DatabaseORM, {
         userLogin,
         kind: "schedule_control",
@@ -1432,7 +1432,7 @@ export async function handleScreenerResearchRoutes(
           { status: 400 }
         );
       }
-      const store = await import("../../services/goalScenarioStore");
+      const store = await import("../../../services/goalScenarioStore");
       const orm = deps.getOrm?.() as DatabaseORM as any;
       store.ensureGoalScenarioTables(orm);
       const goals = store
@@ -1452,7 +1452,7 @@ export async function handleScreenerResearchRoutes(
           { status: 400 }
         );
       }
-      const store = await import("../../services/goalScenarioStore");
+      const store = await import("../../../services/goalScenarioStore");
       const orm = deps.getOrm?.() as DatabaseORM as any;
       store.ensureGoalScenarioTables(orm);
       const goal = store.getGoal(orm, userLogin, body.id);
@@ -1469,7 +1469,7 @@ export async function handleScreenerResearchRoutes(
       if (!store.updateGoalStatus(orm, userLogin, body.id, nextStatus as any)) {
         return Response.json({ error: `goal ${body.id} could not be updated.` }, { status: 500 });
       }
-      const { recordScreeningActivity } = await import("../../services/screeningActivity");
+      const { recordScreeningActivity } = await import("../../../services/screeningActivity");
       recordScreeningActivity(orm, {
         userLogin,
         kind: "goal_decision",
@@ -1491,7 +1491,7 @@ export async function handleScreenerResearchRoutes(
       const userLogin = request.headers.get("x-user-login") || sessionId;
       const limitParam = Number(url.searchParams.get("limit") || 20);
       const limit = Math.max(1, Math.min(Math.floor(limitParam) || 20, 100));
-      const { listReselectionProposals } = await import("../../services/strategyBankReselection");
+      const { listReselectionProposals } = await import("../../../services/strategyBankReselection");
       const proposals = listReselectionProposals(deps.getOrm?.() as DatabaseORM, userLogin, limit);
       return Response.json({ proposals });
     }
@@ -1503,7 +1503,7 @@ export async function handleScreenerResearchRoutes(
     // research track record above; the two stores are not merged.
     if (path.endsWith("/screening/outcomes") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const { listOutcomeTracking } = await import("../../services/outcomeTracking");
+      const { listOutcomeTracking } = await import("../../../services/outcomeTracking");
       const outcomes = listOutcomeTracking(deps.getOrm?.() as DatabaseORM, userLogin);
       return Response.json({ outcomes });
     }
@@ -1538,13 +1538,13 @@ export async function handleScreenerResearchRoutes(
       if (!body || typeof body !== "object") {
         return Response.json({ error: "A JSON body with goalKind or scenarioId is required." }, { status: 400 });
       }
-      const { GOAL_KINDS, buildScenario } = await import("../../services/goalScenarioEngine");
-      const runtime = await import("../../services/screeningRuntime");
+      const { GOAL_KINDS, buildScenario } = await import("../../../services/goalScenarioEngine");
+      const runtime = await import("../../../services/screeningRuntime");
       const orm = deps.getOrm?.() as DatabaseORM;
       let scenario: ReturnType<typeof buildScenario>;
       let scenarioSource: "built" | "stored";
       if (body.scenarioId) {
-        const store = await import("../../services/goalScenarioStore");
+        const store = await import("../../../services/goalScenarioStore");
         store.ensureGoalScenarioTables(orm as any);
         const record = store.getScenario(orm as any, userLogin, body.scenarioId);
         if (!record) {
@@ -1621,17 +1621,17 @@ export async function handleScreenerResearchRoutes(
       // fallback to direct. Monetization ON still routes through
       // PaymentWorkflow inside the workflow path below.
       const monetizationOn = await (
-        await import("../../features/createFeatureFlagPort")
+        await import("../../../features/createFeatureFlagPort")
       ).createFeatureFlagPort(deps.env).isEnabled("monetization");
       {
         const { buildGoalScreenCommand, startGoalScreenWorkflow } =
-          await import("../../services/goalScreenWorkflowSubmission");
+          await import("../../../services/goalScreenWorkflowSubmission");
         const { workflowAcceptedResponse, workflowTenantId } =
-          await import("../../workflows/screenerWorkflowRoutes");
+          await import("../../../workflows/screenerWorkflowRoutes");
         const { createObservabilitySink } =
-          await import("../../observability/createObservabilityPorts");
+          await import("../../../observability/createObservabilityPorts");
         const { WorkflowError } =
-          await import("../../workflows/workflowPorts");
+          await import("../../../workflows/workflowPorts");
         const idempotencyKey = `goal-screen:manual:${userLogin}:${scenario.goalKind}:${new Date().toISOString()}`;
         // Issue #2186 (slice 10): monetization ON routes the workflow
         // submission through PaymentWorkflow instead of starting the
@@ -1653,13 +1653,13 @@ export async function handleScreenerResearchRoutes(
           }
           try {
             const { createCommercialAdapter, ensureCommercialSchema } =
-              await import("../../data/createCommercialPorts");
+              await import("../../../data/createCommercialPorts");
             const { createSubscriptionAdapter, ensureSubscriptionSchema } =
-              await import("../../data/createSubscriptionPorts");
+              await import("../../../data/createSubscriptionPorts");
             const { resolvePaidScreenAccount, buildPaidScreenSubmission } =
-              await import("../../services/paidScreenSubmission");
+              await import("../../../services/paidScreenSubmission");
             const { startPaymentWorkflowViaBinding } =
-              await import("../../services/paymentWorkflowSubmission");
+              await import("../../../services/paymentWorkflowSubmission");
             const commercial = createCommercialAdapter(deps.env as { AGENT_DB?: unknown });
             const subscriptions = createSubscriptionAdapter(deps.env as { AGENT_DB?: unknown });
             if (!commercial || !subscriptions) {
@@ -1690,7 +1690,7 @@ export async function handleScreenerResearchRoutes(
                 ? { deliverChannels: body.deliver as ("slack" | "email" | "webhook" | "voice")[] }
                 : {}),
               ...(body.emailTo ? { emailTo: body.emailTo } : {}),
-              ...(body.environment === "TEST" || body.environment === "PROD"
+              ...(body.environment === "paper" || body.environment === "live"
                 ? { environment: body.environment }
                 : {}),
             });
@@ -1706,7 +1706,7 @@ export async function handleScreenerResearchRoutes(
             });
             const started = await startPaymentWorkflowViaBinding(
               deps.env.PAYMENT_WORKFLOW as unknown as
-                | import("../../services/paymentWorkflowSubmission").PaymentWorkflowBinding
+                | import("../../../services/paymentWorkflowSubmission").PaymentWorkflowBinding
                 | undefined,
               params,
             );
@@ -1740,7 +1740,7 @@ export async function handleScreenerResearchRoutes(
           } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
             if (/Tenant mismatch/.test(message)) {
-              const { TENANT_MISMATCH_HTTP_STATUS } = await import("../../services/paidScreenSubmission");
+              const { TENANT_MISMATCH_HTTP_STATUS } = await import("../../../services/paidScreenSubmission");
               return Response.json({ error: message }, { status: TENANT_MISMATCH_HTTP_STATUS });
             }
             structuredLog.warn("screenerResearch.goal_screen_paid_start_failed", {
@@ -1773,7 +1773,7 @@ export async function handleScreenerResearchRoutes(
                 ? { deliverChannels: body.deliver as ("slack" | "email" | "webhook" | "voice")[] }
                 : {}),
               ...(body.emailTo ? { emailTo: body.emailTo } : {}),
-              ...(body.environment === "TEST" || body.environment === "PROD"
+              ...(body.environment === "paper" || body.environment === "live"
                 ? { environment: body.environment }
                 : {}),
             }),
@@ -1817,7 +1817,7 @@ export async function handleScreenerResearchRoutes(
           // is diagnosable without worker-log access. The panel reads
           // only data.error; the raw message stays in the server log.
           const { workflowPortsUnavailableReason } = await import(
-            "../../workflows/createWorkflowPorts"
+            "../../../workflows/createWorkflowPorts"
           );
           const reason = workflowPortsUnavailableReason(deps.env) ?? "start_failed";
           const code = err instanceof WorkflowError ? err.code : "start_failed";
@@ -1898,13 +1898,13 @@ export async function handleScreenerResearchRoutes(
           { status: 400 }
         );
       }
-      const { executeScreenBacktest } = await import("../../services/screeningRuntime");
+      const { executeScreenBacktest } = await import("../../../services/screeningRuntime");
       // Issue #1331: backtest bars through the platform — route-
       // resolved + outcome-tracked under a per-request run id.
       // Issue #1661: the route deps now carries a blob handle
       // (getStorage), so this binding writes capture rows when
       // present and keeps the outcome-only contract otherwise.
-      const { resolveYahooHistoryDeps } = await import("../../trading");
+      const { resolveYahooHistoryDeps } = await import("../../../trading");
       // Issue #1331 (fix): resolution failure degrades to undefined
       // deps, so fetchLivePriceBars returns null and the engine
       // excludes the symbol with its reason — the route never 500s
@@ -1923,7 +1923,7 @@ export async function handleScreenerResearchRoutes(
         ...(typeof body.holdingBars === "number" ? { holdingBars: body.holdingBars } : {}),
         ...(typeof body.capital === "number" ? { capital: body.capital } : {}),
       });
-      const { recordScreeningActivity } = await import("../../services/screeningActivity");
+      const { recordScreeningActivity } = await import("../../../services/screeningActivity");
       recordScreeningActivity(deps.getOrm?.() as DatabaseORM as any, {
         userLogin,
         kind: "screen_run",

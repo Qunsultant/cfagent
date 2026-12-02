@@ -44,7 +44,7 @@ import {
   handleBrokerScreenRoutes,
   MAX_SCREEN_SYMBOLS,
   type BrokerScreenRouteDeps,
-} from "../src/agents/routes/brokerScreen";
+} from "../src/server/routes/handlers/brokerScreen";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 import { WorkflowError } from "../src/workflows/workflowPorts";

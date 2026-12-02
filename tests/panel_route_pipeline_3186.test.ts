@@ -24,7 +24,7 @@ vi.mock("../src/services/optionsAuthFreshness", async (importOriginal) => {
 import {
   handleEtradeOptionsRoutes,
   type EtradeOptionsRouteDeps,
-} from "../src/agents/routes/etradeOptions";
+} from "../src/server/routes/handlers/etradeOptions";
 import { DynamicOptionsScreener } from "../src/trading";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";

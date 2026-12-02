@@ -100,7 +100,7 @@ import {
 } from "../src/agents/registry";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
+const read = (rel: string) => readFileSync(resolve(root, rel), "utf8").replace(/\r\n/g, "\n");
 
 const PACK_DIR = "src/agents/orchestrator/skills/chat-screening-doors";
 const REFUSAL_CODES = [

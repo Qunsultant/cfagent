@@ -320,7 +320,7 @@ describe("Issue #3508 — Alpaca supportsSessionOrders & wire terms", () => {
         env: { STOCK_COPILOT_PAPER_ENABLED: "1", ...PAPER_ENV } as any,
         selection: {
           resolved: true,
-          selection: { brokerId: "alpaca", environment: "TEST", mode: "paper" },
+          selection: { brokerId: "alpaca", environment: "paper", mode: "paper" },
         },
         userLogin: "trader",
         platform: alpaca,

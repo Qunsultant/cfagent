@@ -44,30 +44,30 @@
  *   #2454 merges, on top of these routes.
  */
 
-import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
+import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
 import {
   createKvMembershipStore,
   listMembershipsFromEntries,
-} from "../../security/iaaaMembershipStore";
-import { listStoreEntries } from "../../data/durableKv";
-import type { DoNamespaceLike } from "../../data/durableKv";
+} from "../../../security/iaaaMembershipStore";
+import { listStoreEntries } from "../../../data/durableKv";
+import type { DoNamespaceLike } from "../../../data/durableKv";
 import {
   lookupInternalUserIdByLogin,
   lookupLoginByUserId,
-} from "../../security/iaaaMigration";
-import { sessionStore } from "../../security/session";
-import { isLoginShaped } from "../../security/serviceIdentity";
-import type { Membership, MembershipStore } from "../../security/authorization";
-import type { KvLike } from "../../security/kvResilience";
-import type { Env } from "../../types";
+} from "../../../security/iaaaMigration";
+import { sessionStore } from "../../../security/session";
+import { isLoginShaped } from "../../../security/serviceIdentity";
+import type { Membership, MembershipStore } from "../../../security/authorization";
+import type { KvLike } from "../../../security/kvResilience";
+import type { Env } from "../../../types";
 import {
   isTenantIdShaped,
   listTenantIds,
   resolveTenantLogins,
   tenantMemberIds,
-} from "../../security/tenantQueueMapping";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../security/tenantQueueMapping";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface AdminTenantQueueDeps {
   /** Worker env (carries the SESSION_STORE + ORCHESTRATOR_AGENT bindings). */

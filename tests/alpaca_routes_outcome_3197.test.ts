@@ -50,7 +50,7 @@ import {
   handleAlpacaTradingRoutes,
   handleAlpacaMarketDataRoutes,
   type AlpacaRouteDeps,
-} from "../src/agents/routes/alpaca";
+} from "../src/server/routes/handlers/alpaca";
 import * as marketDataMod from "../src/services/marketDataResearch";
 
 const mocks = (marketDataMod as any).__mockMarketData as {

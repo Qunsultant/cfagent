@@ -1,5 +1,6 @@
 import defaultConfig from "./environment.config.json";
 import type { Env } from "../types";
+import type { TradingMode } from "./modeSwitch";
 import { resolvePlatformId } from "../security/attributionEnvelope";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "./tenantDefaults";
 import { getBrandPort } from "./brand";
@@ -423,6 +424,8 @@ export function resolveETradeBaseUrl(rawUrl: string): string {
  */
 export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: string): ResolvedEnvironment {
   const processEnv = typeof process !== "undefined" && process?.env ? process.env : {};
+  const adapterEnvironmentOverride =
+    overrideEnv === "paper" ? "TEST" : overrideEnv === "live" ? "PROD" : overrideEnv;
 
   // Active environment name priority — the one 7-level cascade
   // (run > session > user > runtime > env > file > builtin), mapped
@@ -438,7 +441,7 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
   // the effective order is still env > file (when APP_ENV equals the
   // file value, either level yields the same name).
   const envNameCandidate =
-    overrideEnv ||
+    adapterEnvironmentOverride ||
     (env?.ETRADE_ENVIRONMENT === "sandbox" ? "TEST" : env?.ETRADE_ENVIRONMENT === "live" ? "PROD" : undefined) ||
     (env?.APP_ENV && env.APP_ENV !== defaultConfig.environment ? env.APP_ENV : undefined) ||
     defaultConfig.environment ||
@@ -1007,7 +1010,7 @@ export interface UniversalEnvContext extends ResolvedEnvironment {
  */
 export interface ResolveUniversalInput {
   /** Per-request environment override (run level). */
-  overrideEnv?: string;
+  overrideEnv?: TradingMode;
   /** Per-request tenant override (run level); wins over IAAA_TENANT_ID. */
   tenantId?: string;
   /** Per-request principal override (run level); wins over the composed context. */
@@ -1031,7 +1034,7 @@ function trimmedOrUndefined(raw: unknown): string | undefined {
  */
 function sourceOfEnvironmentName(
   env: Partial<Env> | undefined,
-  overrideEnv: string | undefined,
+  overrideEnv: TradingMode | undefined,
   processEnv: Record<string, string | undefined>,
 ): OtelResolutionSource {
   if (overrideEnv) return "run";

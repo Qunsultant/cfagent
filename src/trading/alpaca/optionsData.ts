@@ -34,6 +34,7 @@ import type {
   OptionsChainSource,
 } from "../dataProviders/contract";
 import type { OptionRequestBudget } from "../interfaces";
+import type { TradingMode } from "../../config/modeSwitch";
 import { normalizeAlpacaBaseUrl } from "./credentials";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -129,12 +130,12 @@ export function configuredAlpacaBase(env: Env): string {
 
 export function resolveAlpacaTradingBase(
   env: Env,
-  overrideEnv?: string,
+  overrideEnv?: TradingMode,
 ): { baseUrl: string; isLive: boolean; source: "pin" | "selection" | "inference" } {
-  const selection = String(overrideEnv ?? "").trim().toUpperCase();
+  const selection = String(overrideEnv ?? "").trim().toLowerCase();
   // Issue #3277 — an explicit OODA paper run is a per-run safety downshift;
   // resolve it before the deployment-wide mode pin.
-  if (selection === "PAPER") {
+  if (selection === "paper") {
     const configured = configuredAlpacaBase(env);
     return {
       baseUrl: configured.includes("paper-api") ? configured : ALPACA_PAPER_HOST,
@@ -154,15 +155,9 @@ export function resolveAlpacaTradingBase(
   if (explicit === "live") {
     return { baseUrl: configured.includes("paper-api") ? ALPACA_LIVE_HOST : configured, isLive: true, source: "pin" };
   }
-  // Issue #3272: the persisted selection is authoritative when the deployment
-  // has not pinned a trading type. TEST means paper, PROD means live - the
-  // same mapping the catalog declares for every broker (#3232), so the hub
-  // switch now means the same thing on both brokers instead of being an
-  // E*TRADE-only control that Alpaca silently ignored.
-  if (selection === "TEST" || selection === "PAPER" || selection === "SANDBOX") {
-    return { baseUrl: configured.includes("paper-api") ? configured : ALPACA_PAPER_HOST, isLive: false, source: "selection" };
-  }
-  if (selection === "PROD" || selection === "LIVE") {
+  // Issue #3272: a persisted live selection is authoritative when the
+  // deployment has not pinned a trading type.
+  if (selection === "live") {
     return { baseUrl: configured.includes("paper-api") ? ALPACA_LIVE_HOST : configured, isLive: true, source: "selection" };
   }
   return { baseUrl: configured, isLive: !configured.includes("paper-api"), source: "inference" };
@@ -179,7 +174,7 @@ export function resolveAlpacaTradingBase(
 export function buildAlpacaOptionsConfig(
   env: Env | undefined,
   rateLimiter?: AlpacaOptionsConfig["rateLimiter"],
-  overrideEnv?: string,
+  overrideEnv?: TradingMode,
 ): AlpacaOptionsConfig {
   const safeEnv = (env ?? {}) as Env;
   const { baseUrl } = resolveAlpacaTradingBase(safeEnv, overrideEnv);

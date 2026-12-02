@@ -2,7 +2,7 @@
  * Issue #359-12: characterization for the E*TRADE watchlists route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/agents/routes/watchlists.ts — the matching order in routeRequest is
+ * src/server/routes/handlers/watchlists.ts — the matching order in routeRequest is
  * load-bearing, so the module must handle the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the single delegation
  * call site in orchestrator.ts, at the exact original position (after the
@@ -61,7 +61,7 @@ vi.mock("../src/services/etrade", () => {
 import {
   handleWatchlistsRoutes,
   type WatchlistsRouteDeps,
-} from "../src/agents/routes/watchlists";
+} from "../src/server/routes/handlers/watchlists";
 import * as etradeMod from "../src/services/etrade";
 
 const mocks = (etradeMod as any).__mockETrade as {
@@ -100,7 +100,7 @@ beforeEach(() => {
 
 describe("watchlists route inventory (extraction #375)", () => {
   it("the watchlist route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/watchlists.ts");
+    const moduleSrc = src("server/routes/handlers/watchlists.ts");
     const markers = [
       'path.endsWith("/etrade/watchlists") && request.method === "GET"',
       'path.endsWith("/etrade/watchlist/details") && request.method === "GET"',
@@ -131,10 +131,10 @@ describe("watchlists route inventory (extraction #375)", () => {
     ]) {
       expect(orchSrc, `inline condition should be gone: ${cond}`).not.toContain(cond);
     }
-    expect(src("agents/routes/watchlists.ts")).toContain(
+    expect(src("server/routes/handlers/watchlists.ts")).toContain(
       "export async function handleWatchlistsRoutes"
     );
-    expect(src("agents/routes/watchlists.ts")).toContain(
+    expect(src("server/routes/handlers/watchlists.ts")).toContain(
       "export interface WatchlistsRouteDeps"
     );
     // Single call site.
@@ -165,7 +165,7 @@ describe("watchlists route inventory (extraction #375)", () => {
 
   it("ETradeService is imported in the module, not orchestrator.ts", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const moduleSrc = src("agents/routes/watchlists.ts");
+    const moduleSrc = src("server/routes/handlers/watchlists.ts");
     expect(moduleSrc).toContain('import { ETradeService } from "../../services/etrade"');
     expect(orchSrc, "ETradeService import must have moved with the block").not.toContain(
       'import { ETradeService } from "../services/etrade"'

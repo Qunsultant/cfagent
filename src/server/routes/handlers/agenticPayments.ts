@@ -61,26 +61,26 @@
  * funneled through the single-owner audit() via the context.
  */
 
-import { ETradeAgenticPaymentService } from "../../services/agenticPayments";
-import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
-import { deterministicSpanId } from "../../observability/meshTrace";
+import { ETradeAgenticPaymentService } from "../../../services/agenticPayments";
+import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
+import { deterministicSpanId } from "../../../observability/meshTrace";
 import {
   aggregateCfpayRevenue,
   buildCfpayChargeTransaction,
   buildCfpayCreditTransaction,
   cfpayLedgerSessionId,
   isCfpayLedgerRow,
-} from "../../services/cfpayLedger";
+} from "../../../services/cfpayLedger";
 import {
   buildLedgerTransaction,
   deriveBudgetGuardState,
   findPaymentsAgentRowByKey,
   isPaymentsAgentRow,
   toPaymentRecord,
-} from "../../payments/ledger";
-import { AGENT_DIDS } from "../did";
-import type { DatabaseORM } from "../../orm";
-import type { AgentName, Env } from "../../types";
+} from "../../../payments/ledger";
+import { AGENT_DIDS } from "../../../agents/did";
+import type { DatabaseORM } from "../../../orm";
+import type { AgentName, Env } from "../../../types";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
   PAYMENTS_CONFIRM_MODE_SWITCH,
@@ -99,68 +99,68 @@ import {
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
   type ResolvedPaymentsSwitch,
-} from "../../config/agenticPaymentsModes";
-import { levelsFromOutcome } from "../../config/modeSwitch";
-import { universalModesOf } from "../../config/universalModes";
+} from "../../../config/agenticPaymentsModes";
+import { levelsFromOutcome } from "../../../config/modeSwitch";
+import { universalModesOf } from "../../../config/universalModes";
 import {
   buildPaymentWorkflowParams,
   deliverPaymentVerifiedViaHost,
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
   type PaymentWorkflowHost,
-} from "../../services/paymentWorkflowSubmission";
-import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
-import { auditEventPort } from "../../data/createAuditEventPorts";
-import { cfpayA2AOperation, getCfpayConfig } from "../../services/cfpayA2A";
-import { NATIVE_PAYMENT_DISCLOSURE } from "../../services/nativeMonetization";
+} from "../../../services/paymentWorkflowSubmission";
+import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { cfpayA2AOperation, getCfpayConfig } from "../../../services/cfpayA2A";
+import { NATIVE_PAYMENT_DISCLOSURE } from "../../../services/nativeMonetization";
 import {
   deriveNetworkMarker,
   resolveBrowserPaymentScope,
   type StripeDisplayMode,
-} from "../../services/checkoutDisplay";
-import { createCheckoutPorts, type CheckoutEnv } from "../../services/createCheckoutPorts";
-import { isCheckoutPortGuardError } from "../../services/checkoutPortErrors";
-import { createBillingCheckoutPorts, type BillingCheckoutEnv } from "../../services/createBillingCheckoutPorts";
-import { createBillingPorts, type BillingEnv } from "../../services/createBillingPorts";
-import { StripePaymentStrategy } from "../../patterns/paymentStrategies";
+} from "../../../services/checkoutDisplay";
+import { createCheckoutPorts, type CheckoutEnv } from "../../../services/createCheckoutPorts";
+import { isCheckoutPortGuardError } from "../../../services/checkoutPortErrors";
+import { createBillingCheckoutPorts, type BillingCheckoutEnv } from "../../../services/createBillingCheckoutPorts";
+import { createBillingPorts, type BillingEnv } from "../../../services/createBillingPorts";
+import { StripePaymentStrategy } from "../../../patterns/paymentStrategies";
 
-import { PRICE_FAMILIES, PROPOSED_SEED_PRICES, assertCataloguePriceFamily, assertPriceFamily, type PriceEntry, type PriceFamily } from "../../data/priceCataloguePorts";
+import { PRICE_FAMILIES, PROPOSED_SEED_PRICES, assertCataloguePriceFamily, assertPriceFamily, type PriceEntry, type PriceFamily } from "../../../data/priceCataloguePorts";
 import {
   createPriceCatalogueAdapter,
   ensurePriceCatalogueSchema,
-} from "../../data/createPriceCataloguePorts";
+} from "../../../data/createPriceCataloguePorts";
 import {
   createStoreOperatorsAdapter,
   ensureStoreOperatorsSchema,
   parseEnvOperators,
-} from "../../data/createStoreOperatorsPorts";
+} from "../../../data/createStoreOperatorsPorts";
 import {
   createFreeRunCounterAdapter,
   ensureFreeRunCounterSchema,
-} from "../../data/createFreeRunCounterPorts";
-import { FREE_RUN_FAMILIES } from "../../data/freeRunCounterPorts";
+} from "../../../data/createFreeRunCounterPorts";
+import { FREE_RUN_FAMILIES } from "../../../data/freeRunCounterPorts";
 import {
   createFreeAccessGrantAdapter,
   ensureFreeAccessGrantSchema,
-} from "../../data/createFreeAccessGrantPorts";
-import { assertFreeAccessGrantInput } from "../../data/freeAccessGrantPorts";
+} from "../../../data/createFreeAccessGrantPorts";
+import { assertFreeAccessGrantInput } from "../../../data/freeAccessGrantPorts";
 import {
   createReferralCodeAdapters,
   ensureReferralCodeSchema,
   type ReferralCodeAdapters,
-} from "../../data/createReferralCodePorts";
+} from "../../../data/createReferralCodePorts";
 import {
   assertReferralCodeIssuer,
   assertReferralCodeKind,
   isTenantAdminForTenant,
   type ReferralCodeIssuer,
-} from "../../data/referralCodePorts";
-import { createApprovedFreeQuotaAdapter } from "../../data/createApprovedFreeQuotaPorts";
+} from "../../../data/referralCodePorts";
+import { createApprovedFreeQuotaAdapter } from "../../../data/createApprovedFreeQuotaPorts";
 import {
   APPROVED_FREE_QUOTA_FAMILIES,
   ApprovedFreeQuotaError,
   approvedFreeQuotaPeriodKey,
-} from "../../data/approvedFreeQuotaPorts";
+} from "../../../data/approvedFreeQuotaPorts";
 // logAspectEvent is imported once below (main's #3572 claim-before-credit
 // block) — the slice's duplicate import here was removed in the rebase
 // onto 33f741a4 to avoid TS2300.
@@ -168,51 +168,51 @@ import {
   assertOperatorLogin,
   type EffectiveOperatorEntry,
   type StoreOperatorEntry,
-} from "../../data/storeOperatorsPorts";
-import { buildScenario, GOAL_TAXONOMY } from "../../services/goalScenarioEngine";
-import { buildGoalScreenCommand } from "../../services/goalScreenWorkflowSubmission";
+} from "../../../data/storeOperatorsPorts";
+import { buildScenario, GOAL_TAXONOMY } from "../../../services/goalScenarioEngine";
+import { buildGoalScreenCommand } from "../../../services/goalScreenWorkflowSubmission";
 import {
   createCommercialAdapter,
   ensureCommercialSchema,
-} from "../../data/createCommercialPorts";
+} from "../../../data/createCommercialPorts";
 import {
   createJournalAdapter,
   ensureJournalSchema,
-} from "../../data/createJournalPorts";
+} from "../../../data/createJournalPorts";
 import {
   createNativeLedgerAdapter,
   ensureNativeLedgerSchema,
-} from "../../data/createNativeLedgerPorts";
+} from "../../../data/createNativeLedgerPorts";
 import {
   mapBundlePurchaseToJournalEntries,
   mapChargeToJournalEntries,
   mapRedemptionToJournalEntries,
   mapSubscriptionPurchaseToJournalEntries,
   mapTopUpToJournalEntries,
-} from "../../data/journalPorts";
-import { postJournalBestEffort } from "../../services/journalPosting";
-import type { D1CommercialAdapter } from "../../data/d1CommercialAdapter";
+} from "../../../data/journalPorts";
+import { postJournalBestEffort } from "../../../services/journalPosting";
+import type { D1CommercialAdapter } from "../../../data/d1CommercialAdapter";
 import {
   assertUnlimitedFreeGrant,
   isUnlimitedFreeGrantActive,
   toCommercialAccount,
   type StoreTier,
-} from "../../data/commercialPorts";
+} from "../../../data/commercialPorts";
 import {
   createSubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../../data/createSubscriptionPorts";
+} from "../../../data/createSubscriptionPorts";
 import {
   createBillingPolicyAdapter,
   ensureBillingPolicySchema,
-} from "../../data/createBillingPolicyPorts";
-import type { D1BillingPolicyAdapter } from "../../data/d1BillingPolicyAdapter";
+} from "../../../data/createBillingPolicyPorts";
+import type { D1BillingPolicyAdapter } from "../../../data/d1BillingPolicyAdapter";
 import {
   createBillingCustomerAdapter,
   ensureBillingCustomerSchema,
-} from "../../data/createBillingCustomerPorts";
-import type { D1BillingCustomerAdapter } from "../../data/d1BillingCustomerAdapter";
-import { annualPriceUSD, assertBillingPolicyPartial } from "../../data/billingPolicyPorts";
+} from "../../../data/createBillingCustomerPorts";
+import type { D1BillingCustomerAdapter } from "../../../data/d1BillingCustomerAdapter";
+import { annualPriceUSD, assertBillingPolicyPartial } from "../../../data/billingPolicyPorts";
 import {
   applyBillingWebhookEvent,
   cancelBillingAtPeriodEnd,
@@ -221,138 +221,138 @@ import {
   isBillingManaged,
   recordBillingSubscription,
   type BillingWebhookEvent,
-} from "../../services/billingService";
+} from "../../../services/billingService";
 import {
   createRefundPorts,
   ensureRefundSchema,
   type RefundPorts,
-} from "../../data/createRefundPorts";
-import { REFUND_POLICY_COPY } from "../../data/refundPorts";
+} from "../../../data/createRefundPorts";
+import { REFUND_POLICY_COPY } from "../../../data/refundPorts";
 import {
   createSubscriptionPaymentResolver,
   decideRefund,
   executeRefund,
   requestRefund,
-} from "../../services/refundService";
-import { createPayPerRunPaymentResolver, createBundlePaymentResolver } from "../../services/refundPaymentIntent";
-import { PaymentGatewayService } from "../../services/payments";
+} from "../../../services/refundService";
+import { createPayPerRunPaymentResolver, createBundlePaymentResolver } from "../../../services/refundPaymentIntent";
+import { PaymentGatewayService } from "../../../services/payments";
 import {
   codedMessage,
   resolveOutcome,
   BusinessError,
-} from "../../outcomes/outcomeAspects";
-import { logAspectEvent } from "../../aspects/loggingAspect";
+} from "../../../outcomes/outcomeAspects";
+import { logAspectEvent } from "../../../aspects/loggingAspect";
 import {
   confirmChannelPurchase,
   mintChannelPurchase,
   reconcileChannel,
   type CfpayChannelClient,
-} from "../../services/cfpayChannel";
+} from "../../../services/cfpayChannel";
 import {
   createTopUpDraftAdapter,
   ensureTopUpSchema,
-} from "../../data/createTopUpPorts";
-import type { D1TopUpAdapter } from "../../data/d1TopUpAdapter";
+} from "../../../data/createTopUpPorts";
+import type { D1TopUpAdapter } from "../../../data/d1TopUpAdapter";
 import {
   assertTopUpAmountUSD,
   assertTopUpRail,
   TopUpClaimRefusedError,
-} from "../../data/topUpPorts";
+} from "../../../data/topUpPorts";
 import {
   createProductBundleAdapter,
   ensureProductBundleSchema,
-} from "../../data/createProductBundlePorts";
-import type { D1ProductBundleAdapter } from "../../data/d1ProductBundleAdapter";
+} from "../../../data/createProductBundlePorts";
+import type { D1ProductBundleAdapter } from "../../../data/d1ProductBundleAdapter";
 import {
   assertBundle,
   isBundlePriceApproved,
-} from "../../data/productBundles";
+} from "../../../data/productBundles";
 import {
   createChannelDraftAdapter,
   ensureChannelSchema,
-} from "../../data/createCfpayChannelPorts";
-import type { ChannelDraft } from "../../data/cfpayChannelPorts";
-import type { D1SubscriptionAdapter } from "../../data/d1SubscriptionAdapter";
-import { isPlanPriceApproved, resolveEffectiveTier, resolveTierTransition, type SubscriptionPlanRecord } from "../../data/subscriptionPorts";
+} from "../../../data/createCfpayChannelPorts";
+import type { ChannelDraft } from "../../../data/cfpayChannelPorts";
+import type { D1SubscriptionAdapter } from "../../../data/d1SubscriptionAdapter";
+import { isPlanPriceApproved, resolveEffectiveTier, resolveTierTransition, type SubscriptionPlanRecord } from "../../../data/subscriptionPorts";
 import {
   NO_ACCOUNT_PAID_MESSAGE,
   resolveEffectiveTenantId,
   resolvePlatformIdentity,
   toPlatformIdentityView,
-} from "../../services/platformIdentity";
+} from "../../../services/platformIdentity";
 import {
   readUsageBilling,
   USAGE_BILLING_DEFAULT_LIMIT,
-} from "../../services/usageBillingSurface";
-import { ensureUsageEventsTable } from "../../services/scheduledReports";
-import { activateSubscription, grantSubscription, assertPlanEffectiveAndApprovedForSegment } from "../../services/subscriptionActivation";
-import { activateTrialSubscription, trialStartedMessage } from "../../services/trialSubscriptionActivation";
+} from "../../../services/usageBillingSurface";
+import { ensureUsageEventsTable } from "../../../services/scheduledReports";
+import { activateSubscription, grantSubscription, assertPlanEffectiveAndApprovedForSegment } from "../../../services/subscriptionActivation";
+import { activateTrialSubscription, trialStartedMessage } from "../../../services/trialSubscriptionActivation";
 import {
   createProductAdapter,
   ensureProductSchema,
-} from "../../data/createProductPorts";
-import type { D1ProductAdapter } from "../../data/d1ProductAdapter";
-import { FREE_PRODUCT_ID, assertProductRank, perRunProductId, resolveEffectiveVersion } from "../../data/productPorts";
-import { moveSubscriptionToVersion, runBulkMove, setAccountSegment } from "../../services/versionMoves";
-import { createD1BatchRunner } from "../../data/d1BatchRunner";
+} from "../../../data/createProductPorts";
+import type { D1ProductAdapter } from "../../../data/d1ProductAdapter";
+import { FREE_PRODUCT_ID, assertProductRank, perRunProductId, resolveEffectiveVersion } from "../../../data/productPorts";
+import { moveSubscriptionToVersion, runBulkMove, setAccountSegment } from "../../../services/versionMoves";
+import { createD1BatchRunner } from "../../../data/d1BatchRunner";
 import {
   createOfferSuppressionAdapter,
   ensureOfferSuppressionSchema,
-} from "../../data/createOfferSuppressionPorts";
-import { assertOfferTrigger, type OfferTrigger } from "../../data/offerSuppressionPorts";
-import { parseOfferContext, resolveOffer } from "../../services/upgradeOffers";
+} from "../../../data/createOfferSuppressionPorts";
+import { assertOfferTrigger, type OfferTrigger } from "../../../data/offerSuppressionPorts";
+import { parseOfferContext, resolveOffer } from "../../../services/upgradeOffers";
 import {
   createRunsPackAdapters,
   ensureRunsPackSchema,
   type RunsPackAdapters,
-} from "../../data/createRunsPackPorts";
+} from "../../../data/createRunsPackPorts";
 import {
   assertRunsPackPriceUSD,
   assertRunsPackRail,
   assertRunsPackRuns,
   RunsPackClaimRefusedError,
   type RunsPackVersion,
-} from "../../data/runsPackPorts";
-import { activateRunsPack } from "../../services/runsPackActivation";
+} from "../../../data/runsPackPorts";
+import { activateRunsPack } from "../../../services/runsPackActivation";
 import {
   createLifecycleAdapter,
   ensureLifecycleSchema,
-} from "../../data/createLifecyclePorts";
-import type { D1LifecycleAdapter } from "../../data/d1LifecycleAdapter";
+} from "../../../data/createLifecyclePorts";
+import type { D1LifecycleAdapter } from "../../../data/d1LifecycleAdapter";
 import {
   applyUnsubscribe,
   sendDailyDigest,
   sendWelcomeBestEffort,
   signUnsubscribeToken,
   type EmailSender,
-} from "../../services/lifecycleEmail";
+} from "../../../services/lifecycleEmail";
 import {
   createLifecycleEmailSender,
   resolveLifecycleEmailTier,
-} from "../../services/lifecycleDigestPass";
-import { digestDayKey, expiredBalanceFor } from "../../data/lifecyclePorts";
-import { getServiceUserLogin } from "../../security/serviceIdentity";
-import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
-import { createKvMembershipStore, grantMembership } from "../../security/iaaaMembershipStore";
-import { listSessionFamilyEntries, sessionStore } from "../../security/session";
+} from "../../../services/lifecycleDigestPass";
+import { digestDayKey, expiredBalanceFor } from "../../../data/lifecyclePorts";
+import { getServiceUserLogin } from "../../../security/serviceIdentity";
+import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
+import { createKvMembershipStore, grantMembership } from "../../../security/iaaaMembershipStore";
+import { listSessionFamilyEntries, sessionStore } from "../../../security/session";
 import {
   invalidatePlatformContextForLogin,
   invalidatePlatformContextForPrincipal,
-} from "../../security/platformContextInvalidate";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+} from "../../../security/platformContextInvalidate";
+import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
 import {
   canGrantRole,
   type MembershipStore,
-} from "../../security/authorization";
-import { removeRoleBinding } from "../../security/roleGrants";
+} from "../../../security/authorization";
+import { removeRoleBinding } from "../../../security/roleGrants";
 import {
   findLiveStoreOperatorBinding,
   listLiveStoreOperatorMemberships,
   resolveStoreOperatorAccess,
-} from "../../security/storeOperatorGate";
-import { observeLedgerWriteContext } from "../../security/commercialExecutionContext";
-import { authorizeLedgerWrite } from "../../security/serviceDispatch";
-import type { KvLike } from "../../security/kvResilience";
+} from "../../../security/storeOperatorGate";
+import { observeLedgerWriteContext } from "../../../security/commercialExecutionContext";
+import { authorizeLedgerWrite } from "../../../security/serviceDispatch";
+import type { KvLike } from "../../../security/kvResilience";
 import {
   issueReferralCode,
   publicCodeView,
@@ -362,38 +362,38 @@ import {
   ReferralCodeInvalidError,
   ReferralCodeRuleUnavailableError,
   ReferralCodeScopeRefusedError,
-} from "../../services/referralCodes";
+} from "../../../services/referralCodes";
 import {
   convertReferralCreditsForRunPartial,
   recordFirstPaidRunEarning,
-} from "../../services/referralCredits";
+} from "../../../services/referralCredits";
 import {
   applyBankedExtensions,
   grantTrialExtension,
   trialExtensionSummary,
-} from "../../services/referralTrialExtensions";
-import { createWorkflowPorts, type WorkflowEnv } from "../../workflows/createWorkflowPorts";
-import { tryStartScreenerWorkflow } from "../../workflows/screenerWorkflowRoutes";
-import type { WorkflowJobCommand } from "../../workflows/workflowPorts";
+} from "../../../services/referralTrialExtensions";
+import { createWorkflowPorts, type WorkflowEnv } from "../../../workflows/createWorkflowPorts";
+import { tryStartScreenerWorkflow } from "../../../workflows/screenerWorkflowRoutes";
+import type { WorkflowJobCommand } from "../../../workflows/workflowPorts";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/agenticPayments",
 });
 
-import { COMMERCIAL_DEFAULTS } from "../../config/commercialDefaults";
+import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
 import {
   COMMERCIAL_ROUTE_SUFFIXES,
   commercialBarePath,
   commercialRouteById,
   extractCatalogParams,
   matchCatalogRoute,
-} from "../../data/commercialUrlCatalog";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../data/commercialUrlCatalog";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 /** The subset of OrchestratorAgent surface the agentic-payments handlers need. */
 export interface AgenticPaymentsRouteDeps {
   /** Worker environment (owner: OrchestratorAgent - was `this.env`). */
@@ -9624,7 +9624,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // content provider, and marks the day itself. The route only
       // dispatches and returns a queued receipt; a dispatch failure
       // is a 500 with NO marker (retry next tick).
-      const { startDiscreteJob } = await import("../../services/discreteJobDispatch");
+      const { startDiscreteJob } = await import("../../../services/discreteJobDispatch");
       const { instanceId } = await startDiscreteJob(deps.env, "lifecycle-digest", {
         itemsByUser,
         trigger: "scheduled",

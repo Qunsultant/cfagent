@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { Button, CardHeader, TextInput, Card, PageSection, Stack, Flex, Grid } from "./components/ui";
 import { OptionsDataDownloadDropdown } from "./options/OptionsDataDownloadDropdown";
-import { useBrokerEnvironment } from "./brokerEnvironment";
+import { useBrokerEnvironment, type BrokerEnvironment } from "./brokerEnvironment";
 
 export interface DownloadsPanelProps {
-  activeEnv?: "TEST" | "PROD";
+  activeEnv?: BrokerEnvironment;
   userLogin?: string;
 }
 

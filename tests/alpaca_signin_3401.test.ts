@@ -5,7 +5,7 @@
  *   1. Deployment keys are used for both paper and live trading when no user keys are specified.
  *   2. The Alpaca platform's ready() step applies the deployment keys and corresponding
  *      base URL to this.env and configures the market data provider for that side.
- *   3. handleBrokerConnectRoutes respects explicit environment query parameters (?environment=PROD/TEST)
+ *   3. handleBrokerConnectRoutes respects explicit canonical modes (?environment=live/paper)
  *      and payload overrides so paper and live sign-in paths are completely isolated.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -79,27 +79,27 @@ describe("deployment keys are used for both paper and live when user keys are om
     ALPACA_LIVE_URL: "https://api.alpaca.markets",
   };
 
-  it("uses deployment paper keys when running paper trading (TEST)", async () => {
+  it("uses deployment paper keys when running paper trading", async () => {
     const { env } = envWithStore(deployedEnv);
-    const platform = new AlpacaTradingPlatform(env, undefined, "trader@example.com", "TEST");
+    const platform = new AlpacaTradingPlatform(env, undefined, "trader@example.com", "paper");
     const status = await platform.getStatus();
 
     expect(status.configured).toBe(true);
     expect(status.credentialSource).toBe("deployment");
     expect(status.keyIdLast4).toBe("1111");
-    expect(status.activeEnvironment).toBe("TEST");
+    expect(status.activeEnvironment).toBe("paper");
     expect(status.apiUrl).toBe("https://paper-api.alpaca.markets");
   });
 
-  it("uses deployment live keys when running live trading (PROD)", async () => {
+  it("uses deployment live keys when running live trading", async () => {
     const { env } = envWithStore(deployedEnv);
-    const platform = new AlpacaTradingPlatform(env, undefined, "trader@example.com", "PROD");
+    const platform = new AlpacaTradingPlatform(env, undefined, "trader@example.com", "live");
     const status = await platform.getStatus();
 
     expect(status.configured).toBe(true);
     expect(status.credentialSource).toBe("deployment");
     expect(status.keyIdLast4).toBe("9999");
-    expect(status.activeEnvironment).toBe("PROD");
+    expect(status.activeEnvironment).toBe("live");
     expect(status.apiUrl).toBe("https://api.alpaca.markets");
   });
 
@@ -112,13 +112,13 @@ describe("deployment keys are used for both paper and live when user keys are om
       secretKey: "user-paper-secret",
     });
 
-    const paperPlatform = new AlpacaTradingPlatform(env, undefined, "trader@example.com", "TEST");
+    const paperPlatform = new AlpacaTradingPlatform(env, undefined, "trader@example.com", "paper");
     const paperStatus = await paperPlatform.getStatus();
     expect(paperStatus.credentialSource).toBe("user");
     expect(paperStatus.keyIdLast4).toBe("2222");
 
     // Live still uses deployment keys!
-    const livePlatform = new AlpacaTradingPlatform(env, undefined, "trader@example.com", "PROD");
+    const livePlatform = new AlpacaTradingPlatform(env, undefined, "trader@example.com", "live");
     const liveStatus = await livePlatform.getStatus();
     expect(liveStatus.credentialSource).toBe("deployment");
     expect(liveStatus.keyIdLast4).toBe("9999");
@@ -139,13 +139,13 @@ describe("broker connect routes respect explicit environment param (#3401)", () 
     readSettingRaw: (key: string) => (key === "etrade:environment" ? "TEST" : null),
   });
 
-  it("returns status for live when ?environment=PROD is queried", async () => {
+  it("returns status for live when ?environment=live is queried", async () => {
     const { env } = envWithStore(deployedEnv);
-    const req = new Request("https://app.test/api/broker/connect/alpaca?environment=PROD", {
+    const req = new Request("https://app.test/api/broker/connect/alpaca?environment=live", {
       headers: { "x-user-login": "trader@example.com" },
     });
-    const url = new URL("https://app.test/api/broker/connect/alpaca?environment=PROD");
-    const res = await handleConnectRoute(req, url, "/broker/connect/alpaca", "session-1", ctx(env));
+    const url = new URL("https://app.test/api/broker/connect/alpaca?environment=live");
+    const res = await handleConnectRoute(undefined, undefined, ctx(env), req, url, "/broker/connect/alpaca", "session-1");
     expect(res?.status).toBe(200);
     const body = await res!.json();
     expect(body.side).toBe("live");
@@ -170,11 +170,11 @@ describe("broker connect routes respect explicit environment param (#3401)", () 
       body: JSON.stringify({
         apiKey: "PKLIVE12345678",
         secretKey: "live-secret-key",
-        environment: "PROD",
+        environment: "live",
       }),
     });
     const url = new URL("https://app.test/api/broker/connect/alpaca");
-    const res = await handleConnectRoute(req, url, "/broker/connect/alpaca", "session-1", ctx(env));
+    const res = await handleConnectRoute(undefined, undefined, ctx(env), req, url, "/broker/connect/alpaca", "session-1");
     expect(res?.status).toBe(200);
     const body = await res!.json();
     expect(body.side).toBe("live");

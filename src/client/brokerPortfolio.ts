@@ -18,6 +18,7 @@
  * inside a render, and never substitute a fabricated number.
  */
 import type { BrokerAccount, BrokerPosition } from "../types";
+import type { BrokerEnvironment } from "./brokerEnvironment";
 
 /** What a portfolio surface needs, with `null` meaning "not reported". */
 export interface PortfolioSummary {
@@ -192,10 +193,10 @@ export function formatSignedMoney(value: number | null): string {
  */
 export function heroTradingType(
   environment: unknown,
-  fallback: "TEST" | "PROD",
+  fallback: BrokerEnvironment,
 ): "live" | "paper" {
-  const value = typeof environment === "string" ? environment.trim().toUpperCase() : "";
-  if (value === "PROD" || value === "LIVE") return "live";
-  if (value === "TEST" || value === "PAPER" || value === "SANDBOX") return "paper";
-  return fallback === "PROD" ? "live" : "paper";
+  const value = typeof environment === "string" ? environment.trim().toLowerCase() : "";
+  if (value === "live") return "live";
+  if (value === "paper") return "paper";
+  return fallback;
 }

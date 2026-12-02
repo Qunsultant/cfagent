@@ -7,6 +7,7 @@
  * ScheduledCallbacksContext.
  */
 
+import type { TradingMode } from "../../config/modeSwitch";
 import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../orm";
 import type { Env } from "../../types";
@@ -51,7 +52,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/orchestrator/scheduledCallbacks",
 });
 
-type ETradeEnvironment = "TEST" | "PROD";
+type ETradeEnvironment = TradingMode;
 
 /**
  * Issue #2964 — the outcome a scheduled callback reports to its
@@ -969,9 +970,9 @@ export async function autonomousStrategyDiscovery(
     // from the same env-aware build as scanRuns: D1 whenever
     // AGENT_DB is bound, so scheduled discovery writes land in the
     // D1 run ledger (and the Discovery panel reads them back).
-    const discoveryPorts = await buildOptionsDiscoveryPorts(ctx.env, {
-      sql: ctx.agentCtx.storage.sql,
-      storage: ctx.agentCtx.storage,
+    const discoveryPorts = await buildOptionsDiscoveryPorts(deps.env, {
+      sql: deps.agentCtx.storage.sql,
+      storage: deps.agentCtx.storage,
     });
     const service = new ScheduledTasksService(
       deps.env,
@@ -1056,7 +1057,7 @@ export async function collectIvHistory(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ScheduledCallbacksDeps,
-  payload?: { symbols?: string[]; environment?: string; userLogin?: string },
+  payload?: { symbols?: string[]; environment?: TradingMode; userLogin?: string },
 ): Promise<void> {
   void execution;
   void universal;

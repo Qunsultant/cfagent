@@ -19,25 +19,25 @@
  * scan (handler export to the next export) sees exactly the
  * two conditions in this file, in order.
  */
-import { resolveDlqDepthAlertThreshold } from "../../config/dlqDepthAlert";
-import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema, type DeadLetterStoreDb } from "../../data/createDeadLetterStorePorts";
-import { maybeAlertDlqDepth } from "../../messaging/dlqDepthAlert";
-import { replayDeadLetter, type ReplaySender } from "../../messaging/deadLetterReplay";
-import type { DeadLetterStore } from "../../messaging/deadLetterStorePorts";
-import { postSlackText, resourceSlackPost } from "../resourceGoals";
-import type { SlackDeliveryEnv } from "../social/delivery";
+import { resolveDlqDepthAlertThreshold } from "../../../config/dlqDepthAlert";
+import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema, type DeadLetterStoreDb } from "../../../data/createDeadLetterStorePorts";
+import { maybeAlertDlqDepth } from "../../../messaging/dlqDepthAlert";
+import { replayDeadLetter, type ReplaySender } from "../../../messaging/deadLetterReplay";
+import type { DeadLetterStore } from "../../../messaging/deadLetterStorePorts";
+import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { resolveStoreOperatorAccess } from "../../security/storeOperatorGate";
-import { createKvMembershipStore } from "../../security/iaaaMembershipStore";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { sessionStore } from "../../security/session";
-import type { MembershipStore } from "../../security/authorization";
-import type { KvLike } from "../../security/kvResilience";
-import type { Env } from "../../types";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
+import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
+import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { sessionStore } from "../../../security/session";
+import type { MembershipStore } from "../../../security/authorization";
+import type { KvLike } from "../../../security/kvResilience";
+import type { Env } from "../../../types";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

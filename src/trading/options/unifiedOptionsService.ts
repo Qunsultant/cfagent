@@ -18,6 +18,7 @@ import type {
   SlackBlockKitPayload,
   ETradeOptionChain,
 } from "../../types";
+import type { TradingMode } from "../../config/modeSwitch";
 import { DatabaseORM, type SqlStorage } from "../../orm";
 import type { DataProviderPorts } from "../../data/buildDataProviderPorts";
 import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
@@ -205,7 +206,7 @@ export interface UnifiedOptionsRequest {
   question?: string;
   limit?: number;
   userLogin?: string;
-  overrideEnv?: string;
+  overrideEnv?: TradingMode;
 }
 
 export interface FormattedOmnichannelResponse {
@@ -220,7 +221,7 @@ export interface FormattedOmnichannelResponse {
     contractsCount?: number;
     strategiesCount?: number;
     generatedAt: string;
-    environment: string;
+    environment: TradingMode;
     cached: boolean;
   };
   toUi: () => any;
@@ -472,7 +473,7 @@ export class UnifiedOptionsService {
   constructor(
     private env: Env,
     private userLogin: string,
-    private overrideEnv?: string,
+    private overrideEnv?: TradingMode,
     orm?: DatabaseORM,
     scanRunStore?: ScanRunStore,
     profileStore?: StrategyProfileStore,
@@ -1119,7 +1120,7 @@ export class UnifiedOptionsService {
         case "config": {
           executionData = {
             config: this.config,
-            environment: this.overrideEnv || (this.env.ETRADE_ENVIRONMENT === "live" ? "PROD" : "TEST"),
+            environment: this.overrideEnv || (this.env.ETRADE_ENVIRONMENT === "live" ? "live" : "paper"),
           };
           summary = `ETAPI Options Configuration: Risk-Free Rate ${(this.config.strategyEngine.riskFreeRate * 100).toFixed(1)}%, Fee $${this.config.strategyEngine.feePerContract.toFixed(2)}/contract, Max DTE ${this.config.screener.defaultMaxDte}d, Atmosphere Band ${(this.config.screener.atmBandPct * 100).toFixed(1)}%.`;
           break;
@@ -1318,7 +1319,7 @@ export class UnifiedOptionsService {
       contractsCount: executionData.contracts?.length || executionData.matchedCount || 0,
       strategiesCount: executionData.ranked?.length || (executionData.bestTrade ? 1 : 0),
       generatedAt: new Date().toISOString(),
-      environment: this.overrideEnv || (this.env.ETRADE_ENVIRONMENT === "live" ? "PROD" : "TEST"),
+      environment: this.overrideEnv || (this.env.ETRADE_ENVIRONMENT === "live" ? "live" : "paper"),
       cached: isFromCache,
     };
 

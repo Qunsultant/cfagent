@@ -17,7 +17,7 @@ function walkTs(dir: string): string[] {
 }
 
 describe("#6934 Worker handlers live in src/server/routes/handlers/", () => {
-  it("no platform module imports from agents/routes/", () => {
+  it("no platform module imports from server/routes/handlers/", () => {
     const violations: string[] = [];
     for (const root of ROOTS) {
       for (const file of walkTs(root)) {

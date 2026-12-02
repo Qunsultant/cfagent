@@ -28,7 +28,7 @@
  *   tenant must select one — the S7 menu stores that selection).
  *   No silent "first account" default.
  * - The environment rides the validated context (#1069 §8):
- *   TradingEnvironment TEST/PROD maps to context sandbox/live.
+ *   TradingMode paper/live maps directly to the execution context.
  *   The read side keeps #2482's setting resolution (stored value
  *   wins; unset resolves from the deployment) — see Q3 on #3460.
  * - The §8 context is consumed, not rebuilt: `ExecutionContext`
@@ -89,7 +89,7 @@ import type { Env } from "../types";
 
 /** A provider connection: one broker, one environment, one login. */
 export interface ProviderConnection {
-  /** `broker:environment:login` — e.g. `alpaca:TEST:alice`. */
+  /** `broker:mode:login` — e.g. `alpaca:paper:alice`. */
   id: string;
   brokerId: BrokerId;
   environment: TradingEnvironment;
@@ -110,16 +110,16 @@ export function parseConnectionId(id: unknown): ProviderConnection | null {
   if (parts.length !== 3) return null;
   const [brokerId, environment, userLogin] = parts;
   if (!isBrokerId(brokerId)) return null;
-  if (environment !== "TEST" && environment !== "PROD") return null;
+  if (environment !== "paper" && environment !== "live") return null;
   if (!userLogin) return null;
   return { id, brokerId, environment, userLogin };
 }
 
-/** TradingEnvironment TEST/PROD → §8 context sandbox/live. */
+/** The execution context uses the same canonical trading-mode pair. */
 export function screenEnvironmentToContextEnvironment(
   environment: TradingEnvironment,
-): "sandbox" | "live" {
-  return environment === "PROD" ? "live" : "sandbox";
+): TradingEnvironment {
+  return environment;
 }
 
 // ---------------------------------------------------------------------------
@@ -170,7 +170,7 @@ export interface ScreenSelectionReaders {
 }
 
 function credentialSide(environment: TradingEnvironment): TradingType {
-  return environment === "PROD" ? "live" : "paper";
+  return environment;
 }
 
 async function defaultHasCredentials(
@@ -192,7 +192,7 @@ async function defaultHasCredentials(
     const pair = await resolveAlpacaPair(env as Env, userLogin, side as AlpacaSide);
     return pair.source !== "none";
   }
-  const overrideEnv: BrokerEnvironment = side === "live" ? "PROD" : "TEST";
+  const overrideEnv: BrokerEnvironment = side;
   return (
     (await getStoredTokens(env as Env, userLogin, overrideEnv)) !== null
   );
@@ -476,7 +476,7 @@ export interface ResolveScreenExecutionContextInput {
   serviceId: string;
   connectionId: string;
   externalAccountId?: string;
-  /** TradingEnvironment TEST/PROD — mapped to context sandbox/live. */
+  /** The canonical paper/live trading mode. */
   environment: TradingEnvironment;
   /** Defaults to `task:create`. The PDP permission authorizes
    *  creating the screen task; the connection itself is

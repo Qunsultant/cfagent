@@ -1,3 +1,4 @@
+import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePolling } from "./usePolling";
 import { useAutoRefresh } from "./autoRefresh";
@@ -153,7 +154,7 @@ export function isValidStockHubTab(tab: unknown): tab is StockHubTab {
 }
 
 interface StockHubProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
   user?: ResearchUser;
   onStocksLoaded?: (rows: ScreenedStockItem[]) => void;

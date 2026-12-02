@@ -46,7 +46,7 @@ import { makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
 import {
   handleMcpChatNlqRoutes,
   type McpChatNlqRouteDeps,
-} from "../src/agents/routes/mcpChatNlq";
+} from "../src/server/routes/handlers/mcpChatNlq";
 import {
   chatNlqTurnGate,
   resolveStockCopilotMcpActivation,

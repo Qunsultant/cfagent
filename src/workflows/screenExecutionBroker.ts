@@ -39,6 +39,7 @@
  * tests pass a fake starter and never touch a workflow binding.
  */
 
+import type { TradingMode } from "../config/modeSwitch";
 import { shardableUniverses, type BrokerId } from "../trading";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { Env, StageChainConfig } from "../types";
@@ -115,7 +116,7 @@ export interface ParentScreenCommandInput {
    * quote sourcing keys on `provider`, never on this).
    */
   broker?: BrokerId;
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   portfolioContext?: boolean;
   /**
    * Issue #4280 ([One engine] #3550 S5): the per-request delivery
@@ -192,7 +193,7 @@ export interface StockScreenWorkflowCommandDeps {
   userLogin: string;
   tenantId?: string;
   /** Optional: E*TRADE passes its requested env; market-data passes none. */
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   /** Optional: E*TRADE passes its flag; market-data passes none. */
   portfolioContext?: boolean;
   /**
@@ -282,7 +283,7 @@ export async function startStockScreenWorkflowOrNull(args: {
   spec: StockScreenRunSpec;
   userLogin: string;
   /** Optional: E*TRADE passes its requested env; market-data passed none. */
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   /** Optional: E*TRADE passes its flag; market-data passed none. */
   portfolioContext?: boolean;
   /**

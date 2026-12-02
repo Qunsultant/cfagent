@@ -19,7 +19,7 @@ import {
 import {
   handleEtradeOptionsRoutes,
   type EtradeOptionsRouteDeps,
-} from "../src/agents/routes/etradeOptions";
+} from "../src/server/routes/handlers/etradeOptions";
 
 function makeRun(overrides: Partial<OptionsRunRecord> = {}): OptionsRunRecord {
   return {

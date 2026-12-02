@@ -46,7 +46,7 @@ import {
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
-} from "../src/agents/routes/dataProviders";
+} from "../src/server/routes/handlers/dataProviders";
 import type { Env } from "../src/types";
 import {
   FEED_JOB_CODES,

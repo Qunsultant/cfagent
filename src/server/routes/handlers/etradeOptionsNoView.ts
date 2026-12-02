@@ -25,10 +25,10 @@
  * (400 errors, or the candidate list).
  */
 
-import { optionsFeedProviderStamp } from "../../services/optionsProviderContext";
+import { optionsFeedProviderStamp } from "../../../services/optionsProviderContext";
 import { unauthenticatedResponse } from "./routeIdentity";
 import type { EtradeOptionsRouteDeps } from "./etradeOptions";
-import { ETradeService } from "../../services/etrade";
+import { ETradeService } from "../../../services/etrade";
 import {
   DynamicOptionsScreener,
   OptionsDataAgent,
@@ -38,9 +38,9 @@ import {
   resolveAllowedStrategyIds,
   resolvePanelFetchBands,
   type StrategyRequest,
-} from "../../trading";
-import { recordStrategyScreenRun } from "../../services/optionsServeRecord";
-import { resolveTenantProviders } from "../../services/tenantProviders";
+} from "../../../trading";
+import { recordStrategyScreenRun } from "../../../services/optionsServeRecord";
+import { resolveTenantProviders } from "../../../services/tenantProviders";
 
 export async function runNoViewStrategies(
   ctx: EtradeOptionsRouteDeps,

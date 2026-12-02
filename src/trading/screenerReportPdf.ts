@@ -14,6 +14,7 @@
  * limit. Cells wrap; they are never silently sliced.
  */
 
+import type { TradingMode } from "../config/modeSwitch";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import type { ScreenerRunResult } from "../agents/screener-agent";
 import { yahooDataModeLabel } from "../config/yahooDataMode";
@@ -80,9 +81,9 @@ export function screenerProvenanceLines(result: {
    * did not use.
    */
   broker?: "etrade" | "alpaca" | "public"; // Issue #3990
-  /** Issue #3331: the environment the run traded in (TEST = paper). Absent on
+  /** Issue #3331: the trading mode the run used (paper or live). Absent on
    *  legacy runs; the artifact then states the broker without a mode. */
-  environment?: "TEST" | "PROD";
+  environment?: TradingMode;
   /**
    * Issue #4436: the run's explicit data mode, when one
    * applies. A mode run's lines name the mode explicitly — a
@@ -102,7 +103,7 @@ export function screenerProvenanceLines(result: {
   // The mode is stated only when the run recorded it: a legacy run that never
   // carried an environment must not acquire one on the way to paper.
   const modeLabel =
-    result.environment === "TEST" ? " (paper)" : result.environment === "PROD" ? " (live)" : "";
+    result.environment === "paper" ? " (paper)" : result.environment === "live" ? " (live)" : "";
   const lines: { quotesLine: string; methodologyQuotes: string; technicalsNote?: string } =
     mode === "full-dataset" && yahoo
       ? {

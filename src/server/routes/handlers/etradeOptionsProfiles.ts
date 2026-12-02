@@ -16,9 +16,9 @@ import { unauthenticatedResponse } from "./routeIdentity";
 import {
   validateStrategyProfile,
   type StrategyProfileSpec,
-} from "../../trading";
-import { createOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
-import type { SqlStorage } from "../../orm";
+} from "../../../trading";
+import { createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import type { SqlStorage } from "../../../orm";
 import type { EtradeOptionsRouteDeps } from "./etradeOptions";
 
 export async function handleOptionsProfilesList(request: Request, sessionId: string, sql: SqlStorage): Promise<Response> {
@@ -117,7 +117,7 @@ export async function handleOptionsProfileDelete(request: Request, sessionId: st
 
 export async function handleOptionsStrategyReviewsList(url: URL, ctx: EtradeOptionsRouteDeps): Promise<Response> {
   try {
-    const { listStrategyReviews } = await import("../../services/strategyReviews");
+    const { listStrategyReviews } = await import("../../../services/strategyReviews");
     const decision = url.searchParams.get("decision") || undefined;
     return Response.json({ reviews: listStrategyReviews((ctx.getOrm?.() as any), decision) });
   } catch (err) {
@@ -127,7 +127,7 @@ export async function handleOptionsStrategyReviewsList(url: URL, ctx: EtradeOpti
 
 export async function handleOptionsStrategyReviewsDecide(request: Request, ctx: EtradeOptionsRouteDeps): Promise<Response> {
   try {
-    const { decideStrategyReview } = await import("../../services/strategyReviews");
+    const { decideStrategyReview } = await import("../../../services/strategyReviews");
     const body = (await request.json().catch(() => ({}))) as any;
     const { id, decision } = body;
     if (!id || (decision !== "approved" && decision !== "rejected")) {

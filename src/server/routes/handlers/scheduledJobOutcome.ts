@@ -22,13 +22,13 @@
  * and is normalized by the builder; absent it defaults to the
  * 30-minute tick linkage.
  */
-import { resolveActorAttribution } from "../../security/backgroundAttribution";
-import { getServiceUserLogin } from "../../security/serviceIdentity";
-import type { Env } from "../../types";
-import { resolveScheduledJobAlertThreshold } from "../../config/scheduledJobAlert";
-import { auditEventPort } from "../../data/createAuditEventPorts";
-import { postSlackText, resourceSlackPost } from "../resourceGoals";
-import type { SlackDeliveryEnv } from "../social/delivery";
+import { resolveActorAttribution } from "../../../security/backgroundAttribution";
+import { getServiceUserLogin } from "../../../security/serviceIdentity";
+import type { Env } from "../../../types";
+import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
 import {
   SCHEDULED_JOB_OUTCOME_TYPE,
   buildScheduledJobOutcomePayload,
@@ -38,10 +38,10 @@ import {
   type ScheduledJobOutcomeInput,
   type ScheduledJobOutcomeRow,
   type ScheduledJobOutcomeStore,
-} from "../../observability/scheduledJobOutcomes";
-import type { LedgerLinkage } from "../../data/jobRunRecordPorts";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+} from "../../../observability/scheduledJobOutcomes";
+import type { LedgerLinkage } from "../../../data/jobRunRecordPorts";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface ScheduledJobOutcomeRouteDeps {
   /** Audit writer (owner: OrchestratorAgent — funnels to mas_events). */

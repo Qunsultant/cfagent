@@ -10,24 +10,24 @@
 import type { Env } from "../types";
 import type { DatabaseORM } from "../orm";
 import type { ITradingPlatform, TradingPlatformId } from "./interfaces";
+import type { TradingMode } from "../config/modeSwitch";
 
 export class TradingPlatformRegistry {
-  private static platforms = new Map<TradingPlatformId, (env: Env, orm: DatabaseORM | undefined, userLogin: string, overrideEnv?: string, storage?: import("./screenerPipeline").NasdaqUniverseRouteBundleInput["storage"]) => ITradingPlatform>();
+  private static platforms = new Map<TradingPlatformId, (env: Env, orm: DatabaseORM | undefined, userLogin: string, mode?: TradingMode, storage?: import("./screenerPipeline").NasdaqUniverseRouteBundleInput["storage"]) => ITradingPlatform>();
 
   /**
    * Registers a trading platform provider. The factory may accept an
-   * overrideEnv (the caller's requested broker environment, e.g.
-   * "live"/"sandbox") — factories that do not model environments
+   * mode (the caller's requested paper/live mode) — factories that do not model environments
    * simply ignore it.
    */
-  static register(id: TradingPlatformId, factory: (env: Env, orm: DatabaseORM | undefined, userLogin: string, overrideEnv?: string, storage?: import("./screenerPipeline").NasdaqUniverseRouteBundleInput["storage"]) => ITradingPlatform): void {
+  static register(id: TradingPlatformId, factory: (env: Env, orm: DatabaseORM | undefined, userLogin: string, mode?: TradingMode, storage?: import("./screenerPipeline").NasdaqUniverseRouteBundleInput["storage"]) => ITradingPlatform): void {
     this.platforms.set(id, factory);
   }
 
   /**
    * Resolves a trading platform by ID
    */
-  static getPlatform(id: TradingPlatformId, env: Env, orm: DatabaseORM | undefined, userLogin: string, overrideEnv?: string, storage?: import("./screenerPipeline").NasdaqUniverseRouteBundleInput["storage"]): ITradingPlatform {
+  static getPlatform(id: TradingPlatformId, env: Env, orm: DatabaseORM | undefined, userLogin: string, mode?: TradingMode, storage?: import("./screenerPipeline").NasdaqUniverseRouteBundleInput["storage"]): ITradingPlatform {
     // Issue #1185: platforms are per-user — an explicit login is
     // required; there is no default identity to resolve under.
     if (!userLogin) {
@@ -40,7 +40,7 @@ export class TradingPlatformRegistry {
       // registry is the only resolution path, so it must fail closed.
       throw new Error(`Trading platform [${id}] is not registered.`);
     }
-    return factory(env, orm, userLogin, overrideEnv, storage);
+    return factory(env, orm, userLogin, mode, storage);
   }
 
   /**

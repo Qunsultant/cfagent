@@ -59,6 +59,7 @@
  * polling convention, issue #71).
  */
 
+import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useCallback, useEffect, useState } from "react";
 import "./scannerPanel.deprecated.css";
 import { Badge, Button, Card, CardHeader, Checkbox, FieldShell, Flex, Grid, Notice, PageSection, PillGroup, Select, Stack, Table, TextInput, type BadgeTone } from "./components/ui";
@@ -886,7 +887,7 @@ export function profileSummary(profile: StrategyProfile): string {
 // Panel -------------------------------------------------------------------
 
 export interface ScannerPanelProps {
-  activeEnv: "TEST" | "PROD";
+  activeEnv: BrokerEnvironment;
   userLogin?: string;
   /** HITL preview handoff (the hub's existing order-ticket handler):
    *  matrix cells with a passing candidate offer a preview through
