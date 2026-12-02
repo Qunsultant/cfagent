@@ -64,9 +64,9 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
 
   it("wires real researchDeps through POST /research/runs/:runId/stages/:stageId and executeAgentComposedResearchViaDoor", async () => {
     const runResearchAndPublish = vi.fn(async () => ({ success: true, reportId: "rep-5287" }));
-    const stores = createInMemoryJobPipelineStores();
+    const composedStores = createInMemoryJobPipelineStores();
     const control = new JobPipelineControl({
-      stores,
+      stores: composedStores,
       runRecorder: jobRunRecorderFromStore(new InMemoryJobRunRecordStore()),
       publisher: null,
       steps: new JobStepRegistry(),
@@ -98,14 +98,14 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
     // Issue #5911 — the stage's run id is the publish entry's run id.
     expect(runResearchAndPublish).toHaveBeenCalledWith("manual", "alice", { runId: "r-5287" });
 
-    const stores = createInMemoryJobPipelineStores();
+    const composedStores = createInMemoryJobPipelineStores();
     const runRecorder = jobRunRecorderFromStore(new InMemoryJobRunRecordStore());
     const oodaSpy = vi.fn(async () => ({ success: true, doorRealDeps: true }));
     const composed = await executeAgentComposedResearchViaDoor({
       actingLogin: "alice",
       runId: "door-comp-5287",
       stages: ["analyze"],
-      stores,
+      stores: composedStores,
       runRecorder,
       researchDeps: { runOodaAnalysis: oodaSpy },
     });
