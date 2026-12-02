@@ -53,21 +53,21 @@ describe("Sub-Issue 3 (#3419): Single Active Mode & Dynamic Broker Menu", () => 
       // TEST mode (Paper)
       const testHtml = renderMenu("paper");
       const testText = textOf(testHtml);
-      expect(testText).toContain("ðŸ§ª Paper");
-      expect(testText).not.toContain("ðŸ”´ Live");
-      expect(testText).not.toContain("ðŸ§ª Sandbox");
+      expect(testText).toContain("🧪 Paper");
+      expect(testText).not.toContain("🔴 Live");
+      expect(testText).not.toContain("🧪 Sandbox");
       // Paper button has active class in TEST mode
-      expect(testHtml).toMatch(/btn-env-mini\s+active[^>]*>[^<]*ðŸ§ª\s*Paper/);
-      expect(testHtml).not.toMatch(/btn-env-mini\s+active[^>]*>[^<]*ðŸ”´\s*Live/);
+      expect(testHtml).toMatch(/btn-env-mini\s+active[^>]*>[^<]*🧪\s*Paper/);
+      expect(testHtml).not.toMatch(/btn-env-mini\s+active[^>]*>[^<]*🔴\s*Live/);
 
       // PROD mode (Live)
       const prodHtml = renderMenu("live");
       const prodText = textOf(prodHtml);
-      expect(prodText).not.toContain("ðŸ§ª Paper");
-      expect(prodText).toContain("ðŸ”´ Live");
+      expect(prodText).not.toContain("🧪 Paper");
+      expect(prodText).toContain("🔴 Live");
       // Live button has active class in PROD mode
-      expect(prodHtml).toMatch(/btn-env-mini\s+active[^>]*>[^<]*ðŸ”´\s*Live/);
-      expect(prodHtml).not.toMatch(/btn-env-mini\s+active[^>]*>[^<]*ðŸ§ª\s*Paper/);
+      expect(prodHtml).toMatch(/btn-env-mini\s+active[^>]*>[^<]*🔴\s*Live/);
+      expect(prodHtml).not.toMatch(/btn-env-mini\s+active[^>]*>[^<]*🧪\s*Paper/);
     });
 
     it("renders Sandbox and Live for E*TRADE, with only one active mode at a time (#3719 single toggle)", () => {
@@ -76,18 +76,18 @@ describe("Sub-Issue 3 (#3419): Single Active Mode & Dynamic Broker Menu", () => 
       // TEST mode (Sandbox)
       const testHtml = renderMenu("paper");
       const testText = textOf(testHtml);
-      expect(testText).toContain("ðŸ§ª Sandbox");
-      expect(testText).not.toContain("ðŸ”´ Live");
-      expect(testHtml).toMatch(/btn-env-mini\s+active[^>]*>[^<]*ðŸ§ª\s*Sandbox/);
-      expect(testHtml).not.toMatch(/btn-env-mini\s+active[^>]*>[^<]*ðŸ”´\s*Live/);
+      expect(testText).toContain("🧪 Sandbox");
+      expect(testText).not.toContain("🔴 Live");
+      expect(testHtml).toMatch(/btn-env-mini\s+active[^>]*>[^<]*🧪\s*Sandbox/);
+      expect(testHtml).not.toMatch(/btn-env-mini\s+active[^>]*>[^<]*🔴\s*Live/);
 
       // PROD mode (Live)
       const prodHtml = renderMenu("live");
       const prodText = textOf(prodHtml);
-      expect(prodText).not.toContain("ðŸ§ª Sandbox");
-      expect(prodText).toContain("ðŸ”´ Live");
-      expect(prodHtml).toMatch(/btn-env-mini\s+active[^>]*>[^<]*ðŸ”´\s*Live/);
-      expect(prodHtml).not.toMatch(/btn-env-mini\s+active[^>]*>[^<]*ðŸ§ª\s*Sandbox/);
+      expect(prodText).not.toContain("🧪 Sandbox");
+      expect(prodText).toContain("🔴 Live");
+      expect(prodHtml).toMatch(/btn-env-mini\s+active[^>]*>[^<]*🔴\s*Live/);
+      expect(prodHtml).not.toMatch(/btn-env-mini\s+active[^>]*>[^<]*🧪\s*Sandbox/);
     });
   });
 
@@ -125,20 +125,20 @@ describe("Sub-Issue 3 (#3419): Single Active Mode & Dynamic Broker Menu", () => 
       // Alpaca Paper
       setTenantProvidersStateForTest({ brokerId: "alpaca" });
       const alpacaPaperHtml = renderMenu("paper", { initialOpen: false });
-      expect(alpacaPaperHtml).toContain("Settings (Alpaca Â· Paper)");
+      expect(alpacaPaperHtml).toContain("Settings (Alpaca · Paper)");
 
       // Alpaca Live
       const alpacaLiveHtml = renderMenu("live", { initialOpen: false });
-      expect(alpacaLiveHtml).toContain("Settings (Alpaca Â· Live)");
+      expect(alpacaLiveHtml).toContain("Settings (Alpaca · Live)");
 
       // E*TRADE Sandbox
       setTenantProvidersStateForTest({ brokerId: "etrade" });
       const etradeSandboxHtml = renderMenu("paper", { initialOpen: false });
-      expect(etradeSandboxHtml).toContain("Settings (E*TRADE Â· Sandbox)");
+      expect(etradeSandboxHtml).toContain("Settings (E*TRADE · Sandbox)");
 
       // E*TRADE Live
       const etradeLiveHtml = renderMenu("live", { initialOpen: false });
-      expect(etradeLiveHtml).toContain("Settings (E*TRADE Â· Live)");
+      expect(etradeLiveHtml).toContain("Settings (E*TRADE · Live)");
     });
   });
 });

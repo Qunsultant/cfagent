@@ -307,7 +307,7 @@ describe("orchestrator settings webhook hook (#3471)", () => {
       outcome: "selection_changed",
       entries: [],
       exits: [],
-      detail: "alpaca Â· paper â†’ alpaca Â· live (source: notified)",
+      detail: "alpaca · paper → alpaca · live (source: notified)",
     });
     expect(readHeldCopilotSelection(rig.cell.value)).toMatchObject({
       brokerId: "alpaca",
@@ -335,7 +335,7 @@ describe("orchestrator settings webhook hook (#3471)", () => {
     );
     const records = rig.activity.listActivity(LOGIN, 10);
     expect(records).toHaveLength(1);
-    expect(records[0].detail).toBe("alpaca Â· paper â†’ etrade Â· paper (source: notified)");
+    expect(records[0].detail).toBe("alpaca · paper → etrade · paper (source: notified)");
     expect(readHeldCopilotSelection(rig.cell.value)).toMatchObject({ brokerId: "etrade", mode: "paper" });
   });
 
@@ -624,7 +624,7 @@ describe("end to end through the real PortThink channel (#3471 on #3474)", () =>
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({
       outcome: "selection_changed",
-      detail: "alpaca Â· paper â†’ alpaca Â· live (source: notified)",
+      detail: "alpaca · paper → alpaca · live (source: notified)",
     });
     const broadcasts = (receiver as unknown as { stateBroadcasts: unknown[] }).stateBroadcasts;
     expect(broadcasts.length).toBeGreaterThanOrEqual(2);
