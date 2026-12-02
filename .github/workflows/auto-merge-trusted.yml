@@ -1,4 +1,4 @@
-# Auto-merge trusted PRs — issue #1509; enrollment fixed in #4305 / #4313 / #4444 / #4490 / #4501.
+# Auto-merge trusted PRs — issue #1509; enrollment fixed in #4305 / #4313 / #4444 / #4490 / #4501; lean pass in #7096.
 #
 # WHAT: labels an eligible PR, then ENROLLS it in the merge queue once its
 # checks are green — from four triggers, event first:
@@ -12,11 +12,15 @@
 #     label the PR, then attempt enrollment immediately when the head is
 #     already green. This carries a ready flip to the queue (#4346) — a flip
 #     fires no CI completion.
-#   - `schedule` (every 5 minutes): sweep open PRs carrying the configured
-#     label and enroll every green, ready, conflict-free one. Backstop only:
-#     GitHub throttles schedules on this repository (a */15 workflow ran ~5x a
-#     day on 2026-11-13/14), so the schedule cannot be the primary retry.
-#   - `workflow_dispatch`: manual sweep.
+#   - `check_run` / `check_suite` (completed): the watchdog's trigger. A
+#     re-run's `workflow_run` completion may not fire enrollment (#5889), but
+#     a re-run's check completion DOES fire, so the watchdog re-evaluates
+#     every open labelled PR on each check completion (#7096).
+#   - `workflow_dispatch`: manual sweep (the watchdog job).
+#
+# NO SCHEDULE (#7096): the `*/5` sweep is deleted. GitHub throttles schedules
+# on this repository to hours (#4490), so a cron sweep is not a real retry.
+# The watchdog (check completions + manual dispatch) replaces it.
 #
 # WHY THE TRIGGERS CHANGED TWICE (#4444 then #4490). The original design hung
 # enrollment on the CI workflow's completion, which races the compliance gate:
@@ -27,7 +31,9 @@
 # after the merge neither schedule had produced a single run, while an older
 # `*/15` scheduled workflow was running about five times a day. So the retry is
 # now the completion of every gate, with the whole rollup as the verdict — no
-# race, no cron — and the sweep stays as a fallback that is allowed to be late.
+# race, no cron. #7096: the 5-minute sweep is deleted (schedules are throttled
+# to hours, so a cron sweep is not a real retry); the watchdog job (check_run
+# completions + manual dispatch) replaces it as the backstop.
 #
 # WHY THE ROLLUP IS THE VERDICT: a gate completing says nothing about the
 # others. Reading the head's full statusCheckRollup means the decision is taken
@@ -84,13 +90,16 @@ on:
       - "CodeQL"
       - "Secret Scanning"
     types: [completed]
+  # #7096: a re-run's workflow_run completion may not fire enrollment (#5889).
+  # A check_run / check_suite completion DOES fire when a re-run's checks
+  # finish, so it is the watchdog's trigger (the enroll job ignores these).
+  check_run:
+    types: [completed]
+  check_suite:
+    types: [completed]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
-  schedule:
-    # Every 5 minutes — best-effort backstop only: this repository's schedules
-    # are throttled to hours (#4490).
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -100,8 +109,8 @@ permissions:
 
 concurrency:
   # One run per subject; an idempotent enrollment must not cancel an in-flight
-  # one. A sweep is one subject of its own.
-  group: auto-merge-${{ github.event.pull_request.number || github.event.workflow_run.head_branch || 'sweep' }}
+  # one. A watchdog sweep is one subject of its own.
+  group: auto-merge-${{ github.event.pull_request.number || github.event.workflow_run.head_branch || github.event.check_run.head_branch || github.event.check_suite.head_branch || 'sweep' }}
   cancel-in-progress: false
 
 env:
@@ -118,6 +127,7 @@ jobs:
     name: "auto-merge: label"
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Read the automation config
         id: config
@@ -173,10 +183,14 @@ jobs:
 
   enroll:
     name: "auto-merge: enroll"
+    # #7096: single-PR enrollment only — pull_request and workflow_run. The
+    # multi-PR sweep lives in the watchdog job (check_run / check_suite /
+    # workflow_dispatch); the enroll job no longer sweeps.
     if: |
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request')
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Read the automation config
         id: config
@@ -413,19 +427,215 @@ jobs:
             fi
             try_pr "$PR_JSON"
           else
-            # Sweep: every open PR carrying the configured label. The label is
-            # the opt-in gate; a maintainer who labels another PR has opted it
-            # in, and excluded authors are still refused by try_pr.
-            gh pr list --repo "$GITHUB_REPOSITORY" --label "$LABEL" --state open --limit "$SWEEP_LIMIT" \
-              --json number,id,isDraft,author,labels > prs.json
-            echo "Sweep: $(jq 'length' prs.json) open $LABEL PR(s)."
-            # Process substitution, not a pipe: a pipe would run the loop in a
-            # subshell and lose FAILED from the enroll calls.
-            while read -r pr; do
-              try_pr "$pr"
-            done < <(jq -c '.[]' prs.json)
+            # #7096: the multi-PR sweep moved to the watchdog job. This job
+            # only enrolls one PR (pull_request / workflow_run); any other
+            # event reaching it is a no-op.
+            echo "Event '$EVENT_NAME' is not a single-PR enrollment event; the watchdog job owns the sweep."
+            exit 0
           fi
           if [ "$FAILED" != "0" ]; then
             echo "::error::At least one enrollment attempt did not land in the queue — see the errors above."
+            exit 1
+          fi
+
+  # #7096: re-enqueue watchdog. Replaces the deleted */5 sweep. A re-run's
+  # workflow_run completion may not fire enrollment (#5889), but a re-run's
+  # check completion DOES fire — so on every check completion (and on manual
+  # dispatch) this job sweeps the open labelled PRs and enrolls any that is
+  # green + CLEAN + not in the queue with a head older than 15 minutes.
+  # The 15-minute head-age grace keeps it from racing a fresh push that is
+  # still being processed. It reuses the enroll job's read-back + 8s settle
+  # + loud-failure, so a missed enrollment is reported, never silent.
+  # check_suite is intentionally NOT a trigger: a suite completion cannot be
+  # told apart from this workflow's own suite, so it would self-trigger.
+  watchdog:
+    name: "auto-merge: watchdog"
+    if: |
+      (github.event_name == 'check_run' && !startsWith(github.event.check_run.name, 'auto-merge:')) ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Read the automation config
+        id: config
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH" --jq '.content' 2>/dev/null | base64 -d || true)
+          if [ -z "$config" ]; then
+            echo "::warning::$CONFIG_PATH is not on the default branch yet; reading $FALLBACK_REF (bootstrap only)."
+            config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH?ref=$FALLBACK_REF" --jq '.content' | base64 -d)
+          fi
+          jq -e '.label and .sweepLimit and (.gatingWorkflows | length > 0)' <<<"$config" >/dev/null \
+            || { echo "::error::$CONFIG_PATH is missing label, sweepLimit or gatingWorkflows"; exit 1; }
+          echo "label=$(jq -r '.label' <<<"$config")" >> "$GITHUB_OUTPUT"
+          echo "limit=$(jq -r '.sweepLimit' <<<"$config")" >> "$GITHUB_OUTPUT"
+          echo "excluded=$(jq -c '.excludedAuthors // []' <<<"$config")" >> "$GITHUB_OUTPUT"
+
+      - name: Create short-lived GitHub App token (queue API scope)
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTO_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_UPDATE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: cfagent
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Re-enqueue green-but-unqueued PRs
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          LABEL: ${{ steps.config.outputs.label }}
+          SWEEP_LIMIT: ${{ steps.config.outputs.limit }}
+          EXCLUDED: ${{ steps.config.outputs.excluded }}
+        run: |
+          set -euo pipefail
+          FAILED=0
+          NOW=$(date -u +%s)
+
+          # The watchdog's enrollment decision for one PR. Same verdict as
+          # the enroll job (whole rollup, own checks excluded, cancelled
+          # never decides), plus the 15-minute head-age grace and the CLEAN
+          # requirement. Returns non-zero (and marks FAILED) when the queue
+          # read-back says the enrollment did not land.
+          watch_pr() {
+            local node_id="$1" pr_number="$2" state verdict pending IN_QUEUE merge_state head_age head_date
+            state=$(gh api graphql -F id="$node_id" -f query='
+              query($id: ID!) {
+                node(id: $id) {
+                  ... on PullRequest {
+                    isInMergeQueue
+                    mergeStateStatus
+                    autoMergeRequest { mergeMethod }
+                    commits(last: 1) {
+                      nodes {
+                        commit {
+                          committedDate
+                          statusCheckRollup {
+                            contexts(first: 100) {
+                              nodes {
+                                __typename
+                                ... on CheckRun { name status conclusion }
+                                ... on StatusContext { context state }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ' 2>&1 || true)
+            IN_QUEUE=$(echo "$state" | jq -r '.data.node.isInMergeQueue // false' 2>/dev/null || echo false)
+            merge_state=$(echo "$state" | jq -r '.data.node.mergeStateStatus // "UNKNOWN"' 2>/dev/null || echo UNKNOWN)
+            head_date=$(echo "$state" | jq -r '.data.node.commits.nodes[0].commit.committedDate // empty' 2>/dev/null || echo "")
+            if [ -n "$head_date" ]; then
+              head_age=$((NOW - $(date -u -d "$head_date" +%s 2>/dev/null || date -u -j -f "%Y-%m-%dT%H:%M:%SZ" "$head_date" +%s 2>/dev/null || echo "$NOW")))
+            else
+              head_age=0
+            fi
+            verdict=$(echo "$state" | jq -r --arg p "$OWN_CHECK_PREFIX" '
+              [ .data.node.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[]?
+                | select((((.name // .context) // "") | startswith($p)) | not)
+                | { name: (.name // .context // "UNKNOWN"), result: (.conclusion // .state // "UNKNOWN") }
+              ] as $ctx
+              | ([$ctx[] | .name] | unique) as $names
+              | [ $names[] as $n
+                | ([$ctx[] | select(.name == $n) | .result] as $rs
+                  | if ($rs | index("SUCCESS")) then "SUCCESS"
+                    elif ($rs | index("NEUTRAL")) then "NEUTRAL"
+                    elif ($rs | index("SKIPPED")) then "SKIPPED"
+                    elif ([$rs[] | select(. != "CANCELLED")] | length) > 0 then ([$rs[] | select(. != "CANCELLED")] | .[0])
+                    else "CANCELLED" end)
+              ] as $others
+              | if ($others | length) == 0 then "MISSING"
+                elif ($others | map(. == "SUCCESS" or . == "NEUTRAL" or . == "SKIPPED") | all) then "SUCCESS"
+                else "NOT_GREEN" end
+            ' 2>/dev/null || echo MISSING)
+            pending=$(echo "$state" | jq -r --arg p "$OWN_CHECK_PREFIX" '
+              [ .data.node.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[]?
+                | select((((.name // .context) // "") | startswith($p)) | not)
+                | (.conclusion // .state // "UNKNOWN")
+              ]
+              | any(. == "IN_PROGRESS" or . == "QUEUED" or . == "PENDING" or . == "EXPECTED" or . == "WAITING")
+            ' 2>/dev/null || echo false)
+            echo "Watchdog PR #$pr_number: queue=$IN_QUEUE checks=$verdict pending=$pending mergeState=$merge_state headAge=${head_age}s"
+            if [ "$IN_QUEUE" = "true" ]; then
+              return 0
+            fi
+            if [ "$head_age" -lt 900 ]; then
+              echo "PR #$pr_number head is ${head_age}s old (< 15 min grace) — leaving it for the enroll job."
+              return 0
+            fi
+            if [ "$verdict" != "SUCCESS" ] || [ "$pending" = "true" ]; then
+              return 0
+            fi
+            if [ "$merge_state" = "DIRTY" ] || [ "$merge_state" = "CONFLICTING" ]; then
+              echo "PR #$pr_number has merge conflicts — not enrolling."
+              return 0
+            fi
+            echo "PR #$pr_number is green + CLEAN + unqueued for >15 min — re-enrolling (the enroll job missed it)."
+            local enqueue after settle settle_state
+            enqueue=$(gh api graphql -F id="$node_id" -f query='
+              mutation($id: ID!) {
+                enqueuePullRequest(input: { pullRequestId: $id }) {
+                  mergeQueueEntry { position state }
+                }
+              }
+            ' 2>&1 || true)
+            echo "$enqueue"
+            after=$(gh api graphql -F id="$node_id" -f query='
+              query($id: ID!) {
+                node(id: $id) {
+                  ... on PullRequest { isInMergeQueue mergeStateStatus }
+                }
+              }
+            ' 2>&1 || true)
+            IN_QUEUE=$(echo "$after" | jq -r '.data.node.isInMergeQueue // false' 2>/dev/null || echo false)
+            if [ "$IN_QUEUE" != "true" ]; then
+              echo "::error::Watchdog: PR #$pr_number is not in the merge queue after the enrollment attempt. Enqueue response: $enqueue State: $after"
+              FAILED=1
+              return 0
+            fi
+            sleep 8
+            settle=$(gh api graphql -F id="$node_id" -f query='
+              query($id: ID!) {
+                node(id: $id) {
+                  ... on PullRequest { isInMergeQueue mergeStateStatus }
+                }
+              }
+            ' 2>&1 || true)
+            IN_QUEUE=$(echo "$settle" | jq -r '.data.node.isInMergeQueue // false' 2>/dev/null || echo false)
+            settle_state=$(echo "$settle" | jq -r '.data.node.mergeStateStatus // "UNKNOWN"' 2>/dev/null || echo UNKNOWN)
+            if [ "$IN_QUEUE" != "true" ]; then
+              echo "::error::Watchdog: PR #$pr_number was enqueued and is no longer in the merge queue (evicted without a merge-group build; mergeState=$settle_state). See issue #5930."
+              FAILED=1
+              return 0
+            fi
+            echo "Watchdog: PR #$pr_number is enrolled in the merge queue."
+          }
+
+          gh pr list --repo "$GITHUB_REPOSITORY" --label "$LABEL" --state open --limit "$SWEEP_LIMIT" \
+            --json number,id,isDraft,author,labels > prs.json
+          echo "Watchdog: $(jq 'length' prs.json) open $LABEL PR(s)."
+          while read -r pr; do
+            number=$(echo "$pr" | jq -r '.number')
+            author=$(echo "$pr" | jq -r '.author.login // ""')
+            if [ "$(echo "$pr" | jq -r --argjson ex "$EXCLUDED" '[(.author.login // ""), (.author.name // "")] | any(. as $a | ($ex | index($a)) != null)')" = "true" ]; then
+              echo "PR #$number is authored by $author (excluded by config) — never enrolled."
+              continue
+            fi
+            if [ "$(echo "$pr" | jq -r '.isDraft')" = "true" ]; then
+              echo "PR #$number is a draft — skipping (auto-ready-drafts flips it when green)."
+              continue
+            fi
+            watch_pr "$(echo "$pr" | jq -r '.id')" "$number"
+          done < <(jq -c '.[]' prs.json)
+          if [ "$FAILED" != "0" ]; then
+            echo "::error::Watchdog: at least one re-enrollment attempt did not land in the queue — see the errors above."
             exit 1
           fi

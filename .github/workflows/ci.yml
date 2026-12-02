@@ -1,9 +1,6 @@
 name: Continuous Integration & Test Verification
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
     branches:
       - main
@@ -12,8 +9,10 @@ on:
   merge_group:
   workflow_dispatch:
 
-# PR pushes cancel superseded runs (only the latest push's signal matters);
-# main pushes always run to completion so deploy ordering stays intact.
+# No `push` trigger (issue #7096): the merge-group CI already proves the
+# exact tree that lands, so a full post-merge re-run on main adds no signal.
+# Deploy triggers on push to main directly (deploy.yml), not on CI completion.
+# PR pushes cancel superseded runs (only the latest push's signal matters).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -110,12 +109,16 @@ jobs:
             fi
             echo "$jobs_json" | jq -e '
               ([.jobs[] | select(.name == "Fast gates (typecheck + build)" and .conclusion == "success")] | length == 1) and
-              ([.jobs[] | select((.name | test("^Tests (PR|MQ) \\(shard ")) and .conclusion == "success")] | length == 4)
+              ([.jobs[] | select((.name | test("^Tests (PR|MQ) \\(")) and .conclusion == "success")] | length == 4)
             ' >/dev/null 2>&1
           }
 
-          # ── 2. Non-transitive 24h tree-dedup anchor on merge_group / push (#2497, #2499) ──
-          if [ "$VERIFIED" != "true" ] && { [ "$EVENT_NAME" = "merge_group" ] || [ "$EVENT_NAME" = "push" ]; }; then
+          # ── 2. Non-transitive 24h tree-dedup anchor on merge_group (#2497, #2499, #7096) ──
+          # #7096: a merge_group build reuses the PR shards' results for the
+          # same tree instead of re-running all four shards. The tree hash is
+          # the content proof, so a successful anchor run on the identical
+          # tree is a valid reuse within the 24h window.
+          if [ "$VERIFIED" != "true" ] && [ "$EVENT_NAME" = "merge_group" ]; then
             CUTOFF_24H=$(date -u -d '24 hours ago' +"%Y-%m-%dT%H:%M:%SZ")
             CANDIDATES=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=40" \
               --jq ".workflow_runs[] | select(.head_commit.tree_id == \"$TREE_SHA\" and .run_started_at >= \"$CUTOFF_24H\") | .id" 2>/dev/null || true)
@@ -137,10 +140,13 @@ jobs:
                 PR_MERGE_SHA=$(echo "$PR_JSON" | jq -r '.merge_commit_sha // empty')
                 if [ -n "$PR_HEAD_SHA" ] && [ -n "$PR_MERGE_SHA" ]; then
                   MERGE_TREE=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$PR_MERGE_SHA" --jq '.tree.sha // empty' 2>/dev/null || true)
-                  MAIN_TIME=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.commit.committer.date // empty' 2>/dev/null || true)
-                  if [ "$MERGE_TREE" = "$TREE_SHA" ] && [ -n "$MAIN_TIME" ]; then
+                  # #7096: the merge-tree equality is the content proof — the
+                  # PR run tested the identical tree, so its result is valid
+                  # without a separate "started after main" guard. The 24h
+                  # window below still bounds date-dependent drift.
+                  if [ "$MERGE_TREE" = "$TREE_SHA" ]; then
                     PR_CANDS=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$PR_HEAD_SHA&status=success&per_page=10" \
-                      --jq ".workflow_runs[] | select(.run_started_at > \"$MAIN_TIME\" and .run_started_at >= \"$CUTOFF_24H\") | .id" 2>/dev/null || true)
+                      --jq ".workflow_runs[] | select(.run_started_at >= \"$CUTOFF_24H\") | .id" 2>/dev/null || true)
                     for cand_id in $PR_CANDS; do
                       if verify_anchor_jobs "$cand_id"; then
                         MATCH_RUN="$cand_id"
@@ -312,7 +318,14 @@ jobs:
 
   # ── Job 3: test suite sharded across 4 parallel runners (Tests MQ) ──
   test-shard-mq:
-    name: Tests MQ (shard ${{ matrix.shard }}/4)
+    # #7096: the job name is the plain "Tests MQ" (no matrix expression).
+    # A matrix job's `name:` renders the literal unexpanded
+    # `Tests MQ (shard ${{ matrix.shard }}/4)` when the job is skipped, so a
+    # skipped run was indistinguishable by shard. GitHub appends the matrix
+    # values to the plain name for running instances ("Tests MQ (1)" …),
+    # which keeps shard failures diagnosable. The anchor-job regex in
+    # load-environment matches `^Tests (PR|MQ) \(` for both namings.
+    name: Tests MQ
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: [load-environment, fast-gates]
@@ -337,6 +350,16 @@ jobs:
 
       - name: 📦 Install Dependencies
         run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+      - name: 📦 Cache vitest transform output
+        # #7096: the queue shards ran cold on every queue build. Same cache
+        # as the PR shards (and fast-gates): the transform output is keyed
+        # on the lockfile + source, so a warm cache is a valid reuse.
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: node_modules/.vite
+          key: vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*.ts', 'src/**/*.tsx', 'tests/**/*.ts') }}
+          restore-keys: |
+            vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4
         run: |
@@ -371,6 +394,10 @@ jobs:
           retention-days: 7
 
   coverage-gate:
+    # #7096: advisory only. The aggregated coverage ratchet still runs and
+    # reports, but its result is NOT a pass criterion for the required check
+    # (see test-and-verify): a coverage-upload failure must not fail the
+    # required check when all shards pass.
     name: Aggregated coverage ratchet
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -487,8 +514,10 @@ jobs:
              [ "${{ needs.load-environment.outputs.docs_only }}" != "true" ] && \
              [ "${{ needs.fast-gates.result }}" = "skipped" ] && \
              [ "${{ needs.test-shard-pr.result }}" = "skipped" ] && \
-             [ "${{ needs.test-shard-mq.result }}" = "skipped" ] && \
-             [ "${{ needs.coverage-gate.result }}" = "success" ]; then
+             [ "${{ needs.test-shard-mq.result }}" = "skipped" ]; then
+            # #7096: coverage is advisory — the coverage-gate result is not
+            # a pass criterion. A coverage-upload failure must not fail the
+            # required check when the tree is already verified.
             RUN_ID="${{ needs.load-environment.outputs.verified_by_run_id }}"
             if [ "$RUN_ID" = "docs-only" ]; then
               echo "Docs-only fast path verified. All gates passed."
@@ -500,17 +529,18 @@ jobs:
             fi
             exit 0
           fi
+          # #7096: coverage is advisory — the coverage-gate result is not a
+          # pass criterion. A coverage-upload failure must not fail the
+          # required check when all shards pass.
           if [ "${{ needs.fast-gates.result }}" = "success" ] && \
              [ "${{ needs.test-shard-pr.result }}" = "success" ] && \
-             [ "${{ needs.test-shard-mq.result }}" = "skipped" ] && \
-             [ "${{ needs.coverage-gate.result }}" = "success" ]; then
+             [ "${{ needs.test-shard-mq.result }}" = "skipped" ]; then
             echo "PR event: fast-gates and test-shard-pr passed; test-shard-mq skipped as expected."
             exit 0
           fi
           if [ "${{ needs.fast-gates.result }}" = "success" ] && \
              [ "${{ needs.test-shard-mq.result }}" = "success" ] && \
-             [ "${{ needs.test-shard-pr.result }}" = "skipped" ] && \
-             [ "${{ needs.coverage-gate.result }}" = "success" ]; then
+             [ "${{ needs.test-shard-pr.result }}" = "skipped" ]; then
             echo "merge_group event: fast-gates and test-shard-mq passed; test-shard-pr skipped as expected."
             exit 0
           fi

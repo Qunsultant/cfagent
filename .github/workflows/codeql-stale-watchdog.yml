@@ -1,0 +1,146 @@
+# CodeQL stale-check watchdog — issue #7096.
+#
+# WHAT: GitHub's code-scanning backend (github-advanced-security) owns a
+# check run named "CodeQL" that it creates QUEUED when an analysis is
+# expected and transitions only when the backend itself processes the SARIF.
+# The Actions job "Analyze (javascript-typescript)" completing does NOT
+# transition it. If the backend never processes the SARIF for a head, the
+# check sits QUEUED forever — and the merge queue's ALLGREEN evaluates the
+# whole rollup, so one stuck non-required check vetoes the group (live on
+# PR #6981). gitops.md never named this check before #7096.
+#
+# THIS WORKFLOW: every 15 minutes (and on manual dispatch) it sweeps open
+# PRs. For a PR whose head has "Analyze (javascript-typescript)" completed
+# with success but "CodeQL" still QUEUED for more than 15 minutes, it
+# re-triggers codeql.yml (workflow_dispatch on the PR's head branch) and
+# posts a comment. If the check is STILL queued on a later sweep after a
+# re-trigger for the same head SHA, it posts a comment and files an issue
+# with the head SHA — the backend stall is then a human/GitHub problem, not
+# a retry problem.
+#
+# WHY A SCHEDULE: the condition is time-based ("QUEUED for >15 min") — no
+# event fires at the 15-minute mark. The 15-minute cadence is a sweep, not
+# a retry clock; a throttled (late) run still catches the stale check
+# because the condition is evaluated against the check's own started_at.
+# This is the one place a schedule is the right trigger (#7096).
+#
+# SAFETY: read-only except for the re-trigger dispatch, the PR comment, and
+# the escalation issue. It never merges, never pushes, never edits a PR.
+# It only acts on same-repo PRs (a fork's branch cannot be dispatched from
+# this repository's workflow).
+
+name: CodeQL stale-check watchdog
+
+on:
+  schedule:
+    # Every 15 minutes — the staleness threshold. See the header: a schedule
+    # is the right trigger here because the condition is time-based.
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: codeql-stale-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Re-trigger stalled CodeQL checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Sweep open PRs for a stale CodeQL check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          NOW=$(date -u +%s)
+          STALE_AFTER=900
+          MARKER="CodeQL stale-check watchdog"
+
+          # All open PRs (same-repo branches only — a fork's branch cannot be
+          # dispatched from this repository's workflow).
+          gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
+            --json number,headRefName,headRepository,headRefOid > prs.json
+          echo "Watchdog: $(jq 'length' prs.json) open PR(s)."
+
+          while read -r pr; do
+            number=$(echo "$pr" | jq -r '.number')
+            branch=$(echo "$pr" | jq -r '.headRefName')
+            head_repo=$(echo "$pr" | jq -r '.headRepository.name // ""')
+            head_sha=$(echo "$pr" | jq -r '.headRefOid')
+            if [ "$head_repo" != "cfagent" ]; then
+              echo "PR #$number is from a fork ($head_repo) — skipping (cannot dispatch there)."
+              continue
+            fi
+            if [ -z "$head_sha" ]; then
+              continue
+            fi
+
+            # The head's check runs: the backend "CodeQL" check and the
+            # Actions "Analyze (javascript-typescript)" job.
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head_sha/check-runs?per_page=50" 2>/dev/null || echo '{"check_runs":[]}')
+            codeql_status=$(echo "$runs" | jq -r '.check_runs[] | select(.name == "CodeQL") | .status' | head -1)
+            codeql_started=$(echo "$runs" | jq -r '.check_runs[] | select(.name == "CodeQL") | .started_at // empty' | head -1)
+            analyze_done=$(echo "$runs" | jq -r '.check_runs[] | select(.name == "Analyze (javascript-typescript)" and .status == "completed" and .conclusion == "success") | .conclusion' | head -1)
+
+            if [ "$codeql_status" != "queued" ]; then
+              continue
+            fi
+            if [ "$analyze_done" != "success" ]; then
+              echo "PR #$number: CodeQL is queued but Analyze has not succeeded yet — leaving it."
+              continue
+            fi
+            if [ -z "$codeql_started" ]; then
+              continue
+            fi
+            queued_for=$((NOW - $(date -u -d "$codeql_started" +%s 2>/dev/null || date -u -j -f "%Y-%m-%dT%H:%M:%SZ" "$codeql_started" +%s 2>/dev/null || echo "$NOW")))
+            if [ "$queued_for" -lt "$STALE_AFTER" ]; then
+              echo "PR #$number: CodeQL queued for ${queued_for}s (< 15 min) — leaving it."
+              continue
+            fi
+
+            echo "PR #$number: CodeQL QUEUED for ${queued_for}s while Analyze succeeded on $head_sha — stale."
+
+            # Already re-triggered for this head SHA? The PR comments are the
+            # record: a prior watchdog comment naming this head SHA means the
+            # re-trigger already happened and the check is STILL stuck.
+            prior=$(gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" \
+              --jq "[.[] | select(.body | contains(\"$MARKER\") and contains(\"$head_sha\"))] | length" 2>/dev/null || echo 0)
+            if [ "$prior" != "0" ]; then
+              echo "PR #$number: already re-triggered for $head_sha and still queued — escalating."
+              gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "## $MARKER
+
+          The \"CodeQL\" check is still QUEUED on \`$head_sha\` after a re-trigger. The code-scanning backend has not processed this head's SARIF. This is a backend stall, not a retry problem — it needs a human (or GitHub) to look at the code-scanning backend, not another re-trigger.
+
+          - PR: #$number
+          - Head: \`$head_sha\`
+          - Analyze (javascript-typescript): success
+          - CodeQL: QUEUED for ${queued_for}s" || true
+              gh issue create --repo "$GITHUB_REPOSITORY" \
+                --title "[watchdog] CodeQL check stuck QUEUED on PR #$number" \
+                --body "The GitHub code-scanning backend's \"CodeQL\" check has been QUEUED for ${queued_for}s on PR #$number (head \`$head_sha\`) while \"Analyze (javascript-typescript)\" completed with success. The watchdog already re-triggered codeql.yml once for this head and the check is still queued.
+
+          This is the #6981 class of failure (backend-owned check, no timeout, vetoes the queue under ALLGREEN). It needs a human to investigate the code-scanning backend (or GitHub support), not another re-trigger.
+
+          - PR: #$number
+          - Head: \`$head_sha\`
+          - Branch: \`$branch\`" || true
+              continue
+            fi
+
+            echo "PR #$number: re-triggering codeql.yml on branch '$branch'."
+            if gh workflow run codeql.yml --repo "$GITHUB_REPOSITORY" --ref "$branch" 2>&1; then
+              gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "## $MARKER
+
+          The \"CodeQL\" check was QUEUED for ${queued_for}s on \`$head_sha\` while \"Analyze (javascript-typescript)\" had already succeeded — a stale backend check (the #6981 class). I re-triggered codeql.yml on \`$branch\`. If the check is still queued on the next sweep, I will escalate with an issue." || true
+            else
+              echo "::warning::Could not dispatch codeql.yml for PR #$number on branch '$branch'."
+            fi
+          done < <(jq -c '.[]' prs.json)
+          echo "Watchdog sweep complete."

@@ -38,6 +38,7 @@ jobs:
     # A closed-but-unmerged PR closes nothing: the work is not on main.
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: 📥 Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
