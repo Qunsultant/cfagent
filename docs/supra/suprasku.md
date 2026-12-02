@@ -21,7 +21,7 @@ SupraQue carries signals.
 ## 2. Products and features
 
 SupraSku's product is the product master itself
-([`product-master.md`](product-master.md)): 21 products with codes,
+([`product-master.md`](product-master.md)): 23 products with codes,
 evidence, features, capabilities exercised, and lifecycle status. Features:
 code assignment, status tracking (live / door-only / governance-only /
 retired), product↔capability mapping, and title validation input.
