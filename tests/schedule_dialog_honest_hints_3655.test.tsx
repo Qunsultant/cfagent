@@ -184,7 +184,7 @@ describe("Issue #3655 S4a — schedule dialog broker/mode honest hints", () => {
     // Alpaca here, never a hard-coded etrade default.
     expect(text).toContain("Alpaca");
     expect(text).not.toContain("E*TRADE");
-    expect(text).toContain(getBrokerEnvironment() === "TEST" ? "Paper" : "Live");
+    expect(text).toContain(getBrokerEnvironment() === "paper" ? "Paper" : "Live");
   });
 
   it("tenant-default line states the live default and fire-time re-resolution (#5879)", () => {

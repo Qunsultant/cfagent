@@ -88,7 +88,7 @@ describe("the selected broker serves the read (#2853)", () => {
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
-    expect(body.environment).toBe("TEST");
+    expect(body.environment).toBe("paper");
     expect(body.result).toEqual([expect.objectContaining({ accountDesc: "Alpaca Paper" })]);
     expect(getPlatform.mock.calls[0][0]).toBe("alpaca");
   });

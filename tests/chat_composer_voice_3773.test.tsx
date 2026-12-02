@@ -1,9 +1,9 @@
-/** @vitest-environment jsdom */
+﻿/** @vitest-environment jsdom */
 
 /**
- * Issue #3773 — mic in the chat box: the copilot chat composer
+ * Issue #3773 â€” mic in the chat box: the copilot chat composer
  * carries the voice channel, so the user chats with the copilot
- * by text or by voice — one conversation, two input channels.
+ * by text or by voice â€” one conversation, two input channels.
  *
  * What this suite pins:
  *
@@ -12,10 +12,10 @@
  *     requested registration's channel switches through the SAME
  *     composition the Stock Copilot status read uses (#3738:
  *     resolveCopilotChannels stored > env > code-default, voice
- *     composed with the #3720 class-level activation) — no second
+ *     composed with the #3720 class-level activation) â€” no second
  *     resolver, no client-side precedence. Fail-closed like the
- *     copilot route family: no verified login ⇒ 401; an unknown
- *     registration ⇒ 400; a non-matching path ⇒ null.
+ *     copilot route family: no verified login â‡’ 401; an unknown
+ *     registration â‡’ 400; a non-matching path â‡’ null.
  *  2. The projection is data-driven, not stock-hardcoded: stock
  *     voice resolves effective under production-shaped config;
  *     general voice is off by default and ON when the login's
@@ -23,20 +23,20 @@
  *     effective false while the switch stays on.
  *  3. Parity: for the stock registration the generic read's
  *     channels are byte-identical to the Stock Copilot status
- *     read's channels for the same inputs — the two surfaces can
+ *     read's channels for the same inputs â€” the two surfaces can
  *     never disagree about whether voice serves.
  *  4. The voice BACKEND switch (owner enhancement, 2026-11-08):
  *     src/services/copilotVoiceBackend.ts resolves webspeech |
  *     model per registration, stored > env > code default
  *     (webspeech), source named, malformed entries surfaced as
- *     issues — the channels resolver's exact layering. The
+ *     issues â€” the channels resolver's exact layering. The
  *     projection carries { backend, source } beside the channels
  *     (stock parity holds for it too). The channel gates
  *     presence; the backend only chooses how.
  *  5. The model endpoints: POST /api/copilot-channels/voice/stt
  *     and /voice/tts, session-gated like the family, channel gate
  *     (403 COPILOT_CHANNEL_DISABLED) before the backend gate
- *     (503 voice_backend_unavailable — webspeech-resolved or no
+ *     (503 voice_backend_unavailable â€” webspeech-resolved or no
  *     AI binding, never a fallback); the STT/TTS models resolve
  *     through resolveAiModelName's voiceStt / voiceTts task keys;
  *     model failures are the named 502s.
@@ -111,7 +111,7 @@ function callChannels(
   );
 }
 
-describe("issue #3773 — GET /api/copilot-channels projects any registration's channels", () => {
+describe("issue #3773 â€” GET /api/copilot-channels projects any registration's channels", () => {
   it("stock voice is effective under production-shaped config (env layer decides)", async () => {
     const ctx = makeChannelsCtx({
       env: { [COPILOT_CHANNELS_ENV]: "stock:voice=on" },
@@ -121,7 +121,7 @@ describe("issue #3773 — GET /api/copilot-channels projects any registration's 
     const body = (await res!.json()) as any;
     expect(body.registration).toBe("stock");
     expect(Object.keys(body.channels).sort()).toEqual([...CAPABILITY_CHANNELS].sort());
-    expect(body.channels.chat).toMatchObject({ enabled: true, source: "default" });
+    expect(body.channels.chat).toMatchObject({ enabled: true, source: "builtin" });
     expect(body.channels.voice).toMatchObject({
       enabled: true,
       source: "env",
@@ -130,14 +130,14 @@ describe("issue #3773 — GET /api/copilot-channels projects any registration's 
     });
   });
 
-  it("general voice is OFF by default (no mic) — the gate is the projection, not the registration name", async () => {
+  it("general voice is OFF by default (no mic) â€” the gate is the projection, not the registration name", async () => {
     const ctx = makeChannelsCtx();
     const res = await callChannels(ctx, "general");
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.channels.voice).toMatchObject({
       enabled: false,
-      source: "default",
+      source: "builtin",
       manifestState: "enabled",
       effective: false,
     });
@@ -155,7 +155,7 @@ describe("issue #3773 — GET /api/copilot-channels projects any registration's 
     });
   });
 
-  it("a stored voice OFF for stock beats the env ON — effective false, source stored", async () => {
+  it("a stored voice OFF for stock beats the env ON â€” effective false, source stored", async () => {
     const settings = new Map([[copilotChannelsSettingKey("stock"), "voice=off"]]);
     const ctx = makeChannelsCtx({
       settings,
@@ -208,7 +208,7 @@ describe("issue #3773 — GET /api/copilot-channels projects any registration's 
 /* Parity with the Stock Copilot status read                           */
 /* ------------------------------------------------------------------ */
 
-describe("issue #3773 — the generic projection cannot disagree with the stock status read", () => {
+describe("issue #3773 â€” the generic projection cannot disagree with the stock status read", () => {
   it("stock channels from /api/copilot-channels deep-equal the status read's channels", async () => {
     const settings = new Map<string, string>();
     const env = { [COPILOT_CHANNELS_ENV]: "stock:voice=on" };
@@ -375,10 +375,10 @@ function projectionFor(
   return {
     registration,
     channels: {
-      chat: { enabled: true, source: "default" },
-      webhooks: { enabled: false, source: "default" },
-      email: { enabled: false, source: "default" },
-      slack: { enabled: false, source: "default" },
+      chat: { enabled: true, source: "builtin" },
+      webhooks: { enabled: false, source: "builtin" },
+      email: { enabled: false, source: "builtin" },
+      slack: { enabled: false, source: "builtin" },
       voice: {
         enabled: voiceEffective,
         source: "env",
@@ -386,7 +386,7 @@ function projectionFor(
         effective: voiceEffective,
       },
     },
-    voiceBackend: { backend, source: "default" },
+    voiceBackend: { backend, source: "builtin" },
   };
 }
 
@@ -449,7 +449,7 @@ const assistantMsg = (id: string, text: string) => ({
   parts: [{ type: "text", text }],
 });
 
-describe("issue #3773 — the gate helper reads the projection, nothing else", () => {
+describe("issue #3773 â€” the gate helper reads the projection, nothing else", () => {
   it("copilotVoiceEffective is true exactly when voice.effective is true", () => {
     expect(copilotVoiceEffective(projectionFor("stock", true) as never)).toBe(true);
     expect(copilotVoiceEffective(projectionFor("stock", false) as never)).toBe(false);
@@ -459,7 +459,7 @@ describe("issue #3773 — the gate helper reads the projection, nothing else", (
   });
 });
 
-describe("issue #3773 — ChatComposerVoiceControl", () => {
+describe("issue #3773 â€” ChatComposerVoiceControl", () => {
   beforeEach(() => {
     voiceState.supported = true;
     voiceState.startReturnsNull = false;
@@ -593,7 +593,7 @@ describe("issue #3773 — ChatComposerVoiceControl", () => {
   });
 });
 
-describe("issue #3773 — the chat tab renders the mic from the projection (data-driven gate)", () => {
+describe("issue #3773 â€” the chat tab renders the mic from the projection (data-driven gate)", () => {
   const mockUser = {
     login: "test-user",
     name: "Test User",
@@ -631,14 +631,14 @@ describe("issue #3773 — the chat tab renders the mic from the projection (data
     return { container, root };
   }
 
-  it("stock view + voice effective ⇒ the composer mic renders", async () => {
+  it("stock view + voice effective â‡’ the composer mic renders", async () => {
     channelsState.byRegistration = { stock: projectionFor("stock", true) };
     const { container, root } = await renderTab("stock");
     expect(container.querySelector("[data-testid='chat-composer-voice']")).not.toBeNull();
     await act(async () => root.unmount());
   });
 
-  it("the mic + audio controls render INSIDE the input box (contentAfter), icon-only — never as buttons in the form bar (#3794)", async () => {
+  it("the mic + audio controls render INSIDE the input box (contentAfter), icon-only â€” never as buttons in the form bar (#3794)", async () => {
     channelsState.byRegistration = { stock: projectionFor("stock", true) };
     const { container, root } = await renderTab("stock");
     const bar = container.querySelector(".chat-input-bar");
@@ -647,7 +647,7 @@ describe("issue #3773 — the chat tab renders the mic from the projection (data
     expect(voice).not.toBeNull();
     // The regression pin for the reopened #3794 defect: the first
     // landing placed the buttons inside the composer FORM but
-    // beside the text field — outside its visible box. The
+    // beside the text field â€” outside its visible box. The
     // controls must live inside the Fluent Input's own root (the
     // bordered box around the <input>), via its contentAfter slot.
     const input = bar!.querySelector("input");
@@ -685,11 +685,11 @@ describe("issue #3773 — the chat tab renders the mic from the projection (data
     await act(async () => root.unmount());
   });
 
-  it("Clear chat sits in the nav bar beside the Info badge — no chat-action-bar row (owner surface pass)", async () => {
+  it("Clear chat sits in the nav bar beside the Info badge â€” no chat-action-bar row (owner surface pass)", async () => {
     channelsState.byRegistration = { stock: projectionFor("stock", true) };
     chatState.messages = [userMsg("u1", "hello"), assistantMsg("a1", "hi there")];
     const { container, root } = await renderTab("stock");
-    // The dedicated action-bar row is gone — that vertical space
+    // The dedicated action-bar row is gone â€” that vertical space
     // returns to the chat area.
     expect(container.querySelector(".chat-action-bar")).toBeNull();
     const right = container.querySelector(".capability-nav-right");
@@ -712,7 +712,7 @@ describe("issue #3773 — the chat tab renders the mic from the projection (data
     await act(async () => root.unmount());
   });
 
-  it("no messages ⇒ no Clear chat anywhere; the Info badge still renders", async () => {
+  it("no messages â‡’ no Clear chat anywhere; the Info badge still renders", async () => {
     channelsState.byRegistration = { stock: projectionFor("stock", true) };
     chatState.messages = [];
     const { container, root } = await renderTab("stock");
@@ -740,14 +740,14 @@ describe("issue #3773 — the chat tab renders the mic from the projection (data
     await act(async () => root.unmount());
   });
 
-  it("stock view + voice NOT effective ⇒ no mic", async () => {
+  it("stock view + voice NOT effective â‡’ no mic", async () => {
     channelsState.byRegistration = { stock: projectionFor("stock", false) };
     const { container, root } = await renderTab("stock");
     expect(container.querySelector("[data-testid='chat-composer-voice']")).toBeNull();
     await act(async () => root.unmount());
   });
 
-  it("general view follows its own projection (off by default ⇒ no mic; stored on ⇒ mic)", async () => {
+  it("general view follows its own projection (off by default â‡’ no mic; stored on â‡’ mic)", async () => {
     channelsState.byRegistration = { general: projectionFor("general", false) };
     const off = await renderTab("general");
     expect(off.container.querySelector("[data-testid='chat-composer-voice']")).toBeNull();
@@ -796,7 +796,7 @@ import {
 } from "../src/services/copilotVoiceBackend";
 import { COPILOT_CHANNEL_DISABLED } from "../src/services/copilotChannels";
 
-describe("issue #3773 — the voice backend switch resolves stored > env > default (source named)", () => {
+describe("issue #3773 â€” the voice backend switch resolves stored > env > default (source named)", () => {
   const readFrom = (settings: Map<string, string>) => (key: string) =>
     settings.get(key) ?? null;
 
@@ -804,7 +804,7 @@ describe("issue #3773 — the voice backend switch resolves stored > env > defau
     for (const registrationId of ["general", "options", "stock", "biz"] as const) {
       const resolved = resolveCopilotVoiceBackend({ registrationId });
       expect(resolved.backend).toBe("webspeech");
-      expect(resolved.source).toBe("default");
+      expect(resolved.source).toBe("builtin");
       expect(resolved.issues).toEqual([]);
     }
   });
@@ -817,7 +817,7 @@ describe("issue #3773 — the voice backend switch resolves stored > env > defau
     });
     expect(resolveCopilotVoiceBackend({ registrationId: "general", env })).toMatchObject({
       backend: "webspeech",
-      source: "default",
+      source: "builtin",
     });
   });
 
@@ -838,7 +838,7 @@ describe("issue #3773 — the voice backend switch resolves stored > env > defau
       readSettingRaw: readFrom(settings),
     });
     expect(fromStored.backend).toBe("webspeech");
-    expect(fromStored.source).toBe("default");
+    expect(fromStored.source).toBe("builtin");
     expect(fromStored.issues).toHaveLength(1);
 
     const fromEnv = resolveCopilotVoiceBackend({
@@ -846,7 +846,7 @@ describe("issue #3773 — the voice backend switch resolves stored > env > defau
       env: { [COPILOT_VOICE_BACKEND_ENV]: "stock=banana" },
     });
     expect(fromEnv.backend).toBe("webspeech");
-    expect(fromEnv.source).toBe("default");
+    expect(fromEnv.source).toBe("builtin");
     expect(fromEnv.issues).toHaveLength(1);
   });
 
@@ -892,7 +892,7 @@ describe("issue #3773 — the voice backend switch resolves stored > env > defau
   });
 });
 
-describe("issue #3773 — the model-backend voice endpoints (STT/TTS)", () => {
+describe("issue #3773 â€” the model-backend voice endpoints (STT/TTS)", () => {
   const AUDIO_B64 = Buffer.from("fake-audio-bytes").toString("base64");
   const MP3_BYTES = Buffer.from("fake-mp3-bytes");
 
@@ -971,7 +971,7 @@ describe("issue #3773 — the model-backend voice endpoints (STT/TTS)", () => {
     expect(((await res!.json()) as any).error).toBe("voice_tts_model_failed");
   });
 
-  it("no AI binding ⇒ 503 voice_backend_unavailable (named, no fallback)", async () => {
+  it("no AI binding â‡’ 503 voice_backend_unavailable (named, no fallback)", async () => {
     const res = await callVoice(voiceCtx(undefined), "stt", { audioBase64: AUDIO_B64 });
     expect(res?.status).toBe(503);
     expect(((await res!.json()) as any).error).toBe("voice_backend_unavailable");
@@ -991,7 +991,7 @@ describe("issue #3773 — the model-backend voice endpoints (STT/TTS)", () => {
     expect(aiRun).not.toHaveBeenCalled();
   });
 
-  it("the channel gate precedes the backend: voice off ⇒ 403 COPILOT_CHANNEL_DISABLED", async () => {
+  it("the channel gate precedes the backend: voice off â‡’ 403 COPILOT_CHANNEL_DISABLED", async () => {
     const aiRun = vi.fn(async () => ({ text: "x" }));
     const ctx = makeChannelsCtx({
       env: {
@@ -1046,7 +1046,7 @@ class MockMediaRecorder {
   }
 }
 
-describe("issue #3773 — the client voice seam (one seam, two adapters)", () => {
+describe("issue #3773 â€” the client voice seam (one seam, two adapters)", () => {
   const savedGlobals: Record<string, unknown> = {};
 
   beforeEach(() => {
@@ -1141,7 +1141,7 @@ describe("issue #3773 — the client voice seam (one seam, two adapters)", () =>
     expect(mediaState.play).toHaveBeenCalledTimes(1);
   });
 
-  it("control + model backend: record → stop → the STT transcript submits as a chat turn", async () => {
+  it("control + model backend: record â†’ stop â†’ the STT transcript submits as a chat turn", async () => {
     voiceApiState.transcribe.mockResolvedValue("show my positions");
     const onSubmitTranscript = vi.fn();
     const { container, root } = mount(null);

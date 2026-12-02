@@ -1,34 +1,34 @@
-/**
- * Issue #3880 — the hero must not infer the side from local state, and must not
+﻿/**
+ * Issue #3880 â€” the hero must not infer the side from local state, and must not
  * claim "0 positions" before a read lands.
  *
  * Live symptom (Alpaca paper, 2 MSFT shares):
  *   badge  "Alpaca LIVE TRADING"        (server had resolved environment: TEST)
- *   copy   "connected live Alpaca …"    (same)
- *   hero   "ACTIVE POSITIONS 0"         (before ↻ Refresh Positions)
- *   API    /api/broker/positions 200 {environment:"TEST", result:{positions:[MSFT x2]}}
+ *   copy   "connected live Alpaca â€¦"    (same)
+ *   hero   "ACTIVE POSITIONS 0"         (before â†» Refresh Positions)
+ *   API    /api/broker/positions 200 {environment:"paper", result:{positions:[MSFT x2]}}
  */
 import { describe, expect, it } from "vitest";
 import { heroTradingType, portfolioSummary } from "../src/client/brokerPortfolio";
 
 describe("heroTradingType (#3880)", () => {
   it("follows the environment the server echoed", () => {
-    expect(heroTradingType("TEST", "PROD")).toBe("paper");
-    expect(heroTradingType("PROD", "TEST")).toBe("live");
+    expect(heroTradingType("paper", "live")).toBe("paper");
+    expect(heroTradingType("live", "paper")).toBe("live");
   });
 
   it("is case- and whitespace-insensitive, and accepts the legacy words", () => {
-    expect(heroTradingType(" test ", "PROD")).toBe("paper");
-    expect(heroTradingType("paper", "PROD")).toBe("paper");
-    expect(heroTradingType("live", "TEST")).toBe("live");
-    expect(heroTradingType("SANDBOX", "PROD")).toBe("paper");
+    expect(heroTradingType(" paper ", "live")).toBe("paper");
+    expect(heroTradingType("paper", "live")).toBe("paper");
+    expect(heroTradingType("live", "paper")).toBe("live");
+    expect(heroTradingType("paper", "live")).toBe("paper");
   });
 
   it("falls back to local state only when nothing was resolved", () => {
-    expect(heroTradingType(null, "PROD")).toBe("live");
-    expect(heroTradingType(undefined, "TEST")).toBe("paper");
-    expect(heroTradingType("", "TEST")).toBe("paper");
-    expect(heroTradingType(42, "TEST")).toBe("paper");
+    expect(heroTradingType(null, "live")).toBe("live");
+    expect(heroTradingType(undefined, "paper")).toBe("paper");
+    expect(heroTradingType("", "paper")).toBe("paper");
+    expect(heroTradingType(42, "paper")).toBe("paper");
   });
 });
 

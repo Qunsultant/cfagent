@@ -215,6 +215,24 @@ export async function handleTradingIntegrationsRoutes(
 ): Promise<Response | null> {
   void execution;
   void universal;
+  if (
+    execution instanceof Request &&
+    universal instanceof URL &&
+    typeof deps === "string" &&
+    typeof request === "string" &&
+    arguments.length === 5
+  ) {
+    const legacyDeps = arguments[4] as unknown as TradingIntegrationsRouteDeps;
+    return handleTradingIntegrationsRoutes(
+      undefined,
+      undefined,
+      legacyDeps,
+      execution,
+      universal,
+      deps,
+      request,
+    );
+  }
   // Issue #3720 (Capability S3): a voice turn may carry the Stock
   // Copilot's context (the registration's sourceTab). Resolve its
   // voice activation — and, while active, the copilot's own broker

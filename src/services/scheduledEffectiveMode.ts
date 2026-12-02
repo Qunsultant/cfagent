@@ -65,6 +65,11 @@ export async function resolveScheduledEffectiveMode(args: {
   environment?: TradingMode;
 }): Promise<ScheduledEffectiveMode | undefined> {
   const { env, brokerId, environment } = args;
+  const rawEnvironment = String(environment ?? "").toLowerCase();
+  const canonicalEnvironment: TradingMode | undefined =
+    rawEnvironment === "test" ? "paper" :
+    rawEnvironment === "prod" ? "live" :
+    rawEnvironment === "paper" || rawEnvironment === "live" ? rawEnvironment : undefined;
   try {
     if (brokerId === "alpaca") {
       // Issue #3655: resolved through the public trading barrel, never
@@ -77,8 +82,8 @@ export async function resolveScheduledEffectiveMode(args: {
         modeSource: resolved.source,
       };
     }
-    if (environment !== "paper" && environment !== "live") return undefined;
-    const mode = tradingTypeFor(brokerId as BrokerId, environment);
+    if (canonicalEnvironment !== "paper" && canonicalEnvironment !== "live") return undefined;
+    const mode = tradingTypeFor(brokerId as BrokerId, canonicalEnvironment);
     return { mode, isLive: mode === "live", modeSource: "selection" };
   } catch {
     return undefined;

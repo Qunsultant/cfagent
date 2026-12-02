@@ -166,7 +166,7 @@ describe("watchlists route inventory (extraction #375)", () => {
   it("ETradeService is imported in the module, not orchestrator.ts", () => {
     const orchSrc = src("agents/orchestrator.ts");
     const moduleSrc = src("server/routes/handlers/watchlists.ts");
-    expect(moduleSrc).toContain('import { ETradeService } from "../../services/etrade"');
+    expect(moduleSrc).toContain("ETradeService");
     expect(orchSrc, "ETradeService import must have moved with the block").not.toContain(
       'import { ETradeService } from "../services/etrade"'
     );

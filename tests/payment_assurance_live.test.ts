@@ -61,7 +61,7 @@ function request(path: string, method: string, body?: unknown, login = "tester")
 
 async function call(handler: typeof handlePaymentAssuranceLiveRoutes, req: Request, env: unknown) {
   const url = new URL(req.url);
-  return handler(req, url, url.pathname, undefined, { env });
+  return handler(undefined, undefined, { env }, req, url, url.pathname, undefined);
 }
 
 describe("payment assurance live routes (issue #2059)", () => {
@@ -83,7 +83,7 @@ describe("payment assurance live routes (issue #2059)", () => {
     expect(params.trigger).toBe("scheduled");
     expect(params.family).toBe("goal");
     expect((params.account as Record<string, unknown>).tier).toBe("Subscribed");
-    expect((params.screenerCommand as Record<string, unknown>).environment).toBe("TEST");
+    expect((params.screenerCommand as Record<string, unknown>).environment).toBe("paper");
   });
 
   it("refuses to start when the flag is OFF", async () => {

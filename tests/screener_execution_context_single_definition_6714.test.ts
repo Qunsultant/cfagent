@@ -193,7 +193,7 @@ describe("ScreenerExecutionContext single definition (#6714 Phase 4)", () => {
     ).toEqual([
       {
         file: CANONICAL_FILE,
-        line: 'export type ScreenerExecutionContext = { userLogin: string; environment?: "TEST" | "PROD" };',
+        line: 'export type ScreenerExecutionContext = { userLogin: string; environment?: TradingMode };',
       },
     ]);
   });
@@ -222,7 +222,7 @@ describe("ScreenerExecutionContext single definition (#6714 Phase 4)", () => {
   it("the canonical type requires userLogin (the loosened optional-login shadow is gone)", () => {
     const text = readFileSync(CANONICAL_FILE, "utf-8");
     expect(text).toContain(
-      'export type ScreenerExecutionContext = { userLogin: string; environment?: "TEST" | "PROD" };',
+      'export type ScreenerExecutionContext = { userLogin: string; environment?: TradingMode };',
     );
     // No `userLogin?` anywhere in the canonical shape, and no
     // `{ userLogin?: string }` anonymous shadow in the route/actor
