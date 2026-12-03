@@ -1651,6 +1651,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/config/environment.config.json", "schwab", 1],
   ["src/config/environment.config.json", "robinhood", 1],
   ["src/config/environment.config.json", "nasdaq", 2],
+  // #7146: the DO's screener config moves into the config file
+  // (defaults.screener); the "yahoo" key is the Yahoo data-provider
+  // settings block — a data-bearing identifier, INTEGRATION
+  // disposition (same as the stockCopilotPrompt.ts Yahoo row).
+  ["src/config/environment.config.json", "yahoo", 1],
   ["src/config/etapiConfig.ts", "etrade", 1],
   ["src/config/etapiConfig.ts", "nasdaq", 2],
   // Issue #6983 INTEGRATION (raise 96 -> 106): the mode unification

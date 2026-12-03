@@ -199,7 +199,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     ).toBe(2);
   });
 
-  it("P02 job: goal-run descriptors + stage addresses only (9)", () => {
+  it("P02 job: goal-run descriptors + stage addresses only (10)", () => {
     // - src/agents/scheduled-agent.ts:2527, 2561, 3617 — descriptors
     //   `job:${job.jobId}` (the async job's own id, not a mint).
     // - src/workflows/stageRunnerPorts.ts:137 — the JobStageId type.
@@ -214,12 +214,17 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   ids (SYSTEM_SCHEDULE_RECORD_IDS): a stored system row and
     //   its live alarm share the key, exactly as the derived-record
     //   leg does above. Grouping keys from EXISTING ids, not mints.
+    // - src/server/routes/privacy.ts:456 — the GET /api/jobs/{jobId}
+    //   candidate list re-adds the "job:" prefix to a bare uuid the
+    //   caller passed, so the D1 lookup finds the stored canonical
+    //   form. A canonicalization of an EXISTING id, not a mint: no
+    //   new uuid is created; the mint itself stays in the leaf.
     // The `job:<uuid>` mint itself lives in the leaf (newAsyncJobId);
     // slice-3 P02 pins it.
     expect(
       countAll(/`job:\$\{/g),
       "job: templates: a new one is a new job-id mint outside the leaf",
-    ).toBe(9);
+    ).toBe(10);
   });
 
   it("P03 goal: deterministic labels only (2)", () => {

@@ -20,6 +20,8 @@ import { createWorkerSchedulesRouteContext } from "./workerSchedulesContext";
 
 const COPILOT_SCHEDULES_PREFIXES = [
   "/api/reports",
+  "/api/runs",
+  "/api/trading/reports",
   "/api/schedules",
   "/api/knowledge",
   "/api/copilot",
@@ -63,6 +65,10 @@ export async function handleCopilotSchedulesWorkerRoutes(
   if (
     subPath === "/reports" ||
     subPath.startsWith("/reports/") ||
+    subPath === "/runs" ||
+    subPath.startsWith("/runs/") ||
+    subPath === "/trading/reports" ||
+    subPath.startsWith("/trading/reports/") ||
     subPath === "/tenant" ||
     subPath.startsWith("/tenant/")
   ) {
@@ -72,9 +78,24 @@ export async function handleCopilotSchedulesWorkerRoutes(
     // and every route that needs one guards for its absence with a
     // coded 503. No `as never` stub. (userLogin is not a handler dep —
     // the routes read it from the verified session header.)
+    // Issue #7146 (Gap 4a) — /api/runs and /api/runs/details ride
+    // this dispatch too: without the /runs leg the prefix match
+    // above admitted the path but no branch served it, so the
+    // Reports list 404'd.
+    // Issue #7146 (Gap 4b) — /api/trading/reports/* rides this
+    // dispatch too (narrow prefix, not /api/trading: the
+    // unauthenticated /api/trading/* webhooks — email inbound,
+    // slack, voice — must never hit this function's auth gate).
+    // The D1 confirmation store rides along so the pending queue
+    // and the per-report confirmations read from D1 (migration
+    // 0106) with no DO sql handle.
+    const { createReportConfirmationAdapter } = await import(
+      "../../data/createReportConfirmationPorts"
+    );
     const res = await handleReportsRoutes(undefined, undefined, {
         env,
         audit: auditFn,
+        reportConfirmationStore: createReportConfirmationAdapter(env),
       }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }

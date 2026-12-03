@@ -74,7 +74,7 @@ export interface ResearchPublishDeps {
     }
   ) => Promise<{ status: string; error?: string; summary?: string; output?: unknown }>;
   getReportDispatchHitl: () => boolean;
-  createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string;
+  createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string | Promise<string>;
 }
 
 /**
@@ -685,7 +685,7 @@ export async function deliverResearchReport(
       // Issue #6416 — keep the confirmation id: the deliver leg returns
       // it so the stage artifact can name the hold instead of recording
       // three silent not-sents.
-      result.confirmationId = deps.createReportConfirmation(
+      result.confirmationId = await deps.createReportConfirmation(
         "email",
         JSON.stringify({
           kind: "research",

@@ -708,6 +708,13 @@ const EXPECTED_INVENTORY = [
   "handleReportsRoutes :: endsWith(\"/trading/reports/index-backfill\")",
   "handleReportsRoutes :: endsWith(\"/trading/reports/index-backfill-sweep\")",
   "handleReportsRoutes :: endsWith(\"/reports/research/browse\")",
+  // Issue #7146: GET /api/runs (in handleReportsRoutes, before
+  // /runs/details so the list branch never swallows it; the branch
+  // matches "/runs", "/api/runs", and endsWith("/runs") so both the
+  // Worker subPath and the full path resolve).
+  "handleReportsRoutes :: === \"/runs\"",
+  "handleReportsRoutes :: === \"/api/runs\"",
+  "handleReportsRoutes :: endsWith(\"/runs\")",
   // Issue #2534: GET /api/runs/details (in handleReportsRoutes,
   // before /runs so the details path is not swallowed by /runs).
   "handleReportsRoutes :: endsWith(\"/runs/details\")",

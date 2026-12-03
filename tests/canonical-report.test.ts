@@ -141,8 +141,23 @@ const setHitl = (agent: OrchestratorAgent, enabled: boolean) =>
 /** Canonical rows in D1, newest first (exactly one reportId per store). */
 const reportRows = (env: Env) => listScheduledReports(env as never);
 
-const pendingRows = (sql: MockSqlStorage) =>
-  Array.from(sql.exec("SELECT * FROM mas_report_confirmations")) as any[];
+// #7146: confirmation holds live in D1 (migration 0106) when AGENT_DB
+// is bound — the DO SQLite table is frozen and unread. Read the holds
+// from the D1 mock instead of the DO store. The D1 table is created
+// lazily on first adapter use, so a flow that creates no hold (HITL
+// OFF) has no table yet — that reads as zero holds, not an error.
+const pendingRows = async (mock: MockD1Database) => {
+  try {
+    return (
+      await mock
+        .prepare("SELECT * FROM mas_report_confirmations")
+        .bind()
+        .all()
+    ).results as any[];
+  } catch {
+    return [];
+  }
+};
 
 describe("Issue #308 — one canonical report copy", () => {
   beforeEach(() => {
@@ -173,7 +188,7 @@ describe("Issue #308 — one canonical report copy", () => {
 
   it("HITL ON: generation stores 1 row, pending references it, approve delivers stored bytes", async () => {
     const emailSend = vi.fn(async () => true);
-    const { agent, sql, env } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
+    const { agent, mock, env } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     // Spy the send leg: pins "what is delivered == what is stored".
     const sendSpy = vi.spyOn(agent as any, "sendReportEmail");
     await setHitl(agent, true);
@@ -187,7 +202,7 @@ describe("Issue #308 — one canonical report copy", () => {
     expect(rows[0].generationId).toBeTruthy();
 
     // The pending row references the stored copy (no report bytes embedded).
-    const pending = pendingRows(sql);
+    const pending = await pendingRows(mock);
     expect(pending).toHaveLength(1);
     expect(pending[0].report_id).toBe(rows[0].id);
     const meta = JSON.parse(pending[0].payload_json);
@@ -226,7 +241,7 @@ describe("Issue #308 — one canonical report copy", () => {
 
   it("dedupe: generate once, deliver via multiple channels → exactly 1 stored row", async () => {
     const emailSend = vi.fn(async () => true);
-    const { agent, sql, env } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
+    const { agent, mock, env } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     await setHitl(agent, true);
     // Same report posted twice → two pending holds, one canonical row.
     const id1 = ((await (await post(agent, "/trading/reports/email", EMAIL_BODY)).json()) as any)
@@ -234,7 +249,7 @@ describe("Issue #308 — one canonical report copy", () => {
     const id2 = ((await (await post(agent, "/trading/reports/email", EMAIL_BODY)).json()) as any)
       .confirmationId;
     expect(id1).not.toBe(id2);
-    expect(pendingRows(sql)).toHaveLength(2);
+    expect(await pendingRows(mock)).toHaveLength(2);
     expect(await reportRows(env)).toHaveLength(1);
 
     // Deliver both holds → both deliver, still one row.
@@ -284,7 +299,7 @@ describe("Issue #308 — one canonical report copy", () => {
 
   it("HITL OFF: generation still stores first, then delivers the stored copy", async () => {
     const emailSend = vi.fn(async () => true);
-    const { agent, sql, env } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
+    const { agent, mock, env } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     await setHitl(agent, false);
     const sendSpy = vi.spyOn(agent as any, "sendReportEmail");
     const res = await post(agent, "/trading/reports/email", EMAIL_BODY);
@@ -295,27 +310,32 @@ describe("Issue #308 — one canonical report copy", () => {
     expect(sendSpy.mock.calls[0][3]).toBe(
       parseResearchReportBody(rows[0].body)!.attachmentBase64
     );
-    expect(pendingRows(sql)).toHaveLength(0);
+    expect(await pendingRows(mock)).toHaveLength(0);
   });
 
   it("legacy rows (pre-#308, full payload embedded) still approve via fallback", async () => {
     const emailSend = vi.fn(async () => true);
-    const { agent, sql } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
+    const { agent, mock } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     // Insert a legacy-shaped row directly: no report_id, full payload.
+    // #7146: the row lives in D1 (migration 0106) — the DO table is
+    // frozen and unread, so the legacy SHAPE (embedded payload) is
+    // what this pins, not the DO store. Ensure the D1 schema first
+    // (it is created lazily on first adapter use).
+    const { ensureReportConfirmationSchema, createD1ReportConfirmationDb } = await import(
+      "../src/data/d1ReportConfirmationAdapter"
+    );
+    await ensureReportConfirmationSchema(createD1ReportConfirmationDb(mock as never));
     const legacyPayload = JSON.stringify({
       recipient: "legacy@example.com",
       title: "Old report",
       fileName: "old.xlsx",
       attachmentBase64: XLSX_B64,
     });
-    sql.exec(
-      "INSERT INTO mas_report_confirmations (id, kind, payload_json, status, created_at) VALUES (?, ?, ?, ?, ?)",
-      "rc_legacy01",
-      "email",
-      legacyPayload,
-      "pending",
-      new Date().toISOString()
-    );
+    mock.sqlite
+      .prepare(
+        "INSERT INTO mas_report_confirmations (id, kind, payload_json, status, created_at) VALUES (?, ?, ?, ?, ?)",
+      )
+      .run("rc_legacy01", "email", legacyPayload, "pending", new Date().toISOString());
     const res = await post(agent, "/trading/reports/confirm", {
       confirmationId: "rc_legacy01",
       decision: "approved",

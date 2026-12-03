@@ -88,6 +88,8 @@ import {
   type WorkflowShard,
 } from "./workflowPorts";
 import { createAuditReportAdapter } from "../data/createAuditReportPorts";
+import { resolveCanonicalReportBody } from "../services/scheduledReports";
+import { projectedReportHit } from "../services/runLedgerReads";
 import { createD1UserRequestQuotaPort } from "../data/d1UserRequestQuotaAdapter";
 import {
   checkAndChargeUserRequestQuotaAsync,
@@ -464,7 +466,24 @@ async function readScreenerRunHistoryFromD1(
     });
     const out: ScreenerRunResult[] = [];
     for (const row of rows) {
-      const parsed = screenerRunResultFromReportBody(row.body);
+      // Issue #7146 — pointer rows (body "" + bodyR2Key) resolve
+      // from R2 through the one access point before parsing; without
+      // this the assemble step matches no shard (every stored row
+      // is a pointer when REPORTS_BUCKET is bound) and fails each
+      // shard honestly instead of reading its stored result.
+      let body = row.body;
+      if (row.bodyR2Key) {
+        try {
+          body =
+            (await resolveCanonicalReportBody(
+              env as unknown as { REPORTS_BUCKET?: R2Bucket },
+              projectedReportHit(row),
+            )) ?? "";
+        } catch {
+          body = "";
+        }
+      }
+      const parsed = screenerRunResultFromReportBody(body);
       if (parsed) out.push(parsed);
     }
     return out;

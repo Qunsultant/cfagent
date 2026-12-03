@@ -275,6 +275,16 @@
  * tick cadence without importing the TickerAgent class module; the old
  * row dies with the move, so the name exists nowhere else in the
  * baseline. Disposition: CANONICAL — one question, one home.
+ * Issue #7146 (2026-12-03) moves the baseline 639 → 640 with ONE new
+ * row: `resolveScreenerRowBody` (`src/server/routes/handlers/screenerResearch.ts`,
+ * standalone, CANONICAL) — the D1 read-back adapter: given a stored
+ * report row, return its body, resolving the R2 pointer through the
+ * canonical `resolveCanonicalReportBody` and returning "" when
+ * unresolvable. The "resolve a stored body" question stays with
+ * `resolveCanonicalReportBody` (`src/services/scheduledReports.ts`);
+ * this row is the row→hit adapter for the screener read path, not a
+ * second resolver for that question. Disposition: CANONICAL — one
+ * adapter, one home.
  * Issue #6799 adds the feed-job resolvers and universe-index resolver
  * (+3) and retires stale resolveScheduleBranch (-1). Issue #6983
  * consolidates the mode walks and composed mode sections; this combined
@@ -437,6 +447,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/server/routes/handlers/schedules.ts", "resolveTrustedScheduleIdentity", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/screenerResearch.ts", "resolveResearchD1", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/screenerResearch.ts", "resolveResearchSql", "standalone", 1, "CANONICAL"],
+  // #7146: the D1 read-back adapter — resolves a stored report row's
+  // body (R2 pointer via the canonical resolveCanonicalReportBody,
+  // "" when unresolvable). CANONICAL: it is the one row->body
+  // adapter for the screener read path, not a second resolver for
+  // "resolve a stored body" (that question stays with
+  // resolveCanonicalReportBody in services/scheduledReports).
+  ["src/server/routes/handlers/screenerResearch.ts", "resolveScreenerRowBody", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/serviceUser.ts", "resolveActingSession", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/serviceUser.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/serviceUser.ts", "resolveServiceLoginForEtrade", "standalone", 1, "CANONICAL"],
@@ -1432,7 +1449,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 639 − 317 = 322 … 639 − 282 = 357
+    // Implied copies at the seeded total: 640 − 318 = 322 … 640 − 283 = 357
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1450,6 +1467,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  dispatch bounds, + `resolveLifecycleEmailTier`, the digest tier resolver's new home).
     //  #3827 moves 637 → 639 with TWO new rows (`resolveUserClass`, the user-class derivation,
     //  + `resolveEffectiveFlags`, the per-class effective-flag resolver).
+    //  #7146 moves 639 → 640 with ONE new row (`resolveScreenerRowBody`, the D1 read-back adapter).
     //  #6989 adds resolveLoginByUserId; #6799 adds feed-job resolvers and
     //  retires resolveScheduleBranch; #6983 consolidates mode resolvers.
     //  #6983 moves 640 → 637 with TWO new rows (`resolveSwitchWalk` / `resolveSwitchWithRun`, the
@@ -1457,8 +1475,8 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  + the env-only twin `resolveSchemaMigrationModeFromEnv`); the registry slice then moves
     //  637 → 636 by retiring the env-only twin `resolveScreenerNdGateFromEnv`; the composer slice
     //  moves 636 → 637 with ONE new row (`resolveUniversalModes`, the composed mode sections).
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(321);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(356);
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(322);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(357);
   });
   it("no test-only or scripts-only resolver is counted as production", () => {
     const testMeasured = measure("tests");
@@ -1516,12 +1534,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(639);
+    expect(baselineTotal).toBe(640);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(606);
+    expect(byKind.get("standalone")).toBe(607);
     expect(byKind.get("class-method")).toBe(19);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
