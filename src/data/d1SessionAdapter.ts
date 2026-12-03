@@ -152,7 +152,10 @@ export function sessionToRow(
     login: data.githubLogin,
     createdAtMs: data.createdAt,
     expiresAtMs: data.createdAt + SESSION_TTL_SECONDS * 1000,
-    lastActivityAtMs: data.lastActivityMs ?? data.createdAt,
+    // Preserve legacy sessions with no activity timestamp. They are
+    // idle-exempt in the existing session row listing and must remain so
+    // when counted from D1.
+    lastActivityAtMs: data.lastActivityMs ?? null,
     status: "active",
     revokedAtMs: null,
     revokedReason: null,
@@ -578,7 +581,13 @@ export class D1UserLoginCountsStore {
       );
     return rows.filter((row) => {
       if (row.expiresAtMs <= nowMs) return false;
-      if (row.firstCreatedAtMs + SESSION_LIMITS.maxLifetimeSeconds * 1000 <= nowMs) return false;
+      const session = rowToSessionData(row);
+      const firstCreatedAtMs =
+        typeof session?.firstCreatedAt === "number" &&
+        Number.isFinite(session.firstCreatedAt)
+          ? session.firstCreatedAt
+          : row.createdAtMs;
+      if (firstCreatedAtMs + SESSION_LIMITS.maxLifetimeSeconds * 1000 <= nowMs) return false;
       if (row.lastActivityAtMs !== null && row.lastActivityAtMs + idleTimeoutMs < nowMs) return false;
       return true;
     }).length;

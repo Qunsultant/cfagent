@@ -75,7 +75,7 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
   resolveApiKey(env: Env): { apiKey?: string; mode: "sandbox" | "live" } {
     const isMcp = Boolean(env.STRIPE_MCP_SERVER_URL);
     const envConfig = resolveEnvironmentConfig(env);
-    const isTestMode = envConfig.name === "TEST" || !envConfig.isLive;
+    const isTestMode = envConfig.name === "paper" || !envConfig.isLive;
 
     // Check environment-specific secrets first, then fall back to whichever
     // Stripe secret key is configured (Issue #4708: STRIPE_TEST_SECRET_KEY
