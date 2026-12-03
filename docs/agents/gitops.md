@@ -52,6 +52,7 @@ Repository policies cannot override higher-priority security requirements, tool 
 16. Every issue title MUST name its SupraHub capability, product, feature, and Build/Optimize/Retire verb in the title itself (§5).
 17. All changes MUST be systematic, systemic, platform-wide, full-stack, and with no loose ends. Every change MUST be defined and implemented once and only once and reused without duplication (§5).
 18. Every issue MUST name the SupraStack capabilities it uses at runtime, the capabilities it does not use, the workflows it changes, the SupraFlo residency it runs on (default R2 always), and its live-verification plan (non-cloud browser by default, performed autonomously) (§5).
+19. Every change MUST conform to `docs/supra/suprahub.md` (the platform definition): any PR touching a hub, a capability, or the composition names the owning hub and the capability with its Build/Optimize/Retire verb, and states that no existing implementation is duplicated (§5).
 
 ### Required issue lifecycle
 
@@ -163,6 +164,8 @@ Every issue MUST also name its use-case and user-journey and list all SupraStack
 
 Every issue MUST also name the five runtime answers for that use-case and user-journey: the SupraStack capabilities used at runtime, each with its role; the SupraStack capabilities NOT used at runtime, each with a reason; the workflows changed, with job families / job specs and residency; the SupraFlo residency the change runs on (default R2 always); and the live-verification plan — the production surfaces with expected-versus-actual counts, verified in the non-cloud browser by default, performed autonomously.
 
+Every issue MUST also state its SupraHub conformance: the owning hub, the capability and its Build/Optimize/Retire verb, and that no existing implementation is duplicated (gitops §2 rule 19). Work conforms to `docs/supra/suprahub.md`, the platform definition; the conformance pin test (`tests/suprahub_conformance_7111.test.ts`) keeps the document's own consistency machine-checked.
+
 ```markdown
 ## Agent
 #<agent-hashtag>
@@ -252,6 +255,13 @@ How this change will be verified live: the production surfaces, with expected-ve
 | Surface | Expected | Actual (fill after the run) |
 |---|---|---|
 |  |  |  |
+
+### SupraHub conformance (REQUIRED)
+Work conforms to `docs/supra/suprahub.md` (gitops §2 rule 19). Name the owning hub, the capability and its verb, and state that no existing implementation is duplicated.
+
+| Owning hub | Capability | Verb | No existing implementation duplicated (yes + evidence / no + reason) |
+|---|---|---|---|
+|  |  | Build / Optimize / Retire |  |
 
 ## Existing / similar issues (required — search BEFORE creating)
 - [ ] I searched existing issues (open and closed) for the same or similar work before creating this issue.

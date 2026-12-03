@@ -263,6 +263,18 @@ body:
     validations:
       required: true
 
+  - type: textarea
+    id: suprahub_conformance
+    attributes:
+      label: SupraHub conformance
+      description: "Work conforms to docs/supra/suprahub.md (gitops §2 rule 19). Name the owning hub, the capability and its verb, and state that no existing implementation is duplicated."
+      placeholder: |
+        | Owning hub | Capability | Verb | No existing implementation duplicated (yes + evidence / no + reason) |
+        |---|---|---|---|
+        |  |  | Build / Optimize / Retire |  |
+    validations:
+      required: true
+
   - type: markdown
     attributes:
       value: |

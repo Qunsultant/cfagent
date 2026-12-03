@@ -141,4 +141,22 @@ describe("gitops SupraHub title governance (#7017)", () => {
       expect(template).toContain("performed autonomously");
     }
   });
+
+  it("requires SupraHub conformance to suprahub.md (#7111)", () => {
+    expect(gitops).toContain("docs/supra/suprahub.md");
+    expect(gitops).toContain("SupraHub conformance");
+    expect(gitops).toContain(
+      "Every change MUST conform to `docs/supra/suprahub.md`"
+    );
+    expect(gitops).toContain("no existing implementation is duplicated");
+    expect(gitops).toContain("tests/suprahub_conformance_7111.test.ts");
+  });
+
+  it("keeps the live task templates synchronized on the SupraHub conformance field (#7111)", () => {
+    for (const template of liveTaskTemplates) {
+      expect(template).toContain("SupraHub conformance");
+      expect(template).toContain("Owning hub");
+      expect(template).toContain("No existing implementation duplicated");
+    }
+  });
 });
