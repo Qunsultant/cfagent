@@ -25,6 +25,7 @@
  * this slice — the preset carries the full criteria instead).
  */
 import { describe, expect, it } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import {
   runStockScreenViaDoor,
@@ -130,7 +131,7 @@ describe("issue #4434 — run_stock_screen schema (presetId + screenMode/screenI
   });
 
   it("exposes presetId, screenMode, and screenIntent on the JSON schema", () => {
-    const props = (command.jsonSchema as { properties: Record<string, unknown> }).properties;
+    const props = ((zodSchemaToJsonSchema(command.zodSchema) as any) as { properties: Record<string, unknown> }).properties;
     expect(Object.keys(props).sort()).toContain("presetId");
     expect(Object.keys(props).sort()).toContain("screenMode");
     expect(Object.keys(props).sort()).toContain("screenIntent");

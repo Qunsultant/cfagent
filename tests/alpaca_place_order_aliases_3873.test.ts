@@ -10,6 +10,7 @@
  * `orderAction`/`orderType`/`limitPrice` are silently dropped in MCP mode.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 const storedPair = vi.hoisted(() => ({ record: null as null | { keyId: string; secretKey: string } }));
 vi.mock("../src/trading/alpaca/credentialStore", async (importOriginal) => {
@@ -131,7 +132,7 @@ describe("alpaca_place_order accepts quantity (#3873)", () => {
 
   it("the published schema no longer forces `qty`", () => {
     const command = new AlpacaPlaceOrderCommand();
-    const schema = command.jsonSchema as any;
+    const schema = (zodSchemaToJsonSchema(command.zodSchema) as any) as any;
     expect(schema.required).not.toContain("qty");
     expect(schema.required).toContain("symbol");
     expect(schema.required).toContain("side");

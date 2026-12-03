@@ -47,11 +47,6 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
       {
         name: PROBE_TOOL,
         description: "Self-registration probe command (issue #2496 test fixture).",
-        jsonSchema: {
-          type: "object",
-          properties: { note: { type: "string" } },
-          additionalProperties: false,
-        },
         zodSchema: z.object({ note: z.string().optional() }),
         execute: async () => ({ ok: true, probe: PROBE_TOOL }),
       } as never,

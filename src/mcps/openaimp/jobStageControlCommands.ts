@@ -37,26 +37,10 @@ export class StockCopilotStageControlCommand
   readonly name = "stock_copilot_stage_control";
   readonly description =
     "Drive one stage of one stock (workflow-engine) run from chat: run, re-run, stop, resume or cancel a stage by (jobId, stage). The stage is addressed by its stage id (job:root), its kind (feed, enrich, analyze, store, serve, deliver) or its node path. An unknown job or stage refuses with the stages that exist; a terminal stage refuses with its current state. Requires the chat turn's acting identity. Research and delivery only — places no orders.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      jobId: { type: "string", description: "The stock run's engine job id" },
-      stage: {
-        type: "string",
-        description: "The stage address: stage id (job:root), stage kind (feed), or node path",
-      },
-      operation: {
-        type: "string",
-        enum: [...STOCK_STAGE_OPERATIONS],
-        description: "The stage operation, with the pinned engine meanings",
-      },
-    },
-    required: ["jobId", "stage", "operation"],
-  };
   readonly zodSchema = z.object({
-    jobId: z.string().min(1),
-    stage: z.string().min(1),
-    operation: z.enum(STOCK_STAGE_OPERATIONS),
+    jobId: z.string().min(1).describe("The stock run's engine job id"),
+    stage: z.string().min(1).describe("The stage address: stage id (job:root), stage kind (feed), or node path"),
+    operation: z.enum(STOCK_STAGE_OPERATIONS).describe("The stage operation, with the pinned engine meanings"),
   });
 
   async execute(input: StockStageControlInput, context: McpToolContext) {
@@ -97,21 +81,9 @@ export class StockCopilotJobControlCommand
   readonly name = "stock_copilot_job_control";
   readonly description =
     "Control one WHOLE stock (workflow-engine) job from chat: start, pause, resume, cancel or retry it by jobId. Meanings are the engine's pinned ones: start dispatches a run now; pause is cooperative (honored at the next step boundary, the run stays resumable and is never failed); resume continues from the persisted checkpoint; cancel is terminal (downstream stages never proceed); retry runs the last run again as a new run. Use stock_copilot_stage_control for a single stage of a run. An unknown job refuses by name, and a refused transition reports the engine's reason rather than a silent no-op. Requires the chat turn's acting identity. Research and delivery only — places no orders.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      jobId: { type: "string", description: "The engine job id to control" },
-      operation: {
-        type: "string",
-        enum: [...PIPELINE_JOB_OPERATIONS],
-        description: "start | pause | resume | cancel | retry",
-      },
-    },
-    required: ["jobId", "operation"],
-  };
   readonly zodSchema = z.object({
-    jobId: z.string().min(1),
-    operation: z.enum(PIPELINE_JOB_OPERATIONS),
+    jobId: z.string().min(1).describe("The engine job id to control"),
+    operation: z.enum(PIPELINE_JOB_OPERATIONS).describe("start | pause | resume | cancel | retry"),
   });
 
   async execute(input: StockJobControlInput, context: McpToolContext) {

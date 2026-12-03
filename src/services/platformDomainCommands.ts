@@ -590,7 +590,6 @@ function registerBootstrapDomainCommand(
   const descriptor: IMcpToolCommand = {
     name: commandName,
     description,
-    jsonSchema: { type: "object", properties: {} },
     zodSchema: z.record(z.string(), z.unknown()),
     execute: executeFn,
   };

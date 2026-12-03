@@ -23,6 +23,7 @@
  *    surface, no surface-local spelling.
  */
 import { describe, expect, it } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
 import { buildFeedRunInputDefinition } from "../src/services/runInputCarrier";
@@ -119,7 +120,7 @@ describe("6682-P03 manual screen tickers reach the shard table", () => {
 describe("6682-P04 run_feed_job declares the carrier inputs", () => {
   it("schema carries universe and symbols", () => {
     const cmd = new RunFeedJobCommand();
-    const props = (cmd.jsonSchema as { properties: Record<string, unknown> }).properties;
+    const props = ((zodSchemaToJsonSchema(cmd.zodSchema) as any) as { properties: Record<string, unknown> }).properties;
     expect(props).toHaveProperty("universe");
     expect(props).toHaveProperty("symbols");
   });

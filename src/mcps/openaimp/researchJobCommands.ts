@@ -47,27 +47,10 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
   readonly description =
     "Run the nightly OODA options-research engine job (`research:<runId>`) or control one stage (`feed`, `enrich`, `analyze`, `generate`, `deliver`, `evaluate`) by `(runId, stageId)`. A dispatch returns the run it started — `runId`, its job id, and the six stage rows — so name that run id in the answer. Requires the chat turn's acting identity.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      trigger: { type: "string", enum: ["manual", "scheduled"] },
-      runId: { type: "string", description: "Optional existing runId for stage control." },
-      stageId: {
-        type: "string",
-        enum: [...RESEARCH_PIPELINE_STAGES],
-        description: "Optional stage id for per-stage Copilot composition.",
-      },
-      op: {
-        type: "string",
-        enum: ["status", "run", "rerun", "stop", "resume", "cancel"],
-      },
-    },
-  };
-
   readonly zodSchema = z.object({
     trigger: z.enum(["manual", "scheduled"]).optional(),
-    runId: z.string().optional(),
-    stageId: z.enum(RESEARCH_PIPELINE_STAGES).optional(),
+    runId: z.string().optional().describe("Optional existing runId for stage control."),
+    stageId: z.enum(RESEARCH_PIPELINE_STAGES).optional().describe("Optional stage id for per-stage Copilot composition."),
     op: z.enum(["status", "run", "rerun", "stop", "resume", "cancel"]).optional(),
   });
 
@@ -182,25 +165,8 @@ export class DefinePipelineChainCommand implements IMcpToolCommand<DefinePipelin
   readonly description =
     "Define or update a declarative pipeline chain on `JobPipelineControl` over the `jobs` family stages (`feed`, `enrich`, `analyze`, `generate`, `deliver`, `evaluate`). Requires the chat turn's acting identity.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      jobId: { type: "string", description: "Unique chain jobId (e.g. research-custom-chain)." },
-      name: { type: "string" },
-      stages: {
-        type: "array",
-        items: { type: "string", enum: [...RESEARCH_PIPELINE_STAGES] },
-        minItems: 1,
-      },
-      sources: { type: "array", items: { type: "string" } },
-      datasets: { type: "array", items: { type: "string" } },
-      cron: { type: "string" },
-    },
-    required: ["jobId", "stages"],
-  };
-
   readonly zodSchema = z.object({
-    jobId: z.string().min(1),
+    jobId: z.string().min(1).describe("Unique chain jobId (e.g. research-custom-chain)."),
     name: z.string().optional(),
     stages: z.array(z.enum(RESEARCH_PIPELINE_STAGES)).min(1),
     sources: z.array(z.string()).optional(),
@@ -320,21 +286,9 @@ export class ResearchConfigCommand implements IMcpToolCommand<ResearchConfigInpu
   readonly name = "research_config";
   readonly description =
     "Inspect or update the canonical OODA research configuration (the same store and validation the settings page and API use). `get` returns the effective config; `update` applies the given settings, refusing unknown or invalid keys by name atomically.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      action: { type: "string", enum: ["get", "update"] },
-      patch: {
-        type: "object",
-        description: "For update: the settings to change, keyed by research setting name.",
-        additionalProperties: true,
-      },
-    },
-    required: ["action"],
-  };
   readonly zodSchema = z.object({
     action: z.enum(["get", "update"]),
-    patch: z.record(z.string(), z.unknown()).optional(),
+    patch: z.record(z.string(), z.unknown()).optional().describe("For update: the settings to change, keyed by research setting name."),
   });
 
   async execute(input: ResearchConfigInput, context: McpToolContext) {

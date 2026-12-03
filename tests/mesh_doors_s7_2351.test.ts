@@ -30,6 +30,7 @@
  *   batch-C command exactly as batches A/B established (#2341).
  */
 import { describe, expect, it, vi } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -322,7 +323,7 @@ describe("mesh doors batch C: the webhookUrl policy (#2351)", () => {
       new SlackDispatchTransactionSnapCommand(),
     ];
     for (const cmd of commands) {
-      expect(JSON.stringify(cmd.jsonSchema), cmd.name).not.toContain("webhookUrl");
+      expect(JSON.stringify((zodSchemaToJsonSchema(cmd.zodSchema) as any)), cmd.name).not.toContain("webhookUrl");
     }
   });
 });

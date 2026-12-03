@@ -21,6 +21,7 @@
  *  - 5739-P06 the command executes through the door and audits the call.
  */
 import { describe, expect, it } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 import {
   controlPipelineJobViaDoor,
@@ -82,8 +83,8 @@ describe("5739-P01 the tool is registered", () => {
     const tool = McpToolFactory.getTool("stock_copilot_job_control");
     expect(tool).toBeDefined();
     expect(tool!.name).toBe("stock_copilot_job_control");
-    expect((tool!.jsonSchema as any).required).toEqual(["jobId", "operation"]);
-    expect((tool!.jsonSchema as any).properties.operation.enum).toEqual([
+    expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).required).toEqual(["jobId", "operation"]);
+    expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).properties.operation.enum).toEqual([
       ...PIPELINE_JOB_OPERATIONS,
     ]);
     expect([...PIPELINE_JOB_OPERATIONS]).toEqual([

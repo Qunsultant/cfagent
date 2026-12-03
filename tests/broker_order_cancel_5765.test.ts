@@ -11,6 +11,7 @@
  *  - 5765-P05 Alpaca runs the shared cancellation engine, not a second one.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 const h = vi.hoisted(() => ({
   broker: "etrade" as string,
@@ -77,7 +78,7 @@ describe("5765-P01 the tool is available and synchronous", () => {
     expect(tool!.name).toBe("broker_order_cancel");
     expect(MCP_TOOL_SCOPES.broker_order_cancel).toBe("mcp:trade");
     expect(SYNCHRONOUS_MCP_TOOLS.has("broker_order_cancel")).toBe(true);
-    expect((tool!.jsonSchema as any).required).toEqual(["orderId"]);
+    expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).required).toEqual(["orderId"]);
   });
 });
 

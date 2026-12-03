@@ -15,7 +15,7 @@
  * The `mode` input is a plain optional string (not a zod enum) so
  * an invalid value reaches execute and fails closed instead of
  * being rejected by schema validation — the #1726 idiom. The
- * jsonSchema/zodSchema `required` lists keep their legacy entries
+ * The zodSchema `required` lists keep their legacy entries
  * (symbol required, qty required): the rest/market-data/trading-mode
  * defaults (NVDA, qty 1, aliases) apply at execute level when the
  * caller bypasses schema validation or the transport passes a
@@ -106,19 +106,9 @@ export class MarketDataGetQuoteCommand implements IMcpToolCommand {
   readonly name = "market_data_get_quote";
   readonly description = "Retrieve market quote, bid/ask spread, 24h change, and volume using market-data engines (Yahoo Finance or Alpaca Market Data v2). Live-only (#923): the result carries `provenance` 'live'; when a live fetch fails the command throws an explicit unavailable error — no static or generated substitute is served.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker or crypto pair (e.g. NVDA, AAPL, MSFT, BTC/USD)" },
-      provider: { type: "string", enum: ["yfinance", "alpaca", "hybrid"], description: "Market data provider (default: hybrid)" },
-      mode: { type: "string", description: "#1727 run-level MARKET_DATA_QUOTE_MODE override (mcp | rest)" },
-    },
-    required: ["symbol"],
-  };
-
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(20).describe("Stock ticker or crypto pair"),
-    provider: z.enum(["yfinance", "alpaca", "hybrid"]).default("hybrid").optional(),
+    provider: z.enum(["yfinance", "alpaca", "hybrid"]).default("hybrid").optional().describe("Market data provider (default: hybrid)"),
     mode: z.string().optional().describe("#1727 run-level MARKET_DATA_QUOTE_MODE override (mcp | rest)"),
   });
 
@@ -145,15 +135,6 @@ export class MarketDataGetQuoteCommand implements IMcpToolCommand {
 export class MarketDataFundamentalsCommand implements IMcpToolCommand {
   readonly name = "market_data_company_fundamentals";
   readonly description = "Extract comprehensive company fundamentals, valuation ratios (P/E, PEG, Price-to-Book, Beta), 52-week statistics, and analyst targets via Yahoo Finance. Live-only (#923): the result carries `provenance` 'live'; when live fundamentals cannot be fetched the command throws an explicit unavailable error — no profile or formula-estimated analyst fields are served.";
-
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker symbol (e.g. NVDA, AAPL, MSFT)" },
-      mode: { type: "string", description: "#1727 run-level MARKET_DATA_FUNDAMENTALS_MODE override (mcp | rest)" },
-    },
-    required: ["symbol"],
-  };
 
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(20).describe("Stock ticker symbol"),
@@ -184,22 +165,10 @@ export class MarketDataHistoricalBarsCommand implements IMcpToolCommand {
   readonly name = "market_data_historical_bars";
   readonly description = "Query historical OHLCV pricing bars, VWAP, and volume series for equities and crypto. Live-only (#923): every bar carries `provenance` 'live'; when the provider fetch fails the command throws an explicit unavailable error — no synthetic bars are served.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker symbol or crypto pair" },
-      timeframe: { type: "string", description: "Bar timeframe (default: '1D')" },
-      limit: { type: "number", description: "Number of bars to return (default: 30, max: 90)" },
-      provider: { type: "string", enum: ["yfinance", "alpaca", "hybrid"], description: "#1727 rest-mode provider override (default: yfinance; ignored in mcp mode)" },
-      mode: { type: "string", description: "#1727 run-level MARKET_DATA_BARS_MODE override (mcp | rest)" },
-    },
-    required: ["symbol"],
-  };
-
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(20).describe("Stock ticker or crypto pair"),
-    timeframe: z.string().default("1D").optional(),
-    limit: z.number().int().min(1).max(90).default(30).optional(),
+    timeframe: z.string().default("1D").optional().describe("Bar timeframe (default: '1D')"),
+    limit: z.number().int().min(1).max(90).default(30).optional().describe("Number of bars to return (default: 30, max: 90)"),
     provider: z.enum(["yfinance", "alpaca", "hybrid"]).optional().describe("#1727 rest-mode provider override (default: yfinance; ignored in mcp mode)"),
     mode: z.string().optional().describe("#1727 run-level MARKET_DATA_BARS_MODE override (mcp | rest)"),
   });
@@ -241,15 +210,6 @@ export class MarketDataResearchCommand implements IMcpToolCommand {
   readonly name = "market_data_research";
   readonly description = "Generate an autonomous equity research report synthesizing quoting, valuation, technical RSI/MACD indicators, analyst targets, and cryptographic W3C Agent DID attestation. Live-only (#923): the report carries `provenance` 'live' and its attestation binds that provenance into the signed payload; when any live input cannot be fetched the command throws an explicit unavailable error — no non-live report is assembled.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker symbol (e.g. NVDA, AAPL, MSFT, TSLA)" },
-      mode: { type: "string", description: "#1727 run-level MARKET_DATA_RESEARCH_MODE override (mcp | rest)" },
-    },
-    required: ["symbol"],
-  };
-
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(20).describe("Stock ticker symbol"),
     mode: z.string().optional().describe("#1727 run-level MARKET_DATA_RESEARCH_MODE override (mcp | rest)"),
@@ -279,15 +239,6 @@ export class MarketDataResearchCommand implements IMcpToolCommand {
 export class AlpacaSnapshotCommand implements IMcpToolCommand {
   readonly name = "alpaca_snapshot";
   readonly description = "Query real-time Level 1/2 market snapshot, NBBO bid/ask prices, trade prints, and daily volume via Alpaca Market Data v2.";
-
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker symbol or crypto pair (e.g. NVDA, BTC/USD)" },
-      mode: { type: "string", description: "#1727 run-level MARKET_DATA_SNAPSHOT_MODE override (mcp | rest)" },
-    },
-    required: ["symbol"],
-  };
 
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(20).describe("Stock ticker or crypto pair"),
@@ -321,13 +272,6 @@ export class AlpacaAccountCommand implements IMcpToolCommand {
   readonly name = "alpaca_account";
   readonly description = "Query Alpaca Securities brokerage account details, cash balance, buying power, and portfolio equity with agentic DID audit tracing.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      mode: { type: "string", description: "#1727 run-level ALPACA_READS_MODE override (mcp | rest | none)" },
-    },
-  };
-
   readonly zodSchema = z.object({
     mode: z.string().optional().describe("#1727 run-level ALPACA_READS_MODE override (mcp | rest | none)"),
   });
@@ -358,13 +302,6 @@ export class AlpacaPositionsCommand implements IMcpToolCommand {
   readonly name = "alpaca_positions";
   readonly description = "Query open equity and crypto portfolio positions from Alpaca Securities with agentic DID audit tracing.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      mode: { type: "string", description: "#1727 run-level ALPACA_READS_MODE override (mcp | rest | none)" },
-    },
-  };
-
   readonly zodSchema = z.object({
     mode: z.string().optional().describe("#1727 run-level ALPACA_READS_MODE override (mcp | rest | none)"),
   });
@@ -394,16 +331,8 @@ export class AlpacaOrdersCommand implements IMcpToolCommand {
   readonly name = "alpaca_orders";
   readonly description = "Query active and filled orders from Alpaca Securities with status filter and agentic DID audit tracing.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      status: { type: "string", enum: ["open", "closed", "all"], description: "Order status filter (default: open)" },
-      mode: { type: "string", description: "#1727 run-level ALPACA_READS_MODE override (mcp | rest | none)" },
-    },
-  };
-
   readonly zodSchema = z.object({
-    status: z.enum(["open", "closed", "all"]).default("open").optional(),
+    status: z.enum(["open", "closed", "all"]).default("open").optional().describe("Order status filter (default: open)"),
     mode: z.string().optional().describe("#1727 run-level ALPACA_READS_MODE override (mcp | rest | none)"),
   });
 
@@ -457,71 +386,6 @@ export class AlpacaPlaceOrderCommand implements IMcpToolCommand {
   readonly name = "alpaca_place_order";
   readonly description = "Place a stock, ETF, or crypto order on Alpaca Securities with Agent DID attestation and audit tracing.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      orderId: { type: "string", description: "Optional previewed draft id (alp_ord_...). When present, the stored draft is executed after approval instead of creating a new order." },
-      decision: { type: "string", enum: ["approved", "rejected"], description: "Approval decision for an orderId execution (default: approved)." },
-      symbol: { type: "string", description: "Ticker symbol (e.g. NVDA, AAPL, BTC/USD)" },
-      qty: { type: "number", description: "Number of shares or contract units (qty or quantity; qty wins when both are sent)" },
-      side: { type: "string", enum: ["buy", "sell"], description: "Order side (buy or sell)" },
-      // Issue #3892: the enum is DERIVED from the registry, so a type cannot
-      // be placeable here and unknown to the validator (or the reverse).
-      type: { type: "string", enum: [...ALPACA_PLACEABLE_ORDER_TYPES], description: "Order execution type" },
-      trail_price: { type: "number", description: "Issue #3892: trailing-stop dollar distance (exactly one of trail_price / trail_percent)" },
-      trail_percent: { type: "number", description: "Issue #3892: trailing-stop percent distance" },
-      notional: { type: "number", description: "Issue #3892: notional sizing instead of qty (fractional trading)" },
-      good_till_date: { type: "string", description: "Issue #3892: GTD expiry instant (RFC 3339) with time_in_force 'gtd'" },
-      limit_price: { type: "number", description: "Limit price (required if type is limit)" },
-      // Issue #4657: the trigger a stop / stop_limit order cannot be placed
-      // without — the schema never offered it, so the MCP path could only POST
-      // type=stop with no price.
-      stop_price: { type: "number", description: "Stop trigger price (required if type is stop or stop_limit)" },
-      time_in_force: { type: "string", enum: ["day", "gtc", "ioc", "fok", "opg", "cls", "gtd"], description: "Time in force (opg/cls are the auction values: MOO/MOC with market, LOO/LOC with limit)" },
-      extended_hours: { type: "boolean", description: "Allow execution in pre-market, after-hours, and overnight EXTO sessions" },
-      order_class: { type: "string", enum: ["simple", "bracket", "oco", "oto"], description: "Order class ('bracket' for parent orders with take-profit and stop-loss legs)" },
-      take_profit: {
-        type: "object",
-        properties: {
-          limit_price: { type: "number", description: "Limit price for take-profit leg" },
-        },
-        required: ["limit_price"],
-        description: "Take-profit bracket leg parameters",
-      },
-      take_profit_limit_price: { type: "number", description: "Convenience alias for take-profit limit price" },
-      stop_loss: {
-        type: "object",
-        properties: {
-          stop_price: { type: "number", description: "Stop trigger price for stop-loss leg" },
-          limit_price: { type: "number", description: "Optional limit price for stop-loss limit leg" },
-        },
-        required: ["stop_price"],
-        description: "Stop-loss bracket leg parameters",
-      },
-      stop_loss_stop_price: { type: "number", description: "Convenience alias for stop-loss stop price" },
-      stop_loss_limit_price: { type: "number", description: "Convenience alias for stop-loss limit price" },
-      take_profit_pct: {
-        type: "number",
-        description:
-          "Issue #3812: take-profit distance in percent from limit_price (e.g. 4 for +4%). Requires stop_loss_pct; limit_price is required.",
-      },
-      stop_loss_pct: {
-        type: "number",
-        description:
-          "Issue #3812: stop-loss distance in percent from limit_price (e.g. 2 for -2%). Requires take_profit_pct; limit_price is required.",
-      },
-      quantity: { type: "number", description: "Alias for qty; accepted in every mode, including mcp" },
-      orderAction: { type: "string", description: "#1727 market-data-mode alias for side (ignored in mcp/trading modes)" },
-      orderType: { type: "string", description: "#1727 market-data-mode alias for type (ignored in mcp/trading modes)" },
-      limitPrice: { type: "number", description: "#1727 market-data-mode alias for limit_price (ignored in mcp/trading modes)" },
-      mode: { type: "string", description: "#1727 run-level ALPACA_ORDER_MODE override (mcp | market-data | trading)" },
-    },
-    // Issue #3873: `qty` is no longer forced — `quantity` is the same order
-    // size under another name, and demanding one spelling made a valid order
-    // look like an unrecognised parameter.
-    required: ["symbol", "side"],
-  };
-
   readonly zodSchema = z.object({
     orderId: z.string().min(1).optional().describe("Optional previewed draft id to execute"),
     decision: z.enum(["approved", "rejected"]).optional().describe("Approval decision for an orderId execution"),
@@ -531,19 +395,19 @@ export class AlpacaPlaceOrderCommand implements IMcpToolCommand {
     type: z
       .enum(ALPACA_PLACEABLE_ORDER_TYPES as unknown as [string, ...string[]])
       .default("market")
-      .optional(),
+      .optional().describe("Order execution type"),
     trail_price: z.number().positive().optional().describe("Issue #3892: trailing-stop dollar distance"),
     trail_percent: z.number().positive().optional().describe("Issue #3892: trailing-stop percent distance"),
     notional: z.number().positive().optional().describe("Issue #3892: notional sizing instead of qty"),
     good_till_date: z.string().min(1).optional().describe("Issue #3892: GTD expiry instant"),
     limit_price: z.number().positive().optional().describe("Limit price"),
     stop_price: z.number().positive().optional().describe("Issue #4657: stop trigger price for stop / stop_limit"),
-    time_in_force: z.enum(["day", "gtc", "ioc", "fok", "opg", "cls", "gtd"]).default("day").optional(),
+    time_in_force: z.enum(["day", "gtc", "ioc", "fok", "opg", "cls", "gtd"]).default("day").optional().describe("Time in force (opg/cls are the auction values: MOO/MOC with market, LOO/LOC with limit)"),
     extended_hours: z.boolean().optional().describe("Allow extended-hours execution"),
     order_class: z.enum(["simple", "bracket", "oco", "oto"]).optional().describe("Order class ('bracket' for parent orders with TP/SL legs)"),
-    take_profit: z.object({ limit_price: z.number().positive() }).optional().describe("Take-profit bracket leg"),
+    take_profit: z.object({ limit_price: z.number().positive() .describe("Limit price for take-profit leg")}).optional().describe("Take-profit bracket leg"),
     take_profit_limit_price: z.number().positive().optional().describe("Take-profit limit price"),
-    stop_loss: z.object({ stop_price: z.number().positive(), limit_price: z.number().positive().optional() }).optional().describe("Stop-loss bracket leg"),
+    stop_loss: z.object({ stop_price: z.number().positive().describe("Stop trigger price for stop-loss leg"), limit_price: z.number().positive().optional() .describe("Optional limit price for stop-loss limit leg")}).optional().describe("Stop-loss bracket leg"),
     stop_loss_stop_price: z.number().positive().optional().describe("Stop-loss stop price"),
     stop_loss_limit_price: z.number().positive().optional().describe("Stop-loss limit price"),
     take_profit_pct: z.number().positive().optional().describe("Issue #3812: take-profit distance in percent from limit_price (e.g. 4)"),
@@ -843,15 +707,6 @@ export class AlpacaExecuteOrderCommand implements IMcpToolCommand {
   readonly description =
     "Execute a previewed Alpaca order draft by orderId after explicit human approval. Settles the stored draft through the same placement client as alpaca_place_order; no draft, no placement.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      orderId: { type: "string", description: "The previewed draft id (alp_ord_...)" },
-      decision: { type: "string", enum: ["approved", "rejected"], description: "Human decision (default: approved)" },
-    },
-    required: ["orderId"],
-  };
-
   readonly zodSchema = z.object({
     orderId: z.string().min(1).describe("The previewed draft id"),
     decision: z.enum(["approved", "rejected"]).optional().default("approved").describe("Human decision"),
@@ -933,13 +788,11 @@ export class AlpacaExecuteOrderCommand implements IMcpToolCommand {
 export class DeprecatedToolAlias implements IMcpToolCommand {
   readonly name: string;
   readonly description: string;
-  readonly jsonSchema: IMcpToolCommand["jsonSchema"];
   readonly zodSchema: IMcpToolCommand["zodSchema"];
 
   constructor(name: string, private readonly canonical: IMcpToolCommand) {
     this.name = name;
     this.description = `Deprecated alias for ${canonical.name}; use ${canonical.name} instead.`;
-    this.jsonSchema = canonical.jsonSchema;
     this.zodSchema = canonical.zodSchema;
   }
 
@@ -1190,66 +1043,6 @@ export class AlpacaPlaceBracketLadderCommand implements IMcpToolCommand {
   readonly description =
     "Place a multi-tier bracket ladder (grid / scale-in / scale-out) on Alpaca with step increments and paired take-profit and stop-loss exits for each tier.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Ticker symbol (e.g. AAPL, NVDA)" },
-      side: { type: "string", enum: ["buy", "sell"], description: "Order side ('buy' or 'sell')" },
-      base_price: { type: "number", description: "Initial entry price level" },
-      basePrice: { type: "number", description: "CamelCase alias for base_price" },
-      step_increment: { type: "number", description: "Dollar price interval between tiers (e.g. 1.00)" },
-      stepIncrement: { type: "number", description: "CamelCase alias for step_increment" },
-      tiers: { type: "number", description: "Number of ladder tiers/rungs (1 to 20)" },
-      qty_per_tier: { type: "number", description: "Number of shares per tier" },
-      quantityPerTier: { type: "number", description: "CamelCase alias for qty_per_tier" },
-      quantities: {
-        type: "array",
-        items: { type: "number" },
-        description: "Optional array of quantities per tier (length must equal tiers)",
-      },
-      take_profit_delta: { type: "number", description: "Profit target distance from tier entry price" },
-      takeProfitDelta: { type: "number", description: "CamelCase alias for take_profit_delta" },
-      stop_loss_delta: { type: "number", description: "Protective stop distance from tier entry price" },
-      take_profit_pct: { type: "number", description: "Profit target as a percent of the tier entry (e.g. 4 for +4%); converted to an absolute delta" },
-      takeProfitPct: { type: "number", description: "CamelCase alias for take_profit_pct" },
-      stop_loss_pct: { type: "number", description: "Protective stop as a percent of the tier entry (e.g. 2 for -2%); converted to an absolute delta" },
-      stopLossPct: { type: "number", description: "CamelCase alias for stop_loss_pct" },
-      stopLossDelta: { type: "number", description: "CamelCase alias for stop_loss_delta" },
-      direction: {
-        type: "string",
-        enum: ["ascending", "descending"],
-        description: "Tier direction ('ascending' steps up, 'descending' steps down)",
-      },
-      time_in_force: { type: "string", enum: ["day", "gtc"], description: "Time in force ('day' or 'gtc')" },
-      extended_hours: { type: "boolean", description: "Allow extended-hours execution" },
-      entry_mode: {
-        type: "string",
-        enum: ["fixedGrid", "baseBreakout"],
-        description:
-          "Issue #3887: 'fixedGrid' (default, all rungs at once — #3673) or 'baseBreakout' (rung 1 on base confirmation, then one rung per continuation step, inside the configured budget and caps)",
-      },
-      dry_run: { type: "boolean", description: "baseBreakout: return the rung plan and place nothing" },
-      budget: { type: "number", description: "baseBreakout: money budget for the ladder (USD notional); the configured maxNotionalPerTicker can only lower it" },
-      max_rungs: { type: "number", description: "baseBreakout: the caller's own rung ceiling; the configured maxRungsPerLadder can only lower it" },
-      continuation_increment: { type: "number", description: "baseBreakout: price advance from the last rung needed to place the next one" },
-      step_price: { type: "number", description: "baseBreakout: the price observed now (defaults to the confirmation close)" },
-      ladder_id: { type: "string", description: "baseBreakout: resume this ladder (from a previous call's ladderId)" },
-      idempotency_key: { type: "string", description: "Retry key: the same key reuses the ladder id and its client order ids, so a retry cannot place a second ladder" },
-      idempotencyKey: { type: "string", description: "CamelCase alias for idempotency_key" },
-      minute_et: { type: "number", description: "baseBreakout: minutes after midnight ET, for the session window check" },
-      base: {
-        type: "object",
-        properties: {
-          bars: { type: "number", description: "Base window length in bars (default 20)" },
-          max_range_percent: { type: "number", description: "Coiling ceiling: the window range as a percent of its close (default 4)" },
-          min_volume_ratio: { type: "number", description: "Confirmation volume vs the window average (default 1)" },
-        },
-        description: "baseBreakout: how a base is defined",
-      },
-    },
-    required: ["symbol", "side", "tiers"],
-  };
-
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(20).describe("Ticker symbol"),
     side: z.enum(["buy", "sell"]).describe("Order side"),
@@ -1263,34 +1056,40 @@ export class AlpacaPlaceBracketLadderCommand implements IMcpToolCommand {
     quantities: z.array(z.number().positive()).optional().describe("Quantities per rung"),
     take_profit_delta: z.number().positive().optional().describe("Take-profit offset"),
     takeProfitDelta: z.number().positive().optional().describe("Take-profit offset alias"),
+    take_profit_pct: z.number().positive().optional().describe("Profit target as a percent of the tier entry (e.g. 4 for +4%); converted to an absolute delta"),
+    takeProfitPct: z.number().positive().optional().describe("CamelCase alias for take_profit_pct"),
     stop_loss_delta: z.number().positive().optional().describe("Stop-loss offset"),
     stopLossDelta: z.number().positive().optional().describe("Stop-loss offset alias"),
-    direction: z.enum(["ascending", "descending"]).default("ascending").optional(),
-    time_in_force: z.enum(["day", "gtc"]).default("day").optional(),
-    extended_hours: z.boolean().optional(),
-    entry_mode: z.enum(["fixedGrid", "baseBreakout"]).optional(),
+    stop_loss_pct: z.number().positive().optional().describe("Protective stop as a percent of the tier entry (e.g. 2 for -2%); converted to an absolute delta"),
+    stopLossPct: z.number().positive().optional().describe("CamelCase alias for stop_loss_pct"),
+    direction: z.enum(["ascending", "descending"]).default("ascending").optional().describe("Tier direction ('ascending' steps up, 'descending' steps down)"),
+    time_in_force: z.enum(["day", "gtc"]).default("day").optional().describe("Time in force ('day' or 'gtc')"),
+    extended_hours: z.boolean().optional().describe("Allow extended-hours execution"),
+    entry_mode: z.enum(["fixedGrid", "baseBreakout"]).optional().describe("Issue #3887: 'fixedGrid' (default, all rungs at once \u2014 #3673) or 'baseBreakout' (rung 1 on base confirmation, then one rung per continuation step, inside the configured budget and caps)"),
     entryMode: z.enum(["fixedGrid", "baseBreakout"]).optional(),
-    dry_run: z.boolean().optional(),
+    dry_run: z.boolean().optional().describe("baseBreakout: return the rung plan and place nothing"),
     dryRun: z.boolean().optional(),
-    budget: z.number().positive().optional(),
-    max_rungs: z.number().int().positive().optional(),
+    budget: z.number().positive().optional().describe("baseBreakout: money budget for the ladder (USD notional); the configured maxNotionalPerTicker can only lower it"),
+    max_rungs: z.number().int().positive().optional().describe("baseBreakout: the caller's own rung ceiling; the configured maxRungsPerLadder can only lower it"),
     maxRungs: z.number().int().positive().optional(),
-    continuation_increment: z.number().positive().optional(),
+    continuation_increment: z.number().positive().optional().describe("baseBreakout: price advance from the last rung needed to place the next one"),
     continuationIncrement: z.number().positive().optional(),
-    step_price: z.number().positive().optional(),
+    step_price: z.number().positive().optional().describe("baseBreakout: the price observed now (defaults to the confirmation close)"),
     stepPrice: z.number().positive().optional(),
-    ladder_id: z.string().min(1).optional(),
+    ladder_id: z.string().min(1).optional().describe("baseBreakout: resume this ladder (from a previous call's ladderId)"),
     ladderId: z.string().min(1).optional(),
-    minute_et: z.number().int().min(0).max(1439).optional(),
+    idempotency_key: z.string().optional().describe("Retry key: the same key reuses the ladder id and its client order ids, so a retry cannot place a second ladder"),
+    idempotencyKey: z.string().optional().describe("CamelCase alias for idempotency_key"),
+    minute_et: z.number().int().min(0).max(1439).optional().describe("baseBreakout: minutes after midnight ET, for the session window check"),
     base: z
       .object({
-        bars: z.number().int().positive().optional(),
-        max_range_percent: z.number().positive().optional(),
+        bars: z.number().int().positive().optional().describe("Base window length in bars (default 20)"),
+        max_range_percent: z.number().positive().optional().describe("Coiling ceiling: the window range as a percent of its close (default 4)"),
         maxRangePercent: z.number().positive().optional(),
-        min_volume_ratio: z.number().nonnegative().optional(),
+        min_volume_ratio: z.number().nonnegative().optional().describe("Confirmation volume vs the window average (default 1)"),
         minVolumeRatio: z.number().nonnegative().optional(),
       })
-      .optional(),
+      .optional().describe("baseBreakout: how a base is defined"),
   });
 
   async execute(input: any, context: McpToolContext) {
@@ -1357,31 +1156,12 @@ export class AlpacaCancelBracketLadderCommand implements IMcpToolCommand {
   readonly name = "alpaca_cancel_bracket_ladder";
   readonly description = "Cancel all unfilled orders in a bracket ladder batch by ladder ID or symbol.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      ladder_id: { type: "string", description: "Ladder ID prefix to cancel" },
-      ladderId: { type: "string", description: "CamelCase alias for ladder_id" },
-      symbol: { type: "string", description: "Symbol to cancel open orders for" },
-      order_ids: {
-        type: "array",
-        items: { type: "string" },
-        description: "Exact list of order IDs to cancel",
-      },
-      orderIds: {
-        type: "array",
-        items: { type: "string" },
-        description: "CamelCase alias for order_ids",
-      },
-    },
-  };
-
   readonly zodSchema = z.object({
-    ladder_id: z.string().optional(),
-    ladderId: z.string().optional(),
-    symbol: z.string().optional(),
-    order_ids: z.array(z.string()).optional(),
-    orderIds: z.array(z.string()).optional(),
+    ladder_id: z.string().optional().describe("Ladder ID prefix to cancel"),
+    ladderId: z.string().optional().describe("CamelCase alias for ladder_id"),
+    symbol: z.string().optional().describe("Symbol to cancel open orders for"),
+    order_ids: z.array(z.string()).optional().describe("Exact list of order IDs to cancel"),
+    orderIds: z.array(z.string()).optional().describe("CamelCase alias for order_ids"),
   });
 
   async execute(input: any, context: McpToolContext) {
@@ -1424,14 +1204,6 @@ export class AlpacaGetQuoteCommand implements IMcpToolCommand {
   readonly description =
     "Retrieve a live market quote (price, bid/ask, volume, OHLC) for an equity ticker from Alpaca Market Data v2. Live-only: the result carries provider 'alpaca', provenance 'live', and a timestamp; when Alpaca cannot serve a live quote the command throws an explicit unavailable error — no static or generated substitute is served.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker symbol (e.g. AAPL, NVDA, MSFT)" },
-    },
-    required: ["symbol"],
-  };
-
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(20).describe("Stock ticker symbol (e.g. AAPL, NVDA, MSFT)"),
   });
@@ -1466,16 +1238,6 @@ export class AlpacaGetOptionChainCommand implements IMcpToolCommand {
   readonly name = "alpaca_get_option_chain";
   readonly description =
     "Read a live Alpaca option chain for one underlying: expiry dates plus contracts with bid/ask, last price, and greeks/IV when Alpaca sends them. Live-only — when Alpaca serves no chain the command throws an explicit unavailable error instead of inventing prices. Use it to price multi-leg strategies (e.g. PMCC: buy a far-dated call, sell a near-dated call) before alpaca_preview_order.";
-
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Underlying ticker (e.g. QBTS, AAPL, NVDA)" },
-      expiration: { type: "string", description: "Optional expiry as YYYY-MM-DD; omit for the nearest expiry" },
-      type: { type: "string", enum: ["CALL", "PUT", "CALLPUT"], description: "Which side of the chain to read (default CALLPUT)" },
-    },
-    required: ["symbol"],
-  };
 
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(20).describe("Underlying ticker"),
@@ -1562,48 +1324,6 @@ export class AlpacaPreviewOrderCommand implements IMcpToolCommand {
   readonly description =
     "Preview an Alpaca equity or options order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation — place via alpaca_place_order only on explicit approval.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker symbol (e.g. NVDA, AAPL, PLTR)" },
-      action: { type: "string", enum: ["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"], description: "Order action" },
-      quantity: { type: "number", description: "Number of shares to trade" },
-      orderType: { type: "string", enum: ["MARKET", "LIMIT", "STOP", "STOP_LIMIT"], description: "Execution order type (default: MARKET)" },
-      limitPrice: { type: "number", description: "Limit price for limit orders (user-supplied; wins over the live quote)" },
-      stopPrice: { type: "number", description: "Stop price for stop orders" },
-      orderClass: { type: "string", enum: ["simple", "bracket", "oco", "oto"], description: "Order class ('bracket' for parent orders with take-profit and stop-loss legs)" },
-      takeProfit: {
-        type: "object",
-        properties: { limitPrice: { type: "number", description: "Limit price for take-profit leg" } },
-        required: ["limitPrice"],
-        description: "Take-profit bracket leg parameters",
-      },
-      stopLoss: {
-        type: "object",
-        properties: {
-          stopPrice: { type: "number", description: "Stop trigger price for stop-loss leg" },
-          limitPrice: { type: "number", description: "Optional limit price for stop-loss limit leg" },
-        },
-        required: ["stopPrice"],
-        description: "Stop-loss bracket leg parameters",
-      },
-      takeProfitPercent: {
-        type: "number",
-        description:
-          "Issue #3812: take-profit distance in percent from the draft entry (e.g. 4 for +4%). Requires stopLossPercent; converted deterministically to an absolute leg price.",
-      },
-      stopLossPercent: {
-        type: "number",
-        description:
-          "Issue #3812: stop-loss distance in percent from the draft entry (e.g. 2 for -2%). Requires takeProfitPercent; converted deterministically to an absolute leg price.",
-      },
-      assetClass: { type: "string", enum: ["equity", "options"], description: "Asset class (default: equity)" },
-      optionLegs: { type: "array", items: { type: "object" }, description: "Option legs for a multi-leg strategy order" },
-      strategyNetDebit: { type: "number", description: "Net strategy price for an options order (positive is debit, negative is credit)" },
-    },
-    required: ["symbol", "action", "quantity"],
-  };
-
   readonly zodSchema = z.object({
     symbol: z.string().min(1).describe("Stock ticker symbol"),
     action: z.enum(["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"]).describe("Order action"),
@@ -1612,8 +1332,8 @@ export class AlpacaPreviewOrderCommand implements IMcpToolCommand {
     limitPrice: z.number().optional().describe("Limit price"),
     stopPrice: z.number().optional().describe("Stop price"),
     orderClass: z.enum(["simple", "bracket", "oco", "oto"]).optional().describe("Order class"),
-    takeProfit: z.object({ limitPrice: z.number() }).optional().describe("Take-profit bracket leg"),
-    stopLoss: z.object({ stopPrice: z.number(), limitPrice: z.number().optional() }).optional().describe("Stop-loss bracket leg"),
+    takeProfit: z.object({ limitPrice: z.number() .describe("Limit price for take-profit leg")}).optional().describe("Take-profit bracket leg"),
+    stopLoss: z.object({ stopPrice: z.number().describe("Stop trigger price for stop-loss leg"), limitPrice: z.number().optional() .describe("Optional limit price for stop-loss limit leg")}).optional().describe("Stop-loss bracket leg"),
     takeProfitPercent: z.number().positive().optional().describe("Issue #3812: take-profit distance in percent from the entry (e.g. 4)"),
     stopLossPercent: z.number().positive().optional().describe("Issue #3812: stop-loss distance in percent from the entry (e.g. 2)"),
     assetClass: z.enum(["equity", "options"]).optional().describe("Asset class"),

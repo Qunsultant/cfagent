@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { AISearchAgentSearchCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
@@ -48,11 +49,11 @@ describe("ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #693
     expect(answer.data.ok).toBe(true);
   });
 
-  it("declares no login field in either schema — identity cannot arrive via arguments", () => {
+  it("declares no login field in the schema — identity cannot arrive via arguments", () => {
     const cmd = new AISearchAgentSearchCommand();
-    expect(Object.keys(cmd.jsonSchema.properties)).not.toContain("callerLogin");
-    expect(Object.keys(cmd.jsonSchema.properties)).not.toContain("login");
-    expect(Object.keys(cmd.jsonSchema.properties)).not.toContain("userLogin");
+    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties)).not.toContain("callerLogin");
+    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties)).not.toContain("login");
+    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties)).not.toContain("userLogin");
     expect(cmd.zodSchema.shape).not.toHaveProperty("callerLogin");
     const parsed = cmd.zodSchema.parse({
       query: "margin rules",

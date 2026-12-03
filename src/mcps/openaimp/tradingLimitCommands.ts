@@ -37,31 +37,12 @@ export class TradingLimitsCommand implements IMcpToolCommand {
   readonly description =
     "Report the externalized trading limits — money budget, open-order caps, ladder rung cap, daily counters, cancel-all cap and session window — with where each value came from (ticker override, setting, env, or unset), plus the order types each broker can actually place (and why one cannot). Also applies one recorded change when given `apply`. An unset limit is reported as unset, never as unlimited.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Ticker whose overrides apply (e.g. AAPL). Omit for the account-wide limits." },
-      apply: {
-        type: "object",
-        properties: {
-          key: { type: "string", enum: [...TRADING_LIMIT_KEYS], description: "The limit to change" },
-          value: {
-            type: ["number", "null"],
-            description: "New value; null removes the value (which makes the operation refuse with limit_not_configured)",
-          },
-        },
-        required: ["key"],
-        description: "Apply one change to the persisted configuration (audited)",
-      },
-    },
-  };
-
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(20).optional().describe("Ticker whose overrides apply"),
     apply: z
       .object({
-        key: z.enum(TRADING_LIMIT_KEYS as unknown as [string, ...string[]]),
-        value: z.union([z.number(), z.null()]).optional(),
+        key: z.enum(TRADING_LIMIT_KEYS as unknown as [string, ...string[]]).describe("The limit to change"),
+        value: z.union([z.number(), z.null()]).optional().describe("New value; null removes the value (which makes the operation refuse with limit_not_configured)"),
       })
       .optional()
       .describe("Apply one change to the persisted configuration"),

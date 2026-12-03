@@ -16,6 +16,7 @@
  *  - the config matrix offers the values only where they are supported.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { auctionOrderMnemonic, advancedOrderType, validateAdvancedOrder } from "../src/trading/advancedOrders";
 import { AUCTION_TIME_IN_FORCE, TIME_IN_FORCE_VALUES } from "../src/trading/timeInForce";
 import {
@@ -120,7 +121,7 @@ describe("#4671 — one vocabulary across the ticket, the wire and the registry"
 
   it("the MCP place-order schema offers the auction values (one enum, not a copy)", () => {
     const tool = McpToolFactory.getTool("alpaca_place_order")!;
-    const enumValues = (tool.jsonSchema as any).properties.time_in_force.enum as string[];
+    const enumValues = ((zodSchemaToJsonSchema(tool.zodSchema) as any) as any).properties.time_in_force.enum as string[];
     for (const value of TIME_IN_FORCE_VALUES) expect(enumValues).toContain(value);
   });
 });

@@ -23,6 +23,7 @@
  * suite never reaches the network.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
@@ -87,8 +88,8 @@ describe("web_search catalog registration (#2731)", () => {
 
   it("carries no identity input — login rides the context, never a tool argument", () => {
     const cmd = new WebSearchCommand();
-    expect(Object.keys(cmd.jsonSchema.properties).sort()).toEqual(["count", "query"]);
-    expect(cmd.jsonSchema.required).toEqual(["query"]);
+    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties).sort()).toEqual(["count", "query"]);
+    expect((zodSchemaToJsonSchema(cmd.zodSchema) as any).required).toEqual(["query"]);
     const parsed = cmd.zodSchema.parse({ query: "x", login: "mallory", actingLogin: "mallory" }) as Record<string, unknown>;
     expect("login" in parsed).toBe(false);
     expect("actingLogin" in parsed).toBe(false);

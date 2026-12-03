@@ -24,6 +24,7 @@
  * the sync leg's behaviour.
  */
 import { describe, expect, it } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import {
   runStockScreenViaDoor,
@@ -300,7 +301,7 @@ describe("issue #5921 — tool description names the async dispatch receipt", ()
     const command = new RunStockScreenCommand();
     expect(command.description).toContain("dispatch receipt");
     expect(command.description).toContain('delivery:"async"');
-    const props = (command.jsonSchema as { properties: Record<string, { description?: string }> })
+    const props = ((zodSchemaToJsonSchema(command.zodSchema) as any) as { properties: Record<string, { description?: string }> })
       .properties;
     expect(props.executionMode.description).toContain("online+sync is refused");
     expect(props.executionMode.description).toContain("delivery async returns promptly");

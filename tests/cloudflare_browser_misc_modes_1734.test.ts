@@ -24,6 +24,7 @@
  *   the port's switch list is deliberately empty.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import {
@@ -204,9 +205,9 @@ describe("#1734 execute_durable_twap consumes ETRADE_PREVIEW_MODE (#1726)", () =
     expect(auditLog.find((e) => e.type === "twap.previewed")).toBeDefined();
   });
 
-  it("the mode input is in the tool schema (json + zod)", () => {
+  it("the mode input is in the tool schema (one zod source)", () => {
     const cmd = new DurableTWAPOrderCommand();
-    expect((cmd.jsonSchema.properties as any).mode).toBeDefined();
+    expect(((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties as any).mode).toBeDefined();
     const parsed: any = cmd.zodSchema.parse({
       symbol: "NVDA",
       action: "BUY",
@@ -236,9 +237,9 @@ describe("#1734 think_trade_validation forwards accountBalanceUSD", () => {
     expect(auditLog[0].type).toBe("think.evaluated");
   });
 
-  it("the balance input is in the tool schema (json + zod)", () => {
+  it("the balance input is in the tool schema (one zod source)", () => {
     const cmd = new ThinkTradeValidationCommand();
-    expect((cmd.jsonSchema.properties as any).accountBalanceUSD).toBeDefined();
+    expect(((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties as any).accountBalanceUSD).toBeDefined();
     const parsed: any = cmd.zodSchema.parse({
       symbol: "NVDA",
       action: "BUY",

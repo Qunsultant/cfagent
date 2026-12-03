@@ -591,17 +591,6 @@ function runPlatformContract(
 export class KnowledgeSearchCommand implements IMcpToolCommand<{ query: string; mode?: string; category?: string }> {
   readonly name = "knowledge_search";
   readonly description = "Search the organization's enterprise knowledge base using Cloudflare AI Search RAG with Vectorize index retrieval, with automatic fallback to platform capabilities and workflows.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      query: { type: "string", description: "Search query or natural language inquiry" },
-      // #1723: run-level KNOWLEDGE_MODE ("search" | "platform"); unset = tool legacy ("search").
-      mode: { type: "string", description: "Optional KNOWLEDGE_MODE run override: \"search\" (AI-first, default) or \"platform\" (always platform catalog)" },
-      // #1723: honored only in "platform" mode (mirrors query_platform_knowledge).
-      category: { type: "string", description: "Optional category filter, honored only in \"platform\" mode (e.g. stocks, options, flows, brokerage, scheduled, nlq, all)" },
-    },
-    required: ["query"],
-  };
   readonly zodSchema = z.object({
     query: z.string().min(1).describe("Search query or natural language inquiry"),
     mode: z.string().optional().describe("KNOWLEDGE_MODE run override"),
@@ -629,16 +618,6 @@ export class KnowledgeSearchCommand implements IMcpToolCommand<{ query: string; 
 export class QueryPlatformKnowledgeCommand implements IMcpToolCommand<{ query: string; category?: string; mode?: string }> {
   readonly name = "query_platform_knowledge";
   readonly description = "Retrieve authoritative information on platform capabilities, 8 core workflows, 8 quantitative FAQs/playbooks, 6 decisioning & logic engines (including PickBestTrades and screeners), and step-by-step instructions on how to use them through chat or UI tabs.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      query: { type: "string", description: "Question or topic regarding platform capabilities, workflows, or usage" },
-      category: { type: "string", description: "Optional category filter (e.g. stocks, options, flows, brokerage, scheduled, nlq, all)" },
-      // #1723: run-level KNOWLEDGE_MODE ("search" | "platform"); unset = tool legacy ("platform").
-      mode: { type: "string", description: "Optional KNOWLEDGE_MODE run override: \"platform\" (always platform catalog, default) or \"search\" (AI-first)" },
-    },
-    required: ["query"],
-  };
   readonly zodSchema = z.object({
     query: z.string().min(1).describe("Question or topic regarding platform capabilities, workflows, or usage"),
     category: z.string().optional().describe("Optional category filter"),
@@ -676,19 +655,6 @@ export class DraftPaymentCommand implements IMcpToolCommand<{
 }> {
   readonly name = "draft_payment";
   readonly description = "Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      amount: { type: "number", description: "Payment amount in dollars (e.g. 25.00)" },
-      currency: { type: "string", description: "Currency code (default: USD)" },
-      customer: { type: "string", description: "Customer name or organization" },
-      gateway: { type: "string", enum: ["stripe", "paypal", "lemonsqueezy", "sandbox"], description: "Payment gateway processor" },
-      action: { type: "string", enum: ["charge", "refund", "invoice"], description: "Payment action type" },
-      description: { type: "string", description: "Order description or note" },
-      mode: { type: "string", description: "#1728 run-level PAYMENTS_CREATE_MODE override (mcp | rest)" },
-    },
-    required: ["amount", "customer"],
-  };
   readonly zodSchema = z.object({
     amount: z.number().positive().describe("Payment amount in dollars (e.g. 25.00)"),
     currency: z.string().default("USD").describe("Currency code (default: USD)"),
@@ -715,16 +681,6 @@ export class ConfirmPaymentDraftCommand implements IMcpToolCommand<{
 }> {
   readonly name = "confirm_payment_draft";
   readonly description = "Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      draftId: { type: "string", description: "The unique payment draft identifier (e.g. pay_12345)" },
-      decision: { type: "string", enum: ["approved", "rejected"], description: "Human authorization decision" },
-      note: { type: "string", description: "Optional review note or justification" },
-      mode: { type: "string", description: "#1728 run-level PAYMENTS_CONFIRM_MODE override (mcp | rest)" },
-    },
-    required: ["draftId", "decision"],
-  };
   readonly zodSchema = z.object({
     draftId: z.string().describe("The unique payment draft identifier (e.g. pay_12345)"),
     decision: z.enum(["approved", "rejected"]).describe("Human authorization decision"),
@@ -743,10 +699,6 @@ export class ConfirmPaymentDraftCommand implements IMcpToolCommand<{
 export class GetPaymentGatewaysCommand implements IMcpToolCommand<{}> {
   readonly name = "get_payment_gateways";
   readonly description = "Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {},
-  };
   readonly zodSchema = z.object({});
 
   async execute(_input: any, context: McpToolContext) {
@@ -760,14 +712,6 @@ export class GetPaymentGatewaysCommand implements IMcpToolCommand<{}> {
 export class GetTransactionsCommand implements IMcpToolCommand<{ limit?: number; status?: string; mode?: string }> {
   readonly name = "get_transactions";
   readonly description = "Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      limit: { type: "number", description: "Maximum number of transactions to return (default: 50)" },
-      status: { type: "string", description: "Filter by status: completed, awaiting_confirmation, rejected" },
-      mode: { type: "string", description: "#1728 run-level PAYMENTS_TRANSACTIONS_MODE override (mcp | rest)" },
-    },
-  };
   readonly zodSchema = z.object({
     limit: z.number().optional().default(50).describe("Maximum number of transactions to return"),
     status: z.string().optional().describe("Filter by status: completed, awaiting_confirmation, rejected"),
@@ -815,14 +759,6 @@ function resolveNlqCommandMode(
 export class ExecuteNlqCommand implements IMcpToolCommand<{ query: string; mode?: unknown }> {
   readonly name = "execute_nlq";
   readonly description = "Submit a natural-language database, market-data, or options-strategy query as an asynchronous job.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      query: { type: "string", description: "Natural language query (e.g. 'List all tables and schema', 'Show referral categories')" },
-      mode: { type: "string", description: "NLQ port contract for this call: 'rest' (full-function execution, default) or 'mcp' (this surface's legacy execution). Run-level override of the NLQ_MODE switch; see src/config/nlqModes.ts." },
-    },
-    required: ["query"],
-  };
   readonly zodSchema = z.object({
     query: z.string().min(1).describe("Natural language query to execute over SQLite database"),
     mode: z.string().optional().describe("NLQ port contract for this call: 'rest' or 'mcp'"),
@@ -862,11 +798,6 @@ export class ExecuteNlqCommand implements IMcpToolCommand<{ query: string; mode?
 export class GetAsyncJobCommand implements IMcpToolCommand<{ jobId: string }> {
   readonly name = "get_async_job";
   readonly description = "Get status and completed result for an asynchronous platform job by its job ID.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: { jobId: { type: "string", description: "Async job ID returned when work was submitted" } },
-    required: ["jobId"],
-  };
   // Issue #5175 slice 3: async-job ids mint as `job:<uuid>` through
   // the one leaf minter, so the read path accepts the canonical form
   // AND the legacy bare UUID (rows minted before the migration keep
@@ -881,7 +812,7 @@ export class GetAsyncJobCommand implements IMcpToolCommand<{ jobId: string }> {
           return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body);
         },
         { message: "jobId must be a UUID or a job:<uuid> id" },
-      ),
+      ).describe("Async job ID returned when work was submitted"),
   });
 
   async execute(input: { jobId: string }, context: McpToolContext) {
@@ -904,13 +835,8 @@ export class GetAsyncJobCommand implements IMcpToolCommand<{ jobId: string }> {
 export class ResolveIdCommand implements IMcpToolCommand<{ id: string }> {
   readonly name = "resolve_id";
   readonly description = "Resolve any run, alias, or derived id to its canonical run via the mas_runs registry. Read-only; never mints.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: { id: { type: "string", description: "Run, alias, or derived id to resolve (e.g. run:<time>-<counter>, a legacy screener:<timestamp> id, or stage:<runBody>:<stage>:<unit>)" } },
-    required: ["id"],
-  };
   readonly zodSchema = z.object({
-    id: z.string().min(1, "id must not be empty"),
+    id: z.string().min(1, "id must not be empty").describe("Run, alias, or derived id to resolve (e.g. run:<time>-<counter>, a legacy screener:<timestamp> id, or stage:<runBody>:<stage>:<unit>)"),
   });
 
   async execute(input: { id: string }, context: McpToolContext) {
@@ -924,12 +850,6 @@ export class ResolveIdCommand implements IMcpToolCommand<{ id: string }> {
 export class ListAsyncJobsCommand implements IMcpToolCommand<{ envelope?: string }> {
   readonly name = "list_async_jobs";
   readonly description = "List recent asynchronous jobs and their status for this session.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      envelope: { type: "string", description: "Optional JOB_LIST_ENVELOPE run override: \"count\" ({count, jobs}, default) or \"nocount\" ({jobs})" },
-    },
-  };
   // NOTE: z.string(), not z.enum(), deliberately (the #1723 `mode`
   // precedent): an unrecognized value must reach the resolver so it
   // fails closed WITH a jobs.config_error audit, not die in schema
@@ -955,10 +875,6 @@ export class ListAsyncJobsCommand implements IMcpToolCommand<{ envelope?: string
 export class ListDatabaseTablesCommand implements IMcpToolCommand<{}> {
   readonly name = "list_database_tables";
   readonly description = "Introspect relational SQLite database schema, table definitions, row counts, and column metadata via DatabaseORM.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {},
-  };
   readonly zodSchema = z.object({});
 
   async execute(_input: any, context: McpToolContext) {
@@ -979,16 +895,6 @@ export class QueryTableDataCommand implements IMcpToolCommand<{
 }> {
   readonly name = "query_table_data";
   readonly description = "Query rows from allow-listed SQLite tables (mas_categories, mas_referrals, mas_ads, mas_external_ads, mas_reports, mas_watchlists, mas_learnings, mas_jobs, mas_async_jobs, mas_job_outcomes) with optional filtering and pagination via ORM.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      tableName: { type: "string", description: "Table name to query (e.g. mas_categories)" },
-      search: { type: "string", description: "Optional search keyword to filter text fields" },
-      limit: { type: "number", description: "Maximum records to return (default: 50)" },
-      offset: { type: "number", description: "Offset for pagination (default: 0)" },
-    },
-    required: ["tableName"],
-  };
   readonly zodSchema = z.object({
     tableName: z.string().min(1).describe("Table name to query (e.g. mas_categories)"),
     search: z.string().optional().describe("Optional search keyword"),
@@ -1023,21 +929,6 @@ export class ManageCategoriesCommand implements IMcpToolCommand<{
 }> {
   readonly name = "manage_categories";
   readonly description = "Full CRUD management for referral categories taxonomy in mas_categories via DatabaseORM.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      action: { type: "string", enum: ["list", "create", "update", "delete"], description: "Category operation" },
-      id: { type: "string", description: "Category ID (required for update/delete)" },
-      name: { type: "string", description: "Category name (required for create)" },
-      slug: { type: "string", description: "Category slug (route mode only; ignored in mcp mode)" },
-      icon: { type: "string", description: "Emoji or icon for category" },
-      description: { type: "string", description: "Category description" },
-      sortOrder: { type: "number", description: "Sort priority order" },
-      isActive: { type: "boolean", description: "Whether the category is active (route mode only; mcp mode forces true on create and never touches it on update)" },
-      mode: { type: "string", description: "Per-call contract variant: rest (default) or mcp" },
-    },
-    required: ["action"],
-  };
   readonly zodSchema = z.object({
     action: z.enum(["list", "create", "update", "delete"]).describe("Category operation"),
     id: z.string().optional().describe("Category ID"),
@@ -1140,19 +1031,6 @@ export class ManageReferralsCommand implements IMcpToolCommand<{
 }> {
   readonly name = "manage_referrals";
   readonly description = "Manage developer referral links and track click attribution in mas_referrals via DatabaseORM.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      action: { type: "string", enum: ["list", "create", "track_click", "delete"], description: "Referrals operation" },
-      id: { type: "string", description: "Referral ID (for track_click/delete)" },
-      title: { type: "string", description: "Service or tool title" },
-      url: { type: "string", description: "Destination referral URL" },
-      category: { type: "string", description: "Associated category name" },
-      rewardText: { type: "string", description: "Reward bonus offer text" },
-      mode: { type: "string", description: "Per-call contract variant: rest (default) or mcp" },
-    },
-    required: ["action"],
-  };
   readonly zodSchema = z.object({
     action: z.enum(["list", "create", "track_click", "delete"]).describe("Referrals operation"),
     id: z.string().optional().describe("Referral ID"),
@@ -1256,25 +1134,6 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
 }> {
   readonly name = "manage_external_ads";
   readonly description = "Manage external ad placements (EthicalAds, Carbon Ads, AdSense, Direct) and record CPM/CPC revenue monetization.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      action: { type: "string", enum: ["list", "create", "update", "impression", "click"], description: "Ad operation" },
-      id: { type: "string", description: "Ad placement ID (required for update/impression/click)" },
-      title: { type: "string", description: "Campaign title" },
-      name: { type: "string", description: "Placement name (route-mode update only)" },
-      network: { type: "string", enum: ["ethicalads", "carbon", "adsense", "direct", "google", "amazon"], description: "Ad network partner" },
-      placement: { type: "string", enum: ["header_leaderboard", "in_stream", "footer_deck", "sidebar"], description: "Placement slot" },
-      tagline: { type: "string", description: "Promotional copy" },
-      targetUrl: { type: "string", description: "Destination URL" },
-      ctaText: { type: "string", description: "Button text" },
-      cpmRate: { type: "number", description: "CPM rate ($/1,000 impressions)" },
-      cpcRate: { type: "number", description: "CPC rate ($/click)" },
-      isActive: { type: "boolean", description: "Whether the ad is active (route-mode update only)" },
-      mode: { type: "string", description: "Per-call contract variant: rest (default) or mcp" },
-    },
-    required: ["action"],
-  };
   readonly zodSchema = z.object({
     action: z.enum(["list", "create", "update", "impression", "click"]).describe("Ad operation"),
     id: z.string().optional().describe("Ad placement ID"),
@@ -1384,10 +1243,6 @@ export class ManageExternalAdsCommand implements IMcpToolCommand<{
 export class GetRevenueSummaryCommand implements IMcpToolCommand<{}> {
   readonly name = "get_revenue_summary";
   readonly description = "Compute platform financial analytics across ad networks (CPM/CPC), marketplace direct ads, payment transaction fees, referral payouts, and net profit.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {},
-  };
   readonly zodSchema = z.object({});
 
   async execute(_input: any, context: McpToolContext) {
@@ -1406,16 +1261,6 @@ export class ManageSessionMemoryCommand implements IMcpToolCommand<{
 }> {
   readonly name = "manage_session_memory";
   readonly description = "Read, persist, or clear persistent grounding session facts stored in mas_memory SQLite key-value store.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      action: { type: "string", enum: ["list", "remember", "delete", "clear"], description: "Memory action" },
-      key: { type: "string", description: "Memory key (e.g. preferred_gateway)" },
-      value: { type: "string", description: "Memory value fact to store" },
-      mode: { type: "string", description: "Optional MEMORY_READ_MODE run override for list only: capped (first 100) or uncapped (all, default)" },
-    },
-    required: ["action"],
-  };
   readonly zodSchema = z.object({
     action: z.enum(["list", "remember", "delete", "clear"]).describe("Memory action"),
     key: z.string().optional().describe("Memory key"),
@@ -1434,16 +1279,6 @@ export class ManageSessionMemoryCommand implements IMcpToolCommand<{
 export class GetAuditEventsCommand implements IMcpToolCommand<{ limit?: number; type?: string; agent?: string; before?: string; after?: string }> {
   readonly name = "get_audit_events";
   readonly description = "Query real-time observability events stream (routing decisions, judge evaluations, payment lifecycle, errors) from mas_events.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      limit: { type: "number", description: "Maximum events to return (default: 50)" },
-      type: { type: "string", description: "Exact event type to match (e.g. etrade.auth_blocked)" },
-      agent: { type: "string", description: "Exact agent to match" },
-      before: { type: "string", description: "Exclusive upper bound: only events created before this ISO timestamp" },
-      after: { type: "string", description: "Exclusive lower bound: only events created after this ISO timestamp" },
-    },
-  };
   readonly zodSchema = z.object({
     limit: z.number().optional().default(50).describe("Maximum events to return"),
     type: z.string().optional().describe("Exact event type to match"),

@@ -16,6 +16,7 @@
  * - the tool description states up front that no orders are placed.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -174,7 +175,7 @@ describe("execute_durable_twap — honest TWAP previewer (MCP command)", () => {
     expect(cmd.description).toContain("nothing fills");
     expect(cmd.description).toContain("human-in-the-loop");
     expect(cmd.description).not.toContain("Execute a durable TWAP order across slices");
-    expect(JSON.stringify(cmd.jsonSchema)).toContain("nothing is executed");
+    expect(JSON.stringify((zodSchemaToJsonSchema(cmd.zodSchema) as any))).toContain("nothing is executed");
   });
 
   it("source pin: fill semantics and the execution audit are gone", () => {

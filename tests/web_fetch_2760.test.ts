@@ -19,6 +19,7 @@
  *    web-fetch family reads live owning exactly this command.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import {
   fetchWebPage,
   WebFetchError,
@@ -257,14 +258,14 @@ describe("issue #2760 — web_fetch command", () => {
 
   it("its schema carries url and optional limits — and no identity field", () => {
     const cmd = new WebFetchCommand();
-    expect(Object.keys(cmd.jsonSchema.properties).sort()).toEqual(
+    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties).sort()).toEqual(
       ["maxTextChars", "timeoutMs", "url"].sort(),
     );
-    for (const key of Object.keys(cmd.jsonSchema.properties)) {
+    for (const key of Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties)) {
       expect(key.toLowerCase()).not.toContain("login");
       expect(key.toLowerCase()).not.toContain("user");
     }
-    expect(cmd.jsonSchema.required).toEqual(["url"]);
+    expect((zodSchemaToJsonSchema(cmd.zodSchema) as any).required).toEqual(["url"]);
   });
 
   it("executes against the global fetch and audits the acting login from context only", async () => {

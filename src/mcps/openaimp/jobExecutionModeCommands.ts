@@ -29,31 +29,14 @@ export class SetJobExecutionModeCommand
   readonly name = "set_job_execution_mode";
   readonly description =
     "Set a workflow job's execution mode for its NEXT run: concurrency (sequential|parallel), pacing (batch|online), delivery (sync|async), shape (monolith|sharded). A live run refuses with the next-run-only rule — the mode is fixed at start; online+sync is refused. Requires the turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      jobId: { type: "string", description: "The workflow job id" },
-      executionMode: {
-        type: "object",
-        description: "The axes to set; omitted axes keep the family default",
-        properties: {
-          concurrency: { type: "string", enum: ["sequential", "parallel"] },
-          pacing: { type: "string", enum: ["batch", "online"] },
-          delivery: { type: "string", enum: ["sync", "async"] },
-          shape: { type: "string", enum: ["monolith", "sharded"] },
-        },
-      },
-    },
-    required: ["jobId", "executionMode"],
-  };
   readonly zodSchema = z.object({
-    jobId: z.string().min(1),
+    jobId: z.string().min(1).describe("The workflow job id"),
     executionMode: z.object({
       concurrency: z.enum(["sequential", "parallel"]).optional(),
       pacing: z.enum(["batch", "online"]).optional(),
       delivery: z.enum(["sync", "async"]).optional(),
       shape: z.enum(["monolith", "sharded"]).optional(),
-    }),
+    }).describe("The axes to set; omitted axes keep the family default"),
   });
 
   async execute(input: SetJobExecutionModeInput, context: McpToolContext) {

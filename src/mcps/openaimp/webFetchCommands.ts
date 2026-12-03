@@ -35,21 +35,6 @@ export class WebFetchCommand implements IMcpToolCommand<WebFetchInput> {
   readonly name = "web_fetch";
   readonly description =
     "Fetch one web page by URL with a plain Worker fetch and return its readable text: for HTML, the page title plus body text extracted with the same extractor BrowserAgent's fetch fallback uses; for plain-text or JSON responses, the body as-is. The result names the final URL after redirects, the HTTP status, the content type, and whether the content was truncated at the hard limits (30s max timeout, 2 MiB body cap, 20,000-char text cap — truncation is flagged, never silent). Non-2xx responses, unsupported content types, invalid or non-http(s) URLs, and timeouts fail with named web_fetch_* errors; content is never fabricated. For JS-rendered pages use browser_inspect_page or browser_scrape_tables; for platform documentation use query_platform_knowledge.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      url: { type: "string", description: "The page URL to fetch (http or https)." },
-      timeoutMs: {
-        type: "number",
-        description: "Optional per-fetch timeout in milliseconds, clamped to 1–30000 (default 10000).",
-      },
-      maxTextChars: {
-        type: "number",
-        description: "Optional cap on returned text length, clamped to 1–20000 (default 20000); truncation is flagged in the result.",
-      },
-    },
-    required: ["url"],
-  };
   readonly zodSchema = z.object({
     url: z.string().describe("The page URL to fetch (http or https)"),
     timeoutMs: z

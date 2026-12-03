@@ -8,6 +8,7 @@
 import type { AsyncJobSubmission, Env } from "../types";
 import type { DatabaseORM } from "../orm";
 import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
+import { zodSchemaToJsonSchema } from "../api/commercialSchemas";
 import { McpSystemFacade } from "../patterns/facade";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { ObservabilitySink } from "../observability/observabilityPorts";
@@ -54,7 +55,11 @@ export class PlatformCommandRegistry {
     return Array.from(this.tools.values()).map((tool) => ({
       name: tool.name,
       description: tool.description,
-      inputSchema: tool.jsonSchema,
+      // #7055 (G1 of #6439): the advertised inputSchema is DERIVED from the
+      // tool's one zod schema — never a hand-written literal. The zod side
+      // is the single source; the catalogue, the MCP transport, and the
+      // turn tools all read this derivation.
+      inputSchema: zodSchemaToJsonSchema(tool.zodSchema),
     }));
   }
 

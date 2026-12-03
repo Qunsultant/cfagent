@@ -42,11 +42,6 @@ export class RunGenerateJobCommand
   readonly name = "run_generate_job";
   readonly description =
     "Run a data-provider generate job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the analyze job's persisted analyzed dataset (it never fetches live), renders the configured reports in the configured formats (deterministic renders — json, markdown, csv, pdf), persists the generated results for the deliver stage, and records each report's canonical report-store (mas_reports) leg outcome — stored/deduped where a host wired the canonical seam, not_wired with its reason where none did. A format that cannot be rendered is recorded failed with a coded reason, never fabricated. Examples: source \"yahoo nasdaq100 generate\" generates from the Yahoo Nasdaq-100 analyzed copy; \"sp100 generate\", \"generate alpaca\", \"generate etrade\", \"generate public\" run those copies' generate jobs. A run with no persisted analyzed copy is refused by name (GENERATE_INPUT_MISSING). Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: { source: SOURCE_PROPERTY },
-    required: ["source"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Generate job source or name"),
   });
@@ -70,11 +65,6 @@ export class GetGenerateJobStatusCommand
   readonly name = "get_generate_job_status";
   readonly description =
     "Report one generate job's status: the pipeline state, the last run's outcome, reports and formats persisted in the generated copy, data freshness (age + stale label), the lineage of the generated copy (which analyze run it derives from), each report's generated/failed formats and its canonical report-store leg outcome, recent run history, and the next scheduled run. A generate job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: { source: SOURCE_PROPERTY },
-    required: ["source"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Generate job source or name"),
   });
@@ -95,7 +85,6 @@ export class ListGenerateJobsCommand implements IMcpToolCommand<{}> {
   readonly name = "list_generate_jobs";
   readonly description =
     "List every generate job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, reports and formats persisted in the generated copy, freshness, lineage, canonical leg outcomes, and next scheduled run. Requires the chat turn's acting identity.";
-  readonly jsonSchema = { type: "object" as const, properties: {} };
   readonly zodSchema = z.object({});
 
   async execute(_input: {}, context: McpToolContext) {
@@ -115,18 +104,6 @@ export class ManageGenerateJobCommand
   readonly name = "manage_generate_job";
   readonly description =
     "Apply one management operation to a generate job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      source: SOURCE_PROPERTY,
-      action: {
-        type: "string",
-        enum: ["pause", "resume", "cancel", "retry"],
-        description: "The management operation to apply.",
-      },
-    },
-    required: ["source", "action"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Generate job source or name"),
     action: z

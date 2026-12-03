@@ -216,7 +216,9 @@ describe("4363-P04 a mid-run change refuses by name", () => {
 describe("4363-P05 the tool surfaces", () => {
   it("run_stock_screen accepts the mode; set_job_execution_mode is registered and gated", () => {
     const door = readFileSync(join(root, "src/mcps/openaimp/meshDoorCommands.ts"), "utf8");
-    expect(door).toContain("executionMode: {");
+    // G1 #7055: the mode input is declared once, in the zod schema —
+    // the hand-written jsonSchema literal is gone.
+    expect(door).toMatch(/executionMode: z\s*\.object\(\{/);
     expect(door).toContain("online+sync is refused");
     const commands = readFileSync(join(root, "src/mcps/openaimp/commands.ts"), "utf8");
     expect(commands).toContain("new SetJobExecutionModeCommand()");

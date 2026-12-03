@@ -94,14 +94,6 @@ export class PublicGetQuoteCommand implements IMcpToolCommand {
   readonly description =
     "Retrieve a live market quote (price, bid/ask, volume, OHLC) for an equity ticker from Public.com. Live-only: the result carries provider 'public', provenance 'live', and a timestamp; when Public cannot serve a live quote the command throws an explicit unavailable error — no static or generated substitute is served.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker symbol (e.g. AAPL, NVDA, MSFT)" },
-    },
-    required: ["symbol"],
-  };
-
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(20).describe("Stock ticker symbol (e.g. AAPL, NVDA, MSFT)"),
   });
@@ -134,11 +126,6 @@ export class PublicAccountCommand implements IMcpToolCommand {
   readonly name = "public_account";
   readonly description =
     "Read the connected Public account: account id(s), cash available / buying power, and every open position with quantity, average cost and unrealized P&L when Public sends them. Read-only — it never places, previews or cancels an order. Live-only, as Public has no paper mode. credentialSource names whose credential served the read: 'user' is your own stored token, 'deployment' is the operator's PUBLIC_API_KEY — one account shared by every tenant on this deployment, so say so rather than presenting its balance as the user's own.";
-
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {},
-  };
 
   readonly zodSchema = z.object({});
 
@@ -204,51 +191,6 @@ export class PublicPreviewOrderCommand implements IMcpToolCommand {
   readonly description =
     "Preview a Public.com equity or options order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation — place via public_place_order only on explicit approval.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker symbol (e.g. NVDA, AAPL, PLTR)" },
-      action: { type: "string", enum: ["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"], description: "Order action" },
-      side: { type: "string", description: "Alias for action (buy/sell)" },
-      orderAction: { type: "string", description: "Alias for action" },
-      quantity: { type: "number", description: "Number of shares to trade" },
-      orderType: { type: "string", enum: ["MARKET", "LIMIT", "STOP", "STOP_LIMIT"], description: "Execution order type (default: MARKET)" },
-      type: { type: "string", description: "Alias for orderType" },
-      limitPrice: { type: "number", description: "Limit price for limit orders (user-supplied; wins over the live quote)" },
-      stopPrice: { type: "number", description: "Stop price for stop orders" },
-      orderClass: { type: "string", enum: ["simple", "bracket", "oco", "oto"], description: "Order class ('bracket' for parent orders with take-profit and stop-loss legs)" },
-      takeProfit: {
-        type: "object",
-        properties: { limitPrice: { type: "number", description: "Limit price for take-profit leg" } },
-        required: ["limitPrice"],
-        description: "Take-profit bracket leg parameters",
-      },
-      stopLoss: {
-        type: "object",
-        properties: {
-          stopPrice: { type: "number", description: "Stop trigger price for stop-loss leg" },
-          limitPrice: { type: "number", description: "Optional limit price for stop-loss limit leg" },
-        },
-        required: ["stopPrice"],
-        description: "Stop-loss bracket leg parameters",
-      },
-      takeProfitPercent: {
-        type: "number",
-        description:
-          "Issue #3812: take-profit distance in percent from the draft entry (e.g. 4 for +4%). Requires stopLossPercent; converted deterministically to an absolute leg price.",
-      },
-      stopLossPercent: {
-        type: "number",
-        description:
-          "Issue #3812: stop-loss distance in percent from the draft entry (e.g. 2 for -2%). Requires takeProfitPercent; converted deterministically to an absolute leg price.",
-      },
-      assetClass: { type: "string", enum: ["equity", "options"], description: "Asset class (default: equity)" },
-      optionLegs: { type: "array", items: { type: "object" }, description: "Option legs for a multi-leg strategy order" },
-      strategyNetDebit: { type: "number", description: "Net strategy price for an options order (positive is debit, negative is credit)" },
-    },
-    required: ["symbol", "quantity"],
-  };
-
   readonly zodSchema = z.object({
     symbol: z.string().min(1).describe("Stock ticker symbol"),
     action: z.enum(["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"]).optional().describe("Order action"),
@@ -260,8 +202,8 @@ export class PublicPreviewOrderCommand implements IMcpToolCommand {
     limitPrice: z.number().optional().describe("Limit price"),
     stopPrice: z.number().optional().describe("Stop price"),
     orderClass: z.enum(["simple", "bracket", "oco", "oto"]).optional().describe("Order class"),
-    takeProfit: z.object({ limitPrice: z.number() }).optional().describe("Take-profit bracket leg"),
-    stopLoss: z.object({ stopPrice: z.number(), limitPrice: z.number().optional() }).optional().describe("Stop-loss bracket leg"),
+    takeProfit: z.object({ limitPrice: z.number() .describe("Limit price for take-profit leg")}).optional().describe("Take-profit bracket leg"),
+    stopLoss: z.object({ stopPrice: z.number().describe("Stop trigger price for stop-loss leg"), limitPrice: z.number().optional() .describe("Optional limit price for stop-loss limit leg")}).optional().describe("Stop-loss bracket leg"),
     takeProfitPercent: z.number().positive().optional().describe("Issue #3812: take-profit distance in percent from the entry (e.g. 4)"),
     stopLossPercent: z.number().positive().optional().describe("Issue #3812: stop-loss distance in percent from the entry (e.g. 2)"),
     assetClass: z.enum(["equity", "options"]).optional().describe("Asset class"),
@@ -395,31 +337,16 @@ export class PublicPlaceOrderCommand implements IMcpToolCommand {
   readonly description =
     "Place a Public.com order from a stored preview draft (orderId from public_preview_order). Preview-first: a call without an orderId is refused — preview the order first. In TEST mode placement is refused with FAILURE_PUBLIC_NO_PAPER_MODE (Public.com has no paper trading); in PROD the stored draft is placed as the user's explicit live act.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      orderId: { type: "string", description: "Draft order ID from public_preview_order (required — preview first)" },
-      decision: { type: "string", enum: ["approved", "rejected"], description: "Approval decision (default: approved)" },
-      symbol: { type: "string", description: "Accepted alias; ignored — the stored draft's terms win" },
-      quantity: { type: "number", description: "Accepted alias; ignored — the stored draft's terms win" },
-      side: { type: "string", description: "Accepted alias; ignored — the stored draft's terms win" },
-      orderAction: { type: "string", description: "Accepted alias; ignored — the stored draft's terms win" },
-      orderType: { type: "string", description: "Accepted alias; ignored — the stored draft's terms win" },
-      type: { type: "string", description: "Accepted alias; ignored — the stored draft's terms win" },
-      limitPrice: { type: "number", description: "Accepted alias; ignored — the stored draft's terms win" },
-    },
-  };
-
   readonly zodSchema = z.object({
     orderId: z.string().optional().describe("Draft order ID from public_preview_order"),
     decision: z.enum(["approved", "rejected"]).optional().describe("Approval decision"),
-    symbol: z.string().optional(),
-    quantity: z.number().optional(),
-    side: z.string().optional(),
-    orderAction: z.string().optional(),
-    orderType: z.string().optional(),
-    type: z.string().optional(),
-    limitPrice: z.number().optional(),
+    symbol: z.string().optional().describe("Accepted alias; ignored \u2014 the stored draft's terms win"),
+    quantity: z.number().optional().describe("Accepted alias; ignored \u2014 the stored draft's terms win"),
+    side: z.string().optional().describe("Accepted alias; ignored \u2014 the stored draft's terms win"),
+    orderAction: z.string().optional().describe("Accepted alias; ignored \u2014 the stored draft's terms win"),
+    orderType: z.string().optional().describe("Accepted alias; ignored \u2014 the stored draft's terms win"),
+    type: z.string().optional().describe("Accepted alias; ignored \u2014 the stored draft's terms win"),
+    limitPrice: z.number().optional().describe("Accepted alias; ignored \u2014 the stored draft's terms win"),
   });
 
   async execute(input: any, context: McpToolContext) {
@@ -492,15 +419,8 @@ export class PublicOrdersCommand implements IMcpToolCommand {
   readonly name = "public_orders";
   readonly description = "Query active and filled orders from Public.com with status filter and agentic DID audit tracing.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      status: { type: "string", enum: ["open", "closed", "all"], description: "Order status filter (default: open)" },
-    },
-  };
-
   readonly zodSchema = z.object({
-    status: z.enum(["open", "closed", "all"]).default("open").optional(),
+    status: z.enum(["open", "closed", "all"]).default("open").optional().describe("Order status filter (default: open)"),
   });
 
   async execute(input: { status?: "open" | "closed" | "all" }, context: McpToolContext) {
@@ -528,17 +448,9 @@ export class PublicCancelOrderCommand implements IMcpToolCommand {
   readonly name = "public_cancel_order";
   readonly description = "Cancel one open Public.com order by order ID.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      order_id: { type: "string", description: "Order ID to cancel" },
-      orderId: { type: "string", description: "CamelCase alias for order_id" },
-    },
-  };
-
   readonly zodSchema = z.object({
-    order_id: z.string().optional(),
-    orderId: z.string().optional(),
+    order_id: z.string().optional().describe("Order ID to cancel"),
+    orderId: z.string().optional().describe("CamelCase alias for order_id"),
   });
 
   async execute(input: any, context: McpToolContext) {

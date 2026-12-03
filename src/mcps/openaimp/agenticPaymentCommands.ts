@@ -98,48 +98,27 @@ export class PaidOptionsScreenerCommand implements IMcpToolCommand<{
   readonly name = "paid_options_screener";
   readonly description =
     "Screen live option chains with explicit DTE, Greeks, liquidity, spread, and quote-age inputs. Supply an underlying or a maximum-underlyings limit. Requires Cloudflare Agentic Payment at the approved catalogue price.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      underlying: { type: "string", description: "Optional underlying ticker; omit to discover from current all-exchange listings" },
-      maxUnderlyings: { type: "number", description: "Required for broad scans; maximum underlying symbols to query (clamped to 20)" },
-      contractType: { type: "string", enum: ["CALL", "PUT", "BOTH"], description: "Optional option type; omitted screens both" },
-      minDelta: { type: "number", description: "Minimum absolute delta (0.0 to 1.0)" },
-      maxDelta: { type: "number", description: "Maximum absolute delta (0.0 to 1.0)" },
-      minDte: { type: "number", description: "Minimum days to expiration" },
-      maxDte: { type: "number", description: "Maximum days to expiration (defaults to 90 when no DTE bounds are supplied)" },
-      minVolume: { type: "number", description: "Minimum daily contract volume" },
-      minOpenInterest: { type: "number", description: "Minimum open interest" },
-      maxSpreadPct: { type: "number", description: "Maximum bid/ask spread as percent of midpoint" },
-      maxQuoteAgeSeconds: { type: "number", description: "Quote age reference for freshness labels; does not discard stale rows" },
-      limit: { type: "number", description: "Maximum contracts to return (clamped to 500); omitted returns up to 500 matches" },
-      paymentSignature: { type: "string", description: "x402 PAYMENT-SIGNATURE proof (base64 JSON or hex)" },
-      underlyingSymbols: { type: "array", items: { type: "string" }, description: "#1728 input alias: REST filter spelling for the underlying list" },
-      symbol: { type: "string", description: "#1728 input alias: REST GET query spelling for a single underlying" },
-      mode: { type: "string", description: "#1728 run-level PREMIUM_SCREENER_MODE override (mcp | rest)" },
-    },
-  };
   // Issue #959: the filter constraints are composed from the ONE
   // shared options-filter definition (optionScreenerFilterFields in
   // src/trading/screeningSchemas.ts); this command's own tighter
   // bounds (0..1 deltas, positive maxDte, integer open interest) are
   // layered on the shared field schemas, not re-declared.
   readonly zodSchema = z.object({
-    underlying: z.string().optional(),
-    maxUnderlyings: optionScreenerFilterFields.maxUnderlyings,
-    contractType: optionScreenerFilterFields.contractType,
-    minDelta: optionScreenerFilterFields.minDelta.unwrap().min(0).max(1).optional(),
-    maxDelta: optionScreenerFilterFields.maxDelta.unwrap().min(0).max(1).optional(),
-    minDte: optionScreenerFilterFields.minDte,
-    maxDte: optionScreenerFilterFields.maxDte.unwrap().min(1).optional(),
-    minVolume: optionScreenerFilterFields.minVolume,
-    minOpenInterest: optionScreenerFilterFields.minOpenInterest.unwrap().int().min(0).optional(),
-    maxSpreadPct: optionScreenerFilterFields.maxSpreadPct,
-    maxQuoteAgeSeconds: optionScreenerFilterFields.maxQuoteAgeSeconds,
-    limit: optionScreenerFilterFields.limit,
-    paymentSignature: z.string().optional(),
-    underlyingSymbols: z.array(z.string()).optional(),
-    symbol: z.string().optional(),
+    underlying: z.string().optional().describe("Optional underlying ticker; omit to discover from current all-exchange listings"),
+    maxUnderlyings: optionScreenerFilterFields.maxUnderlyings.describe("Required for broad scans; maximum underlying symbols to query (clamped to 20)"),
+    contractType: optionScreenerFilterFields.contractType.describe("Optional option type; omitted screens both"),
+    minDelta: optionScreenerFilterFields.minDelta.unwrap().min(0).max(1).optional().describe("Minimum absolute delta (0.0 to 1.0)"),
+    maxDelta: optionScreenerFilterFields.maxDelta.unwrap().min(0).max(1).optional().describe("Maximum absolute delta (0.0 to 1.0)"),
+    minDte: optionScreenerFilterFields.minDte.describe("Minimum days to expiration"),
+    maxDte: optionScreenerFilterFields.maxDte.unwrap().min(1).optional().describe("Maximum days to expiration (defaults to 90 when no DTE bounds are supplied)"),
+    minVolume: optionScreenerFilterFields.minVolume.describe("Minimum daily contract volume"),
+    minOpenInterest: optionScreenerFilterFields.minOpenInterest.unwrap().int().min(0).optional().describe("Minimum open interest"),
+    maxSpreadPct: optionScreenerFilterFields.maxSpreadPct.describe("Maximum bid/ask spread as percent of midpoint"),
+    maxQuoteAgeSeconds: optionScreenerFilterFields.maxQuoteAgeSeconds.describe("Quote age reference for freshness labels; does not discard stale rows"),
+    limit: optionScreenerFilterFields.limit.describe("Maximum contracts to return (clamped to 500); omitted returns up to 500 matches"),
+    paymentSignature: z.string().optional().describe("x402 PAYMENT-SIGNATURE proof (base64 JSON or hex)"),
+    underlyingSymbols: z.array(z.string()).optional().describe("#1728 input alias: REST filter spelling for the underlying list"),
+    symbol: z.string().optional().describe("#1728 input alias: REST GET query spelling for a single underlying"),
     mode: z.string().optional().describe("#1728 run-level PREMIUM_SCREENER_MODE override (mcp | rest)"),
   });
 
@@ -334,17 +313,9 @@ export class PaidMarketResearchCommand implements IMcpToolCommand<{
   readonly name = "paid_market_research";
   readonly description =
     "Generate deep institutional equity research report. Requires Cloudflare Agentic Payment at the approved catalogue price. Supply paymentSignature or call without to receive 402 challenge.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker symbol (e.g. NVDA, AAPL)" },
-      paymentSignature: { type: "string", description: "x402 PAYMENT-SIGNATURE proof (base64 JSON or hex)" },
-      mode: { type: "string", description: "#1728 run-level PREMIUM_RESEARCH_MODE override (mcp | rest)" },
-    },
-  };
   readonly zodSchema = z.object({
-    symbol: z.string().optional().default("NVDA"),
-    paymentSignature: z.string().optional(),
+    symbol: z.string().optional().default("NVDA").describe("Stock ticker symbol (e.g. NVDA, AAPL)"),
+    paymentSignature: z.string().optional().describe("x402 PAYMENT-SIGNATURE proof (base64 JSON or hex)"),
     mode: z.string().optional().describe("#1728 run-level PREMIUM_RESEARCH_MODE override (mcp | rest)"),
   });
 
@@ -446,19 +417,10 @@ export class AgenticWalletStatusCommand implements IMcpToolCommand<{
   readonly name = "agentic_wallet_status";
   readonly description =
     "Check Cloudflare Agentic Payments (x402/MPP) wallet status, auto-approval threshold, and transaction metrics. NOTE: the balance is a SIMULATED local-ledger figure (a $50.00 local starting credit plus/minus locally recorded entries) — this service does not read any on-chain wallet balance.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      action: { type: "string", enum: ["status", "set_limit"], description: "Action to perform" },
-      limitUSD: { type: "number", description: "New auto-approval threshold in USD (e.g. 0.10)" },
-      limit: { type: "number", description: "#1728 input alias (rest mode): same as limitUSD, the REST POST spelling" },
-      mode: { type: "string", description: "#1728 run-level AGENTIC_WALLET_MODE override (mcp | rest)" },
-    },
-  };
   readonly zodSchema = z.object({
-    action: z.enum(["status", "set_limit"]).optional().default("status"),
-    limitUSD: z.number().optional(),
-    limit: z.number().optional(),
+    action: z.enum(["status", "set_limit"]).optional().default("status").describe("Action to perform"),
+    limitUSD: z.number().optional().describe("New auto-approval threshold in USD (e.g. 0.10)"),
+    limit: z.number().optional().describe("#1728 input alias (rest mode): same as limitUSD, the REST POST spelling"),
     mode: z.string().optional().describe("#1728 run-level AGENTIC_WALLET_MODE override (mcp | rest)"),
   });
 

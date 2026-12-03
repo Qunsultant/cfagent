@@ -32,14 +32,7 @@ export class GetJobStatusCommand implements IMcpToolCommand<{ jobId: string }> {
   readonly name = "get_job_status";
   readonly description =
     "Get a workflow job's status and its per-stage (sub-job) status, each with start, end and duration — live while the job runs.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      jobId: { type: "string", description: "The job id (for a chat screen: the job id the run reported)" },
-    },
-    required: ["jobId"],
-  };
-  readonly zodSchema = z.object({ jobId: z.string().min(1) });
+  readonly zodSchema = z.object({ jobId: z.string().min(1) .describe("The job id (for a chat screen: the job id the run reported)")});
 
   async execute(input: { jobId: string }, context: McpToolContext) {
     const report = await readReport(context, input.jobId);
@@ -53,18 +46,7 @@ export class GetJobStageStatusCommand
   readonly name = "get_job_stage_status";
   readonly description =
     "Get one stage (sub-job) of a workflow job by job id and stage address — its status, start, end, duration and units.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      jobId: { type: "string", description: "The job id the stage belongs to" },
-      stageId: {
-        type: "string",
-        description: "The stage address: the stage id (job:root), the stage kind (feed), or the node path",
-      },
-    },
-    required: ["jobId", "stageId"],
-  };
-  readonly zodSchema = z.object({ jobId: z.string().min(1), stageId: z.string().min(1) });
+  readonly zodSchema = z.object({ jobId: z.string().min(1).describe("The job id the stage belongs to"), stageId: z.string().min(1) .describe("The stage address: the stage id (job:root), the stage kind (feed), or the node path")});
 
   async execute(input: { jobId: string; stageId: string }, context: McpToolContext) {
     const report = await readReport(context, input.jobId);

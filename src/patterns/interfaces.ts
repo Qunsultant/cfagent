@@ -263,11 +263,6 @@ export interface McpToolContext {
 export interface IMcpToolCommand<TInput = any, TOutput = any> {
   readonly name: string;
   readonly description: string;
-  readonly jsonSchema: {
-    type: "object";
-    properties: Record<string, any>;
-    required?: string[];
-  };
   readonly zodSchema: z.ZodType<TInput>;
 
   execute(input: TInput, context: McpToolContext): Promise<TOutput>;

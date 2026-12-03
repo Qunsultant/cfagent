@@ -47,17 +47,9 @@ import { AgentErrorCode } from "../../aspects/errorCodes";
 export class BrowserInspectCommand implements IMcpToolCommand<{ url: string; selector?: string }> {
   readonly name = "browser_inspect_page";
   readonly description = "Inspect rendered web page or financial portal using Cloudflare Browser Agent";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      url: { type: "string", description: "URL to inspect" },
-      selector: { type: "string", description: "Optional CSS selector to target" },
-    },
-    required: ["url"],
-  };
   readonly zodSchema = z.object({
-    url: z.string(),
-    selector: z.string().optional(),
+    url: z.string().describe("URL to inspect"),
+    selector: z.string().optional().describe("Optional CSS selector to target"),
   });
 
   async execute(input: { url: string; selector?: string }, context: McpToolContext) {
@@ -74,14 +66,7 @@ export class BrowserInspectCommand implements IMcpToolCommand<{ url: string; sel
 export class BrowserScreenshotCommand implements IMcpToolCommand<{ url: string }> {
   readonly name = "browser_screenshot";
   readonly description = "Capture screenshot of financial charts or brokerage confirmations using Cloudflare Browser Agent. The result's screenshotKind field states the truth: \"capture\" means a real browser capture; \"placeholder\" means Browser Rendering was unavailable and the image is a labelled placeholder illustration with no page content — never present a placeholder as a screenshot of the page.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      url: { type: "string", description: "URL of the page/chart to screenshot" },
-    },
-    required: ["url"],
-  };
-  readonly zodSchema = z.object({ url: z.string() });
+  readonly zodSchema = z.object({ url: z.string() .describe("URL of the page/chart to screenshot")});
 
   async execute(input: { url: string }, context: McpToolContext) {
     const browser = new BrowserService(context.env);
@@ -101,19 +86,10 @@ export class DispatchTradingWebhookCommand implements IMcpToolCommand<{
 }> {
   readonly name = "dispatch_trading_webhook";
   readonly description = "Dispatch HMAC-SHA256 signed trading webhook event to subscriber URL. Requires OUTBOUND_WEBHOOK_SECRET to be configured on the server: without a signing secret the webhook is NOT sent and the result is success:false — outbound webhooks are never signed with a default or fallback secret.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      eventType: { type: "string", description: "Event name e.g. order.executed or alert.triggered" },
-      data: { type: "object", description: "Payload data dictionary" },
-      targetUrl: { type: "string", description: "Optional target webhook URL" },
-    },
-    required: ["eventType", "data"],
-  };
   readonly zodSchema = z.object({
-    eventType: z.string(),
-    data: z.record(z.string(), z.unknown()),
-    targetUrl: z.string().optional(),
+    eventType: z.string().describe("Event name e.g. order.executed or alert.triggered"),
+    data: z.record(z.string(), z.unknown()).describe("Payload data dictionary"),
+    targetUrl: z.string().optional().describe("Optional target webhook URL"),
   });
 
   async execute(input: { eventType: string; data: Record<string, any>; targetUrl?: string }, context: McpToolContext) {
@@ -162,17 +138,9 @@ export class DispatchTradingWebhookCommand implements IMcpToolCommand<{
 export class SandboxRunCommand implements IMcpToolCommand<{ command: string; timeoutMs?: number }> {
   readonly name = "run_sandbox_command";
   readonly description = "Run a shell command in a Cloudflare Linux container sandbox via SandboxService. The command executes ONLY when a container backend is bound; when none is bound, calls return executed:false with exitCode:null and an error stating the command was NOT run. Execution is never emulated and output is never fabricated — do not present a result with executed:false as command output.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      command: { type: "string", description: "Shell command to execute" },
-      timeoutMs: { type: "number", description: "Timeout in milliseconds (default: 30000)" },
-    },
-    required: ["command"],
-  };
   readonly zodSchema = z.object({
-    command: z.string(),
-    timeoutMs: z.number().optional(),
+    command: z.string().describe("Shell command to execute"),
+    timeoutMs: z.number().optional().describe("Timeout in milliseconds (default: 30000)"),
   });
 
   async execute(input: { command: string; timeoutMs?: number }, context: McpToolContext) {
@@ -193,19 +161,10 @@ export class QuantBacktestCommand implements IMcpToolCommand<{
 }> {
   readonly name = "run_quant_backtest";
   readonly description = "Demonstrate a quantitative strategy calculation (Sharpe, Drawdown, Win Rate) over a SYNTHETIC generated price series — this is NOT a backtest over historical market data and says nothing about the real security. Metrics are genuinely and deterministically computed from the generated series (result carries dataSource:\"synthetic\"); a metric that cannot be computed from the run is returned as null, never estimated or randomised.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Ticker symbol label for the synthetic series e.g. NVDA (selects the series' starting price only — no market data is fetched)" },
-      strategy: { type: "string", enum: ["sma_crossover", "rsi_reversal", "mean_reversion", "breakout"] },
-      startBars: { type: "number", description: "Number of synthetic bars to generate (default: 100)" },
-    },
-    required: ["symbol"],
-  };
   readonly zodSchema = z.object({
-    symbol: z.string(),
+    symbol: z.string().describe("Ticker symbol label for the synthetic series e.g. NVDA (selects the series' starting price only \u2014 no market data is fetched)"),
     strategy: z.enum(["sma_crossover", "rsi_reversal", "mean_reversion", "breakout"]).optional(),
-    startBars: z.number().optional(),
+    startBars: z.number().optional().describe("Number of synthetic bars to generate (default: 100)"),
   });
 
   async execute(input: { symbol: string; strategy?: any; startBars?: number }, context: McpToolContext) {
@@ -233,29 +192,13 @@ export class ThinkTradeValidationCommand implements IMcpToolCommand<{
 }> {
   readonly name = "think_trade_validation";
   readonly description = "Run Cloudflare Think extended reasoning harness on proposed trade across 5 risk & regulatory phases";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker e.g. NVDA" },
-      action: { type: "string", enum: ["BUY", "SELL"] },
-      quantity: { type: "number", description: "Number of shares" },
-      orderType: { type: "string", enum: ["MARKET", "LIMIT", "STOP"] },
-      price: { type: "number", description: "Optional limit price" },
-      // #1734 (slice (n), confirmed pair with POST /etrade/think/evaluate):
-      // the REST route already accepted accountBalanceUSD; the MCP tool
-      // did not, so the harness could never take a caller-supplied
-      // balance from MCP. Optional, additive — no existing input changes.
-      accountBalanceUSD: { type: "number", description: "Optional caller-supplied account balance in USD (same input the REST route accepts; otherwise the harness resolves live broker state or fails closed INPUTS_UNAVAILABLE)" },
-    },
-    required: ["symbol", "action", "quantity"],
-  };
   readonly zodSchema = z.object({
-    symbol: z.string(),
+    symbol: z.string().describe("Stock ticker e.g. NVDA"),
     action: z.enum(["BUY", "SELL"]),
-    quantity: z.number(),
+    quantity: z.number().describe("Number of shares"),
     orderType: z.enum(["MARKET", "LIMIT", "STOP"]).optional(),
-    price: z.number().optional(),
-    accountBalanceUSD: z.number().optional(),
+    price: z.number().optional().describe("Optional limit price"),
+    accountBalanceUSD: z.number().optional().describe("Optional caller-supplied account balance in USD (same input the REST route accepts; otherwise the harness resolves live broker state or fails closed INPUTS_UNAVAILABLE)"),
   });
 
   async execute(input: { symbol: string; action: "BUY" | "SELL"; quantity: number; orderType?: any; price?: number; accountBalanceUSD?: number }, context: McpToolContext) {
@@ -284,17 +227,9 @@ export class ThinkTradeValidationCommand implements IMcpToolCommand<{
 export class AISearchFinancialDocsCommand implements IMcpToolCommand<{ query: string; limit?: number }> {
   readonly name = "ai_search_financial_docs";
   readonly description = "Perform semantic search across SEC 10-K/10-Q filings, broker rules, and options disclosures. Answers come from the live AI Search instance only, reached through the AiSearchAgent (the namespace binding) since #3342 retired the public-endpoint REST transport: when the instance does not serve, the result carries zero documents and a `degraded` reason (the built-in fallback corpus was removed by #1169 S3) — never substitute documents. Generated-report results, when indexed, are served only to the report owner's login: the caller's session login is threaded through and other logins' reports are withheld.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      query: { type: "string", description: "Natural language query e.g. NVDA data center revenue or PDT margin rules" },
-      limit: { type: "number", description: "Maximum documents to return (default: 5)" },
-    },
-    required: ["query"],
-  };
   readonly zodSchema = z.object({
-    query: z.string(),
-    limit: z.number().optional(),
+    query: z.string().describe("Natural language query e.g. NVDA data center revenue or PDT margin rules"),
+    limit: z.number().optional().describe("Maximum documents to return (default: 5)"),
   });
 
   async execute(input: { query: string; limit?: number }, context: McpToolContext) {
@@ -351,27 +286,14 @@ export class DurableTWAPOrderCommand implements IMcpToolCommand<{
 }> {
   readonly name = "execute_durable_twap";
   readonly description = "Preview a durable TWAP order PLAN: splits the order into slices and runs each slice through the broker order preview with Cloudflare durable checkpointing. This tool does NOT place orders and nothing fills — it returns preview drafts only (status: \"previewed\", executed: false). Real execution requires the human-in-the-loop order flow: etrade_preview_order followed by etrade_execute_order with an explicit human decision. Preview engine: #1734 adopts #1726 ETRADE_PREVIEW_MODE (local | broker) — mode input, session/user carrier, env, then local (legacy); broker previews slices through previewOrderRemote. Preview-only in BOTH modes. Durable resume (#2763): pass the same optional runId on a re-invocation to resume an interrupted run from its last checkpoint — checkpointed slices are not re-previewed and the result reports resumed/resumedFromStep; a corrupt or plan-mismatched checkpoint fails loud instead of silently restarting the plan.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker e.g. NVDA" },
-      action: { type: "string", enum: ["BUY", "SELL"] },
-      totalQuantity: { type: "number", description: "Total shares in the TWAP plan (previewed slice by slice; nothing is executed)" },
-      slices: { type: "number", description: "Number of preview slices" },
-      intervalSeconds: { type: "number", description: "Interval in seconds between slice previews" },
-      mode: { type: "string", description: "#1726 run-level ETRADE_PREVIEW_MODE override (local | broker); unset = local legacy" },
-      runId: { type: "string", description: "Optional durable run identity (#2763): re-invoke with the same runId to resume an interrupted TWAP preview run from its last checkpoint instead of re-previewing completed slices. Omit for a one-off run." },
-    },
-    required: ["symbol", "action", "totalQuantity", "slices"],
-  };
   readonly zodSchema = z.object({
-    symbol: z.string(),
+    symbol: z.string().describe("Stock ticker e.g. NVDA"),
     action: z.enum(["BUY", "SELL"]),
-    totalQuantity: z.number(),
-    slices: z.number(),
-    intervalSeconds: z.number().optional(),
-    mode: z.string().optional(),
-    runId: z.string().optional(),
+    totalQuantity: z.number().describe("Total shares in the TWAP plan (previewed slice by slice; nothing is executed)"),
+    slices: z.number().describe("Number of preview slices"),
+    intervalSeconds: z.number().optional().describe("Interval in seconds between slice previews"),
+    mode: z.string().optional().describe("#1726 run-level ETRADE_PREVIEW_MODE override (local | broker); unset = local legacy"),
+    runId: z.string().optional().describe("Optional durable run identity (#2763): re-invoke with the same runId to resume an interrupted TWAP preview run from its last checkpoint instead of re-previewing completed slices. Omit for a one-off run."),
   });
 
   async execute(input: { symbol: string; action: "BUY" | "SELL"; totalQuantity: number; slices: number; intervalSeconds?: number; mode?: string; runId?: string }, context: McpToolContext) {
@@ -551,17 +473,9 @@ function shapeAiSearchAgentAnswer(
 export class AISearchAgentSearchCommand implements IMcpToolCommand<{ query: string; limit?: number }> {
   readonly name = "ai_search_agent_search";
   readonly description = "Search the Cloudflare AI Search instance through the AiSearchAgent — the fleet's agent door onto the same instance the SearchHub knowledge surface serves. Searches the knowledge corpus, plus generated reports that have been indexed into the instance (report results are served only to the report's owner, and exist only when report indexing has run). Results are labelled with the serving path and keep their provenance; a degraded answer is returned as degraded — stated in the answer text — never dressed up as live results.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      query: { type: "string", description: "Natural language query e.g. NVDA data center revenue, PDT margin rules, or the topic of a generated report" },
-      limit: { type: "number", description: "Maximum results to return (default: 5)" },
-    },
-    required: ["query"],
-  };
   readonly zodSchema = z.object({
-    query: z.string(),
-    limit: z.number().optional(),
+    query: z.string().describe("Natural language query e.g. NVDA data center revenue, PDT margin rules, or the topic of a generated report"),
+    limit: z.number().optional().describe("Maximum results to return (default: 5)"),
   });
 
   async execute(input: { query: string; limit?: number }, context: McpToolContext): Promise<AiSearchAgentToolAnswer> {

@@ -14,12 +14,13 @@
  * proves the refusal without standing up the tenant store.
  */
 import { describe, expect, it } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { buildIntent } from "../src/mcps/openaimp/bizCopilotTenantCommands";
 import { ManageTenantsCommand } from "../src/mcps/openaimp/bizCopilotTenantCommands";
 
 describe("#5500 chat selects the data-provider axis", () => {
   it("P01 the schema names the provider and broker values a chat turn may choose", () => {
-    const schema = new ManageTenantsCommand().jsonSchema as {
+    const schema = zodSchemaToJsonSchema(new ManageTenantsCommand().zodSchema) as {
       properties: Record<string, { description?: string }>;
     };
     const provider = schema.properties.dataProviderId?.description ?? "";

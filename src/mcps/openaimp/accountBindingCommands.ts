@@ -47,13 +47,13 @@ function scrubAccountId(error: string, accountId?: string): string {
 const BrokerAccountBindingInputSchema = z.object({
   action: z
     .enum(["list", "get", "set", "clear", "validate", "registry_get", "registry_update"])
-    .default("list"),
-  broker: z.string().optional(),
-  mode: z.enum(["paper", "live"]).optional(),
-  accountType: z.string().optional(),
-  scope: z.enum(ACCOUNT_BINDING_SCOPES).optional(),
-  accountId: z.string().optional(),
-  accountName: z.string().optional(),
+    .default("list").describe("Operation to perform (default: list)."),
+  broker: z.string().optional().describe("Configured broker identifier."),
+  mode: z.enum(["paper", "live"]).optional().describe("Trading mode."),
+  accountType: z.enum(ACCOUNT_TYPES).optional().describe("Account asset class/type."),
+  scope: z.enum(ACCOUNT_BINDING_SCOPES).optional().describe("Binding scope."),
+  accountId: z.string().optional().describe("Specific account ID at the broker (required for action='set' unless accountName names the account)."),
+  accountName: z.string().optional().describe("Human-readable account label \u2014 switch by label without holding the account id (action='set')."),
   availableAccounts: z.array(z.record(z.string(), z.unknown())).optional(),
   registryPatch: z
     .object({
@@ -81,18 +81,6 @@ export class BrokerAccountBindingCommand implements IMcpToolCommand {
   readonly name = "broker_account_binding";
   readonly description =
     "Inspect, bind, or clear the active { broker, mode, accountType, accountId } account binding for the signed-in user across tenant, autopilot, copilot, or schedule scopes. Results never carry a full account id — bindings and accounts are masked. Set validates against the broker's real accounts (server-fetched); switch by account label (accountName) without holding an id.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      action: { type: "string", enum: ["list", "get", "set", "clear", "validate", "registry_get", "registry_update"], description: "Operation to perform (default: list)." },
-      broker: { type: "string", description: "Configured broker identifier." },
-      mode: { type: "string", enum: ["paper", "live"], description: "Trading mode." },
-      accountType: { type: "string", enum: [...ACCOUNT_TYPES], description: "Account asset class/type." },
-      scope: { type: "string", enum: [...ACCOUNT_BINDING_SCOPES], description: "Binding scope." },
-      accountId: { type: "string", description: "Specific account ID at the broker (required for action='set' unless accountName names the account)." },
-      accountName: { type: "string", description: "Human-readable account label — switch by label without holding the account id (action='set')." },
-    },
-  };
   readonly zodSchema = BrokerAccountBindingInputSchema;
 
   async execute(input: unknown, context: McpToolContext) {
