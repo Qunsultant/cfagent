@@ -32,6 +32,7 @@
  *     accepts auth material (pinned by source scan).
  */
 import { describe, it, expect } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -528,7 +529,7 @@ describe("tenancy (#1697, R7)", () => {
   it("tool input schemas carry no tenant field", () => {
     for (const name of NEW_TOOLS) {
       const tool = McpToolFactory.getTool(name)!;
-      expect(Object.keys(tool.jsonSchema.properties)).not.toContain("tenantId");
+      expect(Object.keys((zodSchemaToJsonSchema(tool.zodSchema) as any).properties)).not.toContain("tenantId");
     }
   });
 });

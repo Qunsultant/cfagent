@@ -90,6 +90,7 @@
  * slice (owner action); unset = legacy behavior.
  */
 import { describe, it, expect, vi } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -355,7 +356,7 @@ describe("goal.compile GOAL_COMPILE_MODE wiring (#1729, G01)", () => {
 describe("G02 pinned: goal.schedule pending only, REST create live behind an allow-list (#1729)", () => {
   it("goal.schedule carries no mode input and always returns pending with no enabled field", async () => {
     const cmd = new GoalScheduleCommand();
-    expect(Object.keys(cmd.jsonSchema.properties)).not.toContain("mode");
+    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties)).not.toContain("mode");
     const { context } = compileCtx();
     const out = await cmd.execute({ goal: NASDAQ_GOAL, ...BUDGET, cron: "0 9 * * *" }, context);
     expect(out.status).toBe("pending");
@@ -439,8 +440,8 @@ describe("G01/G04 no-new-surface pins (#1729)", () => {
       new AgentDbAuditHistoryCommand(),
       new AgentDbReportsListCommand(),
     ]) {
-      expect(Object.keys(tool.jsonSchema.properties)).not.toContain("tenantId");
-      expect(Object.keys(tool.jsonSchema.properties)).not.toContain("tenant");
+      expect(Object.keys((zodSchemaToJsonSchema(tool.zodSchema) as any).properties)).not.toContain("tenantId");
+      expect(Object.keys((zodSchemaToJsonSchema(tool.zodSchema) as any).properties)).not.toContain("tenant");
     }
     const agentDb = readFileSync(resolve(__dirname, "../src/mcps/openaimp/agentDbReadCommands.ts"), "utf8");
     expect(agentDb).toContain("resolveIaaaTenant");

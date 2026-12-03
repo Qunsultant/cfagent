@@ -22,6 +22,7 @@
  *    doc (the #4255 lesson — a tool missing from any fails CI).
  */
 import { describe, it, expect, beforeEach } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -272,8 +273,8 @@ describe("5175-S5-P03 MCP resolve_id", () => {
 
   it("declares a plain-string id input and rejects an empty id at validation", () => {
     expect(command.name).toBe("resolve_id");
-    expect(command.jsonSchema.required).toEqual(["id"]);
-    expect(command.jsonSchema.properties.id.type).toBe("string");
+    expect((zodSchemaToJsonSchema(command.zodSchema) as any).required).toEqual(["id"]);
+    expect((zodSchemaToJsonSchema(command.zodSchema) as any).properties.id.type).toBe("string");
     expect(command.zodSchema.parse({ id: runA })).toEqual({ id: runA });
     expect(() => command.zodSchema.parse({ id: "" })).toThrow();
     expect(() => command.zodSchema.parse({})).toThrow();

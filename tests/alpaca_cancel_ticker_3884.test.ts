@@ -13,6 +13,7 @@
  *      de-risking ticker cancel (stated asymmetry vs cancel-all).
  */
 import { describe, it, expect } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { cancelTickerOrders, recordScopedCancelOutcome } from "../src/services/orderCancellation";
 import { resolveTradingLimits } from "../src/trading";
@@ -174,7 +175,7 @@ describe("#3884 — records and surfaces", () => {
     const tool = McpToolFactory.getTool("alpaca_cancel_ticker");
     expect(tool).toBeDefined();
     expect(resolveToolScope("alpaca_cancel_ticker")).toBe("mcp:trade");
-    const properties = Object.keys(tool!.jsonSchema.properties);
+    const properties = Object.keys((zodSchemaToJsonSchema(tool!.zodSchema) as any).properties);
     for (const key of ["symbol", "orderClass", "orderSide", "ladderId", "placedAfter", "dryRun"]) {
       expect(properties).toContain(key);
     }

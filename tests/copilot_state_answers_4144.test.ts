@@ -29,7 +29,7 @@ describe("#4164 — state questions are answered from stock_copilot_status", () 
   it("the tool description names the strategy set and the broker/mode fields", () => {
     const src = read("src/mcps/openaimp/meshDoorCommands.ts");
     const block = src.slice(src.indexOf('readonly name = "stock_copilot_status"'));
-    const description = block.slice(0, block.indexOf("readonly jsonSchema"));
+    const description = block.slice(0, block.indexOf("readonly zodSchema"));
     expect(description).toContain("`strategies`");
     expect(description).toContain("`activeBroker`");
     expect(description).toContain("`activeMode`");

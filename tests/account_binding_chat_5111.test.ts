@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MockD1Database } from "./mock-d1";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { BrokerAccountBindingCommand } from "../src/mcps/openaimp/accountBindingCommands";
@@ -28,9 +29,9 @@ describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding 
     expect(bindingTool?.description).toContain("account binding");
   });
 
-  it("exposes every action in the model-visible schema (issue #5101: jsonSchema matches zodSchema)", () => {
-    const cmd = McpToolFactory.getTool("broker_account_binding") as unknown as { jsonSchema: { properties: { action: { enum: string[] } } } };
-    expect(cmd.jsonSchema.properties.action.enum).toEqual(
+  it("exposes every action in the model-visible schema (issue #5101: one zod schema)", () => {
+    const cmd = McpToolFactory.getTool("broker_account_binding")!;
+    expect((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties.action.enum).toEqual(
       expect.arrayContaining(["list", "get", "set", "clear", "validate", "registry_get", "registry_update"]),
     );
   });

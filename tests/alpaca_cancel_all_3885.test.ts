@@ -16,6 +16,7 @@
  *      and refreshes the table only after a completed cancel.
  */
 import { describe, it, expect } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { cancelAllOrders, recordScopedCancelOutcome } from "../src/services/orderCancellation";
 import { createInMemoryCancelPreviewStore, CANCEL_ALL_PREVIEW_TTL_MS } from "../src/services/cancelPreviewStore";
@@ -224,7 +225,7 @@ describe("#3885 — records and surfaces", () => {
     const tool = McpToolFactory.getTool("alpaca_cancel_all");
     expect(tool).toBeDefined();
     expect(resolveToolScope("alpaca_cancel_all")).toBe("mcp:trade");
-    expect(Object.keys(tool!.jsonSchema.properties)).toContain("confirm");
+    expect(Object.keys((zodSchemaToJsonSchema(tool!.zodSchema) as any).properties)).toContain("confirm");
     expect(tool!.description).toContain("two steps");
   });
 

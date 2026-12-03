@@ -295,16 +295,6 @@ export class AgentDbChainStatusCommand implements IMcpToolCommand<{
   readonly name = "agentdb.chain.status";
   readonly description =
     "Read a chain's projected status from AgentDB (latest chain + schedule rows, projection only — never durable-object state). Read-only: it writes nothing. The tenant is resolved from the caller's environment, never from arguments. Projection reads may lag one transition.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      chainId: {
-        type: "string",
-        description: "The persisted chain identity (the synthesized record id).",
-      },
-    },
-    required: ["chainId"],
-  };
   readonly zodSchema = z.object({
     chainId: z.string().min(1).describe("The persisted chain identity"),
   });
@@ -333,16 +323,6 @@ export class AgentDbJobsHistoryCommand implements IMcpToolCommand<{
   readonly name = "agentdb.jobs.history";
   readonly description =
     "List a chain's projected shard jobs from AgentDB (latest row per job, newest first, projection only — never durable-object state). Read-only: it writes nothing. The tenant is resolved from the caller's environment, never from arguments. Projection reads may lag one transition.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      chainId: {
-        type: "string",
-        description: "The chain the jobs ran (or were submitted) for.",
-      },
-    },
-    required: ["chainId"],
-  };
   readonly zodSchema = z.object({
     chainId: z.string().min(1).describe("The chain the jobs ran for"),
   });
@@ -371,16 +351,6 @@ export class AgentDbAuditHistoryCommand implements IMcpToolCommand<{
   readonly name = "agentdb.audit.history";
   readonly description =
     "List a chain's projected audit events from AgentDB (one row per lifecycle event, newest first, projection only — never durable-object state). Read-only: it writes nothing. The tenant is resolved from the caller's environment, never from arguments. Projection reads may lag one transition.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      chainId: {
-        type: "string",
-        description: "The chain the audit events belong to.",
-      },
-    },
-    required: ["chainId"],
-  };
   readonly zodSchema = z.object({
     chainId: z.string().min(1).describe("The chain the audit events belong to"),
   });
@@ -409,16 +379,6 @@ export class AgentDbReportsListCommand implements IMcpToolCommand<{
   readonly name = "agentdb.reports.list";
   readonly description =
     "List canonical reports from AgentDB (latest row per report, newest first; with reportId, that one report — projection only, never durable-object state). Read-only: it writes nothing, and report bodies are never included (the durable object holds the full copy). The tenant is resolved from the caller's environment, never from arguments. Projection reads may lag one transition.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      reportId: {
-        type: "string",
-        description:
-          "Optional canonical report id; when absent, all reports for the tenant are listed.",
-      },
-    },
-  };
   readonly zodSchema = z.object({
     reportId: z
       .string()
@@ -537,16 +497,6 @@ export class AgentDbTraceGetCommand implements IMcpToolCommand<{
   readonly name = "agentdb.trace.get";
   readonly description =
     "Assemble one mesh trace from AgentDB by its W3C trace id: the ordered hops a request left across the chat turn, mesh doors, async jobs, workflow starts/steps, projections, and A2A calls, with named breaks when the chain is incomplete. Read-only: it writes nothing. The tenant is resolved from the caller's environment, never from arguments; hops recorded under another tenant are excluded.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      traceId: {
-        type: "string",
-        description: "The W3C trace id (32 lowercase hex) minted at the request's ingress.",
-      },
-    },
-    required: ["traceId"],
-  };
   readonly zodSchema = z.object({
     traceId: z.string().min(1).describe("The W3C trace id (32 lowercase hex)"),
   });

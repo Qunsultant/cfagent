@@ -7,6 +7,7 @@
  */
 
 import { describe, it, expect, beforeEach } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";
 import type { Env } from "../src/types";
@@ -199,10 +200,6 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
       class CustomAuditReportCommand implements IMcpToolCommand<{ format: string }> {
         readonly name = "custom_audit_report";
         readonly description = "Generate custom compliance report";
-        readonly jsonSchema = {
-          type: "object" as const,
-          properties: { format: { type: "string" } },
-        };
         readonly zodSchema = z.object({ format: z.string().default("json") });
 
         async execute(input: { format: string }) {
@@ -280,7 +277,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
       // Commands do not have unwanted lifecycle methods forced upon them
       const cmd = new ListDatabaseTablesCommand();
       expect(cmd.execute).toBeDefined();
-      expect(cmd.jsonSchema).toBeDefined();
+      expect((zodSchemaToJsonSchema(cmd.zodSchema) as any)).toBeDefined();
       expect(cmd.zodSchema).toBeDefined();
     });
 

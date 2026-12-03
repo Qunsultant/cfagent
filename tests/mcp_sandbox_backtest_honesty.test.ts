@@ -16,6 +16,7 @@
  *   deterministic and genuinely computed, and uncomputable metrics are null.
  */
 import { describe, it, expect } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { SandboxService } from "../src/services/sandboxAgent";
 import { SandboxRunCommand, QuantBacktestCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
@@ -156,8 +157,8 @@ describe("run_quant_backtest — synthetic, labelled, genuinely computed (F7)", 
     const cmd = new QuantBacktestCommand();
     expect(cmd.description).toContain("SYNTHETIC");
     expect(cmd.description).toContain("NOT a backtest over historical market data");
-    expect(JSON.stringify(cmd.jsonSchema)).not.toContain("historical bars");
-    expect(JSON.stringify(cmd.jsonSchema)).toContain("synthetic");
+    expect(JSON.stringify((zodSchemaToJsonSchema(cmd.zodSchema) as any))).not.toContain("historical bars");
+    expect(JSON.stringify((zodSchemaToJsonSchema(cmd.zodSchema) as any))).toContain("synthetic");
   });
 
   it("source pin: no Math.random and no default-substituted metrics remain in the backtest path", () => {

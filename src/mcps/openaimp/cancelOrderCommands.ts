@@ -81,15 +81,6 @@ export class AlpacaCancelOrderCommand implements IMcpToolCommand {
   readonly description =
     "Cancel ONE Alpaca order by id. A bracket/OCO/OTO parent cancels its held legs too and the receipt counts them; cancelling a single leg is allowed and reports the parent that survived. An already-filled or otherwise final order refuses with cancel_not_possible naming its status — it never claims a cancel that did not happen.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      orderId: { type: "string", description: "The broker order id to cancel" },
-      reason: { type: "string", description: "Why the caller is cancelling (recorded in the audit trail; never sent to the broker)" },
-    },
-    required: ["orderId"],
-  };
-
   readonly zodSchema = z.object({
     orderId: z.string().min(1).describe("The broker order id to cancel"),
     reason: z.string().max(500).optional().describe("Caller's reason, recorded in the audit trail"),
@@ -156,32 +147,14 @@ export class AlpacaReplaceOrderCommand implements IMcpToolCommand<{
   readonly description =
     "Replace ONE open Alpaca order in place (PATCH /v2/orders/{id}): quantity, limit price, stop price, time-in-force or trail. Only the fields you state are sent, so an unstated term keeps its broker value. A bracket/OCO/OTO parent and an order that is no longer open are refused by name — nothing is cancelled and re-placed behind your back.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      orderId: { type: "string", description: "The broker order id to replace" },
-      quantity: { type: "number", description: "New quantity (omit to keep)" },
-      limit_price: { type: "number", description: "New limit price (omit to keep)" },
-      stop_price: { type: "number", description: "New stop trigger (omit to keep)" },
-      time_in_force: {
-        type: "string",
-        enum: [...TIME_IN_FORCE_VALUES],
-        description: "New time-in-force (omit to keep)",
-      },
-      trail_price: { type: "number", description: "New trail distance in dollars (omit to keep)" },
-      trail_percent: { type: "number", description: "New trail distance in percent (omit to keep)" },
-    },
-    required: ["orderId"],
-  };
-
   readonly zodSchema = z.object({
     orderId: z.string().min(1).describe("The broker order id to replace"),
-    quantity: z.number().positive().optional(),
-    limit_price: z.number().positive().optional(),
-    stop_price: z.number().positive().optional(),
-    time_in_force: z.enum([...TIME_IN_FORCE_VALUES] as [string, ...string[]]).optional(),
-    trail_price: z.number().positive().optional(),
-    trail_percent: z.number().positive().optional(),
+    quantity: z.number().positive().optional().describe("New quantity (omit to keep)"),
+    limit_price: z.number().positive().optional().describe("New limit price (omit to keep)"),
+    stop_price: z.number().positive().optional().describe("New stop trigger (omit to keep)"),
+    time_in_force: z.enum([...TIME_IN_FORCE_VALUES] as [string, ...string[]]).optional().describe("New time-in-force (omit to keep)"),
+    trail_price: z.number().positive().optional().describe("New trail distance in dollars (omit to keep)"),
+    trail_percent: z.number().positive().optional().describe("New trail distance in percent (omit to keep)"),
   });
 
   async execute(
@@ -236,17 +209,6 @@ export class AlpacaExerciseOptionCommand implements IMcpToolCommand<{ symbolOrCo
   readonly description =
     "Exercise an open long option contract position (POST /v2/positions/{symbol_or_contract_id}/exercise).";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbolOrContractId: {
-        type: "string",
-        description: "OCC option symbol (e.g. AAPL261218C00200000) or broker position contract id",
-      },
-    },
-    required: ["symbolOrContractId"],
-  };
-
   readonly zodSchema = z.object({
     symbolOrContractId: z.string().min(1).describe("OCC option symbol or contract id"),
   });
@@ -284,32 +246,14 @@ export class AlpacaCancelTickerCommand implements IMcpToolCommand {
   readonly description =
     "Cancel every open order for ONE symbol, optionally narrowed by order class (simple/market/limit/stop/stop_limit/bracket/oco/oto), side, ladder id or placement time. Returns a per-order receipt (id, class, status before/after). A dry run lists the targets and cancels nothing. A filter that matches nothing refuses with no_orders_matched rather than reporting zero cancels.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Ticker whose open orders should be cancelled (e.g. AAPL)" },
-      orderClass: {
-        type: "string",
-        enum: [...CANCEL_ORDER_CLASSES],
-        description: "Only cancels matching this class (a bracket parent is a bracket, not a limit order)",
-      },
-      orderSide: { type: "string", enum: ["buy", "sell"], description: "Only cancels orders on this side" },
-      ladderId: { type: "string", description: "Only cancels this ladder batch's rungs (lad_…)" },
-      placedAfter: { type: "string", description: "Only cancels orders placed at/after this instant (ISO timestamp or epoch ms)" },
-      dryRun: { type: "boolean", description: "List the targets and cancel nothing" },
-      reason: { type: "string", description: "Why the caller is cancelling (audited, never sent to the broker)" },
-    },
-    required: ["symbol"],
-  };
-
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(20).describe("Ticker to cancel"),
-    orderClass: z.enum(CANCEL_ORDER_CLASSES as unknown as [string, ...string[]]).optional(),
-    orderSide: z.enum(["buy", "sell"]).optional(),
-    ladderId: z.string().min(1).optional(),
-    placedAfter: z.union([z.string(), z.number()]).optional(),
-    dryRun: z.boolean().optional(),
-    reason: z.string().max(500).optional(),
+    orderClass: z.enum(CANCEL_ORDER_CLASSES as unknown as [string, ...string[]]).optional().describe("Only cancels matching this class (a bracket parent is a bracket, not a limit order)"),
+    orderSide: z.enum(["buy", "sell"]).optional().describe("Only cancels orders on this side"),
+    ladderId: z.string().min(1).optional().describe("Only cancels this ladder batch's rungs (lad_\u2026)"),
+    placedAfter: z.union([z.string(), z.number()]).optional().describe("Only cancels orders placed at/after this instant (ISO timestamp or epoch ms)"),
+    dryRun: z.boolean().optional().describe("List the targets and cancel nothing"),
+    reason: z.string().max(500).optional().describe("Why the caller is cancelling (audited, never sent to the broker)"),
   });
 
   async execute(
@@ -369,19 +313,10 @@ export class AlpacaCancelAllCommand implements IMcpToolCommand {
   readonly description =
     "Cancel EVERY open Alpaca order, always in two steps. The first call returns a preview (count, symbols, classes, oldest/newest) and a single-use token; nothing is cancelled. The second call with that token cancels exactly the orders the preview listed. Refuses above the configured cancelMaxCount (reporting the real count) and refuses when no cap is configured. Tokens are single-use and expire.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      confirm: { type: "string", description: "The preview token returned by the first call. Omit to get a preview." },
-      dryRun: { type: "boolean", description: "Return the preview and issue no token; cancels nothing" },
-      reason: { type: "string", description: "Why the caller is cancelling (audited, never sent to the broker)" },
-    },
-  };
-
   readonly zodSchema = z.object({
-    confirm: z.string().min(1).optional(),
-    dryRun: z.boolean().optional(),
-    reason: z.string().max(500).optional(),
+    confirm: z.string().min(1).optional().describe("The preview token returned by the first call. Omit to get a preview."),
+    dryRun: z.boolean().optional().describe("Return the preview and issue no token; cancels nothing"),
+    reason: z.string().max(500).optional().describe("Why the caller is cancelling (audited, never sent to the broker)"),
   });
 
   async execute(

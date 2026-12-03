@@ -12,6 +12,7 @@
  *      reason (through the `trading_limits` introspection).
  */
 import { describe, it, expect } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import {
   ADVANCED_ORDER_TYPES,
@@ -180,7 +181,7 @@ describe("#3892 — the copilot enumerates per broker", () => {
 
   it("the placeable-type enum is DERIVED from the registry, not a second list", () => {
     const tool = McpToolFactory.getTool("alpaca_place_order")!;
-    const enumValues = (tool.jsonSchema.properties as Record<string, any>).type.enum as string[];
+    const enumValues = ((zodSchemaToJsonSchema(tool.zodSchema) as any).properties as Record<string, any>).type.enum as string[];
     const expected = ADVANCED_ORDER_TYPES.filter(
       (entry) =>
         entry.broker.alpaca !== "none" &&

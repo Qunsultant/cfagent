@@ -42,11 +42,6 @@ export class RunDeliverJobCommand
   readonly name = "run_deliver_job";
   readonly description =
     "Run a data-provider deliver job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the generate job's persisted generated dataset (it never fetches live and never re-renders), delivers each persisted report to the configured channels (Slack, email, webhook, and the UX surfaces), and records every delivery with its outcome per channel: a failed channel retries independently, a channel a deployment does not configure records not_configured with its reason — never a fake delivered state — and a (report, channel) pair an earlier run over the same generated copy already delivered is recorded already_delivered without sending again, so a resume re-delivers only what did not complete. Examples: source \"yahoo nasdaq100 deliver\" delivers the Yahoo Nasdaq-100 generated copy; \"sp100 deliver\", \"deliver alpaca\", \"deliver etrade\", \"deliver public\" run those copies' deliver jobs. A run with no persisted generated copy is refused by name (DELIVER_INPUT_MISSING). Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: { source: SOURCE_PROPERTY },
-    required: ["source"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Deliver job source or name"),
   });
@@ -70,11 +65,6 @@ export class GetDeliverJobStatusCommand
   readonly name = "get_deliver_job_status";
   readonly description =
     "Report one deliver job's status: the pipeline state, the last run's outcome, channel pairs delivered in the delivery copy, data freshness (age + stale label), the lineage of the delivery copy (which generate run it derives from), each report's per-channel delivery outcomes (delivered / failed / not_configured / already_delivered), recent run history, and the next scheduled run. A deliver job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: { source: SOURCE_PROPERTY },
-    required: ["source"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Deliver job source or name"),
   });
@@ -95,7 +85,6 @@ export class ListDeliverJobsCommand implements IMcpToolCommand<{}> {
   readonly name = "list_deliver_jobs";
   readonly description =
     "List every deliver job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, channel pairs delivered in the delivery copy, freshness, lineage, per-channel outcomes, and next scheduled run. Requires the chat turn's acting identity.";
-  readonly jsonSchema = { type: "object" as const, properties: {} };
   readonly zodSchema = z.object({});
 
   async execute(_input: {}, context: McpToolContext) {
@@ -115,18 +104,6 @@ export class ManageDeliverJobCommand
   readonly name = "manage_deliver_job";
   readonly description =
     "Apply one management operation to a deliver job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint — a resumed deliver run re-delivers only the channels that did not complete), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      source: SOURCE_PROPERTY,
-      action: {
-        type: "string",
-        enum: ["pause", "resume", "cancel", "retry"],
-        description: "The management operation to apply.",
-      },
-    },
-    required: ["source", "action"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Deliver job source or name"),
     action: z

@@ -14,6 +14,7 @@
  *   6. `fixedGrid` (#3673) is untouched and remains the default.
  */
 import { describe, it, expect } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import {
   BaseBreakoutLadder,
@@ -313,7 +314,7 @@ describe("#3887 — the continuation state machine", () => {
 describe("#3887 — the tool surface", () => {
   it("the ladder tool declares baseBreakout and keeps fixedGrid the default", () => {
     const tool = McpToolFactory.getTool("alpaca_place_bracket_ladder")!;
-    const properties = tool.jsonSchema.properties as Record<string, any>;
+    const properties = (zodSchemaToJsonSchema(tool.zodSchema) as any).properties as Record<string, any>;
     expect(properties.entry_mode.enum).toEqual(["fixedGrid", "baseBreakout"]);
     expect(tool.description).toContain("bracket ladder");
     const source = readFileSync("src/mcps/openaimp/marketDataCommands.ts", "utf8");

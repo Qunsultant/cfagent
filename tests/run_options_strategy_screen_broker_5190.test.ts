@@ -4,6 +4,7 @@
  * pins the tool contract.
  */
 import { describe, expect, it } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { RunOptionsStrategyScreenCommand } from "../src/mcps/openaimp/meshDoorCommands";
 
 const command = new RunOptionsStrategyScreenCommand();
@@ -29,7 +30,7 @@ describe("run_options_strategy_screen run target (#5190)", () => {
   });
 
   it("describes the broker argument in the published JSON schema", () => {
-    const broker = (command.jsonSchema as any).properties.broker;
+    const broker = ((zodSchemaToJsonSchema(command.zodSchema) as any) as any).properties.broker;
 
     expect(broker.enum).toEqual(["etrade", "alpaca", "public"]);
     expect(String(broker.description)).toContain("option chains");

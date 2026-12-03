@@ -73,21 +73,11 @@ export class RunFeedJobCommand
   readonly name = "run_feed_job";
   readonly description =
     "Run a data-provider feed job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run pulls the source's dataset through the provider port and persists it as the platform's local copy. Examples: source \"yahoo\" runs the Yahoo Nasdaq-100 quotes job; \"alpaca\", \"etrade\", \"public\" run those providers' quotes jobs; \"nasdaq100\" refreshes the stored Nasdaq-100 universe; \"sp100\" runs Yahoo quotes over the S&P 100; \"fundamentals\" runs the Yahoo fundamentals job; \"technicals\" runs the Yahoo technicals job (persisted daily bars for enrich RSI/MACD/ATR and the screener UX); \"sentiment\" runs the Yahoo sentiment job (persisted news sentiment for enrich and the screener UX). Optional run inputs (#6682): universe (the stored list a parameterized job pulls), symbols (explicit tickers — the fetch set is exactly these), dataset. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      source: SOURCE_PROPERTY,
-      universe: { type: "string", description: "Run input: the stored universe list a parameterized feed job pulls (e.g. nasdaq100, sp100)." },
-      symbols: { type: "array", items: { type: "string" }, description: "Run input: explicit tickers; the pull fetches exactly these symbols." },
-      dataset: { type: "string", description: "Run input: the dataset to pull (quotes, fundamentals, historicalBars, news, optionsChains, screenUniverse)." },
-    },
-    required: ["source"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Feed job source or name"),
-    universe: z.string().min(1).optional(),
-    symbols: z.array(z.string().min(1)).optional(),
-    dataset: z.string().min(1).optional(),
+    universe: z.string().min(1).optional().describe("Run input: the stored universe list a parameterized feed job pulls (e.g. nasdaq100, sp100)."),
+    symbols: z.array(z.string().min(1)).optional().describe("Run input: explicit tickers; the pull fetches exactly these symbols."),
+    dataset: z.string().min(1).optional().describe("Run input: the dataset to pull (quotes, fundamentals, historicalBars, news, optionsChains, screenUniverse)."),
   });
 
   async execute(
@@ -122,11 +112,6 @@ export class GetFeedJobStatusCommand
   readonly name = "get_feed_job_status";
   readonly description =
     "Report one feed job's status: the pipeline state (idle/running/paused/completed/failed), the last run's outcome, rows persisted in the local copy, data freshness (age + stale label), recent run history, and the next scheduled run. A source that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: { source: SOURCE_PROPERTY },
-    required: ["source"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Feed job source or name"),
   });
@@ -152,7 +137,6 @@ export class ListFeedJobsCommand implements IMcpToolCommand<{}> {
   readonly name = "list_feed_jobs";
   readonly description =
     "List every feed job (Yahoo quotes, fundamentals, technicals, and sentiment, Yahoo S&P 100 quotes, Alpaca, E*TRADE, Public, and the Nasdaq-100 universe job) with its merged status: pipeline state, last run, rows persisted, freshness, and next scheduled run. Requires the chat turn's acting identity.";
-  readonly jsonSchema = { type: "object" as const, properties: {} };
   readonly zodSchema = z.object({});
 
   async execute(_input: {}, context: McpToolContext) {
@@ -172,18 +156,6 @@ export class ManageFeedJobCommand
   readonly name = "manage_feed_job";
   readonly description =
     "Apply one management operation to a feed job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      source: SOURCE_PROPERTY,
-      action: {
-        type: "string",
-        enum: ["pause", "resume", "cancel", "retry"],
-        description: "The management operation to apply.",
-      },
-    },
-    required: ["source", "action"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Feed job source or name"),
     action: z
@@ -301,11 +273,6 @@ export class GetFeedJobScheduleCommand
   readonly name = "get_feed_job_schedule";
   readonly description =
     "Report one feed job's STORED schedule — whether it is enabled, its cadence (an interval like \"every 60 minutes\" or a cron expression), and the next scheduled run when known — from the same surface view the Data Providers UX renders. A job with no stored definition reports schedule as null: an honest unknown, never a cadence fabricated from the registry default. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: { source: SOURCE_PROPERTY },
-    required: ["source"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Feed job source or name"),
   });
@@ -338,25 +305,6 @@ export class SetFeedJobScheduleCommand
   readonly name = "set_feed_job_schedule";
   readonly description =
     "Set one feed job's stored schedule through the pipeline host's control plane (the configure door the Data Providers schedule route uses): enable or disable the schedule, set its cadence in minutes, or set a cron expression. The patch merges over the stored schedule — disabling never loses the cadence and a cadence change never flips enablement. An invalid patch refuses with FEED_JOB_SCHEDULE_INVALID before any write. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      source: SOURCE_PROPERTY,
-      enabled: {
-        type: "boolean",
-        description: "Enable or disable the job's schedule.",
-      },
-      intervalMinutes: {
-        type: "number",
-        description: "The cadence in whole minutes (a positive integer).",
-      },
-      cron: {
-        type: "string",
-        description: "A cron expression instead of an interval cadence.",
-      },
-    },
-    required: ["source"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Feed job source or name"),
     enabled: z.boolean().optional().describe("Enable or disable the schedule"),

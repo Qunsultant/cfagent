@@ -1,0 +1,3 @@
+### Changed
+
+- **MCP tool schemas are now generated from the one zod definition (Qunsultant/cfagent#7055, G1 of #6439):** every tool's advertised `inputSchema` is derived from its zod schema at catalogue build, and the 151 hand-written schema duplicates are deleted — the catalogue, the docs, and the validation now read the same definition, so they cannot disagree. Descriptions and limits that lived only in the hand-written copies moved into the zod schemas; the bracket-ladder tool gains the six percent/idempotency inputs its handler already read but its schema omitted. The API/MCP generation supraway is defined in `docs/supra/supraway.md`: one zod schema per operation, everything else generated.

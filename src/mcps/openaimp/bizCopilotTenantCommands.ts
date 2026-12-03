@@ -144,7 +144,6 @@ function resolveAxisValue(axis: "provider" | "broker", raw: string): string {
   throw new Error(`${one.code}: ${one.message}`);
 }
 
-
 /** Exported for the #5500 pin — a pure function; no production caller changes. */
 export function buildIntent(input: ManageTenantsInput): BizCopilotTenantIntent {
   switch (input.action) {
@@ -188,43 +187,6 @@ export class ManageTenantsCommand implements IMcpToolCommand<ManageTenantsInput,
   readonly name = "manage_tenants";
   readonly description =
     "Tenant administration through BizCopilot chat — list, create, detail, settings read/update; membership writes are read-only and refused — via the Tenants page's own routes, with the same store-operator gate, session-scoped identity, and audit as the page path. Every action except list needs a tenant id: ask the user for it when it is missing. Report the outcome with the Tenants page link from the result.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      action: {
-        type: "string",
-        enum: [...BIZCOPILOT_TENANT_TOOL_ACTIONS],
-        description: "Tenant administration operation (the six BizCopilot tenant activities)",
-      },
-      tenantId: {
-        type: "string",
-        description:
-          "Tenant id — required for every action except list. When it is missing, ask the user for it instead of calling without it.",
-      },
-      userId: {
-        type: "string",
-        description: "User id for membership-write-refused (the member the write names).",
-      },
-      adsEnabled: { type: "boolean", description: "Settings-update: turn ads on/off for the tenant." },
-      autoRefreshEnabled: {
-        type: "boolean",
-        description: "Settings-update: turn auto-refresh on/off for the tenant.",
-      },
-      autoRefreshIntervalS: {
-        type: "number",
-        description: "Settings-update: auto-refresh interval in seconds.",
-      },
-      dataProviderId: {
-        type: "string",
-        description: `Settings-update: data provider id. Known: ${PROVIDER_IDS}. An unknown id refuses by name (#5500).`,
-      },
-      brokerId: {
-        type: "string",
-        description: `Settings-update: broker id. Known: ${BROKER_IDS}. An unknown id refuses by name (#5500).`,
-      },
-    },
-    required: ["action"],
-  };
   readonly zodSchema = ManageTenantsInputSchema;
 
   constructor(private readonly seams: ManageTenantsCommandSeams = {}) {}

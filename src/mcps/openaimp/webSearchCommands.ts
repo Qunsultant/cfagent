@@ -29,17 +29,6 @@ export class WebSearchCommand
   readonly name = "web_search";
   readonly description =
     "Search the open web through the configured provider chain — free/keyless first: SearXNG (when SEARXNG_BASE_URL is set), DuckDuckGo (keyless), then Brave (when keyed) — and return result titles, URLs, and snippets with the provider that served named in the result. A provider failure falls through to the next; an empty chain fails with a named web_search_provider_not_configured error and an exhausted chain with web_search_all_providers_failed — it never fabricates results. For platform documentation use query_platform_knowledge; for the internal corpus use knowledge_search.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      query: { type: "string", description: "Web search query" },
-      count: {
-        type: "number",
-        description: "Maximum results to return, clamped to 1–10 (default 5)",
-      },
-    },
-    required: ["query"],
-  };
   readonly zodSchema = z.object({
     query: z.string().min(1).describe("Web search query"),
     count: z.number().optional().describe("Maximum results, clamped to 1–10 (default 5)"),

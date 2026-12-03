@@ -170,29 +170,6 @@ export class GoalCompileCommand implements IMcpToolCommand<{
   readonly name = "goal.compile";
   readonly description =
     "Compile a plain-text goal into a validated capability chain over the Phase 1 registry (feed → generate → store → serve → deliver, budget-capped), with any prior-plan reuse from composition memory reported with provenance. Compile output is data, not execution: it runs nothing, sends nothing, and creates no schedule. #1729: the optional `mode` input selects GOAL_COMPILE_MODE (auto | fresh, run > session > user > global env > auto); an unrecognized value fails closed to auto with a goal.config_error audit.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      goal: {
-        type: "string",
-        description:
-          "Plain-text goal, e.g. 'Create a NASDAQ100 screen and send it to Slack' or \"Send yesterday's report by email\".",
-      },
-      budgetCents: {
-        type: "integer",
-        description: "Declared budget in cents; the compiled budget must not exceed its cap.",
-      },
-      budgetCapCents: {
-        type: "integer",
-        description: "Optional budget cap in cents; null when uncapped.",
-      },
-      mode: {
-        type: "string",
-        description: "#1729 run-level GOAL_COMPILE_MODE override (auto | fresh)",
-      },
-    },
-    required: ["goal", "budgetCents"],
-  };
   readonly zodSchema = z.object({
     goal: z.string().min(1).describe("Plain-text goal to compile"),
     budgetCents: z.number().int().nonnegative().describe("Declared budget in cents"),
@@ -310,34 +287,6 @@ export class GoalScheduleCommand implements IMcpToolCommand<{
   readonly name = "goal.schedule";
   readonly description =
     "Synthesize a schedule/job record from a compiled chain (or from a goal compiled first). ALWAYS returns a PENDING record only: it never goes live without human confirmation, and the approval step is the only path to live. A pending record never fires, even when its cron is due. This tool creates no scheduled job, no goal-list entry, and no async job.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      goal: {
-        type: "string",
-        description:
-          "Plain-text goal to compile first (used when chain is not supplied).",
-      },
-      chain: {
-        type: "object",
-        description:
-          "A compiled chain (goal.compile output) to synthesize. When supplied, goal/budgetCents are ignored.",
-      },
-      budgetCents: {
-        type: "integer",
-        description: "Declared budget in cents, used when compiling from a goal.",
-      },
-      budgetCapCents: {
-        type: "integer",
-        description: "Optional budget cap in cents.",
-      },
-      cron: {
-        type: "string",
-        description:
-          "Cron expression for recurring chains (required); must be absent for one-shot chains.",
-      },
-    },
-  };
   readonly zodSchema = z.object({
     goal: z.string().min(1).optional().describe("Plain-text goal to compile first"),
     chain: z.any().optional().describe("A compiled chain to synthesize"),
@@ -415,17 +364,6 @@ export class ChainRunCommand implements IMcpToolCommand<{ chain: CompiledChain }
   readonly name = "chain.run";
   readonly description =
     "Run a compiled chain: re-validates it first (registry, stages, order, budget), then reports one result per leg in order. Creates no scheduled job and performs no paid action; legs with no executor callable from the MCP context are reported as unimplemented rather than invented. A failed leg skips later legs.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      chain: {
-        type: "object",
-        description:
-          "A compiled chain (goal.compile output): goal, validated steps, budgetCents, budgetCapCents, recurrence, reusesStoredReport.",
-      },
-    },
-    required: ["chain"],
-  };
   readonly zodSchema = z.object({
     chain: z.any().describe("A compiled chain to run"),
   });

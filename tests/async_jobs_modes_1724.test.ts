@@ -92,6 +92,7 @@
  * behavior pins fail before the call-site wiring lands.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
@@ -424,7 +425,7 @@ describe("M04 list envelope (MCP list_async_jobs)", () => {
     );
   });
   it("the list tool schema exposes the optional envelope input (string-typed, so invalid values reach the resolver + audit)", () => {
-    expect((listCmd.jsonSchema.properties as any).envelope).toBeDefined();
+    expect(((zodSchemaToJsonSchema(listCmd.zodSchema) as any).properties as any).envelope).toBeDefined();
     expect(listCmd.zodSchema.safeParse({ envelope: "nocount" }).success).toBe(true);
     // Deliberately NOT an enum (the #1723 `mode` precedent): a bogus
     // value passes schema validation and fails closed in execute(),

@@ -27,6 +27,7 @@
  * ETradeDurableFiberService over the same DatabaseORM/event store.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import {
@@ -411,8 +412,8 @@ describe("execute_durable_twap runId resume (MCP command, #2763)", () => {
 
   it("schema carries the optional runId input", () => {
     const cmd = new DurableTWAPOrderCommand();
-    expect((cmd.jsonSchema.properties as any).runId).toBeDefined();
-    expect(cmd.jsonSchema.required).not.toContain("runId");
+    expect(((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties as any).runId).toBeDefined();
+    expect((zodSchemaToJsonSchema(cmd.zodSchema) as any).required).not.toContain("runId");
   });
 
   it("an interrupted command invocation resumes under the same runId and audits resumed:true", async () => {

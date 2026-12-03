@@ -34,24 +34,9 @@ export class BrokerOrderCancelCommand
   readonly name = "broker_order_cancel";
   readonly description =
     "Cancel ONE open order on whichever broker holds it, chosen by the platform's broker selection — never by the caller. Works for any routed broker that declares order cancellation; a broker without the capability refuses by name and no other broker is asked to cancel it. Where the platform has its own cancellation engine, that engine runs (bracket/OCO family and leg semantics; a filled order refuses). The receipt names the broker and its reported status. Synchronous: the call returns the definitive outcome, not a queue receipt. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      orderId: {
-        type: "string",
-        description: "The broker order id to cancel",
-      },
-      reason: {
-        type: "string",
-        description:
-          "Optional note explaining the cancel; audited, never sent to the broker",
-      },
-    },
-    required: ["orderId"],
-  };
   readonly zodSchema = z.object({
-    orderId: z.string().min(1),
-    reason: z.string().max(500).optional(),
+    orderId: z.string().min(1).describe("The broker order id to cancel"),
+    reason: z.string().max(500).optional().describe("Optional note explaining the cancel; audited, never sent to the broker"),
   });
 
   async execute(input: BrokerOrderCancelToolInput, context: McpToolContext) {
@@ -97,30 +82,14 @@ export class BrokerOrderReplaceCommand
   readonly name = "broker_order_replace";
   readonly description =
     "Replace ONE open order in place on whichever broker holds it, chosen by the platform's broker selection — never by the caller. Only the fields you state are sent, so an unstated term keeps its broker value; at least one change is required. A broker that cannot replace an open order refuses by name — nothing is cancelled and re-placed (that would drop queue position and detach bracket legs). A compound parent and an order that is no longer open are refused by name. Synchronous: the call returns the definitive outcome, not a queue receipt. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      orderId: { type: "string", description: "The broker order id to replace" },
-      quantity: { type: "number", description: "New quantity (omit to keep)" },
-      limit_price: { type: "number", description: "New limit price (omit to keep)" },
-      stop_price: { type: "number", description: "New stop trigger (omit to keep)" },
-      time_in_force: {
-        type: "string",
-        description: "New time-in-force (omit to keep)",
-      },
-      trail_price: { type: "number", description: "New trail distance in dollars (omit to keep)" },
-      trail_percent: { type: "number", description: "New trail distance in percent (omit to keep)" },
-    },
-    required: ["orderId"],
-  };
   readonly zodSchema = z.object({
-    orderId: z.string().min(1),
-    quantity: z.number().positive().optional(),
-    limit_price: z.number().positive().optional(),
-    stop_price: z.number().positive().optional(),
-    time_in_force: z.string().min(1).optional(),
-    trail_price: z.number().positive().optional(),
-    trail_percent: z.number().positive().optional(),
+    orderId: z.string().min(1).describe("The broker order id to replace"),
+    quantity: z.number().positive().optional().describe("New quantity (omit to keep)"),
+    limit_price: z.number().positive().optional().describe("New limit price (omit to keep)"),
+    stop_price: z.number().positive().optional().describe("New stop trigger (omit to keep)"),
+    time_in_force: z.string().min(1).optional().describe("New time-in-force (omit to keep)"),
+    trail_price: z.number().positive().optional().describe("New trail distance in dollars (omit to keep)"),
+    trail_percent: z.number().positive().optional().describe("New trail distance in percent (omit to keep)"),
   });
 
   async execute(input: BrokerOrderReplaceToolInput, context: McpToolContext) {
@@ -179,35 +148,18 @@ export class BrokerOrderPreviewCommand
   readonly name = "broker_order_preview";
   readonly description =
     "Preview an order at a broker and return the broker's own computed terms: symbol, action, quantity, order type, optional limit/stop, time-in-force, equity or options legs. The broker may be named or omitted (omitted = the platform's selected broker). PLACES NOTHING and stores no draft — this is a dry run. An order that a broker cannot preview refuses by name, an unconfigured broker returns its connect-flow code, and an invalid term (action, type, quantity, price, time-in-force, asset class/legs) is refused before the broker is called. To create an approvable order, use propose_stock_trade and the approval flow. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Ticker symbol (equity) or underlying (options)" },
-      orderAction: { type: "string", enum: ["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"] },
-      quantity: { type: "number", description: "Positive whole number of shares/contracts" },
-      orderType: { type: "string", enum: ["MARKET", "LIMIT", "STOP", "STOP_LIMIT"] },
-      broker: { type: "string", description: "Optional routed broker; omit for the selected broker" },
-      limit_price: { type: "number", description: "Limit price for LIMIT/STOP_LIMIT" },
-      stop_price: { type: "number", description: "Stop trigger for STOP/STOP_LIMIT" },
-      time_in_force: { type: "string", description: "Optional time-in-force (DAY, GTC, ...)" },
-      asset_class: { type: "string", enum: ["equity", "options"] },
-      option_legs: { type: "array", description: "Option contract legs (options only)", items: { type: "object" } },
-      strategy_net_debit: { type: "number", description: "Optional net debit for a multi-leg strategy" },
-    },
-    required: ["symbol", "orderAction", "quantity", "orderType"],
-  };
   readonly zodSchema = z.object({
-    symbol: z.string().min(1),
+    symbol: z.string().min(1).describe("Ticker symbol (equity) or underlying (options)"),
     orderAction: z.enum(["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"]),
-    quantity: z.number().int().positive(),
+    quantity: z.number().int().positive().describe("Positive whole number of shares/contracts"),
     orderType: z.enum(["MARKET", "LIMIT", "STOP", "STOP_LIMIT"]),
-    broker: z.string().min(1).optional(),
-    limit_price: z.number().positive().optional(),
-    stop_price: z.number().positive().optional(),
-    time_in_force: z.string().min(1).optional(),
+    broker: z.string().min(1).optional().describe("Optional routed broker; omit for the selected broker"),
+    limit_price: z.number().positive().optional().describe("Limit price for LIMIT/STOP_LIMIT"),
+    stop_price: z.number().positive().optional().describe("Stop trigger for STOP/STOP_LIMIT"),
+    time_in_force: z.string().min(1).optional().describe("Optional time-in-force (DAY, GTC, ...)"),
     asset_class: z.enum(["equity", "options"]).optional(),
-    option_legs: z.array(z.record(z.string(), z.unknown())).optional(),
-    strategy_net_debit: z.number().optional(),
+    option_legs: z.array(z.record(z.string(), z.unknown())).optional().describe("Option contract legs (options only)"),
+    strategy_net_debit: z.number().optional().describe("Optional net debit for a multi-leg strategy"),
   });
 
   async execute(input: BrokerOrderPreviewToolInput, context: McpToolContext) {
@@ -265,27 +217,14 @@ export class BrokerOrderCreateCommand
   readonly name = "broker_order_create";
   readonly description =
     "Create a stock order on the platform-selected broker (or a named one) and submit it for approval, in one synchronous call. Returns the broker's pending-approval proposal and the approval run's id. PLACES NOTHING: a human decides the approval and the workflow's settle step executes; no order reaches the broker for execution from this tool. An invalid action/quantity/price is refused before the broker is called, and a broker that returns no proposal is reported with its status instead of an invented success. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Ticker symbol" },
-      action: { type: "string", enum: ["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"] },
-      quantity: { type: "number", description: "Positive share quantity" },
-      order_type: { type: "string", enum: ["MARKET", "LIMIT", "STOP", "STOP_LIMIT"] },
-      limit_price: { type: "number", description: "Limit price for LIMIT/STOP_LIMIT" },
-      stop_price: { type: "number", description: "Stop trigger for STOP/STOP_LIMIT" },
-      provider: { type: "string", description: "Optional routed broker; omit for the selected broker" },
-    },
-    required: ["symbol", "action", "quantity"],
-  };
   readonly zodSchema = z.object({
-    symbol: z.string().min(1),
+    symbol: z.string().min(1).describe("Ticker symbol"),
     action: z.enum(["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"]),
-    quantity: z.number().positive(),
+    quantity: z.number().positive().describe("Positive share quantity"),
     order_type: z.enum(["MARKET", "LIMIT", "STOP", "STOP_LIMIT"]).optional(),
-    limit_price: z.number().positive().optional(),
-    stop_price: z.number().positive().optional(),
-    provider: z.string().min(1).optional(),
+    limit_price: z.number().positive().optional().describe("Limit price for LIMIT/STOP_LIMIT"),
+    stop_price: z.number().positive().optional().describe("Stop trigger for STOP/STOP_LIMIT"),
+    provider: z.string().min(1).optional().describe("Optional routed broker; omit for the selected broker"),
   });
 
   async execute(input: BrokerOrderCreateToolInput, context: McpToolContext) {
@@ -333,17 +272,9 @@ export class BrokerOrdersListCommand
   readonly name = "broker_orders_list";
   readonly description =
     "List open or all orders on the platform's selected broker (never caller-supplied). Optional symbol filter returns matching orders only. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      status: { type: "string", enum: ["open", "all"], description: "Order status filter (default open)" },
-      symbol: { type: "string", description: "Optional ticker symbol filter" },
-    },
-    required: [],
-  };
   readonly zodSchema = z.object({
-    status: z.enum(["open", "all"]).optional(),
-    symbol: z.string().min(1).optional(),
+    status: z.enum(["open", "all"]).optional().describe("Order status filter (default open)"),
+    symbol: z.string().min(1).optional().describe("Optional ticker symbol filter"),
   });
 
   async execute(input: BrokerOrdersListToolInput, context: McpToolContext) {
@@ -388,27 +319,14 @@ export class BrokerOrderCancelTickerCommand
   readonly name = "broker_order_cancel_ticker";
   readonly description =
     "Cancel open orders for ONE ticker symbol on the platform's selected broker. A broker without orderCancel refuses by name. Supports dry_run and optional filters (order_class, order_side, ladder_id, placed_after). Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Ticker symbol whose open orders should be cancelled" },
-      order_class: { type: "string", description: "Optional order class filter" },
-      order_side: { type: "string", description: "Optional order side filter" },
-      ladder_id: { type: "string", description: "Optional ladder id filter" },
-      placed_after: { type: "string", description: "Optional ISO timestamp filter" },
-      dry_run: { type: "boolean", description: "If true, previews matching orders without cancelling" },
-      reason: { type: "string", description: "Optional audit note" },
-    },
-    required: ["symbol"],
-  };
   readonly zodSchema = z.object({
-    symbol: z.string().min(1),
-    order_class: z.string().min(1).optional(),
-    order_side: z.string().min(1).optional(),
-    ladder_id: z.string().min(1).optional(),
-    placed_after: z.string().min(1).optional(),
-    dry_run: z.boolean().optional(),
-    reason: z.string().max(500).optional(),
+    symbol: z.string().min(1).describe("Ticker symbol whose open orders should be cancelled"),
+    order_class: z.string().min(1).optional().describe("Optional order class filter"),
+    order_side: z.string().min(1).optional().describe("Optional order side filter"),
+    ladder_id: z.string().min(1).optional().describe("Optional ladder id filter"),
+    placed_after: z.string().min(1).optional().describe("Optional ISO timestamp filter"),
+    dry_run: z.boolean().optional().describe("If true, previews matching orders without cancelling"),
+    reason: z.string().max(500).optional().describe("Optional audit note"),
   });
 
   async execute(input: BrokerOrderCancelTickerToolInput, context: McpToolContext) {
@@ -459,19 +377,10 @@ export class BrokerOrderCancelAllCommand
   readonly name = "broker_order_cancel_all";
   readonly description =
     "Cancel EVERY open order on the platform's selected broker in two steps: a bare call returns a preview and single-use confirm token and cancels NOTHING; a second call with confirm=<token> executes the cancellations. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      confirm: { type: "string", description: "Single-use confirmation token from the preview call" },
-      dry_run: { type: "boolean", description: "If true, returns the preview without cancelling" },
-      reason: { type: "string", description: "Optional audit note" },
-    },
-    required: [],
-  };
   readonly zodSchema = z.object({
-    confirm: z.string().min(1).optional(),
-    dry_run: z.boolean().optional(),
-    reason: z.string().max(500).optional(),
+    confirm: z.string().min(1).optional().describe("Single-use confirmation token from the preview call"),
+    dry_run: z.boolean().optional().describe("If true, returns the preview without cancelling"),
+    reason: z.string().max(500).optional().describe("Optional audit note"),
   });
 
   async execute(input: BrokerOrderCancelAllToolInput, context: McpToolContext) {

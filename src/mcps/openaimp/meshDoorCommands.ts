@@ -254,15 +254,6 @@ export class ListScheduledGoalsCommand implements IMcpToolCommand<{
   readonly name = "list_scheduled_goals";
   readonly description =
     "List the scheduled-goal catalogue through the ScheduledAgent door, or inspect one goal when goalId is given. Read-only. Requires the chat turn's acting identity; the catalogue is the shared operator catalogue the schedule routes expose to any signed-in user.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      goalId: {
-        type: "string",
-        description: "Optional: return only the goal with this id (an unknown id is an error, not an empty list).",
-      },
-    },
-  };
   readonly zodSchema = z.object({
     goalId: z.string().min(1).optional().describe("Optional goal id to inspect"),
   });
@@ -293,16 +284,6 @@ export class TriggerScheduledGoalCommand implements IMcpToolCommand<{
   readonly name = "trigger_scheduled_goal";
   readonly description =
     "Trigger one scheduled goal now through the ScheduledAgent door. Returns the agent's real tick outcome (jobs created/skipped, errors) — a budget-denied firing is reported in the tick, never as success. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      goalId: {
-        type: "string",
-        description: "The id of the scheduled goal to trigger.",
-      },
-    },
-    required: ["goalId"],
-  };
   readonly zodSchema = z.object({
     goalId: z.string().min(1).describe("The scheduled goal id"),
   });
@@ -336,20 +317,6 @@ export class CheckPaymentBudgetCommand implements IMcpToolCommand<{
   readonly name = "check_payment_budget";
   readonly description =
     "Ask PaymentsAgent whether a proposed spend is within budget: evaluates the BudgetGuard against the orchestrator spend bucket (the bucket chat-executed spend is attributed to in the ledger). A check records nothing. The verdict, including a denial's reason, is the guard's own. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      operation: {
-        type: "string",
-        description: "The budget-guarded operation name (must be on the guard allowlist, e.g. search.query, nlq.execute).",
-      },
-      amountCents: {
-        type: "number",
-        description: "The proposed spend, in cents (positive integer).",
-      },
-    },
-    required: ["operation", "amountCents"],
-  };
   readonly zodSchema = z.object({
     operation: z.string().min(1).describe("The budget-guarded operation name"),
     amountCents: z.number().int().positive().describe("The proposed spend, in cents"),
@@ -384,22 +351,9 @@ export class GetPaymentBudgetCommand implements IMcpToolCommand<{
   readonly name = "get_payment_budget";
   readonly description =
     "Retrieve current payment budget and remaining spend allowance for agentic tools (e.g. options screener, market research, search.query, nlq.execute). Evaluates against BudgetGuard and the user's commercial tier. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      operation: {
-        type: "string",
-        description: "The budget-guarded operation name (defaults to 'paid_options_screener').",
-      },
-      amountCents: {
-        type: "number",
-        description: "The proposed spend, in cents (defaults to 5).",
-      },
-    },
-  };
   readonly zodSchema = z.object({
-    operation: z.string().optional(),
-    amountCents: z.number().int().positive().optional(),
+    operation: z.string().optional().describe("The budget-guarded operation name (defaults to 'paid_options_screener')."),
+    amountCents: z.number().int().positive().optional().describe("The proposed spend, in cents (defaults to 5)."),
   });
 
   async execute(
@@ -435,15 +389,6 @@ export class GetPaymentsOverviewCommand implements IMcpToolCommand<{
   readonly name = "get_payments_overview";
   readonly description =
     "Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      limit: {
-        type: "number",
-        description: "How many recent payments to include (default 10).",
-      },
-    },
-  };
   readonly zodSchema = z.object({
     limit: z.number().int().positive().max(50).optional().describe("Recent payments to include (default 10)"),
   });
@@ -475,19 +420,6 @@ export class ProposeStockTradeCommand implements IMcpToolCommand<StockTradePropo
   readonly name = "propose_stock_trade";
   readonly description =
     "Create a stock trade PROPOSAL through the TradingAgent door: the broker preview for the acting user's own account, returned as a pending-approval proposal. Preview only — this command never places an order; placement happens only through TradingAgent's approval door with an explicit authorizer decision. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "The stock symbol, e.g. AAPL." },
-      action: { type: "string", description: "BUY, SELL, BUY_TO_COVER, or SELL_SHORT." },
-      quantity: { type: "number", description: "Share quantity (positive)." },
-      orderType: { type: "string", description: "MARKET, LIMIT, STOP, or STOP_LIMIT (optional)." },
-      limitPrice: { type: "number", description: "Limit price for LIMIT/STOP_LIMIT orders (optional)." },
-      stopPrice: { type: "number", description: "Stop price for STOP/STOP_LIMIT orders (optional)." },
-      provider: { type: "string", description: "Broker provider id (optional; the agent's default otherwise)." },
-    },
-    required: ["symbol", "action", "quantity"],
-  };
   readonly zodSchema = z.object({
     symbol: z.string().min(1).describe("The stock symbol"),
     action: tradeActionSchema.describe("BUY, SELL, BUY_TO_COVER, or SELL_SHORT"),
@@ -538,24 +470,6 @@ export class ProposeOptionsTradeCommand implements IMcpToolCommand<OptionsTradeP
   readonly name = "propose_options_trade";
   readonly description =
     "Create an options trade PROPOSAL through the TradingAgent door: single-leg or multi-leg (spreads) via optionLegs, priced from the strategy net debit when given. Returns the broker preview as a pending-approval proposal. Preview only — this command never places an order; placement happens only through TradingAgent's approval door with an explicit authorizer decision. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "The underlying symbol, e.g. AAPL." },
-      action: { type: "string", description: "BUY, SELL, BUY_TO_COVER, or SELL_SHORT." },
-      quantity: { type: "number", description: "Contract quantity (positive)." },
-      optionLegs: {
-        type: "array",
-        description: "The option legs (at least one): underlyingSymbol, securityType OPTN, side, quantity, and optionally optionType, strike, expirationDate.",
-      },
-      orderType: { type: "string", description: "MARKET, LIMIT, STOP, or STOP_LIMIT (optional)." },
-      limitPrice: { type: "number", description: "Limit price (optional)." },
-      stopPrice: { type: "number", description: "Stop price (optional)." },
-      strategyNetDebit: { type: "number", description: "Strategy net debit for spreads (optional)." },
-      provider: { type: "string", description: "Broker provider id (optional)." },
-    },
-    required: ["symbol", "action", "quantity", "optionLegs"],
-  };
   readonly zodSchema = z.object({
     symbol: z.string().min(1).describe("The underlying symbol"),
     action: tradeActionSchema.describe("BUY, SELL, BUY_TO_COVER, or SELL_SHORT"),
@@ -599,12 +513,6 @@ export class GetTradingAccountsCommand implements IMcpToolCommand<{ provider?: s
   readonly name = "get_trading_accounts";
   readonly description =
     "Read the acting user's broker accounts through their own TradingAgent instance. Read-only. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      provider: { type: "string", description: "Broker provider id (optional; the agent's default otherwise)." },
-    },
-  };
   readonly zodSchema = z.object({
     provider: z.string().min(1).optional().describe("Broker provider id (optional)"),
   });
@@ -634,13 +542,6 @@ export class GetTradingPositionsCommand implements IMcpToolCommand<{
   readonly name = "get_trading_positions";
   readonly description =
     "Read the acting user's broker positions through their own TradingAgent instance, optionally for one account. Read-only — this is the broker's live view. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      accountKey: { type: "string", description: "Account key to read positions for (optional)." },
-      provider: { type: "string", description: "Broker provider id (optional)." },
-    },
-  };
   readonly zodSchema = z.object({
     accountKey: z.string().min(1).optional().describe("Account key (optional)"),
     provider: z.string().min(1).optional().describe("Broker provider id (optional)"),
@@ -675,14 +576,6 @@ export class GetTradingQuoteCommand implements IMcpToolCommand<{
   readonly name = "get_trading_quote";
   readonly description =
     "Read a quote for one symbol through the acting user's own TradingAgent instance. Read-only. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "The symbol to quote, e.g. AAPL." },
-      provider: { type: "string", description: "Broker provider id (optional)." },
-    },
-    required: ["symbol"],
-  };
   readonly zodSchema = z.object({
     symbol: z.string().min(1).describe("The symbol to quote"),
     provider: z.string().min(1).optional().describe("Broker provider id (optional)"),
@@ -717,14 +610,6 @@ export class StartTradeApprovalCommand implements IMcpToolCommand<{
   readonly name = "start_trade_approval";
   readonly description =
     "Submit an existing trade proposal (the orderId returned by propose_stock_trade / propose_options_trade) to TradingAgent's approval door: starts the durable TradingTradeWorkflow run that waits for the human's decision (up to 24h) and, on an approved decision, settles the trade exactly once through TradingAgent. Returns the workflowId and awaiting_approval status. Places nothing by itself. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      orderId: { type: "string", description: "The proposal's order id from propose_stock_trade / propose_options_trade." },
-      provider: { type: "string", description: "Broker provider id the proposal was previewed under (optional; the agent's default otherwise)." },
-    },
-    required: ["orderId"],
-  };
   readonly zodSchema = z.object({
     orderId: z.string().min(1).describe("The proposal's order id"),
     provider: z.string().min(1).optional().describe("Broker provider id (optional)"),
@@ -768,15 +653,6 @@ export class DecideTradeApprovalCommand implements IMcpToolCommand<{
   readonly name = "decide_trade_approval";
   readonly description =
     "Deliver the human's approval decision for a trade approval run started by start_trade_approval. The authorizer identity is derived from the chat turn's acting identity server-side — it cannot be supplied as an argument. An approved decision settles the trade exactly once through TradingAgent; a rejected decision settles the proposal as rejected and places nothing. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      workflowId: { type: "string", description: "The approval run's workflowId from start_trade_approval." },
-      decision: { type: "string", description: "approved or rejected." },
-      reason: { type: "string", description: "Decision reason (optional)." },
-    },
-    required: ["workflowId", "decision"],
-  };
   readonly zodSchema = z.object({
     workflowId: z.string().min(1).describe("The approval run's workflowId"),
     decision: z.enum(["approved", "rejected"]).describe("approved or rejected"),
@@ -810,13 +686,6 @@ export class GetTradeApprovalStatusCommand implements IMcpToolCommand<{
   readonly name = "get_trade_approval_status";
   readonly description =
     "Read the status of a trade approval run (from start_trade_approval) from the TradingTradeWorkflow binding's own status surface: the run's status, and its outcome (settled/expired) once complete. Read-only. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      workflowId: { type: "string", description: "The approval run's workflowId from start_trade_approval." },
-    },
-    required: ["workflowId"],
-  };
   readonly zodSchema = z.object({
     workflowId: z.string().min(1).describe("The approval run's workflowId"),
   });
@@ -845,12 +714,6 @@ export class ListReportAssetsCommand implements IMcpToolCommand<{ limit?: number
   readonly name = "list_report_assets";
   readonly description =
     "List the acting user's report assets through their own ReportAssetAgent instance: storage key, file name, and stored-at for each generated report PDF, newest first. Metadata only — no asset bytes. Read-only. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      limit: { type: "number", description: "How many assets to list (default 20, max 200)." },
-    },
-  };
   readonly zodSchema = z.object({
     limit: z.number().int().positive().max(200).optional().describe("Assets to list (default 20)"),
   });
@@ -878,13 +741,6 @@ export class GetReportAssetCommand implements IMcpToolCommand<{ key: string }> {
   readonly name = "get_report_asset";
   readonly description =
     "Fetch one of the acting user's report assets by its storage key through their own ReportAssetAgent instance. Returns the file name, byte length, and the asset bytes base64-encoded (the shape the report-asset A2A door uses). An unknown key is an error, not an empty result. Read-only. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      key: { type: "string", description: "The asset's storage key (from list_report_assets)." },
-    },
-    required: ["key"],
-  };
   readonly zodSchema = z.object({
     key: z.string().min(1).describe("The asset's storage key"),
   });
@@ -974,20 +830,6 @@ export class BrowserSnapTransactionCommand implements IMcpToolCommand<BrowserSna
   readonly name = "browser_snap_transaction";
   readonly description =
     "Generate a transaction snap receipt through BrowserAgent and deliver it to the configured Slack destination. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim: a not-delivered outcome is reported as such, never as a success. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      transaction: {
-        type: "object",
-        description: "The transaction to snap: transactionId, symbol, action, quantity, status, and optional price/orderType/totalValue/environment/accountKey/commission/timestamp/humanApproved/notes/legs.",
-        properties: transactionSnapJsonProperties,
-        required: ["transactionId", "symbol", "action", "quantity", "status"],
-      },
-      channel: { type: "string", description: "Slack channel override within the configured destination (optional)." },
-      caption: { type: "string", description: "Caption for the snap (optional)." },
-    },
-    required: ["transaction"],
-  };
   readonly zodSchema = z.object({
     transaction: transactionSnapSchema.describe("The transaction to snap"),
     channel: z.string().min(1).optional().describe("Slack channel override (optional)"),
@@ -1025,15 +867,6 @@ export class BrowserCapturePageCommand implements IMcpToolCommand<BrowserCapture
   readonly name = "browser_capture_page";
   readonly description =
     "Capture a rendered page snapshot through BrowserAgent and deliver it to the configured Slack destination. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim, including a not-delivered outcome. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      url: { type: "string", description: "The page URL to capture." },
-      caption: { type: "string", description: "Caption for the snapshot (optional)." },
-      channel: { type: "string", description: "Slack channel override within the configured destination (optional)." },
-    },
-    required: ["url"],
-  };
   readonly zodSchema = z.object({
     url: z.string().min(1).describe("The page URL to capture"),
     caption: z.string().optional().describe("Caption (optional)"),
@@ -1064,13 +897,6 @@ export class BrowserScrapeTablesCommand implements IMcpToolCommand<{ url: string
   readonly name = "browser_scrape_tables";
   readonly description =
     "Scrape structured DOM tables from a rendered page through BrowserAgent. Read-only. The inspect result is returned verbatim, including its provenance labelling: when no real browser capture was available, the screenshot is labelled a placeholder and must not be presented as a capture of the page. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      url: { type: "string", description: "The page URL to scrape." },
-    },
-    required: ["url"],
-  };
   readonly zodSchema = z.object({
     url: z.string().min(1).describe("The page URL to scrape"),
   });
@@ -1128,33 +954,6 @@ export class SlackSendPreTradeApprovalCommand implements IMcpToolCommand<SlackSe
   readonly name = "slack_send_pre_trade_approval";
   readonly description =
     "Post a pre-trade approval ticket — the strict human-in-the-loop gate card — for an existing order draft to the configured Slack destination through SlackAgent. This command only REQUESTS the human decision: it approves nothing and executes nothing, and no trade can proceed without the human authorization the ticket asks for. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      draft: {
-        type: "object",
-        description: "The order draft the ticket asks a human to authorize: orderId, symbol, action, quantity, and optional orderType/limitPrice/estimatedPrice/estimatedTotal/commission/proposerDid/expiresAt/notes.",
-        properties: {
-          orderId: { type: "string", description: "The draft order id." },
-          symbol: { type: "string", description: "The draft symbol." },
-          action: { type: "string", description: "BUY, SELL, BUY_TO_COVER, or SELL_SHORT." },
-          quantity: { type: "number", description: "The draft quantity (positive)." },
-          orderType: { type: "string", description: "MARKET, LIMIT, STOP, or STOP_LIMIT (optional)." },
-          limitPrice: { type: "number", description: "Limit price (optional)." },
-          estimatedPrice: { type: "number", description: "Estimated price (optional)." },
-          estimatedTotal: { type: "number", description: "Estimated total (optional)." },
-          commission: { type: "number", description: "Commission (optional)." },
-          proposerDid: { type: "string", description: "Proposer DID (optional)." },
-          expiresAt: { type: "string", description: "Expiry (optional)." },
-          notes: { type: "string", description: "Notes (optional)." },
-        },
-        required: ["orderId", "symbol", "action", "quantity"],
-      },
-      channel: { type: "string", description: "Slack channel override within the configured destination (optional)." },
-      threadTs: { type: "string", description: "Thread timestamp to reply under (optional)." },
-    },
-    required: ["draft"],
-  };
   readonly zodSchema = z.object({
     draft: approvalDraftSchema.describe("The order draft"),
     channel: z.string().min(1).optional().describe("Slack channel override (optional)"),
@@ -1192,20 +991,6 @@ export class SlackDispatchTransactionSnapCommand implements IMcpToolCommand<Slac
   readonly name = "slack_dispatch_transaction_snap";
   readonly description =
     "Dispatch a transaction snap to the configured Slack destination through SlackAgent (which coordinates BrowserAgent for the receipt image). Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim, including a not-delivered outcome. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      transaction: {
-        type: "object",
-        description: "The transaction to snap: transactionId, symbol, action, quantity, status, and optional price/orderType/totalValue/environment/accountKey/commission/timestamp/humanApproved/notes/legs.",
-        properties: transactionSnapJsonProperties,
-        required: ["transactionId", "symbol", "action", "quantity", "status"],
-      },
-      channel: { type: "string", description: "Slack channel override within the configured destination (optional)." },
-      caption: { type: "string", description: "Caption for the snap (optional)." },
-    },
-    required: ["transaction"],
-  };
   readonly zodSchema = z.object({
     transaction: transactionSnapSchema.describe("The transaction to snap"),
     channel: z.string().min(1).optional().describe("Slack channel override (optional)"),
@@ -1239,67 +1024,6 @@ export class RunStockScreenCommand implements IMcpToolCommand<MeshScreenDoorInpu
   readonly name = "run_stock_screen";
   readonly description =
     "Run a stock screen over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF, or ALL universes) through the mesh screen door: a durable JobPipelineWorkflow run whose standout picks are read back from the canonical report store. This is the universe-screen path — for raw listings rows by price/cap/gainers filters use etrade_market_scan instead. When monetization is on, the door runs the paid path (budget check, then a PaymentWorkflow run — one charge per run-request). A paid screen needs a receipt email: if none is known, ask the user for it in the chat turn instead of calling without one — pass the address the user replies with as receiptEmail. Requires the chat turn's acting identity; the result is the completed run's stored result. Issue #5921 — with delivery:\"async\" the result is a dispatch receipt with the run id and status link instead of the awaited run.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      universe: {
-        type: "string",
-        enum: SCREEN_UNIVERSE_IDS,
-        description: "The universe to screen (default NASDAQ100; ALL shards every shardable universe).",
-      },
-      filters: {
-        type: "object",
-        description: "Optional structured screener filters (sector, minPrice, maxPrice, exchange, minMarketCap, minRsi, maxRsi).",
-        properties: {
-          sector: { type: "string", description: "Sector filter." },
-          minPrice: { type: "number", description: "Minimum last price." },
-          maxPrice: { type: "number", description: "Maximum last price." },
-          exchange: { type: "string", enum: ["ALL", "NASDAQ", "NYSE", "AMEX"], description: "Exchange filter." },
-          minMarketCap: { type: "number", description: "Minimum market cap." },
-          minRsi: { type: "number", description: "Minimum 14-period RSI." },
-          maxRsi: { type: "number", description: "Maximum 14-period RSI." },
-        },
-      },
-      executionMode: {
-        type: "object",
-        description:
-          "Issue #4363 — the run's execution mode. Omit a field for the family default; online+sync is refused. Issue #5921 — delivery async returns promptly with the run id and status link.",
-        properties: {
-          concurrency: { type: "string", enum: ["sequential", "parallel"] },
-          pacing: { type: "string", enum: ["batch", "online"] },
-          delivery: { type: "string", enum: ["sync", "async"] },
-          shape: { type: "string", enum: ["monolith", "sharded"] },
-        },
-      },
-      // Issue #4434 (S6/N5) — the runnability surface the door
-      // already accepts: a stored preset (resolved at run time
-      // against the acting login's own presets; explicit filters
-      // win over the preset) and the ND mode selection the door
-      // validates fail-closed.
-      presetId: {
-        type: "string",
-        description: "A stored screener preset id (the acting user's own preset). Its resolved criteria are the screen's base filters; explicit filters win field by field.",
-      },
-      screenMode: {
-        type: "string",
-        enum: ["deterministic", "non-deterministic"],
-        description: "The per-run mode selection (default deterministic). Non-deterministic requires screenIntent and the SCREENER_ND_MODE gate open, else the door refuses coded.",
-      },
-      screenIntent: {
-        type: "string",
-        description: "The free-form screening intent a non-deterministic run's interpretation step proposes criteria from. Required with screenMode non-deterministic; refused without it.",
-      },
-      // Issue #4435 — the receipt email for a paid screen,
-      // supplied by the user in the chat turn. When monetization
-      // is on and no receipt email is known, ask the user for
-      // it instead of calling without it; pass the address the
-      // user replies with. Omit for free screens.
-      receiptEmail: {
-        type: "string",
-        description: "The receipt email for a paid screen, supplied by the user in the chat turn. When monetization is on and no receipt email is known, ask the user for it instead of calling without it; pass the address the user replies with. Omit for free screens.",
-      },
-    },
-  };
   readonly zodSchema = z.object({
     universe: z
       .enum(SCREEN_UNIVERSE_IDS as [UniverseId, ...UniverseId[]])
@@ -1383,66 +1107,6 @@ export class RunOptionsStrategyScreenCommand implements IMcpToolCommand<MeshOpti
   readonly name = "run_options_strategy_screen";
   readonly description =
     "Screen options strategies over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF) by structured constraints through the mesh options-strategy door: the strategy type is validated against the engine's strategy catalog (an id, label, or alias — e.g. \"put_credit_spread\" or \"Bull Put Credit Spread\"), the universe resolves to its symbol batch, and the existing options evaluation engine ranks candidate spreads under the stated caps (maxLoss, minProfit, minRewardRisk, DTE window). Returns the engine's ranked candidates with the constraint echo; an empty result is an honest no-qualifying-spreads payload, not an error. Research only — places no orders. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      universe: {
-        type: "string",
-        enum: SCREEN_UNIVERSE_IDS.filter((u) => u !== "ALL"),
-        description: "The universe to screen (default NASDAQ100).",
-      },
-      strategyType: {
-        type: "string",
-        description: "Strategy to screen for: a strategy-catalog id, label, or alias (e.g. \"put_credit_spread\", \"Bull Put Credit Spread\", \"iron_condor\"). Omit to screen every strategy.",
-      },
-      maxLoss: {
-        type: "number",
-        description: "Max loss cap per spread in dollars (the engine's maxPlannedLoss; default 500).",
-      },
-      minProfit: {
-        type: "number",
-        description: "Minimum max-profit floor per spread in dollars (the engine's minMaxProfit screen filter). Pass a positive value to require max profit above zero.",
-      },
-      minRewardRisk: {
-        type: "number",
-        description: "Reward/risk scoring floor (the engine's minRewardRisk; default 1.5).",
-      },
-      thesis: {
-        type: "string",
-        enum: ["bullish", "bearish", "range_bound", "large_move"],
-        description: "Scan thesis (default: the strategy's catalog thesis).",
-      },
-      riskProfile: {
-        type: "string",
-        enum: ["conservative", "balanced", "aggressive"],
-        description: "Ranking posture (default balanced).",
-      },
-      broker: {
-        type: "string",
-        enum: ["etrade", "alpaca", "public"],
-        description: "Run against this broker's option chains (default: the tenant's broker). A broker whose catalogue declares no option chains is refused by name.",
-      },
-      mode: {
-        type: "string",
-        enum: ["paper", "live"],
-        description: "Execution mode for this run (default: resolved for the broker).",
-      },
-      accountId: {
-        type: "string",
-        description: "Broker account to scope the run to (default: the broker's own account).",
-      },
-      minDte: { type: "number", description: "Minimum days to expiration (default 14)." },
-      maxDte: { type: "number", description: "Maximum days to expiration (default 60)." },
-      minProbabilityOfProfit: {
-        type: "number",
-        description: "Probability-of-profit floor, 0–1 (the engine's minProbabilityOfProfit screen filter).",
-      },
-      requireFresh: {
-        type: "boolean",
-        description: "Require fresh quotes only (the engine's requireFresh screen filter).",
-      },
-    },
-  };
   readonly zodSchema = z.object({
     universe: z
       .enum(SCREEN_UNIVERSE_IDS.filter((u) => u !== "ALL") as [UniverseId, ...UniverseId[]])
@@ -1499,26 +1163,6 @@ export class OptionsCopilotStageControlCommand implements IMcpToolCommand<Option
   readonly name = "options_copilot_stage_control";
   readonly description =
     "Drive one stage of one options or strategy screen run from the Options Copilot turn: run, re-run, stop, resume, or cancel a stage by (runId, stageId) on the 8-stage options/strategy vocabulary (plan, chainFetch, enrich, screen, risk, persistCanonicalResults, shapeReport, deliver). The strategy vocabulary (#4272) is the same 8 stages by design — the strategy pipeline is the eight-stage options pipeline over strategy ports — so a strategy run (engine job strategy-screen:<runId>) supports the same per-stage operations as an options run (engine job options-screen:<runId>), with the same gates. The run must have been dispatched from the copilot turn through the engine-routed workflow, so its engine record is durable in this host; runs on other hosts, in-memory paid-screen runs, and runs dispatched before #4066 persisted requests refuse by name with the stage + reason, never as an absence. A goal-shape run dispatched through the workflow host (#4859) is controllable per stage over the D1 residency stores; a goal run whose job record is not D1-addressable still refuses by name (#4274). The manual route's shapeReport/deliver cannot be rebuilt in a chat turn and refuse by name. Research only — places no orders. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      runId: {
-        type: "string",
-        description:
-          "The options or strategy run id to control (the engine job is options-screen:<runId> for an options run, strategy-screen:<runId> for a strategy run).",
-      },
-      stage: {
-        type: "string",
-        enum: [...OPTIONS_PIPELINE_STAGES],
-        description: "One of the 8 addressable options/strategy stages.",
-      },
-      operation: {
-        type: "string",
-        enum: ["run", "rerun", "stop", "resume", "cancel"],
-        description: "The stage operation, with the pinned engine meanings (run / re-run / stop / resume / cancel).",
-      },
-    },
-  };
   readonly zodSchema = z.object({
     runId: z.string().min(1).describe("The options or strategy run id to control"),
     stage: z
@@ -1604,10 +1248,6 @@ export class StockCopilotStatusCommand implements IMcpToolCommand<Record<string,
   // synthesized knowledge after a failed document search.
   readonly description =
     "Inspect the real-time status of the autonomous Stock Copilot trading loop. This is the authoritative source for: the strategies the loop runs (`strategies` — the answer to \"how many / which strategies do you know\"), the active broker and mode (`activeBroker`, `activeMode` — the answer to \"which broker in which mode\"), the current and enabled sessions, open positions with bracket exit targets (take-profit, stop-loss), recently closed trades, and recent cycle activity/refusal telemetry.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {},
-  };
   readonly zodSchema = z.object({});
 
   async execute(
@@ -1635,68 +1275,6 @@ export class StockCopilotControlCommand implements IMcpToolCommand<StockCopilotC
   readonly name = "stock_copilot_control";
   readonly description =
     "Pause or resume the autonomous Stock Copilot trading loop, enable/disable 24/7 Autopilot and emergency kill-switch, configure Autopilot risk limits, switch interactive Chat Copilot execution mode ('hitl' vs 'autonomous'), set cycle cadence/interval, update enabled trading sessions, configure watch universe, switch loop execution mode (deterministic vs agentic), or toggle RSI mode (governed vs self).";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      paused: {
-        type: "boolean",
-        description: "Set to true to pause the loop, or false to resume execution.",
-      },
-      pauseUntil: {
-        type: "string",
-        description: "Pause loop until a specific time (e.g. '9:30 AM ET' or ISO timestamp).",
-      },
-      autopilotRunning: {
-        type: "boolean",
-        description: "Enable (true) or disable (false) the 24/7 autonomous Autopilot execution envelope.",
-      },
-      copilotExecutionMode: {
-        type: "string",
-        enum: ["hitl", "autonomous"],
-        description: "Interactive Chat Copilot trade execution mode: 'hitl' (draft preview card requiring human approval) or 'autonomous' (immediate execution within risk limits without human confirmation).",
-      },
-      killSwitch: {
-        type: "boolean",
-        description: "Engage (true) or clear (false) the emergency Autopilot kill-switch.",
-      },
-      killSwitchReason: {
-        type: "string",
-        description: "Optional audit reason when engaging the emergency kill-switch.",
-      },
-      autopilotLimits: {
-        type: "object",
-        description: "Optional risk policy limit overrides (maxPositionPct, minCashReservePct, maxOrdersPerDay, drawdownAlertPct, universeAllowlist).",
-      },
-      cadence: {
-        type: "string",
-        description: "Set cycle interval cadence, e.g. 'every 1 hour', 'every 30 minutes', '1h', '60m'.",
-      },
-      sessions: {
-        type: "array",
-        items: {
-          type: "string",
-          enum: [...COPILOT_SESSIONS],
-        },
-        description: "Enabled trading session IDs (pre_market, regular, after_hours, exto).",
-      },
-      universe: {
-        description: "Universe symbols array or preset name (e.g. 'NASDAQ100', 'SP100', 'MEGA_TECH', 'SEMIS').",
-      },
-      strategies: {
-        description: "Strategy names array (e.g. ['sma_crossover', 'mean_reversion']) or 'all'.",
-      },
-      executionMode: {
-        type: "string",
-        enum: ["deterministic", "agentic"],
-        description: "Active execution mode: 'deterministic' (rule-based) or 'agentic' (perceive-plan-critic-learn).",
-      },
-      rsiMode: {
-        type: "string",
-        enum: ["governed", "self"],
-        description: "RSI self-improvement mode: 'governed' (publishes GitHub issues for agentic team) or 'self' (autonomous backtesting in SandboxAgent upon approval).",
-      },
-    },
-  };
   readonly zodSchema = z.object({
     paused: z.boolean().optional().describe("Pause or resume the loop"),
     pauseUntil: z.string().optional().describe("Pause trading until specific time (e.g. '9:30 AM')"),
@@ -1747,15 +1325,6 @@ export class StockCopilotLearningsCommand implements IMcpToolCommand<{ limit?: n
   readonly name = "stock_copilot_learnings";
   readonly description =
     "Retrieve distilled learnings, critic verdicts, and self-corrections from recent autonomous Stock Copilot cycles. Explains past adaptation recommendations and trade rejections.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      limit: {
-        type: "number",
-        description: "Maximum number of learning records to retrieve (default: 20).",
-      },
-    },
-  };
   readonly zodSchema = z.object({
     limit: z.number().int().positive().max(100).optional().describe("Maximum learning records to return"),
   });
@@ -1783,23 +1352,6 @@ export class StockCopilotEvaluateCommand implements IMcpToolCommand<{ symbol: st
   readonly name = "stock_copilot_evaluate";
   readonly description =
     "Evaluate a single stock symbol against the Copilot's active pattern and quantitative strategies on demand without placing orders or modifying portfolio positions.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: {
-        type: "string",
-        description: "Stock ticker symbol (e.g. AAPL, NVDA, TSLA).",
-      },
-      strategies: {
-        type: "array",
-        items: {
-          type: "string",
-        },
-        description: "Optional list of strategy IDs to evaluate against (default: active strategies).",
-      },
-    },
-    required: ["symbol"],
-  };
   readonly zodSchema = z.object({
     symbol: z.string().min(1).describe("Stock ticker symbol"),
     strategies: z.array(z.string()).optional().describe("Optional strategy IDs"),
@@ -1833,24 +1385,9 @@ export class StockCopilotIntrospectCommand implements IMcpToolCommand<{
   readonly name = "stock_copilot_introspect";
   readonly description =
     "Perform runtime tool-driven reflection and self-explanation of the Stock Copilot: inspects active tools mapped across the 5-stage execution pipeline (Feed, Enrich, Analyze, Generate, Deliver), live configuration state from DO SQLite (cadence, sessions, broker/mode, universe, pause), and distilled learnings from recent cycle executions.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      fileProposalGapId: {
-        type: "string" as const,
-        description:
-          "Optional: the gapId of a governed proposal to FILE as a GitHub issue after the introspection. Requires approveProposalFiling=true (#5057).",
-      },
-      approveProposalFiling: {
-        type: "boolean" as const,
-        description:
-          "Optional: explicit human approval for filing fileProposalGapId. Filing refuses without it — the agent proposes, the human disposes.",
-      },
-    },
-  };
   readonly zodSchema = z.object({
-    fileProposalGapId: z.string().optional(),
-    approveProposalFiling: z.boolean().optional(),
+    fileProposalGapId: z.string().optional().describe("Optional: the gapId of a governed proposal to FILE as a GitHub issue after the introspection. Requires approveProposalFiling=true (#5057)."),
+    approveProposalFiling: z.boolean().optional().describe("Optional: explicit human approval for filing fileProposalGapId. Filing refuses without it \u2014 the agent proposes, the human disposes."),
   });
 
   async execute(
@@ -1896,17 +1433,8 @@ export class StockCopilotRemediateGapsCommand implements IMcpToolCommand<{ pipel
   readonly name = "stock_copilot_remediate_gaps";
   readonly description =
     "Autonomously remediate diagnosed platform gaps: kicks off or resumes stalled 5-stage pipeline chains (Feed -> Enrich -> Analyze -> Generate -> Deliver), clears execution bottlenecks, confirms Cloudflare Workers/DO runtime invariant (zero Kafka/RabbitMQ), and verifies payment tool allowance.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      pipelineChainSource: {
-        type: "string",
-        description: "The pipeline chain to run/resume (e.g. 'nasdaq100 pipeline'). Defaults to 'nasdaq100 pipeline'.",
-      },
-    },
-  };
   readonly zodSchema = z.object({
-    pipelineChainSource: z.string().optional(),
+    pipelineChainSource: z.string().optional().describe("The pipeline chain to run/resume (e.g. 'nasdaq100 pipeline'). Defaults to 'nasdaq100 pipeline'."),
   });
 
   async execute(

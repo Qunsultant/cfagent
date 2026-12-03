@@ -12,6 +12,7 @@
  *  - 5767C-P07 the command audits.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 const h = vi.hoisted(() => ({
   tenantBroker: "alpaca" as string | null,
@@ -60,7 +61,7 @@ describe("5767C-P01 the tool is available and synchronous", () => {
     expect(tool!.name).toBe("broker_order_create");
     expect(MCP_TOOL_SCOPES.broker_order_create).toBe("mcp:trade");
     expect(SYNCHRONOUS_MCP_TOOLS.has("broker_order_create")).toBe(true);
-    expect((tool!.jsonSchema as any).required).toEqual(["symbol", "action", "quantity"]);
+    expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).required).toEqual(["symbol", "action", "quantity"]);
   });
 });
 

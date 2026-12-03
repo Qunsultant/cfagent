@@ -21,6 +21,7 @@
  * end-to-end non-operator refusal with no mutation.
  */
 import { describe, it, expect } from "vitest";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
   BIZCOPILOT_TENANT_TOOL_ACTIONS,
@@ -234,9 +235,9 @@ describe("registration (#4741)", () => {
 
   it("carries the six-action enum in the schema", () => {
     const command = McpToolFactory.getTool("manage_tenants")!;
-    expect(command.jsonSchema.required).toEqual(["action"]);
+    expect((zodSchemaToJsonSchema(command.zodSchema) as any).required).toEqual(["action"]);
     expect(
-      (command.jsonSchema.properties as Record<string, { enum?: string[] }>)["action"]?.enum,
+      ((zodSchemaToJsonSchema(command.zodSchema) as any).properties as Record<string, { enum?: string[] }>)["action"]?.enum,
     ).toEqual([...BIZCOPILOT_TENANT_TOOL_ACTIONS]);
     expect(BIZCOPILOT_TENANT_TOOL_ACTIONS).toEqual([
       "list",

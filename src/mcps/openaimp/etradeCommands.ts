@@ -87,20 +87,6 @@ export class ETradeMarketScanCommand implements IMcpToolCommand<{
 }> {
   readonly name = "etrade_market_scan";
   readonly description = "Screen all current Nasdaq, NYSE, and AMEX listings using price, exchange, market cap, daily change, and ticker/company search filters.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      exchange: { type: "string", enum: ["ALL", "NASDAQ", "NYSE", "AMEX"], description: "Listing exchange; defaults to all three" },
-      minPrice: { type: "number", description: "Minimum last-sale price in USD" },
-      maxPrice: { type: "number", description: "Maximum last-sale price in USD" },
-      minMarketCap: { type: "number", description: "Minimum market capitalization in billions of USD" },
-      gainersOnly: { type: "boolean", description: "Only listings with positive daily change" },
-      losersOnly: { type: "boolean", description: "Only listings with negative daily change" },
-      search: { type: "string", description: "Search term or keyword to match symbol or company name" },
-      limit: { type: "number", description: "Maximum rows to return; omit to return all matches" },
-      mode: { type: "string", description: "#1726 run-level ETRADE_SCAN_MODE override (listings | screened)" },
-    },
-  };
   readonly zodSchema = z.object({
     exchange: z.enum(["ALL", "NASDAQ", "NYSE", "AMEX"]).optional().describe("Listing exchange"),
     minPrice: z.number().nonnegative().optional().describe("Minimum last-sale price"),
@@ -142,15 +128,6 @@ export class ETradeMarketScanCommand implements IMcpToolCommand<{
 export class ETradeGetQuoteCommand implements IMcpToolCommand<{ symbol: string }> {
   readonly name = "etrade_get_quote";
   readonly description = "Fetch a live market quote, bid/ask depth, daily and average volume, valuation fields, and 52-week range for an equity ticker.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "The stock ticker symbol (e.g. NVDA, AAPL, MSFT, TSLA, PLTR)" },
-      mode: { type: "string", description: "#1726 run-level ETRADE_QUOTE_MODE override (mcp | rest)" },
-      environment: { type: "string", description: "#1726 rest-mode TEST/PROD override" },
-    },
-    required: ["symbol"],
-  };
   readonly zodSchema = z.object({
     symbol: z.string().min(1).max(10).describe("Stock ticker symbol (e.g. NVDA, AAPL, TSLA)"),
     mode: z.string().optional().describe("#1726 run-level ETRADE_QUOTE_MODE override (mcp | rest)"),
@@ -209,19 +186,6 @@ export class ETradePreviewOrderCommand implements IMcpToolCommand<{
 }> {
   readonly name = "etrade_preview_order";
   readonly description = "Preview an E*TRADE equity order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      symbol: { type: "string", description: "Stock ticker symbol (e.g. NVDA, AAPL, PLTR)" },
-      action: { type: "string", enum: ["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"], description: "Order action" },
-      quantity: { type: "number", description: "Number of shares to trade" },
-      orderType: { type: "string", enum: ["MARKET", "LIMIT", "STOP", "STOP_LIMIT"], description: "Execution order type (default: MARKET)" },
-      limitPrice: { type: "number", description: "Limit price for limit orders" },
-      notes: { type: "string", description: "Optional trade notes or strategy rationale" },
-      mode: { type: "string", description: "#1726 run-level ETRADE_PREVIEW_MODE override (local | broker)" },
-    },
-    required: ["symbol", "action", "quantity"],
-  };
   readonly zodSchema = z.object({
     symbol: z.string().min(1).describe("Stock ticker symbol"),
     action: z.enum(["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"]).describe("Order action"),
@@ -363,15 +327,6 @@ export class ETradeExecuteOrderCommand implements IMcpToolCommand<{
 }> {
   readonly name = "etrade_execute_order";
   readonly description = "Authorize and execute a previously previewed E*TRADE order draft (etrade_ord_xxxx) using explicit Human-in-the-Loop confirmation with authorizer DID verification.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      orderId: { type: "string", description: "The unique order preview ID (e.g. etrade_ord_12345)" },
-      decision: { type: "string", enum: ["approved", "rejected"], description: "Human authorization decision" },
-      note: { type: "string", description: "Optional review note or execution rationale" },
-    },
-    required: ["orderId", "decision"],
-  };
   readonly zodSchema = z.object({
     orderId: z.string().describe("Order draft ID (etrade_ord_xxxx)"),
     decision: z.enum(["approved", "rejected"]).describe("Human confirmation decision"),
@@ -509,10 +464,6 @@ export class ETradeExecuteOrderCommand implements IMcpToolCommand<{
 export class ETradeGetPositionsCommand implements IMcpToolCommand<{}> {
   readonly name = "etrade_get_positions";
   readonly description = "Query open E*TRADE brokerage account balances, purchasing power, active stock positions, and unrealized profit/loss metrics.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {},
-  };
   readonly zodSchema = z.object({
     mode: z.string().optional().describe("#1726 run-level ETRADE_POSITIONS_MODE override (mcp | rest)"),
   });
@@ -553,10 +504,6 @@ export class ETradeGetPositionsCommand implements IMcpToolCommand<{}> {
 export class ETradeAuthStatusCommand implements IMcpToolCommand<{}> {
   readonly name = "etrade_auth_status";
   readonly description = "Check E*TRADE 3-legged OAuth 1.0a authentication status, midnight ET expiration cutoff, token renewal eligibility, and active environment (TEST/PROD).";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {},
-  };
   readonly zodSchema = z.object({
     mode: z.string().optional().describe("#1726 run-level ETRADE_STATUS_MODE override (mcp | rest)"),
     environment: z.string().optional().describe("#1726 rest-mode TEST/PROD override (mirrors x-environment / ?env)"),
@@ -580,10 +527,6 @@ export class ETradeAuthStatusCommand implements IMcpToolCommand<{}> {
 export class ETradeAccountDiscoveryCommand implements IMcpToolCommand<{}> {
   readonly name = "etrade_account_discovery";
   readonly description = "Discover and inspect active E*TRADE brokerage accounts by dynamically calling GET /v1/accounts/list to resolve authentic accountIdKey values.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {},
-  };
   readonly zodSchema = z.object({
     mode: z.string().optional().describe("#1726 run-level ETRADE_DISCOVERY_MODE override (mcp | rest)"),
   });
@@ -648,15 +591,9 @@ async function etradeOrderPlatform(context: McpToolContext) {
 export class ETradeOrdersCommand implements IMcpToolCommand<{ status?: "open" | "closed" | "all" }> {
   readonly name = "etrade_orders";
   readonly description = "Query active and filled E*TRADE orders with a status filter and agentic DID audit tracing.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      status: { type: "string", enum: ["open", "closed", "all"], description: "Order status filter (default: open)" },
-    },
-  };
 
   readonly zodSchema = z.object({
-    status: z.enum(["open", "closed", "all"]).default("open").optional(),
+    status: z.enum(["open", "closed", "all"]).default("open").optional().describe("Order status filter (default: open)"),
   });
 
   async execute(input: { status?: "open" | "closed" | "all" }, context: McpToolContext) {
@@ -687,17 +624,9 @@ export class ETradeCancelOrderCommand implements IMcpToolCommand<{ order_id?: st
   readonly name = "etrade_cancel_order";
   readonly description = "Cancel one open E*TRADE order by order ID.";
 
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      order_id: { type: "string", description: "Order ID to cancel" },
-      orderId: { type: "string", description: "CamelCase alias for order_id" },
-    },
-  };
-
   readonly zodSchema = z.object({
-    order_id: z.string().optional(),
-    orderId: z.string().optional(),
+    order_id: z.string().optional().describe("Order ID to cancel"),
+    orderId: z.string().optional().describe("CamelCase alias for order_id"),
   });
 
   async execute(input: any, context: McpToolContext) {

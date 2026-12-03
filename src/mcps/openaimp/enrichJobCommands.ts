@@ -39,11 +39,6 @@ export class RunEnrichJobCommand
   readonly name = "run_enrich_job";
   readonly description =
     "Run a data-provider enrich job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the feed job's persisted dataset copy (it never fetches live), computes the configured derived elements (snapshot indicators, screening scores, fundamentals joins, snapshot-series SMA/Bollinger), and persists the enriched dataset for the analyze stage. Examples: source \"yahoo nasdaq100 enrich\" enriches the Yahoo Nasdaq-100 quotes copy; \"sp100 enrich\", \"enrich alpaca\", \"enrich etrade\", \"enrich public\" run those copies' enrich jobs. A run with no persisted feed copy is refused by name (ENRICH_INPUT_MISSING). Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: { source: SOURCE_PROPERTY },
-    required: ["source"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Enrich job source or name"),
   });
@@ -67,11 +62,6 @@ export class GetEnrichJobStatusCommand
   readonly name = "get_enrich_job_status";
   readonly description =
     "Report one enrich job's status: the pipeline state, the last run's outcome, rows persisted in the enriched copy, data freshness (age + stale label), the lineage of the enriched copy (which feed run it derives from), recent run history, and the next scheduled run. An enrich job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: { source: SOURCE_PROPERTY },
-    required: ["source"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Enrich job source or name"),
   });
@@ -92,7 +82,6 @@ export class ListEnrichJobsCommand implements IMcpToolCommand<{}> {
   readonly name = "list_enrich_jobs";
   readonly description =
     "List every enrich job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, rows persisted in the enriched copy, freshness, lineage, and next scheduled run. Requires the chat turn's acting identity.";
-  readonly jsonSchema = { type: "object" as const, properties: {} };
   readonly zodSchema = z.object({});
 
   async execute(_input: {}, context: McpToolContext) {
@@ -112,18 +101,6 @@ export class ManageEnrichJobCommand
   readonly name = "manage_enrich_job";
   readonly description =
     "Apply one management operation to an enrich job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.";
-  readonly jsonSchema = {
-    type: "object" as const,
-    properties: {
-      source: SOURCE_PROPERTY,
-      action: {
-        type: "string",
-        enum: ["pause", "resume", "cancel", "retry"],
-        description: "The management operation to apply.",
-      },
-    },
-    required: ["source", "action"],
-  };
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Enrich job source or name"),
     action: z
