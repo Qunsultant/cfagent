@@ -20,15 +20,15 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-import { handleBrokerReadsRoutes, type BrokerReadsRouteDeps } from "../src/server/routes/handlers/brokerReads";
+import { handleBrokerReadsRoutes, type BrokerReadsRouteDeps } from "../src/agents/routes/brokerReads";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 
 function ctx(): BrokerReadsRouteDeps {
   return {
-    env: { APP_ENV: "TEST", FEATURE_BROKER_PANEL_CONTRACT: "1" } as any,
+    env: { APP_ENV: "paper", FEATURE_BROKER_PANEL_CONTRACT: "1" } as any,
     getOrm: () => undefined,
-    readSettingRaw: (key: string) => (key === "etrade:environment" ? "TEST" : null),
+    readSettingRaw: (key: string) => (key === "etrade:environment" ? "paper" : null),
   };
 }
 

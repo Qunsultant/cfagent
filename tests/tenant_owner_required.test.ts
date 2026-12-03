@@ -260,6 +260,8 @@ describe("goal screen canonical owner", () => {
     };
 
     const reportId = await persistWorkflowGoalScreenReport(
+      undefined,
+      undefined,
       { env, getOrm: () => orm as any },
       {
         taskId: "task-1",

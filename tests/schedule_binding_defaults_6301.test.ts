@@ -210,7 +210,7 @@ describe("resolveScheduleBindingDefaults (#6301)", () => {
     const resolved = await resolveScheduleBindingDefaults({
       env: agent.env,
       brokerId: "alpaca",
-      environment: "TEST",
+      environment: "paper",
       callback: "autonomousOptionsAnalysis",
     });
     expect(resolved.mode).toBe("paper");
@@ -221,7 +221,7 @@ describe("resolveScheduleBindingDefaults (#6301)", () => {
 describe("enforceScheduleBinding (#6301)", () => {
   it("a blank payload resolves to the alpaca/paper tuple instead of being refused", async () => {
     const guard = await (agent as any).enforceScheduleBinding(
-      { userLogin: "venus", environment: "TEST" },
+      { userLogin: "venus", environment: "paper" },
       "autonomousOptionsAnalysis",
     );
     expect(guard.ok).toBe(true);
@@ -244,7 +244,7 @@ describe("enforceScheduleBinding (#6301)", () => {
       },
     } as never);
     const guard = await (agent as any).enforceScheduleBinding(
-      { userLogin: "venus", environment: "TEST" },
+      { userLogin: "venus", environment: "paper" },
       "autonomousMarketScreen",
     );
     expect(guard.ok).toBe(true);
@@ -289,7 +289,7 @@ describe("enforceScheduleBinding (#6301)", () => {
       status: 404,
     } as never);
     const guard = await (agent as any).enforceScheduleBinding(
-      { userLogin: "venus", environment: "TEST" },
+      { userLogin: "venus", environment: "paper" },
       "autonomousOptionsAnalysis",
     );
     expect(guard.ok).toBe(false);

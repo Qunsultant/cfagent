@@ -59,7 +59,7 @@ describe("Issue #4037 — Public broker surface parity", () => {
 
   it("refuses placement in TEST before any broker call (no paper mode)", async () => {
     const fetchImpl = vi.fn() as unknown as typeof fetch;
-    const result = await platform(fetchImpl, "TEST").placeOrderRemote({
+    const result = await platform(fetchImpl, "paper").placeOrderRemote({
       symbol: "AAPL",
       action: "BUY",
       quantity: 1,

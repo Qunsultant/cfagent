@@ -76,10 +76,10 @@ describe("the screener artifact names its broker (#3331)", () => {
     expect(source).not.toMatch(/screenerProvenanceLines/);
   });
   it("states the environment when the run recorded one", () => {
-    const paper = screenerProvenanceLines({ provider: "etrade", broker: "alpaca", environment: "TEST" });
+    const paper = screenerProvenanceLines({ provider: "etrade", broker: "alpaca", environment: "paper" });
     expect(paper.quotesLine).toContain("Alpaca");
     expect(paper.quotesLine).toContain("paper");
-    const live = screenerProvenanceLines({ provider: "etrade", broker: "etrade", environment: "PROD" });
+    const live = screenerProvenanceLines({ provider: "etrade", broker: "etrade", environment: "live" });
     expect(live.quotesLine).toContain("live");
   });
 

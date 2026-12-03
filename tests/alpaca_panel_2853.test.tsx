@@ -64,7 +64,7 @@ const ACCOUNTS = {
   status: 200,
   body: {
     broker: "alpaca",
-    environment: "TEST",
+    environment: "paper",
     result: [{ accountId: "acct-1", accountKey: "k1", accountDesc: "Alpaca Paper", accountType: "INDIVIDUAL" }],
   },
 };
@@ -73,7 +73,7 @@ const POSITIONS = {
   status: 200,
   body: {
     broker: "alpaca",
-    environment: "TEST",
+    environment: "paper",
     result: {
       account: { accountId: "acct-1", accountKey: "k1", accountDesc: "Alpaca Paper", accountType: "INDIVIDUAL" },
       positions: [{ symbol: "AAPL", description: "Apple Inc", quantity: 3, pricePaid: 100, costBasis: 300 }],
@@ -185,7 +185,7 @@ describe("the connect surface asks Alpaca for a key pair (#3330)", () => {
     status: 200,
     body: {
       broker: "alpaca",
-      environment: "TEST",
+      environment: "paper",
       status: {
         broker: "alpaca",
         name: "Alpaca Securities Brokerage (API v2)",
