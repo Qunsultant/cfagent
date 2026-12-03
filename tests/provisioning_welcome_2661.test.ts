@@ -41,8 +41,7 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { createMembership } from "../src/security/authorization";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import { sessionStore } from "../src/security/session";
+import { wiredMembershipStore } from "../src/security/session";
 import type { Env } from "../src/types";
 
 const ADMIN_SESSION = "0d9a3120-1c2b-4e3f-8a5b-3120000000a1";
@@ -92,7 +91,7 @@ async function makeEnv(withMail: boolean) {
         }
       : {}),
   } as unknown as Env;
-  const membershipStore = createKvMembershipStore(sessionStore(env));
+  const membershipStore = wiredMembershipStore(env);
   const adminMembership = await createMembership(membershipStore, {
     internalUserId: ADMIN_ID,
     tenantId: "primary",

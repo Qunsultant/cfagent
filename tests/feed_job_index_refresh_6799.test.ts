@@ -396,11 +396,13 @@ describe("feed-job config route (#6799)", () => {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     return handleDataProviderRoutes(
+      undefined,
+      undefined,
+      ctx,
       request,
       url,
       url.pathname,
       "session-1",
-      ctx,
     ) as Promise<Response>;
   }
 

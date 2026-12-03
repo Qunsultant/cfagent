@@ -39,8 +39,7 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { createMembership } from "../src/security/authorization";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import { sessionStore } from "../src/security/session";
+import { wiredMembershipStore } from "../src/security/session";
 import { exportPolicySnapshot } from "../src/security/pdpPorts";
 import type { Env } from "../src/types";
 
@@ -73,7 +72,7 @@ async function makeEnv(extra: Record<string, string> = {}) {
     SESSION_STORE: namespace,
     ...extra,
   } as unknown as Env;
-  const membershipStore = createKvMembershipStore(sessionStore(env));
+  const membershipStore = wiredMembershipStore(env);
   for (const [id, role, scope] of [
     [PLATFORM_ID, "platform-admin", "platform"],
     [MEMBER_ID, "member", "tenant"],
