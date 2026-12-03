@@ -20,7 +20,7 @@ function textOf(html: string): string {
 
 afterEach(() => {
   resetTenantProvidersStateForTest();
-  setBrokerEnvironmentForTest("TEST");
+  setBrokerEnvironmentForTest("paper");
   vi.unstubAllGlobals();
 });
 
@@ -30,7 +30,7 @@ describe("Issue #3668: Broker Login, Mode Switching, BYOK & Neutral Drafting", (
       setTenantProvidersStateForTest({ brokerId: "alpaca" });
       // Issue #5879: the environment is set on the module value, not
       // passed as a prop — the menu reads the one persisted selection.
-      setBrokerEnvironmentForTest("TEST");
+      setBrokerEnvironmentForTest("paper");
       const htmlTest = ReactDOMServer.renderToString(
         React.createElement(
           ToastProvider,
@@ -46,7 +46,7 @@ describe("Issue #3668: Broker Login, Mode Switching, BYOK & Neutral Drafting", (
       expect(htmlTest).toMatch(/btn-env-mini\s+active[^>]*>[^<]*🧪\s*Paper/);
       expect(htmlTest).not.toMatch(/btn-env-mini\s+active[^>]*>[^<]*🔴\s*Live/);
 
-      setBrokerEnvironmentForTest("PROD");
+      setBrokerEnvironmentForTest("live");
       const htmlProd = ReactDOMServer.renderToString(
         React.createElement(
           ToastProvider,

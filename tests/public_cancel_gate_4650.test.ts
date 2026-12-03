@@ -22,7 +22,7 @@ import type { Env } from "../src/types";
 
 const USER = "owner@example.com";
 
-function platform(env: "TEST" | "PROD", fetchImpl: typeof fetch = vi.fn() as unknown as typeof fetch) {
+function platform(env: "paper" | "live", fetchImpl: typeof fetch = vi.fn() as unknown as typeof fetch) {
   return new PublicTradingPlatform({} as Env, undefined, USER, env, {
     accessTokenProvider: async () => "pat-token",
     fetchImpl,
@@ -69,7 +69,7 @@ function cancelTransport(payload: unknown): { fetchImpl: typeof fetch; calls: un
 describe("#4650 — Public cancel is paper-gated and its receipt is truthful", () => {
   it("refuses a TEST-mode cancel before any MCP call, naming the no-paper-mode outcome", async () => {
     const fetchImpl = vi.fn() as unknown as typeof fetch;
-    const receipt = await platform("TEST", fetchImpl).cancelOrderRemote("pub-123");
+    const receipt = await platform("paper", fetchImpl).cancelOrderRemote("pub-123");
 
     expect(receipt.success).toBe(false);
     expect(receipt.orderId).toBe("pub-123");
@@ -79,7 +79,7 @@ describe("#4650 — Public cancel is paper-gated and its receipt is truthful", (
 
   it("cancels in PROD and reports the broker's own status word", async () => {
     const { fetchImpl, calls } = cancelTransport({ order_id: "pub-777", status: "CANCELLED" });
-    const receipt = await platform("PROD", fetchImpl).cancelOrderRemote("pub-777");
+    const receipt = await platform("live", fetchImpl).cancelOrderRemote("pub-777");
 
     expect(receipt.success).toBe(true);
     expect(receipt.orderId).toBe("pub-777");
@@ -139,7 +139,7 @@ describe("#4650 — Public cancel is paper-gated and its receipt is truthful", (
       { PUBLIC_API_KEY: "deployment-key" } as unknown as Env,
       undefined,
       USER,
-      "PROD",
+      "live",
       { accessTokenProvider: async () => "deployment-key", fetchImpl, sleep: async () => undefined },
     );
     await expect(deployPlatform.cancelOrderRemote("pub-5")).rejects.toThrow(

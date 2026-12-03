@@ -94,13 +94,14 @@ import { compileGoal } from "../src/orchestrate";
 import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { fileURLToPath } from "node:url";
 
 function source(rel: string): string {
   return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 }
 
 /** Repo root (the worktree), resolved from this test file's URL. */
-const REPO_ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/[\/\\]$/, "");
 
 /** Live (non-deprecated) source files under src/, repo-root-relative. */
 function liveSrcFiles(): string[] {

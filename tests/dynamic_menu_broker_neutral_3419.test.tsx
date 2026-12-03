@@ -1,10 +1,10 @@
 ﻿/**
- * Issue #3419 (epic #3416) â€” Dynamic broker menu enhancement and single active mode.
+ * Issue #3419 (epic #3416) — Dynamic broker menu enhancement and single active mode.
  *
  * What these tests defend:
  *   1. Only one mode per broker is active at a time (TEST vs PROD).
- *      For Alpaca: "ðŸ§ª Paper" vs "ðŸ”´ Live", labelled "Alpaca Â· Paper" / "Alpaca Â· Live".
- *      For E*TRADE: "ðŸ§ª Sandbox" vs "ðŸ”´ Live", labelled "E*TRADE Â· Sandbox" / "E*TRADE Â· Live".
+ *      For Alpaca: "🧪 Paper" vs "🔴 Live", labelled "Alpaca · Paper" / "Alpaca · Live".
+ *      For E*TRADE: "🧪 Sandbox" vs "🔴 Live", labelled "E*TRADE · Sandbox" / "E*TRADE · Live".
  *   2. The dynamic menu buttons adapt to the selected broker without leaking
  *      E*TRADE OAuth wording or fake E*TRADE test account numbers onto Alpaca.
  *   3. Alpaca connection status reflects API key configuration, not E*TRADE OAuth state.
@@ -18,7 +18,7 @@ import { setTenantProvidersStateForTest, resetTenantProvidersStateForTest } from
 import { setBrokerEnvironmentForTest } from "../src/client/brokerEnvironment";
 
 /** Issue #5879: the environment is set on the module value, not passed
- * as a prop â€” the menu reads the one persisted selection. */
+ * as a prop — the menu reads the one persisted selection. */
 function renderMenu(env: "paper" | "live" = "paper", props: Partial<React.ComponentProps<typeof SettingsMenu>> = {}): string {
   setBrokerEnvironmentForTest(env);
   return ReactDOMServer.renderToString(

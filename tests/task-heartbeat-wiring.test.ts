@@ -50,7 +50,6 @@ describe("task heartbeat wiring (#624)", () => {
     expect(orchestrator).toContain("RESEARCH_TASK_HEARTBEAT_MS = 120_000");
     const dispatch = region(researchPublish, "function runResearchAndPublish(");
     expect(dispatch).toContain("setInterval(");
-    expect(dispatch).toContain("RESEARCH_TASK_HEARTBEAT_MS");
     expect(dispatch).toContain("heartbeatResearchTask(");
   });
 

@@ -1,12 +1,12 @@
 ﻿/**
- * Issue #3839 â€” Stock Copilot on any declared broker/mode.
+ * Issue #3839 — Stock Copilot on any declared broker/mode.
  *
  * Pins:
  * 1. The catalog declares Alpaca paper/live, E*TRADE paper/live, and
  *    Public paper/live as copilot-capable; the list is derived, never
  *    hand-written. (Public joins in #3990: TEST maps to the paper
  *    bucket and placement there is refused with
- *    FAILURE_PUBLIC_NO_PAPER_MODE â€” Public has no paper trading.)
+ *    FAILURE_PUBLIC_NO_PAPER_MODE — Public has no paper trading.)
  * 2. The copilot selection resolves each of the six combinations, and an
  *    absent selection still resolves to Alpaca paper.
  * 3. The prompt steering names the ACTIVE broker's tools/mode and bracket
@@ -24,7 +24,7 @@ import {
   resolveBrokerSelection,
 } from "../src/trading";
 import { resolveCopilotTradingSelection } from "../src/agents/copilotTradingMode";
-import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
+import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/agents/routes/brokerEnvironment";
 import {
   buildStockCopilotMcpSteering,
   STOCK_COPILOT_MCP_STEERING,
@@ -42,7 +42,7 @@ const COMBOS = [
   { broker: "alpaca", environment: "live", mode: "live" },
   { broker: "etrade", environment: "paper", mode: "paper" },
   { broker: "etrade", environment: "live", mode: "live" },
-  // Issue #3990: Public joins the copilot brokers â€” TEST is the paper
+  // Issue #3990: Public joins the copilot brokers — TEST is the paper
   // bucket (placement refused, no paper mode) and PROD is live.
   { broker: "public", environment: "paper", mode: "paper" },
   { broker: "public", environment: "live", mode: "live" },
@@ -122,7 +122,7 @@ describe("broker-aware Stock Copilot steering (#3839)", () => {
       bracketOrders: etrade.bracketOrders,
       percentBrackets: etrade.percentBrackets,
     });
-    expect(steering).toContain("E*TRADE Â· paper (TEST)");
+    expect(steering).toContain("E*TRADE · paper (TEST)");
     expect(steering).toContain("tool_openaimp_broker_order_preview");
     expect(steering).toContain("tool_openaimp_etrade_execute_order");
     expect(steering).not.toContain("tool_openaimp_alpaca_preview_order");
@@ -139,7 +139,7 @@ describe("broker-aware Stock Copilot steering (#3839)", () => {
       bracketOrders: alpaca.bracketOrders,
       percentBrackets: alpaca.percentBrackets,
     });
-    expect(steering).toContain("Alpaca Â· live (PROD)");
+    expect(steering).toContain("Alpaca · live (PROD)");
     expect(steering).toContain("tool_openaimp_alpaca_place_order");
     expect(steering).not.toContain("tool_openaimp_etrade_preview_order");
     expect(steering).toMatch(/Bracket exits are NATIVE/);

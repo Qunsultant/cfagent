@@ -18,7 +18,7 @@ import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedScheduleP
 import {
   handleWorkflowRunsRoutes,
   readScheduleItemsFromD1,
-} from "../src/server/routes/handlers/workflowRuns";
+} from "../src/agents/routes/workflowRuns";
 
 async function plantSchedule(mock: MockD1Database) {
   const store = createD1UnifiedSchedulePorts({ d1: mock as never }).unifiedSchedules;

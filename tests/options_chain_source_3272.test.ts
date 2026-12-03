@@ -29,7 +29,7 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-import { handleBrokerOptionsRoutes, type BrokerOptionsRouteDeps } from "../src/server/routes/handlers/brokerOptions";
+import { handleBrokerOptionsRoutes, type BrokerOptionsRouteDeps } from "../src/agents/routes/brokerOptions";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 
@@ -136,9 +136,9 @@ describe("screening runs over any source (#3272)", () => {
 describe("the neutral screen route serves the selected broker (#3272)", () => {
   function ctx(): BrokerOptionsRouteDeps {
     return {
-      env: { APP_ENV: "TEST" } as any,
+      env: { APP_ENV: "paper" } as any,
       getOrm: () => undefined,
-      readSettingRaw: (key: string) => (key === "etrade:environment" ? "TEST" : null),
+      readSettingRaw: (key: string) => (key === "etrade:environment" ? "paper" : null),
     };
   }
 
@@ -179,7 +179,7 @@ describe("the neutral screen route serves the selected broker (#3272)", () => {
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
-    expect(body.environment).toBe("TEST");
+    expect(body.environment).toBe("paper");
     expect(body.result.filterApplied.underlyingSymbols).toEqual(["AAPL"]);
     expect(body.result.scannedAt).toEqual(expect.any(String));
     expect(getPlatform.mock.calls[0][0]).toBe("alpaca");

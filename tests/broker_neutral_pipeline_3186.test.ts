@@ -65,7 +65,7 @@ describe("Issue #3186: Broker Neutrality & Execution Models (LIVE vs Paper)", ()
       expect(live1.baseUrl).toBe("https://api.alpaca.markets");
       expect(live1.source).toBe("selection");
 
-      const live2 = resolveAlpacaTradingBase({}, "PROD");
+      const live2 = resolveAlpacaTradingBase({}, "live");
       expect(live2.isLive).toBe(true);
       expect(live2.baseUrl).toBe("https://api.alpaca.markets");
       expect(live2.source).toBe("selection");
@@ -77,7 +77,7 @@ describe("Issue #3186: Broker Neutrality & Execution Models (LIVE vs Paper)", ()
       expect(paper1.baseUrl).toBe("https://paper-api.alpaca.markets");
       expect(paper1.source).toBe("selection");
 
-      const paper2 = resolveAlpacaTradingBase({}, "TEST");
+      const paper2 = resolveAlpacaTradingBase({}, "paper");
       expect(paper2.isLive).toBe(false);
       expect(paper2.baseUrl).toBe("https://paper-api.alpaca.markets");
       expect(paper2.source).toBe("selection");
@@ -92,25 +92,25 @@ describe("Issue #3186: Broker Neutrality & Execution Models (LIVE vs Paper)", ()
   describe("Environment Config Resolution (LIVE vs Paper)", () => {
     it("normalizes LIVE and PROD to PROD with isLive: true", () => {
       const live = resolveEnvironmentConfig({}, "LIVE");
-      expect(live.name).toBe("PROD");
+      expect(live.name).toBe("live");
       expect(live.isLive).toBe(true);
 
-      const prod = resolveEnvironmentConfig({}, "PROD");
-      expect(prod.name).toBe("PROD");
+      const prod = resolveEnvironmentConfig({}, "live");
+      expect(prod.name).toBe("live");
       expect(prod.isLive).toBe(true);
     });
 
     it("normalizes PAPER, TEST, and SANDBOX to TEST with isLive: false", () => {
       const paper = resolveEnvironmentConfig({}, "PAPER");
-      expect(paper.name).toBe("TEST");
+      expect(paper.name).toBe("paper");
       expect(paper.isLive).toBe(false);
 
       const sandbox = resolveEnvironmentConfig({}, "SANDBOX");
-      expect(sandbox.name).toBe("TEST");
+      expect(sandbox.name).toBe("paper");
       expect(sandbox.isLive).toBe(false);
 
-      const test = resolveEnvironmentConfig({}, "TEST");
-      expect(test.name).toBe("TEST");
+      const test = resolveEnvironmentConfig({}, "paper");
+      expect(test.name).toBe("paper");
       expect(test.isLive).toBe(false);
     });
   });

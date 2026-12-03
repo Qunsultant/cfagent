@@ -47,8 +47,8 @@ describe("#921 demo seeder live gate", () => {
     // sees PROD. The round-trip then fails in this hermetic test and
     // the catch restores the previous value (TEST) — no stub needed,
     // and no module state leaks to the next test.
-    void switchBrokerEnvironment("PROD");
-    expect(getBrokerEnvironment()).toBe("PROD");
+    void switchBrokerEnvironment("live");
+    expect(getBrokerEnvironment()).toBe("live");
     const html = renderPortfolioHub();
     // The hub really rendered its portfolio hero in live mode…
     // Issue #3812: the rendered live badge is broker-neutral (Alpaca renders

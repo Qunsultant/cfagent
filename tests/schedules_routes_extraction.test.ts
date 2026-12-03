@@ -2,7 +2,7 @@
  * Issue #359-16: characterization for the schedules route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler
- * in src/server/routes/handlers/schedules.ts - the matching order in routeRequest
+ * in src/agents/routes/schedules.ts - the matching order in routeRequest
  * is load-bearing, so the module must match the (path, method) pairs in
  * the same sequence as the original inline block; (b) the single
  * delegation call site in orchestrator.ts, at the exact original position
@@ -79,7 +79,7 @@ import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,
-} from "../src/server/routes/handlers/schedules";
+} from "../src/agents/routes/schedules";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -270,7 +270,7 @@ beforeEach(() => {
 
 describe("schedules route inventory (extraction #379)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/schedules.ts");
+    const moduleSrc = src("agents/routes/schedules.ts");
     const markers = [
       'path.endsWith("/schedules")',
       'path.endsWith("/api/schedules")',
@@ -345,7 +345,7 @@ describe("schedules route inventory (extraction #379)", () => {
   });
 
   it("the module ends its handler with an explicit return null for non-owned paths", () => {
-    const moduleSrc = src("server/routes/handlers/schedules.ts");
+    const moduleSrc = src("agents/routes/schedules.ts");
     expect(moduleSrc).toContain("return null;");
   });
 });
@@ -468,7 +468,7 @@ describe("schedules behavior (extraction #379)", () => {
     const scheduleEvery = vi.fn();
     const ctx = baseCtx({
       scheduleEvery: scheduleEvery as any,
-      getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "PROD" as const })),
+      getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "live" as const })),
     });
     const res = await handleSchedulesRoutes(undefined, undefined, ctx, // Issue #6482 — a monthly cadence (2,592,000s): the credential
       // preflight these tests pin runs after the floor, so the
@@ -488,7 +488,7 @@ describe("schedules behavior (extraction #379)", () => {
     const scheduleEvery = vi.fn(async () => { throw new Error("sdk down"); });
     const ctx = baseCtx({
       scheduleEvery: scheduleEvery as any,
-      getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "PROD" as const })),
+      getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "live" as const })),
     });
     const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/create", { callback: "autonomousMarketScreen", scheduleType: "interval", intervalSeconds: 2_592_000, payload: { universe: "NASDAQ100" } }), urlOf("/schedules/create"), "/schedules/create", "s1");
     expect((res as Response).status).toBe(200);
@@ -507,7 +507,7 @@ describe("schedules behavior (extraction #379)", () => {
     const ctx = baseCtx({
       scheduleEvery: scheduleEvery as any,
       audit: audit as any,
-      getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "PROD" as const })),
+      getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "live" as const })),
     });
     const res = await handleSchedulesRoutes(undefined, undefined, ctx, // Issue #6482 — a monthly cadence (2,592,000s): creation lands
       // PAUSED and never arms the SDK, so the SDK is never called
@@ -535,7 +535,7 @@ describe("schedules behavior (extraction #379)", () => {
     const scheduleEvery = vi.fn(async () => ({ id: "real-sdk-id" }));
     const ctx = baseCtx({
       scheduleEvery: scheduleEvery as any,
-      getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "PROD" as const })),
+      getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "live" as const })),
     });
     const res = await handleSchedulesRoutes(undefined, undefined, ctx, // Issue #6482 — a monthly cadence (2,592,000s): the binding
       // refusal these tests pin runs after the floor, so the fixture
@@ -550,9 +550,9 @@ describe("schedules behavior (extraction #379)", () => {
   it("POST /schedules/trigger-screen runs the manual screen with the triggered trigger stamp", async () => {
     const autonomousMarketScreen = vi.fn(async () => undefined);
     const ctx = baseCtx({ autonomousMarketScreen: autonomousMarketScreen as any });
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-screen", { universe: "SP500" }, { "x-user-login": "trader1", "x-environment": "TEST" }), urlOf("/schedules/trigger-screen"), "/schedules/trigger-screen", "s1");
+    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-screen", { universe: "SP500" }, { "x-user-login": "trader1", "x-environment": "paper" }), urlOf("/schedules/trigger-screen"), "/schedules/trigger-screen", "s1");
     expect((res as Response).status).toBe(200);
-    expect(autonomousMarketScreen).toHaveBeenCalledWith({ universe: "SP500", userLogin: "trader1", environment: "TEST", trigger: "triggered" });
+    expect(autonomousMarketScreen).toHaveBeenCalledWith({ universe: "SP500", userLogin: "trader1", environment: "paper", trigger: "triggered" });
   });
 
   it("POST /schedules/trigger-renew requires an authenticated account (401) and otherwise renews", async () => {
@@ -568,11 +568,11 @@ describe("schedules behavior (extraction #379)", () => {
   it("POST /schedules/trigger-options-analysis delegates to ScheduledTasksService", async () => {
     const autonomousOptionsAnalysis = vi.fn(async () => ({ success: true, runs: 1 }));
     (ScheduledTasksService as any).mockImplementation(function () { return { autonomousOptionsAnalysis }; });
-    const ctx = baseCtx({ getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "TEST" as const })) });
+    const ctx = baseCtx({ getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "paper" as const })) });
     const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-options-analysis", { maxItems: 5 }), urlOf("/schedules/trigger-options-analysis"), "/schedules/trigger-options-analysis", "s1");
     expect((res as Response).status).toBe(200);
     expect(await (res as Response).json()).toEqual({ success: true, runs: 1 });
-    expect(autonomousOptionsAnalysis).toHaveBeenCalledWith({ maxItems: 5, userLogin: "trader1", environment: "TEST", trigger: "triggered" });
+    expect(autonomousOptionsAnalysis).toHaveBeenCalledWith({ maxItems: 5, userLogin: "trader1", environment: "paper", trigger: "triggered" });
   });
 
   // #6102: the retention route verifies the live D1 chain and passes the
@@ -724,10 +724,10 @@ describe("schedules behavior (extraction #379)", () => {
     expect((denied as Response).status).toBe(401);
     const collectDailyIvHistory = vi.fn(async () => ({ success: true, symbols: 3 }));
     (ScheduledTasksService as any).mockImplementation(function () { return { collectDailyIvHistory }; });
-    const ctx = baseCtx({ getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "PROD" as const })) });
+    const ctx = baseCtx({ getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader1", environment: "live" as const })) });
     const res = await handleSchedulesRoutes(undefined, undefined, ctx, req("POST", "/schedules/trigger-iv-collection", { symbols: ["SPY"] }), urlOf("/schedules/trigger-iv-collection"), "/schedules/trigger-iv-collection", "s1");
     expect((res as Response).status).toBe(200);
     expect(await (res as Response).json()).toEqual({ success: true, symbols: 3 });
-    expect(collectDailyIvHistory).toHaveBeenCalledWith({ symbols: ["SPY"], userLogin: "trader1", environment: "PROD" });
+    expect(collectDailyIvHistory).toHaveBeenCalledWith({ symbols: ["SPY"], userLogin: "trader1", environment: "live" });
   });
 });

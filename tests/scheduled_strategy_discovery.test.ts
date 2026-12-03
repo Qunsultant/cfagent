@@ -46,8 +46,8 @@ vi.mock("agents", () => {
 });
 import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/server/routes/handlers/schedules";
-import { handleEtradeOptionsRoutes } from "../src/server/routes/handlers/etradeOptions";
+import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/agents/routes/schedules";
+import { handleEtradeOptionsRoutes } from "../src/agents/routes/etradeOptions";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -461,7 +461,7 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery (#126)", () => {
       trigger: "scheduled",
       scheduleId: "sched-42",
       userLogin: USER,
-      environment: "TEST",
+      environment: "paper",
     });
 
     // Issue #6798 (J3) — unbound residency bindings: the run fails
@@ -512,7 +512,7 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery (#126)", () => {
       requests: [VALID_REQUEST, FAILING_REQUEST],
       trigger: "scheduled",
       userLogin: USER,
-      environment: "TEST",
+      environment: "paper",
     });
 
     // Issue #6798 (J3) — unbound residency bindings: the run fails
@@ -545,7 +545,7 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery (#126)", () => {
       requests: [FAILING_REQUEST],
       trigger: "scheduled",
       userLogin: USER,
-      environment: "TEST",
+      environment: "paper",
     });
 
     expect(result.success).toBe(false);
@@ -622,7 +622,7 @@ describe("discovery run read routes (#126)", () => {
       getOrm: () => orm,
       agentCtx: { storage: { sql } } as any,
       ensureTables: () => sql as any,
-      requestedEnv: "TEST" as const,
+      requestedEnv: "paper" as const,
     } as any;
   }
 
@@ -641,7 +641,7 @@ describe("discovery run read routes (#126)", () => {
       trigger: "scheduled",
       scheduleId: "sched-7",
       userLogin: USER,
-      environment: "TEST",
+      environment: "paper",
     });
     // Issue #6798 (J3) — unbound residency bindings: the run fails
     // closed, so success is false; the run IS still persisted (as
@@ -696,7 +696,7 @@ describe("POST /schedules/trigger-discovery (#126)", () => {
       getScheduleById: vi.fn(async () => undefined),
       schedule: vi.fn(async () => ({ id: "sched-1" })),
       scheduleEvery: vi.fn(async () => ({ id: "sched-every" })),
-      getScreenerExecutionContext: vi.fn(async () => ({ userLogin: USER, environment: "TEST" as const })),
+      getScreenerExecutionContext: vi.fn(async () => ({ userLogin: USER, environment: "paper" as const })),
       getOrm: () => orm,
       autonomousMarketScreen: vi.fn(async () => undefined),
       autoRenewETradeTokens: vi.fn(async () => undefined),
@@ -765,7 +765,7 @@ describe("POST /api/schedules/create with autonomousStrategyDiscovery (#126)", (
     accessToken: "test-access-token",
     accessTokenSecret: "test-access-token-secret",
     storedAt: new Date().toISOString(),
-    environment: "TEST",
+    environment: "paper",
     userLogin: authenticatedLogin,
   });
   let scheduleEveryCalls: any[];
@@ -790,7 +790,7 @@ describe("POST /api/schedules/create with autonomousStrategyDiscovery (#126)", (
     // schedule refuses when the tenant has no binding, so the
     // success-path tests seed the bound E*TRADE paper account.
     agent.env = {
-      APP_ENV: "TEST",
+      APP_ENV: "paper",
       SESSION_STORE: sessionStoreNs,
       // Issue #6503 — the unified store is D1 only (fail-closed):
       // without a bound AGENT_DB the create route answers 503
@@ -864,7 +864,7 @@ describe("POST /api/schedules/create with autonomousStrategyDiscovery (#126)", (
     expect(body.schedule.callback).toBe("autonomousStrategyDiscovery");
     expect(body.schedule.definition.payload).toMatchObject({
       userLogin: authenticatedLogin,
-      environment: "TEST",
+      environment: "paper",
       trigger: "scheduled",
     });
     expect(body.schedule.definition.payload.requests).toEqual([VALID_REQUEST]);

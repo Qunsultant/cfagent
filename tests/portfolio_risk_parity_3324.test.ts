@@ -35,7 +35,7 @@ import { mapAlpacaPosition } from "../src/trading/alpaca/platform";
 import { platformPortfolioRiskSource } from "../src/trading/portfolioRiskSource";
 import { computePortfolioRisk } from "../src/services/portfolioRisk";
 import { BROKER_CATALOG, brokerSupports } from "../src/trading/brokerCatalog";
-import { handleBrokerRiskRoutes, type BrokerRiskRouteDeps } from "../src/server/routes/handlers/brokerRisk";
+import { handleBrokerRiskRoutes, type BrokerRiskRouteDeps } from "../src/agents/routes/brokerRisk";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 
 describe("an Alpaca option position carries its contract detail (#3324)", () => {
@@ -183,9 +183,9 @@ describe("/broker/portfolio-risk serves the selected broker (#3324)", () => {
 
   function ctx(vars: Record<string, string> = { FEATURE_BROKER_PANEL_CONTRACT: "1" }): BrokerRiskRouteDeps {
     return {
-      env: { APP_ENV: "TEST", ...vars } as any,
+      env: { APP_ENV: "paper", ...vars } as any,
       getOrm: () => undefined,
-      readSettingRaw: (key: string) => (key === "etrade:environment" ? "TEST" : null),
+      readSettingRaw: (key: string) => (key === "etrade:environment" ? "paper" : null),
     };
   }
 
@@ -224,7 +224,7 @@ describe("/broker/portfolio-risk serves the selected broker (#3324)", () => {
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
-    expect(body.environment).toBe("TEST");
+    expect(body.environment).toBe("paper");
     // 10 shares × delta 1 × 190.
     expect(body.totals.deltaShares).toBeCloseTo(10, 2);
     expect(getPlatform.mock.calls[0][0]).toBe("alpaca");

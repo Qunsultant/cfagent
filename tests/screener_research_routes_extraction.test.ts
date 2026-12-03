@@ -2,7 +2,7 @@
  * Issue #359-15: characterization for the screener + research route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/server/routes/handlers/screenerResearch.ts - the matching order in routeRequest
+ * src/agents/routes/screenerResearch.ts - the matching order in routeRequest
  * is load-bearing, so the module must match the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the single delegation
  * call site in orchestrator.ts, at the exact original position (after the
@@ -37,7 +37,7 @@ import { readFileSync } from "node:fs";
 import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteDeps,
-} from "../src/server/routes/handlers/screenerResearch";
+} from "../src/agents/routes/screenerResearch";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -93,7 +93,7 @@ beforeEach(() => {
 
 describe("screener + research route inventory (extraction #378)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("server/routes/handlers/screenerResearch.ts");
+    const moduleSrc = src("agents/routes/screenerResearch.ts");
     const markers = [
       'path.endsWith("/screener/latest") && request.method === "GET"',
       'path.endsWith("/screener/report.pdf") && request.method === "GET"',
@@ -153,7 +153,7 @@ describe("screener + research route inventory (extraction #378)", () => {
   });
 
   it("the module ends its handler with an explicit return null for non-owned paths", () => {
-    const moduleSrc = src("server/routes/handlers/screenerResearch.ts");
+    const moduleSrc = src("agents/routes/screenerResearch.ts");
     expect(moduleSrc).toContain("return null;");
   });
 });

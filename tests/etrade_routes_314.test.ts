@@ -35,7 +35,7 @@ vi.mock("../src/services/etrade", async (importOriginal) => {
 // Partial mock of the trading boundary: stub ONLY the network-touching
 // screener; keep the real validateStrategyRequest + recommendOptionStrategies
 // (the engine under test) and everything else. Mocking the boundary index
-// itself â€” never a deep trading path (tests/trading-boundary.test.ts).
+// itself — never a deep trading path (tests/trading-boundary.test.ts).
 vi.mock("../src/trading", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, any>;
   return {
@@ -62,7 +62,7 @@ vi.mock("../src/trading", async (importOriginal) => {
 });
 
 // Issue #1738: OrchestratorAgent/ResearchAgent/TradingAgent are
-// Agents SDK actors now â€” mock the SDK with a plain base class
+// Agents SDK actors now — mock the SDK with a plain base class
 // (the api_chat_route.test.ts idiom) so the real module graph's
 // `cloudflare:` imports never reach the node loader.
 vi.mock("agents", () => {
@@ -86,19 +86,19 @@ vi.mock("agents", () => {
   };
 });
 import { OrchestratorAgent } from "../src/agents/orchestrator";
-import { handleOptionsStrategyRecommend } from "../src/server/routes/handlers/etradeOptions";
-import { handleEnvironmentSwitch } from "../src/server/routes/handlers/brokerEnvironment";
+import { handleOptionsStrategyRecommend } from "../src/agents/routes/etradeOptions";
+import { handleEnvironmentSwitch } from "../src/agents/routes/brokerEnvironment";
 import { MockSqlStorage } from "./mock-sql";
 
 /**
- * Issue #314 â€” the two advertised E*TRADE routes.
+ * Issue #314 — the two advertised E*TRADE routes.
  *
- * (1) POST /api/broker/etrade/environment â€” the fallback in
+ * (1) POST /api/broker/etrade/environment — the fallback in
  * BrokerDynamicMenu.tsx posted here and 404'd. It now delegates to the same
  * single-owner handler as /api/environment/switch: same contract, same
  * validation, same auth.
  *
- * (2) POST /api/etrade/options/strategy â€” advertised in
+ * (2) POST /api/etrade/options/strategy — advertised in
  * docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md (Workflow A2) but never
  * implemented. It now delegates to the same single-owner strategy-discovery
  * handler as /trading/options/recommend: E*TRADE chain snapshot ->
@@ -108,7 +108,7 @@ import { MockSqlStorage } from "./mock-sql";
  */
 
 // Four canned contracts: two strikes x call/put, one expiry, tight spreads,
-// FRESH quotes â€” enough for the engine to build ranked candidates.
+// FRESH quotes — enough for the engine to build ranked candidates.
 const CANNED_CONTRACTS: any[] = [
   {
     symbol: "NVDA261218C00185000",
@@ -241,7 +241,7 @@ function apiPost(path: string, body: unknown, headers: Record<string, string> = 
   });
 }
 
-describe("environment switcher â€” both spellings delegate to one handler (#314)", () => {
+describe("environment switcher — both spellings delegate to one handler (#314)", () => {
   // Issue #2482: the switch persists the selection, so direct calls
   // need a settings-backed context. Each request gets a fresh store so
   // iterations cannot leak a persisted value into each other.
@@ -280,13 +280,13 @@ describe("environment switcher â€” both spellings delegate to one handler (
     expect(ok).toEqual({ success: true, environment: "paper" });
     const bad = await handleEnvironmentSwitch(undefined, undefined, stubCtx().ctx, apiPost("/api/broker/etrade/environment", { environment: "BOGUS" }));
     expect(bad.status).toBe(400);
-    expect((await bad.json()).error).toMatch(/TEST or PROD/);
+    expect((await bad.json()).error).toMatch(/paper or live/);
   });
 
   it("registers both route spellings in the extracted broker module", () => {
     // Slice #359-09 moved the environment block into
-    // src/server/routes/handlers/etradeBroker.ts (with handleEnvironmentSwitch).
-    const src = readFileSync("src/server/routes/handlers/etradeBroker.ts", "utf8");
+    // src/agents/routes/etradeBroker.ts (with handleEnvironmentSwitch).
+    const src = readFileSync("src/agents/routes/etradeBroker.ts", "utf8");
     expect(src).toContain('path.endsWith("/environment/switch")');
     expect(src).toContain('path.endsWith("/broker/etrade/environment")');
     expect(src).toContain("return handleEnvironmentSwitch(undefined, undefined, ctx, request);");
@@ -295,7 +295,7 @@ describe("environment switcher â€” both spellings delegate to one handler (
   });
 });
 
-describe("options strategy discovery â€” /api/etrade/options/strategy (#314)", () => {
+describe("options strategy discovery — /api/etrade/options/strategy (#314)", () => {
   it("answers synchronously through the real engine (200, ranked candidates)", async () => {
     const agent = makeAgent();
     const res = await agent.onRequest(apiPost("/api/etrade/options/strategy", VALID_STRATEGY_BODY, { "x-user-login": "octocat" }));
@@ -305,7 +305,7 @@ describe("options strategy discovery â€” /api/etrade/options/strategy (#314
     expect(json.modelVersion).toBe("options-risk-v2");
     expect(json.candidates.length).toBeGreaterThan(0);
     const first = json.candidates[0];
-    // Engine-computed fields â€” never fabricated: Greeks, model-implied POP,
+    // Engine-computed fields — never fabricated: Greeks, model-implied POP,
     // EV, payoff curve, score breakdown, assumptions.
     expect(first.legs.length).toBeGreaterThan(0);
     expect(first.netGreeks).toMatchObject({ delta: expect.any(Number), gamma: expect.any(Number), theta: expect.any(Number), vega: expect.any(Number) });
@@ -348,7 +348,7 @@ describe("options strategy discovery â€” /api/etrade/options/strategy (#314
 
   it("rejects invalid strategy requests with 400 (shared validation)", async () => {
     // Shape violations hit validateStrategyRequest's single message; numeric
-    // guards throw their own specific messages â€” both surface as 400.
+    // guards throw their own specific messages — both surface as 400.
     const shapeViolations = [
       { ...VALID_STRATEGY_BODY, symbol: "  " },
       { ...VALID_STRATEGY_BODY, thesis: "sideways" },
@@ -362,7 +362,7 @@ describe("options strategy discovery â€” /api/etrade/options/strategy (#314
       expect((await res.json()).error).toMatch(/strategy request/i);
     }
     const neg = await handleOptionsStrategyRecommend(
-      // Issue #1185: the numeric guard sits behind the identity gate â€”
+      // Issue #1185: the numeric guard sits behind the identity gate —
       // the request carries the session-gate header like production traffic.
       apiPost("/api/etrade/options/strategy", { ...VALID_STRATEGY_BODY, maxPlannedLoss: -5 }, { "x-user-login": "alice" }),
       strategyDeps()
@@ -373,11 +373,11 @@ describe("options strategy discovery â€” /api/etrade/options/strategy (#314
 
   it("registers the advertised spelling and the immediate-sync exception", () => {
     // (Slice #359-11 moved the options routes into
-    // src/server/routes/handlers/etradeOptions.ts; the pin follows the ownership.
+    // src/agents/routes/etradeOptions.ts; the pin follows the ownership.
     // routeRequest delegates to handleEtradeOptionsRoutes at the exact
     // original position. The immediate-endpoint regex still lives in
-    // orchestrator.ts â€” outside this slice's domain.)
-    const src = readFileSync("src/server/routes/handlers/etradeOptions.ts", "utf8");
+    // orchestrator.ts — outside this slice's domain.)
+    const src = readFileSync("src/agents/routes/etradeOptions.ts", "utf8");
     expect(src).toContain('path.endsWith("/etrade/options/strategy")');
     const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
     expect(orch).toMatch(/etrade\\\/options\\\/strategy/);
