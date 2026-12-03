@@ -1961,6 +1961,34 @@ export const MIGRATION_0105_IAAA_CREDENTIALS: DataMigration = {
   sql: d1MigrationSql(105),
 };
 
+/**
+ * Migration 0106 — the Proposals family on D1 (#7143,
+ * #6803 slice 6). Clean-slate cutover with zero historical
+ * data migration: the tables start empty; the DO proposals
+ * KV paths are retained in place, unread by the proposals
+ * stores. Five tables: `iaaa_grant_proposals` (one row per
+ * grant proposal, tenant_id + status indexed, record_json
+ * the lossless GrantProposal) + 2 indexes;
+ * `iaaa_access_requests` (one row per access request,
+ * tenant_id + status indexed, record_json the lossless
+ * AccessRequest) + 2 indexes; `iaaa_bootstrap_proposals`
+ * (one row per bootstrap-list proposal, status indexed,
+ * record_json the lossless BootstrapProposal) + 1 index;
+ * `iaaa_policy_proposals` (one row per policy proposal
+ * plus the "__active__" sentinel row holding the
+ * PAP-active snapshot, status indexed, record_json the
+ * lossless PolicyProposal / the canonical snapshot JSON)
+ * + 1 index; `iaaa_permission_denials` (one row per
+ * denial, internal_user_id + tenant_id indexed, record_json
+ * the lossless PermissionDenial) + 2 indexes. The CREATEs
+ * are idempotent.
+ */
+export const MIGRATION_0106_IAAA_PROPOSALS: DataMigration = {
+  version: 106,
+  name: "0106_iaaa_proposals",
+  sql: d1MigrationSql(106),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2066,6 +2094,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0103_FEED_JOB_CONFIG,
   MIGRATION_0104_IAAA_AUDIT_EVENTS,
   MIGRATION_0105_IAAA_CREDENTIALS,
+  MIGRATION_0106_IAAA_PROPOSALS,
 ];
 
 function splitStatements(sqlText: string): string[] {

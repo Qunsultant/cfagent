@@ -44,6 +44,10 @@ import {
   createD1MembershipDb,
   createD1MembershipKv,
 } from "../data/d1MembershipAdapter";
+import {
+  createD1ProposalsDb,
+  createD1ProposalsKv,
+} from "../data/d1ProposalsAdapter";
 import { IAAA_ALIAS_KEY_PREFIX } from "./iaaaMigration";
 import { IAAA_PLATFORM_GENESIS_KEY_PREFIX } from "./iaaaGithubEndToEnd";
 import { IAAA_MEMBERSHIP_KEY_PREFIX } from "./iaaaMembershipStore";
@@ -51,6 +55,28 @@ import { createD1AliasKv } from "./d1AliasKv";
 import { d1SessionFamilyPorts } from "./session";
 import type { KvLike } from "./kvResilience";
 import type { Env } from "../types";
+
+/**
+ * Issue #7143 (#6803 Proposals family) — the five
+ * proposals key spaces, routed to the D1 proposals kv.
+ * The index keys (`iaaa-grant-proposal:index`,
+ * `iaaa-access-request:index`) and the policy active key
+ * (`iaaa-policy-proposal:active`) and the denial user index
+ * (`iaaa-permission-deny:user:<uid>`) all start with their
+ * family's record prefix, so one prefix check per family
+ * routes the whole key space.
+ */
+const PROPOSALS_KEY_PREFIXES = [
+  "iaaa-grant-proposal:",
+  "iaaa-access-request:",
+  "iaaa-bootstrap-proposal:",
+  "iaaa-policy-proposal:",
+  "iaaa-permission-deny:",
+] as const;
+
+function isProposalsKey(key: string): boolean {
+  return PROPOSALS_KEY_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
 
 function isGenesisKey(key: string): boolean {
   return key.startsWith(IAAA_PLATFORM_GENESIS_KEY_PREFIX);
@@ -197,8 +223,9 @@ export function createD1GenesisMarkerKv(
  * Route a KvLike by key prefix across the D1 key spaces:
  * `iaaa-alias:` keys go to the D1 alias kv, genesis-marker
  * keys go to the D1 genesis kv, membership keys go to the
- * D1 membership kv when one is given (#7036), and
- * everything else goes to the fallback kv when one is
+ * D1 membership kv when one is given (#7036), proposals
+ * keys go to the D1 proposals kv when one is given (#7143),
+ * and everything else goes to the fallback kv when one is
  * supplied. With no fallback, a non-D1 key reads as absent
  * (get -> null) and writes fail closed (put / delete /
  * putIfAbsent throw) — the post-login flow's kv carries
@@ -210,6 +237,7 @@ export function createD1FamilyKv(
   genesisKv: KvLike,
   membershipKv?: KvLike,
   fallbackKv?: KvLike,
+  proposalsKv?: KvLike,
 ): KvLike {
   const route = (key: string): KvLike | null => {
     if (isAliasKey(key)) return aliasKv;
@@ -220,11 +248,17 @@ export function createD1FamilyKv(
       // must never silently land on the DO when D1 owns it.
       return membershipKv ?? fallbackKv ?? null;
     }
+    if (isProposalsKey(key)) {
+      // A proposals key with no proposals kv falls through
+      // to the fallback (or the fail-closed throw below) — it
+      // must never silently land on the DO when D1 owns it.
+      return proposalsKv ?? fallbackKv ?? null;
+    }
     return fallbackKv ?? null;
   };
   const noRouteError = (key: string, op: string): Error =>
     new Error(
-      `D1 family kv cannot ${op} non-D1 key ${key}: only ${IAAA_ALIAS_KEY_PREFIX}, ${IAAA_PLATFORM_GENESIS_KEY_PREFIX} and ${IAAA_MEMBERSHIP_KEY_PREFIX} keys live on D1`,
+      `D1 family kv cannot ${op} non-D1 key ${key}: only ${IAAA_ALIAS_KEY_PREFIX}, ${IAAA_PLATFORM_GENESIS_KEY_PREFIX}, ${IAAA_MEMBERSHIP_KEY_PREFIX} and the proposals key spaces live on D1`,
     );
   return {
     get: (key) => {
@@ -257,11 +291,12 @@ export function createD1FamilyKv(
 
 /**
  * Compose the D1 family kv for an env from its D1 family
- * ports (alias + genesis + membership kvs), with an
- * optional fallback kv for key spaces that have not moved
- * yet. Throws when AGENT_DB is unbound (a configuration
- * error) — callers that must degrade instead of throwing
- * build it lazily and fall back (kvWipe, dataLifecycle).
+ * ports (alias + genesis + membership + proposals kvs),
+ * with an optional fallback kv for key spaces that have
+ * not moved yet. Throws when AGENT_DB is unbound (a
+ * configuration error) — callers that must degrade instead
+ * of throwing build it lazily and fall back (kvWipe,
+ * dataLifecycle).
  */
 export function createD1FamilyKvForEnv(env: Env, fallbackKv?: KvLike): KvLike {
   const ports = d1SessionFamilyPorts(env);
@@ -273,5 +308,6 @@ export function createD1FamilyKvForEnv(env: Env, fallbackKv?: KvLike): KvLike {
     createD1GenesisMarkerKv(new D1GenesisMarkerStore(membershipDb)),
     createD1MembershipKv(new D1MembershipStore(membershipDb)),
     fallbackKv,
+    createD1ProposalsKv(createD1ProposalsDb(d1)),
   );
 }

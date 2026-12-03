@@ -178,7 +178,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // 3 indexes, each one step): 587 → 591.
     // #7126 adds migration 0105 (Credentials family: 4 tables +
     // 5 indexes, each one step): 591 → 600.
-    expect(p.steps).toHaveLength(600);
+    // #7143 adds migration 0106 (Proposals family: 5 tables +
+    // 8 indexes, each one step): 600 → 613.
+    expect(p.steps).toHaveLength(613);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -250,7 +252,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // 3 indexes, each one step): 587 → 591.
     // #7126 adds migration 0105 (Credentials family: 4 tables +
     // 5 indexes, each one step): 591 → 600.
-    expect(harness).toHaveLength(600);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    // #7143 adds migration 0106 (Proposals family: 5 tables +
+    // 8 indexes, each one step): 600 → 613.
+    expect(harness).toHaveLength(613);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -462,7 +466,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // 3 indexes, all selected on a fresh D1 leg): 344 → 348.
     // #7126 adds migration 0105 (Credentials family: 4 tables +
     // 5 indexes, all selected on a fresh D1 leg): 348 → 357.
-    expect(selected.schema).toHaveLength(357);
+    // #7143 adds migration 0106 (Proposals family: 5 tables +
+    // 8 indexes, all selected on a fresh D1 leg): 357 → 370.
+    expect(selected.schema).toHaveLength(370);
     expect(selected.seeds).toHaveLength(21);
     // #6101's 0093 adds 1 skipped D1 step: the carriers DROP is
     // unselected on a fresh D1 leg (nothing to drop — the CREATE leg

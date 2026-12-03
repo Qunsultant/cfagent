@@ -84,7 +84,6 @@ import {
   revokeRemoteAccessToken,
 } from "../../../security/etradeOAuth";
 import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import { createKvPermissionDenialStore } from "../../../security/iaaaPermissionDenialStore";
 import { requiresStepUpForAction } from "../../../security/iaaaGates";
 import { evaluateRoutePep } from "../../../security/pepGateway";
 import { isWiringEnabled } from "../../../security/providers";
@@ -96,7 +95,7 @@ import {
   serviceUserInternalUserId,
 } from "../../../security/serviceIdentity";
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { getSession, getSessionId, sessionStore } from "../../../security/session";
+import { getSession, getSessionId, sessionStore, wiredPermissionDenialStore } from "../../../security/session";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
@@ -814,7 +813,7 @@ async function requireServiceEtradePep(
   let denialStore = deps.permissionDenialStore;
   if (!denialStore) {
     try {
-      denialStore = createKvPermissionDenialStore(sessionStore(deps.env));
+      denialStore = wiredPermissionDenialStore(deps.env);
     } catch {
       denialStore = undefined;
     }
