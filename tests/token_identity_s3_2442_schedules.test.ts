@@ -9,7 +9,47 @@
  * ScheduledAgent.onRequest now.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { randomBytes } from "node:crypto";
 import { makeFakeSessionStore } from "./fake-session-store";
+import {
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../src/data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "../src/security/fieldEncryption";
+import {
+  D1LoginAliasStore,
+  createD1SessionDb,
+} from "../src/data/d1SessionAdapter";
+
+/**
+ * #7126 (#6803 Credentials family): token and alias seeds land in
+ * D1 now — broker rows through the D1 broker kv (exact key + JSON
+ * value, so a storedAt from the fixture is preserved), alias rows
+ * through the D1 alias store (kind from the key prefix).
+ */
+async function seedBrokerKey(env: Env, key: string, value: string): Promise<void> {
+  const broker = createD1BrokerKv(
+    createD1CredentialDb(env.AGENT_DB as unknown as D1Database),
+    createFieldEncryptionService(env),
+  );
+  await broker.put(key, value);
+}
+
+async function seedAliasRow(
+  env: Env,
+  key: string,
+  record: { githubLogin: string; internalUserId: string; recordedAtMs: number },
+): Promise<void> {
+  const aliases = new D1LoginAliasStore(
+    createD1SessionDb(env.AGENT_DB as unknown as D1Database),
+  );
+  await aliases.record({
+    aliasKey: key,
+    internalUserId: record.internalUserId,
+    kind: key.startsWith("iaaa-alias:user:") ? "user" : "login",
+    createdAtMs: record.recordedAtMs,
+  });
+}
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -74,20 +114,26 @@ async function makeAgent(seeds: Array<{ ns: string; key: string; value: unknown 
   } as any;
   const agent: any = Object.create(ScheduledAgent.prototype);
   agent.ctx = ctx;
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  // #6874: bindings moved from the SessionStore DO to D1 — the
-  // create route reads D1 now, so an `account_bindings` seed entry
-  // is interpreted as a D1 seed below, not written to the DO.
-  for (const s of seeds) {
-    if (s.ns !== "account_bindings") seedSession(s.ns, s.key, s.value);
-  }
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   agent.env = {
     APP_ENV: "TEST",
     SESSION_STORE: sessionStoreNs,
     // #6503 — the schedules create route persists the row in the
     // D1 unified store (fail-closed without AGENT_DB: 503).
     AGENT_DB: new MockD1Database(),
+    // #7126 (#6803 Credentials family): broker token writes are
+    // encrypted at rest — the env carries the field-encryption key.
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   } as any;
+  // #7126: token + alias seeds land in D1 now (the
+  // account_bindings entry is interpreted as D1 below, as before).
+  for (const s of seeds) {
+    if (s.ns === "etrade") {
+      await seedBrokerKey(agent.env, s.key, s.value as string);
+    } else if (s.ns === "sessions" && s.key.startsWith("iaaa-alias:")) {
+      await seedAliasRow(agent.env, s.key, s.value as any);
+    }
+  }
   // #6503 — binding AGENT_DB also makes the commercial adapter
   // real, so the create route reads the tenant broker selection
   // from D1 instead of falling back to the legacy E*TRADE leg:
@@ -145,6 +191,15 @@ async function postCreate(agent: any) {
 
 function aliasSeeds() {
   return [
+    // #7126: the alias (pre-rename) login-kind row comes FIRST —
+    // D1 derives the user-row's login from the earliest login-kind
+    // row for the user (resolveLoginByUserId), so the pre-rename
+    // login stays the alias login the token candidates try
+    // (etradeOAuth tokenCandidateKeys). The DO fixture carried the
+    // alias login in the user-row's value; D1 carries it as the
+    // earliest login-kind row, exactly as a real rename leaves it
+    // (old login row stays, new login row is added).
+    { ns: "sessions", key: `iaaa-alias:login:${ALIAS_LOGIN}`, value: aliasRecord(ALIAS_LOGIN, INTERNAL_ID) },
     { ns: "sessions", key: `iaaa-alias:login:${LOGIN}`, value: aliasRecord(LOGIN, INTERNAL_ID) },
     { ns: "sessions", key: `iaaa-alias:user:${INTERNAL_ID}`, value: aliasRecord(ALIAS_LOGIN, INTERNAL_ID) },
   ];

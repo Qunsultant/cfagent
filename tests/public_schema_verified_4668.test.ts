@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import { publicSingleLegArgs } from "../src/services/publicTrading";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import type { Env } from "../src/types";
@@ -113,7 +114,7 @@ describe("Public MCP live-schema verified TIF & bracket args (#4668)", () => {
       return new Response("{}", { status: 404 });
     });
 
-    const platform = new PublicTradingPlatform({} as Env, undefined, "owner@example.com", "PROD", {
+    const platform = new PublicTradingPlatform({ AGENT_DB: new MockD1Database() } as Env, undefined, "owner@example.com", "PROD", {
       accessTokenProvider: async () => "pat-token",
       fetchImpl: fetchImpl as unknown as typeof fetch,
       sleep: async () => undefined,

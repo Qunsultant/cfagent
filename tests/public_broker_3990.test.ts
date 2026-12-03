@@ -22,6 +22,8 @@
  * be made, never a real one.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import {
   PUBLIC_DATA_TOOL_ALLOWLIST,
@@ -180,7 +182,12 @@ function stubDataProvider() {
 }
 
 function makePlatform(calls: RpcCall[], overrideEnv: "paper" | "live", orm?: unknown) {
-  return new PublicTradingPlatform({} as Env, orm as never, "test-login", overrideEnv, {
+  // #7126 (#6803 Credentials family): the Public token store
+  // lives on D1 — the platform reads the stored token through
+  // the D1 broker adapter, so the env carries a MockD1Database
+  // (no token is stored here, so no encryption key is needed
+  // for the read: an empty broker table reads as absent).
+  return new PublicTradingPlatform({ AGENT_DB: new MockD1Database() } as Env, orm as never, "test-login", overrideEnv, {
     accessTokenProvider: tokenProvider,
     fetchImpl: fakePublicFetch(calls) as typeof fetch,
     dataProvider: stubDataProvider() as never,
@@ -279,7 +286,7 @@ describe("Slice C — the Public platform maps the neutral shapes", () => {
     expect(status.configured).toBe(true);
     expect(status.protocol).toBe("mcp_json_rpc");
     expect(status.activeEnvironment).toBe("paper");
-    const noToken = new PublicTradingPlatform({} as Env, undefined, "test-login", "paper", {
+    const noToken = new PublicTradingPlatform({ AGENT_DB: new MockD1Database() } as Env, undefined, "test-login", "paper", {
       accessTokenProvider: async () => null,
       fetchImpl: fakePublicFetch(calls) as typeof fetch,
     });
@@ -595,7 +602,15 @@ describe("Slice C — the neutral Public connect read", () => {
 
   it("GET /api/broker/connect/public answers configured/signedIn from the stored token set", async () => {
     const { namespace } = fakeSessionStore();
-    const env = { SESSION_STORE: namespace } as unknown as Env;
+    const env = {
+      SESSION_STORE: namespace,
+      // #7126 (#6803 Credentials family): the Public token store
+      // lives on D1 — fresh MockD1Database plus the
+      // field-encryption key, so the personal token seeds through
+      // the D1 broker adapter.
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+    } as unknown as Env;
     await storePublicPersonalToken(env, "test-login", "test-token-1234");
     const request = new Request("https://app.test/api/broker/connect/public", {
       method: "GET",
@@ -621,7 +636,14 @@ describe("Slice C — the neutral Public connect read", () => {
 
   it("GET /api/broker/connect/public answers configured:false with no stored token", async () => {
     const { namespace } = fakeSessionStore();
-    const env = { SESSION_STORE: namespace } as unknown as Env;
+    const env = {
+      SESSION_STORE: namespace,
+      // #7126 (#6803 Credentials family): the Public token store
+      // lives on D1 — the connect read goes through the D1 broker
+      // adapter, so the env carries a MockD1Database (no token is
+      // stored here, so no encryption key is needed for the read).
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+    } as unknown as Env;
     const request = new Request("https://app.test/api/broker/connect/public", {
       method: "GET",
       headers: { "x-user-login": "test-login" },
@@ -644,6 +666,11 @@ describe("Slice C — the neutral Public connect read", () => {
     const { namespace } = fakeSessionStore();
     const env = {
       SESSION_STORE: namespace,
+      // #7126 (#6803 Credentials family): the Public token store
+      // lives on D1 — the connect read goes through the D1 broker
+      // adapter, so the env carries a MockD1Database (no token is
+      // stored here, so no encryption key is needed for the read).
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
       PUBLIC_API_KEY: "public-deployment-token-123456",
     } as unknown as Env;
     const request = new Request("https://app.test/api/broker/connect/public", {

@@ -17,10 +17,15 @@ import {
   writeTokenCache,
 } from "./etradeTokenCache";
 import {
-  createBucketPorts,
-  isBucketPortsEnabled,
-} from "../data/createBucketPorts";
-import { consumeStoreKey, createStoreKv, listStoreEntries, type ConsumeOutcome, type DoNamespaceLike } from "../data/durableKv";
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../data/d1CredentialAdapter";
+import { createD1SessionFamilyPorts } from "../data/d1SessionAdapter";
+import { createBucketPorts } from "../data/createBucketPorts";
+import { type ConsumeOutcome } from "../data/durableKv";
+import { createD1AliasKv } from "./d1AliasKv";
+import { createFieldEncryptionService } from "./fieldEncryption";
+import { auditBrokerCredentialEvent } from "./iaaaAuditStore";
 import { type KvLike } from "./kvResilience";
 import {
   createTokenPorts,
@@ -28,7 +33,6 @@ import {
 } from "../data/createTokenPorts";
 import type { TokenFamilyPorts } from "../data/tokenPorts";
 import { lookupInternalUserIdByLogin, lookupLoginByUserId } from "./iaaaMigration";
-import { sessionStore } from "./session";
 import { generateOAuth1Header, rfc3986 } from "../services/cryptoUtils";
 import { resolveEnvironmentConfig } from "../config/environment";
 import { ETradeError, ETradeErrorCode } from "../aspects/errorCodes";
@@ -87,7 +91,7 @@ export interface ETradeTokenScopePresence {
   aliasLogin: boolean;
 }
 
-// Token storage key constants (SessionStore DO keys; the KV_ identifier
+// Token storage key constants (D1 `iaaa_broker_tokens` keys, #7126; the KV_ identifier
 // names predate the #329 move off Workers KV) — environment-scoped to
 // allow independent TEST and PROD sessions
 const KV_ACCESS_TOKEN_KEY = (userLogin: string, envName?: string) =>
@@ -122,7 +126,10 @@ async function resolveAliasLogin(
 ): Promise<string | null> {
   if (!internalUserId) return null;
   try {
-    return await lookupLoginByUserId(sessionStore(env), internalUserId);
+    return await lookupLoginByUserId(
+      createD1AliasKv(createD1SessionFamilyPorts(env).aliases),
+      internalUserId,
+    );
   } catch {
     return null;
   }
@@ -198,7 +205,10 @@ export async function etradeIdentityFromLogin(
 ): Promise<ETradeTokenIdentity> {
   if (!userLogin) return {};
   try {
-    const internalUserId = await lookupInternalUserIdByLogin(sessionStore(env), userLogin);
+    const internalUserId = await lookupInternalUserIdByLogin(
+      createD1AliasKv(createD1SessionFamilyPorts(env).aliases),
+      userLogin,
+    );
     return internalUserId ? { internalUserId } : {};
   } catch {
     return {};
@@ -284,29 +294,43 @@ export function renewFailureDetail(kind: RenewFailureKind): { code: string; mess
 }
 
 /**
- * Token storage, moved off KV (issue #329).
+ * Token storage, moved off KV (issue #329), now on D1 (#7126,
+ * #6803 Credentials family).
  *
  * Same reasoning as sessions: a KV quota throw here surfaced as a 1101 on any
- * E*TRADE route. Tokens live in the SessionStore DO; the legacy KV fallback
- * was removed in #604 (migration window passed). Auth material stays in the
- * DO — never moves back to KV.
+ * E*TRADE route. Tokens live in the `iaaa_broker_tokens` table (migration
+ * 0105) via the D1 credential adapter — the token set encrypted at rest
+ * (the #6819 AES-GCM v1 envelope); the legacy KV fallback was removed in
+ * #604 (migration window passed). Auth material stays in D1 — never moves
+ * back to KV, never back to the DO. An unbound AGENT_DB is a configuration
+ * error, never a DO fallback; a missing field-encryption key fails a
+ * broker-token WRITE closed with the named
+ * CREDENTIAL_ENCRYPTION_KEY_MISSING (the owner sets
+ * IAAA_FIELD_ENCRYPTION_KEY as a Cloudflare secret).
  */
 function getKv(env: Env): KvLike {
-  return createStoreKv({
-    namespace: env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-    namespaceName: "etrade",
-    legacyFallback: false,
-  });
+  if (!env.AGENT_DB) {
+    throw new Error(
+      "AGENT_DB is not bound: the Credentials family lives on D1 (#7126); " +
+        "no DO fallback remains.",
+    );
+  }
+  return createD1BrokerKv(
+    createD1CredentialDb(env.AGENT_DB),
+    createFieldEncryptionService(env),
+  );
 }
 
 /**
  * Issue #2434 (#1976 step 5c): the token family's composition
  * root handle. When TOKEN_PORTS_ENABLED is on, the exported
- * storage functions below delegate to these ports (over the
- * SAME SessionStore DO and kv_store table); when it is off,
- * this module's direct funnel composition above is the
- * serving path, unchanged. Signatures never change either
- * way — existing callers are untouched (the #2386 discipline).
+ * storage functions below delegate to these ports (over D1
+ * now — #7126); when it is off, this module's direct D1
+ * composition above is the serving path. Both compositions
+ * read/write the same D1 broker table, so a token written by
+ * one reads identically through the other. Signatures never
+ * change either way — existing callers are untouched (the
+ * #2386 discipline).
  */
 export function tokenFamilyPorts(env: Env): TokenFamilyPorts {
   return createTokenPorts(env);
@@ -314,59 +338,42 @@ export function tokenFamilyPorts(env: Env): TokenFamilyPorts {
 
 /**
  * Issue #2434: the etrade bucket listing seam (bulk renewal
- * below + server.ts's offboarding hasTokens check) —
- * port-composed when the flag is on (the port's named
- * listing operation), today's listStoreEntries when off.
+ * below + server.ts's offboarding hasTokens check) — the
+ * token family's D1 lister (the port's named listing
+ * operation over `iaaa_broker_tokens`), in both compositions.
  * Null means unavailable in both compositions.
  */
 export async function listTokenFamilyEntries(
   env: Env,
   prefix: string
 ): Promise<Array<{ key: string; value: string }> | null> {
-  if (isTokenPortsEnabled(env)) {
-    return tokenFamilyPorts(env).etrade.listTokenEntries(prefix);
-  }
-  return listStoreEntries({
-    namespace: env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-    namespaceName: "etrade",
-    prefix,
-  });
+  return tokenFamilyPorts(env).etrade.listTokenEntries(prefix);
 }
 
 /**
  * Issue #2436 (#1976 step 5e): the #1245 renewal single-flight
  * CLAIM — the named ClaimPort's consume contract (Q-6). The
- * claim is not token storage (5c's ruling), so it is governed
- * by BUCKET_PORTS_ENABLED, not TOKEN_PORTS_ENABLED: flag-on
- * composes through src/data/createBucketPorts.ts; flag-off
- * is today's direct funnel claim here, unchanged. The
- * outcomes stay the caller's, distinctly: "duplicate" →
- * serve the tokens already read; "unavailable" → fail OPEN
- * to the pre-#1245 behaviour (renewETradeAccessToken).
+ * claim is not token storage (5c's ruling): it stays on the DO
+ * ClaimPort (src/data/createBucketPorts.ts) BY DESIGN, in
+ * every composition — D1 has no atomic compare-and-swap, and
+ * the single-flight needs the DO consume op's atomicity.
+ * (The flag-off direct funnel claim is gone in #7126; the
+ * bucket-ports claim is the same DO, same bucket, same key,
+ * same value, same TTL.) The outcomes stay the caller's,
+ * distinctly: "duplicate" → serve the tokens already read;
+ * "unavailable" → fail OPEN to the pre-#1245 behaviour
+ * (renewETradeAccessToken).
  */
 async function claimRenewalLock(
   env: Env,
   lockKey: string
 ): Promise<ConsumeOutcome> {
-  if (isBucketPortsEnabled(env)) {
-    return createBucketPorts(env).claims.consume("etrade", lockKey, "1", 120);
-  }
-  return consumeStoreKey({
-    namespace: env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-    namespaceName: "etrade",
-    key: lockKey,
-    value: "1",
-    ttlSeconds: 120,
-  });
+  return createBucketPorts(env).claims.consume("etrade", lockKey, "1", 120);
 }
 
-/** The renewal claim's release — the ClaimPort's named inverse, flag-aware like the claim. */
+/** The renewal claim's release — the ClaimPort's named inverse. */
 async function releaseRenewalLock(env: Env, lockKey: string): Promise<void> {
-  if (isBucketPortsEnabled(env)) {
-    await createBucketPorts(env).claims.release("etrade", lockKey);
-    return;
-  }
-  await getKv(env).delete(lockKey);
+  await createBucketPorts(env).claims.release("etrade", lockKey);
 }
 
 /**
@@ -423,7 +430,9 @@ export function isTokenExpiredEt(storedAtIso: string, nowMs: number = Date.now()
 }
 
 /**
- * Stores confirmed access tokens in the SessionStore DO
+ * Stores confirmed access tokens in D1 (`iaaa_broker_tokens`)
+ * — connect and renewal both land here, and both audit as
+ * issuance through the D1 canonical audit store (#7126).
  */
 export async function storeAccessTokens(
   env: Env,
@@ -434,12 +443,14 @@ export async function storeAccessTokens(
   identity?: ETradeTokenIdentity
 ): Promise<void> {
   if (isTokenPortsEnabled(env)) {
-    return tokenFamilyPorts(env).etrade.storeAccessTokens(
+    await tokenFamilyPorts(env).etrade.storeAccessTokens(
       userLogin,
       accessToken,
       accessTokenSecret,
       { overrideEnv, identity }
     );
+    await auditBrokerCredentialEvent(env, "broker_token.stored", userLogin);
+    return;
   }
   const kv = getKv(env);
   const envConfig = resolveEnvironmentConfig(env, overrideEnv);
@@ -473,6 +484,8 @@ export async function storeAccessTokens(
   // Issue #329 follow-up: a fresh token must never be shadowed by a cached copy.
   invalidateTokenCacheFor(userLogin);
   if (identity?.internalUserId) invalidateTokenCacheFor(identity.internalUserId);
+  // #7126: connect and renewal both audit as issuance.
+  await auditBrokerCredentialEvent(env, "broker_token.stored", userLogin);
 }
 
 /**
@@ -544,7 +557,7 @@ export async function getRequestTokenSecret(
 }
 
 /**
- * Retrieves stored access tokens for a user from the SessionStore DO
+ * Retrieves stored access tokens for a user from D1 (`iaaa_broker_tokens`)
  */
 export async function getStoredTokens(
   env: Env,
@@ -573,14 +586,26 @@ export async function getStoredTokens(
 }
 
 /**
- * Revokes and deletes stored tokens from the SessionStore DO across all environments
+ * Revokes and deletes stored tokens from D1 (`iaaa_broker_tokens`)
+ * across all environments — and audits the revocation through
+ * the D1 canonical audit store (#7126).
  */
 export async function revokeStoredTokens(env: Env, userLogin: string, overrideEnv?: string, identity?: ETradeTokenIdentity): Promise<void> {
+  // #7126: audit only an ACTUAL revocation. handleLogout calls
+  // this for every session — usually with no token stored — and
+  // a no-op delete is not a revocation event (it would double
+  // the logout audit with a phantom broker_token.revoked).
+  const hadTokens =
+    (await getStoredTokens(env, userLogin, overrideEnv, identity)) !== null;
   if (isTokenPortsEnabled(env)) {
-    return tokenFamilyPorts(env).etrade.revokeStoredTokens(userLogin, {
+    await tokenFamilyPorts(env).etrade.revokeStoredTokens(userLogin, {
       overrideEnv,
       identity,
     });
+    if (hadTokens) {
+      await auditBrokerCredentialEvent(env, "broker_token.revoked", userLogin);
+    }
+    return;
   }
   const kv = getKv(env);
   const logins = Array.from(new Set([userLogin, userLogin.toLowerCase(), userLogin.toUpperCase()]));
@@ -610,12 +635,17 @@ export async function revokeStoredTokens(env: Env, userLogin: string, overrideEn
   // Issue #329 follow-up: revoked tokens must not survive in any isolate cache.
   invalidateTokenCacheFor(userLogin);
   for (const login of extraLogins) invalidateTokenCacheFor(login);
+  // #7126: the revocation audits through the canonical store —
+  // only when a token was actually revoked (see above).
+  if (hadTokens) {
+    await auditBrokerCredentialEvent(env, "broker_token.revoked", userLogin);
+  }
 }
 
 /**
  * Step 5: Revoke Access Token Upstream & Purge Stored Tokens
  * Calls GET /oauth/revoke_access_token on E*TRADE servers and removes the
- * stored tokens from the SessionStore DO
+ * stored tokens from D1 (`iaaa_broker_tokens`)
  */
 export async function revokeRemoteAccessToken(
   env: Env,
@@ -985,10 +1015,10 @@ export async function renewETradeAccessToken(
   }
 }
 
-/** Renew every active account token from the Durable Object store. */
+/** Renew every active account token from the D1 broker store. */
 export async function renewAllStoredETradeTokens(env: Env): Promise<{ renewed: number; skipped: number; failed: number }> {
   const entries = await listTokenFamilyEntries(env, "etrade:token:");
-  if (!entries) throw new Error("SessionStore token listing is unavailable.");
+  if (!entries) throw new Error("D1 broker token listing is unavailable.");
 
   let renewed = 0;
   let skipped = 0;

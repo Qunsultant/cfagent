@@ -4360,6 +4360,26 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
         const body = (await request.json().catch(() => ({}))) as { label?: unknown };
         const label = typeof body.label === "string" ? body.label : "";
         const minted = await mintApiKey(env, login, label);
+        // Issue #7126 — best-effort canonical audit for API-key
+        // issuance (recordAuditEvent over iaaa_audit_events).
+        // Best-effort: an audit failure never fails the mint.
+        try {
+          await recordAuditEvent(createWiredAuditStore(env), {
+            timestamp: Date.now(),
+            type: "iaaa.lifecycle",
+            actorPrincipalId: session.internalUserId as string,
+            actorType: "human",
+            initiatingPrincipalId: session.internalUserId as string,
+            tenantId: "primary",
+            correlationId: crypto.randomUUID(),
+            action: "api_key.minted",
+            decision: "allow",
+            policyVersion: IAAA_AUDIT_POLICY_VERSION,
+            outcome: "succeeded",
+          });
+        } catch {
+          // Best-effort: the mint stands.
+        }
         return Response.json({ key: minted.key, secret: minted.secret }, { status: 201 });
       }
       return Response.json({ error: "Method not allowed" }, { status: 405 });
@@ -4374,6 +4394,26 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
         const keyId = decodeURIComponent(path.slice("/api/api-keys/".length));
         const revoked = keyId ? await revokeApiKey(env, session.githubLogin, keyId) : false;
         if (!revoked) return Response.json({ error: "API key not found." }, { status: 404 });
+        // Issue #7126 — best-effort canonical audit for API-key
+        // revocation (recordAuditEvent over iaaa_audit_events).
+        // Best-effort: an audit failure never fails the revoke.
+        try {
+          await recordAuditEvent(createWiredAuditStore(env), {
+            timestamp: Date.now(),
+            type: "iaaa.lifecycle",
+            actorPrincipalId: session.internalUserId as string,
+            actorType: "human",
+            initiatingPrincipalId: session.internalUserId as string,
+            tenantId: "primary",
+            correlationId: crypto.randomUUID(),
+            action: "api_key.revoked",
+            decision: "allow",
+            policyVersion: IAAA_AUDIT_POLICY_VERSION,
+            outcome: "succeeded",
+          });
+        } catch {
+          // Best-effort: the revoke stands.
+        }
         return Response.json({ ok: true });
       }
       return Response.json({ error: "Method not allowed" }, { status: 405 });

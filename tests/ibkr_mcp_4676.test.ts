@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import {
   IBKR_CONFIG,
   resolveIbkrMcpUrl,
@@ -192,9 +194,18 @@ describe("Issue #4676 / #3410 (Gap 22) — IBKR Hosted MCP v1 Read-Only Integrat
     expect(JSON.stringify(audits)).not.toContain("secret-leak-xyz");
   });
 
-  it("stores tokens only in SessionStore DO and exposes a secret-free connection description", async () => {
+  it("stores tokens only in D1 and exposes a secret-free connection description", async () => {
     const ns = makeMemoryDoNamespace();
-    const env = { SESSION_STORE: ns } as unknown as Env;
+    // #7126 (#6803 Credentials family): the IBKR token store
+    // lives on D1 — the SessionStore DO no longer holds tokens.
+    // The fake DO namespace stays as the env's SESSION_STORE
+    // binding (other paths still read it); the token calls below
+    // go through the D1 broker adapter (encrypted at rest).
+    const env = {
+      SESSION_STORE: ns,
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+    } as unknown as Env;
 
     await storeIbkrTokenSet(env, {
       accessToken: "ibkr-access-secret-999",

@@ -47,6 +47,44 @@ import { setTenantProvidersStateForTest } from "../src/client/tenantProviders";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
+// #7126 (jsdom, #6102 pattern): this file MUST NOT import
+// tests/mock-d1.ts — it imports node:sqlite, which cannot bundle in
+// jsdom and fails the whole file at collection. Instead the D1
+// credential adapter is mocked with an in-memory stub KvLike: the
+// broker token store is one Map keyed by the full credential key,
+// exactly as the D1 broker adapter keys rows (storeAccessTokens
+// writes the environment-scoped key; getStoredTokens reads the
+// candidate keys back). The real D1 adapter — migration 0105,
+// encryption at rest, TTL enforcement — is covered by the
+// node-environment credential tests
+// (tests/iaaa_credentials_d1_7126.test.ts). The stub store is
+// cleared per test, alongside the isolate token cache.
+const { stubBrokerRows, stubBrokerKv } = vi.hoisted(() => {
+  const rows = new Map<string, string>();
+  const kv = () => ({
+    get: async (key: string) => rows.get(key) ?? null,
+    put: async (key: string, value: string) => {
+      rows.set(key, value);
+    },
+    delete: async (key: string) => {
+      rows.delete(key);
+    },
+    listEntries: async (prefix: string) =>
+      [...rows.entries()]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, value]) => ({ key, value })),
+  });
+  return { stubBrokerRows: rows, stubBrokerKv: kv };
+});
+vi.mock("../src/data/d1CredentialAdapter", () => ({
+  createD1CredentialDb: () => ({}),
+  ensureIaaaCredentialsSchema: async () => {},
+  createD1ServiceTokenKv: () => stubBrokerKv(),
+  createD1ApiKeyKv: () => stubBrokerKv(),
+  createD1BrokerKv: () => stubBrokerKv(),
+  createD1AgentAccessKv: () => stubBrokerKv(),
+}));
+
 const AMBIENT_ET_CREDENTIAL_VARS = [
   "ET_API_KEY", "ET_API_SECRET", "ETRADE_API_KEY", "ETRADE_API_SECRET",
   "ETRADE_CONSUMER_KEY", "ETRADE_CONSUMER_SECRET", "ET_PROD_API_KEY",
@@ -64,6 +102,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
   for (const name of AMBIENT_ET_CREDENTIAL_VARS) vi.stubEnv(name, "");
   __resetTokenCache();
+  stubBrokerRows.clear();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -107,6 +146,11 @@ function makeEnv(overrides: Record<string, unknown> = {}): Env {
     ET_BASE_URL: "https://apisb.etrade.com/v1",
     SESSION_STORE: sessionStoreNs,
     ETRADE_KV: kv,
+    // #7126 (#6803 Credentials family): the broker token store
+    // lives on D1 — the env carries a dummy AGENT_DB presence
+    // marker (the adapter is stubbed above, so no real D1 is
+    // needed here) and getKv no longer falls back to the DO.
+    AGENT_DB: {} as unknown as D1Database,
     ORCHESTRATOR_AGENT: {} as any,
     AGENT_SESSIONS: {} as any,
     ASSETS: {} as any,

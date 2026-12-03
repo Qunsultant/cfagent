@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { makeFakeSessionStore } from "./fake-session-store";
 
@@ -50,6 +51,7 @@ import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/server/ro
 import { handleEtradeOptionsRoutes } from "../src/server/routes/handlers/etradeOptions";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { upsertAccountBinding } from "../src/services/accountBindings";
+import { storeAccessTokens } from "../src/security/etradeOAuth";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import {
   InMemoryDiscoveryRunStore,
@@ -761,13 +763,6 @@ describe("POST /schedules/trigger-discovery (#126)", () => {
 // ---------------------------------------------------------------------
 describe("POST /api/schedules/create with autonomousStrategyDiscovery (#126)", () => {
   const authenticatedLogin = "discovery_create_user";
-  const storedTestTokens = JSON.stringify({
-    accessToken: "test-access-token",
-    accessTokenSecret: "test-access-token-secret",
-    storedAt: new Date().toISOString(),
-    environment: "paper",
-    userLogin: authenticatedLogin,
-  });
   let scheduleEveryCalls: any[];
 
   async function makeAgent() {
@@ -778,14 +773,9 @@ describe("POST /api/schedules/create with autonomousStrategyDiscovery (#126)", (
     } as any;
     const agent: any = Object.create(ScheduledAgent.prototype);
     agent.ctx = ctx;
-    // #604: tokens live in the SessionStore DO (ns "etrade"), not KV.
-    const { namespace: sessionStoreNs, seed: seedSession } =
-      makeFakeSessionStore();
-    seedSession(
-      "etrade",
-      `etrade:token:TEST:${authenticatedLogin}`,
-      storedTestTokens
-    );
+    // #7126 (#6803 Credentials family): tokens live in D1 now —
+    // seeded through the E*TRADE façade below, not the DO fake.
+    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     // Issue #5100 (F3 of #5094): creation of an account-scoped
     // schedule refuses when the tenant has no binding, so the
     // success-path tests seed the bound E*TRADE paper account.
@@ -801,7 +791,17 @@ describe("POST /api/schedules/create with autonomousStrategyDiscovery (#126)", (
       // "primary", the IAAA default) or creation refuses 409
       // for want of an Alpaca credential.
       AGENT_DB: new MockD1Database(),
+      // #7126: broker token writes are encrypted at rest — the
+      // env carries the field-encryption key.
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     } as any;
+    await storeAccessTokens(
+      agent.env,
+      authenticatedLogin,
+      "test-access-token",
+      "test-access-token-secret",
+      "TEST",
+    );
     const d1 = agent.env.AGENT_DB as MockD1Database;
     await ensureCommercialSchema(createD1CommercialDb(d1 as never));
     d1.sqlite

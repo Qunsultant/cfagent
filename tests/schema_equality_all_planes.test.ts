@@ -112,8 +112,11 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // + 3 indexes): tables UNCHANGED at 204 — iaaa_audit_events
     // already lived in the union via the DO plane, so the D1
     // table is a new overlap, not a new table; indexes 130 → 133.
-    expect(Object.keys(model.tables).length).toBe(204);
-    expect(Object.keys(model.indexes).length).toBe(133);
+    // #7126 adds migration 0105 (Credentials family: 4 tables +
+    // 5 indexes, all D1-only — no new overlap): tables 204 → 208,
+    // indexes 133 → 138.
+    expect(Object.keys(model.tables).length).toBe(208);
+    expect(Object.keys(model.indexes).length).toBe(138);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
     );
@@ -167,11 +170,15 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7080 adds migration 0104 (Audit family: 1 table +
     // 3 indexes): d1 tables 132 → 133, d1 indexes 93 → 96.
     // D1 totals: 133 tables and 96 indexes.
+    // #7126 adds migration 0105 (Credentials family: 4 tables +
+    // 5 indexes): d1 tables 133 → 137, d1 indexes 96 → 101.
+    // D1 totals: 137 tables and 101 indexes.
 
     const counts: Record<string, [number, number]> = {
       // #6799 adds migration 0103 (agent_feed_job_config table): d1 tables 131 → 132, d1 indexes unchanged at 93.
       // #7080 adds migration 0104 (Audit family: iaaa_audit_events + 3 indexes): d1 tables 132 → 133, d1 indexes 93 → 96.
-      d1: [133, 96],
+      // #7126 adds migration 0105 (Credentials family: 4 tables + 5 indexes): d1 tables 133 → 137, d1 indexes 96 → 101.
+      d1: [137, 101],
       do: [70, 41],
       orm: [13, 14],
       remainder: [19, 15],
@@ -213,6 +220,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7080: migration 0104 puts iaaa_audit_events on D1 as well —
     // a new overlap (d1 ∩ DO): table overlaps 26 → 27. Its three
     // indexes are D1-only, so index overlaps stay at 28.
+    // #7126: migration 0105 puts the four credential tables on D1
+    // only — no plane already holds them, so overlaps stay at 27
+    // tables / 28 indexes.
     expect(overlapTables).toBe(27);
     expect(overlapIndexes).toBe(28);
     expect(union).toEqual(combinedExpectedModel());
@@ -240,7 +250,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #6799 adds migration 0103 (agent_feed_job_config table + 2 goal-retirement tombstones): 574 → 577 entries.
     // #7080 adds migration 0104 (Audit family: 1 table +
     // 3 indexes): 577 → 581 entries.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(581);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // #7126 adds migration 0105 (Credentials family: 4 tables +
+    // 5 indexes): 581 → 590 entries.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(590);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -332,7 +344,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #6799 adds migration 0103 (1 table + 2 tombstones, each one statement): 585 → 588.
     // #7080 adds migration 0104 (Audit family: 1 table +
     // 3 indexes, each one statement): 588 → 592.
-    expect(executedStatements).toBe(592);
+    // #7126 adds migration 0105 (Credentials family: 4 tables +
+    // 5 indexes, each one statement): 592 → 601.
+    expect(executedStatements).toBe(601);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(isEmptyDiff(diff)).toBe(true);

@@ -37,6 +37,8 @@
  * façades themselves and asserted absent from stored bytes).
  */
 import { describe, it, expect, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import {
   createBucketPortsFromNamespace,
   createInMemoryBucketPorts,
@@ -171,9 +173,22 @@ function facadeEnv(
   fake: LocalFakeSessionStore,
   flag?: string,
   extra: Record<string, unknown> = {},
+  // #7126: the credential stores live on D1. A cross-composition
+  // test passes ONE shared MockD1Database here so the flag-OFF
+  // mint and the flag-ON verify read the same table (the fake DO
+  // namespace was the shared store before; each facadeEnv call
+  // otherwise binds its own fresh D1, exactly as before for
+  // single-composition tests).
+  sharedD1?: MockD1Database,
 ): Env {
   return {
     SESSION_STORE: fake.namespace,
+    // #7126 (#6803 Credentials family): the token/key stores
+    // live on D1 — fresh MockD1Database plus the
+    // field-encryption key, so both compositions seed through
+    // the D1 credential adapters (the same table, either flag).
+    AGENT_DB: (sharedD1 ?? new MockD1Database()) as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     ...(flag ? { BUCKET_PORTS_ENABLED: flag } : {}),
     ...extra,
   } as unknown as Env;
@@ -377,13 +392,24 @@ describe.each(flagStates)("API keys — %s", (_n, flag) => {
     expect(secret).toMatch(/^cfk_[A-Za-z0-9_-]{43}$/);
 
     // The stored record carries the hash and NEVER the secret.
-    const raw = fake.raw("api_keys", `key:${key.id}`);
-    expect(raw).not.toBeNull();
-    expect(raw).not.toContain(secret);
-    expect(JSON.parse(raw!).hash).toMatch(/^[0-9a-f]{64}$/);
-    // The hash index points at the record.
-    const hash = JSON.parse(raw!).hash as string;
-    expect(fake.raw("api_keys", `hash:${hash}`)).toBe(key.id);
+    // #7126: the record lives in the D1 iaaa_api_keys row now —
+    // read it straight from the test's MockD1Database (node:sqlite)
+    // instead of the old DO bucket.
+    const d1 = env.AGENT_DB as unknown as MockD1Database;
+    const apiKeyRow = (sql: string, id: string) =>
+      d1.sqlite.prepare(sql).get(id) as
+        | { key_hash: string; record_json: string }
+        | undefined;
+    const raw = apiKeyRow(
+      "SELECT key_hash, record_json FROM iaaa_api_keys WHERE id = ?",
+      key.id,
+    );
+    expect(raw).not.toBeUndefined();
+    expect(raw!.record_json).not.toContain(secret);
+    expect(JSON.parse(raw!.record_json).hash).toMatch(/^[0-9a-f]{64}$/);
+    // The hash projection points at the record.
+    const hash = JSON.parse(raw!.record_json).hash as string;
+    expect(raw!.key_hash).toBe(hash);
 
     await expect(verifyApiKey(env, secret)).resolves.toEqual({
       login: API_LOGIN,
@@ -398,15 +424,23 @@ describe.each(flagStates)("API keys — %s", (_n, flag) => {
 
     await expect(revokeApiKey(env, API_LOGIN, key.id)).resolves.toBe(true);
     await expect(verifyApiKey(env, secret)).resolves.toBeNull();
-    expect(fake.raw("api_keys", `key:${key.id}`)).toBeNull();
+    expect(
+      apiKeyRow(
+        "SELECT key_hash, record_json FROM iaaa_api_keys WHERE id = ?",
+        key.id,
+      ),
+    ).toBeUndefined();
     await expect(revokeApiKey(env, API_LOGIN, key.id)).resolves.toBe(false);
   });
 });
 
 it("API keys: a key minted flag-OFF verifies and revokes flag-ON, and vice versa", async () => {
   const fake = new LocalFakeSessionStore();
-  const off = facadeEnv(fake, undefined);
-  const on = facadeEnv(fake, "true");
+  // #7126: one shared D1 — the two compositions are two paths
+  // to the SAME iaaa_api_keys table, not two stores.
+  const sharedD1 = new MockD1Database();
+  const off = facadeEnv(fake, undefined, {}, sharedD1);
+  const on = facadeEnv(fake, "true", {}, sharedD1);
 
   const a = await mintApiKey(off, API_LOGIN, "minted off");
   await expect(verifyApiKey(on, a.secret)).resolves.toEqual({
@@ -464,8 +498,11 @@ async function provisionedMemberships(): Promise<MembershipStore> {
 
 it("service tokens: mint in one composition verifies in the other; record is hash-only", async () => {
   const fake = new LocalFakeSessionStore();
-  const off = facadeEnv(fake, undefined);
-  const on = facadeEnv(fake, "true");
+  // #7126: one shared D1 — the two compositions are two paths
+  // to the SAME iaaa_service_tokens table, not two stores.
+  const sharedD1 = new MockD1Database();
+  const off = facadeEnv(fake, undefined, {}, sharedD1);
+  const on = facadeEnv(fake, "true", {}, sharedD1);
   const memberships = await provisionedMemberships();
 
   const mintedOff = await mintServiceToken(
@@ -482,9 +519,19 @@ it("service tokens: mint in one composition verifies in the other; record is has
     },
     SVC_NOW,
   );
-  const raw = fake.raw("service_tokens", `token:${mintedOff.token.id}`);
-  expect(raw).not.toBeNull();
-  expect(raw).not.toContain(mintedOff.secret);
+  // #7126: the record lives in the D1 iaaa_service_tokens row
+  // now — read it straight from the shared MockD1Database
+  // (node:sqlite) instead of the old DO bucket.
+  const svcRow = sharedD1.sqlite
+    .prepare(
+      "SELECT token_hash, record_json FROM iaaa_service_tokens WHERE id = ?",
+    )
+    .get(mintedOff.token.id) as
+    | { token_hash: string; record_json: string }
+    | undefined;
+  expect(svcRow).not.toBeUndefined();
+  expect(svcRow!.record_json).not.toContain(mintedOff.secret);
+  expect(svcRow!.token_hash).toMatch(/^[0-9a-f]{64}$/);
   await expect(
     verifyServiceToken(
       serviceTokenStore(on),
@@ -765,6 +812,12 @@ function etradeEnv(fake: LocalFakeSessionStore, flag?: string): Env {
     ET_API_SECRET: "fixture-5e-consumer-secret",
     ET_BASE_URL: "https://apisb.etrade.com/v1",
     SESSION_STORE: fake.namespace,
+    // #7126 (#6803 Credentials family): the token store lives
+    // on D1 — fresh MockD1Database plus the field-encryption
+    // key, so the renewal seeds through the D1 broker adapter
+    // (the single-flight claim itself stays on the DO ClaimPort).
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     ...(flag ? { BUCKET_PORTS_ENABLED: flag } : {}),
   } as unknown as Env;
 }

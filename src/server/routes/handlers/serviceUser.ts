@@ -98,6 +98,13 @@ import {
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
 import { getSession, getSessionId, sessionStore } from "../../../security/session";
 import {
+  IAAA_AUDIT_POLICY_VERSION,
+  recordAuditEvent,
+} from "../../../security/iaaaAudit";
+import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
+import { createD1AliasKv } from "../../../security/d1AliasKv";
+import { createD1SessionFamilyPorts } from "../../../data/d1SessionAdapter";
+import {
   listServiceTokens,
   mintServiceToken,
   rotateServiceToken,
@@ -193,7 +200,7 @@ export async function resolveCaller(
   if (!isLoginShaped(login)) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
-  const kv = deps.aliasKv ?? sessionStore(deps.env);
+  const kv = deps.aliasKv ?? createD1AliasKv(createD1SessionFamilyPorts(deps.env).aliases);
   // #6238/#6259 — session-authoritative caller identity: the
   // verified session's internalUserId is the same id the IAAA
   // overview / auth routes gate on. The alias lookup is the
@@ -538,6 +545,40 @@ function resolveTokenStore(deps: ServiceUserRouteDeps): KvLike {
   return deps.tokenStore ?? serviceTokenStore(deps.env);
 }
 
+/**
+ * Issue #7126 — best-effort canonical audit for service-token
+ * lifecycle changes: one event per actual mint/rotate/revoke in
+ * the D1 canonical audit store (recordAuditEvent over
+ * iaaa_audit_events), alongside the existing orchestrator funnel
+ * (deps.audit). Best-effort by design — an audit failure never
+ * fails the credential operation (the funnel's own rule); the
+ * mint/rotate/revoke already happened.
+ */
+async function auditTokenCanonical(
+  env: Env,
+  action: "service_token.minted" | "service_token.rotated" | "service_token.revoked",
+  actorInternalUserId: string,
+  tenantId: string | null,
+): Promise<void> {
+  try {
+    await recordAuditEvent(createWiredAuditStore(env), {
+      timestamp: Date.now(),
+      type: "iaaa.lifecycle",
+      actorPrincipalId: actorInternalUserId,
+      actorType: "human",
+      initiatingPrincipalId: actorInternalUserId,
+      tenantId: tenantId ?? "primary",
+      correlationId: crypto.randomUUID(),
+      action,
+      decision: "allow",
+      policyVersion: IAAA_AUDIT_POLICY_VERSION,
+      outcome: "succeeded",
+    });
+  } catch {
+    // Best-effort: the credential operation stands.
+  }
+}
+
 function resolveTokenServiceLogin(deps: ServiceUserRouteDeps): string | null {
   return deps.serviceLogin === undefined ? getServiceUserLogin(deps.env) : deps.serviceLogin;
 }
@@ -579,6 +620,7 @@ async function mintTokenRoute(
       roles: token.roles,
       createdBy: caller.internalUserId,
     });
+    await auditTokenCanonical(deps.env, "service_token.minted", caller.internalUserId, token.tenantId);
     return Response.json({ ok: true, token, secret }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Token mint failed.";
@@ -595,7 +637,7 @@ async function listTokensRoute(deps: ServiceUserRouteDeps): Promise<Response> {
   // server-side via the alias record (null when no alias exists).
   // The service identity itself (serviceLogin + serviceInternalUserId)
   // already rides on the token record.
-  const kv = deps.aliasKv ?? sessionStore(deps.env);
+  const kv = deps.aliasKv ?? createD1AliasKv(createD1SessionFamilyPorts(deps.env).aliases);
   const logins = await resolveLogins(kv, tokens.map((t) => t.createdBy));
   return Response.json({
     ok: true,
@@ -629,6 +671,7 @@ async function rotateTokenRoute(
       prefix: rotated.token.prefix,
       rotatedBy: caller.internalUserId,
     });
+    await auditTokenCanonical(deps.env, "service_token.rotated", caller.internalUserId, rotated.token.tenantId);
     return Response.json({ ok: true, token: rotated.token, secret: rotated.secret });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Token rotation failed.";
@@ -643,6 +686,19 @@ async function revokeTokenRoute(
 ): Promise<Response> {
   const tokenId = typeof body.tokenId === "string" ? body.tokenId : "";
   if (!tokenId) return jsonError("tokenId is required.", 400);
+  // The canonical audit event carries the token's tenant: read
+  // the record before revoking (a revoked record keeps its
+  // tenant, so the read is valid until the revoke lands).
+  let tenantId: string | null = null;
+  try {
+    const raw = await resolveTokenStore(deps).get(`token:${tokenId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { tenantId?: unknown };
+      if (typeof parsed.tenantId === "string") tenantId = parsed.tenantId;
+    }
+  } catch {
+    tenantId = null;
+  }
   const revoked = await revokeServiceToken(resolveTokenStore(deps), tokenId, Date.now());
   if (!revoked) {
     return jsonError("Token not found or already revoked.", 404);
@@ -651,6 +707,7 @@ async function revokeTokenRoute(
     tokenId,
     revokedBy: caller.internalUserId,
   });
+  await auditTokenCanonical(deps.env, "service_token.revoked", caller.internalUserId, tenantId);
   return Response.json({ ok: true, revoked: true, tokenId });
 }
 

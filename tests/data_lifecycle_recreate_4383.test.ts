@@ -436,7 +436,9 @@ describe("recreate, tenant scope (#4383)", () => {
     // #6799 adds migration 0103 (agent_feed_job_config table + 2 goal tombstones): the table creation is selected (+1); the 2 tombstone UPDATEs are seed-kind and skipped on this world (their table's creation is not selected) — 355 → 356.
     // #7080 adds migration 0104 (Audit family: 1 table +
     // 3 indexes, all selected on this world): 356 → 360.
-    expect(body.d1.selected).toHaveLength(360);
+    // #7126 adds migration 0105 (Credentials family: 4 tables +
+    // 5 indexes, all selected on this world): 360 → 369.
+    expect(body.d1.selected).toHaveLength(369);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -574,7 +576,9 @@ describe("recreate, tenant scope (#4383)", () => {
     // #6799: migration 0103, same +1 as the preview above.
     // #7080 adds migration 0104 (Audit family: 1 table +
     // 3 indexes, all executed on this world): 356 → 360.
-    expect(body.d1.report.executed).toHaveLength(360);
+    // #7126 adds migration 0105 (Credentials family: 4 tables +
+    // 5 indexes, all executed on this world): 360 → 369.
+    expect(body.d1.report.executed).toHaveLength(369);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {

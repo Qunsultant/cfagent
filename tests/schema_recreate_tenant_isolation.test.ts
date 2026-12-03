@@ -129,11 +129,13 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // #6799 adds migration 0103 (agent_feed_job_config table + 2 goal tombstones): 585 → 588.
     // #7080 adds migration 0104 (Audit family: 1 table +
     // 3 indexes): 588 → 592.
-    expect(first.summary.totalSteps).toBe(592);
-    expect(first.summary.executed).toBe(592);
+    // #7126 adds migration 0105 (Credentials family: 4 tables +
+    // 5 indexes): 592 → 601.
+    expect(first.summary.totalSteps).toBe(601);
+    expect(first.summary.executed).toBe(601);
     expect(first.summary.failed).toBe(0);
     expect(first.summary.skipped).toBe(0);
-    expect(first.executed).toHaveLength(592);
+    expect(first.executed).toHaveLength(601);
     expect(first.failed).toEqual([]);
     expect(first.skipped).toEqual([]);
     // Uncreatable layers are deployment facts, not changes: they are
@@ -263,8 +265,8 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     });
     // The report is truthful: everything before the failing step
     // executed, the failing step is named, everything after it is
-    // skipped — and the three counts sum to the 592 resolved steps.
-    // (#6102 adds migration 0089: 523 → 530; #6557 adds 6: → 536; #6503 adds migration 0092: 536 → 546; #6101 adds migration 0093: 546 → 552, minus the removed carriers CREATE leg: 552 → 551; #6604 adds migration 0094: 551 → 557; #6768 adds migration 0095: 557 → 561; #6837 adds migration 0096: 561 → 568; #6699 adds migration 0097: 568 → 572; #6874 adds migration 0098: 572 → 574; #6926 adds migrations 0099/0100: 574 → 578; #7036 adds migration 0101: 578 → 582; #6734 adds migration 0102: 582 → 585; #6799 adds migration 0103: 585 → 588; #7080 adds migration 0104: 588 → 592.)
+    // skipped — and the three counts sum to the 601 resolved steps.
+    // (#6102 adds migration 0089: 523 → 530; #6557 adds 6: → 536; #6503 adds migration 0092: 536 → 546; #6101 adds migration 0093: 546 → 552, minus the removed carriers CREATE leg: 552 → 551; #6604 adds migration 0094: 551 → 557; #6768 adds migration 0095: 557 → 561; #6837 adds migration 0096: 561 → 568; #6699 adds migration 0097: 568 → 572; #6874 adds migration 0098: 572 → 574; #6926 adds migrations 0099/0100: 574 → 578; #7036 adds migration 0101: 578 → 582; #6734 adds migration 0102: 582 → 585; #6799 adds migration 0103: 585 → 588; #7080 adds migration 0104: 588 → 592; #7126 adds migration 0105: 592 → 601.)
     expect(partial.summary.failed).toBe(1);
     expect(partial.failed).toHaveLength(1);
     expect(partial.failed[0].code).toBe(UNIQUE_INDEX_CODE);
@@ -281,13 +283,15 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // #6799 adds migration 0103: 585 → 588.
     // #7080 adds migration 0104 (Audit family: 1 table +
     // 3 indexes): 588 → 592.
+    // #7126 adds migration 0105 (Credentials family: 4 tables +
+    // 5 indexes): 592 → 601.
 
     expect(
       partial.summary.executed +
         partial.summary.failed +
         partial.summary.skipped,
-    ).toBe(592);
-    expect(partial.summary.totalSteps).toBe(592);
+    ).toBe(601);
+    expect(partial.summary.totalSteps).toBe(601);
     // The degradation is VISIBLE, never silent: the post-run equality
     // check fails. The missing indexes are exactly the failed step's
     // index plus the indexes of the skipped steps (the run stopped in

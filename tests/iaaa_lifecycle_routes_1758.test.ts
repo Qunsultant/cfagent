@@ -10,8 +10,15 @@
  *   the caller never supplies session ids (F-16 bulk revocation).
  */
 import { describe, expect, it, vi } from "vitest";
+import { randomBytes } from "node:crypto";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
+import {
+  createD1ApiKeyKv,
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../src/data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "../src/security/fieldEncryption";
 import { seedD1Session } from "./d1-session-seed";
 import { createD1MembershipDb, D1MembershipStore } from "../src/data/d1MembershipAdapter";
 
@@ -58,7 +65,7 @@ const TARGET_ID = "v1:routetarget00000000000000000000000000000000000000001";
 
 async function makeEnv() {
   const fake = makeFakeSessionStore();
-  const { namespace, seed, store } = fake;
+  const { namespace } = fake;
   const now = Date.now();
   const session = (login: string, internalUserId: string | undefined, fresh: boolean) => ({
     githubLogin: login,
@@ -70,8 +77,15 @@ async function makeEnv() {
   });
   // #6989: sessions live on D1 now — seed the seven session rows
   // there and bind AGENT_DB. Memberships are also D1-backed
-  // (#7036); API keys and E*TRADE tokens stay in the DO fake.
+  // (#7036); API keys and E*TRADE tokens live on D1 too (#7126).
   const d1 = new MockD1Database();
+  const env = {
+    AGENT_DB: d1 as unknown as D1Database,
+    SESSION_STORE: namespace,
+    // #7126 (#6803 Credentials family): broker token writes are
+    // encrypted at rest — the env carries the field-encryption key.
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+  } as unknown as Env;
   await seedD1Session(d1 as unknown as D1Database, ADMIN_SESSION, session("admin-user", ADMIN_ID, true));
   await seedD1Session(d1 as unknown as D1Database, PLATFORM_SESSION, session("platform-user", PLATFORM_ID, true));
   await seedD1Session(d1 as unknown as D1Database, PLATFORM2_SESSION, session("platform2-user", PLATFORM2_ID, true));
@@ -79,9 +93,15 @@ async function makeEnv() {
   await seedD1Session(d1 as unknown as D1Database, TARGET_SESSION_1, session("target-user", TARGET_ID, true));
   await seedD1Session(d1 as unknown as D1Database, TARGET_SESSION_2, session("target-user", TARGET_ID, true));
   await seedD1Session(d1 as unknown as D1Database, LEGACY_SESSION, { githubLogin: "legacy-user", createdAt: now - 1000 });
-  // One API key + one E*TRADE token for the target login.
-  store.set(
-    "api_keys:key:key-1",
+  // One API key + one E*TRADE token for the target login, seeded
+  // through the D1 credential adapters (#7126): the key record's
+  // hash + login derive the row's key_hash + internal_user_id
+  // projections (listApiKeys reads them), and the broker set is
+  // encrypted at rest. The key id stays "key-1" — the deactivation
+  // test below pins apiKeysRevoked === ["key-1"].
+  const credentialDb = createD1CredentialDb(d1 as unknown as D1Database);
+  await createD1ApiKeyKv(credentialDb).put(
+    "key:key-1",
     JSON.stringify({
       id: "key-1",
       login: "target-user",
@@ -92,13 +112,16 @@ async function makeEnv() {
       lastUsedAt: null,
     }),
   );
-  store.set("api_keys:user:target-user", JSON.stringify(["key-1"]));
-  store.set("api_keys:hash:deadbeef", "key-1");
-  seed("etrade", "etrade:token:TEST:target-user", {
-    userLogin: "target-user",
-    storedAt: new Date(now).toISOString(),
-  });
-  const env = { AGENT_DB: d1 as unknown as D1Database, SESSION_STORE: namespace } as unknown as Env;
+  await createD1BrokerKv(
+    credentialDb,
+    createFieldEncryptionService(env),
+  ).put(
+    "etrade:token:TEST:target-user",
+    JSON.stringify({
+      userLogin: "target-user",
+      storedAt: new Date(now).toISOString(),
+    }),
+  );
   const membershipStore = new D1MembershipStore(createD1MembershipDb(d1 as unknown as D1Database));
   const adminMembership = await createMembership(membershipStore, {
     internalUserId: ADMIN_ID,
@@ -314,8 +337,17 @@ describe("self-service deactivation (#1758 F-17)", () => {
     expect(await getSession(env, TARGET_SESSION_1)).toBeNull();
     expect(await getSession(env, TARGET_SESSION_2)).toBeNull();
     expect(await getSession(env, ADMIN_SESSION)).not.toBeNull();
-    expect(fake.store.has("api_keys:key:key-1")).toBe(false);
-    expect(fake.store.has("etrade:etrade:token:TEST:target-user")).toBe(false);
+    // #7126: keys + tokens live on D1 now — assert the rows are
+    // gone from the credential tables, not the DO fake.
+    const d1After = env.AGENT_DB as unknown as MockD1Database;
+    expect(
+      d1After.sqlite.prepare("SELECT id FROM iaaa_api_keys WHERE id = ?").get("key-1"),
+    ).toBeUndefined();
+    expect(
+      d1After.sqlite
+        .prepare("SELECT id FROM iaaa_broker_tokens WHERE id = ?")
+        .get("etrade:token:TEST:target-user"),
+    ).toBeUndefined();
     expect(fake.store.has(`sessions:iaaa-mail-suppression:${TARGET_ID}`)).toBe(true);
     // #7080: audit lives on D1 now — assert against the D1 audit store, not the DO fake.
     const events = await createWiredAuditStore(env).list();

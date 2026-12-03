@@ -12,6 +12,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import {
   StripePaymentStrategy,
   PayPalPaymentStrategy,
@@ -370,6 +372,11 @@ describe("Real Payment & Trading APIs (No Simulation, No Mockups)", () => {
         ETRADE_CONSUMER_SECRET: "mock_csecret",
         ETRADE_ENVIRONMENT: "sandbox",
         SESSION_STORE: sessionStore as any,
+        // #7126 (#6803 Credentials family): the token store lives
+        // on D1 — fresh MockD1Database plus the field-encryption
+        // key, so the façade seeds through the D1 broker adapter.
+        AGENT_DB: new MockD1Database() as unknown as D1Database,
+        IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       } as Env;
       await storeAccessTokens(env, "real-api-user", "mock_token", "mock_tsecret");
 

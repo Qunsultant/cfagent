@@ -32,6 +32,8 @@
  * in an error surface; one test pins the opposite.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { makeFakeSessionStore } from "./fake-session-store";
 
 // src/agents/orchestrator.ts pulls in `cloudflare:`-adjacent SDK entry
@@ -132,6 +134,11 @@ function makeEnv(overrides: Record<string, unknown> = {}): Env {
     ET_API_SECRET: FAKE_SECRET,
     ET_BASE_URL: "https://apisb.etrade.com/v1",
     SESSION_STORE: sessionStoreNs,
+    // #7126 (#6803 Credentials family): the token store lives
+    // on D1 — fresh MockD1Database plus the field-encryption
+    // key, so the façade seeds through the D1 broker adapter.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     ETRADE_KV: kv,
     ORCHESTRATOR_AGENT: {} as any,
     AGENT_SESSIONS: {} as any,
@@ -156,6 +163,11 @@ function makeBareEnv(): Env {
     BROKER_ID: "etrade",
     ET_BASE_URL: "https://apisb.etrade.com/v1",
     SESSION_STORE: sessionStoreNs,
+    // #7126 (#6803 Credentials family): the token store lives
+    // on D1 — fresh MockD1Database plus the field-encryption
+    // key, so the façade seeds through the D1 broker adapter.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     ETRADE_KV: kv,
     ORCHESTRATOR_AGENT: {} as any,
     AGENT_SESSIONS: {} as any,

@@ -20,6 +20,8 @@
  * in the fake, keys stay distinct strings).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import {
   getETradeAuthStatus,
   getValidTokens,
@@ -31,11 +33,35 @@ import {
   renewFailureDetail,
   etradeIdentityFromSession,
 } from "../src/services/etradeOAuth";
-import { recordLoginAlias } from "../src/security/iaaaMigration";
-import { sessionStore } from "../src/security/session";
+import { createD1SessionDb, D1LoginAliasStore } from "../src/data/d1SessionAdapter";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import type { Env } from "../src/types";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
+
+/**
+ * #7126 (#6803 Credentials family): the alias the token read
+ * resolves now lives in the D1 alias store, not the SessionStore
+ * DO — record both rows (login-kind + user-kind) the D1 alias
+ * kv reconstructs the LoginAlias from.
+ */
+async function recordD1Alias(env: Env, login: string, internalUserId: string): Promise<void> {
+  const aliases = new D1LoginAliasStore(
+    createD1SessionDb(env.AGENT_DB as unknown as D1Database),
+  );
+  const nowMs = Date.now();
+  await aliases.record({
+    aliasKey: `iaaa-alias:login:${login}`,
+    internalUserId,
+    kind: "login",
+    createdAtMs: nowMs,
+  });
+  await aliases.record({
+    aliasKey: `iaaa-alias:user:${internalUserId}`,
+    internalUserId,
+    kind: "user",
+    createdAtMs: nowMs,
+  });
+}
 
 describe("E*TRADE unified token resolution (#2386)", () => {
   let env: Env;
@@ -93,6 +119,11 @@ describe("E*TRADE unified token resolution (#2386)", () => {
       ET_API_SECRET: "sandbox_consumer_secret_123",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
       SESSION_STORE: makeSessionStore() as any,
+      // #7126 (#6803 Credentials family): the token store lives
+      // on D1 — fresh MockD1Database plus the field-encryption
+      // key, so the façade seeds through the D1 broker adapter.
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     } as Env;
   });
 
@@ -123,11 +154,7 @@ describe("E*TRADE unified token resolution (#2386)", () => {
   });
 
   it("finds and deletes a token stored only under an alias login", async () => {
-    await recordLoginAlias(sessionStore(env), {
-      githubLogin: ALIAS,
-      internalUserId: INTERNAL_ID,
-      nowMs: Date.now(),
-    });
+    await recordD1Alias(env, ALIAS, INTERNAL_ID);
     await storeAccessTokens(env, ALIAS, "tok-alias", "secret-alias");
 
     expect(await getValidTokens(env, LOGIN)).toBeNull();
@@ -181,11 +208,7 @@ describe("E*TRADE unified token resolution (#2386)", () => {
     // The platform resolves its login's identity from the alias
     // record, then reads through the seam — so the broker flag
     // agrees with oauth/status for the same session.
-    await recordLoginAlias(sessionStore(env), {
-      githubLogin: LOGIN,
-      internalUserId: INTERNAL_ID,
-      nowMs: Date.now(),
-    });
+    await recordD1Alias(env, LOGIN, INTERNAL_ID);
     await storeAccessTokens(env, LOGIN, "tok", "secret", undefined, { internalUserId: INTERNAL_ID });
     await revokeStoredTokens(env, LOGIN);
     const platform = new ETradeTradingPlatform(env, undefined, LOGIN);

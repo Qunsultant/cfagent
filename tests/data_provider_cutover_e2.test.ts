@@ -30,6 +30,8 @@
  * E1 + #168 patterns). No live market data, no network.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { __resetQuoteCache } from "../src/services/quoteCache";
 
 // Issue #5822: the quote binds serve fresh cached rows (quoteCache,
@@ -232,6 +234,11 @@ describe("fetchQuotes onWireResponse hook (issue #1157)", () => {
       GITHUB_CLIENT_SECRET: "gh_secret",
       AI_SEARCH_ENDPOINT: "https://ai.example.com",
       SESSION_STORE: sessionStoreNs,
+      // #7126 (#6803 Credentials family): the token store lives
+      // on D1 — fresh MockD1Database plus the field-encryption
+      // key, so the façade seeds through the D1 broker adapter.
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       ETRADE_KV: mockKv,
       ORCHESTRATOR_AGENT: {} as any,
       ASSETS: {} as any,
@@ -519,6 +526,11 @@ describe("UnifiedOptionsService platform cutover (issue #1157)", () => {
       GITHUB_CLIENT_SECRET: "gh_secret",
       AI_SEARCH_ENDPOINT: "https://ai.example.com",
       SESSION_STORE: sessionStoreNs,
+      // #7126 (#6803 Credentials family): the token store lives
+      // on D1 — fresh MockD1Database plus the field-encryption
+      // key, so the façade seeds through the D1 broker adapter.
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       ETRADE_KV: mockKv,
       ORCHESTRATOR_AGENT: {} as any,
       ASSETS: {} as any,

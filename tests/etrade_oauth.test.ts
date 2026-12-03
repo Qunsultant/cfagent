@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import {
   getMidnightEtUtcMs,
   isTokenExpiredEt,
@@ -74,6 +76,11 @@ describe("E*TRADE OAuth 1.0a Full Token Lifecycle & Account Discovery", () => {
       ET_API_SECRET: "sandbox_consumer_secret_456",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
       SESSION_STORE: makeSessionStore() as any,
+      // #7126 (#6803 Credentials family): the token store lives
+      // on D1 — fresh MockD1Database plus the field-encryption
+      // key, so the façade seeds through the D1 broker adapter.
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     } as Env;
   });
 

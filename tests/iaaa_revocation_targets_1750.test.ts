@@ -38,6 +38,7 @@
  * which has no src/security/revocationTargets.ts module at all.
  */
 import { describe, expect, it } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import {
   REVOCATION_TARGETS,
   REVOCATION_TARGET_BY_TRIGGER,
@@ -263,7 +264,11 @@ describe("admin-removal target: 0 ms at the admin gate (#1750)", () => {
 describe("api-key-deletion target: 0 ms at the next verification (#1750)", () => {
   it("revoke -> verify denies on the very next check", async () => {
     const fake = makeFakeSessionStore();
-    const env = { SESSION_STORE: fake.namespace } as unknown as Env;
+    // #7126 (#6803 Credentials family): API keys live on D1 now.
+    const env = {
+      SESSION_STORE: fake.namespace,
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+    } as unknown as Env;
     const { key, secret } = await mintApiKey(env, "alice-1750", "laptop");
     expect(await verifyApiKey(env, secret)).toEqual({
       login: "alice-1750",

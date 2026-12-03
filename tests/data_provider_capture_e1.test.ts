@@ -27,6 +27,8 @@
  *    (assessment-01 §8.1 classes; default "retained-365d").
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { DatabaseORM } from "../src/orm";
@@ -716,6 +718,11 @@ describe("quote includeRawResponse hook (issue #1133)", () => {
       AI_SEARCH_ENDPOINT: "https://ai.example.com",
       SESSION_STORE: sessionStoreNs,
       ETRADE_KV: mockKv,
+      // #7126 (#6803 Credentials family): the token store lives
+      // on D1 — fresh MockD1Database plus the field-encryption
+      // key, so the façade seeds through the D1 broker adapter.
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       ORCHESTRATOR_AGENT: {} as any,
       ASSETS: {} as any,
       AI: {} as any,

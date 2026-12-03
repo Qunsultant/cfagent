@@ -409,6 +409,136 @@ export const iaaaAuditEvents = sqliteTable("iaaa_audit_events", {
 });
 
 /**
+ * Issue #7126 (#6803 Credentials family) — service tokens on D1.
+ * Grain: one row per token (id is the `svctok_` id minted by
+ * mintServiceToken). The typed columns are the queryable
+ * projection (Phase 0 §3.5: token_hash SHA-256 indexed — the
+ * verify lookup — tenant_id indexed, service_login,
+ * expires_at_ms, status active/revoked, revoked_at_ms,
+ * created_at_ms); service_internal_user_id is the subject
+ * projection (the per-service listing). record_json holds the
+ * full ServiceTokenRecord (label, display prefix, roles,
+ * createdBy, lastUsedAtMs) — the Phase 0 §3.5 column list is
+ * the queryable set, and record_json is the lossless record
+ * alongside it (same shape as session_json on iaaa_sessions,
+ * #6837, membership_json on iaaa_memberships, #7036, and
+ * event_json on iaaa_audit_events, #7080). Only the SHA-256
+ * hash of a secret is stored; the secret itself is never
+ * stored. The DO hash/subject/all indexes are derived from
+ * these rows (no index-repair pass — derivation cannot drift).
+ * Zero data migration: the table starts empty; pre-slice
+ * tokens are re-issued through the Service Tokens panel.
+ */
+export const iaaaServiceTokens = sqliteTable("iaaa_service_tokens", {
+  id: text("id").primaryKey(),
+  tokenHash: text("token_hash").notNull(),
+  tenantId: text("tenant_id"),
+  serviceLogin: text("service_login").notNull(),
+  serviceInternalUserId: text("service_internal_user_id").notNull(),
+  expiresAtMs: integer("expires_at_ms").notNull(),
+  status: text("status").notNull(),
+  revokedAtMs: integer("revoked_at_ms"),
+  createdAtMs: integer("created_at_ms").notNull(),
+  recordJson: text("record_json").notNull(),
+});
+
+/**
+ * Issue #7126 (#6803 Credentials family) — per-user MCP API
+ * keys on D1. Grain: one row per key (id is the `key_` id
+ * minted by mintApiKey). The typed columns are the queryable
+ * projection (Phase 0 §3.5: key_hash SHA-256 indexed — the
+ * verify lookup — internal_user_id indexed, tenant_id,
+ * expires_at_ms, status, created_at_ms); internal_user_id
+ * carries the minting login (API keys are login-bound — the
+ * ApiKeyRecord keys by login, not by internal id); tenant_id
+ * is null (keys are not tenant-scoped) and expires_at_ms is
+ * null (API keys carry no expiry — #2681's expiry-required
+ * rule applies to service tokens only). record_json holds the
+ * full ApiKeyRecord (login, label, display prefix, createdAt,
+ * lastUsedAt) — the lossless record alongside the queryable
+ * set. Only the SHA-256 hash of a secret is stored; the
+ * secret itself is never stored. Revocation deletes the row
+ * (as before — revokeApiKey removes record + hash index);
+ * status is therefore always "active" on a live row. Zero
+ * data migration: the table starts empty; pre-slice keys are
+ * re-issued through the API Keys panel.
+ */
+export const iaaaApiKeys = sqliteTable("iaaa_api_keys", {
+  id: text("id").primaryKey(),
+  keyHash: text("key_hash").notNull(),
+  internalUserId: text("internal_user_id").notNull(),
+  tenantId: text("tenant_id"),
+  expiresAtMs: integer("expires_at_ms"),
+  status: text("status").notNull(),
+  createdAtMs: integer("created_at_ms").notNull(),
+  recordJson: text("record_json").notNull(),
+});
+
+/**
+ * Issue #7126 (#6803 Credentials family) — broker OAuth token
+ * sets on D1. Grain: one row per KV key (id is the full
+ * credential key — `etrade:token:<env>:<login>`,
+ * `etrade:req_token:<env>:<login>`, `ibkr:token:<login>`,
+ * `ibkr:pending:<state>`, `public:token:<login>`,
+ * `public:oauth_pending:<state>` — the key shapes are the
+ * contract, identical to the DO key formulas). broker is the
+ * first key segment (etrade/ibkr/public); internal_user_id is
+ * the best-effort owner (the token set's userLogin, else the
+ * key's login suffix, else null) and is indexed (the
+ * per-user read). token_set_json holds the ENCRYPTED token
+ * set — the AES-GCM v1 envelope from src/security/
+ * fieldEncryption.ts (#6819 seam); the plaintext token set
+ * is never stored, never logged. expires_at_ms is the
+ * TTL-derived deadline when the put carried one (the DO TTL
+ * semantics: request tokens 900s, access tokens 86400s,
+ * public pending PENDING_MAX_AGE_MS), else the value's own
+ * expiry when parseable, else null; an expired row reads as
+ * absent (the D1 adapter enforces the deadline on read, as
+ * the DO's TTL did by deletion). Zero data migration: the
+ * table starts empty; broker accounts are re-authorized
+ * through the OAuth flow.
+ */
+export const iaaaBrokerTokens = sqliteTable("iaaa_broker_tokens", {
+  id: text("id").primaryKey(),
+  internalUserId: text("internal_user_id"),
+  broker: text("broker").notNull(),
+  tokenSetJson: text("token_set_json").notNull(),
+  expiresAtMs: integer("expires_at_ms"),
+  status: text("status").notNull(),
+  createdAtMs: integer("created_at_ms").notNull(),
+  updatedAtMs: integer("updated_at_ms").notNull(),
+});
+
+/**
+ * Issue #7126 (#6803 Credentials family) — agent
+ * authorization grants/delegations on D1. Grain: one row per
+ * agent (agent_id is `agent:<kind>:<slug>`, the PK). grants_json
+ * is the JSON array of AgentGrant rows for this agent;
+ * delegation_json is the JSON array of Delegation rows where
+ * this agent is the delegate. status is "active" (revocation
+ * lives inside the grant/delegation JSON — the `revoked`
+ * flag — as before; there is no row-level revoked state).
+ * The DO record/index keys (`agent-grant:<id>`,
+ * `agent-grants:<agentId>`, `delegation:<id>`,
+ * `delegations:<delegatorId>`) are derived from these arrays
+ * (no index-repair pass — derivation cannot drift). Agent
+ * identities (`agent-identity:<id>`) and approvals
+ * (`approval:<id>`) are NOT stored here: identities have no
+ * column in the Phase 0 §3.5 design and approvals belong to
+ * the Proposals slice — the D1 adapter refuses those keys
+ * fail-closed. Zero data migration: the table starts empty;
+ * grants/delegations are re-created through the delegation UX.
+ */
+export const iaaaAgentAccess = sqliteTable("iaaa_agent_access", {
+  agentId: text("agent_id").primaryKey(),
+  grantsJson: text("grants_json").notNull(),
+  delegationJson: text("delegation_json").notNull(),
+  status: text("status").notNull(),
+  createdAtMs: integer("created_at_ms").notNull(),
+  updatedAtMs: integer("updated_at_ms").notNull(),
+});
+
+/**
  * Issue #1688: agent_reports projection table. Grain: one row
  * per (tenant, report, version). Canonical rows are written
  * only by the projection path; deletion happens only via

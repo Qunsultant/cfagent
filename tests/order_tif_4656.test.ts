@@ -264,7 +264,12 @@ describe("#4656 — the approved time-in-force survives preview → draft → ex
 
 describe("#4656 — Public refuses a TIF it cannot honour, by name", () => {
   function publicPlatform() {
-    return new PublicTradingPlatform({} as Env, undefined, "owner@example.com", "PROD", {
+    // #7126 (#6803 Credentials family): the Public token store
+    // lives on D1 — the platform reads the stored token through
+    // the D1 broker adapter, so the env carries a MockD1Database
+    // (no token is stored here, so no encryption key is needed
+    // for the read: an empty broker table reads as absent).
+    return new PublicTradingPlatform({ AGENT_DB: new MockD1Database() } as Env, undefined, "owner@example.com", "PROD", {
       accessTokenProvider: async () => "pat-token",
       fetchImpl: vi.fn() as unknown as typeof fetch,
       sleep: async () => undefined,
@@ -343,7 +348,7 @@ describe("#4656 — Public refuses a TIF it cannot honour, by name", () => {
         headers: { "content-type": "application/json" },
       });
     });
-    const platform = new PublicTradingPlatform({} as Env, undefined, "owner@example.com", "PROD", {
+    const platform = new PublicTradingPlatform({ AGENT_DB: new MockD1Database() } as Env, undefined, "owner@example.com", "PROD", {
       accessTokenProvider: async () => "pat-token",
       fetchImpl: fetchImpl as unknown as typeof fetch,
       sleep: async () => undefined,

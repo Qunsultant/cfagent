@@ -1084,6 +1084,32 @@ function measure(): Map<string, number> {
  * measures 90 against the 91 seed); portfolioBook.ts etrade 3 /
  * yahoo 1 (new rows). No other row moves.
  * Baseline totals move 1448/11600 -> 1450/11600 (net zero lines).
+ * Baseline update (#7126, 2026-12-03): the Credentials family
+ * moves off the SessionStore DO onto D1 (#6803) — the token
+ * composition root, the new D1 credential adapter, the Drizzle
+ * schema and the D1 catalogue now name the brokers whose
+ * credentials they store, dispositioned INTEGRATION (naming the
+ * provider is their job: the bucket names, key prefixes
+ * `etrade:token:<env>:<login>` / `ibkr:token:<login>`, the
+ * broker column default and the catalogue's key-shape comment
+ * ARE the credential store's identity). 3 raises
+ * (createTokenPorts.ts/etrade 6->13 — the D1 family
+ * composition: broker kv, etrade lister, the
+ * public/etrade/ibkr bucket guard; drizzleSchema.ts/etrade
+ * 5->7 — the iaaa_broker_tokens key-shape doc + the broker
+ * column default; d1Catalogue.ts/etrade 4->5 — migration
+ * 0105's catalogue comment naming the full key) and 5 new
+ * rows (createTokenPorts.ts ibkr 3, d1CredentialAdapter.ts
+ * etrade 4 / ibkr 2, drizzleSchema.ts ibkr 3,
+ * d1Catalogue.ts ibkr 1). Plus 3 further raises from the
+ * shard-2 prod fixes in the same slice, dispositioned
+ * INTEGRATION (cross-references between the broker adapters
+ * are integration naming, the adapters' job): d1CredentialAdapter.ts
+ * etrade 4->5 — the no-TTL expiry doc naming the access-token
+ * put; d1CredentialAdapter.ts ibkr 2->3 — the sibling-accessor
+ * doc; publicOAuth.ts etrade 3->4 — the revoke-audit rule
+ * naming the sibling revoke. No other row moves.
+ * Baseline totals move 1450/11600 -> 1455/11626.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -1668,7 +1694,15 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/commercialPorts.ts", "alpaca", 10],
   ["src/data/commercialPorts.ts", "etrade", 7],
   ["src/data/createBucketPorts.ts", "etrade", 1],
-  ["src/data/createTokenPorts.ts", "etrade", 6],
+  ["src/data/createTokenPorts.ts", "etrade", 13],
+  // #7126 INTEGRATION: the D1 token-family bucket guard names
+  // the three credential buckets (public/etrade/ibkr).
+  ["src/data/createTokenPorts.ts", "interactive brokers / ibkr", 3],
+  // #7126 INTEGRATION: the new D1 credential adapter — the
+  // broker buckets (etrade/ibkr/public) as a KvLike, naming the
+  // brokers whose token sets it stores (encrypted at rest).
+  ["src/data/d1CredentialAdapter.ts", "etrade", 5],
+  ["src/data/d1CredentialAdapter.ts", "interactive brokers / ibkr", 3],
   ["src/data/d1IvHistoryAdapter.ts", "etrade", 1],
   ["src/data/d1ProviderConfigAdapter.ts", "etrade", 6],
   ["src/data/dataProviderPortsProvider.ts", "etrade", 1],
@@ -1685,7 +1719,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/doSqliteIvHistoryAdapter.ts", "etrade", 1],
   ["src/data/doSqliteProviderConfigAdapter.ts", "etrade", 9],
   ["src/data/doTokenFamilyAdapter.ts", "etrade", 5],
-  ["src/data/drizzleSchema.ts", "etrade", 5],
+  // #7126 INTEGRATION: the iaaa_broker_tokens key-shape doc
+  // (`etrade:token:<env>:<login>`, `ibkr:token:<login>`) and
+  // the broker column default name the brokers whose token
+  // sets the table stores.
+  ["src/data/drizzleSchema.ts", "etrade", 7],
+  ["src/data/drizzleSchema.ts", "interactive brokers / ibkr", 3],
   // #4431 INTEGRATION: the corrected "Absent row = alpaca" comments
   // name the code default DEFAULT_TENANT_PROVIDERS.
   ["src/data/drizzleSchema.ts", "alpaca", 2],
@@ -1803,7 +1842,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/security/outboundRateLimiter.ts", "alpaca", 7],
   ["src/security/outboundRateLimiter.ts", "etrade", 8],
   ["src/security/pepGateway.ts", "etrade", 8],
-  ["src/security/publicOAuth.ts", "etrade", 3],
+  ["src/security/publicOAuth.ts", "etrade", 4],
   ["src/security/publicOAuth.ts", "public.com", 3],
   ["src/security/serviceIdentity.ts", "etrade", 4],
   ["src/security/serviceTokens.ts", "etrade", 1],
@@ -2652,7 +2691,11 @@ const BASELINE: Array<[string, string, number]> = [
   // it would falsify the seed. 3 -> 4: the seed statement is one
   // long line naming the callback twice (callback column +
   // definition_json), so it adds exactly one matching line.
-  ["src/data/schemaComponent/d1Catalogue.ts", "etrade", 4],
+  // #7126 INTEGRATION: migration 0105's catalogue comment names
+  // the full broker key (etrade/ibkr/public) — the credential
+  // table's id shape. 4 -> 5.
+  ["src/data/schemaComponent/d1Catalogue.ts", "etrade", 5],
+  ["src/data/schemaComponent/d1Catalogue.ts", "interactive brokers / ibkr", 1],
   // #4441 HISTORICAL/INTEGRATION: the measured autopilot-capabilities
   // inventory names the broker integrations it measured (E*TRADE,
   // Alpaca). Naming the providers IS the document's subject — the rows

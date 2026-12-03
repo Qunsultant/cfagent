@@ -65,6 +65,7 @@
  * #1750 (session cache), #945 (audit failure policy).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { SessionStore } from "../src/security/sessionStore";
 import {
@@ -85,6 +86,11 @@ import {
   renewAllStoredETradeTokens,
   type ETradeTokenSet,
 } from "../src/security/etradeOAuth";
+import {
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../src/data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "../src/security/fieldEncryption";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import {
   IAAA_AUDIT_ARCHIVE_KEY_PREFIX,
@@ -345,6 +351,29 @@ function tokenPayload(storedAt: string, userLogin: string): ETradeTokenSet {
   };
 }
 
+/**
+ * #7126 (#6803 Credentials family): broker rows live in the D1
+ * iaaa_broker_tokens table now — seed one exact key through the
+ * broker kv directly (the façade always stamps "now", so an
+ * AGED storedAt needs the direct put), and read row existence
+ * straight from the test's MockD1Database (node:sqlite).
+ */
+async function seedBrokerKey(env: Env, key: string, payload: ETradeTokenSet): Promise<void> {
+  const broker = createD1BrokerKv(
+    createD1CredentialDb(env.AGENT_DB as unknown as D1Database),
+    createFieldEncryptionService(env),
+  );
+  await broker.put(key, JSON.stringify(payload));
+}
+
+function brokerRowExists(env: Env, key: string): boolean {
+  const d1 = env.AGENT_DB as unknown as MockD1Database;
+  return (
+    d1.sqlite.prepare("SELECT id FROM iaaa_broker_tokens WHERE id = ?").get(key) !==
+    undefined
+  );
+}
+
 describe("§3.2 expired-token read revokes (etradeOAuth getValidTokens)", () => {
   let fake: ReturnType<typeof makeFakeSessionStore>;
   let env: Env;
@@ -358,12 +387,17 @@ describe("§3.2 expired-token read revokes (etradeOAuth getValidTokens)", () => 
       ET_API_SECRET: ["dummy", "consumer", "secret"].join("-"),
       ET_BASE_URL: "https://apisb.etrade.com/v1",
       SESSION_STORE: fake.namespace,
+      // #7126 (#6803 Credentials family): the token store lives
+      // on D1 — fresh MockD1Database plus the field-encryption
+      // key, so the seeds land through the D1 broker adapter.
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     } as unknown as Env;
   });
   afterEach(() => vi.restoreAllMocks());
 
   it("a fresh stored token is served (control: the null below is expiry, not the harness)", async () => {
-    fake.seed("etrade", `etrade:token:TEST:${LOGIN}`, tokenPayload(new Date().toISOString(), LOGIN));
+    await seedBrokerKey(env, `etrade:token:TEST:${LOGIN}`, tokenPayload(new Date().toISOString(), LOGIN));
     const found = await getValidTokens(env, LOGIN);
     expect(found?.accessToken).toBe("tok");
   });
@@ -379,16 +413,16 @@ describe("§3.2 expired-token read revokes (etradeOAuth getValidTokens)", () => 
       `etrade:req_token:TEST:${LOGIN}`,
       `etrade:req_token:${LOGIN}`,
     ];
-    for (const key of loginKeys) fake.seed("etrade", key, expired);
-    fake.seed("etrade", "etrade:token:TEST:other@example.com", tokenPayload(new Date().toISOString(), "other@example.com"));
+    for (const key of loginKeys) await seedBrokerKey(env, key, expired);
+    await seedBrokerKey(env, "etrade:token:TEST:other@example.com", tokenPayload(new Date().toISOString(), "other@example.com"));
 
     expect(await getValidTokens(env, LOGIN)).toBeNull();
 
     for (const key of loginKeys) {
-      expect(fake.store.has(`etrade:${key}`), key).toBe(false);
+      expect(brokerRowExists(env, key), key).toBe(false);
     }
     // Another login's token is never collateral.
-    expect(fake.store.has("etrade:etrade:token:TEST:other@example.com")).toBe(true);
+    expect(brokerRowExists(env, "etrade:token:TEST:other@example.com")).toBe(true);
     expect(await getStoredTokens(env, LOGIN)).toBeNull();
   });
 });
@@ -406,23 +440,28 @@ describe("§3.3 renewal is window-bound (etradeOAuth)", () => {
       ET_API_SECRET: ["dummy", "consumer", "secret"].join("-"),
       ET_BASE_URL: "https://apisb.etrade.com/v1",
       SESSION_STORE: fake.namespace,
+      // #7126 (#6803 Credentials family): the token store lives
+      // on D1 — fresh MockD1Database plus the field-encryption
+      // key, so the seeds land through the D1 broker adapter.
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     } as unknown as Env;
   });
   afterEach(() => vi.restoreAllMocks());
 
   it("renewing an expired token makes no upstream call, writes nothing, and revokes the set", async () => {
-    fake.seed("etrade", `etrade:token:TEST:${LOGIN}`, tokenPayload(AGED, LOGIN));
+    await seedBrokerKey(env, `etrade:token:TEST:${LOGIN}`, tokenPayload(AGED, LOGIN));
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
     expect(await renewETradeAccessToken(env, LOGIN)).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(fake.store.has(`etrade:etrade:token:TEST:${LOGIN}`)).toBe(false);
+    expect(brokerRowExists(env, `etrade:token:TEST:${LOGIN}`)).toBe(false);
   });
 
   it("bulk renewal lists the token prefix, renews the live entry, and skips the expired one", async () => {
-    fake.seed("etrade", "etrade:token:TEST:old@example.com", tokenPayload(AGED, "old@example.com"));
-    fake.seed(
-      "etrade",
+    await seedBrokerKey(env, "etrade:token:TEST:old@example.com", tokenPayload(AGED, "old@example.com"));
+    await seedBrokerKey(
+      env,
       "etrade:token:TEST:fresh@example.com",
       tokenPayload(new Date().toISOString(), "fresh@example.com"),
     );
@@ -439,6 +478,6 @@ describe("§3.3 renewal is window-bound (etradeOAuth)", () => {
     expect(renewed?.storedAt).not.toBe(AGED);
     // The expired entry was skipped, not renewed and not deleted
     // by the bulk pass (its own read path owns the revocation).
-    expect(fake.store.has("etrade:etrade:token:TEST:old@example.com")).toBe(true);
+    expect(brokerRowExists(env, "etrade:token:TEST:old@example.com")).toBe(true);
   });
 });

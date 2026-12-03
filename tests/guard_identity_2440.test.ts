@@ -12,6 +12,8 @@
  * exactly today's behavior (fail closed, never sideways).
  */
 import { describe, expect, it, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import {
   bindETradeAuthPreflightDeps,
   guardScheduledETradeAuth,
@@ -19,6 +21,19 @@ import {
   type ETradeAuthPreflightDeps,
 } from "../src/services/etradeAuthPreflight";
 import type { ETradeTokenIdentity } from "../src/security/etradeOAuth";
+import {
+  revokeStoredTokens,
+  storeAccessTokens,
+} from "../src/security/etradeOAuth";
+import {
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../src/data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "../src/security/fieldEncryption";
+import {
+  createD1SessionDb,
+  D1LoginAliasStore,
+} from "../src/data/d1SessionAdapter";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import type { Env } from "../src/types";
 import { makeFakeSessionStore } from "./fake-session-store";
@@ -26,14 +41,6 @@ import { makeFakeSessionStore } from "./fake-session-store";
 const LOGIN = "venus";
 const INTERNAL_ID = "user-venus-1";
 const ALIAS_LOGIN = "venus-old";
-
-function freshToken() {
-  return {
-    accessToken: "at",
-    accessSecret: "as",
-    storedAt: new Date().toISOString(),
-  };
-}
 
 function expiredToken() {
   return {
@@ -43,14 +50,82 @@ function expiredToken() {
   };
 }
 
-function aliasRecord(githubLogin: string, internalUserId: string) {
-  return { githubLogin, internalUserId, recordedAtMs: 1, source: "wired-login" };
-}
-
 function envWithStore() {
   const fake = makeFakeSessionStore();
-  const env = { SESSION_STORE: fake.namespace } as unknown as Env;
+  // #7126 (#6803 Credentials family): tokens and aliases live
+  // on D1 — the env binds a fresh MockD1Database plus the
+  // field-encryption key. (The guard is fail-open by design:
+  // any store error returns "not blocked", so these tests only
+  // mean anything when the seeds actually land in D1.)
+  const env = {
+    SESSION_STORE: fake.namespace,
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+  } as unknown as Env;
   return { fake, env };
+}
+
+/**
+ * #7126: record the alias in the D1 alias store (both rows the
+ * D1 alias kv reconstructs the LoginAlias from).
+ */
+async function recordD1Alias(env: Env, login: string, internalUserId: string): Promise<void> {
+  const aliases = new D1LoginAliasStore(
+    createD1SessionDb(env.AGENT_DB as unknown as D1Database),
+  );
+  const nowMs = Date.now();
+  await aliases.record({
+    aliasKey: `iaaa-alias:login:${login}`,
+    internalUserId,
+    kind: "login",
+    createdAtMs: nowMs,
+  });
+  await aliases.record({
+    aliasKey: `iaaa-alias:user:${internalUserId}`,
+    internalUserId,
+    kind: "user",
+    createdAtMs: nowMs,
+  });
+}
+
+/**
+ * #7126: seed a token under the internal-id key ONLY — the
+ * façade writes the login twin too, so the identity-less
+ * revoke drops it (it deletes exactly the login-scoped key
+ * set; the internal-id key is only in the set when the
+ * identity is passed).
+ */
+async function seedInternalIdTokenOnly(env: Env): Promise<void> {
+  await storeAccessTokens(env, LOGIN, "at", "as", "PROD", {
+    internalUserId: INTERNAL_ID,
+  });
+  await revokeStoredTokens(env, LOGIN);
+}
+
+/**
+ * #7126: seed a token under one exact D1 broker key with a
+ * caller-chosen storedAt — the façade always stamps "now",
+ * so an expired seed needs the direct put.
+ */
+async function seedBrokerKey(
+  env: Env,
+  key: string,
+  token: { accessToken: string; accessSecret: string; storedAt: string },
+): Promise<void> {
+  const broker = createD1BrokerKv(
+    createD1CredentialDb(env.AGENT_DB as unknown as D1Database),
+    createFieldEncryptionService(env),
+  );
+  await broker.put(
+    key,
+    JSON.stringify({
+      accessToken: token.accessToken,
+      accessTokenSecret: token.accessSecret,
+      storedAt: token.storedAt,
+      environment: "PROD",
+      userLogin: key.split(":").pop(),
+    }),
+  );
 }
 
 function deps(over: Partial<ETradeAuthPreflightDeps>): ETradeAuthPreflightDeps {
@@ -117,10 +192,10 @@ describe("guardScheduledETradeAuth identity forwarding", () => {
   });
 });
 
-describe("bound deps against the real store (fake SessionStore)", () => {
+describe("bound deps against the real store (D1)", () => {
   it("token under an internal-id key only + identity → guard ok", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", `etrade:token:PROD:${INTERNAL_ID}`, freshToken());
+    const { env } = envWithStore();
+    await seedInternalIdTokenOnly(env);
     const res = await guardScheduledETradeAuth({
       env,
       userLogin: LOGIN,
@@ -135,8 +210,8 @@ describe("bound deps against the real store (fake SessionStore)", () => {
   });
 
   it("token under an internal-id key only, NO identity → blocked no-session (today's blind spot, preserved)", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", `etrade:token:PROD:${INTERNAL_ID}`, freshToken());
+    const { env } = envWithStore();
+    await seedInternalIdTokenOnly(env);
     const res = await guardScheduledETradeAuth({
       env,
       userLogin: LOGIN,
@@ -151,10 +226,13 @@ describe("bound deps against the real store (fake SessionStore)", () => {
   });
 
   it("token under an alias-login key only + identity → guard ok (alias resolved via the alias record)", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("sessions", `iaaa-alias:user:${INTERNAL_ID}`, aliasRecord(ALIAS_LOGIN, INTERNAL_ID));
-    fake.seed("sessions", `iaaa-alias:login:${LOGIN}`, aliasRecord(LOGIN, INTERNAL_ID));
-    fake.seed("etrade", `etrade:token:PROD:${ALIAS_LOGIN}`, freshToken());
+    const { env } = envWithStore();
+    // One call: the login-kind row for the old login AND the
+    // user-kind row (githubLogin = the old login) — the read
+    // resolves the internal id to the alias login, then reads
+    // the token under the alias-login key.
+    await recordD1Alias(env, ALIAS_LOGIN, INTERNAL_ID);
+    await storeAccessTokens(env, ALIAS_LOGIN, "at", "as", "PROD");
     const res = await guardScheduledETradeAuth({
       env,
       userLogin: LOGIN,
@@ -185,8 +263,8 @@ describe("bound deps against the real store (fake SessionStore)", () => {
   });
 
   it("unknown login + another login's token → blocked, never sideways", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", "etrade:token:PROD:other-login", freshToken());
+    const { env } = envWithStore();
+    await storeAccessTokens(env, "other-login", "at", "as", "PROD");
     const res = await guardScheduledETradeAuth({
       env,
       userLogin: "ghost",
@@ -202,8 +280,8 @@ describe("bound deps against the real store (fake SessionStore)", () => {
   });
 
   it("expired token + identity-carrying renewal → guard ok (bound renew forwards identity)", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", `etrade:token:PROD:${INTERNAL_ID}`, expiredToken());
+    const { env } = envWithStore();
+    await seedBrokerKey(env, `etrade:token:PROD:${INTERNAL_ID}`, expiredToken());
     const renew = vi.fn(async () => ({ storedAt: new Date().toISOString() }));
     const res = await guardScheduledETradeAuth({
       env,
@@ -225,10 +303,9 @@ describe("bound deps against the real store (fake SessionStore)", () => {
 
 describe("scheduled call site (ScheduledTasksService.guardScheduledAuth)", () => {
   it("resolves the run-as login to identity: internal-id token + alias record → not blocked", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("sessions", `iaaa-alias:login:${LOGIN}`, aliasRecord(LOGIN, INTERNAL_ID));
-    fake.seed("sessions", `iaaa-alias:user:${INTERNAL_ID}`, aliasRecord(LOGIN, INTERNAL_ID));
-    fake.seed("etrade", `etrade:token:PROD:${INTERNAL_ID}`, freshToken());
+    const { env } = envWithStore();
+    await recordD1Alias(env, LOGIN, INTERNAL_ID);
+    await seedInternalIdTokenOnly(env);
     const service = new ScheduledTasksService(env, undefined, LOGIN);
     const res = await (service as unknown as {
       guardScheduledAuth: (
@@ -242,8 +319,8 @@ describe("scheduled call site (ScheduledTasksService.guardScheduledAuth)", () =>
   });
 
   it("no resolvable identity → today's behavior: internal-id token missed → blocked", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", `etrade:token:PROD:${INTERNAL_ID}`, freshToken());
+    const { env } = envWithStore();
+    await seedInternalIdTokenOnly(env);
     const service = new ScheduledTasksService(env, undefined, LOGIN);
     const res = await (service as unknown as {
       guardScheduledAuth: (

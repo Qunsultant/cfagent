@@ -24,6 +24,8 @@
  *   not inferred.
  */
 import { describe, it, expect, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
 
 // src/server.ts re-exports the agent classes, whose real module graph
@@ -83,7 +85,17 @@ async function sha256Hex(value: string): Promise<string> {
 
 function unitEnv() {
   const fake = makeFakeSessionStore();
-  return { fake, env: { SESSION_STORE: fake.namespace } as unknown as Env };
+  return {
+    fake,
+    env: {
+      SESSION_STORE: fake.namespace,
+      // #7126 (#6803 Credentials family): the API-key store lives
+      // on D1 — fresh MockD1Database, so mint/verify/list/revoke
+      // run through the D1 API-key adapter. (No broker tokens are
+      // minted here, so no encryption key is needed.)
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+    } as unknown as Env,
+  };
 }
 
 describe("apiKeys store (#180)", () => {
@@ -99,17 +111,22 @@ describe("apiKeys store (#180)", () => {
   });
 
   it("stores ONLY the SHA-256 hash — the plaintext secret appears nowhere in the store", async () => {
-    const { fake, env } = unitEnv();
-    const { secret } = await mintApiKey(env, ALICE, "ci runner");
+    const { env } = unitEnv();
+    const { key, secret } = await mintApiKey(env, ALICE, "ci runner");
     const hash = await sha256Hex(secret);
 
-    const everything = [...fake.store.entries()]
-      .map(([k, v]) => `${k}=${v}`)
-      .join("\n");
-    expect(everything).not.toContain(secret);
-    // What IS persisted is the hash (record field + lookup index).
-    expect(everything).toContain(hash);
-    expect(fake.store.has(`api_keys:hash:${hash}`)).toBe(true);
+    // #7126: the key lives in the D1 iaaa_api_keys row now — read
+    // it straight from the test's MockD1Database (node:sqlite)
+    // instead of the old DO bucket.
+    const d1 = env.AGENT_DB as unknown as MockD1Database;
+    const row = d1.sqlite
+      .prepare("SELECT key_hash, record_json FROM iaaa_api_keys WHERE id = ?")
+      .get(key.id) as { key_hash: string; record_json: string } | undefined;
+    expect(row).not.toBeUndefined();
+    expect(row!.record_json).not.toContain(secret);
+    // What IS persisted is the hash (record field + projection).
+    expect(JSON.parse(row!.record_json).hash).toBe(hash);
+    expect(row!.key_hash).toBe(hash);
   });
 
   it("wrong, malformed, and missing keys all verify as null (constant-shape)", async () => {
@@ -190,8 +207,7 @@ function workerEnv(fake: FakeSessionStore, d1?: MockD1Database) {
   const forwarded: ForwardedCall[] = [];
   const env: any = {
     // #6989: sessions live on D1 now — the worker env binds the
-    // test D1 (seeded by seededWorker); api_keys stay in the DO
-    // fake (that family has not moved).
+    // test D1 (seeded by seededWorker).
     ...(d1 ? { AGENT_DB: d1 as unknown as D1Database } : {}),
     // Phase 3 (#6550): IAAA_WIRING_ENABLED lives in
     // environment.config.json (ON in production). Wiring ON + a

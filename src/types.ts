@@ -50,6 +50,22 @@ export interface Env {
   // #6720 unread (kept for reference): OTEL_DESTINATION_R2_ENABLED?: string;
   OTEL_DESTINATION_CONSOLE_ENABLED?: string;
   OTEL_INGEST_TOKEN?: string;
+  // Issue #7126 (#6803 Credentials family; #6819 field-level
+  // encryption) — the broker-token field-encryption keys.
+  // Secrets (wrangler secret put), never in wrangler.jsonc
+  // and never in the repo. IAAA_FIELD_ENCRYPTION_KEY is the
+  // current AES-256-GCM key (base64 or base64url, 32 bytes);
+  // broker-token writes fail closed with a named error when
+  // it is absent or malformed — never silently plaintext,
+  // never a hardcoded fallback key. The owner sets it:
+  //   wrangler secret put IAAA_FIELD_ENCRYPTION_KEY
+  // IAAA_FIELD_ENCRYPTION_KEY_PREVIOUS is the retired key,
+  // kept ONLY for decrypting rows encrypted under it during
+  // rotation (rows re-encrypt under the current key on their
+  // next write; no data migration). Absence means no previous
+  // key exists.
+  IAAA_FIELD_ENCRYPTION_KEY?: string;
+  IAAA_FIELD_ENCRYPTION_KEY_PREVIOUS?: string;
   // Issue #5169 — the R2 archive list limits (page size, max
   // objects per page). Optional so code is safe before they are
   // set; absence means the config-file / built-in defaults

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { storeAccessTokens } from "../src/security/etradeOAuth";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 
@@ -147,14 +149,6 @@ describe("POST /api/schedules/create (#111)", () => {
   let scheduleCalls: any[];
   let scheduleEveryCalls: any[];
   const authenticatedLogin = "screen_test_user";
-  const storedTestTokens = JSON.stringify({
-    accessToken: "test-access-token",
-    accessTokenSecret: "test-access-token-secret",
-    storedAt: new Date().toISOString(),
-    environment: "TEST",
-    userLogin: authenticatedLogin,
-  });
-
   async function makeAgent({ bound = true }: { bound?: boolean } = {}) {
     const sql = new MockSqlStorage();
     const ctx = {
@@ -163,25 +157,28 @@ describe("POST /api/schedules/create (#111)", () => {
     } as any;
     const agent: any = Object.create(ScheduledAgent.prototype);
     agent.ctx = ctx;
-    // #604: tokens live in the SessionStore DO (ns "etrade"), not KV.
-    const { namespace: sessionStoreNs, seed: seedSession } =
-      makeFakeSessionStore();
-    seedSession(
-      "etrade",
-      `etrade:token:TEST:${authenticatedLogin}`,
-      storedTestTokens
-    );
-    // Issue #5100 (F3 of #5094): creation of an account-scoped
-    // schedule refuses when the tenant has no binding — the bound
-    // E*TRADE paper account is seeded into D1 below (#6874: the
-    // create route reads D1 now, the old DO account_bindings
-    // seed is dead), only when `bound` is set.
+    // #7126 (#6803 Credentials family): tokens live on D1 now —
+    // the create route's credential check reads the D1 broker
+    // store, so the test token is seeded through the E*TRADE
+    // façade (TEST environment, the authenticated login), not
+    // the old DO seed below. The SessionStore namespace stays
+    // as the env's binding (the renewal claim still uses it).
+    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     agent.env = {
       APP_ENV: "TEST",
       SESSION_STORE: sessionStoreNs,
       // Issue #6503 — the unified store is D1 only (fail-closed).
       AGENT_DB: new MockD1Database(),
+      // #7126: broker token writes are encrypted at rest.
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     } as any;
+    await storeAccessTokens(
+      agent.env,
+      authenticatedLogin,
+      "test-access-token",
+      "test-access-token-secret",
+      "TEST",
+    );
     // Issue #6503 — binding AGENT_DB also makes the commercial
     // adapter real, so the create route reads the tenant broker
     // selection from D1 instead of falling back to the legacy

@@ -16,6 +16,7 @@
  * stubbed MCP transport for the accepted case.
  */
 import { describe, it, expect, vi } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { publicCancelReceipt } from "../src/services/publicTrading";
 import type { Env } from "../src/types";
@@ -23,7 +24,11 @@ import type { Env } from "../src/types";
 const USER = "owner@example.com";
 
 function platform(env: "paper" | "live", fetchImpl: typeof fetch = vi.fn() as unknown as typeof fetch) {
-  return new PublicTradingPlatform({} as Env, undefined, USER, env, {
+  // #7126 (#6803 Credentials family): the Public token store lives
+  // on D1 — the platform reads the stored token through the D1
+  // broker adapter, so the env carries a MockD1Database (read-only
+  // here, no token is stored, so no encryption key is needed).
+  return new PublicTradingPlatform({ AGENT_DB: new MockD1Database() } as Env, undefined, USER, env, {
     accessTokenProvider: async () => "pat-token",
     fetchImpl,
     sleep: async () => undefined,
@@ -136,7 +141,11 @@ describe("#4650 — Public cancel is paper-gated and its receipt is truthful", (
     // A deployment credential must refuse even in PROD, and before any call.
     const fetchImpl = vi.fn() as unknown as typeof fetch;
     const deployPlatform = new PublicTradingPlatform(
-      { PUBLIC_API_KEY: "deployment-key" } as unknown as Env,
+      // #7126: the Public token store lives on D1 — the cancel
+      // path reads the stored token before the deployment-credential
+      // refusal, so the env carries a MockD1Database (read-only
+      // here; no token is stored).
+      { AGENT_DB: new MockD1Database(), PUBLIC_API_KEY: "deployment-key" } as unknown as Env,
       undefined,
       USER,
       "live",

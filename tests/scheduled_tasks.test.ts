@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { randomBytes } from "node:crypto";
 // Issue #3460 slice 3: the unified service reads the broker through the
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
@@ -146,6 +147,10 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       ETRADE_KV: mockKv as any,
       SESSION_STORE: sessionStoreNs,
       AGENT_DB: d1Mock as any,
+      // #7126 (#6803 Credentials family): broker token writes
+      // are encrypted at rest — the env carries the
+      // field-encryption key.
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       ORCHESTRATOR_AGENT: {} as any,
       // Issue #261: mock ScreenerAgent — the service delegates screening to it.
       SCREENER_AGENT: {

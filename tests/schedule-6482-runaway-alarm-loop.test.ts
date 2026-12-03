@@ -42,6 +42,7 @@
  *   (floor refusal); updating a paused schedule keeps it paused.
  */
 import { describe, it, expect, vi } from "vitest";
+import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
@@ -136,6 +137,7 @@ function ledgerD1() {
   const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1));
   return { mock, store, env: { AGENT_DB: d1 } };
 }
+import { storeAccessTokens } from "../src/security/etradeOAuth";
 import { makeScheduleAlarmsPort } from "../src/server/routes/handlers/schedules";
 import {
   classifyAgentScheduleRequest,
@@ -1119,7 +1121,7 @@ describe("6482-P09 the alarms port refuses below-floor arms", () => {
 });
 
 describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptIn=true", () => {
-  function makeCtx(sql: unknown = new MockSqlStorage()) {
+  async function makeCtx(sql: unknown = new MockSqlStorage()) {
     const schedules = new Map<string, Record<string, unknown>>();
     const scheduleEveryCalls: unknown[] = [];
     const scheduleCalls: unknown[] = [];
@@ -1129,25 +1131,37 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
     // itself is seeded into D1 by seedEtradeBroker below (#6874:
     // the create route reads bindings from D1 now, the old DO
     // account_bindings seed is dead).
-    const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
+    const { namespace: sessionStoreNs } = makeFakeSessionStore();
+    const mockD1 = new MockD1Database();
+    // #7126 (#6803 Credentials family): tokens live in D1 now —
+    // seed them through the E*TRADE façade (encrypted at rest, so
+    // the env carries the field-encryption key) instead of the
+    // DO fake. The bound paper account itself is seeded into the
+    // same D1 by seedEtradeBroker below (#6874).
+    const tokenEnv = {
+      APP_ENV: "paper",
+      SESSION_STORE: sessionStoreNs,
+      AGENT_DB: mockD1,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+    } as unknown as Env;
     // Token storage remains on E*TRADE's legacy environment vocabulary;
     // paper/live is normalized at this compatibility boundary.
     for (const [environment, tokenEnvironment] of [["paper", "TEST"], ["live", "PROD"]] as const) {
-      seedSession(
-        "etrade",
-        `etrade:token:${tokenEnvironment}:venus`,
-        JSON.stringify({
-          accessToken: "test-access-token",
-          accessTokenSecret: "test-access-token-secret",
-          storedAt: new Date().toISOString(),
-          environment: tokenEnvironment,
-          userLogin: "venus",
-        }),
+      await storeAccessTokens(
+        tokenEnv,
+        "venus",
+        "test-access-token",
+        "test-access-token-secret",
+        tokenEnvironment,
       );
+      void environment;
     }
-    const mockD1 = new MockD1Database();
     const ctx: Record<string, unknown> = {
-      env: { APP_ENV: "paper", SESSION_STORE: sessionStoreNs, AGENT_DB: mockD1 },
+      // #7126: the create route reads the token through the D1
+      // broker adapter, so it needs the same env (same AGENT_DB
+      // AND the same field-encryption key) the seed was written
+      // with — a different key decrypts to nothing.
+      env: tokenEnv,
       agentCtx: { storage: { sql } },
       audit: vi.fn(),
       listSchedules: async () => [...schedules.values()],
@@ -1225,7 +1239,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
   }
 
   it("a 1-second interval with the opt-in is refused with the floor code and arms nothing", async () => {
-    const { ctx, scheduleEveryCalls } = makeCtx();
+    const { ctx, scheduleEveryCalls } = await makeCtx();
     const { status, body } = await postCreate(ctx, {
       scheduleType: "interval",
       intervalSeconds: 1,
@@ -1241,7 +1255,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
   });
 
   it("a below-floor cron with the opt-in is refused the same way", async () => {
-    const { ctx, scheduleCalls } = makeCtx();
+    const { ctx, scheduleCalls } = await makeCtx();
     const { status, body } = await postCreate(ctx, {
       scheduleType: "cron",
       cron: "*/5 * * * *",
@@ -1256,7 +1270,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
   });
 
   it("without the opt-in the sub-daily gate still fires first (400 opt-in, not floor)", async () => {
-    const { ctx, scheduleEveryCalls } = makeCtx();
+    const { ctx, scheduleEveryCalls } = await makeCtx();
     const { status, body } = await postCreate(ctx, {
       scheduleType: "interval",
       intervalSeconds: 1,
@@ -1271,7 +1285,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
 
   it("a monthly create lands PAUSED: 200, a paused record, and the SDK is never armed", async () => {
     const sql = new SqliteTestStorage();
-    const { ctx, scheduleEveryCalls, scheduleCalls, mockD1 } = makeCtx(sql as never);
+    const { ctx, scheduleEveryCalls, scheduleCalls, mockD1 } = await makeCtx(sql as never);
     await seedEtradeBroker(mockD1);
     const { status, body } = await postCreate(ctx, {
       scheduleType: "interval",
@@ -1298,7 +1312,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
 
   it("a duplicate monthly submit returns the SAME paused record (no second row, no arm)", async () => {
     const sql = new SqliteTestStorage();
-    const { ctx, scheduleEveryCalls, mockD1 } = makeCtx(sql as never);
+    const { ctx, scheduleEveryCalls, mockD1 } = await makeCtx(sql as never);
     await seedEtradeBroker(mockD1);
     const payload = {
       scheduleType: "interval",

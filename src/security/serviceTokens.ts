@@ -11,10 +11,9 @@ import {
   type Role,
 } from "./authorization";
 import {
-  createBucketPorts,
-  isBucketPortsEnabled,
-} from "../data/createBucketPorts";
-import { createStoreKv, type DoNamespaceLike } from "../data/durableKv";
+  createD1CredentialDb,
+  createD1ServiceTokenKv,
+} from "../data/d1CredentialAdapter";
 import { type KvLike } from "./kvResilience";
 
 /**
@@ -26,10 +25,12 @@ import { type KvLike } from "./kvResilience";
  * and revoking the identity's memberships implicitly invalidates its
  * tokens (verify re-reads memberships fresh on every use).
  *
- * Storage follows the sessions/E*TRADE/API-key pattern: records live
- * in the SessionStore Durable Object (bucket "service_tokens") via
- * createStoreKv — never Workers KV. Only the SHA-256 hash of a secret
- * is stored; the plaintext secret exists exactly once, in the mint /
+ * Storage follows the sessions/E*TRADE/API-key pattern, now on
+ * D1 (#7126, #6803 Credentials family): records live in the
+ * `iaaa_service_tokens` table (migration 0105) via the D1
+ * credential adapter — never the SessionStore DO, never
+ * Workers KV. Only the SHA-256 hash of a secret is stored;
+ * the plaintext secret exists exactly once, in the mint /
  * rotate response. The module clones the apiKeys.ts template with the
  * two deliberate deviations #2681 requires: expiry is REQUIRED at
  * mint (API keys carry no expiry; service tokens never live forever),
@@ -37,7 +38,9 @@ import { type KvLike } from "./kvResilience";
  * tenant — re-checked on every verify, never taken from a request
  * header.
  *
- * Bucket layout (keys inside the "service_tokens" bucket):
+ * Bucket layout (keys inside the "service_tokens" bucket —
+ * the key shapes are the contract, unchanged by the D1 move;
+ * the hash/subject/all indexes derive from the D1 rows):
  * - `token:<tokenId>` → JSON ServiceTokenRecord (includes the secret's hash)
  * - `hash:<sha256>`   → tokenId (lookup index used by verify)
  * - `subject:<serviceInternalUserId>` → JSON array of tokenIds
@@ -109,25 +112,22 @@ const SECRET_PATTERN = /^svc_[A-Za-z0-9_-]{43}$/;
 const VALID_ROLES = ALL_ROLES;
 
 /**
- * Issue #2436 (#1976 step 5e): the residual bucket family's
- * service-token store. When BUCKET_PORTS_ENABLED is on, the
- * store is the family's port composition (src/data/
- * createBucketPorts.ts, over the SAME SessionStore DO and
- * kv_store table); when off, this module's direct funnel
- * composition below is the serving path, unchanged. This
- * bucket landed after the step-5 audit (#2681, an apiKeys
- * template clone) and is registered in the family so the
- * step-5 census end-state has no silent remainder.
+ * Issue #7126 (#6803 Credentials family) — the service-token
+ * store is the D1 credential adapter over `iaaa_service_tokens`
+ * (migration 0105), unconditionally. An unbound AGENT_DB is a
+ * configuration error, never a DO fallback (#6989 precedent:
+ * the flag-gated move is a transition step; the end state is
+ * removal — the BUCKET_PORTS_ENABLED branch and the DO funnel
+ * composition are gone in this slice).
  */
 export function serviceTokenStore(env: Env): KvLike {
-  if (isBucketPortsEnabled(env)) {
-    return createBucketPorts(env).bucketKv("serviceTokens");
+  if (!env.AGENT_DB) {
+    throw new Error(
+      "AGENT_DB is not bound: the Credentials family lives on D1 (#7126); " +
+        "no DO fallback remains.",
+    );
   }
-  return createStoreKv({
-    namespace: env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-    namespaceName: "service_tokens",
-    legacyFallback: false,
-  });
+  return createD1ServiceTokenKv(createD1CredentialDb(env.AGENT_DB));
 }
 
 function base64Url(bytes: Uint8Array): string {

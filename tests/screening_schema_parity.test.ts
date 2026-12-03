@@ -23,10 +23,12 @@
  *     engine is never invoked).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { MockSqlStorage } from "./mock-sql";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { upsertAccountBinding } from "../src/services/accountBindings";
+import { storeAccessTokens } from "../src/security/etradeOAuth";
 
 // The orchestrator extends AIChatAgent from @cloudflare/ai-chat, whose real
 // module graph pulls in `cloudflare:` protocol imports the node test loader
@@ -636,13 +638,7 @@ class FakeSchedulingPort implements NLQSchedulingPort {
 
 describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => {
   const authenticatedLogin = "parity_user";
-  const storedTestTokens = JSON.stringify({
-    accessToken: "test-access-token",
-    accessTokenSecret: "test-access-token-secret",
-    storedAt: new Date().toISOString(),
-    environment: "paper",
-    userLogin: authenticatedLogin,
-  });
+
   let scheduleCalls: any[];
   let orm: DatabaseORM;
   const sessionId = "parity_user";
@@ -674,8 +670,9 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     const ctx = { storage: { sql }, id: { toString: () => "screening-schema-parity" } } as any;
     const agent: any = Object.create(ScheduledAgent.prototype);
     agent.ctx = ctx;
-    const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-    seedSession("etrade", `etrade:token:TEST:${authenticatedLogin}`, storedTestTokens);
+    // #7126 (#6803 Credentials family): tokens live in D1 now —
+    // seeded through the E*TRADE façade below, not the DO fake.
+    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     // Issue #5100 (F3 of #5094): creation of an account-scoped
     // schedule refuses when the tenant has no binding, so the
     // success-path tests seed the bound E*TRADE paper account.
@@ -688,7 +685,17 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
       // #6503 — the schedules create route persists the row in the
       // D1 unified store (fail-closed without AGENT_DB: 503).
       AGENT_DB: new MockD1Database(),
+      // #7126: broker token writes are encrypted at rest — the
+      // env carries the field-encryption key.
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     } as any;
+    await storeAccessTokens(
+      agent.env,
+      authenticatedLogin,
+      "test-access-token",
+      "test-access-token-secret",
+      "TEST",
+    );
     // #6874: seed the bound E*TRADE paper account into D1 (the
     // binding read path) — the raw DO seed is gone with the DO seam.
     for (const binding of [

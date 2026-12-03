@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import {
   handleServiceUserRoutes,
   type ServiceUserRouteDeps,
@@ -22,6 +24,15 @@ import {
 } from "../src/security/etradeOAuth";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import { makeFakeSessionStore } from "./fake-session-store";
+
+/** #7126: broker rows live in D1 — read row existence straight from the test's MockD1Database (node:sqlite). */
+function brokerRowExists(env: Env, key: string): boolean {
+  const d1 = env.AGENT_DB as unknown as MockD1Database;
+  return (
+    d1.sqlite.prepare("SELECT id FROM iaaa_broker_tokens WHERE id = ?").get(key) !==
+    undefined
+  );
+}
 
 /**
  * #4988 (#945 Q10) — service-login E*TRADE authorization, option 1.
@@ -134,6 +145,10 @@ async function makeCtx(opts: {
     ET_API_SECRET: "test-secret",
     ET_BASE_URL: "https://apisb.etrade.com/v1",
     SESSION_STORE: namespace,
+    // #7126 (#6803 Credentials family): the token store lives on
+    // D1 — fresh MockD1Database plus the field-encryption key.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     IAAA_WIRING_ENABLED: "1",
     IAAA_PDP_ENABLED: opts.pdpEnabled ? "1" : "0",
     SERVICE_USER_LOGIN: SERVICE_LOGIN,
@@ -197,14 +212,15 @@ describe("POST /api/admin/service-user/etrade/start (#4988)", () => {
   });
 
   it("refuses a non-admin caller with 403 and writes nothing", async () => {
-    const { ctx, audit, env, rawStore } = await makeCtx({ callerMemberships: [] });
+    const { ctx, audit, env } = await makeCtx({ callerMemberships: [] });
     const fetchSpy = mockRequestTokenFetch();
     const { status } = await call(ctx, START, "POST", {});
     expect(status).toBe(403);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(await getRequestTokenSecret(env, SERVICE_LOGIN)).toBeNull();
     expect(audit).not.toHaveBeenCalled();
-    expect([...rawStore.keys()].some((k) => k.includes("svc-background"))).toBe(false);
+    // #7126: no service token row lands in the D1 broker table.
+    expect(brokerRowExists(env, "etrade:token:TEST:service:svc-background")).toBe(false);
   });
 
   it("refuses a stale step-up session with 403 and writes nothing", async () => {
@@ -352,7 +368,8 @@ describe("POST /api/admin/service-user/etrade/verifier (#4988)", () => {
     expect(serviceTokens?.accessToken).toBe("ACCTOKEN");
     expect(serviceTokens?.accessTokenSecret).toBe("ACCSECRET");
     // The internal-id key (service:svc-background) carries the same set.
-    expect(rawStore.has("etrade:etrade:token:TEST:service:svc-background")).toBe(true);
+    // #7126: assert the D1 broker row, not the DO fake.
+    expect(brokerRowExists(env, "etrade:token:TEST:service:svc-background")).toBe(true);
     // The owner's token is untouched.
     expect((await getStoredTokens(env, OWNER_LOGIN))?.accessToken).toBe("OWNER-ACC");
     // The provisioning checklist's brokerage item turns pass.

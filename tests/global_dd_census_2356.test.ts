@@ -964,7 +964,26 @@ function funnelCallSites(): Array<[string, string, string]> {
  *  residual façades' own sites REMAIN (their flag-off
  *  branches still call the funnel from inside the factories,
  *  the 5b–5d shape). The roots the flag-on paths compose
- *  through are pinned in the STEP5E section below. */
+ *  through are pinned in the STEP5E section below.
+ *  #7126 delta (#6803 Credentials family, honestly recorded):
+ *  the credential family LEAVES the funnel entirely —
+ *  serviceTokens.ts, apiKeys.ts, etradeOAuth.ts, ibkrOAuth.ts
+ *  and publicOAuth.ts no longer compose createStoreKv /
+ *  listStoreEntries / consumeStoreKey (their stores are the D1
+ *  credential tables via src/data/d1CredentialAdapter.ts, and
+ *  the token composition root composes the D1 family). The
+ *  one carve-out is the #1245 renewal CLAIM: it is a lock, not
+ *  token storage, and D1 has no atomic compare-and-swap, so
+ *  the claim still lands on the DO ClaimPort — but it
+ *  composes through the bucket root's ClaimPort now, not
+ *  through the module's own consumeStoreKey site, so that
+ *  site is gone too. The composition root's DO seam
+ *  (createTokenPortsFromNamespace) REMAINS as the funnel's
+ *  etrade/public/<dynamic> sites — the conformance seam for
+ *  the retired composition, not a serving path. kvWipe.ts's
+ *  etrade sites also REMAIN: the admin wipe route's own
+ *  composition, not the credential lifecycle family's (a
+ *  follow-up, not this slice). */
 const STEP5_FUNNEL_SITES: Array<[string, string, string]> = [
   ["src/data/createBucketPorts.ts", "createStoreKv", "<dynamic>"],
   ["src/data/createBucketPorts.ts", "createStoreSender", "<dynamic>"],
@@ -978,15 +997,12 @@ const STEP5_FUNNEL_SITES: Array<[string, string, string]> = [
   ["src/data/createTokenPorts.ts", "listStoreEntries", "etrade"],
   ["src/payments/draftOwners.ts", "consumeStoreKey", "payments"],
   ["src/payments/draftOwners.ts", "createStoreKv", "payments"],
-  ["src/security/apiKeys.ts", "createStoreKv", "api_keys"],
-  ["src/security/etradeOAuth.ts", "consumeStoreKey", "etrade"],
-  ["src/security/etradeOAuth.ts", "createStoreKv", "etrade"],
-  ["src/security/etradeOAuth.ts", "listStoreEntries", "etrade"],
-  // Issue #4676 / #3410: IBKR OAuth 2.1 + PKCE + DCR tokens live in SessionStore DO.
-  ["src/security/ibkrOAuth.ts", "createStoreKv", "ibkr"],
-  ["src/security/publicOAuth.ts", "createStoreKv", "<dynamic>"],
-  ["src/security/publicOAuth.ts", "createStoreKv", "public"],
-  ["src/security/serviceTokens.ts", "createStoreKv", "service_tokens"],
+  // #7126 (#6803 Credentials family): the credential family's
+  // funnel sites are gone — serviceTokens.ts, apiKeys.ts,
+  // etradeOAuth.ts (createStoreKv, listStoreEntries AND the
+  // consumeStoreKey claim site, now composed through the
+  // bucket root's ClaimPort), ibkrOAuth.ts and publicOAuth.ts
+  // compose the D1 credential tables, not the funnel.
   ["src/security/session.ts", "createStoreKv", "sessions"],
   ["src/security/session.ts", "listStoreEntries", "sessions"],
   // #6935 slice 4 (D18, 2026-12-03): the admin tenant-queues
@@ -1396,11 +1412,11 @@ describe("global D-D census: step 5d — audit log family port composition sites
 // ---------------------------------------------------------------------------
 //
 // The "composes ports" evidence for 5e: the residual
-// families' façades (apiKeys, serviceTokens, draftOwners,
-// agenticPayments' claim/release, intake's Slack-principal
-// store, etradeOAuth's renewal claim) route through the
-// bucket family's composition root when BUCKET_PORTS_ENABLED
-// is on, as an exact [file, function, count] set (definition
+// families' façades (draftOwners, agenticPayments'
+// claim/release, intake's Slack-principal store,
+// etradeOAuth's renewal claim) route through the bucket
+// family's composition root when BUCKET_PORTS_ENABLED is
+// on, as an exact [file, function, count] set (definition
 // sites counted, comments stripped). A façade that stops
 // composing ports — or a new composition site — fails here.
 // This pin is also the flag-wiring evidence: the
@@ -1408,6 +1424,14 @@ describe("global D-D census: step 5d — audit log family port composition sites
 // façade that ignored BUCKET_PORTS_ENABLED would show up
 // here as a missing branch call, not as a behaviour
 // difference.
+// #7126 delta (#6803 Credentials family): apiKeys.ts and
+// serviceTokens.ts no longer compose bucket ports at all
+// (their stores are the D1 credential tables — the
+// BUCKET_PORTS_ENABLED flag is gone from both factories),
+// and etradeOAuth.ts no longer calls isBucketPortsEnabled
+// (the renewal claim composes the ClaimPort
+// unconditionally); its createBucketPorts count stays 2
+// (the claim + the release, both through the port).
 
 const STEP5E_PORT_FUNCTIONS = [
   "createBucketPorts",
@@ -1431,12 +1455,10 @@ const STEP5E_PORT_SITES: Array<[string, string, number]> = [
   ["src/data/createBucketPorts.ts", "createBucketPorts", 1],
   ["src/payments/draftOwners.ts", "createBucketPorts", 2],
   ["src/payments/draftOwners.ts", "isBucketPortsEnabled", 2],
-  ["src/security/apiKeys.ts", "createBucketPorts", 1],
-  ["src/security/apiKeys.ts", "isBucketPortsEnabled", 1],
+  // #7126 (#6803 Credentials family): apiKeys.ts and
+  // serviceTokens.ts no longer compose bucket ports, and
+  // etradeOAuth.ts no longer calls isBucketPortsEnabled.
   ["src/security/etradeOAuth.ts", "createBucketPorts", 2],
-  ["src/security/etradeOAuth.ts", "isBucketPortsEnabled", 2],
-  ["src/security/serviceTokens.ts", "createBucketPorts", 1],
-  ["src/security/serviceTokens.ts", "isBucketPortsEnabled", 1],
   ["src/services/agenticPayments.ts", "createBucketPorts", 1],
   ["src/services/agenticPayments.ts", "isBucketPortsEnabled", 1],
   ["src/trading/channels/intake.ts", "createBucketPorts", 1],
@@ -1451,13 +1473,15 @@ describe("global D-D census: step 5e — residual bucket family port composition
   it("residual-bucket funnel use outside the family's factories is exactly the named remainder", () => {
     // Outside the family's façades and its composition root,
     // NO funnel site remains for the residual buckets
-    // (api_keys / payments / slack_principal_links /
-    // service_tokens): the step-5 remainder for these buckets
-    // is EMPTY. (The etrade bucket's remainder — kvWipe's
-    // admin composition — is the 5c section's pin, above.)
+    // (payments / slack_principal_links): the step-5
+    // remainder for these buckets is EMPTY. (The etrade
+    // bucket's remainder — kvWipe's admin composition — is
+    // the 5c section's pin, above.) #7126 (#6803 Credentials
+    // family): apiKeys.ts and serviceTokens.ts are no longer
+    // factories at all — their api_keys / service_tokens
+    // funnel sites are gone with the D1 move, so they leave
+    // this set and the bucket filter with them.
     const factories = new Set([
-      "src/security/apiKeys.ts",
-      "src/security/serviceTokens.ts",
       "src/payments/draftOwners.ts",
       "src/services/agenticPayments.ts",
       "src/trading/channels/intake.ts",
@@ -1465,10 +1489,8 @@ describe("global D-D census: step 5e — residual bucket family port composition
     ]);
     const rest = funnelCallSites().filter(
       ([f, , bucket]) =>
-        (bucket === "api_keys" ||
-          bucket === "payments" ||
-          bucket === "slack_principal_links" ||
-          bucket === "service_tokens") &&
+        (bucket === "payments" ||
+          bucket === "slack_principal_links") &&
         !factories.has(f),
     );
     expect(rest).toEqual([]);
@@ -1518,11 +1540,14 @@ describe("global D-D census: step 5e — residual bucket family port composition
       ["src/data/createTokenPorts.ts", "./durableKv"],
       ["src/data/inMemoryAuditLogAdapter.ts", "./durableKv"],
       ["src/payments/draftOwners.ts", "../data/durableKv"],
-      ["src/security/apiKeys.ts", "../data/durableKv"],
+      // #7126 (#6803 Credentials family): apiKeys.ts,
+      // ibkrOAuth.ts, publicOAuth.ts and serviceTokens.ts no
+      // longer import the durable-KV funnel at all — their
+      // stores are the D1 credential tables. etradeOAuth.ts
+      // REMAINS an importer for the ConsumeOutcome TYPE only
+      // (the renewal claim's outcome, composed through the
+      // bucket root's ClaimPort) — no storage import remains.
       ["src/security/etradeOAuth.ts", "../data/durableKv"],
-      ["src/security/ibkrOAuth.ts", "../data/durableKv"],
-      ["src/security/publicOAuth.ts", "../data/durableKv"],
-      ["src/security/serviceTokens.ts", "../data/durableKv"],
       ["src/security/session.ts", "../data/durableKv"],
       // #6935 slice 4 (D18, 2026-12-03): the admin tenant-queues
       // handler no longer imports the durable-KV funnel — its
