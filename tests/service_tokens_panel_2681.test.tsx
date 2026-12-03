@@ -132,6 +132,21 @@ describe("issue #2681: ServiceTokensPanel", () => {
     expect(bodyText()).toContain("Tenant id is required");
   });
 
+  it("shows the server error when mint fails (issue #7140: no silent reset)", async () => {
+    mockedFetch.mockResolvedValue([]);
+    await renderPanel();
+    mockedMint.mockRejectedValue(
+      new Error("Service identity is not provisioned for the platform tier."),
+    );
+    setInput("stp-label", "verify-7140");
+    await click("Create token");
+    expect(mockedMint).toHaveBeenCalled();
+    expect(bodyText()).toContain(
+      "Service identity is not provisioned for the platform tier.",
+    );
+    expect(bodyText()).toContain("No service tokens yet");
+  });
+
   it("rotates and revokes through the real API functions", async () => {
     mockedFetch.mockResolvedValue([TOKEN]);
     mockedRotate.mockResolvedValue({
