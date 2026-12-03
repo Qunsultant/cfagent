@@ -11,7 +11,7 @@
  * Extraction reuses the repository's existing extractor —
  * `stripHtmlToText` from src/services/browserAgent.ts, the
  * spec-aware HTML stripper (#851–#853) that BrowserAgent's own
- * fetch fallback (ETradeBrowserService.inspectPage) produces its
+ * fetch fallback (BrowserService.inspectPage) produces its
  * text with — so web_fetch output is consistent with what
  * BrowserAgent produces, not a second implementation. What this
  * service adds over inspectPage is the standalone-tool contract:
@@ -48,7 +48,7 @@ export const WEB_FETCH_MAX_TEXT_CHARS = 20_000;
 
 /**
  * The same User-Agent BrowserAgent's fetch fallback sends
- * (ETradeBrowserService.inspectPage), so sites see one fetcher.
+ * (BrowserService.inspectPage), so sites see one fetcher.
  */
 const WEB_FETCH_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 CloudflareAgents/1.0";

@@ -380,13 +380,13 @@ const MATRIX: MatrixRow[] = [
     className: "BrowserAgent",
     cells: {
       identity: NA(
-        "Stateless: every method delegates to ETradeBrowserService built from env only; any instance name behaves identically and the class acts as nobody — there is no acting identity to make durable.",
+        "Stateless: every method delegates to BrowserService built from env only; any instance name behaves identically and the class acts as nobody — there is no acting identity to make durable.",
       ),
       state: NA(
         "No state: zero ctx.storage use anywhere in the class (pinned below).",
       ),
       connections: NA(
-        "No production connection terminates on the class: production use is in-process construction borrowing the caller's ctx (src/server/routes/handlers/tradingIntegrations.ts); its onRequest (:133) is exercised only that way.",
+        "No production connection terminates on the class: the route that used to construct it in-process (src/server/routes/handlers/tradingIntegrations.ts) now calls BrowserService directly (#6935 slice 3); the remaining in-process construction is SlackAgent's own (src/agents/slackAgent.ts:124), agent-internal; its onRequest (:133) is exercised only that way.",
       ),
       scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
       recovery: NA("Stateless by construction (zero ctx.storage use in the class), so an eviction has nothing to recover."),
@@ -395,7 +395,7 @@ const MATRIX: MatrixRow[] = [
         "portHooks deliberately unset (class header): no chat behavior was ever configured, so no session store is exercised.",
       ),
       routing: IMPL(
-        "Binding BROWSER_AGENT; A2A surface browser (dispatch module src/agents/browserA2aDispatch.ts); production reachability is the in-process construction recorded under connections, and since #2351 the orchestrator's G1 chat door (src/agents/orchestrator/meshDoors.ts) is a production stub caller addressed to the fixed instance \"browser\": snap/capture/scrape with results verbatim. The survey §2.8 webhookUrl call is decided in #2351: the door never accepts or forwards a caller-supplied webhookUrl — delivery targets are env configuration only, the #2223 A2A precedent.",
+        "Binding BROWSER_AGENT; A2A surface browser (dispatch module src/agents/browserA2aDispatch.ts); production reachability is the in-process construction recorded under connections (SlackAgent's own, agent-internal — the trading-integrations route reaches BrowserService directly since #6935 slice 3, not this class), and since #2351 the orchestrator's G1 chat door (src/agents/orchestrator/meshDoors.ts) is a production stub caller addressed to the fixed instance \"browser\": snap/capture/scrape with results verbatim. The survey §2.8 webhookUrl call is decided in #2351: the door never accepts or forwards a caller-supplied webhookUrl — delivery targets are env configuration only, the #2223 A2A precedent.",
       ),
       websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
       "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),

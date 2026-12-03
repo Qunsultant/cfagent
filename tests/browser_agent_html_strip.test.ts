@@ -13,7 +13,7 @@ vi.mock("@cloudflare/ai-chat", () => {
   };
 });
 
-import { ETradeBrowserService, stripHtmlToText } from "../src/services/browserAgent";
+import { BrowserService, stripHtmlToText } from "../src/services/browserAgent";
 
 /**
  * CodeQL self-heal batch (#850–#853):
@@ -107,7 +107,7 @@ describe("inspectPage fallback uses the spec-aware stripping (#851-#853)", () =>
         `<!-- nav --><p>Price <b>131.20</b></p><script>more_evil(` +
         `</body></html>`,
     );
-    const service = new ETradeBrowserService({} as any);
+    const service = new BrowserService({} as any);
     const res = await service.inspectPage({ url: "https://example.com/quote/NVDA" });
     expect(res.success).toBe(true);
     expect(res.text).toContain("Price 131.20");
@@ -130,7 +130,7 @@ describe("extractTablesFromHtml cell stripping (#850)", () => {
         `<tr><td>NVDA</td><td>131.20 <!-- stale --></td></tr>` +
         `</table></body></html>`,
     );
-    const service = new ETradeBrowserService({} as any);
+    const service = new BrowserService({} as any);
     const res = await service.inspectPage({ url: "https://example.com/t" });
     expect(res.success).toBe(true);
     expect(res.tables).toEqual([
@@ -142,7 +142,7 @@ describe("extractTablesFromHtml cell stripping (#850)", () => {
     mockHtml(
       `<html><body><table><tr><td>Only</tr></table></body></html>`,
     );
-    const service = new ETradeBrowserService({} as any);
+    const service = new BrowserService({} as any);
     const res = await service.inspectPage({ url: "https://example.com/t" });
     expect(res.success).toBe(true);
     expect(res.tables).toEqual([["Only"]]);

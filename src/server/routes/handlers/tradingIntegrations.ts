@@ -26,7 +26,7 @@
  */
 
 import type { AgentContext } from "agents";
-import { BrowserAgent } from "../../../agents/browserAgent";
+import { BrowserService } from "../../../services/browserAgent";
 import { TradingPlatformRegistry } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { brokerPresentation } from "../../../trading";
@@ -79,7 +79,7 @@ export interface TradingIntegrationsRouteDeps {
     payload: Record<string, unknown>
   ): void;
   /** Durable Object agent context (owner: OrchestratorAgent - was `this.deps`),
-   * forwarded to the BrowserAgent constructor. */
+   * forwarded to the discovery-port storage readers. */
   agentCtx?: AgentContext;
   /** NLQ scheduling port (owner: OrchestratorAgent - was `this.nlqSchedulingPort()`). */
   nlqSchedulingPort?: () => NLQSchedulingPort;
@@ -520,8 +520,8 @@ export async function handleTradingIntegrationsRoutes(
     try {
       const body = (await request.json().catch(() => ({}))) as any;
       const tx: TransactionSnapData = body.transaction || body;
-      const browserAgent = new BrowserAgent(deps.agentCtx as any, deps.env);
-      const result = await browserAgent.sendTransactionSnapToSlack(tx, {
+      const browserService = new BrowserService(deps.env);
+      const result = await browserService.sendTransactionSnapToSlack(tx, {
         webhookUrl: body.webhookUrl || deps.env.SLACK_WEBHOOK_URL,
         channel: body.channel,
         caption: body.caption,

@@ -19,7 +19,7 @@ import {
   levelsForEtradeSwitch,
   resolveEtradePreviewMode,
 } from "../../config/etradeModes";
-import { ETradeBrowserService } from "../../services/browserAgent";
+import { BrowserService } from "../../services/browserAgent";
 import { ETradeWebhookService } from "../../services/tradingWebhooks";
 import { SandboxService } from "../../services/sandboxAgent";
 import type {
@@ -61,7 +61,7 @@ export class BrowserInspectCommand implements IMcpToolCommand<{ url: string; sel
   });
 
   async execute(input: { url: string; selector?: string }, context: McpToolContext) {
-    const browser = new ETradeBrowserService(context.env);
+    const browser = new BrowserService(context.env);
     const result = await browser.inspectPage({ url: input.url, selector: input.selector });
     context.audit("browser.inspect", "browser", { url: input.url, success: result.success });
     return result;
@@ -84,7 +84,7 @@ export class BrowserScreenshotCommand implements IMcpToolCommand<{ url: string }
   readonly zodSchema = z.object({ url: z.string() });
 
   async execute(input: { url: string }, context: McpToolContext) {
-    const browser = new ETradeBrowserService(context.env);
+    const browser = new BrowserService(context.env);
     const result = await browser.captureScreenshot(input.url);
     context.audit("browser.screenshot", "browser", { url: input.url, success: result.success, screenshotKind: result.screenshotKind });
     return result;

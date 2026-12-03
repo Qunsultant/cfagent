@@ -32,16 +32,15 @@ import {
   ETradeSlackTradingService,
   ETradeVoiceTradingService,
 } from "../src/trading";
-// BrowserAgent pulls in the agents SDK (cloudflare: protocol), which
-// cannot load under plain node ESM — the same reason the other
-// extraction suites never import agent classes directly. Mock the agent
-// module (vi.mock is hoisted, so the real module never loads); the route
-// module's own `../browserAgent` specifier resolves to the same file and
-// gets the mock. (Issue #1262 Phase 2: the route no longer constructs
+// The route calls BrowserService (src/services/browserAgent) directly
+// (#6935 slice 3 — it no longer constructs BrowserAgent in-process).
+// Mock the service module so the test stays hermetic (no real browser
+// render, no Slack fetch); the mock returns the same shape the route
+// forwards verbatim. (Issue #1262 Phase 2: the route no longer constructs
 // SlackAgent at all — commands go through ETradeSlackTradingService —
 // so no SlackAgent mock is needed here.)
-vi.mock("../src/agents/browserAgent", () => ({
-  BrowserAgent: class MockBrowserAgent {
+vi.mock("../src/services/browserAgent", () => ({
+  BrowserService: class MockBrowserService {
     constructor(..._args: unknown[]) {}
     async sendTransactionSnapToSlack(
       _tx: unknown,
@@ -51,7 +50,7 @@ vi.mock("../src/agents/browserAgent", () => ({
     }
   },
 }));
-import { BrowserAgent } from "../src/agents/browserAgent";
+import { BrowserService } from "../src/services/browserAgent";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -252,9 +251,9 @@ describe("handleTradingIntegrationsRoutes behavior", () => {
     expect(formData.get("text")).toBe("/quote AAPL");
   });
 
-  it("POST /trading/browser/transaction-snap (and /browser/transaction-snap) dispatch the browser agent", async () => {
+  it("POST /trading/browser/transaction-snap (and /browser/transaction-snap) dispatch the browser service", async () => {
     const sendSnap = vi
-      .spyOn(BrowserAgent.prototype, "sendTransactionSnapToSlack")
+      .spyOn(BrowserService.prototype, "sendTransactionSnapToSlack")
       .mockResolvedValue({ posted: true } as any);
     const ctx = baseCtx({ env: { SLACK_WEBHOOK_URL: "https://hooks.slack.test/x" } as any });
     for (const path of ["/api/trading/browser/transaction-snap", "/api/browser/transaction-snap"]) {

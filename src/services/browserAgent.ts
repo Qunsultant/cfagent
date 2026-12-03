@@ -115,7 +115,7 @@ function transactionSnapReceiptText(
   return lines.join("\n");
 }
 
-export class ETradeBrowserService {
+export class BrowserService {
   constructor(private env?: Env) {}
 
   /**

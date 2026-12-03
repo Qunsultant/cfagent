@@ -42,7 +42,7 @@ import { unauthorizedJson } from "./apiRefusals";
 import type { Env, TransactionSnapData } from "../../types";
 import { bearerKeyFromRequest, verifyApiKey } from "../../security/apiKeys";
 import { buildMcpCatalog } from "../../mcps/openaimp/catalog";
-import { ETradeBrowserService } from "../../services/browserAgent";
+import { BrowserService } from "../../services/browserAgent";
 import { resolveSnapIdentity } from "../../config/restTwinsModes";
 
 import { COMMERCIAL_BARE_PREFIX, PAYMENTS_API_PREFIX } from "../../data/commercialUrlCatalog";
@@ -607,7 +607,7 @@ export async function handlePlatformBrowserRoutes(request: Request, env: Env, ur
       try {
         const body = (await request.json()) as any;
         const targetUrl = body.url || "https://etrade.com";
-        const browserService = new ETradeBrowserService(env);
+        const browserService = new BrowserService(env);
         const snapResult = await browserService.captureAndSendToSlack(targetUrl, {
           webhookUrl: body.webhookUrl || env.SLACK_WEBHOOK_URL,
           caption: body.caption,

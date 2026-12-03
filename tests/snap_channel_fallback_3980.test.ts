@@ -11,7 +11,7 @@
  * configuration one.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { ETradeBrowserService } from "../src/services/browserAgent";
+import { BrowserService } from "../src/services/browserAgent";
 import type { TransactionSnapData } from "../src/types";
 
 afterEach(() => {
@@ -51,7 +51,7 @@ function slackStub(payload: unknown = { ok: true }) {
   return calls;
 }
 
-function pageStub(service: ETradeBrowserService) {
+function pageStub(service: BrowserService) {
   vi.spyOn(service, "inspectPage").mockResolvedValue({
     success: true,
     url: "https://example.com/page",
@@ -70,7 +70,7 @@ function pageStub(service: ETradeBrowserService) {
 describe("snap delivery resolves a bot-API channel (#3980)", () => {
   it("falls back to SLACK_CHANNEL when the caller passes none", async () => {
     const calls = slackStub();
-    const service = new ETradeBrowserService({
+    const service = new BrowserService({
       SLACK_BOT_TOKEN: "xoxb-test",
       SLACK_CHANNEL: "#desk",
     } as never);
@@ -86,7 +86,7 @@ describe("snap delivery resolves a bot-API channel (#3980)", () => {
 
   it("falls back to SCREENER_SLACK_CHANNEL second", async () => {
     const calls = slackStub();
-    const service = new ETradeBrowserService({
+    const service = new BrowserService({
       SLACK_BOT_TOKEN: "xoxb-test",
       SCREENER_SLACK_CHANNEL: "#screener",
     } as never);
@@ -97,7 +97,7 @@ describe("snap delivery resolves a bot-API channel (#3980)", () => {
 
   it("lets the caller's channel win over the configured default", async () => {
     const calls = slackStub();
-    const service = new ETradeBrowserService({
+    const service = new BrowserService({
       SLACK_BOT_TOKEN: "xoxb-test",
       SLACK_CHANNEL: "#desk",
     } as never);
@@ -109,7 +109,7 @@ describe("snap delivery resolves a bot-API channel (#3980)", () => {
 
   it("refuses by name — and sends nothing — when no channel resolves", async () => {
     const calls = slackStub();
-    const service = new ETradeBrowserService({ SLACK_BOT_TOKEN: "xoxb-test" } as never);
+    const service = new BrowserService({ SLACK_BOT_TOKEN: "xoxb-test" } as never);
 
     const res = await service.sendTransactionSnapToSlack(TX);
 
@@ -129,7 +129,7 @@ describe("snap delivery resolves a bot-API channel (#3980)", () => {
 describe("page capture resolves a bot-API channel (#3980)", () => {
   it("uses SLACK_CHANNEL when the caller passes none", async () => {
     const calls = slackStub();
-    const service = new ETradeBrowserService({
+    const service = new BrowserService({
       SLACK_BOT_TOKEN: "xoxb-test",
       SLACK_CHANNEL: "#desk",
     } as never);
@@ -142,7 +142,7 @@ describe("page capture resolves a bot-API channel (#3980)", () => {
 
   it("refuses by name — and sends nothing — when no channel resolves", async () => {
     const calls = slackStub();
-    const service = new ETradeBrowserService({ SLACK_BOT_TOKEN: "xoxb-test" } as never);
+    const service = new BrowserService({ SLACK_BOT_TOKEN: "xoxb-test" } as never);
     pageStub(service);
 
     const res = await service.captureAndSendToSlack("https://example.com/page");
@@ -159,7 +159,7 @@ describe("page capture resolves a bot-API channel (#3980)", () => {
 describe("the webhook leg needs no channel (#3980)", () => {
   it("delivers through a webhook with no channel configured anywhere", async () => {
     const calls = slackStub();
-    const service = new ETradeBrowserService({
+    const service = new BrowserService({
       SLACK_WEBHOOK_URL: "https://hooks.slack.com/services/T0/B0/X0",
     } as never);
 

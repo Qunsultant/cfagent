@@ -13,7 +13,7 @@
  *
  * Same harness as tests/browser_snapshot_auth.test.ts (real worker fetch
  * dispatch, recording ORCHESTRATOR_AGENT stub, Map-backed SESSIONS KV, mocked
- * ETradeBrowserService so captures and their Slack dispatch are counted,
+ * BrowserService so captures and their Slack dispatch are counted,
  * never performed).
  */
 import { describe, it, expect, vi } from "vitest";
@@ -47,7 +47,7 @@ vi.mock("agents/x402", () => {
 const browserCalls = vi.hoisted(() => [] as Array<{ url: string; opts: any }>);
 vi.mock("../src/services/browserAgent", () => {
   return {
-    ETradeBrowserService: class {
+    BrowserService: class {
       env: any;
       constructor(env: any) {
         this.env = env;

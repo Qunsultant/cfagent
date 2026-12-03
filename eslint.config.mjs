@@ -142,10 +142,6 @@ const DO_BOUNDARY_GATEWAY_EXCEPTION_FILES = [
   "src/server/routes/handlers/payments.ts",
   "src/server/routes/handlers/schedules.ts",
 ];
-/** Files the AST gate allowlists for BrowserAgent (#6933). */
-const DO_BOUNDARY_BROWSER_AGENT_EXCEPTION_FILES = [
-  "src/server/routes/handlers/tradingIntegrations.ts",
-];
 
 export default [
   {
@@ -203,24 +199,6 @@ export default [
         "error",
         {
           patterns: [DO_BOUNDARY_AGENT_ROUTES, DO_BOUNDARY_AGENT_CLASSES, DO_BOUNDARY_AGENT_ROUTE_HANDLERS],
-        },
-      ],
-    },
-  },
-  {
-    // #6933 — BrowserAgent exception file: the AST gate owns that
-    // import; ESLint still bans the gateway and the other agent modules.
-    files: DO_BOUNDARY_BROWSER_AGENT_EXCEPTION_FILES,
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            DO_BOUNDARY_GATEWAY,
-            DO_BOUNDARY_AGENT_ROUTES,
-            agentClassPattern(["browserAgent"]),
-            DO_BOUNDARY_AGENT_ROUTE_HANDLERS,
-          ],
         },
       ],
     },

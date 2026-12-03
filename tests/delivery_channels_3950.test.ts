@@ -15,7 +15,7 @@
  *   4. The terminal not-delivered message names every transport checked.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { ETradeBrowserService } from "../src/services/browserAgent";
+import { BrowserService } from "../src/services/browserAgent";
 import * as cfpayA2A from "../src/services/cfpayA2A";
 import { cfpayA2AOperation } from "../src/services/cfpayA2A";
 import type { TransactionSnapData } from "../src/types";
@@ -103,7 +103,7 @@ describe("cfpay A2A answers are named delivery outcomes (#3950)", () => {
 describe("the snap's text leg carries the receipt (#3950)", () => {
   it("posts the receipt fields, not the one-line headline", async () => {
     const post = vi.spyOn(cfpayA2A, "cfpayPostToSlack").mockResolvedValue({ ok: true });
-    const service = new ETradeBrowserService(CFPAY_ENV as never);
+    const service = new BrowserService(CFPAY_ENV as never);
 
     const res = await service.sendTransactionSnapToSlack(TX, { channel: "#desk" });
 
@@ -132,7 +132,7 @@ describe("the snap's text leg carries the receipt (#3950)", () => {
         return new Response("ok", { status: 200 });
       }),
     );
-    const service = new ETradeBrowserService({
+    const service = new BrowserService({
       SLACK_WEBHOOK_URL: "https://hooks.slack.com/services/T0/B0/X0",
     } as never);
 
@@ -153,7 +153,7 @@ describe("transport failures are named (#3950)", () => {
       code: "cfpay_no_delivery_receipt",
       error: "cfpay returned no delivery receipt (no_data_part_in_response)",
     });
-    const service = new ETradeBrowserService(CFPAY_ENV as never);
+    const service = new BrowserService(CFPAY_ENV as never);
 
     const res = await service.sendTransactionSnapToSlack(TX);
 
@@ -168,7 +168,7 @@ describe("transport failures are named (#3950)", () => {
       code: "cfpay_http_error",
       error: "cfpay A2A answered HTTP 503",
     });
-    const service = new ETradeBrowserService(CFPAY_ENV as never);
+    const service = new BrowserService(CFPAY_ENV as never);
     vi.spyOn(service, "inspectPage").mockResolvedValue({
       success: true,
       url: "https://example.com/page",
@@ -192,7 +192,7 @@ describe("transport failures are named (#3950)", () => {
 
 describe("the not-delivered message names every transport (#3950)", () => {
   it("names the webhook, the bot token and cfpay", async () => {
-    const service = new ETradeBrowserService({} as never);
+    const service = new BrowserService({} as never);
     const snap = await service.sendTransactionSnapToSlack(TX);
     expect(snap.success).toBe(false);
     for (const token of ["SLACK_WEBHOOK_URL", "SLACK_BOT_TOKEN", "cfpay", "CFPAY_OUTBOUND_TOKEN"]) {
@@ -202,7 +202,7 @@ describe("the not-delivered message names every transport (#3950)", () => {
   });
 
   it("names the same three transports on the page-capture path", async () => {
-    const service = new ETradeBrowserService({} as never);
+    const service = new BrowserService({} as never);
     vi.spyOn(service, "inspectPage").mockResolvedValue({
       success: true,
       url: "https://example.com/page",
