@@ -136,7 +136,7 @@ describe("establishMcpToolContext (#6173)", () => {
     expect(outcome.context.sessionId).toBe("session-1");
     // #6714: the resolved outcome also carries the universal env
     // context — one call yields identity + config together.
-    expect(outcome.env.name).toBe("PROD");
+    expect(outcome.env.name).toBe("live");
     expect(outcome.env.user.principalId).toBe("user-mcp");
     expect(outcome.env.executionContext).toBe(context);
     expect(resolve).toHaveBeenCalledTimes(1);

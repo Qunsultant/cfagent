@@ -181,7 +181,7 @@ describe("establishDoRoutePlatformContext (#6714)", () => {
     if (outcome.outcome !== "resolved") throw new Error("expected resolved");
     expect(outcome.context).toBe(context);
     // The composed pair: identity + config together, one call.
-    expect(outcome.env.name).toBe("PROD");
+    expect(outcome.env.name).toBe("live");
     expect(outcome.env.user.principalId).toBe("user-do");
     expect(outcome.env.executionContext).toBe(context);
     expect(logDenied).not.toHaveBeenCalled();

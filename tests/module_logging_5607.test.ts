@@ -23,14 +23,14 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { handlePlatformTenantRoutes } from "../src/agents/routes/platformTenants";
-import { handlePlatformChannelRoutes } from "../src/agents/routes/platformChannels";
-import { handlePlatformAccountRoutes } from "../src/agents/routes/platformAccounts";
+import { handlePlatformTenantRoutes } from "../src/server/routes/handlers/platformTenants";
+import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platformChannels";
+import { handlePlatformAccountRoutes } from "../src/server/routes/handlers/platformAccounts";
 import type {
   PlatformAccountPorts,
   PlatformAccountRouteDeps,
-} from "../src/agents/routes/platformAccounts";
-import { handlePaymentAssuranceLiveRoutes } from "../src/agents/routes/paymentAssuranceLive";
+} from "../src/server/routes/handlers/platformAccounts";
+import { handlePaymentAssuranceLiveRoutes } from "../src/server/routes/handlers/paymentAssuranceLive";
 import type {
   CardSessionEvidence,
   CheckoutPort,
@@ -48,10 +48,10 @@ import { codedMessage, getOutcome } from "../src/outcomes/outcomeAspects";
 import outcomeCatalog from "../src/outcomes/outcomeCatalog.json";
 
 const CONVERTED = [
-  "src/agents/routes/platformTenants.ts",
-  "src/agents/routes/platformAccounts.ts",
-  "src/agents/routes/platformChannels.ts",
-  "src/agents/routes/paymentAssuranceLive.ts",
+  "src/server/routes/handlers/platformTenants.ts",
+  "src/server/routes/handlers/platformAccounts.ts",
+  "src/server/routes/handlers/platformChannels.ts",
+  "src/server/routes/handlers/paymentAssuranceLive.ts",
 ];
 
 interface StructuredEvent {
@@ -203,7 +203,7 @@ describe("module logging #5607: source pins", () => {
   });
 
   it("the hard-to-drive degrade sites exist (source presence)", () => {
-    const accounts = readFileSync("src/agents/routes/platformAccounts.ts", "utf8");
+    const accounts = readFileSync("src/server/routes/handlers/platformAccounts.ts", "utf8");
     expect(accounts).toContain("platformAccounts.identity_resolve_degraded");
     expect(accounts).toContain("platformAccounts.signup_attribution_failed");
     expect(accounts).toContain("platform.account.referral_attribution_failed");

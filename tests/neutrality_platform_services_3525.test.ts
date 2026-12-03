@@ -161,7 +161,7 @@ describe("neutrality S4 — deferred provenance pinned unchanged", () => {
   });
 
   it("interfaces legacy sandbox-alias explanation stays (data-bearing truth)", () => {
-    const src = read("src/trading/interfaces.ts");
-    expect(src).toContain("resolves to\n * (etrade, TEST) via `resolveBrokerSelection`");
+    const src = read("src/config/modeSwitch.ts");
+    expect(src).toContain('export type TradingMode = "paper" | "live"');
   });
 });

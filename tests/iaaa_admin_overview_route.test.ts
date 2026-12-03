@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
+import { createD1MembershipDb, D1GenesisMarkerStore, D1MembershipStore } from "../src/data/d1MembershipAdapter";
 
 // Same worker-fetch harness pattern as tests/iaaa_login_routes.test.ts.
 vi.mock("@cloudflare/ai-chat", () => {
@@ -63,6 +64,8 @@ async function makeEnv() {
   // read). Memberships, audit, and the genesis marker stay in the
   // DO fake: those families have not moved yet.
   const d1 = new MockD1Database();
+  const membershipDb = createD1MembershipDb(d1 as unknown as D1Database);
+  const memberships = new D1MembershipStore(membershipDb);
   await seedD1Session(d1 as unknown as D1Database, ADMIN_SESSION, wired(ADMIN_ID));
   await seedD1Session(d1 as unknown as D1Database, USER_SESSION, wired(USER_ID));
   await seedD1Session(d1 as unknown as D1Database, LEGACY_SESSION, {
@@ -92,6 +95,20 @@ async function makeEnv() {
     createdAtMs: NOW - 1000,
   });
   seed("sessions", `iaaa-membership:user:${USER_ID}`, ["m-user-1"]);
+  await memberships.put({
+    membershipId: "m-admin-1", internalUserId: ADMIN_ID, tenantId: "primary",
+    roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" }],
+    createdBy: "system:bootstrap-genesis", createdAtMs: NOW - 1000,
+  });
+  await memberships.put({
+    membershipId: "m-user-1", internalUserId: USER_ID, tenantId: "primary",
+    roleBindings: [{ role: "tenant-admin", scope: "tenant", grantedBy: "system:bootstrap" }],
+    createdBy: "system:bootstrap", createdAtMs: NOW - 1000,
+  });
+  await new D1GenesisMarkerStore(membershipDb).put({
+    tenantId: "primary", internalUserId: ADMIN_ID, grantedTo: ADMIN_ID,
+    roles: ["platform-admin"], claimedAtMs: NOW - 1000,
+  });
   // Audit log (single iaaa-audit:events key) + genesis marker.
   seed("sessions", "iaaa-audit:events", [
     {

@@ -17,9 +17,9 @@ import {
   type D1SessionFamilyAdapter,
   type UserLoginCounts,
 } from "../data/d1SessionAdapter";
+import { createD1MembershipDb, D1MembershipStore } from "../data/d1MembershipAdapter";
 import type { MembershipStore } from "./authorization";
 import type { AccessRequestStore } from "./iaaaAccessRequests";
-import { createKvMembershipStore } from "./iaaaMembershipStore";
 import { createAccessRequestStore } from "./iaaaAccessRequests";
 
 import type {
@@ -173,8 +173,8 @@ export function sessionFamilyPorts(
  * store — this always returns the D1 adapter, and an
  * unbound AGENT_DB throws (a configuration error, never a
  * silent DO fallback). Sessions/bindings/aliases/login-counts
- * read/write D1; memberships/access-requests/kv stay on the
- * DO ports (those families have not moved yet).
+ * read/write D1; access-requests/kv stay on the DO ports.
+ * Memberships and genesis markers also use D1 (#7036).
  */
 export function d1SessionFamilyPorts(
   env: Env,
@@ -216,17 +216,12 @@ export async function getUserLoginCounts(
   return d1.loginCounts.get(internalUserId);
 }
 
-/** Membership store for this env: port-composed when the flag is on.
- *  NOTE (#2433): the four evaluateRoutePep gateway sites in
- *  server.ts deliberately keep the literal
- *  createKvMembershipStore(sessionStore(env)) shape — it is
- *  pinned verbatim by tests/iaaa_legacy_pdp_bound_1749.test.ts
- *  (#1755), and sessionStore(env) is itself flag-aware, so
- *  those sites still run over the port's sessions KvLike
- *  when the flag is on, just not via the port object. */
+/** Membership store for this env. Memberships have moved to D1 (#7036). */
 export function wiredMembershipStore(env: Env): MembershipStore {
-  if (isSessionPortsEnabled(env)) return sessionFamilyPorts(env).memberships;
-  return createKvMembershipStore(sessionStore(env));
+  if (!env.AGENT_DB) {
+    throw new Error("AGENT_DB is not bound: the Memberships family lives on D1 (#7036); no DO fallback remains.");
+  }
+  return new D1MembershipStore(createD1MembershipDb(env.AGENT_DB));
 }
 
 /** Access-request store for this env: port-composed when the flag is on. */
@@ -242,14 +237,11 @@ export function wiredAccessRequestStore(env: Env): AccessRequestStore {
  * listing operation), today's listStoreEntries when off.
  * Null means unavailable in both compositions.
  *
- * #6837 — prefix-aware: only the bare sessions listing
- * (prefix "") reads D1. #6989: the bare listing reads D1
+ * #6837 — prefix-aware: bare sessions and membership prefixes
+ * read D1. #6989: the bare listing reads D1
  * unconditionally (an unbound AGENT_DB throws — no DO
- * fallback for sessions). The "iaaa-*" prefixes
- * (memberships, aliases, bindings, access-requests) have NOT
- * moved — they stay on the DO listing in both compositions,
- * because D1 holds no rows for them and a D1 listing would
- * return an empty list standing in for "no memberships".
+ * fallback for sessions). Other "iaaa-*" prefixes that have
+ * not moved stay on the DO listing.
  */
 export async function listSessionFamilyEntries(
   env: Env,
@@ -257,6 +249,13 @@ export async function listSessionFamilyEntries(
 ): Promise<Array<{ key: string; value: string }> | null> {
   if (prefix === "") {
     return d1SessionFamilyPorts(env).sessions.listRawEntries("");
+  }
+  if (prefix.startsWith("iaaa-membership:")) {
+    if (!env.AGENT_DB) {
+      throw new Error("AGENT_DB is not bound: the Memberships family lives on D1 (#7036); no DO fallback remains.");
+    }
+    const entries = await new D1MembershipStore(createD1MembershipDb(env.AGENT_DB)).listRawEntries();
+    return entries.filter((entry) => entry.key.startsWith(prefix));
   }
   if (isSessionPortsEnabled(env)) {
     return sessionFamilyPorts(env).sessions.listRawEntries(prefix);

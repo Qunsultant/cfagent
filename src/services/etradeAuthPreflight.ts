@@ -156,7 +156,7 @@ export function bindETradeAuthPreflightDeps(env: Env): ETradeAuthPreflightDeps {
     isExpired: (storedAtIso, nowMs) => isTokenExpiredEt(storedAtIso, nowMs),
     now: () => Date.now(),
     isProduction: (environment) =>
-      resolveEnvironmentConfig(env, environment).name === "PROD",
+      resolveEnvironmentConfig(env, environment).isLive,
   };
 }
 

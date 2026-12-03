@@ -12,6 +12,8 @@ import { describe, expect, it, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
+import { createD1MembershipDb, D1MembershipStore } from "../src/data/d1MembershipAdapter";
+import { createD1SessionDb, D1LoginAliasStore } from "../src/data/d1SessionAdapter";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -37,8 +39,6 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { createMembership } from "../src/security/authorization";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import { sessionStore } from "../src/security/session";
 import type { Env } from "../src/types";
 
 const NOW = 1_790_000_000_000;
@@ -59,9 +59,7 @@ const VICTIM_ID = "v1:routevictim000000000000000000000000000000000000000001";
 async function makeEnv() {
   const { namespace, seed } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the five session rows
-  // there and bind AGENT_DB (the DO fake's session rows are never
-  // read). Memberships stay in the DO fake: that family has not
-  // moved yet.
+  // there and bind AGENT_DB. Memberships are D1-backed (#7036).
   const d1 = new MockD1Database();
   const seedSession = async (cookie: string, login: string, internalUserId: string, issuer: string) =>
     seedD1Session(d1 as unknown as D1Database, cookie, {
@@ -94,7 +92,7 @@ async function makeEnv() {
     IAAA_WIRING_ENABLED: "0",
     IAAA_PDP_ENABLED: "0",
   } as unknown as Env;
-  const membershipStore = createKvMembershipStore(sessionStore(env));
+  const membershipStore = new D1MembershipStore(createD1MembershipDb(d1 as unknown as D1Database));
   const seedMembership = (internalUserId: string, role: string, scope: string, tenantId = "primary") =>
     createMembership(membershipStore, {
       internalUserId,
@@ -231,6 +229,12 @@ describe("#6164 (A2) — a login grant target resolves server-side", () => {
       internalUserId: TARGET_ID,
       recordedAtMs: NOW,
       source: "wired-login",
+    });
+    await new D1LoginAliasStore(createD1SessionDb(env.AGENT_DB!)).record({
+      aliasKey: "iaaa-alias:login:octocat-target",
+      internalUserId: TARGET_ID,
+      kind: "login",
+      createdAtMs: NOW,
     });
     const res = await worker.fetch(
       req(

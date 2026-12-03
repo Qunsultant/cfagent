@@ -23,6 +23,7 @@ const SRC = path.resolve(__dirname, "../src");
 const BROKER_SCOPED = [
   /^trading\/etrade\//,
   /^agents\/routes\/etrade[^/]*\.ts$/,
+  /^server\/routes\/handlers\/etrade[^/]*\.ts$/,
   /^mcps\/openaimp\/etrade[^/]*\.ts$/,
   /^config\/etradeModes\.ts$/,
   /^services\/etrade[^/]*\.ts$/,

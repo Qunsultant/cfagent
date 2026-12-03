@@ -18,7 +18,7 @@ import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedScheduleP
 import {
   handleWorkflowRunsRoutes,
   readScheduleItemsFromD1,
-} from "../src/agents/routes/workflowRuns";
+} from "../src/server/routes/handlers/workflowRuns";
 
 async function plantSchedule(mock: MockD1Database) {
   const store = createD1UnifiedSchedulePorts({ d1: mock as never }).unifiedSchedules;
@@ -27,6 +27,7 @@ async function plantSchedule(mock: MockD1Database) {
     kind: "schedule",
     state: "active",
     callback: "runResearchSchedule",
+    ownerLogin: "analyst",
     definition: {
       type: "interval",
       callback: "runResearchSchedule",
@@ -48,11 +49,9 @@ describe("readScheduleItemsFromD1 (#6926)", () => {
     >;
     const row = items.find((i) => i.id === "sched-nightly");
     expect(row).toMatchObject({
-      kind: "schedule",
-      state: "active",
       callback: "runResearchSchedule",
+      type: "interval",
       intervalSeconds: 3600,
-      paused: false,
     });
     expect(row?.payload).toEqual({ userLogin: "analyst", description: "Nightly research" });
   });
@@ -96,15 +95,17 @@ describe("GET /workflow-runs default schedule reader (#6926)", () => {
     await plantSchedule(mock);
     const sql = new MockSqlStorage();
     const res = await handleWorkflowRunsRoutes(
-      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
-      new URL("https://agent.internal/workflow-runs"),
-      "/workflow-runs",
-      "session-1",
+      undefined,
+      undefined,
       {
         ensureTables: () => sql,
         userLogin: "analyst",
         env: { AGENT_DB: mock },
       } as never,
+      new Request("https://agent.internal/workflow-runs", { method: "GET" }),
+      new URL("https://agent.internal/workflow-runs"),
+      "/workflow-runs",
+      "session-1",
     );
     expect(res).not.toBeNull();
     const body = (await res!.json()) as {

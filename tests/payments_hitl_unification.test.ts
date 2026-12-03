@@ -472,7 +472,7 @@ describe("Source pins (#1690, updated by #1711)", () => {
     // command, never payment.created. The old blanket
     // not-toContain(payment.created) pin is therefore replaced by the
     // per-mode behavior pins in tests/payments_flow_mode.test.ts.
-    expect(routes).toContain('ctx.audit("payment.created"');
+    expect(routes).toContain('deps.audit("payment.created"');
     expect(routes).toContain("PAYMENTS_FLOW_MODE");
   });
 });

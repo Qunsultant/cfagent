@@ -228,7 +228,7 @@ async function readResolvedTokenSet(
   const keys = tokenCandidateKeys(
     KV_ACCESS_TOKEN_KEY,
     userLogin,
-    envConfig.name,
+    envConfig.adapterName,
     identity,
     aliasLogin,
   );
@@ -454,7 +454,7 @@ export async function storeAccessTokens(
   // legacy key is still *read* (getValidTokens falls back to it once, to migrate
   // older tokens), but writing it doubled every store for a key nothing new
   // depends on.
-  await kv.put(KV_ACCESS_TOKEN_KEY(userLogin, envConfig.name), JSON.stringify(payload), {
+  await kv.put(KV_ACCESS_TOKEN_KEY(userLogin, envConfig.adapterName), JSON.stringify(payload), {
     expirationTtl: 86400,
   });
   // Issue #1759: when the caller's internal id is known, the same
@@ -465,7 +465,7 @@ export async function storeAccessTokens(
   // via the alias login (see getStoredTokens).
   if (identity?.internalUserId) {
     await kv.put(
-      KV_ACCESS_TOKEN_KEY(identity.internalUserId, envConfig.name),
+      KV_ACCESS_TOKEN_KEY(identity.internalUserId, envConfig.adapterName),
       JSON.stringify(payload),
       { expirationTtl: 86400 },
     );
@@ -497,7 +497,7 @@ export async function storeRequestTokenSecret(
   const envConfig = resolveEnvironmentConfig(env, overrideEnv);
   const payload = { requestToken, requestTokenSecret, createdAt: new Date().toISOString() };
   await Promise.all([
-    kv.put(KV_REQUEST_TOKEN_KEY(userLogin, envConfig.name), JSON.stringify(payload), { expirationTtl: 900 }),
+    kv.put(KV_REQUEST_TOKEN_KEY(userLogin, envConfig.adapterName), JSON.stringify(payload), { expirationTtl: 900 }),
     kv.put(KV_REQUEST_TOKEN_KEY(userLogin), JSON.stringify(payload), { expirationTtl: 900 }),
   ]);
 }
@@ -529,7 +529,7 @@ export async function getRequestTokenSecret(
     tokenCandidateKeys(
       KV_REQUEST_TOKEN_KEY,
       userLogin,
-      envConfig.name,
+      envConfig.adapterName,
       identity,
       aliasLogin,
     ),
@@ -1078,7 +1078,7 @@ export async function getValidTokens(
     typeof envRec?.TENANT_ID === "string" && envRec.TENANT_ID.trim().length > 0
       ? envRec.TENANT_ID.trim()
       : "default";
-  const cacheKey = tokenCacheKey(envConfig.name, userLogin, tenantId);
+  const cacheKey = tokenCacheKey(envConfig.adapterName, userLogin, tenantId);
   if (useCache) {
     const cached = readTokenCache(cacheKey);
     if (cached !== undefined) return cached;
@@ -1097,11 +1097,12 @@ export async function getValidTokens(
   // its recorded environment matches (or is absent). Scoped keys
   // carry the environment in the key itself and are never guarded.
   if (tokens && resolved) {
-    const scopedPrefix = `etrade:token:${envConfig.name.toUpperCase()}:`;
+    const scopedPrefix = `etrade:token:${envConfig.adapterName}:`;
     if (
       !resolved.key.startsWith(scopedPrefix) &&
       tokens.environment &&
-      tokens.environment.toUpperCase() !== envConfig.name.toUpperCase()
+      tokens.environment.toUpperCase() !== envConfig.name.toUpperCase() &&
+      tokens.environment.toUpperCase() !== envConfig.adapterName
     ) {
       tokens = null;
     }
@@ -1152,7 +1153,7 @@ export async function getETradeTokenScopePresence(
   };
   if (!userLogin) return none;
   const envConfig = resolveEnvironmentConfig(env, overrideEnv);
-  const envName = envConfig.name;
+  const envName = envConfig.adapterName;
   const aliasLogin = await resolveAliasLogin(env, identity?.internalUserId);
   const kv = getKv(env);
   const present = async (key: string): Promise<boolean> => {

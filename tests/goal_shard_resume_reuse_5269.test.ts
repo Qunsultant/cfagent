@@ -898,6 +898,8 @@ describe("store boundary refuses a result-less envelope (#5269)", () => {
     const orm = { storeCanonicalReport } as never;
     await expect(
       persistWorkflowGoalScreenReport(
+        undefined,
+        undefined,
         { env: {}, getOrm: () => orm },
         {
           taskId: "task-1",

@@ -24,7 +24,7 @@ import {
   resolveBrokerSelection,
 } from "../src/trading";
 import { resolveCopilotTradingSelection } from "../src/agents/copilotTradingMode";
-import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/agents/routes/brokerEnvironment";
+import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 import {
   buildStockCopilotMcpSteering,
   STOCK_COPILOT_MCP_STEERING,
@@ -122,7 +122,7 @@ describe("broker-aware Stock Copilot steering (#3839)", () => {
       bracketOrders: etrade.bracketOrders,
       percentBrackets: etrade.percentBrackets,
     });
-    expect(steering).toContain("E*TRADE · paper (TEST)");
+    expect(steering).toContain("E*TRADE · paper");
     expect(steering).toContain("tool_openaimp_broker_order_preview");
     expect(steering).toContain("tool_openaimp_etrade_execute_order");
     expect(steering).not.toContain("tool_openaimp_alpaca_preview_order");
@@ -139,7 +139,7 @@ describe("broker-aware Stock Copilot steering (#3839)", () => {
       bracketOrders: alpaca.bracketOrders,
       percentBrackets: alpaca.percentBrackets,
     });
-    expect(steering).toContain("Alpaca · live (PROD)");
+    expect(steering).toContain("Alpaca · live");
     expect(steering).toContain("tool_openaimp_alpaca_place_order");
     expect(steering).not.toContain("tool_openaimp_etrade_preview_order");
     expect(steering).toMatch(/Bracket exits are NATIVE/);

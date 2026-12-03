@@ -161,8 +161,8 @@ vi.mock("agents", () => {
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
-import { handleEtradeBrokerRoutes } from "../src/agents/routes/etradeBroker";
-import { handleEtradeOptionsRoutes } from "../src/agents/routes/etradeOptions";
+import { handleEtradeBrokerRoutes } from "../src/server/routes/handlers/etradeBroker";
+import { handleEtradeOptionsRoutes } from "../src/server/routes/handlers/etradeOptions";
 import { DatabaseORM } from "../src/orm";
 import {
   executeNLQQueryAsync,
@@ -1137,16 +1137,16 @@ describe("#959 single definition site", () => {
 
   it("every entry point module CALLS the shared schema module (call-level pins — comments do not satisfy them)", () => {
     const entryPointCalls: Array<[string, RegExp]> = [
-      ["../src/agents/routes/schedules.ts", /buildSchedulePayload\(/],
+      ["../src/server/routes/handlers/schedules.ts", /buildSchedulePayload\(/],
       // Issue #2809: the two REST stock-screen routes call the
       // single spec builder, which itself calls the shared schema.
-      ["../src/agents/routes/etradeBroker.ts", /buildStockScreenRunSpec\(/],
-      ["../src/agents/routes/marketDataResearch.ts", /buildStockScreenRunSpec\(/],
+      ["../src/server/routes/handlers/etradeBroker.ts", /buildStockScreenRunSpec\(/],
+      ["../src/server/routes/handlers/marketDataResearch.ts", /buildStockScreenRunSpec\(/],
       ["../src/workflows/stockScreenRunSpec.ts", /parseStockScreenRequest\(/],
-      ["../src/agents/routes/etradeOptions.ts", /parseOptionsScreenRequest\(/],
-      ["../src/agents/routes/etradeOptions.ts", /parseUnifiedOptionsRequest\(/],
-      ["../src/agents/routes/etradeOptions.ts", /parseOptionsDiscoveryRequest\(/],
-      ["../src/agents/routes/premium.ts", /parseOptionsScreenRequest\(/],
+      ["../src/server/routes/handlers/etradeOptions.ts", /parseOptionsScreenRequest\(/],
+      ["../src/server/routes/handlers/etradeOptions.ts", /parseUnifiedOptionsRequest\(/],
+      ["../src/server/routes/handlers/etradeOptions.ts", /parseOptionsDiscoveryRequest\(/],
+      ["../src/server/routes/handlers/premium.ts", /parseOptionsScreenRequest\(/],
       ["../src/agents/nlq/execution.ts", /buildSchedulePayload\(/],
       ["../src/agents/nlq/execution.ts", /parseStockScreenerFilter\(/],
       ["../src/agents/nlq/execution.ts", /parseOptionScreenerFilter\(/],
