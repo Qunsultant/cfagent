@@ -522,13 +522,15 @@ describe("GET /opportunity-hunt/report.pdf (DO route, issue #6935 S1 D31)", () =
       fileName: "opportunity-hunt-2026-11-24.pdf",
     });
     const res = await handleOpportunityHuntRoutes(
+      undefined,
+      undefined,
+      doCtx,
       doDownloadReq(),
       new URL(
         `https://agent.internal/opportunity-hunt/report.pdf?key=${encodeURIComponent(key)}`,
       ),
       "/opportunity-hunt/report.pdf",
       "s1",
-      doCtx,
     );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
@@ -541,13 +543,15 @@ describe("GET /opportunity-hunt/report.pdf (DO route, issue #6935 S1 D31)", () =
 
   it("answers 404 when no report exists for the key", async () => {
     const res = await handleOpportunityHuntRoutes(
+      undefined,
+      undefined,
+      doCtx,
       doDownloadReq(),
       new URL(
         `https://agent.internal/opportunity-hunt/report.pdf?key=${encodeURIComponent(key)}`,
       ),
       "/opportunity-hunt/report.pdf",
       "s1",
-      doCtx,
     );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(404);
