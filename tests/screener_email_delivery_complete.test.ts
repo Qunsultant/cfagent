@@ -22,6 +22,38 @@ vi.mock("../src/services/cfpayA2A", () => ({
   cfpayPostFileToSlack: vi.fn(async () => ({ ok: true })),
 }));
 
+/**
+ * Issue #6935 S1 (D29): the publisher reads the run PDF from R2
+ * directly (getReportPdf + R2-only meta shim), not via a ScreenerAgent
+ * DO stub. The fake bucket below stands in for REPORTS_BUCKET (same
+ * shape as the fake in tests/screener-publishers-pdf.test.ts); the key
+ * "pdf_run_100" carries no family prefix so it reads as itself.
+ */
+function makeFakeBucket(
+  objects = new Map<string, { bytes: Uint8Array; fileName: string }>(),
+) {
+  return {
+    objects,
+    async get(key: string) {
+      const obj = objects.get(key);
+      if (!obj) return null;
+      return {
+        async arrayBuffer() {
+          return obj.bytes.buffer.slice(
+            obj.bytes.byteOffset,
+            obj.bytes.byteOffset + obj.bytes.byteLength,
+          ) as ArrayBuffer;
+        },
+        async text() {
+          return new TextDecoder().decode(obj.bytes);
+        },
+        httpMetadata: { contentType: "application/pdf" },
+        customMetadata: { fileName: obj.fileName },
+      };
+    },
+  };
+}
+
 describe("Complete Screener Reports and Omnichannel Delivery (UI, Slack, Email via A2A)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -146,17 +178,18 @@ describe("Complete Screener Reports and Omnichannel Delivery (UI, Slack, Email v
   describe("3. Email Channel Delivery via cfpay A2A", () => {
     it("dispatches completed screen via cfpay A2A email with attached PDF when emailTo is specified", async () => {
       const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x31, 0x2e, 0x34]); // %PDF-1.4
-      const mockAgent = {
-        getPdfByKey: async (k: string) => (k === "pdf_run_100" ? { bytes: pdfBytes, fileName: "nasdaq100-report.pdf" } : null),
-      };
+      // Issue #6935 S1 (D29): the PDF comes from R2 now — seed the fake
+      // bucket under the event's pdfKey instead of stubbing the agent.
+      const bucket = makeFakeBucket(
+        new Map([
+          ["pdf_run_100", { bytes: pdfBytes, fileName: "nasdaq100-report.pdf" }],
+        ]),
+      );
 
       const deps = {
         env: {
           CFPAY_A2A_TOKEN: "cfpay_secret_token_abc",
-          SCREENER_AGENT: {
-            idFromName: () => ({ name: "screener:trader1" }),
-            get: () => mockAgent,
-          },
+          REPORTS_BUCKET: bucket,
         },
         userLogin: "trader1",
       };
