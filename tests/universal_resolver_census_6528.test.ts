@@ -1449,8 +1449,8 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  + the env-only twin `resolveSchemaMigrationModeFromEnv`); the registry slice then moves
     //  637 → 636 by retiring the env-only twin `resolveScreenerNdGateFromEnv`; the composer slice
     //  moves 636 → 637 with ONE new row (`resolveUniversalModes`, the composed mode sections).
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(322);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(357);
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(321);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(356);
   });
   it("no test-only or scripts-only resolver is counted as production", () => {
     const testMeasured = measure("tests");

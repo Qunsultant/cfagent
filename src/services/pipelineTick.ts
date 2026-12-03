@@ -78,7 +78,8 @@ export async function fireDuePipelineSchedules(
       message: `[pipeline-tick] feed-job config could not be read — running this tick on env + file defaults: ${err instanceof Error ? err.message : String(err)}`,
     }),
   );
-  const ctx: ScheduledTasksPipelineDeps = {`r`n    env,
+  const ctx: ScheduledTasksPipelineDeps = {
+    env,
     feedJobConfig,
     ...(seams.control ? { control: seams.control } : {}),
     ...(seams.startWorkflow ? { startWorkflow: seams.startWorkflow } : {}),

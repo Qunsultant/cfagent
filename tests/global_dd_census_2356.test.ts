@@ -1108,14 +1108,12 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/security/platformContextInvalidate.ts", "listSessionFamilyEntries", 1],
   ["src/security/session.ts", "createSessionPorts", 1],
   ["src/security/session.ts", "listSessionFamilyEntries", 1],
-  // #6989 (#6803, DO-session-removal slice): the session factories
-  // route to D1 unconditionally, so session.ts drops from 10
-  // sessionFamilyPorts call sites to 5 — the remaining 5 are the
-  // not-yet-moved families (wired memberships/access-requests
-  // fallbacks + the non-"" family listing). iaaaLogin.ts drops
+  // #7036: memberships now route to D1 unconditionally, leaving
+  // four sessionFamilyPorts sites in session.ts for the remaining
+  // DO-backed access-request and generic-family paths. iaaaLogin.ts drops
   // its single sessionFamilyPorts site the same way (it composes
   // the D1 family ports + the D1 alias kv now).
-  ["src/security/session.ts", "sessionFamilyPorts", 5],
+  ["src/security/session.ts", "sessionFamilyPorts", 4],
   ["src/security/session.ts", "wiredAccessRequestStore", 1],
   ["src/security/session.ts", "wiredMembershipStore", 1],
   // Added for issue #3113 (#945 Q5): the rotation env adapter lists

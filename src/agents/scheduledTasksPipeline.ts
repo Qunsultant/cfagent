@@ -1588,7 +1588,7 @@ function dispatchBoundFor(
   core.resolveResidency(env);
   // #6799 — the resolved timeouts win when the operation resolved
   // the config.
-  const timeouts = ctx.feedJobConfig?.timeouts ?? resolveFeedJobTimeouts(env);
+  const timeouts = deps.feedJobConfig?.timeouts ?? resolveFeedJobTimeouts(env);
   const boundMs = timeouts.executionMs + timeouts.captureMs;
   const pollMs = resolveFeedWorkflowPollMs(env);
   const deadline = deadlineMs ?? Date.now() + boundMs;
@@ -2316,7 +2316,7 @@ export async function runPipelineJob(
   // #6799 — the resolved timeouts win when the operation resolved
   // the config.
   const timeouts =
-    ctx.feedJobConfig?.timeouts ?? resolveFeedJobTimeouts(envStringsMap);
+    deps.feedJobConfig?.timeouts ?? resolveFeedJobTimeouts(envStringsMap);
   const doorBoundMs = timeouts.executionMs + timeouts.captureMs;
   try {
     return await withFeedDeadline(
