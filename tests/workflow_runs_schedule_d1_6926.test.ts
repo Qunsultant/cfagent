@@ -68,17 +68,16 @@ describe("readScheduleItemsFromD1 (#6926)", () => {
     const items = (await readScheduleItemsFromD1({ AGENT_DB: mock } as never)) as Array<
       Record<string, unknown>
     >;
-    // Migration 0092 seeds exactly the nine built-in goals (the five
-    // system seeds are Recreate steps only, never migration-applied),
-    // so a fresh store is never empty — and none of the nine carries
-    // a DO alarm: no alarmId, no DO provenance.
+    // Migration 0092 seeds the built-in goals and #6799 (migration
+    // 0103) retires the two index-refresh goals, leaving seven (the
+    // five system seeds are Recreate steps only, never
+    // migration-applied), so a fresh store is never empty — and none
+    // of the seven carries a DO alarm: no alarmId, no DO provenance.
     expect(items.map((i) => i.id).sort()).toEqual(
       [
         "autopilot-monthly-evaluation",
         "daily-qa-sweep",
         "daily-social-post",
-        "index-refresh-holdings",
-        "index-refresh-wikipedia",
         "opportunity-hunt",
         "resource-cap-alert",
         "resource-daily-rollup",

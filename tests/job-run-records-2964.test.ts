@@ -125,7 +125,7 @@ function makeCtx(initialGoals?: any[]) {
  * Issue #6503 — the fixture goal is planted in the D1 schedule
  * store, not the DO KV "goals" key (which the agent no longer
  * reads). Planting exactly one goal keeps each tick isolated: an
- * empty store would re-seed all nine built-in goals. Same pattern
+ * empty store would re-seed all seven built-in goals. Same pattern
  * as tests/index_list_goals_scheduled_1980.test.ts.
  */
 async function plantGoals(mockD1: MockD1Database, goals: Array<Record<string, unknown>>) {
@@ -133,7 +133,7 @@ async function plantGoals(mockD1: MockD1Database, goals: Array<Record<string, un
   for (const goal of goals) {
     await store.save(goalToRecord(goal as never));
   }
-  // The D1 store seeds the nine built-in goal rows on first use, so
+  // The D1 store seeds the seven built-in goal rows on first use, so
   // a planted fixture alone is not the whole store: a built-in due
   // at the test's clock fires too (daily-qa-sweep shares the 06:00
   // cron, so the fired-goal tick would create 2 jobs, not 1).
@@ -425,20 +425,23 @@ describe("ScheduledAgent per-run records (#2964)", () => {
   });
 
   it("a skipped goal leaves one skipped record with its reason, never silent", async () => {
-    vi.setSystemTime(new Date("2026-11-03T03:00:00Z"));
+    // Issue #6799 — the old fixture (index-refresh-holdings) is
+    // retired with its goal; the surviving skip path is the
+    // social.publish branch with SESSION_STORE unbound.
+    vi.setSystemTime(new Date("2026-11-03T09:00:00Z"));
     const mockD1 = new MockD1Database();
     await plantGoals(mockD1, [
-      testGoal({ id: "index-refresh-holdings", operation: "index.refresh_holdings", cron: "0 3 * * *" }),
+      testGoal({ id: "daily-social-post", operation: "social.publish", cron: "0 9 * * 1-5" }),
     ]);
     const ctx = makeCtx();
     const env = makeEnv(mockD1);
     const agent = new ScheduledAgent(ctx as never, env as never);
     const tick = await agent.onCron(env as never, { halted: false } as never);
     expect(tick.jobsSkipped).toBe(1);
-    const runs = await agent.listJobRuns("index-refresh-holdings");
+    const runs = await agent.listJobRuns("daily-social-post");
     expect(runs).toHaveLength(1);
     expect(runs[0].outcome).toBe("skipped");
-    expect(runs[0].detail).toMatch(/holdings fetcher not bound/);
+    expect(runs[0].detail).toMatch(/SESSION_STORE binding unavailable/);
   });
 
   it("a failed goal leaves one failure record with the error text", async () => {

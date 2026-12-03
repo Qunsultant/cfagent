@@ -28,6 +28,7 @@ import {
   prepareScreenDispatch,
   screenDispatchDepsForEnv,
 } from "./screenDispatch";
+import { loadFeedJobConfigSnapshotOrDefaults } from "../services/feedJobConfig";
 import type { Env } from "../types";
 import type { WorkflowPort } from "./workflowPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
@@ -97,10 +98,24 @@ export function createWorkflowPorts(env: WorkflowEnv): WorkflowPort | null {
   // admission/head, per-run job definition, command
   // artifact) against the D1 stores before starting the
   // generic host instance.
-  return new CfWorkflowAdapter(binding, (command) =>
-    prepareScreenDispatch(
-      screenDispatchDepsForEnv(env as Env, command.userLogin),
+  // #6799 — the feed-job config resolves once per dispatch
+  // and rides the dispatch deps, so the run shares one
+  // snapshot; a transport failure reading the rows degrades
+  // to env + file defaults (logged, never fails the dispatch).
+  return new CfWorkflowAdapter(binding, async (command) => {
+    const feedJobConfig = await loadFeedJobConfigSnapshotOrDefaults(
+      env as Env,
+      (err) =>
+        structuredLog.warn(
+          "createWorkflowPorts.feed_job_config_load_failed",
+          {
+            message: `[workflows] feed-job config could not be read — dispatching this screen on env + file defaults: ${err instanceof Error ? err.message : String(err)}`,
+          },
+        ),
+    );
+    return prepareScreenDispatch(
+      screenDispatchDepsForEnv(env as Env, command.userLogin, feedJobConfig),
       command,
-    ),
-  );
+    );
+  });
 }

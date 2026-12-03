@@ -13,7 +13,6 @@
 import { describe, expect, it } from "vitest";
 import {
   FEED_UNIVERSE_STEP,
-  NASDAQ100_UNIVERSE_JOB_ID,
   createFeedStepRegistry,
   resolveUniverseIndex,
 } from "../src/services/feedPipelineJobs";
@@ -98,9 +97,10 @@ describe("#5499 universe step serves every index", () => {
     expect(stored).toEqual(["nasdaq100"]);
     expect(result).toMatchObject({
       output: {
-        // The constant, not ctx.jobId: the nasdaq100 job's recorded id is
-        // unchanged from before this slice.
-        feedJobId: NASDAQ100_UNIVERSE_JOB_ID,
+        // #6799 — the lineage is the running job's own id now
+        // (the standalone nasdaq100 job is retired; the group
+        // universe jobs record ctx.jobId).
+        feedJobId: "job-renamed",
         sourceId: "nasdaq",
         dataset: "universe",
         index: "nasdaq100",

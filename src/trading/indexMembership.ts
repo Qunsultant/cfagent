@@ -297,7 +297,7 @@ function parseHtmlRows(html: string): string[][] {
   throw new Error("No Wikipedia component table found in fetched HTML");
 }
 
-interface WikipediaLayout {
+export interface WikipediaLayout {
   page: string;
   symbolCol: number;
   nameCol: number;
@@ -316,7 +316,7 @@ interface WikipediaLayout {
  * Sector | GICS Sub-Industry | Headquarters Location | SEC
  * filings — the S&P 500 layout, so it shares its columns.
  */
-const WIKIPEDIA_LAYOUTS: Record<
+export const WIKIPEDIA_LAYOUTS: Record<
   "dow" | "sp500" | "sp100" | "nasdaq100" | "sp400",
   WikipediaLayout
 > = {
@@ -394,7 +394,10 @@ function rowsToMembers(
 /** Adapter 1 — Wikipedia component tables (CC BY-SA). */
 export function createWikipediaIndexMembershipAdapter(
   fetchHtml: WikipediaFetcher,
-  today: string = new Date().toISOString().slice(0, 10)
+  today: string = new Date().toISOString().slice(0, 10),
+  // #6799 — the table layouts, resolved from the feed-job config (one
+  // home). Omitted ⇒ the file-default WIKIPEDIA_LAYOUTS below.
+  layouts: Record<string, WikipediaLayout> = WIKIPEDIA_LAYOUTS,
 ): IndexMembershipPort {
   // Per-instance memo, keyed by URL: the 11 sector keys share
   // the one S&P 500 page fetch, so a weekly refresh of all
@@ -419,7 +422,7 @@ export function createWikipediaIndexMembershipAdapter(
       // GICS Sector column. The sector definition IS this
       // column — no second taxonomy, no invented list.
       if (isSectorIndex(index)) {
-        const layout = WIKIPEDIA_LAYOUTS.sp500;
+        const layout = layouts.sp500 as WikipediaLayout;
         const html = await fetchCached(
           `https://en.wikipedia.org/wiki/${layout.page}`
         );
@@ -447,7 +450,7 @@ export function createWikipediaIndexMembershipAdapter(
         };
       }
       const layout =
-        WIKIPEDIA_LAYOUTS[index as keyof typeof WIKIPEDIA_LAYOUTS];
+        layouts[index as keyof typeof layouts] as WikipediaLayout | undefined;
       if (!layout) {
         throw new UnknownIndexError(
           `${index} is not served by the Wikipedia adapter (use the holdings adapter)`
@@ -654,7 +657,10 @@ function parseHoldingsFile(
  */
 export function createEtfHoldingsIndexMembershipAdapter(
   fetchCsv: HoldingsFetcher,
-  today: string = new Date().toISOString().slice(0, 10)
+  today: string = new Date().toISOString().slice(0, 10),
+  // #6799 — the index → ETF map, resolved from the feed-job config (one
+  // home). Omitted ⇒ the file-default HOLDINGS_ETF_BY_INDEX below.
+  etfByIndex: Record<string, string> = HOLDINGS_ETF_BY_INDEX,
 ): IndexMembershipPort {
   return {
     async getMembers(index: IndexId): Promise<IndexMembership> {
@@ -710,7 +716,7 @@ export function createEtfHoldingsIndexMembershipAdapter(
           `${index} is not served by the holdings adapter (it serves the holdings-file indices)`,
         );
       }
-      const etf = HOLDINGS_ETF_BY_INDEX[index];
+      const etf = etfByIndex[index];
       if (!etf) throw new UnknownIndexError(index);
       const text = await fetchCsv(etf);
       const { snapshotDate, members: symbols } = parseHoldingsFile(
@@ -831,6 +837,12 @@ export interface IndexMembershipServiceDeps {
   holdings: IndexMembershipPort;
   /** #5956 — the listings-derived adapter (tech / etf / lev_etf). */
   listings: IndexMembershipPort;
+  /**
+   * #6799 — the index → source-family routing, resolved from the feed-job
+   * config (one home). When present it wins per index; the literal switch
+   * below is the file default for indices it does not name.
+   */
+  indexSource?: Record<string, "wikipedia" | "holdings" | "listings">;
 }
 
 export interface IndexCrossCheck {
@@ -851,6 +863,11 @@ export interface Russell3000CrossCheck {
 
 export function createIndexMembershipService(deps: IndexMembershipServiceDeps) {
   const route = (index: IndexId): IndexMembershipPort => {
+    // #6799 — the resolved routing wins per index when provided.
+    const family = deps.indexSource?.[index];
+    if (family === "wikipedia") return deps.wikipedia;
+    if (family === "holdings") return deps.holdings;
+    if (family === "listings") return deps.listings;
     switch (index) {
       case "dow":
       case "sp500":

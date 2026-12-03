@@ -1031,6 +1031,17 @@ export const agentBillingPolicy = sqliteTable("agent_billing_policy", {
 });
 
 /**
+ * Feed-job config (#6799) on D1. One row per feed-job config key; the value
+ * is JSON. This schema MAPS the table; it does not create it — DDL authority
+ * lives in migration 0099 (src/data/migrationRunner.ts).
+ */
+export const agentFeedJobConfig = sqliteTable("agent_feed_job_config", {
+  key: text("key").primaryKey(),
+  valueJson: text("value_json").notNull(),
+  updatedAtMs: integer("updated_at_ms").notNull(),
+});
+
+/**
  * cfpay channel purchase drafts (#2945, Phase 2.17 of #2405) on D1.
  * One row per channel purchase: the draft id IS the cfpay checkout
  * request id (also the replay guard). This schema MAPS the table; it

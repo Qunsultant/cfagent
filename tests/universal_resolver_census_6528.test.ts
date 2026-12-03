@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 640 fails;
+ *  - the resolver definition total above its baselined 642 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -267,6 +267,19 @@
  * one home. The gate test's own `resolveSpecifier` helper is recorded
  * in TEST_ONLY_BASELINE below (the tests-only set grows 15 → 16
  * definitions over 15 keys).
+ * Issue #6799 (2026-12-01) moves the baseline 640 → 642 with THREE new
+ * rows and ONE removal, on top of #6933: `resolveFeedJobConfig` and
+ * `resolveFeedJobConfigFromStore` (`src/services/feedJobConfig.ts`,
+ * standalone, CANONICAL) — the single home for feed-job config resolution
+ * (env knob > D1 row > file default) and its store-backed load; and
+ * `resolveUniverseIndices` (`src/services/feedPipelineJobs.ts`, standalone,
+ * CANONICAL) — the single home for the `feed.universe` step's `indices`
+ * param (each entry via the one `resolveUniverseIndex` rule). The removal
+ * retires the stale `resolveScheduleBranch` row
+ * (`src/services/workflowLifecycle.ts`): the function was retired by #6836
+ * with its only caller, so the baseline overstated measured by 1 since
+ * then (measured on the pre-#3827 main was 636 against the 637 baseline).
+ * Disposition: CANONICAL — three questions, three homes; one stale row retired.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -749,6 +762,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/etradeExecutionGate.ts", "resolveEtradeAuthorizerDid", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobTimeouts.ts", "resolveFeedJobTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobTimeouts.ts", "resolveFeedJobTimeouts", "standalone", 1, "CANONICAL"],
+  ["src/services/feedJobConfig.ts", "resolveFeedJobConfig", "standalone", 1, "CANONICAL"],
+  ["src/services/feedJobConfig.ts", "resolveFeedJobConfigFromStore", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobs.ts", "resolveFeedJobCadenceMinutes", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobs.ts", "resolveFeedJobStaleMinutes", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
@@ -757,6 +772,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/feedDispatchShape.ts", "resolveFeedDispatchJobId", "standalone", 1, "CANONICAL"],
   ["src/services/feedPipelineJobs.ts", "resolveFeedJob", "standalone", 1, "CANONICAL"],
   ["src/services/feedPipelineJobs.ts", "resolveUniverseIndex", "standalone", 1, "CANONICAL"],
+  ["src/services/feedPipelineJobs.ts", "resolveUniverseIndices", "standalone", 1, "CANONICAL"],
   ["src/services/generateJobs.ts", "resolveListKnob", "standalone", 1, "CANONICAL"],
   ["src/services/generateJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/generateJobs.ts", "resolveOwnerLoginKnob", "standalone", 1, "CANONICAL"],
@@ -885,7 +901,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/versionMoves.ts", "resolveBulkMovePopulation", "standalone", 1, "CANONICAL"],
   ["src/services/webSearch.ts", "resolveWebSearchChain", "standalone", 1, "CANONICAL"],
   ["src/services/webSearch.ts", "resolveWebSearchProvider", "standalone", 1, "CANONICAL"],
-  ["src/services/workflowLifecycle.ts", "resolveScheduleBranch", "standalone", 1, "CANONICAL"],
   ["src/services/workflowStageSchedule.ts", "resolveStageNode", "standalone", 1, "CANONICAL"],
   ["src/services/workflowStageSchedule.ts", "resolveWorkflowStage", "standalone", 1, "CANONICAL"],
   ["src/services/x402Networks.ts", "resolveX402Network", "standalone", 1, "CANONICAL"],
@@ -1391,7 +1406,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 640 − 321 = 319 … 640 − 286 = 354
+    // Implied copies at the seeded total: 642 − 321 = 321 … 642 − 286 = 356
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1411,8 +1426,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  + `resolveEffectiveFlags`, the per-class effective-flag resolver).
     //  #6989 moves 639 → 640 with ONE new row (`resolveLoginByUserId`, the D1 reverse-alias
     //  lookup — the single home for the user-id → login question).
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(319);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(354);
+    //  #6799 moves 640 → 642 with THREE new rows (`resolveFeedJobConfig` /
+    //  `resolveFeedJobConfigFromStore`, the feed-job config resolver + its store load, +
+    //  `resolveUniverseIndices`, the feed.universe indices param) and ONE removal (the stale
+    //  `resolveScheduleBranch` row, function retired by #6836).)
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(321);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(356);
   });
 
   it("no test-only or scripts-only resolver is counted as production", () => {
@@ -1471,13 +1490,13 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(640);
+    expect(baselineTotal).toBe(642);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(607);
-    expect(byKind.get("class-method")).toBe(19);
+    expect(byKind.get("standalone")).toBe(609); // #3827: 605 + 2; #6799: + 3 new rows − 1 retired row
+    expect(byKind.get("class-method")).toBe(19); // #6989: + 1 (`resolveLoginByUserId`)
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
   });

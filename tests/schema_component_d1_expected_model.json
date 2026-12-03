@@ -7047,6 +7047,26 @@
           ]
         }
       }
+    },
+    "agent_feed_job_config": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "value_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
     }
   },
   "indexes": {

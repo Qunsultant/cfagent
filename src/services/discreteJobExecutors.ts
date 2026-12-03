@@ -72,7 +72,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 /** The discrete jobs this slice moves to R2. */
 export const DISCRETE_JOB_IDS = [
   "opportunity-hunt",
-  "index-refresh-wikipedia",
   "lifecycle-digest",
   "reports-index-backfill",
 ] as const;
@@ -211,6 +210,15 @@ export async function executeOpportunityHuntJob(
 }
 
 /**
+ * @deprecated #6799 — the index-list refresh no longer runs as a
+ * discrete job: it is the feed job's `feed.universe` step (group
+ * universe jobs) + the hydration step. Superseded by
+ * src/services/feedJobs.ts (`resolveUniverseListWithHydration`) and
+ * the `feed.universe` step in src/services/feedPipelineJobs.ts. This wrapper stays callable
+ * so existing tests keep proving it, but it is deregistered below
+ * and no live path dispatches it. See
+ * docs/architecture/transition/deprecations.md.
+ *
  * Issue #1980 — the Wikipedia index-list refresh, moved verbatim from the
  * onCron production path: D1 store via AGENT_DB + global fetch over the
  * #1852 adapter's own Wikipedia URLs. The holdings operation is NOT wired
@@ -220,7 +228,7 @@ export async function executeOpportunityHuntJob(
 export async function executeIndexRefreshJob(
   env: Env,
   params: DiscreteJobParams,
-): Promise<DiscreteJobOutcome> {
+): Promise<Omit<DiscreteJobOutcome, "job"> & { job: "index-refresh-wikipedia" }> {
   const operation = "index.refresh_wikipedia" as const;
   const db = (env as unknown as { AGENT_DB?: unknown }).AGENT_DB;
   if (!db) {
@@ -471,7 +479,6 @@ export async function executeReportsIndexBackfillJob(
 /** The registry: one Worker-side body per moved discrete job. */
 export const DISCRETE_JOB_EXECUTORS: Record<DiscreteJobId, DiscreteJobExecutor> = {
   "opportunity-hunt": executeOpportunityHuntJob,
-  "index-refresh-wikipedia": executeIndexRefreshJob,
   "lifecycle-digest": executeLifecycleDigestJob,
   "reports-index-backfill": executeReportsIndexBackfillJob,
 };

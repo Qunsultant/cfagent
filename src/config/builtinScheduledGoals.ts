@@ -38,16 +38,6 @@
  *   (budget, day) — so a daily cadence needs no new dedup.
  * - resource-dashboard-comparison (0 2 * * *, UTC): 02:00 UTC =
  *   after the rollup (#1819).
- * - index-refresh-wikipedia (0 4 * * 0, UTC): weekly Sunday 04:00
- *   UTC (#1980) — the Wikipedia indices within the #1852 10-day
- *   freshness cap. The production path is live: D1 store via
- *   AGENT_DB + global fetch over the adapter's own Wikipedia URLs.
- * - index-refresh-holdings (0 3 * * *, UTC): daily 03:00 UTC,
- *   shipped DISABLED (#1980, #2962): no ETF holdings-file fetcher
- *   binding exists in code, so enabling it would tick-error daily.
- *   The operator enables it via Settings → Scheduled goals once
- *   the holdings fetcher is bound (see
- *   docs/architecture/security/index-list-snapshots-1980.md).
  * - autopilot-monthly-evaluation (0 9 1 * *, UTC): the one
  *   Autopilot schedule (#4411) — a monthly run of the
  *   policy-envelope evaluation (dry-run only, never places

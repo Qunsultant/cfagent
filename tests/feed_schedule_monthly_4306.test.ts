@@ -123,20 +123,42 @@ describe("FEED_JOB_DEFAULTS is monthly (#4306 S1)", () => {
 });
 
 describe("monthly interval at the platform boundary (#4306 S1)", () => {
-  it("every one of the 26 built feed definitions carries every 43200 minutes", () => {
+  it("every one of the 25 built dataset feed definitions carries every 43200 minutes", () => {
     const raws = buildAllFeedPipelineJobDefinitions({});
-    expect(raws).toHaveLength(26);
-    for (const raw of raws) {
+    // #6799: 25 dataset jobs + 3 group universe jobs (the standalone
+    // nasdaq universe job is subsumed by the wikipedia group job).
+    expect(raws).toHaveLength(28);
+    const isUniverse = (raw: unknown) =>
+      ((raw as { jobId?: unknown }).jobId as string).endsWith("-universe");
+    const datasets = raws.filter((raw) => !isUniverse(raw));
+    expect(datasets).toHaveLength(25);
+    for (const raw of datasets) {
       expect(intervalMinutesOf(raw)).toBe(43200);
     }
+    // #6799 — the group universe jobs refresh on their own cadences
+    // (freshness §5: wikipedia weekly, holdings daily, listings
+    // weekly), not the monthly dataset cadence.
+    const universes = new Map(
+      raws
+        .filter(isUniverse)
+        .map((raw) => [(raw as { jobId: string }).jobId, raw]),
+    );
+    expect(intervalMinutesOf(universes.get("wikipedia-universe"))).toBe(10080);
+    expect(intervalMinutesOf(universes.get("holdings-universe"))).toBe(1440);
+    expect(intervalMinutesOf(universes.get("listings-universe"))).toBe(10080);
   });
 
-  it("43200 minutes sits exactly on the 30-day SDK cap, so it is allowed", () => {
+  it("no built interval exceeds the 30-day SDK cap; the dataset jobs sit exactly on it", () => {
     const raws = buildAllFeedPipelineJobDefinitions({});
     for (const raw of raws) {
       const seconds = intervalMinutesOf(raw) * 60;
-      expect(seconds).toBe(SDK_MAX_INTERVAL_SECONDS);
       expect(seconds).not.toBeGreaterThan(SDK_MAX_INTERVAL_SECONDS);
+    }
+    const datasets = raws.filter(
+      (raw) => !((raw as { jobId?: unknown }).jobId as string).endsWith("-universe"),
+    );
+    for (const raw of datasets) {
+      expect(intervalMinutesOf(raw) * 60).toBe(SDK_MAX_INTERVAL_SECONDS);
     }
   });
 

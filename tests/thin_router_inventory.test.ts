@@ -560,6 +560,11 @@
  * (in handleCatalogRoutes, after the entries conditions) — bringing
  * the pinned inventory to 512 entries. The PUT update route reuses
  * the entry regex, which the scan does not count as a condition.
+ *
+ * Issue #6799 added one — GET/POST /data-providers/feed-jobs/config
+ * (in handleDataProviderRoutes, after the bare list conditions;
+ * GET and POST share the path condition, so the scan counts one) —
+ * bringing the pinned inventory to 511 entries.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -741,6 +746,7 @@ const EXPECTED_INVENTORY = [
   "handleDlqRoutes :: endsWith(\"/ops/dlq/replay\")",
   "handleDataProviderRoutes :: === \"/data-providers\"",
   "handleDataProviderRoutes :: === \"/data-providers/\"",
+  "handleDataProviderRoutes :: === \"/data-providers/feed-jobs/config\"",
   "handleEnrichmentRoutes :: === \"/enrichment/status\"",
   "handleEnrichmentRoutes :: === \"/enrichment/runs\"",
   "handleEnrichmentRoutes :: === \"/enrichment/run\"",

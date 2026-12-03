@@ -297,7 +297,8 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     // #6926 adds migrations 0099/0100 (options-discovery stores): 98 → 100.
     // #7036 adds migration 0101 (Memberships family): 100 → 101.
     // #6734 adds migration 0102 (hunt run record provenance): 101 → 102.
-    expect(rows[0].n).toBe(102);
+    // #6799 adds migration 0103 (feed-job config + goal tombstones): 102 → 103.
+    expect(rows[0].n).toBe(103);
 
   });
 
@@ -316,7 +317,8 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     // #6926 adds migrations 0099/0100 (options-discovery stores): 98 → 100.
     // #7036 adds migration 0101 (Memberships family): 100 → 101.
     // #6734 adds migration 0102 (hunt run record provenance): 101 → 102.
-    expect(applied).toHaveLength(102);
+    // #6799 adds migration 0103 (feed-job config + goal tombstones): 102 → 103.
+    expect(applied).toHaveLength(103);
 
     const again = await ensureUnifiedScheduleSchema(db);
     expect(again).toEqual([]);

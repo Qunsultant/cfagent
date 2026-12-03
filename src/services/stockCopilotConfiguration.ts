@@ -12,6 +12,8 @@ import type { Env } from "../types";
 import type { IndexListStore } from "../data/indexListPorts";
 import type { IndexId } from "../trading";
 import { resolveStoredIndexList } from "./indexListConsumer";
+import { INDEX_REFRESH_INDICES } from "./indexListJob";
+import { loadFeedJobConfigSnapshotOrDefaults } from "./feedJobConfig";
 import {
   SANDBOX_STRATEGY_IDS,
   type SandboxStrategyId,
@@ -277,6 +279,15 @@ export async function resolveCopilotUniverseFull(opts?: {
   env?: Env;
   /** The stored-list port; absent ⇒ the labelled preset fallback. */
   indexListStore?: IndexListStore | null;
+  /**
+   * #6799 — the freshness budgets (days), resolved from the
+   * feed-job config when the caller resolved it. Omitted ⇒ the
+   * resolver loads the snapshot best-effort from opts.env
+   * (env > D1 row > file default; a transport failure reads
+   * as the file defaults and the fallback reason still names
+   * staleness). No env ⇒ the file defaults.
+   */
+  maxAgeDays?: { wikipedia: number; holdings: number };
 }): Promise<CopilotUniverseResolution> {
   const symbols = resolveCopilotUniverse(opts);
   const preset = resolveCopilotUniversePreset(symbols);
@@ -322,7 +333,27 @@ export async function resolveCopilotUniverseFull(opts?: {
 
   let resolved: Awaited<ReturnType<typeof resolveStoredIndexList>>;
   try {
-    resolved = await resolveStoredIndexList({ store, index });
+    // #6799 — the freshness budget for this index's family
+    // (holdings 3 days, Wikipedia 10 days, file defaults):
+    // the caller's resolved budgets win; otherwise the
+    // snapshot loads best-effort from opts.env.
+    const budgets =
+      opts?.maxAgeDays ??
+      (opts?.env
+        ? (await loadFeedJobConfigSnapshotOrDefaults(opts.env))
+            .maxAgeDays
+        : undefined);
+    const budgetForIndex =
+      budgets === undefined
+        ? undefined
+        : INDEX_REFRESH_INDICES.holdings.includes(index)
+          ? budgets.holdings
+          : budgets.wikipedia;
+    resolved = await resolveStoredIndexList({
+      store,
+      index,
+      ...(budgetForIndex !== undefined ? { maxAgeDays: budgetForIndex } : {}),
+    });
   } catch (err) {
     return fallback(
       `stored ${index} list could not be read (${err instanceof Error ? err.message : String(err)}) — using the labelled ${label}`,
