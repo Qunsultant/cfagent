@@ -717,7 +717,7 @@ Source: Zero Trust per NIST SP 800-207 (§9.2); §9.3 item 6; §9.4 principle 3.
 
 ## 11. SupraWay catalogue
 
-**16 named operating patterns (SW-1…SW-16):** eleven per requirement area (SW-1…SW-11) — one per top-10 principle in §9.4, plus the event-driven way for the async/event point in §9.2 item 7 — and five per substrate capability (SW-12…SW-16, drafted 2026-12-02; the names are a draft for the user to correct). The metadata way merges §9.4 principle 1's two halves (one codebase; variation is metadata) with §9.2 item 2; the zero-trust way merges §9.4 principle 3 with the Zero Trust framework. Pattern ownership follows the capabilities a pattern combines (§2.1); OrgHub stewards the catalogue list.
+**17 named operating patterns (SW-1…SW-17):** eleven per requirement area (SW-1…SW-11) — one per top-10 principle in §9.4, plus the event-driven way for the async/event point in §9.2 item 7 — five per substrate capability (SW-12…SW-16, drafted 2026-12-02; the names are a draft for the user to correct), and one replacement way (SW-17, added 2026-12-03 by #6935 slice 4; the name is a draft for the user to correct). The metadata way merges §9.4 principle 1's two halves (one codebase; variation is metadata) with §9.2 item 2; the zero-trust way merges §9.4 principle 3 with the Zero Trust framework. Pattern ownership follows the capabilities a pattern combines (§2.1); OrgHub stewards the catalogue list.
 
 ### SW-1 — the metadata way
 
@@ -883,13 +883,23 @@ Combines: SupraWho, SupraSec, SupraQue, SupraLin.
 
 Owned by: TekHub (SupraWho, SupraQue), SecHub (SupraSec — decides the trust policy), WisHub (SupraLin).
 
+### SW-17 — the replacement way
+
+The one-home move for a deterministic call. When a deterministic call lives in a duplicate home, move it to its one registered home and delete the old path — never copy it. The move is pinned by the gate test that forbids the old call, and recorded in the slice's §15 note on the program issue. A site that cannot move is named in the gate test as an exception with its reason and owner — never silently. Grounded on main by #6935 slices 1–3 and the unidirectional gate test (`tests/unidirectional_do_boundary.test.ts`) plus the D1 ports: slice 4 (D18) moved the admin tenant-queues handler's membership and session reads from the SessionStore DO to the D1 ports, and the /clear forward stays as a named exception because the transcript and messages it clears have no D1 home. Added 2026-12-03 by #6935 slice 4; the name is a draft for the user to correct.
+
+Implements: REQ-1, REQ-9.
+
+Combines: SupraReg, SupraRec, SupraFlo.
+
+Owned by: TekHub.
+
 ### Mapping: requirement ↔ SupraWay
 
 Every requirement maps to at least one SupraWay; every SupraWay maps to at least one requirement.
 
 | Requirement | SupraWay(s) |
 |---|---|
-| REQ-1 | SW-1 (the metadata way), SW-14 (the configured way) |
+| REQ-1 | SW-1 (the metadata way), SW-14 (the configured way), SW-17 (the replacement way) |
 | REQ-2 | SW-1 (the metadata way), SW-13 (the registered way), SW-14 (the configured way) |
 | REQ-3 | SW-2 (the isolation way), SW-15 (the recorded way), SW-16 (the attributed way) |
 | REQ-4 | SW-3 (the zero-trust way), SW-12 (the guarded way) |
@@ -897,7 +907,7 @@ Every requirement maps to at least one SupraWay; every SupraWay maps to at least
 | REQ-6 | SW-5 (the quota way), SW-14 (the configured way) |
 | REQ-7 | SW-6 (the preview way) |
 | REQ-8 | SW-7 (the one-trace way), SW-15 (the recorded way), SW-16 (the attributed way) |
-| REQ-9 | SW-8 (the clean-core way), SW-13 (the registered way) |
+| REQ-9 | SW-8 (the clean-core way), SW-13 (the registered way), SW-17 (the replacement way) |
 | REQ-10 | SW-9 (the stateless way) |
 | REQ-11 | SW-10 (the event-driven way), SW-16 (the attributed way) |
 | REQ-12 | SW-11 (the governed way) |
@@ -921,8 +931,9 @@ Every requirement maps to at least one SupraWay; every SupraWay maps to at least
 | SW-14 (the configured way) | REQ-1, REQ-2, REQ-6 |
 | SW-15 (the recorded way) | REQ-3, REQ-8 |
 | SW-16 (the attributed way) | REQ-3, REQ-8, REQ-11, REQ-13 |
+| SW-17 (the replacement way) | REQ-1, REQ-9 |
 
-Coverage: 13 requirements, 13 rows in the requirement table, all 13 REQ ids referenced in §11 definitions; 16 SupraWays, 16 rows in the reverse table, all 16 SW ids defined above. No requirement is unmapped; no SupraWay is unmapped.
+Coverage: 13 requirements, 13 rows in the requirement table, all 13 REQ ids referenced in §11 definitions; 17 SupraWays, 17 rows in the reverse table, all 17 SW ids defined above. No requirement is unmapped; no SupraWay is unmapped.
 
 ## 12. Extensibility, customization, enhancement, and plug-ins
 

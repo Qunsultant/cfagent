@@ -45,17 +45,17 @@
  */
 
 import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import {
-  createKvMembershipStore,
-  listMembershipsFromEntries,
-} from "../../../security/iaaaMembershipStore";
-import { listStoreEntries } from "../../../data/durableKv";
-import type { DoNamespaceLike } from "../../../data/durableKv";
+import { listMembershipsFromEntries } from "../../../security/iaaaMembershipStore";
 import {
   lookupInternalUserIdByLogin,
   lookupLoginByUserId,
 } from "../../../security/iaaaMigration";
-import { sessionStore } from "../../../security/session";
+import { createD1AliasKv } from "../../../security/d1AliasKv";
+import {
+  d1SessionFamilyPorts,
+  listSessionFamilyEntries,
+  wiredMembershipStore,
+} from "../../../security/session";
 import { isLoginShaped } from "../../../security/serviceIdentity";
 import type { Membership, MembershipStore } from "../../../security/authorization";
 import type { KvLike } from "../../../security/kvResilience";
@@ -70,7 +70,7 @@ import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface AdminTenantQueueDeps {
-  /** Worker env (carries the SESSION_STORE + ORCHESTRATOR_AGENT bindings). */
+  /** Worker env (carries the AGENT_DB + ORCHESTRATOR_AGENT bindings). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
   audit(
@@ -111,7 +111,9 @@ async function resolveCaller(
   if (!isLoginShaped(login)) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
-  const kv = deps.aliasKv ?? sessionStore(deps.env);
+  // D18 (#6935 slice 4): aliases live on D1 — the D1 alias KvLike
+  // serves the login:/user:/migrated: key shapes the lookups need.
+  const kv = deps.aliasKv ?? createD1AliasKv(d1SessionFamilyPorts(deps.env).aliases);
   const internalUserId = await lookupInternalUserIdByLogin(kv, login);
   if (!internalUserId) {
     return jsonError(
@@ -119,8 +121,9 @@ async function resolveCaller(
       403,
     );
   }
-  const store =
-    deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env));
+  // D18 (#6935 slice 4): memberships live on D1 (#7036) — the caller
+  // check reads the D1 membership store, never the SessionStore DO.
+  const store = deps.membershipStore ?? wiredMembershipStore(deps.env);
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,
@@ -143,26 +146,24 @@ async function resolveCaller(
 async function loadAllMemberships(
   deps: AdminTenantQueueDeps,
 ): Promise<Membership[] | null> {
-  const entries = deps.listMembershipEntries
-    ? await deps.listMembershipEntries()
-    : await listStoreEntries({
-        namespace: deps.env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-        namespaceName: "sessions",
-        prefix: "iaaa-membership:",
-      });
-  if (!entries) return null;
-  return listMembershipsFromEntries(entries);
+  if (deps.listMembershipEntries) {
+    const entries = await deps.listMembershipEntries();
+    if (!entries) return null;
+    return listMembershipsFromEntries(entries);
+  }
+  // D18 (#6935 slice 4): memberships live on D1 — the D1 listing
+  // never returns null (a D1 failure throws into the handler's outer
+  // catch as the generic 500); the null check above stays for the seam.
+  return d1SessionFamilyPorts(deps.env).memberships.listAll();
 }
 
 async function loadSessionEntries(
   deps: AdminTenantQueueDeps,
 ): Promise<Array<{ key: string; value: string }> | null> {
   if (deps.listSessionEntries) return deps.listSessionEntries();
-  return listStoreEntries({
-    namespace: deps.env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-    namespaceName: "sessions",
-    prefix: "",
-  });
+  // D18 (#6935 slice 4): sessions live on D1 (#6989) — the bare D1
+  // listing skips revoked sessions (the DO listing included them).
+  return listSessionFamilyEntries(deps.env, "");
 }
 
 function instanceStub(
@@ -320,7 +321,8 @@ export async function handleAdminTenantQueueRoutes(
     if (sessionEntries === null) {
       return jsonError("Tenant queue administration unavailable.", 500);
     }
-    const kv = deps.aliasKv ?? sessionStore(deps.env);
+    // D18 (#6935 slice 4): aliases live on D1 (same default as resolveCaller).
+    const kv = deps.aliasKv ?? createD1AliasKv(d1SessionFamilyPorts(deps.env).aliases);
     const resolution = await resolveTenantLogins({
       memberships,
       tenantId,
