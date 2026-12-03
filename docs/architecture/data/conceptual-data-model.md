@@ -105,7 +105,7 @@
 ### 2.10 Resources & telemetry (SupraLin, SupraAud)
 
 - **Resource Usage** — one measured resource operation (get/put/delete/consume/list), identified by time, namespace, operation, and caller.
-- **Resource Namespace** — one usage bucket (sessions, etrade, …).
+- **Resource Namespace** — one usage bucket (sessions, broker-specific, …).
 - **Telemetry Event** — one observed event (OTEL).
 - **Usage Event** — one billable usage event.
 
