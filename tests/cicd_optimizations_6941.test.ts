@@ -54,11 +54,15 @@ describe("CICD optimization #6941", () => {
   });
 
   it("only deploys the latest successful main push from this repository", () => {
+    // #7096: Deploy triggers on push to main directly — the merge-group CI
+    // already validated the tree that lands, so there is no workflow_run
+    // trigger and no workflow_run guards to pin. The trigger itself is the
+    // "latest main push" proof; the load-environment job still guards the
+    // SHA (merge-base + stale check) and the manual dispatch path.
+    expect(deploy).toContain("push:");
+    expect(deploy).toContain("branches: [main]");
+    expect(deploy).not.toContain("workflow_run:");
     for (const guard of [
-      "github.event.workflow_run.event == 'push'",
-      "github.event.workflow_run.head_repository.full_name == github.repository",
-      "github.event.workflow_run.head_branch == 'main'",
-      "github.event.workflow_run.conclusion == 'success'",
       "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'",
       'git merge-base --is-ancestor "$DEPLOY_SHA" origin/main',
       'if [ "$DEPLOY_SHA" != "$MAIN_SHA" ]',
@@ -84,7 +88,9 @@ describe("CICD optimization #6941", () => {
     expect(deploy).toContain("EXPECTED_DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}");
     expect(deploy).toContain("EXPECTED_COMMIT: ${{ needs.load-environment.outputs.deploy_commit_short }}");
     const deployJob = workflowSection(deploy, "\n  deploy:", "\n  # ── Step 2b:");
-    expect(deployJob).toContain("run: node scripts/ci/deploy-worker.mjs");
+    // #7096: the deploy step retries a transient failure (3 attempts), so
+    // the worker is invoked from an `until` retry loop, not a bare `run:`.
+    expect(deployJob).toContain("until node scripts/ci/deploy-worker.mjs; do");
     expect(deployJob).not.toContain("secrets.ET_API_KEY");
     expect(deployJob).not.toContain("secrets.ET_API_SECRET");
   });
