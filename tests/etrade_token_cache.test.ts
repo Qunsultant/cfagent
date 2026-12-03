@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { getValidTokens, revokeStoredTokens, storeAccessTokens } from "../src/security/etradeOAuth";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import { makeFakeSessionStore } from "./fake-session-store";
@@ -22,11 +24,9 @@ const fixtureValue = (label: string) => `fixture-${label}-${crypto.randomUUID()}
 
 function makeEnv() {
   const store = new Map<string, string>();
-  let getCalls = 0;
 
   const kv = {
     get: async (key: string) => {
-      getCalls += 1;
       return store.get(key) ?? null;
     },
     put: async (key: string, value: string) => {
@@ -37,26 +37,32 @@ function makeEnv() {
     },
   };
 
-  // Tokens now live in the SessionStore DO (#604); count the DO "get" ops
-  // the same way the old KV mock did, so the cache tests measure the real
-  // read path. The legacy `kv` above stays only for the dead ETRADE_KV
-  // binding shape.
-  const { namespace } = makeFakeSessionStore();
-  const sessionStoreNs = {
-    ...namespace,
-    get: (id: unknown) => {
-      const stub = namespace.get(id);
-      return {
-        fetch: async (req: Request) => {
-          const body = (await req.clone().json().catch(() => ({}))) as {
-            op?: string;
-          };
-          if (body.op === "get") getCalls += 1;
-          return stub.fetch(req);
-        },
-      };
-    },
-  };
+  // #7126 (#6803 Credentials family): the token store lives on
+  // D1 — count broker-table reads at the D1 seam instead of the
+  // DO `get` ops the old counter measured. One broker kv `get`
+  // is exactly one SELECT on iaaa_broker_tokens (the migration
+  // ensure runs no broker-table SELECT), so the counts the cache
+  // properties pin — 1 for a hit, 2 for a miss (scoped key, then
+  // the legacy fallback) — are unchanged. One wrinkle: a broker
+  // `put` also issues one SELECT (the existence check that
+  // preserves `createdAtMs` on upsert), and the old counter
+  // never counted writes — so the read count is SELECTs minus
+  // INSERTs (one existence-check SELECT per put). The legacy
+  // `kv` above stays only for the dead ETRADE_KV binding shape,
+  // and the SessionStore namespace stays as the binding the
+  // renewal claim still uses.
+  const { namespace: sessionStoreNs } = makeFakeSessionStore();
+  const d1 = new MockD1Database();
+  let brokerSelects = 0;
+  let brokerInserts = 0;
+  const rawPrepare = d1.prepare.bind(d1);
+  d1.prepare = ((sql: string) => {
+    if (sql.includes("iaaa_broker_tokens")) {
+      if (/^\s*select\b/i.test(sql)) brokerSelects += 1;
+      if (/^\s*insert\b/i.test(sql)) brokerInserts += 1;
+    }
+    return rawPrepare(sql);
+  }) as MockD1Database["prepare"];
 
   // Signing credentials are irrelevant to the read path under test, so the
   // environment config's own defaults apply here.
@@ -64,9 +70,15 @@ function makeEnv() {
     APP_ENV: "TEST",
     ETRADE_KV: kv,
     SESSION_STORE: sessionStoreNs,
+    // #7126 (#6803 Credentials family): the token store lives
+    // on D1 — the fresh MockD1Database above, plus the
+    // field-encryption key, so the façade seeds through the D1
+    // broker adapter.
+    AGENT_DB: d1 as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   } as unknown as Env;
 
-  return { env, countGets: () => getCalls };
+  return { env, countGets: () => brokerSelects - brokerInserts };
 }
 
 describe("E*TRADE credential read cache (#329)", () => {
@@ -152,10 +164,14 @@ describe("E*TRADE credential read cache (#329)", () => {
 
     await revokeStoredTokens(env, USER);
 
-    expect(await getValidTokens(env, USER)).toBeNull();
     // Revocation cleared the cache, so this lookup pays the miss path again
-    // (scoped + legacy) instead of serving the revoked value.
-    expect(countGets()).toBe(3);
+    // (scoped + legacy) instead of serving the revoked value. Measured
+    // as a delta: the revoke itself performs one existence-check read
+    // (#7126 — a revocation audits only when a token was actually
+    // revoked), so the cumulative count is not the pin here.
+    const beforeFinalRead = countGets();
+    expect(await getValidTokens(env, USER)).toBeNull();
+    expect(countGets() - beforeFinalRead).toBe(2);
   });
 
   it("#1218: a stale-epoch write after invalidation does not resurrect (null case)", async () => {

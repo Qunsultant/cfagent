@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { randomBytes } from "node:crypto";
 // Issue #3460 slice 3: the unified service reads the broker through the
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
@@ -182,6 +183,10 @@ describe("Scheduled job failure semantics (#112)", () => {
       // #6503 — the /api/schedules list route reads the D1 unified
       // store (fail-closed without AGENT_DB: 500).
       AGENT_DB: new MockD1Database(),
+      // #7126 (#6803 Credentials family): broker token writes
+      // are encrypted at rest — the env carries the
+      // field-encryption key.
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       APP_BASE_URL: "https://agent.openaimp.com",
       AI_SEARCH_ENDPOINT: "https://ai-search.internal",
       ETRADE_ENVIRONMENT: "sandbox",

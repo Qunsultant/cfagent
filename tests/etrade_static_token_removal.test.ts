@@ -13,6 +13,8 @@
  *  - A valid stored per-user token is still served exactly as before.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import {
   getValidTokens,
   getETradeAuthStatus,
@@ -54,6 +56,11 @@ function envWithStaticPair(): Env {
     ETRADE_OAUTH_TOKEN: "static_tok",
     ETRADE_OAUTH_TOKEN_SECRET: "static_secret",
     SESSION_STORE: makeSessionStore() as any,
+    // #7126 (#6803 Credentials family): the token store lives
+    // on D1 — fresh MockD1Database plus the field-encryption
+    // key, so the façade seeds through the D1 broker adapter.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   } as Env;
 }
 

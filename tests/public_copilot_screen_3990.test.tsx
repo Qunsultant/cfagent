@@ -29,6 +29,40 @@
  * platform resolve their credential through it).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+// #7126 (#6803 Credentials family) — jsdom cannot import
+// tests/mock-d1.ts (node:sqlite), so the D1 credential adapter
+// is stubbed with the same in-memory KvLike the accountpanels
+// suite uses (tests/accountpanels_aop_messages_2573.test.ts):
+// one shared Map keyed by the full credential key. The real D1
+// adapter — migration 0105, encryption at rest, TTL enforcement
+// — is covered by the node-environment credential tests
+// (tests/iaaa_credentials_d1_7126.test.ts). The stub store is
+// cleared per test.
+const { stubBrokerRows, stubBrokerKv } = vi.hoisted(() => {
+  const rows = new Map<string, string>();
+  const kv = () => ({
+    get: async (key: string) => rows.get(key) ?? null,
+    put: async (key: string, value: string) => {
+      rows.set(key, value);
+    },
+    delete: async (key: string) => {
+      rows.delete(key);
+    },
+    listEntries: async (prefix: string) =>
+      [...rows.entries()]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, value]) => ({ key, value })),
+  });
+  return { stubBrokerRows: rows, stubBrokerKv: kv };
+});
+vi.mock("../src/data/d1CredentialAdapter", () => ({
+  createD1CredentialDb: () => ({}),
+  ensureIaaaCredentialsSchema: async () => {},
+  createD1ServiceTokenKv: () => stubBrokerKv(),
+  createD1ApiKeyKv: () => stubBrokerKv(),
+  createD1BrokerKv: () => stubBrokerKv(),
+  createD1AgentAccessKv: () => stubBrokerKv(),
+}));
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
@@ -172,7 +206,12 @@ function installFakeMcp(calls: RpcCall[]) {
   );
 }
 
-const ENV = {} as unknown as Env;
+// #7126 (#6803 Credentials family): the Public token store lives
+// on D1 — the env carries a dummy AGENT_DB presence marker; the
+// broker adapter itself is the in-memory stub mocked at the top
+// of this file (jsdom cannot import the node:sqlite
+// MockD1Database).
+const ENV = { AGENT_DB: {} as unknown as D1Database } as unknown as Env;
 const LOGIN = "trader_3990d";
 
 function makeOrm(): DatabaseORM {
@@ -204,6 +243,7 @@ async function previewDraft(orm: DatabaseORM): Promise<string> {
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  stubBrokerRows.clear();
 });
 
 afterEach(() => {

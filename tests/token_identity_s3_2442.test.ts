@@ -17,7 +17,18 @@
  * so the verdict, not the client, is what is pinned.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { randomBytes } from "node:crypto";
 import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
+import {
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../src/data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "../src/security/fieldEncryption";
+import {
+  D1LoginAliasStore,
+  createD1SessionDb,
+} from "../src/data/d1SessionAdapter";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { fetchBrokerBalanceSnapshot } from "../src/agents/orchestrator/autopilot";
 import { handleEtradeDiagnostics } from "../src/server/routes/handlers/etradeBrokerDiagnostics";
@@ -48,18 +59,62 @@ function expiredToken(userLogin: string) {
   return freshToken(userLogin, new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString());
 }
 
-function aliasRecord(githubLogin: string, internalUserId: string) {
-  return { githubLogin, internalUserId, recordedAtMs: 1, source: "wired-login" };
+/**
+ * #7126 (#6803 Credentials family): alias + token seeds land in D1
+ * now — alias rows through the D1 alias store, token rows through
+ * the D1 broker kv (exact key + JSON value, so a seeded storedAt
+ * is preserved). The SESSION_STORE fake stays as the binding only.
+ */
+async function seedAlias(env: Env, login: string, internalId: string, aliasLogin: string) {
+  const aliases = new D1LoginAliasStore(
+    createD1SessionDb(env.AGENT_DB as unknown as D1Database),
+  );
+  // #7126: the alias (pre-rename) login-kind row is recorded
+  // FIRST — D1 derives the user-row's login from the earliest
+  // login-kind row for the user (resolveLoginByUserId), so the
+  // pre-rename login stays the alias login the token candidates
+  // try (etradeOAuth tokenCandidateKeys). The DO fixture carried
+  // the alias login in the user-row's value; D1 carries it as
+  // the earliest login-kind row, exactly as a real rename leaves
+  // it (old login row stays, new login row is added).
+  await aliases.record({
+    aliasKey: `iaaa-alias:login:${aliasLogin}`,
+    internalUserId: internalId,
+    kind: "login",
+    createdAtMs: 1,
+  });
+  await aliases.record({
+    aliasKey: `iaaa-alias:login:${login}`,
+    internalUserId: internalId,
+    kind: "login",
+    createdAtMs: 1,
+  });
+  await aliases.record({
+    aliasKey: `iaaa-alias:user:${internalId}`,
+    internalUserId: internalId,
+    kind: "user",
+    createdAtMs: 1,
+  });
 }
 
-function seedAlias(fake: ReturnType<typeof makeFakeSessionStore>, login: string, internalId: string, aliasLogin: string) {
-  fake.seed("sessions", `iaaa-alias:login:${login}`, aliasRecord(login, internalId));
-  fake.seed("sessions", `iaaa-alias:user:${internalId}`, aliasRecord(aliasLogin, internalId));
+async function seedBrokerKey(env: Env, key: string, value: unknown): Promise<void> {
+  const broker = createD1BrokerKv(
+    createD1CredentialDb(env.AGENT_DB as unknown as D1Database),
+    createFieldEncryptionService(env),
+  );
+  await broker.put(key, typeof value === "string" ? value : JSON.stringify(value));
 }
 
 function envWithStore(extra: Record<string, unknown> = {}) {
   const fake = makeFakeSessionStore();
-  const env = { SESSION_STORE: fake.namespace, ...extra } as unknown as Env;
+  const env = {
+    SESSION_STORE: fake.namespace,
+    // #7126: the token store lives on D1 — fresh MockD1Database
+    // plus the field-encryption key.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+    ...extra,
+  } as unknown as Env;
   return { fake, env };
 }
 
@@ -78,9 +133,9 @@ describe("S3 autoRenewETradeTokens identity pass-through", () => {
     );
   });
   it("internal-id token + alias record → read hits (renewal attempted, not 'no tokens')", async () => {
-    const { fake, env } = envWithStore();
-    seedAlias(fake, LOGIN, INTERNAL_ID, ALIAS_LOGIN);
-    fake.seed("etrade", `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
+    const { env } = envWithStore();
+    await seedAlias(env, LOGIN, INTERNAL_ID, ALIAS_LOGIN);
+    await seedBrokerKey(env, `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
     const service = new ScheduledTasksService(env, undefined, LOGIN);
     const res = await service.autoRenewETradeTokens(LOGIN, "TEST");
     // No consumer creds in env, so the renewal itself declines — but the
@@ -90,8 +145,8 @@ describe("S3 autoRenewETradeTokens identity pass-through", () => {
   });
 
   it("internal-id token, NO alias record → today's behavior: 'No active tokens'", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
+    const { env } = envWithStore();
+    await seedBrokerKey(env, `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
     const service = new ScheduledTasksService(env, undefined, LOGIN);
     const res = await service.autoRenewETradeTokens(LOGIN, "TEST");
     expect(res.success).toBe(true);
@@ -100,9 +155,9 @@ describe("S3 autoRenewETradeTokens identity pass-through", () => {
   });
 
   it("alias-login token + alias records → read hits", async () => {
-    const { fake, env } = envWithStore();
-    seedAlias(fake, LOGIN, INTERNAL_ID, ALIAS_LOGIN);
-    fake.seed("etrade", `etrade:token:TEST:${ALIAS_LOGIN}`, freshToken(LOGIN));
+    const { env } = envWithStore();
+    await seedAlias(env, LOGIN, INTERNAL_ID, ALIAS_LOGIN);
+    await seedBrokerKey(env, `etrade:token:TEST:${ALIAS_LOGIN}`, freshToken(LOGIN));
     const service = new ScheduledTasksService(env, undefined, LOGIN);
     const res = await service.autoRenewETradeTokens(LOGIN, "TEST");
     expect(res.success).toBe(false);
@@ -110,8 +165,8 @@ describe("S3 autoRenewETradeTokens identity pass-through", () => {
   });
 
   it("login-key token, no alias → today's behavior preserved (read hits)", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", `etrade:token:TEST:${LOGIN}`, freshToken(LOGIN));
+    const { env } = envWithStore();
+    await seedBrokerKey(env, `etrade:token:TEST:${LOGIN}`, freshToken(LOGIN));
     const service = new ScheduledTasksService(env, undefined, LOGIN);
     const res = await service.autoRenewETradeTokens(LOGIN, "TEST");
     expect(res.success).toBe(false);
@@ -119,8 +174,8 @@ describe("S3 autoRenewETradeTokens identity pass-through", () => {
   });
 
   it("unknown login + another login's token → 'No active', never sideways", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", `etrade:token:TEST:${OTHER}`, freshToken(OTHER));
+    const { env } = envWithStore();
+    await seedBrokerKey(env, `etrade:token:TEST:${OTHER}`, freshToken(OTHER));
     const service = new ScheduledTasksService(env, undefined, LOGIN);
     const res = await service.autoRenewETradeTokens("ghost", "TEST");
     expect(res.success).toBe(true);
@@ -140,25 +195,25 @@ describe("S3 autopilot balance-snapshot verdict identity pass-through", () => {
   }
 
   it("internal-id token + alias record → snapshot returned", async () => {
-    const { fake, env } = envWithStore();
-    seedAlias(fake, LOGIN, INTERNAL_ID, ALIAS_LOGIN);
-    fake.seed("etrade", `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
+    const { env } = envWithStore();
+    await seedAlias(env, LOGIN, INTERNAL_ID, ALIAS_LOGIN);
+    await seedBrokerKey(env, `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
     spyClient();
     const snap = await fetchBrokerBalanceSnapshot(undefined, undefined, { env } as never, LOGIN, "TEST");
     expect(snap).toEqual({ balance: 42 });
   });
 
   it("internal-id token, NO alias record → null (today's behavior)", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
+    const { env } = envWithStore();
+    await seedBrokerKey(env, `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
     spyClient();
     const snap = await fetchBrokerBalanceSnapshot(undefined, undefined, { env } as never, LOGIN, "TEST");
     expect(snap).toBeNull();
   });
 
   it("unknown login + another login's token → null, never sideways", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", `etrade:token:TEST:${OTHER}`, freshToken(OTHER));
+    const { env } = envWithStore();
+    await seedBrokerKey(env, `etrade:token:TEST:${OTHER}`, freshToken(OTHER));
     spyClient();
     const snap = await fetchBrokerBalanceSnapshot(undefined, undefined, { env } as never, "ghost", "TEST");
     expect(snap).toBeNull();
@@ -184,9 +239,9 @@ describe("S3 broker diagnostics verdict identity pass-through", () => {
   }
 
   it("internal-id token + alias record → healthy", async () => {
-    const { fake, env } = envWithStore();
-    seedAlias(fake, LOGIN, INTERNAL_ID, ALIAS_LOGIN);
-    fake.seed("etrade", `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
+    const { env } = envWithStore();
+    await seedAlias(env, LOGIN, INTERNAL_ID, ALIAS_LOGIN);
+    await seedBrokerKey(env, `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
     spyClient();
     const body = await runDiagnostics(env, LOGIN);
     expect(body.status).toBe("healthy");
@@ -194,8 +249,8 @@ describe("S3 broker diagnostics verdict identity pass-through", () => {
   });
 
   it("internal-id token, NO alias record → auth_required (today's behavior)", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
+    const { env } = envWithStore();
+    await seedBrokerKey(env, `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
     spyClient();
     const body = await runDiagnostics(env, LOGIN);
     expect(body.status).toBe("auth_required");
@@ -203,8 +258,8 @@ describe("S3 broker diagnostics verdict identity pass-through", () => {
   });
 
   it("unknown login + another login's token → auth_required, never sideways", async () => {
-    const { fake, env } = envWithStore();
-    fake.seed("etrade", `etrade:token:TEST:${OTHER}`, freshToken(OTHER));
+    const { env } = envWithStore();
+    await seedBrokerKey(env, `etrade:token:TEST:${OTHER}`, freshToken(OTHER));
     spyClient();
     const body = await runDiagnostics(env, "ghost");
     expect(body.status).toBe("auth_required");
@@ -227,8 +282,8 @@ describe("S3 Worker 03:00 renewal pass identity pass-through", () => {
   }
 
   it("internal-id entry + alias record → renewed, upstream called once", async () => {
-    const { fake, env } = renewEnv();
-    seedAlias(fake, LOGIN, INTERNAL_ID, ALIAS_LOGIN);
+    const { env } = renewEnv();
+    await seedAlias(env, LOGIN, INTERNAL_ID, ALIAS_LOGIN);
     // #2587: anchor the seed inside the current ET day. isTokenExpiredEt
     // expires a token at the ET midnight after it was stored, so a plain
     // now−1h seed falls on the previous ET day between 00:00–01:00 ET and
@@ -242,7 +297,7 @@ describe("S3 Worker 03:00 renewal pass identity pass-through", () => {
       Math.min(getMidnightEtUtcMs(nowMs) + 60 * 1000, nowMs),
     );
     const seededAt = new Date(seededAtMs).toISOString();
-    fake.seed("etrade", `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN, seededAt));
+    await seedBrokerKey(env, `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN, seededAt));
     const fetchSpy = stubRenewUpstream();
     const counts = await renewAllStoredETradeTokens(env);
     expect(counts).toEqual({ renewed: 1, skipped: 0, failed: 0 });
@@ -256,8 +311,8 @@ describe("S3 Worker 03:00 renewal pass identity pass-through", () => {
   });
 
   it("internal-id entry, NO alias record → failed, upstream never called", async () => {
-    const { fake, env } = renewEnv();
-    fake.seed("etrade", `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
+    const { env } = renewEnv();
+    await seedBrokerKey(env, `etrade:token:TEST:${INTERNAL_ID}`, freshToken(LOGIN));
     const fetchSpy = stubRenewUpstream();
     const counts = await renewAllStoredETradeTokens(env);
     expect(counts).toEqual({ renewed: 0, skipped: 0, failed: 1 });
@@ -265,8 +320,8 @@ describe("S3 Worker 03:00 renewal pass identity pass-through", () => {
   });
 
   it("login-key entry, no alias → today's behavior preserved (renewed)", async () => {
-    const { fake, env } = renewEnv();
-    fake.seed("etrade", `etrade:token:TEST:${LOGIN}`, freshToken(LOGIN));
+    const { env } = renewEnv();
+    await seedBrokerKey(env, `etrade:token:TEST:${LOGIN}`, freshToken(LOGIN));
     const fetchSpy = stubRenewUpstream();
     const counts = await renewAllStoredETradeTokens(env);
     expect(counts).toEqual({ renewed: 1, skipped: 0, failed: 0 });
@@ -274,13 +329,13 @@ describe("S3 Worker 03:00 renewal pass identity pass-through", () => {
   });
 
   it("orphan entry + another login's token → failed, other's token untouched", async () => {
-    const { fake, env } = renewEnv();
+    const { env } = renewEnv();
     // Entry key suffix 'zzz' is no login's key: the value names LOGIN,
     // but LOGIN has no login key and no alias record, so the renewal
     // must miss — never by reading the other login's token. The other
     // login's token sits under an unscoped key (listed, regex-skipped).
-    fake.seed("etrade", "etrade:token:TEST:zzz", freshToken(LOGIN));
-    fake.seed("etrade", `etrade:token:${OTHER}`, freshToken(OTHER));
+    await seedBrokerKey(env, "etrade:token:TEST:zzz", freshToken(LOGIN));
+    await seedBrokerKey(env, `etrade:token:${OTHER}`, freshToken(OTHER));
     const fetchSpy = stubRenewUpstream();
     const counts = await renewAllStoredETradeTokens(env);
     expect(counts).toEqual({ renewed: 0, skipped: 0, failed: 1 });
@@ -290,8 +345,8 @@ describe("S3 Worker 03:00 renewal pass identity pass-through", () => {
   });
 
   it("expired entry → skipped, upstream never called (skip rule preserved)", async () => {
-    const { fake, env } = renewEnv();
-    fake.seed("etrade", `etrade:token:TEST:${LOGIN}`, expiredToken(LOGIN));
+    const { env } = renewEnv();
+    await seedBrokerKey(env, `etrade:token:TEST:${LOGIN}`, expiredToken(LOGIN));
     const fetchSpy = stubRenewUpstream();
     const counts = await renewAllStoredETradeTokens(env);
     expect(counts).toEqual({ renewed: 0, skipped: 1, failed: 0 });
@@ -299,8 +354,8 @@ describe("S3 Worker 03:00 renewal pass identity pass-through", () => {
   });
 
   it("unscoped entry → regex skip, counted nowhere (skip rule preserved)", async () => {
-    const { fake, env } = renewEnv();
-    fake.seed("etrade", `etrade:token:${LOGIN}`, freshToken(LOGIN));
+    const { env } = renewEnv();
+    await seedBrokerKey(env, `etrade:token:${LOGIN}`, freshToken(LOGIN));
     const fetchSpy = stubRenewUpstream();
     const counts = await renewAllStoredETradeTokens(env);
     expect(counts).toEqual({ renewed: 0, skipped: 0, failed: 0 });

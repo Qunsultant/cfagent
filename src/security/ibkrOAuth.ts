@@ -3,7 +3,7 @@
  * (issues #4676 / #3410, Gap 22).
  *
  * Security invariants:
- * - Tokens live ONLY in the SessionStore Durable Object (namespace "ibkr").
+ * - Tokens live ONLY in D1 (`iaaa_broker_tokens`, migration 0105, #7126) — encrypted at rest.
  * - Tokens never appear in logs, chat responses, exceptions, or client state.
  * - Region gating: IN and JP are refused cleanly with IBKR_REGION_UNAVAILABLE.
  * - v1 is strictly read-only (`mcp.read`); any write/order/trade tool is
@@ -12,7 +12,13 @@
 import type { Env } from "../types";
 import { IBKR_CONFIG, resolveIbkrMcpUrl } from "../config/ibkr";
 import { SESSION_LIMITS } from "../config/sessionLimits";
-import { createStoreKv, type DoNamespaceLike } from "../data/durableKv";
+import { createFieldEncryptionService } from "./fieldEncryption";
+import { auditBrokerCredentialEvent } from "./iaaaAuditStore";
+import {
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../data/d1CredentialAdapter";
+import type { KvLike } from "./kvResilience";
 import { createState, verifyState } from "./session";
 import {
   buildAuthorizationUrl,
@@ -109,14 +115,28 @@ export function filterIbkrV1Tools(
   return toolNames.filter((name) => isIbkrToolAllowedV1(name, pinnedAllowlist));
 }
 
-function getIbkrKv(env: Env) {
-  const ns = (env as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE;
-  if (!ns) return null;
-  return createStoreKv({
-    namespace: ns,
-    namespaceName: IBKR_NAMESPACE,
-    legacyFallback: false,
-  });
+/**
+ * Issue #7126 (#6803 Credentials family) — the IBKR token
+ * store is the D1 credential adapter over
+ * `iaaa_broker_tokens` (migration 0105), unconditionally,
+ * with the token set encrypted at rest (the #6819 seam). An
+ * unbound AGENT_DB is a configuration error, never a DO
+ * fallback; a missing field-encryption key fails a
+ * broker-token WRITE closed with the named
+ * CREDENTIAL_ENCRYPTION_KEY_MISSING (the owner sets
+ * IAAA_FIELD_ENCRYPTION_KEY as a Cloudflare secret).
+ */
+function getIbkrKv(env: Env): KvLike | null {
+  if (!env.AGENT_DB) {
+    throw new Error(
+      "AGENT_DB is not bound: the Credentials family lives on D1 (#7126); " +
+        "no DO fallback remains.",
+    );
+  }
+  return createD1BrokerKv(
+    createD1CredentialDb(env.AGENT_DB),
+    createFieldEncryptionService(env),
+  );
 }
 
 function tokenKey(userLogin: string): string {
@@ -144,15 +164,25 @@ export async function getIbkrTokenSet(env: Env, userLogin: string): Promise<Ibkr
 export async function storeIbkrTokenSet(env: Env, tokenSet: IbkrTokenSet): Promise<void> {
   const kv = getIbkrKv(env);
   if (!kv) {
-    throw new Error("SessionStore Durable Object is not bound; cannot store IBKR tokens.");
+    throw new Error("AGENT_DB is not bound: the Credentials family lives on D1 (#7126); cannot store IBKR tokens.");
   }
   await kv.put(tokenKey(tokenSet.userLogin), JSON.stringify(tokenSet));
+  // #7126: the connect/refresh write audits through the canonical store.
+  await auditBrokerCredentialEvent(env, "broker_token.stored", tokenSet.userLogin);
 }
 
 export async function revokeIbkrConnection(env: Env, userLogin: string): Promise<void> {
   const kv = getIbkrKv(env);
   if (!kv || !userLogin) return;
+  // #7126: audit only an ACTUAL revocation — a no-op delete is
+  // not a revocation event (same rule as the sibling broker
+  // revokes: logout paths revoke unconditionally).
+  const hadTokens = (await getIbkrTokenSet(env, userLogin)) !== null;
   await kv.delete(tokenKey(userLogin));
+  // #7126: the revocation audits through the canonical store.
+  if (hadTokens) {
+    await auditBrokerCredentialEvent(env, "broker_token.revoked", userLogin);
+  }
 }
 
 export async function recordIbkrDiscoveredTools(
@@ -230,7 +260,7 @@ export async function startIbkrOAuth(input: {
 
   const kv = getIbkrKv(input.env);
   if (!kv) {
-    throw new Error("SessionStore Durable Object is not bound; cannot initiate IBKR OAuth.");
+    throw new Error("AGENT_DB is not bound: the Credentials family lives on D1 (#7126); cannot initiate IBKR OAuth.");
   }
 
   const doFetch = input.fetchImpl ?? fetch;
@@ -282,7 +312,7 @@ export async function completeIbkrOAuthCallback(input: {
 }): Promise<IbkrConnectionDescription> {
   const kv = getIbkrKv(input.env);
   if (!kv) {
-    throw new Error("SessionStore Durable Object is not bound; cannot complete IBKR OAuth.");
+    throw new Error("AGENT_DB is not bound: the Credentials family lives on D1 (#7126); cannot complete IBKR OAuth.");
   }
 
   const stateValid = await verifyState(input.env, input.state);

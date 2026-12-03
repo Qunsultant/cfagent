@@ -46,7 +46,22 @@
 import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
 import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
 import { isLoginShaped } from "../../../security/serviceIdentity";
+// NOTE (#7126): sessionStore is used ONLY by the
+// membershipStore fallback below (a #7036 leftover — the
+// Memberships family's wiring, not this slice). Every
+// credential read in this file is D1.
 import { sessionStore } from "../../../security/session";
+import {
+  IAAA_AUDIT_POLICY_VERSION,
+  recordAuditEvent,
+} from "../../../security/iaaaAudit";
+import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
+import {
+  createD1AgentAccessKv,
+  createD1CredentialDb,
+} from "../../../data/d1CredentialAdapter";
+import { createD1SessionFamilyPorts } from "../../../data/d1SessionAdapter";
+import { createD1AliasKv } from "../../../security/d1AliasKv";
 import {
   createDelegation,
   revokeDelegation,
@@ -70,7 +85,7 @@ import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface DelegationRouteDeps {
-  /** Worker env (carries the SESSION_STORE binding). */
+  /** Worker env (carries the AGENT_DB binding). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
   audit(
@@ -123,7 +138,15 @@ export async function resolveDelegationCaller(
   if (!isLoginShaped(login)) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
-  const kv = deps.aliasKv ?? sessionStore(deps.env);
+  // #7126 (#6803 Credentials family): the alias, grant, and
+  // delegation stores are D1. The alias reads the D1 alias
+  // store (#7079 rides with this slice); grants/delegations
+  // read/write `iaaa_agent_access` (migration 0105) via the
+  // D1 credential adapter. An unbound AGENT_DB is a
+  // configuration error, never a DO fallback. (The
+  // membershipStore fallback below is the Memberships
+  // family's wiring — a #7036 leftover, not this slice.)
+  const kv = deps.aliasKv ?? createD1AliasKv(createD1SessionFamilyPorts(deps.env).aliases);
   const internalUserId = await lookupInternalUserIdByLogin(kv, login);
   if (!internalUserId) {
     return jsonError(
@@ -135,9 +158,57 @@ export async function resolveDelegationCaller(
     login,
     internalUserId,
     membershipStore: deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env)),
-    delegationStore: deps.delegationStore ?? createKvDelegationStore(sessionStore(deps.env)),
-    grantStore: deps.grantStore ?? createKvAgentGrantStore(sessionStore(deps.env)),
+    delegationStore: deps.delegationStore ?? createKvDelegationStore(d1AgentAccessKv(deps.env)),
+    grantStore: deps.grantStore ?? createKvAgentGrantStore(d1AgentAccessKv(deps.env)),
   };
+}
+
+/**
+ * Issue #7126 — the D1 agent-access KvLike for one env
+ * (the `iaaa_agent_access` table, migration 0105).
+ */
+function d1AgentAccessKv(env: Env): KvLike {
+  if (!env.AGENT_DB) {
+    throw new Error(
+      "AGENT_DB is not bound: the Credentials family lives on D1 (#7126); " +
+        "no DO fallback remains.",
+    );
+  }
+  return createD1AgentAccessKv(createD1CredentialDb(env.AGENT_DB));
+}
+
+/**
+ * Issue #7126 — best-effort canonical audit for delegation
+ * lifecycle changes: one event per actual create/revoke in
+ * the D1 canonical audit store (recordAuditEvent over
+ * iaaa_audit_events), alongside the existing orchestrator
+ * funnel (deps.audit). Best-effort by design — an audit
+ * failure never fails the delegation operation (the funnel's
+ * own rule); the create/revoke already happened.
+ */
+async function auditDelegationCanonical(
+  env: Env,
+  action: "delegation.created" | "delegation.revoked",
+  actorInternalUserId: string,
+  tenantId: string,
+): Promise<void> {
+  try {
+    await recordAuditEvent(createWiredAuditStore(env), {
+      timestamp: Date.now(),
+      type: "iaaa.lifecycle",
+      actorPrincipalId: actorInternalUserId,
+      actorType: "human",
+      initiatingPrincipalId: actorInternalUserId,
+      tenantId,
+      correlationId: crypto.randomUUID(),
+      action,
+      decision: "allow",
+      policyVersion: IAAA_AUDIT_POLICY_VERSION,
+      outcome: "succeeded",
+    });
+  } catch {
+    // Best-effort: the delegation operation stands.
+  }
 }
 
 async function createDelegationRoute(
@@ -216,6 +287,7 @@ async function createDelegationRoute(
     delegateAgentId: result.delegation.delegateAgentId,
     tenantId,
   });
+  await auditDelegationCanonical(deps.env, "delegation.created", caller.internalUserId, tenantId);
   return Response.json({ ok: true, delegation: result.delegation }, { status: 201 });
 }
 
@@ -260,6 +332,7 @@ async function revokeDelegationRoute(
     delegator: caller.internalUserId,
     grantsRevoked,
   });
+  await auditDelegationCanonical(deps.env, "delegation.revoked", caller.internalUserId, delegation.tenantId);
   return Response.json({ ok: true, revoked: true, delegationId, grantsRevoked });
 }
 

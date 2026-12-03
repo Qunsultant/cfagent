@@ -18,6 +18,8 @@
  *    under an internal id is found by that id.
  */
 import { describe, it, expect } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { getUserDid, getLoginDid, getDisplayUserDid } from "../src/agents/did";
 import { getSessionDid } from "../src/security/iaaaLoginKey";
 import {
@@ -34,6 +36,34 @@ import {
 } from "../src/security/etradeOAuth";
 import { makeFakeSessionStore } from "./fake-session-store";
 import type { Env } from "../src/types";
+import { createD1SessionDb, D1LoginAliasStore } from "../src/data/d1SessionAdapter";
+
+/**
+ * #7126 (#6803 Credentials family): the alias the token read
+ * resolves now lives in the D1 alias store, not the SessionStore
+ * DO — record both rows (login-kind + user-kind) the D1 alias
+ * kv reconstructs the LoginAlias from. (The DO-name cutover
+ * tests below still seed the DO kv: resolveDoNameForUser reads
+ * the DO alias by design.)
+ */
+async function recordD1Alias(env: Env, login: string, internalUserId: string): Promise<void> {
+  const aliases = new D1LoginAliasStore(
+    createD1SessionDb(env.AGENT_DB as unknown as D1Database),
+  );
+  const nowMs = Date.now();
+  await aliases.record({
+    aliasKey: `iaaa-alias:login:${login}`,
+    internalUserId,
+    kind: "login",
+    createdAtMs: nowMs,
+  });
+  await aliases.record({
+    aliasKey: `iaaa-alias:user:${internalUserId}`,
+    internalUserId,
+    kind: "user",
+    createdAtMs: nowMs,
+  });
+}
 
 function makeEnv() {
   const { namespace } = makeFakeSessionStore();
@@ -43,6 +73,11 @@ function makeEnv() {
     ET_API_SECRET: "test-secret",
     ET_BASE_URL: "https://apisb.etrade.com/v1",
     SESSION_STORE: namespace,
+    // #7126 (#6803 Credentials family): the token store lives
+    // on D1 — fresh MockD1Database plus the field-encryption
+    // key, so the façade seeds through the D1 broker adapter.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   } as unknown as Env;
 }
 
@@ -188,13 +223,10 @@ describe("E*TRADE token dual-read (#1759)", () => {
   it("rename: a token stored under the old login is found via the alias", async () => {
     const env = makeEnv();
     await storeAccessTokens(env, "octo-old", "tok-old", "sec-old");
-    const kv = sessionStore(env);
-    const recorded = await recordLoginAlias(kv, {
-      githubLogin: "octo-old",
-      internalUserId: "user-1",
-      nowMs: 1000,
-    });
-    expect(recorded.ok).toBe(true);
+    // #7126: the alias lives in D1 now — the token read resolves
+    // it from the D1 alias store (a successful record is the
+    // assertion; a conflicting alias throws).
+    await recordD1Alias(env, "octo-old", "user-1");
     const found = await getStoredTokens(env, "octo-new", "TEST", {
       internalUserId: "user-1",
     });
@@ -215,12 +247,8 @@ describe("E*TRADE token dual-read (#1759)", () => {
   it("rename: a request-token secret stored under the old login is found via the alias", async () => {
     const env = makeEnv();
     await storeRequestTokenSecret(env, "octo-old", "req-old", "reqsec-old");
-    const kv = sessionStore(env);
-    await recordLoginAlias(kv, {
-      githubLogin: "octo-old",
-      internalUserId: "user-1",
-      nowMs: 1000,
-    });
+    // #7126: the alias lives in D1 now (see the token test above).
+    await recordD1Alias(env, "octo-old", "user-1");
     const found = await getRequestTokenSecret(env, "octo-new", "TEST", {
       internalUserId: "user-1",
     });

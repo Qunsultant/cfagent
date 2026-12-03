@@ -28,12 +28,15 @@
  * is drop + reconnect signal.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { makeFakeSessionStore } from "./fake-session-store";
 
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeService } from "../src/services/etrade";
 import {
   getValidTokens,
+  revokeStoredTokens,
   storeAccessTokens,
 } from "../src/security/etradeOAuth";
 import { propagateBrokerTokenRejection } from "../src/security/brokerTokenRejection";
@@ -103,6 +106,11 @@ function makeEnvWithStore(): { env: Env; store: Map<string, string> } {
     ET_BASE_URL: "https://apisb.etrade.com/v1",
     SESSION_STORE: namespace,
     ETRADE_KV: kv,
+    // #7126 (#6803 Credentials family): the token store lives
+    // on D1 — fresh MockD1Database plus the field-encryption
+    // key, so the façade seeds through the D1 broker adapter.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     ORCHESTRATOR_AGENT: {} as any,
     AGENT_SESSIONS: {} as any,
     ASSETS: {} as any,
@@ -211,12 +219,17 @@ describe("401 token_rejected propagation (#2441)", () => {
 
 describe("client identity pass-through (#2441)", () => {
   it("a token stored only under an internal-id key is visible only to the client carrying that identity", async () => {
-    const { env, store } = makeEnvWithStore();
+    const { env } = makeEnvWithStore();
     await storeAccessTokens(env, USER, FAKE_TOKEN, FAKE_TOKEN_SECRET, undefined, {
       internalUserId: INTERNAL_ID,
     });
-    // Leave only the internal-id key: delete the login-scoped twin.
-    store.delete(`etrade:etrade:token:TEST:${USER}`);
+    // Leave only the internal-id key: revoke the login-scoped twin
+    // through the public API (identity-less revoke deletes exactly
+    // the login-scoped key set — the internal-id key is only in
+    // the set when the identity is passed). #7126: the twin lives
+    // in the D1 broker table now, so deleting the DO store's copy
+    // would be a no-op.
+    await revokeStoredTokens(env, USER);
 
     const fetchSpy = stubFetch(401, TOKEN_REJECTED_BODY);
     const noIdentity = new ETradeRestClient(env, USER);

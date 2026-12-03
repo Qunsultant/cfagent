@@ -20,6 +20,8 @@
  *    once no path can present an execution without broker evidence.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -292,6 +294,11 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
       ETRADE_OAUTH_TOKEN_SECRET: MOCK_TSECRET,
       ETRADE_ENVIRONMENT: "sandbox",
       SESSION_STORE: makeSessionStore() as any,
+      // #7126 (#6803 Credentials family): the token store lives
+      // on D1 — fresh MockD1Database plus the field-encryption
+      // key, so the façade seeds through the D1 broker adapter.
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     } as Env;
     await storeAccessTokens(env, "boss", MOCK_TOKEN, MOCK_TSECRET, "TEST");
 

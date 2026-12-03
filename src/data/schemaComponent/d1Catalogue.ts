@@ -8,7 +8,7 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 345 statements. The
+ * Contents: 354 statements. The
  * pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. The one re-create of an
@@ -4567,6 +4567,149 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #7126 (#6803 Credentials family) — service tokens
+    // on D1 (migration 0105). One row per token; token_hash is
+    // the verify lookup (SHA-256 only — the secret itself is
+    // never stored); record_json is the lossless
+    // ServiceTokenRecord (label, prefix, roles, createdBy,
+    // lastUsedAtMs). Zero data migration: the table starts
+    // empty; pre-slice tokens are re-issued through the
+    // Service Tokens panel.
+    code: "schema.d1.iaaa_service_tokens.create_table",
+    plane: "d1",
+    table: "iaaa_service_tokens",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_service_tokens (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL,
+  tenant_id TEXT,
+  service_login TEXT NOT NULL,
+  service_internal_user_id TEXT NOT NULL,
+  expires_at_ms INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  revoked_at_ms INTEGER,
+  created_at_ms INTEGER NOT NULL,
+  record_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_service_tokens.create_index_iaaa_service_tokens_token_hash_idx",
+    plane: "d1",
+    table: "iaaa_service_tokens",
+    index: "iaaa_service_tokens_token_hash_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_service_tokens_token_hash_idx
+  ON iaaa_service_tokens (token_hash)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_service_tokens.create_index_iaaa_service_tokens_tenant_id_idx",
+    plane: "d1",
+    table: "iaaa_service_tokens",
+    index: "iaaa_service_tokens_tenant_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_service_tokens_tenant_id_idx
+  ON iaaa_service_tokens (tenant_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7126 (#6803 Credentials family) — per-user MCP API
+    // keys on D1 (migration 0105). One row per key; key_hash is
+    // the verify lookup (SHA-256 only); internal_user_id carries
+    // the minting login (API keys are login-bound); record_json
+    // is the lossless ApiKeyRecord. Revocation deletes the row.
+    code: "schema.d1.iaaa_api_keys.create_table",
+    plane: "d1",
+    table: "iaaa_api_keys",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_api_keys (
+  id TEXT PRIMARY KEY,
+  key_hash TEXT NOT NULL,
+  internal_user_id TEXT NOT NULL,
+  tenant_id TEXT,
+  expires_at_ms INTEGER,
+  status TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL,
+  record_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_api_keys.create_index_iaaa_api_keys_key_hash_idx",
+    plane: "d1",
+    table: "iaaa_api_keys",
+    index: "iaaa_api_keys_key_hash_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_api_keys_key_hash_idx
+  ON iaaa_api_keys (key_hash)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_api_keys.create_index_iaaa_api_keys_internal_user_id_idx",
+    plane: "d1",
+    table: "iaaa_api_keys",
+    index: "iaaa_api_keys_internal_user_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_api_keys_internal_user_id_idx
+  ON iaaa_api_keys (internal_user_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7126 (#6803 Credentials family) — broker OAuth
+    // token sets on D1 (migration 0105). One row per credential
+    // key (the full etrade/ibkr/public key is the id);
+    // token_set_json holds the ENCRYPTED token set (the AES-GCM
+    // v1 envelope from src/security/fieldEncryption.ts, #6819
+    // seam) — plaintext is never stored. internal_user_id is
+    // the best-effort owner, indexed for the per-user read.
+    code: "schema.d1.iaaa_broker_tokens.create_table",
+    plane: "d1",
+    table: "iaaa_broker_tokens",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_broker_tokens (
+  id TEXT PRIMARY KEY,
+  internal_user_id TEXT,
+  broker TEXT NOT NULL,
+  token_set_json TEXT NOT NULL,
+  expires_at_ms INTEGER,
+  status TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL,
+  updated_at_ms INTEGER NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_broker_tokens.create_index_iaaa_broker_tokens_internal_user_id_idx",
+    plane: "d1",
+    table: "iaaa_broker_tokens",
+    index: "iaaa_broker_tokens_internal_user_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_broker_tokens_internal_user_id_idx
+  ON iaaa_broker_tokens (internal_user_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7126 (#6803 Credentials family) — agent
+    // authorization grants/delegations on D1 (migration 0105).
+    // One row per agent (agent:<kind>:<slug> PK); grants_json
+    // is the agent's AgentGrant array, delegation_json the
+    // Delegation array where this agent is the delegate.
+    code: "schema.d1.iaaa_agent_access.create_table",
+    plane: "d1",
+    table: "iaaa_agent_access",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_agent_access (
+  agent_id TEXT PRIMARY KEY,
+  grants_json TEXT NOT NULL,
+  delegation_json TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL,
+  updated_at_ms INTEGER NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -5105,6 +5248,20 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_tenant_id_idx",
     "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_actor_id_idx",
     "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_action_idx",
+  ],
+  // Issue #7126 (#6803 Credentials family) — service tokens,
+  // API keys, broker tokens, agent access on D1 (4 tables +
+  // 5 indexes): 9 statements.
+  105: [
+    "schema.d1.iaaa_service_tokens.create_table",
+    "schema.d1.iaaa_service_tokens.create_index_iaaa_service_tokens_token_hash_idx",
+    "schema.d1.iaaa_service_tokens.create_index_iaaa_service_tokens_tenant_id_idx",
+    "schema.d1.iaaa_api_keys.create_table",
+    "schema.d1.iaaa_api_keys.create_index_iaaa_api_keys_key_hash_idx",
+    "schema.d1.iaaa_api_keys.create_index_iaaa_api_keys_internal_user_id_idx",
+    "schema.d1.iaaa_broker_tokens.create_table",
+    "schema.d1.iaaa_broker_tokens.create_index_iaaa_broker_tokens_internal_user_id_idx",
+    "schema.d1.iaaa_agent_access.create_table",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

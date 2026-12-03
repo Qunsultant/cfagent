@@ -13,7 +13,7 @@
  * challenge, RFC 9728), authorization-URL building, code exchange,
  * refresh grant. CSRF state uses the established session.ts
  * createState/verifyState primitives. This module owns only what is
- * Public-specific: the token-set record + its SessionStore keys, the
+ * Public-specific: the token-set record + its D1 broker keys, the
  * pending-flow record, discovery against the MCP resource, the
  * Client ID Metadata Document, and the token source the data
  * provider's adapter consumes.
@@ -39,9 +39,15 @@
 
 import type { Env } from "../types";
 import { SESSION_LIMITS } from "../config/sessionLimits";
-import { createStoreKv, type DoNamespaceLike } from "../data/durableKv";
+import {
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "./fieldEncryption";
+import { auditBrokerCredentialEvent } from "./iaaaAuditStore";
 import { type KvLike } from "./kvResilience";
 import {
+  createTokenFamilyBucketKv,
   createTokenPorts,
   isTokenPortsEnabled,
 } from "../data/createTokenPorts";
@@ -123,39 +129,59 @@ export interface PublicOAuthPending {
   createdAt: number;
 }
 
-// Token storage keys (SessionStore DO, namespace "public") — the
+// Token storage keys (D1 `iaaa_broker_tokens`, #7126) — the
 // etrade keying idiom: provider-prefixed, login-scoped. Public has no
 // TEST/PROD split (one hosted MCP server), so no env segment.
 export const publicTokenKey = (userLogin: string): string => `public:token:${userLogin}`;
 const publicPendingKey = (state: string): string => `public:oauth_pending:${state}`;
 
+/**
+ * Issue #7126 (#6803 Credentials family) — the public token
+ * store is the D1 credential adapter over
+ * `iaaa_broker_tokens` (migration 0105), unconditionally,
+ * with the token set encrypted at rest (the #6819 seam). An
+ * unbound AGENT_DB is a configuration error, never a DO
+ * fallback; a missing field-encryption key fails a
+ * broker-token WRITE closed with the named
+ * CREDENTIAL_ENCRYPTION_KEY_MISSING (the owner sets
+ * IAAA_FIELD_ENCRYPTION_KEY as a Cloudflare secret).
+ */
 function getKv(env: Env): KvLike {
-  return createStoreKv({
-    namespace: env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-    namespaceName: "public",
-    legacyFallback: false,
-  });
+  if (!env.AGENT_DB) {
+    throw new Error(
+      "AGENT_DB is not bound: the Credentials family lives on D1 (#7126); " +
+        "no DO fallback remains.",
+    );
+  }
+  return createD1BrokerKv(
+    createD1CredentialDb(env.AGENT_DB),
+    createFieldEncryptionService(env),
+  );
 }
 
 /**
  * Issue #2434 (#1976 step 5c): the token family's Public port.
  * When TOKEN_PORTS_ENABLED is on, the storage functions below
- * delegate to it (over the SAME SessionStore DO and kv_store
- * table); when off, this module's direct funnel composition
- * above is the serving path, unchanged. Signatures never
- * change either way — existing callers are untouched.
+ * delegate to it (over D1 now — #7126); when off, this
+ * module's direct D1 composition above is the serving path.
+ * Both compositions read/write the same D1 broker table, so
+ * a token written by one reads identically through the other.
+ * Signatures never change either way — existing callers are
+ * untouched.
  */
 function publicTokenPort(env: Env): PublicTokenPort {
   return createTokenPorts(env).public;
 }
 
-/** Stores a confirmed token set in the SessionStore DO. */
+/** Stores a confirmed token set in D1 (`iaaa_broker_tokens`) — connect and refresh both land here, and both audit as issuance through the D1 canonical audit store (#7126). */
 export async function storePublicTokens(env: Env, tokenSet: PublicTokenSet): Promise<void> {
   if (isTokenPortsEnabled(env)) {
     await publicTokenPort(env).storeTokenSet(tokenSet);
+    await auditBrokerCredentialEvent(env, "broker_token.stored", tokenSet.userLogin);
     return;
   }
   await getKv(env).put(publicTokenKey(tokenSet.userLogin), JSON.stringify(tokenSet));
+  await auditBrokerCredentialEvent(env, "broker_token.stored", tokenSet.userLogin);
 }
 
 /** Retrieves the stored token set for a user, or null. */
@@ -178,13 +204,20 @@ export async function getStoredPublicTokens(
   }
 }
 
-/** Deletes the stored token set locally (no upstream call). */
+/** Deletes the stored token set locally (no upstream call) — and audits the revocation through the D1 canonical audit store (#7126), but only when a token was actually revoked: a no-op delete is not a revocation event (same rule as etradeOAuth's revokeStoredTokens). */
 export async function revokeStoredPublicTokens(env: Env, userLogin: string): Promise<void> {
+  const hadTokens = (await getStoredPublicTokens(env, userLogin)) !== null;
   if (isTokenPortsEnabled(env)) {
     await publicTokenPort(env).deleteTokenSet(userLogin);
+    if (hadTokens) {
+      await auditBrokerCredentialEvent(env, "broker_token.revoked", userLogin);
+    }
     return;
   }
   await getKv(env).delete(publicTokenKey(userLogin));
+  if (hadTokens) {
+    await auditBrokerCredentialEvent(env, "broker_token.revoked", userLogin);
+  }
 }
 
 /**
@@ -348,7 +381,7 @@ export type PublicCredentialResolution =
  * (the verify action's seam). The reference names WHERE the token
  * lives, never its value:
  *   sessionstore:<ns>:<key...> — a token-set record in the
- *     SessionStore (the canonical public key is the connect flow's
+ *     D1 broker table (the canonical public key is the connect flow's
  *     own record; other keys holding the same record shape work too).
  *   env:NAME / bare NAME — an environment variable holding a personal
  *     access token (headless deployments).
@@ -379,17 +412,15 @@ export async function resolvePublicCredentialRef(
     // Issue #2434: with TOKEN_PORTS_ENABLED on, the per-call
     // bucket read is the port's readRefRecord operation (the
     // referenced bucket composed by the family's root); off,
-    // the per-call funnel composition here serves, unchanged.
+    // the D1 bucket composition here serves (#7126 — both
+    // compositions read the same D1 broker table). The
+    // "sessionstore:" reference NAME is legacy syntax for the
+    // credential reference; the store behind it is D1 now.
     let raw: string | null;
     if (isTokenPortsEnabled(env)) {
       raw = await publicTokenPort(env).readRefRecord(ns, key);
     } else {
-      const kv = createStoreKv({
-        namespace: env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-        namespaceName: ns,
-        legacyFallback: false,
-      });
-      raw = await kv.get(key);
+      raw = await createTokenFamilyBucketKv(env, ns).get(key);
     }
     if (!raw) {
       return {

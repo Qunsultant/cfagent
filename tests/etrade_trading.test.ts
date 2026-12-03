@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ETradeService } from "../src/services/etrade";
@@ -861,6 +863,11 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
         ETRADE_ACCOUNT_ID_KEY: "acct_83921048",
         ETRADE_ENVIRONMENT: "sandbox",
         SESSION_STORE: sessionStore as any,
+        // #7126 (#6803 Credentials family): the token store lives
+        // on D1 — fresh MockD1Database plus the field-encryption
+        // key, so the façade seeds through the D1 broker adapter.
+        AGENT_DB: new MockD1Database() as unknown as D1Database,
+        IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       } as Env;
       await storeAccessTokens(testEnv, "openaimp", "mock_token", "mock_tsecret", "TEST");
 

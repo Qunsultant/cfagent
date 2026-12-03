@@ -38,6 +38,8 @@
  * no network. Fixture identifiers are plainly synthetic.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockSqlStorage } from "./mock-sql";
 // Issue #3460 slice 3: the unified service reads the broker through the
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
@@ -115,6 +117,9 @@ function optionsEnv() {
     // #6101 step 8: the canonical seam writes D1 agent_reports, so
     // the host env binds a fresh MockD1Database per test.
     AGENT_DB: new MockD1Database() as any,
+    // #7126 (#6803 Credentials family): broker token writes are
+    // encrypted at rest — the env carries the field-encryption key.
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     SESSION_SECRET: "e5b-session-secret",
     GITHUB_CLIENT_ID: "gh_id",
     GITHUB_CLIENT_SECRET: "e5b-github-secret",

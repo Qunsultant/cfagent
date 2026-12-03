@@ -15,6 +15,8 @@
  * be placed directly (no current writer writes it).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import {
   getETradeAuthStatus,
   getETradeTokenScopePresence,
@@ -23,10 +25,42 @@ import {
   revokeStoredTokens,
   type ETradeTokenScopePresence,
 } from "../src/services/etradeOAuth";
-import { recordLoginAlias } from "../src/security/iaaaMigration";
-import { sessionStore } from "../src/security/session";
+import {
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../src/data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "../src/security/fieldEncryption";
+import {
+  createD1SessionDb,
+  D1LoginAliasStore,
+} from "../src/data/d1SessionAdapter";
 import type { Env } from "../src/types";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
+
+/**
+ * #7126 (#6803 Credentials family): the alias the token read
+ * resolves now lives in the D1 alias store, not the SessionStore
+ * DO — record both rows (login-kind + user-kind) the D1 alias
+ * kv reconstructs the LoginAlias from.
+ */
+async function recordD1Alias(env: Env, login: string, internalUserId: string): Promise<void> {
+  const aliases = new D1LoginAliasStore(
+    createD1SessionDb(env.AGENT_DB as unknown as D1Database),
+  );
+  const nowMs = Date.now();
+  await aliases.record({
+    aliasKey: `iaaa-alias:login:${login}`,
+    internalUserId,
+    kind: "login",
+    createdAtMs: nowMs,
+  });
+  await aliases.record({
+    aliasKey: `iaaa-alias:user:${internalUserId}`,
+    internalUserId,
+    kind: "user",
+    createdAtMs: nowMs,
+  });
+}
 
 describe("E*TRADE token scope presence (#2438)", () => {
   let env: Env;
@@ -75,6 +109,11 @@ describe("E*TRADE token scope presence (#2438)", () => {
       ET_API_SECRET: "s",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
       SESSION_STORE: makeSessionStore() as any,
+      // #7126 (#6803 Credentials family): the token store lives
+      // on D1 — fresh MockD1Database plus the field-encryption
+      // key, so the façade seeds through the D1 broker adapter.
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     } as Env;
   });
 
@@ -100,11 +139,7 @@ describe("E*TRADE token scope presence (#2438)", () => {
   });
 
   it("reports only the alias-login key for an alias-stored token", async () => {
-    await recordLoginAlias(sessionStore(env), {
-      githubLogin: ALIAS,
-      internalUserId: INTERNAL_ID,
-      nowMs: Date.now(),
-    });
+    await recordD1Alias(env, ALIAS, INTERNAL_ID);
     await storeAccessTokens(env, ALIAS, "tok-alias", "secret-alias", PROD);
     expect(await getValidTokens(env, LOGIN, PROD)).toBeNull();
     const scopes = await getETradeTokenScopePresence(env, LOGIN, PROD, { internalUserId: INTERNAL_ID });
@@ -112,7 +147,14 @@ describe("E*TRADE token scope presence (#2438)", () => {
   });
 
   it("reports the legacy unscoped key placed directly", async () => {
-    store.set(
+    // #7126: the unscoped key lives in the D1 broker table now —
+    // place it through the broker kv directly (the façade never
+    // writes the legacy unscoped key).
+    const broker = createD1BrokerKv(
+      createD1CredentialDb(env.AGENT_DB as unknown as D1Database),
+      createFieldEncryptionService(env),
+    );
+    await broker.put(
       `etrade:token:${LOGIN}`,
       JSON.stringify({ accessToken: "legacy", accessTokenSecret: "legacy-secret", storedAt: new Date().toISOString(), environment: PROD, userLogin: LOGIN }),
     );

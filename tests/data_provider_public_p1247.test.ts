@@ -26,6 +26,8 @@
  * synthetic non-secret-shaped literal ("test-access-token" etc.).
  */
 import { describe, it, expect, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { MockSqlStorage } from "./mock-sql";
 import {
@@ -420,6 +422,12 @@ function makeFakeSessionStore() {
 function makeEnv(store: ReturnType<typeof makeFakeSessionStore>, extra: Record<string, unknown> = {}): Env {
   return {
     SESSION_STORE: store.namespace as any,
+    // #7126 (#6803 Credentials family): the Public token store
+    // lives on D1 — fresh MockD1Database plus the
+    // field-encryption key, so the façade seeds through the D1
+    // broker adapter.
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     SESSION_SECRET: "test-session-secret",
     APP_BASE_URL: ORIGIN,
     ...extra,
@@ -860,8 +868,15 @@ describe("public token store", () => {
     expect(read?.accessToken).toBe(ACCESS_TOKEN);
     expect(read?.refreshToken).toBe(REFRESH_TOKEN);
     expect(read?.kind).toBe("oauth");
-    // Stored in the SessionStore DO under the "public" namespace.
-    expect(store.data.has(`public::public:token:${LOGIN}`)).toBe(true);
+    // #7126: stored in the D1 iaaa_broker_tokens table now —
+    // read the row straight from the test's MockD1Database
+    // (node:sqlite) instead of the old DO bucket.
+    const d1 = env.AGENT_DB as unknown as MockD1Database;
+    expect(
+      d1.sqlite
+        .prepare("SELECT id FROM iaaa_broker_tokens WHERE id = ?")
+        .get(`public:token:${LOGIN}`),
+    ).not.toBeUndefined();
     await revokeStoredPublicTokens(env, LOGIN);
     expect(await getStoredPublicTokens(env, LOGIN)).toBeNull();
   });

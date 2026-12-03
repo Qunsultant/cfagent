@@ -29,6 +29,7 @@
  * credential-shaped literals.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { randomBytes } from "node:crypto";
 import {
   createInMemoryTokenPorts,
   createTokenPortsFromNamespace,
@@ -64,10 +65,18 @@ import {
   type PublicOAuthPending,
   type PublicTokenSet,
 } from "../src/security/publicOAuth";
-import { recordLoginAlias } from "../src/security/iaaaMigration";
-import { sessionStore } from "../src/security/session";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import {
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../src/data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "../src/security/fieldEncryption";
+import {
+  D1LoginAliasStore,
+  createD1SessionDb,
+} from "../src/data/d1SessionAdapter";
 import { makeFakeSessionStore, type FakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
 const LOGIN = "trader-5c@example.com";
@@ -527,15 +536,73 @@ const flagStates: Array<[string, string | undefined]> = [
   ["flag ON (port composition)", "true"],
 ];
 
-function facadeEnv(fake: FakeSessionStore, flag?: string): Env {
+function facadeEnv(
+  fake: FakeSessionStore,
+  flag?: string,
+  // #7126 (#6803 Credentials family): both compositions read the
+  // SAME D1 table now, so the cross-composition test shares one
+  // D1 + one field-encryption key across its two envs (a different
+  // key could not decrypt what the other composition wrote).
+  // A single-env test gets a fresh kit per call.
+  shared?: { d1: MockD1Database; key: string },
+): Env {
+  const kit = shared ?? {
+    d1: new MockD1Database(),
+    key: randomBytes(32).toString("base64"),
+  };
   return {
     APP_ENV: "TEST",
     ET_API_KEY: "test-consumer-key",
     ET_API_SECRET: "test-consumer-secret",
     ET_BASE_URL: "https://apisb.etrade.com/v1",
     SESSION_STORE: fake.namespace,
+    AGENT_DB: kit.d1 as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: kit.key,
     ...(flag ? { TOKEN_PORTS_ENABLED: flag } : {}),
   } as unknown as Env;
+}
+
+/**
+ * #7126: broker rows live in the D1 iaaa_broker_tokens table —
+ * seed one exact key through the broker kv directly (the façade
+ * always stamps "now", so a custom storedAt needs the direct
+ * put), and read row existence straight from the test's
+ * MockD1Database (node:sqlite).
+ */
+async function seedBrokerKey(env: Env, key: string, value: unknown): Promise<void> {
+  const broker = createD1BrokerKv(
+    createD1CredentialDb(env.AGENT_DB as unknown as D1Database),
+    createFieldEncryptionService(env),
+  );
+  await broker.put(key, typeof value === "string" ? value : JSON.stringify(value));
+}
+
+function brokerRowExists(env: Env, key: string): boolean {
+  const d1 = env.AGENT_DB as unknown as MockD1Database;
+  return (
+    d1.sqlite.prepare("SELECT id FROM iaaa_broker_tokens WHERE id = ?").get(key) !==
+    undefined
+  );
+}
+
+/** #7126: alias rows land in the D1 alias store (login + user kind). */
+async function recordD1Alias(env: Env, login: string, internalUserId: string): Promise<void> {
+  const aliases = new D1LoginAliasStore(
+    createD1SessionDb(env.AGENT_DB as unknown as D1Database),
+  );
+  const nowMs = Date.now();
+  await aliases.record({
+    aliasKey: `iaaa-alias:login:${login}`,
+    internalUserId,
+    kind: "login",
+    createdAtMs: nowMs,
+  });
+  await aliases.record({
+    aliasKey: `iaaa-alias:user:${internalUserId}`,
+    internalUserId,
+    kind: "user",
+    createdAtMs: nowMs,
+  });
 }
 
 describe("5c façade characterization dual-run (§9)", () => {
@@ -554,8 +621,8 @@ describe("5c façade characterization dual-run (§9)", () => {
       const fake = makeFakeSessionStore();
       const env = facadeEnv(fake, flag);
       await storeAccessTokens(env, LOGIN, fx("a"), fx("s"));
-      expect(fake.store.get(`etrade:etrade:token:TEST:${LOGIN}`)).toBeTruthy();
-      expect(fake.store.get(`etrade:etrade:token:${LOGIN}`)).toBeUndefined();
+      expect(brokerRowExists(env, `etrade:token:TEST:${LOGIN}`)).toBe(true);
+      expect(brokerRowExists(env, `etrade:token:${LOGIN}`)).toBe(false);
       expect((await getValidTokens(env, LOGIN))?.accessToken).toBeTruthy();
       expect((await getETradeAuthStatus(env, LOGIN)).authenticated).toBe(true);
       expect((await getETradeAuthStatus(env, OTHER)).authenticated).toBe(false);
@@ -567,11 +634,8 @@ describe("5c façade characterization dual-run (§9)", () => {
     async (_n, flag) => {
       const fake = makeFakeSessionStore();
       const env = facadeEnv(fake, flag);
-      await recordLoginAlias(sessionStore(env), {
-        githubLogin: ALIAS,
-        internalUserId: INTERNAL_ID,
-        nowMs: Date.now(),
-      });
+      // #7126: the alias lives in the D1 alias store now.
+      await recordD1Alias(env, ALIAS, INTERNAL_ID);
       await storeAccessTokens(env, ALIAS, fx("alias-tok"), fx("alias-secret"));
       const identity = { internalUserId: INTERNAL_ID };
       expect((await getValidTokens(env, LOGIN, undefined, identity))?.accessToken)
@@ -590,18 +654,21 @@ describe("5c façade characterization dual-run (§9)", () => {
       const expired = tokenSet({
         storedAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
       });
-      fake.seed("etrade", `etrade:token:TEST:${LOGIN}`, expired);
-      fake.seed("etrade", `etrade:token:${LOGIN}`, expired);
+      await seedBrokerKey(env, `etrade:token:TEST:${LOGIN}`, expired);
+      await seedBrokerKey(env, `etrade:token:${LOGIN}`, expired);
       expect(await getValidTokens(env, LOGIN)).toBeNull();
-      expect(fake.store.get(`etrade:etrade:token:TEST:${LOGIN}`)).toBeUndefined();
-      expect(fake.store.get(`etrade:etrade:token:${LOGIN}`)).toBeUndefined();
+      expect(brokerRowExists(env, `etrade:token:TEST:${LOGIN}`)).toBe(false);
+      expect(brokerRowExists(env, `etrade:token:${LOGIN}`)).toBe(false);
     },
   );
 
   it("a token stored flag-OFF reads identically flag-ON, and vice versa", async () => {
     const fake = makeFakeSessionStore();
-    const offEnv = facadeEnv(fake, undefined);
-    const onEnv = facadeEnv(fake, "true");
+    // #7126: one shared D1 + key across the two compositions —
+    // both read the same D1 table now.
+    const kit = { d1: new MockD1Database(), key: randomBytes(32).toString("base64") };
+    const offEnv = facadeEnv(fake, undefined, kit);
+    const onEnv = facadeEnv(fake, "true", kit);
     await storeAccessTokens(offEnv, LOGIN, fx("cross"), fx("cross-secret"));
     const viaOn = await getValidTokens(onEnv, LOGIN);
     expect(viaOn?.userLogin).toBe(LOGIN);
@@ -626,8 +693,8 @@ describe("5c façade characterization dual-run (§9)", () => {
       {
         const fake = makeFakeSessionStore();
         const env = facadeEnv(fake, flag);
-        fake.seed(
-          "etrade",
+        await seedBrokerKey(
+          env,
           `etrade:token:TEST:${LOGIN}`,
           tokenSet({ storedAt: new Date(storedMs).toISOString() }),
         );
@@ -653,8 +720,8 @@ describe("5c façade characterization dual-run (§9)", () => {
       {
         const fake = makeFakeSessionStore();
         const env = facadeEnv(fake, flag);
-        fake.seed(
-          "etrade",
+        await seedBrokerKey(
+          env,
           `etrade:token:TEST:${LOGIN}`,
           tokenSet({ storedAt: new Date(storedMs).toISOString() }),
         );
@@ -665,7 +732,7 @@ describe("5c façade characterization dual-run (§9)", () => {
         vi.useRealTimers();
         expect(renewed).toBeNull();
         expect(fetchSpy).not.toHaveBeenCalled();
-        expect(fake.store.get(`etrade:etrade:token:TEST:${LOGIN}`)).toBeUndefined();
+        expect(brokerRowExists(env, `etrade:token:TEST:${LOGIN}`)).toBe(false);
         fetchSpy.mockRestore();
       }
     },
@@ -676,16 +743,16 @@ describe("5c façade characterization dual-run (§9)", () => {
     async (_n, flag) => {
       const fake = makeFakeSessionStore();
       const env = facadeEnv(fake, flag);
-      fake.seed("etrade", `etrade:token:TEST:${LOGIN}`, tokenSet());
-      fake.seed(
-        "etrade",
+      await seedBrokerKey(env, `etrade:token:TEST:${LOGIN}`, tokenSet());
+      await seedBrokerKey(
+        env,
         `etrade:token:TEST:${OTHER}`,
         tokenSet({
           userLogin: OTHER,
           storedAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
         }),
       );
-      fake.seed("etrade", `etrade:req_token:TEST:${LOGIN}`, { requestToken: "r" });
+      await seedBrokerKey(env, `etrade:req_token:TEST:${LOGIN}`, { requestToken: "r" });
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")
         .mockResolvedValue(
@@ -767,7 +834,7 @@ describe("5c façade characterization dual-run (§9)", () => {
       expect(ghost.ok).toBe(false);
       if (!ghost.ok) expect(ghost.error).toContain("no Public token is stored");
 
-      fake.seed("public", "public:token:broken", "{not a token set");
+      await seedBrokerKey(env, "public:token:broken", "{not a token set");
       const broken = await resolvePublicCredentialRef(
         env,
         LOGIN,
@@ -794,7 +861,7 @@ describe("5c façade characterization dual-run (§9)", () => {
       userLogin: LOGIN,
       createdAt: 1_000,
     };
-    fake.seed("public", "public:oauth_pending:state-5c-facade", pending);
+    await seedBrokerKey(env, "public:oauth_pending:state-5c-facade", pending);
     expect(await getPublicOAuthPending(env, "state-5c-facade")).toEqual(pending);
     expect(await getPublicOAuthPending(env, "missing")).toBeNull();
   });

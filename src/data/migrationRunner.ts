@@ -1936,6 +1936,31 @@ export const MIGRATION_0104_IAAA_AUDIT_EVENTS: DataMigration = {
   sql: d1MigrationSql(104),
 };
 
+/**
+ * Migration 0105 — the Credentials family on D1 (#7126,
+ * #6803 slice 5). Clean-slate cutover with zero historical
+ * data migration: the tables start empty; the DO credential
+ * KV paths are retained in place, unread by the credential
+ * stores. Four tables: `iaaa_service_tokens` (one row per
+ * service token, token_hash indexed — the verify lookup —
+ * tenant_id indexed, record_json the lossless
+ * ServiceTokenRecord; hash-only storage, the secret itself
+ * is never stored) + 2 indexes; `iaaa_api_keys` (one row
+ * per MCP API key, key_hash indexed, internal_user_id
+ * indexed, record_json the lossless ApiKeyRecord) + 2
+ * indexes; `iaaa_broker_tokens` (one row per broker
+ * credential key, token_set_json the ENCRYPTED token set —
+ * the #6819 AES-GCM v1 envelope — internal_user_id indexed)
+ * + 1 index; `iaaa_agent_access` (one row per agent,
+ * grants_json + delegation_json the agent's grants and
+ * delegations). The CREATEs are idempotent.
+ */
+export const MIGRATION_0105_IAAA_CREDENTIALS: DataMigration = {
+  version: 105,
+  name: "0105_iaaa_credentials",
+  sql: d1MigrationSql(105),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2040,6 +2065,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0102_HUNT_RUN_RECORD_RULES_BARS,
   MIGRATION_0103_FEED_JOB_CONFIG,
   MIGRATION_0104_IAAA_AUDIT_EVENTS,
+  MIGRATION_0105_IAAA_CREDENTIALS,
 ];
 
 function splitStatements(sqlText: string): string[] {

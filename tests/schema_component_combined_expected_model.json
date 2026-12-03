@@ -7048,6 +7048,26 @@
         }
       }
     },
+    "agent_feed_job_config": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "value_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "iaaa_audit_events": {
       "columns": [
         {
@@ -7088,6 +7108,186 @@
         {
           "name": "action",
           "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_service_tokens": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "token_hash",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "service_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "service_internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "expires_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "revoked_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "record_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_api_keys": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "key_hash",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "expires_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "record_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_broker_tokens": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "broker",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "token_set_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "expires_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_agent_access": {
+      "columns": [
+        {
+          "name": "agent_id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "grants_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "delegation_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
           "pk": 0
         }
       ],
@@ -10490,26 +10690,6 @@
         }
       ],
       "constraints": {}
-    },
-    "agent_feed_job_config": {
-      "columns": [
-        {
-          "name": "key",
-          "type": "TEXT",
-          "pk": 1
-        },
-        {
-          "name": "value_json",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "updated_at_ms",
-          "type": "INTEGER",
-          "pk": 0
-        }
-      ],
-      "constraints": {}
     }
   },
   "indexes": {
@@ -11283,6 +11463,41 @@
       ],
       "unique": false
     },
+    "iaaa_service_tokens_token_hash_idx": {
+      "table": "iaaa_service_tokens",
+      "columns": [
+        "token_hash"
+      ],
+      "unique": false
+    },
+    "iaaa_service_tokens_tenant_id_idx": {
+      "table": "iaaa_service_tokens",
+      "columns": [
+        "tenant_id"
+      ],
+      "unique": false
+    },
+    "iaaa_api_keys_key_hash_idx": {
+      "table": "iaaa_api_keys",
+      "columns": [
+        "key_hash"
+      ],
+      "unique": false
+    },
+    "iaaa_api_keys_internal_user_id_idx": {
+      "table": "iaaa_api_keys",
+      "columns": [
+        "internal_user_id"
+      ],
+      "unique": false
+    },
+    "iaaa_broker_tokens_internal_user_id_idx": {
+      "table": "iaaa_broker_tokens",
+      "columns": [
+        "internal_user_id"
+      ],
+      "unique": false
+    },
     "idx_job_stage_events_run": {
       "table": "job_stage_events",
       "columns": [
@@ -11489,18 +11704,18 @@
       ],
       "unique": false
     },
-    "idx_usage_events_tenant": {
-      "table": "usage_events",
-      "columns": [
-        "tenant_id",
-        "created_at DESC"
-      ],
-      "unique": false
-    },
     "idx_usage_events_user": {
       "table": "usage_events",
       "columns": [
         "user_login",
+        "created_at DESC"
+      ],
+      "unique": false
+    },
+    "idx_usage_events_tenant": {
+      "table": "usage_events",
+      "columns": [
+        "tenant_id",
         "created_at DESC"
       ],
       "unique": false

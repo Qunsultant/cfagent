@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 import { makeFakeSessionStore } from "./fake-session-store";
 import type { Env } from "../src/types";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
@@ -188,6 +190,11 @@ describe("outgoing throttle at the E*TRADE client seam (#3515 S1)", () => {
       APP_BASE_URL: "https://agent.openaimp.com",
       SESSION_SECRET: "test_session_secret_123",
       SESSION_STORE: sessionStoreNs,
+      // #7126 (#6803 Credentials family): the token store lives
+      // on D1 — fresh MockD1Database plus the field-encryption key
+      // (the client tests store tokens through the façade).
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       ETRADE_KV: mockKv,
       ORCHESTRATOR_AGENT: {} as any,
       ASSETS: {} as any,

@@ -48,6 +48,10 @@
 import type { Env } from "../types";
 import { createD1AuditDb, D1AuditStore } from "../data/d1AuditAdapter";
 import {
+  IAAA_AUDIT_POLICY_VERSION,
+  recordAuditEvent,
+} from "./iaaaAudit";
+import {
   IAAA_AUDIT_ARCHIVE_KEY_PREFIX,
   IAAA_AUDIT_DEFAULT_LIVE_MAX,
   IAAA_AUDIT_DEFAULT_MAX_ARCHIVE_SEGMENTS,
@@ -82,4 +86,41 @@ export function createWiredAuditStore(env: Env): AuditStore {
     );
   }
   return new D1AuditStore(createD1AuditDb(env.AGENT_DB));
+}
+
+/**
+ * Issue #7126 (#6803 Credentials family) — best-effort
+ * canonical audit for broker credential writes: one event
+ * per broker token store/revoke in the D1 canonical audit
+ * store (recordAuditEvent over iaaa_audit_events). The actor
+ * is the broker login (broker tokens are per-login, not
+ * tenant-scoped; the tenant is "primary"). Best-effort by
+ * design — an audit failure never fails the broker operation
+ * (the orchestrator funnel's own rule); the store/revoke
+ * already happened. The broker store functions call this
+ * after a successful write, so connect and renewal (which
+ * funnels through the same store) both audit as issuance.
+ */
+export async function auditBrokerCredentialEvent(
+  env: Env,
+  action: "broker_token.stored" | "broker_token.revoked",
+  brokerLogin: string,
+): Promise<void> {
+  try {
+    await recordAuditEvent(createWiredAuditStore(env), {
+      timestamp: Date.now(),
+      type: "iaaa.lifecycle",
+      actorPrincipalId: brokerLogin,
+      actorType: "human",
+      initiatingPrincipalId: brokerLogin,
+      tenantId: "primary",
+      correlationId: crypto.randomUUID(),
+      action,
+      decision: "allow",
+      policyVersion: IAAA_AUDIT_POLICY_VERSION,
+      outcome: "succeeded",
+    });
+  } catch {
+    // Best-effort: the broker operation stands.
+  }
 }

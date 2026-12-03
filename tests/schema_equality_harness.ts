@@ -121,8 +121,13 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  — this also re-aligns mas_opportunity_scans /
  *  mas_discovery_runs to their D1-plane positions, which #6926's
  *  hand-merged re-seed had left at their pre-D1 positions. */
+/** #7126 (Credentials family, migration 0105) re-seeds it:
+ *  iaaa_service_tokens + iaaa_api_keys + iaaa_broker_tokens +
+ *  iaaa_agent_access + 5 indexes. All four tables and all five
+ *  indexes are D1-only (no new overlap). Re-seeded via
+ *  computeCombinedUnion. */
 export const COMBINED_FIXTURE_SHA256 =
-  "72af6dd4ea561814928f38a154e369c0561f922ddf1b94a30de73fc8bdeb4521";
+  "45856e2de6102d0e716e29caea878e2c2ac2e9d4cdd6b115dd0bac00698d530f";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

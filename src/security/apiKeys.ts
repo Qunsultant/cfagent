@@ -1,9 +1,8 @@
 import type { Env } from "../types";
 import {
-  createBucketPorts,
-  isBucketPortsEnabled,
-} from "../data/createBucketPorts";
-import { createStoreKv, type DoNamespaceLike } from "../data/durableKv";
+  createD1ApiKeyKv,
+  createD1CredentialDb,
+} from "../data/d1CredentialAdapter";
 import { type KvLike } from "./kvResilience";
 
 /**
@@ -18,10 +17,12 @@ import { type KvLike } from "./kvResilience";
  * per-user API key presented as `Authorization: Bearer <key>`; the key is
  * bound to the GitHub login that minted it. `x-user-id` is ignored.
  *
- * Storage follows the sessions/E*TRADE pattern (#329/#604): records live
- * in the SessionStore Durable Object (bucket "api_keys") via
- * createStoreKv — never Workers KV. Only the SHA-256 hash of a secret is
- * stored; the plaintext secret exists exactly once, in the mint response.
+ * Storage follows the sessions/E*TRADE pattern (#329/#604),
+ * now on D1 (#7126, #6803 Credentials family): records live
+ * in the `iaaa_api_keys` table (migration 0105) via the D1
+ * credential adapter — never the SessionStore DO, never
+ * Workers KV. Only the SHA-256 hash of a secret is stored;
+ * the plaintext secret exists exactly once, in the mint response.
  *
  * Bucket layout (keys inside the "api_keys" bucket):
  * - `key:<keyId>`   → JSON ApiKeyRecord (includes the secret's hash)
@@ -53,24 +54,22 @@ interface ApiKeyRecord extends ApiKeyMetadata {
 const SECRET_PATTERN = /^cfk_[A-Za-z0-9_-]{43}$/;
 
 /**
- * Issue #2436 (#1976 step 5e): the residual bucket family's
- * api-keys store. When BUCKET_PORTS_ENABLED is on, the store
- * is the family's port composition (src/data/
- * createBucketPorts.ts, over the SAME SessionStore DO and
- * kv_store table); when off, this module's direct funnel
- * composition below is the serving path, unchanged.
- * Signatures never change either way — existing callers are
- * untouched.
+ * Issue #7126 (#6803 Credentials family) — the api-keys store
+ * is the D1 credential adapter over `iaaa_api_keys` (migration
+ * 0105), unconditionally. An unbound AGENT_DB is a
+ * configuration error, never a DO fallback (#6989 precedent;
+ * the BUCKET_PORTS_ENABLED branch and the DO funnel
+ * composition are gone in this slice).
+ * Signatures never change — existing callers are untouched.
  */
 export function apiKeyStore(env: Env): KvLike {
-  if (isBucketPortsEnabled(env)) {
-    return createBucketPorts(env).bucketKv("apiKeys");
+  if (!env.AGENT_DB) {
+    throw new Error(
+      "AGENT_DB is not bound: the Credentials family lives on D1 (#7126); " +
+        "no DO fallback remains.",
+    );
   }
-  return createStoreKv({
-    namespace: env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-    namespaceName: "api_keys",
-    legacyFallback: false,
-  });
+  return createD1ApiKeyKv(createD1CredentialDb(env.AGENT_DB));
 }
 
 function base64Url(bytes: Uint8Array): string {

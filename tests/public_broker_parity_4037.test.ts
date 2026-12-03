@@ -8,13 +8,19 @@
  * broker call — returning an acceptance receipt, never a claimed fill.
  */
 import { describe, it, expect, vi } from "vitest";
+import { MockD1Database } from "./mock-d1";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { publicPlacedExecution } from "../src/services/publicTrading";
 import type { Env } from "../src/types";
 
 function platform(fetchImpl: typeof fetch, overrideEnv?: string) {
+  // #7126 (#6803 Credentials family): the Public token store lives
+  // on D1 — the platform reads the stored token through the D1
+  // broker adapter, so the env carries a MockD1Database (no token
+  // is stored here, so no encryption key is needed for the read:
+  // an empty broker table reads as absent).
   return new PublicTradingPlatform(
-    {} as Env,
+    { AGENT_DB: new MockD1Database() } as Env,
     undefined,
     "owner@example.com",
     overrideEnv,
