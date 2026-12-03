@@ -223,12 +223,22 @@ class HuntRunRoute extends OpenAPIRoute {
       );
     }
     // The holdings read keys off x-user-login — the same header the
-    // /api/* fallthrough sets from the verified session. Set it on the
-    // incoming request (headers are mutable; the body stream is
-    // untouched, so validation still reads the body). No Request clone:
-    // constructing one from a request whose body validation already
-    // consumed (or will consume) throws in this runtime.
-    c.req.raw.headers.set("x-user-login", caller.userLogin);
+    // /api/* fallthrough sets from the verified session for DO-forwarded
+    // requests. This route is an explicit Worker route, so the fallthrough
+    // never runs for it: the verified login must travel on a request the
+    // holdings read can see. The incoming request's headers are immutable
+    // in the Workers runtime — mutating them throws "Can't modify immutable
+    // headers" (issue #7047 Part 2) — so stamp the login on a fresh request
+    // built from the incoming request's URL, method, and headers, with NO
+    // body: the clone is only ever read for its headers, and building it
+    // without a body leaves the original request's body untouched for
+    // validation. (A plain new Request(c.req.raw) would move the body off
+    // the original in some runtimes, so validation would see no body.)
+    const stamped = new Request(c.req.raw.url, {
+      method: c.req.raw.method,
+      headers: new Headers(c.req.raw.headers),
+    });
+    stamped.headers.set("x-user-login", caller.userLogin);
     const data = await this.getValidatedData<typeof this.schema>();
     const executionMode = data.body?.executionMode ?? "sync";
     if (executionMode === "async") {
@@ -256,7 +266,7 @@ class HuntRunRoute extends OpenAPIRoute {
       });
       const recorder = jobRunRecorderFromEnv(c.env);
       const { holdings, status: holdingsStatus } = await loadHuntHoldings(
-        c.req.raw,
+        stamped,
         ctx,
       );
       try {
