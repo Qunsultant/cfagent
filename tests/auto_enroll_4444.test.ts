@@ -63,16 +63,30 @@ const GATING = [
 ];
 
 describe("4444-P01 / 4490-P01 the enrollment triggers", () => {
-  it("runs on every gate completion, on pull_request, a backstop schedule and dispatch", () => {
+  it("runs on every gate completion, on pull_request, on check completions and dispatch", () => {
     expect(enrollWorkflow).toContain("pull_request:");
     expect(enrollWorkflow).toContain("ready_for_review");
     expect(enrollWorkflow).toContain("workflow_run:");
-    expect(enrollWorkflow).toContain("schedule:");
-    expect(enrollWorkflow).toContain('cron: "*/5 * * * *"');
+    // #7096: the */5 schedule sweep is deleted — GitHub throttles schedules
+    // on this repository to hours, so a cron sweep is not a real retry. The
+    // watchdog (check_run / check_suite completions + manual dispatch)
+    // replaces it as the backstop.
+    expect(enrollWorkflow).not.toContain("schedule:");
+    expect(enrollWorkflow).not.toContain('cron: "*/5 * * * *"');
+    expect(enrollWorkflow).toContain("check_run:");
+    expect(enrollWorkflow).toContain("check_suite:");
     expect(enrollWorkflow).toContain("workflow_dispatch:");
-    // The old design hung everything on one event and had no retry; the job is
-    // no longer gated on the event name.
-    expect(enrollWorkflow).not.toMatch(/github\.event_name == 'workflow_run'/);
+    // #7096: the enroll job routes on the event name — pull_request for a
+    // single PR, workflow_run for a gate completion on a PR branch — and the
+    // multi-PR sweep lives in the watchdog job. The old design hung
+    // everything on one event with no retry; the new design routes among
+    // several, so the enroll job's `if:` names both event kinds.
+    expect(enrollWorkflow).toContain(
+      "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository",
+    );
+    expect(enrollWorkflow).toContain(
+      "github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'",
+    );
   });
 
   it("watches the gates it does not own, and never itself", () => {
@@ -102,7 +116,9 @@ describe("4444-P01 / 4490-P01 the enrollment triggers", () => {
     // The event fired; the order of required checks was the problem.
     expect(enrollWorkflow).toContain('"Policy Gate" is in progress');
     // And the retry's clock: schedules on this repo run hours apart.
-    expect(enrollWorkflow).toContain("throttles schedules on this repository");
+    // #7096: the header wraps this phrase across two lines with the `# `
+    // comment prefix on the second line, so match the wrapped text exactly.
+    expect(enrollWorkflow).toContain("throttles schedules\n# on this repository");
   });
 });
 
