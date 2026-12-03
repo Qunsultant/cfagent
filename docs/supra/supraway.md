@@ -103,6 +103,26 @@ on failure. Payment/saga stage adoption onto the one SupraFlo engine remains
 #3554/#3555 (open), so SupraWay names those ways as current compositions, not
 as completed one-engine stage families.
 
+### The replacement way (SW-17)
+
+When a deterministic call lives in a duplicate home, move it to its one
+registered home and delete the old path — never copy it. Intent: retire
+the duplicate call site by moving it to the one home, so the platform
+keeps one implementation of the call. Determinism: deterministic — the
+move changes where a deterministic read or call executes, never its
+outcome; any listing delta the new home introduces (for example the D1
+session listing skipping revoked sessions) is named in the slice note,
+not hidden. Evidence: the gate test that forbids the old call
+(`tests/unidirectional_do_boundary.test.ts`) plus the slice's §15 note
+on the program issue, which records each move. A site that cannot move
+is named in the gate test as an exception with its reason and owner —
+never silently. Grounded on main by #6935 slices 1–3 and the
+unidirectional gate test plus the D1 ports: slice 4 (D18) moved the
+admin tenant-queues handler's membership and session reads from the
+SessionStore DO to the D1 ports, and the /clear forward stays as a named
+exception because the transcript and messages it clears have no D1 home.
+The name is a draft for the user to correct.
+
 ## 3. Per-capability ways
 
 | Capability | Way it contributes |
@@ -125,7 +145,9 @@ as completed one-engine stage families.
 **Landed mechanisms SupraWay catalogues:** deterministic/non-deterministic
 screen door modes, five dispatch modes, run kinds, attended/unattended money
 gate distinction, R1/R2/R3 residencies, JobExecutionMode axes, agent-backed
-stage guard, paid/saga compositions, and SupraRec evidence fields.
+stage guard, paid/saga compositions, the replacement way (SW-17: move a
+deterministic call to its one registered home, delete the old path, pin the
+move with the gate test), and SupraRec evidence fields.
 
 **Proposed or open:** a general SupraFlo HITL stage type (#6844), exec-mode
 combinatorial conformance (#6910), payment/saga one-engine stage adoption

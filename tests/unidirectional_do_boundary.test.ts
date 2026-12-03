@@ -79,7 +79,7 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     owner: "#6928 follow-up (enrichment pipeline / research pipeline)",
   },
   "src/server/routes/trading.ts:actorGateway": {
-    reason: "Goal-lifecycle stub (ScheduledAgent storage; redesign pending) + Slack forwards (conversational entrypoint exception).",
+    reason: "Goal-lifecycle stub (ScheduledAgent storage; redesign pending) + Slack forwards (conversational entrypoint exception) + /clear forward (named exception, #6935 slice 4: /clear clears the actor transcript in the Orchestrator DO storage + message rows in the DO SQLite, which have no D1 home; the D1 session delete would log the user out, so the forward stays until Mars rules on the D1 homes).",
     owner: "scheduling redesign / conversational",
   },
   "src/server/routes/privacy.ts:actorGateway": {
