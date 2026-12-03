@@ -42,9 +42,14 @@ import {
   type ScheduleTick,
 } from "../schedule";
 import {
-  getBuiltinScheduledGoals,
   isBuiltinScheduledGoalId,
 } from "../config/builtinScheduledGoals";
+import {
+  createGoalScheduleService,
+  loadGoalRecordsFromStore,
+  saveGoalsToStore,
+  type GoalScheduleService,
+} from "../services/goalScheduleService";
 import {
   buildJobRunRecord,
   type JobRunRecord,
@@ -81,8 +86,6 @@ import {
   buildGoalScheduleAuditEvent,
   buildLedgerLinkage,
   isDue,
-  isSubDailyCron,
-  isValidCron,
   postGoalScheduleAuditEvent,
   provenanceFromPayload,
   systemProvenance,
@@ -176,7 +179,7 @@ import type {
   ScheduleStore,
   UnifiedScheduleRecord,
 } from "../data/unifiedSchedulePorts";
-import { goalToRecord, isUnchangedGoalRecord, recordToGoal, reconcileSystemScheduleRecords } from "../services/unifiedScheduleManagement";
+import { reconcileSystemScheduleRecords } from "../services/unifiedScheduleManagement";
 import { resolveEffectiveScheduleFloor } from "../services/scheduleControls";
 import { ensureFrameworkQueueIndexes } from "../data/frameworkQueueIndexSchema";
 import {
@@ -746,209 +749,52 @@ export class ScheduledAgent extends PortThink {
   }
 
   /**
-   * Issue #3121 Phase 2 (#3124) — single evaluation scan: the one
-   * load behind `getGoals`, returning the goals AND the full loaded
-   * record list. The records snapshot is what the save step reuses
-   * for removal sync and createdAt preservation, so an evaluation
-   * that loads then saves costs one store scan instead of two. The
-   * snapshot is the FULL loaded list — including rows that do not
-   * map to a goal and KV-imported rows — so the save behaves
-   * exactly like the re-list it replaces in the sequential flow.
-   * Every branch below is `getGoals` verbatim, plus the records
-   * carried alongside: the KV import, the empty-store seed, and the
-   * no-SQL fallback are unchanged.
+   * Issue #6935 slice 5 — the goal load/save live once in the
+   * Worker-side goal service (`src/services/goalScheduleService.ts`).
+   * This host's methods delegate to it, passing this host's D1 store
+   * and its legacy KV removal list; the firing engine (`onCron`,
+   * `triggerGoal`) and the approval/tick paths call these wrappers
+   * exactly as before.
    */
   private async loadGoalRecords(): Promise<{
     goals: ScheduledGoal[];
     records: UnifiedScheduleRecord[];
   }> {
-    const store = await this.unifiedScheduleStore();
-    // Issue #6503 — D1 ONLY: the DO `"goals"` KV key is never read and
-    // the one-way KV → store import is deleted (NO-COPY: D1 starts
-    // empty; user goals are recreatable through the goals UX).
-    const stored = await store.listByKind("goal");
-    // A `deleted`-state row is a tombstone, not a goal: it never
-    // appears in the goals list and never counts toward the seed rule.
-    const goals = stored
-      .filter((record) => record.state !== "deleted")
-      .map((record) => recordToGoal(record))
-      .filter((goal): goal is ScheduledGoal => goal !== undefined);
-    const records = [...stored];
-    if (goals.length === 0) {
-      // Seed rule: the built-in goals config, only when no live goal
-      // exists — minus goals the owner removed. The removal record is
-      // the D1 `deleted` row (written by saveGoals on removal) plus
-      // the legacy `#4253` KV list (read-only: pre-cutover removals,
-      // whose ids have no D1 row yet). Distinct created_at values (one
-      // second apart) preserve the seed order under the store's
-      // created_at ordering.
-      const deletedIds = new Set(
-        stored
-          .filter((record) => record.state === "deleted")
-          .map((record) => record.id),
-      );
-      const seedable = await this.seedableBuiltinGoals(deletedIds);
-      const baseMs = Date.now();
-      const seeded: UnifiedScheduleRecord[] = [];
-      for (let i = 0; i < seedable.length; i++) {
-        const goal = seedable[i];
-        try {
-          const record = goalToRecord(goal);
-          record.createdAt = new Date(baseMs + i * 1000).toISOString();
-          record.updatedAt = record.createdAt;
-          await store.save(record);
-          seeded.push(record);
-        } catch {
-          // Seed best-effort; the return below still serves the goals.
-        }
-      }
-      return { goals: [...seedable], records: seeded };
-    }
-    // Issue #6293 — one-time reconciliation of the stale
-    // opportunity-hunt cron (see reconcileStaleOpportunityHuntCron):
-    // the corrected record is written back to the store with its
-    // createdAt preserved, and the returned snapshot updated so a
-    // later saveGoals never re-introduces the stale value.
-    if (this.reconcileStaleOpportunityHuntCron(goals)) {
-      const fixed = goals.find((goal) => goal.id === "opportunity-hunt");
-      if (fixed) {
-        const prev = records.find((record) => record.id === fixed.id);
-        const record = goalToRecord(fixed);
-        if (prev) {
-          record.createdAt = prev.createdAt;
-          records[records.indexOf(prev)] = record;
-        } else {
-          records.push(record);
-        }
-        record.updatedAt = new Date().toISOString();
-        await store.save(record);
-      }
-    }
-    return { goals, records };
-  }
-
-  /**
-   * Issue #6293 — one-time reconciliation of the stale
-   * opportunity-hunt cron (user decision 2026-11-23: run it daily).
-   * The deployed stored goal still carries the cron it shipped with,
-   * "0 *\/6 * * *" (every 6 hours; see src/config/builtinScheduledGoals.ts),
-   * while the config says "0 7 * * *" (daily 07:00). The seed only
-   * runs on an empty store and never backfills, so the stale value
-   * persists indefinitely — and the no-timeZone isDue branch can
-   * never fire a step-hour cron, so the goal effectively never runs
-   * on schedule.
-   *
-   * Resets ONLY the known stale value to the config value (the
-   * config is the source of truth for the target cron). Any other
-   * stored cron — including an owner edit via the goals UI — is
-   * left untouched, so this never clobbers an owner edit. Once
-   * corrected the stored value equals the config value and this
-   * never fires again: a one-time reconciliation, not a blanket
-   * overwrite-on-load. Returns true when a goal was corrected; the
-   * caller persists the correction through the store the goals were
-   * read from.
-   */
-  private reconcileStaleOpportunityHuntCron(goals: ScheduledGoal[]): boolean {
-    const stored = goals.find((goal) => goal.id === "opportunity-hunt");
-    if (!stored || stored.cron !== "0 */6 * * *") return false;
-    const config = getBuiltinScheduledGoals().find(
-      (goal) => goal.id === "opportunity-hunt",
+    return loadGoalRecordsFromStore(
+      await this.unifiedScheduleStore(),
+      await this.getRemovedBuiltinGoalIds(),
     );
-    if (!config || stored.cron === config.cron) return false;
-    // Issue #6293 — the id alone does not identify the shipped
-    // opportunity-hunt goal: a stored goal that reuses the id with a
-    // different operation keeps its cron (a fixture running
-    // "search.query" must not be rewritten to daily 07:00).
-    if (stored.operation !== config.operation) return false;
-    stored.cron = config.cron;
-    return true;
   }
 
-  /**
-   * Issue #3121 Phase 2 (#3124) — single evaluation scan: `existing`
-   * is the already-loaded record list from `loadGoalRecords` (or
-   * `onCron`'s preloaded snapshot). When a caller passes it, the
-   * save reuses it for removal sync and createdAt preservation
-   * instead of re-listing the store — one scan per evaluation. When
-   * no snapshot is passed, the save re-lists as before (the fallback
-   * for any caller without one). The snapshot must be the FULL loaded
-   * list, including rows that do not map to a goal, so a malformed
-   * row is still pruned exactly as the re-list pruned it.
-   *
-   * Issue #4205 — dirty-check saves: the re-save loop below writes
-   * only goals whose persisted fields changed since load
-   * (`isUnchangedGoalRecord`, ignoring the write stamp). Removal
-   * sync and the no-snapshot fallback are unchanged.
-   */
   private async saveGoals(
     goals: ScheduledGoal[],
     existing?: UnifiedScheduleRecord[],
   ): Promise<void> {
-    const store = await this.unifiedScheduleStore();
-    const nowIso = new Date().toISOString();
-    const existingRecords = existing ?? (await store.listByKind("goal"));
-    const existingById = new Map(existingRecords.map((record) => [record.id, record]));
-    const wanted = new Set(goals.map((goal) => goal.id));
-    for (const record of existingRecords) {
-      if (wanted.has(record.id)) continue;
-      // Issue #6503 — a `deleted` row is a tombstone: never hard-remove
-      // it in the sync loop, or the re-seed would resurrect the goal.
-      if (record.state === "deleted") continue;
-      // Issue #6503 — removing a built-in goal writes a `deleted`
-      // tombstone instead of a hard remove, so the seed rule (which
-      // subtracts `deleted` ids) never resurrects it. A user goal has
-      // no seed to resurrect it, so its row is removed as before.
-      if (isBuiltinScheduledGoalId(record.id)) {
-        try {
-          await store.save({ ...record, state: "deleted", updatedAt: nowIso });
-        } catch {
-          // A failed tombstone leaves the live row in place; the goal
-          // stays visible, so the failure is not silent.
-        }
-        continue;
-      }
-      try {
-        await store.remove(record.id);
-      } catch {
-        // A failed remove leaves a stale row the next read still serves;
-        // the goal is gone from the wanted set, so it is not re-added.
-      }
-    }
-    for (const goal of goals) {
-      const record = goalToRecord(goal);
-      // Preserve the stored created_at: re-saving every goal must
-      // not reshuffle the list order under created_at ordering.
-      const prev = existingById.get(goal.id);
-      if (prev) record.createdAt = prev.createdAt;
-      // Issue #4205 — dirty-check saves: a goal whose persisted
-      // fields are unchanged since load is not re-written. The
-      // comparison ignores updatedAt (bumped below on a real
-      // write); a goal with no loaded row is always written, and
-      // removal sync above is unchanged — only the re-save loop
-      // skips. The write stamp is set only when the save happens,
-      // so an unchanged goal keeps its stored updatedAt.
-      if (prev && isUnchangedGoalRecord(prev, record)) continue;
-      record.updatedAt = nowIso;
-      try {
-        await store.save(record);
-        // Issue #4205 — the snapshot is the store's picture, so a
-        // write refreshes it: a second save in the same flow (the
-        // triggerGoal restore) compares against what the first save
-        // wrote, not the pre-flow load. Without this the restore
-        // would compare the reset lastRun against the stale
-        // pre-stamp snapshot, conclude "unchanged", and skip the
-        // write the store actually needs. A failed write leaves
-        // the snapshot (and the store) at the old row.
-        existingById.set(goal.id, record);
-        if (existing) {
-          const idx = existing.findIndex((r) => r.id === goal.id);
-          if (idx >= 0) existing[idx] = record;
-        }
-      } catch {
-        // A failed store write leaves the goal in the KV key, where
-        // the next read's one-way import picks it up.
-      }
-    }
+    return saveGoalsToStore(
+      await this.unifiedScheduleStore(),
+      goals,
+      existing,
+    );
+  }
+
+  /**
+   * Issue #6935 slice 5 — the goal service bound to this host's D1
+   * store and its legacy KV removal list. The agent's goal methods
+   * delegate to it; the firing/approval/tick parts stay here. The
+   * optional gate is the pre-resolved agentic-loop resolution for
+   * `addGoal` (the agent reads the owner-managed settings through
+   * its Orchestrator stub); callers that pass none get the service's
+   * fail-closed refusal for agentic-loop creates.
+   */
+  private async goalService(
+    agenticLoopGate?: AgentScheduleLoopSettingsResolution | null,
+  ): Promise<GoalScheduleService> {
+    return createGoalScheduleService({
+      env: this.env,
+      store: await this.unifiedScheduleStore(),
+      legacyRemovedBuiltinGoalIds: await this.getRemovedBuiltinGoalIds(),
+      ...(agenticLoopGate !== undefined ? { agenticLoopGate } : {}),
+    });
   }
 
   /**
@@ -4118,8 +3964,8 @@ export class ScheduledAgent extends PortThink {
    * guards pre-cutover removals, whose ids have no D1 row yet, and
    * nothing writes it anymore (removeGoal no longer appends; addGoal
    * still clears an entry on explicit re-add, so the owner can always
-   * bring a goal back on purpose). The seed rule
-   * (`seedableBuiltinGoals`) and the Seed-all button (via GET
+   * bring a goal back on purpose). The seed rule (in the goal service,
+   * `src/services/goalScheduleService.ts`) and the Seed-all button (via GET
    * /api/schedule/builtin-goals) subtract this list plus the D1
    * `deleted` ids.
    */
@@ -4135,27 +3981,14 @@ export class ScheduledAgent extends PortThink {
     await this.ctx.storage.put("removedBuiltinGoals", [...ids]);
   }
 
-  /** The config's built-in goals minus the owner-removed ones: what a seed may plant. */
-  private async seedableBuiltinGoals(deletedIds?: Set<string>): Promise<ScheduledGoal[]> {
-    const removed = new Set([
-      ...(await this.getRemovedBuiltinGoalIds()),
-      ...(deletedIds ?? []),
-    ]);
-    return getBuiltinScheduledGoals().filter((goal) => !removed.has(goal.id));
-  }
-
-  /** Owner-removed built-in goal ids, in removal order. */
+  /**
+   * Owner-removed built-in goal ids, in removal order. Issue #6935
+   * slice 5 — the union lives once in the goal service (the D1
+   * `deleted` rows + this host's legacy KV list, passed in by the
+   * `goalService` binding above).
+   */
   async listRemovedBuiltinGoalIds(): Promise<string[]> {
-    const kv = await this.getRemovedBuiltinGoalIds();
-    // Issue #6503 — the D1 `deleted` rows are the live removal record;
-    // the KV list is legacy (pre-cutover removals) and read-only.
-    const store = await this.unifiedScheduleStore();
-    const deleted = await store.listByState("deleted");
-    const ids = [...kv];
-    for (const record of deleted) {
-      if (record.kind === "goal" && !ids.includes(record.id)) ids.push(record.id);
-    }
-    return ids;
+    return (await this.goalService()).listRemovedBuiltinGoalIds();
   }
 
   /** List all scheduled goals. */
@@ -4297,6 +4130,14 @@ export class ScheduledAgent extends PortThink {
    * lists, ranges, and steps in every field ("0 9 * * 1-5"). An
    * optional IANA timeZone reads the cron wall-clock in that zone;
    * without one the historical UTC behavior applies.
+   *
+   * Issue #6935 slice 5 — the validation, save, and lifecycle audit
+   * live once in the goal service; this method only resolves the
+   * agentic-loop gate (the owner-managed settings read through the
+   * Orchestrator stub, which the Worker cannot do) and clears the
+   * legacy KV removal entry on an explicit re-add of a removed
+   * built-in goal. The lifecycle event is emitted by the service
+   * through the D1 audit port, not by this method anymore.
    */
   async addGoal(goal: {
     id: string;
@@ -4324,82 +4165,22 @@ export class ScheduledAgent extends PortThink {
      */
     actor?: unknown;
   }): Promise<ScheduledGoal> {
-    const id = goal.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-");
-    if (!id) throw new Error("Goal id is required.");
-    if (!goal.name.trim()) throw new Error("Goal name is required.");
-    if (!isValidCron(goal.cron.trim())) {
-      throw new Error("Cron must be a valid 5-field cron expression (e.g. '0 6 * * *').");
-    }
-    let timeZone: string | undefined;
-    if (goal.timeZone !== undefined && goal.timeZone !== "") {
-      try {
-        new Intl.DateTimeFormat("en-US", { timeZone: goal.timeZone });
-        timeZone = goal.timeZone;
-      } catch {
-        throw new Error(`Invalid timeZone: ${goal.timeZone}`);
-      }
-    }
-    if (!Number.isFinite(goal.budgetCents) || goal.budgetCents <= 0) {
-      throw new Error("budgetCents must be a positive number.");
-    }
-    // Issue #3121 Phase 2 (#3124) — single evaluation scan: the
-    // save below reuses this load's snapshot.
-    const { goals, records } = await this.loadGoalRecords();
-    if (goals.some((g) => g.id === id)) throw new Error(`Goal already exists: ${id}`);
-    const { OPERATION_CATALOG } = await import("../orchestrate");
-    const known = OPERATION_CATALOG.some((e) => e.operations.includes(goal.operation));
-    if (!known) throw new Error(`Unknown operation: ${goal.operation}`);
-    // Issue #4235 — granularity first: the default is at most once
-    // per day. A sub-daily cron needs the explicit per-schedule
-    // opt-in, recorded on the goal below. Checked after the
-    // operation check so an unknown operation still reports as such.
-    const subDailyOptIn = goal.subDailyOptIn === true;
-    if (isSubDailyCron(goal.cron.trim()) && !subDailyOptIn) {
-      throw new Error(
-        `Sub-daily cron '${goal.cron.trim()}' runs more than once per day: pass subDailyOptIn: true to opt-in explicitly.`,
-      );
-    }
-    // Issue #3121 S1 — creation provenance travels with the goal.
-    // Validated, never trusted raw: a malformed stamp is dropped,
-    // and a goal created without one simply has none ("not
-    // recorded", never backfilled).
-    const provenance = provenanceFromPayload(goal);
+    // Issue #6935 slice 5 — the agentic-loop gate is the one part
+    // of this method the Worker service cannot do: the owner-managed
+    // loop settings + kill switch are read through the Orchestrator
+    // stub. Resolve it here and hand the resolution to the service;
+    // the service evaluates it (and fails closed when no gate was
+    // resolved, which is the route's case).
+    let gate: AgentScheduleLoopSettingsResolution | null | undefined;
     if (goal.executionMode === "agentic-loop") {
+      const provenance = provenanceFromPayload(goal);
       const ownerLogin = provenance?.createdBy;
       if (typeof ownerLogin !== "string" || !ownerLogin.trim()) {
         throw new Error("Agentic-loop schedules require a recorded owner login.");
       }
-      const resolution =
-        await this.getAgentScheduleLoopSettingsForLogin(ownerLogin);
-      if (!resolution.settings?.enabled) {
-        throw new Error(
-          resolution.settings
-            ? "Agentic-loop scheduling is disabled by the owner-managed kill switch."
-            : resolution.issues.join("; ") ||
-                "Agentic-loop scheduling requires valid owner-managed bounds.",
-        );
-      }
+      gate = await this.getAgentScheduleLoopSettingsForLogin(ownerLogin);
     }
-    const actor =
-      typeof goal.actor === "string" && goal.actor.trim()
-        ? goal.actor
-        : undefined;
-    const created: ScheduledGoal = {
-      id,
-      name: goal.name.trim(),
-      cron: goal.cron.trim(),
-      operation: goal.operation,
-      budgetCents: Math.floor(goal.budgetCents),
-      enabled: goal.enabled !== false,
-      executionMode: goal.executionMode ?? "deterministic",
-      ...(timeZone ? { timeZone } : {}),
-      ...(provenance ? { provenance } : {}),
-      // Issue #4235 — the opt-in is recorded only when it was
-      // needed (a sub-daily cron): a daily goal never carries it.
-      ...(subDailyOptIn && isSubDailyCron(goal.cron.trim()) ? { subDailyOptIn: true } : {}),
-    };
-    goals.push(created);
-    await this.saveGoals(goals, records);
+    const created = await (await this.goalService(gate)).addGoal(goal);
     // Issue #4253 — an explicit re-add of a removed built-in goal
     // wins over the removal record: the goal comes back and stays
     // back, so the record entry is cleared now that it is saved.
@@ -4411,63 +4192,25 @@ export class ScheduledAgent extends PortThink {
         );
       }
     }
-    // Issue #3121 S3 (#3312) — the lifecycle event is emitted by
-    // the mutation, not the route: every entry path (route, A2A,
-    // mesh door) flows through here. Best-effort; a failed audit
-    // never fails the add (the goal is already saved).
-    await this.auditGoalLifecycle(
-      "schedule.goal.added",
-      created.id,
-      { operation: created.operation },
-      actor,
-    );
     return created;
   }
 
-  /** Remove a scheduled goal by ID. */
+  /**
+   * Remove a scheduled goal by ID. Issue #6935 slice 5 — delegates
+   * to the goal service (D1 tombstone + D1 lifecycle audit); only an
+   * actual removal is a lifecycle event, a miss is a state answer.
+   */
   async removeGoal(id: string, actor?: string | null): Promise<boolean> {
-    // Issue #3121 Phase 2 (#3124) — single evaluation scan: the
-    // snapshot is taken before the splice, so the save still finds
-    // the removed row and deletes it — one scan, same removal.
-    const { goals, records } = await this.loadGoalRecords();
-    const idx = goals.findIndex((g: ScheduledGoal) => g.id === id);
-    if (idx < 0) return false;
-    goals.splice(idx, 1);
-    await this.saveGoals(goals, records);
-    // Issue #6503 — removing a built-in goal is a durable owner
-    // decision, recorded as a D1 `deleted` tombstone by saveGoals
-    // above — the seed rule subtracts `deleted` ids, so the goal never
-    // resurrects. The `#4253` KV list is legacy-read-only (pre-cutover
-    // removals); nothing writes it anymore. Removing a user goal
-    // records nothing.
-    // Issue #3121 S3 (#3312) — only an actual removal is a
-    // lifecycle event; a miss is a state answer, not an event.
-    await this.auditGoalLifecycle("schedule.goal.removed", id, undefined, actor);
-    return true;
+    return (await this.goalService()).removeGoal(id, actor);
   }
 
-  /** Enable or disable a goal by ID. */
+  /** Enable or disable a goal by ID. Issue #6935 slice 5 — delegates to the goal service. */
   async setGoalEnabled(
     id: string,
     enabled: boolean,
     actor?: string | null,
   ): Promise<boolean> {
-    // Issue #3121 Phase 2 (#3124) — single evaluation scan: the
-    // save below reuses this load's snapshot.
-    const { goals, records } = await this.loadGoalRecords();
-    const goal = goals.find((g: ScheduledGoal) => g.id === id);
-    if (!goal) return false;
-    goal.enabled = enabled;
-    await this.saveGoals(goals, records);
-    // Issue #3121 S3 (#3312) — only an actual state change is a
-    // lifecycle event; a miss is a state answer, not an event.
-    await this.auditGoalLifecycle(
-      "schedule.goal.enabled",
-      id,
-      { enabled },
-      actor,
-    );
-    return true;
+    return (await this.goalService()).setGoalEnabled(id, enabled, actor);
   }
 
   /**

@@ -79,7 +79,7 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     owner: "#6928 follow-up (enrichment pipeline / research pipeline)",
   },
   "src/server/routes/trading.ts:actorGateway": {
-    reason: "Goal-lifecycle stub (ScheduledAgent storage; redesign pending) + Slack forwards (conversational entrypoint exception) + /clear forward (named exception, #6935 slice 4: /clear clears the actor transcript in the Orchestrator DO storage + message rows in the DO SQLite, which have no D1 home; the D1 session delete would log the user out, so the forward stays until Mars rules on the D1 homes).",
+    reason: "Goal trigger + approvals + ticks (firing/state, redesign pending) + Slack forwards (conversational entrypoint exception) + /clear forward (named exception, #6935 slice 4: /clear clears the actor transcript in the Orchestrator DO storage + message rows in the DO SQLite, which have no D1 home; the D1 session delete would log the user out, so the forward stays until Mars rules on the D1 homes). Slice 5 (#6935) moved goal list/add/remove/enable + the builtin-goals read to the D1 goal service, so the CRUD stub is gone from this entry.",
     owner: "scheduling redesign / conversational",
   },
   "src/server/routes/privacy.ts:actorGateway": {
@@ -154,7 +154,7 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
     owner: "#6928 follow-up",
   },
   "src/server/routes/trading.ts:cloudflareActorGateway": {
-    reason: "Same goal-lifecycle stub + Slack forwards as the call entry above.",
+    reason: "Same goal trigger + approvals + ticks + Slack forwards as the call entry above.",
     owner: "scheduling redesign / conversational",
   },
   "src/server/routes/privacy.ts:cloudflareActorGateway": {
