@@ -220,6 +220,31 @@ flowchart TD
 
 *Figure: hub ↔ capability ownership.*
 
+### 3.1 Generalization vs specialization
+
+Every piece of work on a job is one of two kinds, and every issue says which:
+
+- **Generalization** — work that improves a SupraHub capability. It lands in the
+  capability (its `src/supra/<capability>/` home, or the capability's named store),
+  and every job that uses the capability benefits from it. A generalization names
+  the capability it improves.
+- **Specialization** — work that is specific to one job: the job's own stage bodies,
+  its definition, its shapes. It stays with the job and is never copied into another
+  job; if a second job needs the same thing, the shared part is lifted into the
+  capability as a generalization instead.
+
+The rule, for every issue created: check the existing issues first — no duplicates.
+The issue body names the split: which parts generalize into which named capability,
+and which parts are job-specific specializations. An issue that is both names both
+halves. The split is what keeps one of everything: the engine gains the mechanism
+once, the job keeps only its stage bodies.
+
+Example (OODA conformance plan): #6892's generic stage-port resolver and wiring
+generalize into SupraFlo; the six research stage bodies are OODA specializations.
+#6441's leaf minter generalizes into SupraFlo; the research id form is the
+specialization. #6369's stage-evidence join generalizes into SupraRec; the research
+evidence shape is the specialization.
+
 ## 4. Folder structure
 
 ### Current state (read from main, 2026-12-02)
