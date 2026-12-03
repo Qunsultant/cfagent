@@ -312,6 +312,40 @@ describe("POST /api/opportunity-hunt/run (Hono, issue #6731)", () => {
   });
 });
 
+describe("POST /api/opportunity-hunt/run with immutable request headers (issue #7047 Part 2)", () => {
+  // The Workers runtime gives the incoming request immutable headers:
+  // any .set() on them throws "Can't modify immutable headers". A Request
+  // built in the test runtime has mutable headers, so reproduce production
+  // with a Request subclass whose headers getter returns a Headers whose
+  // set() throws — get() still works, so validation keeps reading the
+  // request normally. The panel posts no body, so the no-body run is the
+  // exact production path that failed.
+  class ImmutableHeadersRequest extends Request {
+    override get headers(): Headers {
+      const headers = new Headers();
+      headers.set = () => {
+        throw new TypeError("Can't modify immutable headers");
+      };
+      return headers;
+    }
+  }
+
+  it("runs the hunt when the incoming request's headers refuse mutation", async () => {
+    mockDipBars();
+    const res = await handleHuntApiRoutes(
+      new ImmutableHeadersRequest(
+        "https://agent.openaimp.com/api/opportunity-hunt/run",
+        { method: "POST" },
+      ),
+      HUNT_ENV,
+      "/api/opportunity-hunt/run",
+    );
+    expect(res).not.toBeNull();
+    expect(res!.status).toBe(200);
+    expect((await res!.json()).ok).toBe(true);
+  });
+});
+
 describe("replay parity: Hono route vs DO route (issue #6731)", () => {
   it("returns the same result for the same bars", async () => {
     mockDipBars();
