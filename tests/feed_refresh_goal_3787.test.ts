@@ -138,9 +138,9 @@ afterEach(() => {
 });
 
 describe("feed-refresh goal removal (#4306 S2)", () => {
-  it("DEFAULT_SCHEDULES carries no feed-refresh goal (9 goals remain)", () => {
+  it("DEFAULT_SCHEDULES carries no feed-refresh goal (7 goals remain)", () => {
     expect(DEFAULT_SCHEDULES.find((g) => g.id === "feed-refresh")).toBeUndefined();
-    expect(DEFAULT_SCHEDULES).toHaveLength(9);
+    expect(DEFAULT_SCHEDULES).toHaveLength(7);
     expect(DEFAULT_SCHEDULES.map((g) => g.id)).toEqual([
       "daily-qa-sweep",
       "opportunity-hunt",
@@ -148,8 +148,6 @@ describe("feed-refresh goal removal (#4306 S2)", () => {
       "resource-daily-rollup",
       "resource-cap-alert",
       "resource-dashboard-comparison",
-      "index-refresh-wikipedia",
-      "index-refresh-holdings",
       // Issue #4411: the monthly Autopilot evaluation.
       "autopilot-monthly-evaluation",
     ]);
@@ -160,7 +158,7 @@ describe("feed-refresh goal removal (#4306 S2)", () => {
     const agent = new ScheduledAgent(ctx as never, makeEnv() as never);
     const goals = await agent.listGoals();
     expect(goals.map((g) => g.id)).not.toContain("feed-refresh");
-    expect(goals).toHaveLength(9);
+    expect(goals).toHaveLength(7);
   });
 
   it("addGoal refuses feed.refresh_all as an unknown operation", async () => {

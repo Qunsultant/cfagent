@@ -448,7 +448,8 @@ describe("pipeline chain definitions (#3540)", () => {
     // #3932: one more job on the plane — the parameterized
     // sentiment job (one definition, folded into every chain).
     // #4065 pin update: three options-chains jobs join the plane.
-    expect(registrations).toHaveLength(121);
+    // #6799: nasdaq universe job -> three group universe jobs (+2).
+    expect(registrations).toHaveLength(123);
     const chainRegs = registrations.filter((r) => r.jobId.startsWith("pipe:"));
     expect(chainRegs).toHaveLength(19);
     expect(chainRegs.every((r) => r.nodePath === "")).toBe(true);

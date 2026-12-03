@@ -203,6 +203,15 @@ function measure(): Map<string, number> {
  * env field beside ALPACA_OPTIONS_FEED (types.ts/alpaca 15->16) — INTEGRATION,
  * the adapter's own name for its own endpoint, errors, and config.
  *
+ * Baseline update (#6799, 2026-12-01): the index-refresh slice replaces the
+ * standalone nasdaq100 universe job with three group universe jobs
+ * (wikipedia / holdings / listings) in the feed pipeline catalog — one
+ * raise (feedPipelineJobs.ts/nasdaq 23->25). The file is the provider-id
+ * registry (INTEGRATION at seed: naming the provider is its job), and the
+ * only growth is the three group entries' own `sourceId: "nasdaq"` lines:
+ * the catalog's sourceId is the closed 5-provider union, and the universe
+ * step's lineage already names "nasdaq" for every universe run.
+ *
  * Baseline repair (#3866, 2026-11-09): the platform lifecycle document added by
  * the CPO lane (`docs/architecture/agentic/…-lifecycle.md`, #3864/#3868) landed
  * with five provider-brand rows and no disposition, so `main` was red on this
@@ -1818,7 +1827,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/feedJobs.ts", "yahoo", 45],
   ["src/services/feedPipelineJobs.ts", "alpaca", 9],
   ["src/services/feedPipelineJobs.ts", "etrade", 8],
-  ["src/services/feedPipelineJobs.ts", "nasdaq", 23],
+  ["src/services/feedPipelineJobs.ts", "nasdaq", 25],
   ["src/services/feedPipelineJobs.ts", "public.com", 3],
   ["src/services/feedPipelineJobs.ts", "yahoo", 86],
   ["src/services/feedProviderWiring.ts", "alpaca", 2],

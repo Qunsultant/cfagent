@@ -209,8 +209,13 @@ import {
   type PipelineChainSurfaceView,
 } from "../services/chainPipelineJobs";
 import { createCaptureWiredFeedProvider } from "../services/feedProviderWiring";
-import { fetchWikipediaIndexHtml } from "../services/indexListJob";
 import {
+  createHoldingsCsvFetcher,
+  fetchWikipediaIndexHtml,
+} from "../services/indexListJob";
+import type { ResolvedFeedJobConfig } from "../services/feedJobConfig";
+import {
+  createEtfHoldingsIndexMembershipAdapter,
   createIndexMembershipService,
   createListingsDerivedIndexMembershipAdapter,
   createWikipediaIndexMembershipAdapter,
@@ -268,6 +273,14 @@ export interface ScheduledTasksPipelineContext {
   ) => Promise<{ instanceId: string }>;
   /** Composition seam (tests): the workflow status reader. */
   workflowStatus?: (instanceId: string) => Promise<ManagedWorkflowStatus>;
+  /**
+   * #6799 — the resolved feed-job config for this operation,
+   * set once by the async entry that built the context (the
+   * pipeline tick loads it once per tick). The feed-step deps
+   * and the timeout sites read it from here; absent ⇒ env
+   * knobs + file defaults, exactly as before.
+   */
+  feedJobConfig?: ResolvedFeedJobConfig;
 }
 
 /**
@@ -322,11 +335,22 @@ export function feedStepDepsForScheduledAgent(
 ): FeedStepDeps {
   const capturePort = createProviderCaptureAdapter(ctx.env) ?? undefined;
   const blobStorage = createR2CaptureBlobStorage(ctx.env) ?? undefined;
+  // #6799 — the resolved feed-job config for this operation
+  // (the tick loads it once); absent ⇒ env knobs + file defaults.
+  const feedJobConfig = ctx.feedJobConfig;
+  const envStringsForCtx = envStrings(ctx.env);
   const universeStore = ctx.env.AGENT_DB
-    ? new D1IndexListStore(createD1IndexListDb(ctx.env.AGENT_DB as D1Database))
+    ? new D1IndexListStore(
+        createD1IndexListDb(ctx.env.AGENT_DB as D1Database),
+        feedJobConfig ? { keepPerIndex: feedJobConfig.keepPerIndex } : undefined,
+      )
     : null;
   return {
-    registry: buildFeedJobRegistry(envStrings(ctx.env)),
+    registry: buildFeedJobRegistry(
+      feedJobConfig
+        ? feedJobConfig.mergedKnobs(envStringsForCtx)
+        : envStringsForCtx,
+    ),
     // Issue #5823: the per-request override rides through to the
     // #3941 factory — the run's own login for the per-login
     // providers (never the host's wiring login) and the Yahoo
@@ -348,20 +372,42 @@ export function feedStepDepsForScheduledAgent(
       ? {
           store: universeStore,
           service: createIndexMembershipService({
-            wikipedia: createWikipediaIndexMembershipAdapter(fetchWikipediaIndexHtml),
-            holdings: {
-              getMembers: async () => {
-                throw new Error(
-                  "holdings fetcher not bound — the Wikipedia refresh path never calls it",
-                );
-              },
-            },
+            wikipedia: createWikipediaIndexMembershipAdapter(
+              fetchWikipediaIndexHtml,
+              undefined,
+              feedJobConfig?.wikipediaLayouts,
+            ),
+            // #6799 — the holdings fetcher is bound for real (iShares CSV,
+            // indexListJob.createHoldingsCsvFetcher): a Russell hydration
+            // fetches through it. The URL template, product map, and
+            // user agent come from the resolved feed-job config when
+            // the operation resolved it; the fetcher's verified file
+            // defaults apply otherwise. Never a stub.
+            holdings: createEtfHoldingsIndexMembershipAdapter(
+              createHoldingsCsvFetcher(
+                feedJobConfig
+                  ? {
+                      template: feedJobConfig.holdingsUrlTemplate,
+                      products: feedJobConfig.holdingsProducts,
+                      userAgent: feedJobConfig.userAgent,
+                    }
+                  : {},
+              ),
+              undefined,
+              feedJobConfig?.holdingsEtfByIndex,
+            ),
             // #5956 — the listings-derived adapter (tech / etf /
             // lev_etf): bound for real, never a stub — a cold-store
             // hydration for one of those universes calls it.
             listings: createListingsDerivedIndexMembershipAdapter(
               fetchAllUsStockListings,
             ),
+            // #6799 — the index → source-family routing, resolved
+            // from the feed-job config when present; the literal
+            // switch inside the service is the file default.
+            ...(feedJobConfig?.indexSourceByIndex
+              ? { indexSource: feedJobConfig.indexSourceByIndex }
+              : {}),
           }),
         }
       : null,
@@ -372,6 +418,9 @@ export function feedStepDepsForScheduledAgent(
     // gateway port). The host always has it; without it the
     // sentiment run would persist unassessed rows.
     env: ctx.env,
+    // #6799 — the resolved timeouts ride with the step deps
+    // when the operation resolved the config.
+    ...(feedJobConfig ? { feedJobTimeouts: feedJobConfig.timeouts } : {}),
   };
 }
 
@@ -821,7 +870,11 @@ export function createScheduledAgentPipelineControl(
     // #4312 — the feed execution bound resolves from env here
     // (FEED_JOB_EXECUTION_MS, 240s when no knob is set), so the
     // host's whole-run deadline is operator-configurable.
-    feedExecutionDeadlineMs: resolveFeedJobTimeouts(envStrings(ctx.env)).executionMs,
+    // #6799 — the resolved timeouts win when the operation
+    // resolved the config.
+    feedExecutionDeadlineMs:
+      ctx.feedJobConfig?.timeouts.executionMs ??
+      resolveFeedJobTimeouts(envStrings(ctx.env)).executionMs,
     // Issue #6333 (N8): the global stage default resolves through
     // the pipeline policy (settings > STAGE_TIMEOUT_MS > 600s) in
     // the engine — no host-side injection to shadow it.
@@ -864,7 +917,12 @@ export async function ensureScheduledAgentFeedJobs(
   control: JobPipelineControl,
 ): Promise<string[]> {
   const stores = pipelineStores(ctx);
-  return ensureFeedPipelineJobs(control, stores, envStrings(ctx.env));
+  return ensureFeedPipelineJobs(
+    control,
+    stores,
+    envStrings(ctx.env),
+    ctx.feedJobConfig,
+  );
 }
 
 /** Ensure the enrich job definitions exist on this host's control plane (#3536). */
@@ -1356,7 +1414,9 @@ function dispatchBoundFor(
 } {
   const env = envStrings(ctx.env);
   core.resolveResidency(env);
-  const timeouts = resolveFeedJobTimeouts(env);
+  // #6799 — the resolved timeouts win when the operation resolved
+  // the config.
+  const timeouts = ctx.feedJobConfig?.timeouts ?? resolveFeedJobTimeouts(env);
   const boundMs = timeouts.executionMs + timeouts.captureMs;
   const pollMs = resolveFeedWorkflowPollMs(env);
   const deadline = deadlineMs ?? Date.now() + boundMs;
@@ -1991,7 +2051,10 @@ export async function runPipelineJob(
     };
   };
   if (!isFeedJob) return runDispatch();
-  const timeouts = resolveFeedJobTimeouts(envStringsMap);
+  // #6799 — the resolved timeouts win when the operation resolved
+  // the config.
+  const timeouts =
+    ctx.feedJobConfig?.timeouts ?? resolveFeedJobTimeouts(envStringsMap);
   const doorBoundMs = timeouts.executionMs + timeouts.captureMs;
   try {
     return await withFeedDeadline(

@@ -365,7 +365,7 @@ describe("5880-P05 the Schedules home kind reads the catalogue", () => {
 describe("5880-P06 every seeded goal resolves to one catalogue entry", () => {
   it("maps each builtin goal operation to its entry, with the goal cadence as default", () => {
     const goals = getBuiltinScheduledGoals();
-    expect(goals).toHaveLength(9);
+    expect(goals).toHaveLength(7); // #6799: 9 - 2 retired index-refresh goals
     for (const goal of goals) {
       const entry = jobCatalogueEntryForOperation(goal.operation);
       expect(entry).toBeDefined();

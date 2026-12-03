@@ -113,8 +113,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  iaaa_memberships + iaaa_genesis_markers + 2 indexes. */
 /** #6734 (migration 0102) re-seeds it: rules_json, bars_as_of, and
  *  bars_stale on job_run_records. */
+/** #6799 (migration 0103, renumbered from 0099 at re-push) re-seeds it: agent_feed_job_config table. */
 export const COMBINED_FIXTURE_SHA256 =
-  "91bb4540a672d08923d731522e89e678ab2f9306f8c5e7ebf298c947e7d3ddeb";
+  "e15a12a84d1be006c1e8fb6c657e0591ce3fc1f6a63b5cda0f9a4a31b4a9f03e";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

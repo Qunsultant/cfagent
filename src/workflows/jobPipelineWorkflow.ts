@@ -84,6 +84,7 @@ import { createGeneratedDatasetPorts } from "../data/createGeneratedDatasetPorts
 import { createDeliveryDatasetPorts } from "../data/createDeliveryDatasetPorts";
 import { createD1IndexListDb, D1IndexListStore } from "../data/d1IndexListAdapter";
 import {
+  createEtfHoldingsIndexMembershipAdapter,
   createIndexMembershipService,
   createListingsDerivedIndexMembershipAdapter,
   createWikipediaIndexMembershipAdapter,
@@ -92,7 +93,11 @@ import { fetchAllUsStockListings } from "../services/nasdaqListings";
 import type { OptionsWorkflowStepDeps } from "../services/optionsPipelineJobs";
 import { optionsChainStepDepsForWorkflow } from "../services/optionsChainPipelineJobs";
 import { createWorkflowResearchStepDeps } from "./researchWorkflowStageDeps";
-import { fetchWikipediaIndexHtml } from "../services/indexListJob";
+import {
+  createHoldingsCsvFetcher,
+  fetchWikipediaIndexHtml,
+} from "../services/indexListJob";
+import type { ResolvedFeedJobConfig } from "../services/feedJobConfig";
 import type { JobPipelineDeps } from "../services/jobPipelineEngine";
 import type { JobEventSender } from "../services/jobPipelineEngine";
 import type { JobPipelineTerminateRun } from "../services/jobPipelineEngine";
@@ -169,14 +174,24 @@ export function feedStepDepsForWorkflow(
   env: Env,
   stores: JobPipelineStores,
   userLogin?: string,
+  // #6799 — the resolved feed-job config, when the caller resolved
+  // it (one read path: env > D1 row > file default). Omitted ⇒
+  // env knobs + file defaults, exactly as before.
+  feedJobConfig?: ResolvedFeedJobConfig,
 ): FeedStepDeps {
   const db = env.AGENT_DB;
-  const universeStore = new D1IndexListStore(createD1IndexListDb(db as D1Database));
+  const envStrings = envStringsFromEnv(env);
+  const universeStore = new D1IndexListStore(
+    createD1IndexListDb(db as D1Database),
+    feedJobConfig ? { keepPerIndex: feedJobConfig.keepPerIndex } : undefined,
+  );
   const fetchHtml = fetchWikipediaIndexHtml;
   const capturePort = createProviderCaptureAdapter(env) ?? undefined;
   const blobStorage = createR2CaptureBlobStorage(env) ?? undefined;
   return {
-    registry: buildFeedJobRegistry(envStringsFromEnv(env)),
+    registry: buildFeedJobRegistry(
+      feedJobConfig ? feedJobConfig.mergedKnobs(envStrings) : envStrings,
+    ),
     // Issue #5823: the per-request override rides through to the
     // #3941 factory — the run's own login for the per-login
     // providers (never the host's service login) and the Yahoo
@@ -199,20 +214,42 @@ export function feedStepDepsForWorkflow(
     indexRefresh: {
       store: universeStore,
       service: createIndexMembershipService({
-        wikipedia: createWikipediaIndexMembershipAdapter(fetchHtml),
-        holdings: {
-          getMembers: async () => {
-            throw new Error(
-              "holdings fetcher not bound — the Wikipedia refresh path never calls it",
-            );
-          },
-        },
+        wikipedia: createWikipediaIndexMembershipAdapter(
+          fetchHtml,
+          undefined,
+          feedJobConfig?.wikipediaLayouts,
+        ),
+        // #6799 — the holdings fetcher is bound for real (iShares CSV,
+        // indexListJob.createHoldingsCsvFetcher): a Russell hydration
+        // fetches through it. The URL template, product map, and
+        // user agent come from the resolved feed-job config when
+        // the caller resolved it; the fetcher's verified file
+        // defaults apply otherwise. Never a stub.
+        holdings: createEtfHoldingsIndexMembershipAdapter(
+          createHoldingsCsvFetcher(
+            feedJobConfig
+              ? {
+                  template: feedJobConfig.holdingsUrlTemplate,
+                  products: feedJobConfig.holdingsProducts,
+                  userAgent: feedJobConfig.userAgent,
+                }
+              : {},
+          ),
+          undefined,
+          feedJobConfig?.holdingsEtfByIndex,
+        ),
         // #5956 — the listings-derived adapter (tech / etf /
         // lev_etf): bound for real, never a stub — a cold-store
         // hydration for one of those universes calls it.
         listings: createListingsDerivedIndexMembershipAdapter(
           fetchAllUsStockListings,
         ),
+        // #6799 — the index → source-family routing, resolved
+        // from the feed-job config when present; the literal
+        // switch inside the service is the file default.
+        ...(feedJobConfig?.indexSourceByIndex
+          ? { indexSource: feedJobConfig.indexSourceByIndex }
+          : {}),
       }),
     },
     shardsFor: async (jobId) =>
@@ -220,6 +257,9 @@ export function feedStepDepsForWorkflow(
         .shards ?? [],
     userLogin: userLogin ?? getServiceUserLogin(env) ?? undefined,
     env,
+    // #6799 — the resolved timeouts ride with the step deps
+    // when the caller resolved the config.
+    ...(feedJobConfig ? { feedJobTimeouts: feedJobConfig.timeouts } : {}),
   };
 }
 
@@ -297,7 +337,7 @@ export function optionsStepDepsForWorkflow(
 
 export function createJobPipelineWorkflowDeps(
   env: Env,
-  opts?: { userLogin?: string },
+  opts?: { userLogin?: string; feedJobConfig?: ResolvedFeedJobConfig },
 ): JobPipelineDeps {
   if (!env.AGENT_DB) {
     throw new JobPipelineError(
@@ -310,7 +350,12 @@ export function createJobPipelineWorkflowDeps(
   // Issue #5823: the feed deps are built once and shared — the feed
   // steps run through them, and the screener steps bind their
   // quote/history deps over the same #3941 provider construction.
-  const feedDeps = feedStepDepsForWorkflow(env, stores, opts?.userLogin);
+  const feedDeps = feedStepDepsForWorkflow(
+    env,
+    stores,
+    opts?.userLogin,
+    opts?.feedJobConfig,
+  );
   const runRecords = new D1JobRunRecordStore(createD1JobRunRecordDb(db));
   const messaging = createJobPipelineMessaging(env);
   const envStrings = envStringsFromEnv(env);
@@ -331,7 +376,11 @@ export function createJobPipelineWorkflowDeps(
     // Issue #4171 — the same env-resolved bounds the host
     // control carries, so the execution deadline and the
     // global stage default are identical in both residencies.
-    feedExecutionDeadlineMs: resolveFeedJobTimeouts(envStrings).executionMs,
+    // #6799 — the resolved timeouts win when the caller
+    // resolved the config.
+    feedExecutionDeadlineMs:
+      opts?.feedJobConfig?.timeouts.executionMs ??
+      resolveFeedJobTimeouts(envStrings).executionMs,
     // Issue #6333 (N8): the global stage default resolves through
     // the pipeline policy (settings > STAGE_TIMEOUT_MS > 600s) in
     // the engine — no host-side injection to shadow it.

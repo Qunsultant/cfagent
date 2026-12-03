@@ -313,7 +313,8 @@ describe("generate pipeline catalog + resolution (#3538)", () => {
       },
     });
     // #4065 pin update: three options-chains jobs join the plane.
-    expect(registrations).toHaveLength(83);
+    // #6799: nasdaq universe job -> three group universe jobs (+2).
+    expect(registrations).toHaveLength(85);
     expect(specs.map((s) => s.jobId)).toContain(GENERATE_ID);
   });
 });

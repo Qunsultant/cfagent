@@ -1302,9 +1302,9 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
     binding: "DISCRETE_JOB_WORKFLOW",
     sourceFile: "src/workflows/discreteJobWorkflow.ts",
     starters: [
-      "Discrete-job dispatch trio (src/services/discreteJobDispatch.ts): startDiscreteJob from the lifecycle-digest run-due and reports-backfill sweep routes, dispatchDiscreteJob from the ScheduledAgent opportunity-hunt and index-refresh-wikipedia goal ticks",
+      "Discrete-job dispatch trio (src/services/discreteJobDispatch.ts): startDiscreteJob from the lifecycle-digest run-due and reports-backfill sweep routes, dispatchDiscreteJob from the ScheduledAgent opportunity-hunt goal tick",
     ],
-    role: "Discrete scheduled jobs on R2 (#6798): one step.do per job calling the Worker-side executor (opportunity-hunt, index-refresh-wikipedia, lifecycle-digest, reports-index-backfill); research, goal screens, strategy discovery, and options analysis ride their own workflow submissions, not this registry.",
+    role: "Discrete scheduled jobs on R2 (#6798): one step.do per job calling the Worker-side executor (opportunity-hunt, lifecycle-digest, reports-index-backfill); research, goal screens, strategy discovery, and options analysis ride their own workflow submissions, not this registry.",
   },
 ];
 

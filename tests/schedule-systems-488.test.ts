@@ -65,7 +65,7 @@ describe("schedule systems inventory", () => {
       readFileSync(join(root, "config", "builtin-scheduled-goals.json"), "utf8"),
     ) as Array<{ id: string }>;
     const live = config.map((goal) => goal.id);
-    expect(live).toHaveLength(9);
+    expect(live).toHaveLength(7); // #6799: 9 - 2 retired index-refresh goals
     expect(SCHEDULED_GOAL_IDS_INVENTORY).toEqual(live);
   });
 

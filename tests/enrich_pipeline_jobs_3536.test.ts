@@ -269,7 +269,8 @@ describe("enrich pipeline catalog + resolution (#3536)", () => {
       },
     });
     // #4065 pin update: three options-chains jobs join the plane.
-    expect(registrations).toHaveLength(45);
+    // #6799: nasdaq universe job -> three group universe jobs (+2).
+    expect(registrations).toHaveLength(47);
     expect(specs.map((s) => s.jobId)).toContain(ENRICH_ID);
   });
 });

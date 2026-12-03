@@ -37,6 +37,7 @@ import {
   createJobPipelineWorkflowDeps,
   createScreenCollationTailDeps,
 } from "./jobPipelineWorkflow";
+import type { ResolvedFeedJobConfig } from "../services/feedJobConfig";
 import { runJobPipelineWorkflowFlow } from "./jobPipelineWorkflowFlow";
 import {
   finalizeScreenerCollation,
@@ -397,8 +398,15 @@ export function refusedDispatchWorkflowId(jobId: string): string {
 export function screenDispatchDepsForEnv(
   env: Env,
   userLogin: string,
+  // #6799 — the resolved feed-job config, when the caller resolved
+  // it (one read path: env > D1 row > file default). Omitted ⇒
+  // env knobs + file defaults, exactly as before.
+  feedJobConfig?: ResolvedFeedJobConfig,
 ): ScreenerEngineDispatchDeps {
-  const engineDeps = createJobPipelineWorkflowDeps(env, { userLogin });
+  const engineDeps = createJobPipelineWorkflowDeps(env, {
+    userLogin,
+    ...(feedJobConfig ? { feedJobConfig } : {}),
+  });
   const control = createJobPipelineControl(engineDeps, { env });
   const tail = createScreenCollationTailDeps(env);
   return {
