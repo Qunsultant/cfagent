@@ -3,7 +3,7 @@ import { createEmailSender } from "../src/services/cloudflareEmailSender";
 import type { EmailSender } from "../src/services/emailSenderPorts";
 import { createBrowserRenderer } from "../src/services/cloudflareBrowserRenderer";
 import { ETradeEmailTradingService } from "../src/trading/email/agent";
-import { ETradeBrowserService } from "../src/services/browserAgent";
+import { BrowserService } from "../src/services/browserAgent";
 import type { Env } from "../src/types";
 
 /**
@@ -205,7 +205,7 @@ describe("BrowserRenderer port (S4)", () => {
   });
 });
 
-describe("ETradeBrowserService.inspectPage via the port (S4)", () => {
+describe("BrowserService.inspectPage via the port (S4)", () => {
   function stubHttpFetch(html: string) {
     vi.stubGlobal(
       "fetch",
@@ -214,7 +214,7 @@ describe("ETradeBrowserService.inspectPage via the port (S4)", () => {
   }
 
   it("uses the real capture path when BROWSER is bound", async () => {
-    const svc = new ETradeBrowserService({
+    const svc = new BrowserService({
       BROWSER: {
         async fetch() {
           return new Response(
@@ -232,7 +232,7 @@ describe("ETradeBrowserService.inspectPage via the port (S4)", () => {
 
   it("falls back to HTTP fetch (placeholder, never a capture) when BROWSER is unbound", async () => {
     stubHttpFetch("<html><head><title>Fallback</title></head><body><p>hello</p></body></html>");
-    const svc = new ETradeBrowserService({} as unknown as Env);
+    const svc = new BrowserService({} as unknown as Env);
     const res = await svc.inspectPage({ url: "https://example.com/p", screenshot: true });
     expect(res.success).toBe(true);
     expect(res.title).toBe("Fallback");
@@ -241,7 +241,7 @@ describe("ETradeBrowserService.inspectPage via the port (S4)", () => {
 
   it("falls back to HTTP fetch when the bound render throws", async () => {
     stubHttpFetch("<html><head><title>Fallback</title></head><body><p>hello</p></body></html>");
-    const svc = new ETradeBrowserService({
+    const svc = new BrowserService({
       BROWSER: { async fetch() { throw new Error("render down"); } },
     } as unknown as Env);
     const res = await svc.inspectPage({ url: "https://example.com/p" });
@@ -251,7 +251,7 @@ describe("ETradeBrowserService.inspectPage via the port (S4)", () => {
 
   it("falls back to HTTP fetch when the bound render is not OK", async () => {
     stubHttpFetch("<html><head><title>Fallback</title></head><body><p>hello</p></body></html>");
-    const svc = new ETradeBrowserService({
+    const svc = new BrowserService({
       BROWSER: { async fetch() { return new Response("err", { status: 502 }); } },
     } as unknown as Env);
     const res = await svc.inspectPage({ url: "https://example.com/p" });

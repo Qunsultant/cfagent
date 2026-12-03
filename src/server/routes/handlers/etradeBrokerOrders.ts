@@ -14,7 +14,7 @@
 
 import type { TradingMode } from "../../../config/modeSwitch";
 import { ETradeSlackTradingService, decodeOrderPriceSource, type NormalizedTimeInForce } from "../../../trading";
-import { ETradeBrowserService } from "../../../services/browserAgent";
+import { BrowserService } from "../../../services/browserAgent";
 import { orderPayloadHash } from "./orderPayloadHash";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 import type { PolicyVerdict } from "../../../services/riskPolicyEngine";
@@ -306,10 +306,10 @@ export async function completeEtradeOrderExecution(args: {
     broker,
   });
 
-  // Automatically dispatch official transaction snap to Slack via ETradeBrowserService
+  // Automatically dispatch official transaction snap to Slack via BrowserService
   if (result.status === "executed" || result.success) {
     try {
-      const browserService = new ETradeBrowserService(ctx.env);
+      const browserService = new BrowserService(ctx.env);
       await browserService.sendTransactionSnapToSlack({
         transactionId: orderId,
         symbol,

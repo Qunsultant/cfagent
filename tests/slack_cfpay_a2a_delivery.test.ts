@@ -6,7 +6,7 @@ import {
 } from "../src/services/screenerSlackDelivery";
 import * as slackFiles from "../src/services/slackFiles";
 import { ETradeSlackTradingService } from "../src/trading/slack/agent";
-import { ETradeBrowserService } from "../src/services/browserAgent";
+import { BrowserService } from "../src/services/browserAgent";
 import * as cfpayA2A from "../src/services/cfpayA2A";
 
 describe("Omnichannel Slack Delivery over cfpay A2A", () => {
@@ -300,14 +300,14 @@ describe("Omnichannel Slack Delivery over cfpay A2A", () => {
     });
   });
 
-  describe("ETradeBrowserService.deliverToSlack over cfpay A2A", () => {
+  describe("BrowserService.deliverToSlack over cfpay A2A", () => {
     it("delivers browser inspect alerts over cfpay A2A when CFPAY_A2A_TOKEN is configured", async () => {
       const spyPost = vi.spyOn(cfpayA2A, "cfpayPostToSlack").mockResolvedValue({ ok: true });
 
       const env: any = {
         CFPAY_A2A_TOKEN: "test-a2a-token",
       };
-      const service = new ETradeBrowserService(env);
+      const service = new BrowserService(env);
       vi.spyOn(service, "inspectPage").mockResolvedValue({
         success: true,
         url: "https://finance.yahoo.com/quote/AAPL",

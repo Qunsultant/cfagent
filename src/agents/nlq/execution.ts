@@ -13,7 +13,7 @@ import {
 import { ETradeAgenticPaymentService, TRADING_PAID_SERVICES } from "../../services/agenticPayments";
 import { getApprovedPremiumPrice } from "../../data/createPriceCataloguePorts";
 import { describeX402PaymentPath } from "../../services/x402PaymentPath";
-import { ETradeBrowserService } from "../../services/browserAgent";
+import { BrowserService } from "../../services/browserAgent";
 import { ETradeService } from "../../services/etrade";
 import { maskAccountId } from "../../config/accountBindings";
 import { resolveCopilotTradingSelection } from "../copilotTradingMode";
@@ -2233,7 +2233,7 @@ async function executeNLQQueryAsyncCore(
         // broker-confirmed execution (issue #120 snap, #2389 honesty).
         if (env?.SLACK_WEBHOOK_URL || env?.SLACK_BOT_TOKEN) {
           try {
-            const browserService = new ETradeBrowserService(env);
+            const browserService = new BrowserService(env);
             browserService.sendTransactionSnapToSlack({
               transactionId: existingTrade.id,
               symbol: existingTrade.symbol,

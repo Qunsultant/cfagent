@@ -36,7 +36,7 @@ import {
 } from "../../services/etradeExecutionGate";
 import { notifyOrderExecution } from "../../services/orderExecutionNotifier";
 import { orderPayloadHash, parseStrategyOrder } from "../../server/routes/handlers/orderPayloadHash";
-import { ETradeBrowserService } from "../../services/browserAgent";
+import { BrowserService } from "../../services/browserAgent";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
@@ -464,7 +464,7 @@ export class ETradeExecuteOrderCommand implements IMcpToolCommand<{
     if (result.status === "executed" || result.success) {
       const envMode = (context.env.ETRADE_ENVIRONMENT || "sandbox").toLowerCase();
       try {
-        const browserService = new ETradeBrowserService(context.env);
+        const browserService = new BrowserService(context.env);
         await browserService.sendTransactionSnapToSlack({
           transactionId: orderId,
           symbol: existingRecord.symbol,

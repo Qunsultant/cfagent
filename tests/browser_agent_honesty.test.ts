@@ -15,7 +15,7 @@ vi.mock("@cloudflare/ai-chat", () => {
   };
 });
 
-import { ETradeBrowserService } from "../src/services/browserAgent";
+import { BrowserService } from "../src/services/browserAgent";
 import { BrowserScreenshotCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
 import { ETradeSlackTradingService } from "../src/trading/slack/agent";
 import { DatabaseORM } from "../src/orm";
@@ -82,7 +82,7 @@ describe("Issue #120: Browser Agent honesty", () => {
   // =========================================================================
   describe("inspectPage fallback screenshot is a flagged placeholder, not a capture", () => {
     it("flags the fallback image as placeholder and labels it inside the image", async () => {
-      const service = new ETradeBrowserService({} as any);
+      const service = new BrowserService({} as any);
       const res = await service.inspectPage({ url: "https://example.com/quote/NVDA", screenshot: true });
 
       // The page inspection itself really succeeded (text/tables extracted).
@@ -102,7 +102,7 @@ describe("Issue #120: Browser Agent honesty", () => {
     });
 
     it("captureScreenshot propagates the placeholder kind", async () => {
-      const service = new ETradeBrowserService({} as any);
+      const service = new BrowserService({} as any);
       const res = await service.captureScreenshot("https://example.com/chart");
       expect(res.success).toBe(true);
       expect(res.screenshotKind).toBe("placeholder");
@@ -117,7 +117,7 @@ describe("Issue #120: Browser Agent honesty", () => {
           }),
         },
       } as any;
-      const service = new ETradeBrowserService(env);
+      const service = new BrowserService(env);
       const res = await service.inspectPage({ url: "https://example.com/x", screenshot: true });
       expect(res.success).toBe(true);
       expect(res.screenshotBase64).toBe("REAL_CAPTURE_B64");
@@ -146,14 +146,14 @@ describe("Issue #120: Browser Agent honesty", () => {
   // =========================================================================
   describe("transaction receipt HITL claim", () => {
     it("omits 'Human-in-the-Loop Verified' when no approval was recorded", () => {
-      const service = new ETradeBrowserService({} as any);
+      const service = new BrowserService({} as any);
       const svg = Buffer.from(service.generateTransactionReceiptSvgBase64(sampleTx), "base64").toString("utf-8");
       expect(svg).not.toContain("Human-in-the-Loop Verified");
       expect(svg).toContain("Human approval not recorded for this transaction");
     });
 
     it("prints 'Human-in-the-Loop Verified' only with a recorded approval", () => {
-      const service = new ETradeBrowserService({} as any);
+      const service = new BrowserService({} as any);
       const svg = Buffer.from(
         service.generateTransactionReceiptSvgBase64({ ...sampleTx, humanApproved: true }),
         "base64"
@@ -167,7 +167,7 @@ describe("Issue #120: Browser Agent honesty", () => {
   // =========================================================================
   describe("captureAndSendToSlack", () => {
     it("fails honestly when no Slack delivery is configured — nothing is sent", async () => {
-      const service = new ETradeBrowserService({} as any);
+      const service = new BrowserService({} as any);
       const res = await service.captureAndSendToSlack("https://example.com/quote/NVDA");
 
       expect(res.success).toBe(false);
@@ -186,7 +186,7 @@ describe("Issue #120: Browser Agent honesty", () => {
         return htmlResponse();
       });
 
-      const service = new ETradeBrowserService({} as any);
+      const service = new BrowserService({} as any);
       const res = await service.captureAndSendToSlack("https://example.com/quote/NVDA", {
         webhookUrl: "https://hooks.slack.com/services/T/B/X",
       });
@@ -211,7 +211,7 @@ describe("Issue #120: Browser Agent honesty", () => {
         return htmlResponse();
       });
 
-      const service = new ETradeBrowserService({ SLACK_CHANNEL: "#desk", SLACK_BOT_TOKEN: "xoxb-test" } as any);
+      const service = new BrowserService({ SLACK_CHANNEL: "#desk", SLACK_BOT_TOKEN: "xoxb-test" } as any);
       const res = await service.captureAndSendToSlack("https://example.com/quote/NVDA");
       expect(res.success).toBe(false);
       expect(res.error).toContain("channel_not_found");
@@ -220,7 +220,7 @@ describe("Issue #120: Browser Agent honesty", () => {
 
   describe("sendTransactionSnapToSlack", () => {
     it("fails honestly when no Slack delivery is configured", async () => {
-      const service = new ETradeBrowserService({} as any);
+      const service = new BrowserService({} as any);
       const res = await service.sendTransactionSnapToSlack(sampleTx);
 
       expect(res.success).toBe(false);
@@ -234,7 +234,7 @@ describe("Issue #120: Browser Agent honesty", () => {
 
     it("succeeds when the webhook accepts the delivery", async () => {
       fetchSpy.mockResolvedValue(okResponse());
-      const service = new ETradeBrowserService({} as any);
+      const service = new BrowserService({} as any);
       const res = await service.sendTransactionSnapToSlack(sampleTx, {
         webhookUrl: "https://hooks.slack.com/services/T/B/X",
       });
@@ -248,7 +248,7 @@ describe("Issue #120: Browser Agent honesty", () => {
         status: 200,
         json: async () => ({ ok: false, error: "invalid_auth" }),
       } as any);
-      const service = new ETradeBrowserService({ SLACK_CHANNEL: "#desk", SLACK_BOT_TOKEN: "xoxb-bad" } as any);
+      const service = new BrowserService({ SLACK_CHANNEL: "#desk", SLACK_BOT_TOKEN: "xoxb-bad" } as any);
       const res = await service.sendTransactionSnapToSlack(sampleTx);
       expect(res.success).toBe(false);
       expect(res.error).toContain("invalid_auth");

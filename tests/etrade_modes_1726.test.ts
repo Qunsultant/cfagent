@@ -16,7 +16,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { ETradeService } from "../src/services/etrade";
 import { ETradeRestClient } from "../src/trading/etrade/client";
-import { ETradeBrowserService } from "../src/services/browserAgent";
+import { BrowserService } from "../src/services/browserAgent";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { handleEtradeBrokerRoutes } from "../src/server/routes/handlers/etradeBroker";
 import {
@@ -188,7 +188,7 @@ describe("#1726 E04 MCP execute adopts the REST HITL gate", () => {
     const remoteSpy = vi.spyOn(ETradeService.prototype, "placeOrderRemote").mockResolvedValue({
       success: true, status: "executed", executionId: "remote-1", orderId: draft.orderId,
     } as any);
-    const snapSpy = vi.spyOn(ETradeBrowserService.prototype, "sendTransactionSnapToSlack").mockResolvedValue(undefined as any);
+    const snapSpy = vi.spyOn(BrowserService.prototype, "sendTransactionSnapToSlack").mockResolvedValue(undefined as any);
     try {
       const keyedCtx = { ...ctx.mcpContext, env: { ...mockEnv, ETRADE_CONSUMER_KEY: "key", ETRADE_MCP_SERVER_URL: undefined, ET_API_KEY: undefined } };
       const execCmd = McpToolFactory.getTool("etrade_execute_order");

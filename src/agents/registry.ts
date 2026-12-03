@@ -472,7 +472,7 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
     className: "BrowserAgent",
     did: "did:agent:openaimp:browser",
     identitySource:
-      "Stateless and env-driven: every method delegates to ETradeBrowserService built from env only; any instance name behaves identically and the class acts as nobody — there is no acting identity to make durable.",
+      "Stateless and env-driven: every method delegates to BrowserService built from env only; any instance name behaves identically and the class acts as nobody — there is no acting identity to make durable.",
     a2aSurfaces: ["browser"],
     meshCredentials: ["A2A_TOKEN_BROWSER"],
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
@@ -1773,7 +1773,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "browser_inspect_page / browser_screenshot drive ETradeBrowserService directly, not this class. " +
+      "browser_inspect_page / browser_screenshot drive BrowserService directly, not this class. " +
       NO_ACTING_LOGIN_CARRIER,
   },
   {

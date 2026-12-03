@@ -49,7 +49,7 @@ import {
 } from "../../workflows/sagaJourneyGate";
 import { ETradeEmailTradingService } from "../email/agent";
 import { ETradeWebhookService } from "../../services/tradingWebhooks";
-import { ETradeBrowserService } from "../../services/browserAgent";
+import { BrowserService } from "../../services/browserAgent";
 import { validateEmailRecipient } from "../../security/webhookReplay";
 import { sanitizeInboundText } from "../../security/promptInjectionSanitize";
 import { getCfpayConfig, cfpayPostToSlack } from "../../services/cfpayA2A";
@@ -383,7 +383,7 @@ export class ETradeSlackTradingService {
         // Auto-dispatch visual snap receipt
         if (isSuccess) {
           try {
-            const browserService = new ETradeBrowserService(this.env);
+            const browserService = new BrowserService(this.env);
             await browserService.sendTransactionSnapToSlack({
               transactionId: targetTrade.id,
               symbol: targetTrade.symbol,
@@ -482,7 +482,7 @@ export class ETradeSlackTradingService {
       const snapMatch = rawText.match(/^snap\s+([a-zA-Z0-9_\-]+)$/i);
       if (snapMatch) {
         const target = snapMatch[1].trim();
-        const browserService = new ETradeBrowserService(this.env);
+        const browserService = new BrowserService(this.env);
         const trade = orm.trades?.findById(target.toLowerCase()) || orm.trades?.findById(target);
 
         if (trade) {
@@ -1232,7 +1232,7 @@ export class ETradeSlackTradingService {
       // Auto-dispatch visual snap receipt to Slack on successful execution
       if (isSuccess) {
         try {
-          const browserService = new ETradeBrowserService(this.env);
+          const browserService = new BrowserService(this.env);
           await browserService.sendTransactionSnapToSlack({
             transactionId: targetTrade.id,
             symbol: targetTrade.symbol,
@@ -1286,7 +1286,7 @@ export class ETradeSlackTradingService {
         targetTrade = this.orm.trades.findById(orderId);
       }
       if (targetTrade) {
-        const browserService = new ETradeBrowserService(this.env);
+        const browserService = new BrowserService(this.env);
         const snapRes = await browserService.sendTransactionSnapToSlack({
           transactionId: targetTrade.id,
           symbol: targetTrade.symbol,
@@ -1634,7 +1634,7 @@ export class ETradeSlackTradingService {
     if (command === "/snap" || command.endsWith("/snap")) {
       const target = text.toUpperCase() || "SPY";
       const isOrderId = target.startsWith("ORD_") || target.startsWith("TRD_");
-      const browserService = new ETradeBrowserService(this.env);
+      const browserService = new BrowserService(this.env);
 
       const trades = this.orm?.trades;
       if (isOrderId && trades) {

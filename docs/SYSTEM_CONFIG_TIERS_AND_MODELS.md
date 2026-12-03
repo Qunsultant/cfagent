@@ -167,7 +167,7 @@ The platform provides independent, modular agents built according to Cloudflare 
 
 ### Browser Agent Snapshot Posting to Slack
 
-The `ETradeBrowserService` ([`src/services/browserAgent.ts`](file:///c:/Users/spr9s/cfagent/src/services/browserAgent.ts)) allows autonomous headless browser inspection, chart snapshot generation, and posting to Slack:
+The `BrowserService` ([`src/services/browserAgent.ts`](file:///c:/Users/spr9s/cfagent/src/services/browserAgent.ts)) allows autonomous headless browser inspection, chart snapshot generation, and posting to Slack:
 
 1. **Cloudflare Browser Rendering Binding**: Uses `env.BROWSER` (`https://browser.cloudflare.local/scrape`) to render client-side JavaScript dashboards, execute selectors, and capture high-resolution screenshots.
 2. **Direct Slack Webhook Delivery**: Via `POST /api/browser/snapshot` or the `captureAndSendToSlack(url, options)` method, the agent formats a Slack Block Kit card with the target URL, timestamp, semantic text summary, and chart visual, delivering it to `env.SLACK_WEBHOOK_URL` or an incoming webhook parameter.

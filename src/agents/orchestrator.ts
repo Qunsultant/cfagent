@@ -169,7 +169,7 @@ import type { ResearchReportArtifactOutcome } from "../trading";
 import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
 import type { ResearchReport } from "../services/researchPipeline";
 import { ETradeEmailTradingService } from "../trading";
-import { ETradeBrowserService } from "../services/browserAgent";
+import { BrowserService } from "../services/browserAgent";
 import { runGovernanceSeed } from "./orchestrator/governanceSeed";
 import {
   runGetIdpProfileConfig,

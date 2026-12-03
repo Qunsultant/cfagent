@@ -193,10 +193,6 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
     reason: "Same /api/chat conversational turn as the call entry above.",
     owner: "conversational",
   },
-  "src/server/routes/handlers/tradingIntegrations.ts:browserAgent": {
-    reason: "BrowserAgent owns the transaction-snapshot render + Slack send (browser capability); the route dispatches to the owning agent for that capability, not for platform data.",
-    owner: "#6928 follow-up (browser capability service)",
-  },
 };
 
 /**

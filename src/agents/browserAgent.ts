@@ -38,7 +38,7 @@ import type {
   BrowserInspectResult,
 } from "../types";
 import { AGENT_DIDS } from "./did";
-import { ETradeBrowserService } from "../services/browserAgent";
+import { BrowserService } from "../services/browserAgent";
 
 /**
  * Issue #1959 — BrowserAgent behind PortThink (think-fleet slice #1959).
@@ -48,10 +48,13 @@ import { ETradeBrowserService } from "../services/browserAgent";
  * NO chat behavior at all. It overrides no onChatMessage, getModel,
  * getTools, getSystemPrompt, onChatResponse, or onChatError; it never
  * reads messages/session state; and no caller, route, or client opens a
- * WebSocket chat to it — every caller constructs it in-process and
- * calls only the domain methods below (plus the HTTP onRequest, which
- * is an Agent-surface override, not an AIChatAgent one, and is kept
- * verbatim). Its port hooks are therefore deliberately unset:
+ * WebSocket chat to it — its only in-process constructor is SlackAgent
+ * (agent-side); the trading-integrations route calls BrowserService
+ * directly since #6935 slice 3, and the chat door + A2A reach it via
+ * stub / bound methods — callers use only the domain methods below
+ * (plus the HTTP onRequest, which is an Agent-surface override, not an
+ * AIChatAgent one, and is kept verbatim). Its port hooks are therefore
+ * deliberately unset:
  * PortThink handles an unset portHooks (beforeTurn returns undefined,
  * onChatResponse is a no-op, onChatError returns the error), and
  * Think's native WS chat is the replacement surface for any future
@@ -81,11 +84,11 @@ import { ETradeBrowserService } from "../services/browserAgent";
  * is withdrawn by configuration.
  */
 export class BrowserAgent extends PortThink {
-  private browserService?: ETradeBrowserService;
+  private browserService?: BrowserService;
 
-  private getService(): ETradeBrowserService {
+  private getService(): BrowserService {
     if (!this.browserService) {
-      this.browserService = new ETradeBrowserService(this.env);
+      this.browserService = new BrowserService(this.env);
     }
     return this.browserService;
   }

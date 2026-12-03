@@ -9,7 +9,7 @@
  * - unauthenticated (or unknown session) → 401, no capture attempted,
  *   nothing forwarded;
  * - valid session → the route behaves exactly as before (snapshot captured
- *   via ETradeBrowserService, transaction-snap forwarded to the agent).
+ *   via BrowserService, transaction-snap handled by BrowserService).
  */
 import { describe, it, expect, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
@@ -50,7 +50,7 @@ vi.mock("agents/x402", () => {
 const browserCalls = vi.hoisted(() => [] as Array<{ url: string; opts: any }>);
 vi.mock("../src/services/browserAgent", () => {
   return {
-    ETradeBrowserService: class {
+    BrowserService: class {
       env: any;
       constructor(env: any) {
         this.env = env;

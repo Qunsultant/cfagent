@@ -38,7 +38,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SERVER_PALETTE, SERVER_PALETTE_TOKEN_SOURCES } from "../src/theme/serverPalette";
 import { renderLoginPage } from "../src/security/githubOAuth";
-import { ETradeBrowserService } from "../src/services/browserAgent";
+import { BrowserService } from "../src/services/browserAgent";
 import { ETradeEmailTradingService } from "../src/trading/email/agent";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -501,13 +501,13 @@ describe("server palette — golden renders are unchanged (#678)", () => {
   // for byte in the #1254 characterization suite).
 
   it("browser placeholder SVG renders byte-identically", () => {
-    const svc = new ETradeBrowserService({} as any);
+    const svc = new BrowserService({} as any);
     const b64 = (svc as any).generateScreenshotPlaceholderBase64("https://example.com/page");
     expect(Buffer.from(b64, "base64").toString("utf8")).toBe(PLACEHOLDER_GOLDEN);
   });
 
   it("transaction receipt SVG renders byte-identically", () => {
-    const svc = new ETradeBrowserService({} as any);
+    const svc = new BrowserService({} as any);
     const b64 = svc.generateTransactionReceiptSvgBase64({
       action: "BUY",
       status: "EXECUTED",

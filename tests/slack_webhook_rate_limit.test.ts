@@ -6,7 +6,7 @@ import {
 } from "../src/services/slackWebhookRateLimit";
 import { resetRateLimits } from "../src/security/rateLimiter";
 import { ETradeWebhookService } from "../src/services/tradingWebhooks";
-import { ETradeBrowserService, type TransactionSnapData } from "../src/services/browserAgent";
+import { BrowserService, type TransactionSnapData } from "../src/services/browserAgent";
 
 /**
  * Issue #411 — Slack webhook calls are rate-limited per destination
@@ -142,7 +142,7 @@ describe("browser agent Slack deliveries (#411)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("limits transaction snap deliveries", async () => {
-    const service = new ETradeBrowserService({} as any);
+    const service = new BrowserService({} as any);
     const results = [];
     for (let i = 0; i < 6; i++) {
       results.push(await service.sendTransactionSnapToSlack(sampleTx, { webhookUrl: SLACK_URL }));
@@ -154,7 +154,7 @@ describe("browser agent Slack deliveries (#411)", () => {
   });
 
   it("limits page snapshot deliveries", async () => {
-    const service = new ETradeBrowserService({} as any);
+    const service = new BrowserService({} as any);
     const results = [];
     for (let i = 0; i < 6; i++) {
       results.push(

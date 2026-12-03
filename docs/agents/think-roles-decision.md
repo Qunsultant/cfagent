@@ -22,7 +22,7 @@ through Cloudflare Think (`@cloudflare/think`).*
 |---|---|---|---|---|
 | `ResearchAgent` | **`Think`** | `RESEARCH_AGENT` (v5) | Think owns chat turns + tool dispatch; deterministic pipeline in `src/services/researchPipeline.ts` does the research work | Autonomous options research |
 | `OrchestratorAgent` (exported as `SearchAgent`) | `AIChatAgent` | `SEARCH_AGENT` (v1) | Manual `streamText` loop, `stepCountIs` clamped 1–10 via `MAS_MAX_STEPS`; own SQLite tables (`mas_messages`, `mas_events`, `mas_memory`, `mas_reports`); LLM Judge routing; MAS tool factory (`src/agents/mas.ts`) | Top-level user chat + coordination hub |
-| `BrowserAgent` | `AIChatAgent` | not bound | Manual loop; wraps `ETradeBrowserService`; instantiated by `SlackAgent` | Browser-automation trading surface |
+| `BrowserAgent` | `AIChatAgent` | not bound | Manual loop; wraps `BrowserService`; instantiated by `SlackAgent` | Browser-automation trading surface |
 | `SlackAgent` | `AIChatAgent` | not bound | Manual loop; wraps Slack trading service + `BrowserAgent` | Slack channel surface |
 | `PaymentsAgent` (`payments-agent.ts`) | `Agent` | `PAYMENTS_AGENT` (v3) | No model loop — ledger + budget-guard state in DO storage | x402 payments / budget decisions |
 | `ScheduledAgent` | `Agent` | `SCHEDULED_AGENT` (v3) | No model loop — cron-driven goals, delegates work to the orchestrator and budget checks to `PaymentsAgent` | Autonomous scheduled goals |
