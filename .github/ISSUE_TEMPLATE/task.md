@@ -95,6 +95,13 @@ How this change will be verified live: the production surfaces, with expected-ve
 |---|---|---|
 |  |  |  |
 
+### SupraHub conformance (REQUIRED)
+Work conforms to `docs/supra/suprahub.md` (gitops §2 rule 19). Name the owning hub, the capability and its verb, and state that no existing implementation is duplicated.
+
+| Owning hub | Capability | Verb | No existing implementation duplicated (yes + evidence / no + reason) |
+|---|---|---|---|
+|  |  | Build / Optimize / Retire |  |
+
 ## Existing / similar issues (required — search BEFORE creating)
 - [ ] I searched existing issues (open and closed) for the same or similar work before creating this issue.
 - Same or similar issues found (reference each by number; state whether it already covers this work, only overlaps it, or is distinct):
