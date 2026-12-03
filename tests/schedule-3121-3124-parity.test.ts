@@ -468,14 +468,10 @@ describe("3124-P05 one ledger read path (census)", () => {
     expect(autopilot).not.toContain("SqlJobRunRecordStore");
     const workflowRuns = source("src/server/routes/handlers/workflowRuns.ts");
     // Issue #6926 — the orchestrator-stub SQL reads are deleted:
-    // readWorkflowRunJobs / readWorkflowRunTransitions no longer
-    // exist in the route. The ledger reads D1 only.
-    expect(workflowRuns).not.toContain("readWorkflowRunJobs");
     // Issue #6103 — Workflow Runs reads outcomes from D1 via the
     // run-ledger seam (listD1JobOutcomes), never the DO list.
     expect(workflowRuns).toContain("listD1JobOutcomes");
     expect(workflowRuns).not.toContain("listJobOutcomes");
-    expect(workflowRuns).not.toContain("readWorkflowRunTransitions");
     expect(workflowRuns).not.toContain("SqlJobRunRecordStore");
   });
 

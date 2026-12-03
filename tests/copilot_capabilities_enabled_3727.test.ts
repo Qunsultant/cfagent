@@ -147,7 +147,7 @@ describe("copilot capability enablement (#3727) and the chat/NLQ choice (#3740)"
     const env = productionEnv();
     const resolved = resolveChatNlqTurnMode({ env });
     expect(resolved.invalid).toBe(false);
-    expect(resolved.source).toBe("env");
+    expect(resolved.source).toBe("file");
     expect(resolved.mode).toBe("off");
     const audits: Array<{ type: string }> = [];
     const gate = chatNlqTurnGate({

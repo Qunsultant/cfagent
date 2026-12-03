@@ -77,7 +77,7 @@ export function createTokenPorts(env: Env): TokenFamilyPorts {
     | DoNamespaceLike
     | undefined;
   return doFamily(namespace, {
-    envName: (overrideEnv) => resolveEnvironmentConfig(env, overrideEnv).name,
+    envName: (overrideEnv) => resolveEnvironmentConfig(env, overrideEnv).adapterName,
     aliasLogin: async (internalUserId) => {
       try {
         return await lookupLoginByUserId(sessionStore(env), internalUserId);

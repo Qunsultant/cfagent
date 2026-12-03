@@ -145,12 +145,12 @@ describe("E*TRADE OAuth hub feedback (#1159)", () => {
     expect(tab.location.href).toBe("https://api.etrade.com/oauth/authorize?token=rt");
   });
 
-  it("sandbox-indicating failure offers Switch to TEST & Connect", async () => {
+  it("sandbox-indicating failure offers Switch to Paper & Connect", async () => {
     const calls = mockFetch({ kind: "fail", error: "SANDBOX key used against live; switch environment to TEST" });
     await renderHub();
     await startOAuth();
     const buttons = [...container.querySelectorAll("button")];
-    const switchBtn = buttons.find((b) => (b.textContent || "").includes("Switch to TEST"));
+    const switchBtn = buttons.find((b) => (b.textContent || "").includes("Switch to Paper"));
     expect(switchBtn).toBeDefined();
     const startsBefore = calls.filter((c) => c.url.startsWith("/api/etrade/oauth/start")).length;
     await act(async () => {

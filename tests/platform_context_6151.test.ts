@@ -231,7 +231,7 @@ describe("resolvePlatformContext", () => {
     // identity + config together from one call. It is the SAME
     // ExecutionContext object, and its principal is the resolved
     // principal.
-    expect(result.env.name).toBe("PROD");
+    expect(result.env.name).toBe("live");
     expect(result.env.user.principalId).toBe("user-1");
     expect(result.env.executionContext).toBe(result.context);
     // #6983: the result also carries the resolved mode sections — one

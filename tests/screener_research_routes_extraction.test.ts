@@ -2,7 +2,7 @@
  * Issue #359-15: characterization for the screener + research route extraction.
  *
  * Pins (a) the route inventory and relative order of the extracted handler in
- * src/agents/routes/screenerResearch.ts - the matching order in routeRequest
+ * src/server/routes/handlers/screenerResearch.ts - the matching order in routeRequest
  * is load-bearing, so the module must match the (path, method) pairs in the
  * same sequence as the original inline blocks; (b) the single delegation
  * call site in orchestrator.ts, at the exact original position (after the
@@ -37,7 +37,7 @@ import { readFileSync } from "node:fs";
 import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteDeps,
-} from "../src/agents/routes/screenerResearch";
+} from "../src/server/routes/handlers/screenerResearch";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -93,7 +93,7 @@ beforeEach(() => {
 
 describe("screener + research route inventory (extraction #378)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
-    const moduleSrc = src("agents/routes/screenerResearch.ts");
+    const moduleSrc = src("server/routes/handlers/screenerResearch.ts");
     const markers = [
       'path.endsWith("/screener/latest") && request.method === "GET"',
       'path.endsWith("/screener/report.pdf") && request.method === "GET"',
@@ -134,7 +134,8 @@ describe("screener + research route inventory (extraction #378)", () => {
     }
     // The research trigger imports moved with the blocks.
     expect(orchSrc).not.toContain("triggerManualResearch");
-    expect(orchSrc).not.toContain("triggerScheduledResearch");
+    // Scheduled research execution remains a class-owned callback;
+    // only the HTTP route implementation moved into this handler.
     expect(orchSrc).not.toContain("RESEARCH_SCHEDULED_LAST_RUN_KEY");
     expect(orchSrc).not.toContain("shouldFireResearchTick");
     // The delegation is invoked after the market-data compare/screen delegation
@@ -146,14 +147,13 @@ describe("screener + research route inventory (extraction #378)", () => {
     expect(mineIdx, "delegation must come after the market-data screening delegation").toBeGreaterThan(compareScreenIdx);
     // Context wiring is present: orchestrator-owned helpers arrive via the object.
     expect(dispatchSrc).toContain("getScreenerAgent: (userLogin?: string) => deps.getScreenerAgent(userLogin)");
-    expect(dispatchSrc).toContain(
-      "runResearchAndPublish: (trigger, userLogin, selection) =>\n      deps.runResearchAndPublish(trigger, userLogin, selection)",
-    );
+    expect(dispatchSrc).toContain("runResearchAndPublish: (trigger, userLogin, selection) =>");
+    expect(dispatchSrc).toContain("deps.runResearchAndPublish(trigger, userLogin, selection)");
     expect(dispatchSrc).toContain("if (screenerResearchResponse) return screenerResearchResponse;");
   });
 
   it("the module ends its handler with an explicit return null for non-owned paths", () => {
-    const moduleSrc = src("agents/routes/screenerResearch.ts");
+    const moduleSrc = src("server/routes/handlers/screenerResearch.ts");
     expect(moduleSrc).toContain("return null;");
   });
 });

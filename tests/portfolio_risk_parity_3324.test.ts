@@ -35,7 +35,7 @@ import { mapAlpacaPosition } from "../src/trading/alpaca/platform";
 import { platformPortfolioRiskSource } from "../src/trading/portfolioRiskSource";
 import { computePortfolioRisk } from "../src/services/portfolioRisk";
 import { BROKER_CATALOG, brokerSupports } from "../src/trading/brokerCatalog";
-import { handleBrokerRiskRoutes, type BrokerRiskRouteDeps } from "../src/agents/routes/brokerRisk";
+import { handleBrokerRiskRoutes, type BrokerRiskRouteDeps } from "../src/server/routes/handlers/brokerRisk";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 
 describe("an Alpaca option position carries its contract detail (#3324)", () => {

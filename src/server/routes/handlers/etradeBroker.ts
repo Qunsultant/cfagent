@@ -623,24 +623,7 @@ export async function handleEtradeBrokerRoutes(
     }
   }
 
-  // Recommendation Bundle — Best Trade v2 (issue #1135, Phase 4 of epic
-  // #1096): a strategy candidate becomes a bundle (trade + falsification +
-  // post-trade risk + optimizer verdict + hedge/repair + alternatives
-  // incl. no-trade), built by recommendationBundle over the live book.
-  // Drafts only — this endpoint never places or previews an order.
-  //
-  // Issue #1162 (Phase 6): the body also accepts `candidates[]` (the
-  // builder was always multi-candidate; the first entry is the primary
-  // the concentration assessment describes), opt-in `persist: true`
-  // (record the bundle as a paper outcome in mas_outcomes via the
-  // Phase 4 persistence seam — the ORM satisfies its SqlStorage
-  // contract), and opt-in `deliver: { channels, emailTo }` (send the
-  // bundle text over the existing Slack/email/signed-webhook
-  // transports via screeningDelivery). Both are off unless requested:
-  // the Phase 4 response shape is unchanged for existing callers.
-  // C5 (#1361): opt-in `persistReport` stores the bundle via the
-  // shared store seam (source "bundle"); completion (persist +
-  // persistReport + deliver + response) lives in etradeBrokerBundle.
+  // Recommendation bundle drafts; persistence and delivery delegate.
   if (path.endsWith("/etrade/portfolio-risk/bundle") && request.method === "POST") {
     try {
       const body = (await request.json().catch(() => ({}))) as BundleRouteRequestBody;

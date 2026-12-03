@@ -44,7 +44,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { makeFakeSessionStore } from "./fake-session-store";
-import { handleSchedulesRoutes } from "../src/agents/routes/schedules";
+import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
 import { MockSqlStorage } from "./mock-sql";
 import {
   AGENT_SCHEDULE_MIN_INTERVAL_ENV_VAR,
@@ -136,7 +136,7 @@ function ledgerD1() {
   const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1));
   return { mock, store, env: { AGENT_DB: d1 } };
 }
-import { makeScheduleAlarmsPort } from "../src/agents/routes/schedules";
+import { makeScheduleAlarmsPort } from "../src/server/routes/handlers/schedules";
 import {
   classifyAgentScheduleRequest,
   createPausedAgentSdkScheduleRecord,
@@ -1130,15 +1130,17 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
     // the create route reads bindings from D1 now, the old DO
     // account_bindings seed is dead).
     const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-    for (const environment of ["paper", "live"]) {
+    // Token storage remains on E*TRADE's legacy environment vocabulary;
+    // paper/live is normalized at this compatibility boundary.
+    for (const [environment, tokenEnvironment] of [["paper", "TEST"], ["live", "PROD"]] as const) {
       seedSession(
         "etrade",
-        `etrade:token:${environment}:venus`,
+        `etrade:token:${tokenEnvironment}:venus`,
         JSON.stringify({
           accessToken: "test-access-token",
           accessTokenSecret: "test-access-token-secret",
           storedAt: new Date().toISOString(),
-          environment,
+          environment: tokenEnvironment,
           userLogin: "venus",
         }),
       );

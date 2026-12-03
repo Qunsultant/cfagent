@@ -34,6 +34,7 @@ import type { TradingMode } from "../src/config/modeSwitch";
 function coreOf(ctx: UniversalEnvContext): ResolvedEnvironment {
   return {
     name: ctx.name,
+    adapterName: ctx.adapterName,
     label: ctx.label,
     isLive: ctx.isLive,
     etrade: ctx.etrade,
@@ -378,7 +379,7 @@ describe("resolveUniversalContext — per-setting sources (#6540)", () => {
     // this too. Pinned as actual behavior, not as a design goal.
     process.env.APP_ENV = "TEST";
     const ctx = resolveUniversalContext({});
-    expect(ctx.name).toBe("PROD");
+    expect(ctx.name).toBe("live");
     expect(ctx.sources.environmentName).toBe("file");
   });
 
@@ -394,6 +395,6 @@ describe("resolveUniversalContext — per-setting sources (#6540)", () => {
     // file level is what the code's candidate order reports (see the
     // cascade comment on resolveEnvironmentConfig).
     expect(resolveUniversalContext({ APP_ENV: "PROD" }).sources.environmentName).toBe("file");
-    expect(resolveUniversalContext({ APP_ENV: "PROD" }).name).toBe("PROD");
+    expect(resolveUniversalContext({ APP_ENV: "PROD" }).name).toBe("live");
   });
 });

@@ -26,7 +26,10 @@ export interface EnvironmentPaymentsConfig {
 }
 
 export interface ResolvedEnvironment {
-  name: "TEST" | "PROD" | string;
+  /** Canonical platform mode shared by providers: paper or live. */
+  name: "paper" | "live";
+  /** E*TRADE's legacy deployment key, retained only at its adapter boundary. */
+  adapterName: "TEST" | "PROD";
   label: string;
   isLive: boolean;
   etrade: EnvironmentETradeConfig;
@@ -822,7 +825,8 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
   };
 
   return {
-    name: activeName,
+    name: isLive ? "live" : "paper",
+    adapterName: activeName === "PROD" ? "PROD" : "TEST",
     label: baseDef.label || (isLive ? "Live" : "Sandbox"),
     isLive,
     serviceUserLogin,
@@ -1112,7 +1116,7 @@ export function resolveUniversalContext(
     principalId !== undefined ? "run" : "builtin";
 
   const environmentNameSource = sourceOfEnvironmentName(env, input.overrideEnv, processEnv);
-  const brokerBaseUrlSource = sourceOfBrokerBaseUrl(env, processEnv, resolved.name);
+  const brokerBaseUrlSource = sourceOfBrokerBaseUrl(env, processEnv, resolved.adapterName);
   const paypalEnv = trimmedOrUndefined(env?.PAYPAL_ENVIRONMENT);
 
   // Phase 3 (#6550) — the moved vars' sources: env when the record

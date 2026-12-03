@@ -135,6 +135,7 @@ export function resolveAlpacaTradingBase(
   const rawSelection = String(overrideEnv ?? "").trim().toLowerCase();
   const selection =
     rawSelection === "test" ? "paper" :
+    rawSelection === "sandbox" ? "paper" :
     rawSelection === "prod" ? "live" :
     rawSelection;
   const rawExplicit = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();

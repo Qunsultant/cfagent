@@ -60,6 +60,11 @@ import {
   type MigrationDb,
 } from "./migrationRunner";
 import { SESSION_LIMITS } from "../config/sessionLimits";
+import {
+  createD1MembershipDb,
+  D1GenesisMarkerStore,
+  D1MembershipStore,
+} from "./d1MembershipAdapter";
 import type { Env, SessionData } from "../types";
 import type {
   ResourceAttribution,
@@ -556,7 +561,11 @@ export class D1UserLoginCountsStore {
   }
 
   /** Live active-session count for a user (status active, not revoked). */
-  async activeSessionCount(internalUserId: string): Promise<number> {
+  async activeSessionCount(
+    internalUserId: string,
+    nowMs: number = Date.now(),
+    idleTimeoutMs: number = SESSION_LIMITS.idleTimeoutMs,
+  ): Promise<number> {
     await this.ensure();
     const rows = await this.db
       .select()
@@ -567,7 +576,12 @@ export class D1UserLoginCountsStore {
           eq(iaaaSessions.status, "active"),
         ),
       );
-    return rows.length;
+    return rows.filter((row) => {
+      if (row.expiresAtMs <= nowMs) return false;
+      if (row.firstCreatedAtMs + SESSION_LIMITS.maxLifetimeSeconds * 1000 <= nowMs) return false;
+      if (row.lastActivityAtMs !== null && row.lastActivityAtMs + idleTimeoutMs < nowMs) return false;
+      return true;
+    }).length;
   }
 
   /**
@@ -578,7 +592,7 @@ export class D1UserLoginCountsStore {
    */
   async recordLogin(internalUserId: string, nowMs: number): Promise<void> {
     await this.ensure();
-    const active = await this.activeSessionCount(internalUserId);
+    const active = await this.activeSessionCount(internalUserId, nowMs);
     const existing = await this.db
       .select()
       .from(iaaaUserLoginCounts)
@@ -606,7 +620,7 @@ export class D1UserLoginCountsStore {
   }
 
   /** Read a user's counts, or null when the user has never logged in. */
-  async get(internalUserId: string): Promise<UserLoginCounts | null> {
+  async get(internalUserId: string, nowMs: number = Date.now()): Promise<UserLoginCounts | null> {
     await this.ensure();
     const rows = await this.db
       .select()
@@ -619,7 +633,7 @@ export class D1UserLoginCountsStore {
       internalUserId: row.internalUserId,
       totalLogins: row.totalLogins,
       totalSessions: row.totalSessions,
-      activeSessions: await this.activeSessionCount(internalUserId),
+      activeSessions: await this.activeSessionCount(internalUserId, nowMs),
       lastLoginAtMs: row.lastLoginAtMs,
     };
   }
@@ -627,10 +641,9 @@ export class D1UserLoginCountsStore {
 
 /**
  * The D1 Sessions-family composition: sessions + bindings +
- * aliases + login counts over D1, memberships + access-requests
- * + kv delegated to a DO-backed ports object (those families
- * have NOT moved yet — they move in their own slices). This is
- * a hybrid by design, not a second store.
+ * aliases + login counts + memberships + genesis markers over
+ * D1; access-requests + kv remain delegated to DO-backed ports.
+ * This is a hybrid by design, not a second store.
  */
 export class D1SessionFamilyAdapter implements SessionFamilyPorts {
   readonly legacyFallback = false as const;
@@ -639,18 +652,22 @@ export class D1SessionFamilyAdapter implements SessionFamilyPorts {
   readonly aliases: D1LoginAliasStore;
   readonly loginCounts: D1UserLoginCountsStore;
   readonly memberships: SessionFamilyPorts["memberships"];
+  readonly genesisMarkers: D1GenesisMarkerStore;
   readonly accessRequests: SessionFamilyPorts["accessRequests"];
   readonly kv: SessionFamilyPorts["kv"];
 
   constructor(
     db: IaaaSessionsDb,
     doPorts: SessionFamilyPorts,
+    memberships: D1MembershipStore,
+    genesisMarkers: D1GenesisMarkerStore,
   ) {
     this.sessions = new D1SessionStore(db);
     this.bindings = new D1IdentityBindingStore(db);
     this.aliases = new D1LoginAliasStore(db);
     this.loginCounts = new D1UserLoginCountsStore(db);
-    this.memberships = doPorts.memberships;
+    this.memberships = memberships;
+    this.genesisMarkers = genesisMarkers;
     this.accessRequests = doPorts.accessRequests;
     this.kv = doPorts.kv;
   }
@@ -659,8 +676,9 @@ export class D1SessionFamilyAdapter implements SessionFamilyPorts {
 /**
  * Compose the Sessions family over an env's D1 binding
  * (AGENT_DB) for sessions/bindings/aliases/login-counts,
- * delegating memberships/access-requests/kv to the DO-backed
- * ports. #6989 (#6803): D1 is the only session store — an
+ * delegating access-requests/kv to the DO-backed ports.
+ * #7036 moves memberships and genesis markers to D1. #6989
+ * (#6803): D1 is the only session store — an
  * unbound AGENT_DB is a configuration error and throws; there
  * is no DO fallback for the session family anymore. This is
  * the composition root for the Sessions path; consumers use
@@ -681,5 +699,11 @@ export function createD1SessionFamilyPorts(
   }
   const db = createD1SessionDb(env.AGENT_DB);
   const doPorts = createSessionPorts(env, resource);
-  return new D1SessionFamilyAdapter(db, doPorts);
+  const membershipDb = createD1MembershipDb(env.AGENT_DB);
+  return new D1SessionFamilyAdapter(
+    db,
+    doPorts,
+    new D1MembershipStore(membershipDb),
+    new D1GenesisMarkerStore(membershipDb),
+  );
 }
