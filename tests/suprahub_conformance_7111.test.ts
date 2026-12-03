@@ -129,19 +129,19 @@ function parseSubstrateTable(): Map<string, string> {
 }
 
 describe("suprahub.md internal consistency (#7111)", () => {
-  it("§1 assigns all 28 ownable capabilities exactly once; OrgHub owns none", () => {
+  it("§1 assigns all 29 ownable capabilities exactly once; OrgHub owns none", () => {
     const owners = parseOwnershipTable();
     const all = [...owners.values()].flat();
-    expect(all).toHaveLength(28);
-    expect(new Set(all).size).toBe(28);
+    expect(all).toHaveLength(29);
+    expect(new Set(all).size).toBe(29);
     expect(owners.get("OrgHub")).toHaveLength(0);
-    expect(suprahub).toContain("All 28 ownable capabilities are assigned");
+    expect(suprahub).toContain("All 29 ownable capabilities are assigned");
   });
 
   it("§3B reverse index agrees with §1 on every owner and on the per-hub counts", () => {
     const owners = parseOwnershipTable();
     const reverse = parseReverseIndex();
-    expect(reverse.size).toBe(28);
+    expect(reverse.size).toBe(29);
     expect([...reverse.keys()].sort()).toEqual(
       [...owners.values()].flat().sort()
     );
@@ -153,7 +153,7 @@ describe("suprahub.md internal consistency (#7111)", () => {
     }
     // The "Ownership count" line states the per-hub counts; they must match
     // the counts computed from the §1 table.
-    const countLine = suprahub.match(/Ownership count: 28 of 28 assigned; 0 open\. Per hub: ([^\n]+)/);
+    const countLine = suprahub.match(/Ownership count: 29 of 29 assigned; 0 open\. Per hub: ([^\n]+)/);
     expect(countLine, "missing §3B ownership-count line").not.toBeNull();
     for (const hub of HUBS) {
       const stated = countLine?.[1].match(new RegExp(`${hub} (\\d+)`));
