@@ -52,7 +52,7 @@ import {
 import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { getPdfAsset } from "../../../agents/report-asset-agent";
+import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
 
 /** The storage-key prefix for hunt report PDFs. The download route
  *  serves only keys with this prefix, so a hunt link can never
@@ -375,7 +375,7 @@ export async function handleOpportunityHuntRoutes(
   }
 
   // Issue 6403: download a generated hunt report PDF. Serves only
-  // hunt-namespaced keys, through the ReportAssetAgent blob store.
+  // hunt-namespaced keys, from the R2 report blob store (#6935 S1).
   if (path.endsWith("/opportunity-hunt/report.pdf") && request.method === "GET") {
     try {
       const key = url.searchParams.get("key");
@@ -389,9 +389,13 @@ export async function handleOpportunityHuntRoutes(
       if (!userLogin) {
         return Response.json({ ok: false, code: "unauthenticated", error: "A user login is required to download a hunt report." }, { status: 401 });
       }
-      const pdf = await getPdfAsset(
-        ctx.env as { REPORT_ASSET_AGENT?: unknown },
-        userLogin,
+      // Issue #6935 S1 (D31): serve the bytes from R2 directly via
+      // getReportPdf with the R2-only meta shim — no
+      // ReportAssetAgent DO stub. PDF bytes, keys and the download
+      // URL shape are unchanged.
+      const pdf = await getReportPdf(
+        ctx.env as { REPORTS_BUCKET?: R2Bucket },
+        r2OnlyBlobMetaStorage as never,
         key,
       );
       if (!pdf) {

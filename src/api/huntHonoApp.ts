@@ -59,7 +59,7 @@ import {
 import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
-import { getPdfAsset } from "../agents/report-asset-agent";
+import { getReportPdf, r2OnlyBlobMetaStorage } from "../services/reportBlobStore";
 import { runReportPipeline } from "../services/unifiedReportPipeline";
 import { storeReportAtGenerationWithR2 } from "../services/scheduledReports";
 import {
@@ -462,7 +462,7 @@ class HuntReportPdfRoute extends OpenAPIRoute {
     tags: ["Opportunity Hunt"],
     summary: "Download a generated hunt report PDF",
     description:
-      "Serves only hunt-namespaced keys, through the ReportAssetAgent blob store.",
+      "Serves only hunt-namespaced keys, from the R2 report blob store.",
     request: {
       query: OpportunityHuntReportPdfQuerySchema,
     },
@@ -524,9 +524,14 @@ class HuntReportPdfRoute extends OpenAPIRoute {
       );
     }
     try {
-      const pdf = await getPdfAsset(
-        c.env as { REPORT_ASSET_AGENT?: unknown },
-        caller.userLogin,
+      // Issue #6935 S1 (D30): serve the bytes from R2 directly via
+      // getReportPdf with the R2-only meta shim — no
+      // ReportAssetAgent DO stub. The PDF was stored in R2 by
+      // putReportPdf, so the direct-R2 fallback serves it by key.
+      // PDF bytes, keys and the download URL shape are unchanged.
+      const pdf = await getReportPdf(
+        c.env as { REPORTS_BUCKET?: R2Bucket },
+        r2OnlyBlobMetaStorage as never,
         key,
       );
       if (!pdf) {

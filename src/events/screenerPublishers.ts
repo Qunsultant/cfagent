@@ -27,7 +27,7 @@ import {
 } from "./screenerEvents";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import { getServiceUserLogin } from "../security/serviceIdentity";
+import { getReportPdf, r2OnlyBlobMetaStorage } from "../services/reportBlobStore";
 import { ETradeSlackTradingService } from "../trading";
 import { defaultUniverseId } from "../config/defaultUniverse";
 import { ETradeEmailTradingService } from "../trading";
@@ -38,8 +38,6 @@ import {
 } from "../services/screenerReportUrl";
 import { requireGatewayPorts } from "../gateway/createGatewayPorts";
 import { chainModels } from "../models/router";
-import { actorGateway } from "../services/cloudflareActorGateway";
-import type { ScreenerPdfStub } from "../services/actorGatewayPorts";
 import type { Env } from "../types";
 import type { DatabaseORM } from "../orm";
 import {
@@ -260,7 +258,14 @@ interface ScreenerPdf {
 
 /** Fetch this run's PDF, never another concurrent run's latest PDF.
  * #333: errors are logged, not swallowed — a null return means "no PDF
- * stored", never "something broke silently". */
+ * stored", never "something broke silently".
+ * Issue #6935 S1 (D29): reads the bytes from R2 directly via
+ * getReportPdf with the R2-only meta shim — no ScreenerAgent DO stub.
+ * The PDF was stored in R2 by putReportPdf, so the direct-R2 fallback
+ * serves it by key. Pre-migration blobs stored base64-only in the
+ * ScreenerAgent DO storage cannot be served here (no per-instance DO
+ * storage exists Worker-side); they stay readable through the agent's
+ * own getters. */
 export async function fetchScreenerPdf(
   deps: ScreenerPublisherDeps,
   pdfKey?: string,
@@ -274,13 +279,6 @@ export async function fetchScreenerPdf(
     component: "events/screenerPublishers",
   });
   try {
-    const ns = (deps.env as any).SCREENER_AGENT;
-    if (!ns) {
-      log.warn("screenerPublishers.screener_agent_binding_missing", {
-        message: "[ScreenerPublishers] SCREENER_AGENT binding missing — cannot fetch PDF.",
-      });
-      return null;
-    }
     // Issue #822: if PDF generation failed, log the reason and do NOT fall back
     // to a stale PDF. The failure is already recorded in the result.
     if (pdfStatus === "failed") {
@@ -295,14 +293,7 @@ export async function fetchScreenerPdf(
       });
       return null;
     }
-    // Issue #1185: the bare "default" instance name belongs to the
-    // configured service identity — the only login that maps to it.
-    const serviceUserLogin = getServiceUserLogin(deps.env);
-    const agentName = serviceUserLogin && deps.userLogin === serviceUserLogin ? "default" : `screener:${deps.userLogin}`;
-    // #1779: PDF RPC rides the ActorGateway; the missing-binding
-    // null return above is unchanged.
-    const agent = actorGateway.stub<ScreenerPdfStub>(ns, agentName);
-    return await agent.getPdfByKey(pdfKey);
+    return await getReportPdf(deps.env, r2OnlyBlobMetaStorage as never, pdfKey);
   } catch (err) {
     log.warn("screenerPublishers.fetch_screener_pdf_failed", {
       message: "[ScreenerPublishers] fetchScreenerPdf failed:",
