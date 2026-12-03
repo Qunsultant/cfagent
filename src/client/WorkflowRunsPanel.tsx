@@ -95,7 +95,7 @@ const TRIGGER_LABEL: Record<WorkflowRunTrigger, string> = {
   scheduled: "Scheduled",
   triggered: "Triggered",
   copilot: "Copilot",
-  autonomous: "Autonomous",
+  autopilot: "Autopilot",
   webhook: "Webhook",
   agent: "Agent",
   unknown: "Not recorded",
@@ -106,7 +106,7 @@ const TRIGGER_TONE: Record<WorkflowRunTrigger, "neutral" | "info" | "purple" | "
   scheduled: "info",
   triggered: "info",
   copilot: "accent",
-  autonomous: "purple",
+  autopilot: "purple",
   webhook: "accent",
   agent: "accent",
   unknown: "neutral",
@@ -118,8 +118,11 @@ const TRIGGER_OPTIONS: Array<{ id: TriggerFilter; label: string }> = [
   { id: "manual", label: "Manual" },
   { id: "triggered", label: "Triggered" },
   { id: "copilot", label: "Copilot" },
-  { id: "autonomous", label: "Autonomous" },
+  { id: "autopilot", label: "Autopilot" },
   { id: "webhook", label: "Webhook" },
+  // Issue #7009: the agent mode was missing from the filter — a
+  // run the agent dispatched could display but never be filtered to.
+  { id: "agent", label: "Agent" },
   { id: "unknown", label: "Not recorded" },
 ];
 
@@ -952,7 +955,7 @@ export function WorkflowRunsPanel() {
                 : []),
               { label: "Scheduled", value: summary.byTrigger.scheduled },
               { label: "Manual", value: summary.byTrigger.manual },
-              { label: "Autonomous", value: summary.byTrigger.autonomous },
+              { label: "Autopilot", value: summary.byTrigger.autopilot },
             ].map((stat) => (
               <Card key={stat.label} padding="sm" className="ui-stack">
                 <strong>{stat.value}</strong>

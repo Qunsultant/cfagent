@@ -189,7 +189,9 @@ export function scheduleProvenanceForJobs(
     }
   }
 
-  if (trigger === "scheduled" || trigger === "autonomous") {
+  // Issue #7009: an autopilot run is schedule-driven like a
+  // scheduled one (the autonomous loop fires on ticks).
+  if (trigger === "scheduled" || trigger === "autopilot") {
     return { mechanism: "cron-trigger", identity: null, reason: null, nextFiringAt: null, delaySeconds: null };
   }
   if (trigger === "manual" || trigger === "agent") {
@@ -225,7 +227,9 @@ export function isDelayedRun(jobs: WorkflowRunJobRow[], nowMs: number): boolean 
  * mechanism is known — identity and reason stay null, never guessed.
  */
 export function scheduleProvenanceForTrigger(trigger: string): WorkflowRunSchedule {
-  if (trigger === "scheduled" || trigger === "autonomous") {
+  // Issue #7009: an autopilot run is schedule-driven like a
+  // scheduled one (the autonomous loop fires on ticks).
+  if (trigger === "scheduled" || trigger === "autopilot") {
     return { mechanism: "cron-trigger", identity: null, reason: null, nextFiringAt: null, delaySeconds: null };
   }
   if (trigger === "manual" || trigger === "agent") {

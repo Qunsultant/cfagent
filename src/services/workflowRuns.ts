@@ -81,7 +81,7 @@ import { aggregateStageStatus } from "./chainPipelineJobs";
 // the same function the executor dispatches it under.
 import { shardScanJobId } from "../workflows/optionsScreenEngine";
 
-export type WorkflowRunTrigger = "manual" | "scheduled" | "triggered" | "copilot" | "autonomous" | "webhook" | "agent" | "unknown";
+export type WorkflowRunTrigger = "manual" | "scheduled" | "triggered" | "copilot" | "autopilot" | "webhook" | "agent" | "unknown";
 
 export type WorkflowRunStatus =
   | "queued"
@@ -855,14 +855,17 @@ const FAMILY_WORKFLOW: Record<WorkflowRunFamily, string> = {
 
 /** Issue #3810: the stamped trigger domain — the run-level
  *  triggers a submission may stamp. "unknown" is never stamped. */
-const STAMPED_TRIGGERS: readonly WorkflowRunTrigger[] = ["manual", "scheduled", "triggered", "copilot", "autonomous", "webhook", "agent"];
+const STAMPED_TRIGGERS: readonly WorkflowRunTrigger[] = ["manual", "scheduled", "triggered", "copilot", "autopilot", "webhook", "agent"];
 
 function triggerEvidence(job: WorkflowRunJobRow): { trigger?: string; detail?: string; actor?: string } {
   // Issue #3810: the stamped columns are the recorded provenance —
   // they win over every payload heuristic below. An invalid stored
   // value is ignored (never rendered); a missing one falls through
   // to the payload evidence, exactly as before.
-  const stamped = STAMPED_TRIGGERS.find((t) => t === job.trigger);
+  // Issue #7009: the legacy stored value "autonomous" reads as the
+  // one name "autopilot" — never dropped, never rendered old.
+  const storedTrigger = job.trigger === "autonomous" ? "autopilot" : job.trigger;
+  const stamped = STAMPED_TRIGGERS.find((t) => t === storedTrigger);
   if (stamped) {
     const actor = typeof job.triggered_by === "string" && job.triggered_by ? job.triggered_by : undefined;
     return {
@@ -904,6 +907,12 @@ function triggerEvidence(job: WorkflowRunJobRow): { trigger?: string; detail?: s
   if (candidates.includes("copilot")) {
     return { trigger: "copilot", ...(chainActor ? { actor: chainActor } : {}) };
   }
+  // Issue #7009: a payload carrying the autopilot trigger evidences
+  // "autopilot" the same way — the legacy "autonomous" spelling
+  // reads as the one name.
+  if (candidates.includes("autopilot") || candidates.includes("autonomous")) {
+    return { trigger: "autopilot", ...(chainActor ? { actor: chainActor } : {}) };
+  }
 
   const scheduleName =
     str(payload.scheduleName) ??
@@ -914,7 +923,9 @@ function triggerEvidence(job: WorkflowRunJobRow): { trigger?: string; detail?: s
   const goalId = str(payload.goalId);
   if (scheduleName || goalId) {
     return {
-      trigger: goalId ? "autonomous" : "scheduled",
+      // Issue #7009: a goal firing is the autonomous loop dispatching
+      // — the one name is "autopilot", not "autonomous".
+      trigger: goalId ? "autopilot" : "scheduled",
       detail: goalId ? `Goal ${goalId}` : `Schedule ${scheduleName}`,
     };
   }
@@ -962,7 +973,7 @@ const TRIGGER_LABEL: Record<WorkflowRunTrigger, string> = {
   scheduled: "Scheduled",
   triggered: "Triggered",
   copilot: "Copilot",
-  autonomous: "Autonomous",
+  autopilot: "Autopilot",
   webhook: "Webhook",
   agent: "Agent",
   unknown: "Not recorded",
@@ -1010,6 +1021,16 @@ function triggerFromOutcome(outcome: WorkflowRunOutcomeRow): {
     return {
       trigger: "copilot",
       detail: origin ? `Copilot — recorded by ${origin}` : "Copilot",
+      triggeredBy: origin,
+    };
+  }
+  // Issue #7009: an outcome carrying the autopilot trigger renders
+  // "autopilot", never "unknown" — the legacy "autonomous" spelling
+  // reads as the one name.
+  if (outcome.trigger === "autopilot" || outcome.trigger === "autonomous") {
+    return {
+      trigger: "autopilot",
+      detail: origin ? `Autopilot — recorded by ${origin}` : "Autopilot",
       triggeredBy: origin,
     };
   }
@@ -2350,6 +2371,13 @@ function reportTrigger(trigger: string | null): WorkflowRunTrigger {
   // Issue #5053: a canonical body carrying the copilot trigger
   // renders "copilot".
   if (t === "copilot") return "copilot";
+  // Issue #7009: a canonical body carrying the autopilot trigger
+  // renders "autopilot" — the legacy "autonomous" spelling reads as
+  // the one name. Webhook and agent pass through the same way: a
+  // recorded mode in the combined set renders, never "unknown".
+  if (t === "autopilot" || t === "autonomous") return "autopilot";
+  if (t === "webhook") return "webhook";
+  if (t === "agent") return "agent";
   // Issue #3946: the engine's own scheduled vocabulary — a job run
   // record stamps "worker-cron" for its cron-scheduled runs.
   if (t.startsWith("schedul") || t === "cron" || t === "worker-cron") return "scheduled";
@@ -2445,11 +2473,11 @@ export function runFromReportDocument(input: {
     source: "report",
     trigger,
     triggerDetail:
-      trigger === "manual"
-        ? "Manual — recorded on the canonical row"
-        : trigger === "scheduled"
-          ? "Scheduled — recorded on the canonical row"
-          : "Not recorded by the source",
+      // Issue #7009: any recorded mode renders as recorded — only
+      // "unknown" is honestly unrecorded.
+      trigger === "unknown"
+        ? "Not recorded by the source"
+        : `${triggerLabel(trigger)} — recorded on the canonical row`,
     // Issue #6370 — the row's own owner, never invented: absent when the
     // canonical row recorded none (legacy rows).
     triggeredBy: input.triggeredBy ?? null,
@@ -2546,11 +2574,11 @@ export function runFromJobRunRecord(
     triggerDetail:
       record.trigger === "worker-cron"
         ? "Worker cron — the engine's scheduled trigger"
-        : trigger === "manual"
-          ? "Manual — recorded on the D1 run record"
-          : trigger === "scheduled"
-            ? "Scheduled — recorded on the D1 run record"
-            : "Not recorded by the source",
+        : // Issue #7009: any recorded mode renders as recorded — only
+          // "unknown" is honestly unrecorded.
+          trigger === "unknown"
+          ? "Not recorded by the source"
+          : `${triggerLabel(trigger)} — recorded on the D1 run record`,
     triggeredBy: record.triggeredBy ?? null,
     status,
     lifecycle: lifecycleStateForRun({ status, stages }),
@@ -2987,7 +3015,7 @@ export function summarizeWorkflowRuns(runs: WorkflowRun[]): {
     scheduled: 0,
     triggered: 0,
     copilot: 0,
-    autonomous: 0,
+    autopilot: 0,
     webhook: 0,
     agent: 0,
     unknown: 0,

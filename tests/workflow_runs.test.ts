@@ -224,7 +224,7 @@ describe("workflow run grouping", () => {
     expect(triggerLabel("unknown")).toBe("Not recorded");
   });
 
-  it("classifies a goal-triggered job as autonomous with the goal named", () => {
+  it("classifies a goal-triggered job as autopilot with the goal named", () => {
     const runs = buildWorkflowRuns({
       jobs: [
         job({
@@ -235,7 +235,7 @@ describe("workflow run grouping", () => {
       outcomes: [],
       transitions: [],
     });
-    expect(runs[0].trigger).toBe("autonomous");
+    expect(runs[0].trigger).toBe("autopilot");
     expect(runs[0].triggerDetail).toContain("goal-42");
   });
 });
