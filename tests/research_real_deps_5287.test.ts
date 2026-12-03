@@ -18,6 +18,7 @@ import {
   executeResearchStageControl,
 } from "../src/workflows/researchScreenEngine";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
+import { MockD1Database } from "./mock-d1";
 
 describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () => {
   it("refuses createDefaultResearchStepDeps stub execution unless allowTestStub or real runOodaAnalysis is provided", async () => {
@@ -83,10 +84,10 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
       getResearchAgent: vi.fn(() => null),
       runResearchAndPublish,
       getOrm: vi.fn(() => undefined),
-      env: {},
+      env: { AGENT_DB: new MockD1Database() },
       readSettingRaw: vi.fn(() => null),
       writeSetting: vi.fn(),
-      stores,
+      stores: composedStores,
     } as any;
 
     const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, new Request("https://agent.internal/research/runs/r-5287/stages/analyze", {
@@ -98,15 +99,27 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
     // Issue #5911 — the stage's run id is the publish entry's run id.
     expect(runResearchAndPublish).toHaveBeenCalledWith("manual", "alice", { runId: "r-5287" });
 
-    const composedStores = createInMemoryJobPipelineStores();
-    const runRecorder = jobRunRecorderFromStore(new InMemoryJobRunRecordStore());
+    const doorStores = createInMemoryJobPipelineStores();
+    const doorRunRecorder = jobRunRecorderFromStore(new InMemoryJobRunRecordStore());
+    const doorControl = new JobPipelineControl({
+      stores: doorStores,
+      runRecorder: doorRunRecorder,
+      publisher: null,
+      steps: new JobStepRegistry(),
+    });
+    await doorControl.defineJob(
+      buildResearchJobDefinition("door-comp-5287", {
+        userLogin: "alice",
+        trigger: "manual",
+      }),
+    );
     const oodaSpy = vi.fn(async () => ({ success: true, doorRealDeps: true }));
     const composed = await executeAgentComposedResearchViaDoor({
       actingLogin: "alice",
       runId: "door-comp-5287",
       stages: ["analyze"],
-      stores: composedStores,
-      runRecorder,
+      stores: doorStores,
+      runRecorder: doorRunRecorder,
       researchDeps: { runOodaAnalysis: oodaSpy },
     });
     expect(composed.mode).toBe("agent_composed");
