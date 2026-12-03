@@ -989,8 +989,10 @@ const STEP5_FUNNEL_SITES: Array<[string, string, string]> = [
   ["src/security/serviceTokens.ts", "createStoreKv", "service_tokens"],
   ["src/security/session.ts", "createStoreKv", "sessions"],
   ["src/security/session.ts", "listStoreEntries", "sessions"],
-  ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
-  ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
+  // #6935 slice 4 (D18, 2026-12-03): the admin tenant-queues
+  // handler reads memberships + sessions from D1 now — its two
+  // listStoreEntries sites are gone with the move (no new funnel,
+  // no bypass).
   ["src/server/routes/handlers/kvWipe.ts", "createStoreKv", "etrade"],
   ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "etrade"],
   ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "sessions"],
@@ -1180,6 +1182,13 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/server/routes/auth.ts", "listSessionFamilyEntries", 24],
   ["src/server/routes/auth.ts", "wiredAccessRequestStore", 1],
   ["src/server/routes/auth.ts", "wiredMembershipStore", 8],
+  // #6935 slice 4 (D18, 2026-12-03): the admin tenant-queues
+  // handler reads memberships + sessions from D1 — one
+  // listSessionFamilyEntries site (sessions) + one
+  // wiredMembershipStore site (caller check), same factories as
+  // the other admin routes — no new funnel, no bypass.
+  ["src/server/routes/handlers/adminTenantQueues.ts", "listSessionFamilyEntries", 1],
+  ["src/server/routes/handlers/adminTenantQueues.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/agenticPayments.ts", "listSessionFamilyEntries", 2],
   // #6151 S4 (2026-11-23): the nav-admin config read composes
   // listSessionFamilyEntries once (membership listing for the
@@ -1213,11 +1222,12 @@ describe("global D-D census: step 5b — session family port composition sites (
   it("sessions-bucket funnel use outside the factories is exactly the named remainder", () => {
     // Outside the family's factories (session.ts) and its
     // composition root (createSessionPorts.ts), the only
-    // remaining funnel-for-"sessions" sites are the audit
-    // family's (5d) and the admin-tenant-queues route's
-    // ctx-injected listing seams (its ctx overrides remain
-    // the composition point there). Any NEW outside-factory
-    // consumer for this family's bucket fails here.
+    // remaining funnel-for-"sessions" site is the admin wipe
+    // route's own composition. The admin-tenant-queues route's
+    // ctx-injected listing seams are gone — #6935 slice 4 (D18)
+    // moved its membership + session reads to the D1 ports.
+    // Any NEW outside-factory consumer for this family's bucket
+    // fails here.
     const factories = new Set([
       "src/security/session.ts",
       "src/data/createSessionPorts.ts",
@@ -1226,8 +1236,6 @@ describe("global D-D census: step 5b — session family port composition sites (
       ([f, , bucket]) => bucket === "sessions" && !factories.has(f),
     );
     expect(rest).toEqual([
-      ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
-      ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
       ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "sessions"],
       // #3251 (O1): the audit root's listStoreEntries site retired —
       // its list seam is the family's own `audit-list` op on the
@@ -1361,14 +1369,15 @@ describe("global D-D census: step 5d — audit log family port composition sites
     // Outside the step-5 factory/root pairs (session 5b,
     // token 5c — different buckets — and the residual-bucket
     // 5e family), the only remaining funnel-for-"sessions"
-    // sites are the admin-tenant-queues route's ctx-injected
-    // listing seams and the admin wipe
-    // route's own composition. The audit family (5d) left the
-    // funnel entirely in #7080: its façade (iaaaAuditStore.ts)
-    // and its root (createAuditPorts.ts) are no longer
-    // factories, so a funnel site in either file would fail
-    // here. This is the remainder 5e inherits for this bucket.
-    // Any NEW outside-factory consumer fails here.
+    // site is the admin wipe route's own composition. The
+    // admin-tenant-queues route's ctx-injected listing seams
+    // are gone — #6935 slice 4 (D18) moved its membership +
+    // session reads to the D1 ports. The audit family (5d)
+    // left the funnel entirely in #7080: its façade
+    // (iaaaAuditStore.ts) and its root (createAuditPorts.ts)
+    // are no longer factories, so a funnel site in either file
+    // would fail here. This is the remainder 5e inherits for
+    // this bucket. Any NEW outside-factory consumer fails here.
     const factories = new Set([
       "src/security/session.ts",
       "src/data/createSessionPorts.ts",
@@ -1377,8 +1386,6 @@ describe("global D-D census: step 5d — audit log family port composition sites
       ([f, , bucket]) => bucket === "sessions" && !factories.has(f),
     );
     expect(rest).toEqual([
-      ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
-      ["src/server/routes/handlers/adminTenantQueues.ts", "listStoreEntries", "sessions"],
       ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "sessions"],
     ]);
   });
@@ -1517,7 +1524,9 @@ describe("global D-D census: step 5e — residual bucket family port composition
       ["src/security/publicOAuth.ts", "../data/durableKv"],
       ["src/security/serviceTokens.ts", "../data/durableKv"],
       ["src/security/session.ts", "../data/durableKv"],
-      ["src/server/routes/handlers/adminTenantQueues.ts", "../../../data/durableKv"],
+      // #6935 slice 4 (D18, 2026-12-03): the admin tenant-queues
+      // handler no longer imports the durable-KV funnel — its
+      // membership + session reads moved to the D1 ports.
       ["src/server/routes/handlers/kvWipe.ts", "../../../data/durableKv"],
       // Slice 9 of Qunsultant/cfagent#2902 (2026-11-06): the
       // ["src/server.ts", "./data/durableKv"] pair is REMOVED — the
