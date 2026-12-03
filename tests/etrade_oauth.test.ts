@@ -233,7 +233,7 @@ describe("E*TRADE OAuth 1.0a Full Token Lifecycle & Account Discovery", () => {
         .get("kv");
       const claim = await stub.fetch(new Request("https://store/", {
         method: "POST",
-        body: JSON.stringify({ op: "consume", ns: "etrade", key: "etrade:renew-lock:TEST:trader_alice", value: "1", ttl: 120 }),
+        body: JSON.stringify({ op: "consume", ns: "etrade", key: "etrade:renew-lock:paper:trader_alice", value: "1", ttl: 120 }),
       }));
       expect((await claim.json() as { consumed?: boolean }).consumed).toBe(true);
       const fetchSpy = vi.spyOn(globalThis, "fetch");
@@ -359,7 +359,7 @@ describe("E*TRADE OAuth 1.0a Full Token Lifecycle & Account Discovery", () => {
 
       const authStatus = await getETradeAuthStatus(prodEnv, userLogin, "PROD");
       expect(authStatus.authenticated).toBe(true);
-      expect(authStatus.environment).toBe("PROD");
+      expect(authStatus.environment).toBe("live");
 
       const fetchSpy = vi.spyOn(globalThis, "fetch")
         // Call 1: /accounts/list.json

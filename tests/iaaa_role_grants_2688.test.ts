@@ -61,8 +61,7 @@ import {
   createMemoryMembershipStore,
   type Membership,
 } from "../src/security/authorization";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import { sessionStore } from "../src/security/session";
+import { wiredMembershipStore } from "../src/security/session";
 import type { Env } from "../src/types";
 import {
   canRevokeRoleGrant,
@@ -326,7 +325,7 @@ async function makeEnv() {
   await seedD1Session(d1 as unknown as D1Database, MEMBER_SESSION, session("member-user", MEMBER_ID, true));
   await seedD1Session(d1 as unknown as D1Database, LEGACY_SESSION, { githubLogin: "legacy-user", createdAt: now - 1000 });
   const env = { AGENT_DB: d1 as unknown as D1Database, SESSION_STORE: namespace } as unknown as Env;
-  const membershipStore = createKvMembershipStore(sessionStore(env));
+  const membershipStore = wiredMembershipStore(env);
   const platform = await createMembership(membershipStore, {
     internalUserId: PLATFORM_ID,
     tenantId: "primary",

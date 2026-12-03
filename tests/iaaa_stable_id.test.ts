@@ -41,7 +41,7 @@ import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import type { KvLike } from "../src/security/kvResilience";
 import type { Env } from "../src/types";
-import { listSessionFamilyEntries } from "../src/security/session";
+import { listSessionFamilyEntries, wiredMembershipStore } from "../src/security/session";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 
@@ -327,9 +327,8 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
     const { namespace, store } = makeFakeSessionStore();
     const env = {
       SESSION_STORE: namespace,
-      // #6989: completeWiredLogin mints the session on D1 now —
-      // the env binds a working AGENT_DB (the DO fake stays for
-      // the not-yet-moved families: memberships, audit).
+      // Sessions and memberships use D1; the DO fake remains bound
+      // for families that have not moved.
       AGENT_DB: new MockD1Database() as unknown as D1Database,
       SESSION_SECRET: "test-secret",
       APP_BASE_URL: "https://agent.test",
@@ -345,7 +344,7 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
   }
 
   it("migrates a minted Google binding and the session carries the derived id", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const bindingStore = createMemoryIdentityBindingStore();
     await seedMintedBinding(bindingStore, GOOGLE_ISSUER, "google-sub-1", MINTED_ID);
     const memberships = createMemoryMembershipStore();
@@ -415,7 +414,7 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
   });
 
   it("migration runs BEFORE bootstrap provisioning: an issuer:subject entry provisions the derived id", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     (env as unknown as Record<string, unknown>).IAAA_BOOTSTRAP_ADMINS =
       `${GOOGLE_ISSUER}:google-sub-1`;
     const bindingStore = createMemoryIdentityBindingStore();
@@ -443,11 +442,9 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
     expect(sessions[0].internalUserId).toBe(DERIVED_GOOGLE_SUB_1);
     // Bootstrap resolved the issuer:subject entry through the
     // (migrated) binding and provisioned under the derived id —
-    // proving migration ran before bootstrap matching. The
-    // membership store here is the env-derived (fake-DO) store.
-    const membershipRecords = [...store.entries()]
-      .filter(([k]) => k.startsWith("sessions:iaaa-membership:") && !k.includes(":user:"))
-      .map(([, v]) => JSON.parse(v));
+      // proving migration ran before bootstrap matching. Memberships
+      // are read from their D1 system of record.
+    const membershipRecords = await wiredMembershipStore(env).listAll();
     const derivedAdmin = membershipRecords.find(
       (m) =>
         m.internalUserId === DERIVED_GOOGLE_SUB_1 &&

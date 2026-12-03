@@ -101,8 +101,7 @@ import {
   resolveUniversalContext,
   type UniversalEnvContext,
 } from "../src/config/environment";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import { sessionStore } from "../src/security/session";
+import { wiredMembershipStore } from "../src/security/session";
 import worker from "../src/server";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
@@ -228,7 +227,7 @@ describe("requestExecutionContext carrier", () => {
 });
 
 describe("establishApiRequestContext boundary", () => {
-  const env = {} as Env;
+  const env = { AGENT_DB: new MockD1Database() as unknown as D1Database } as Env;
 
   it("no session → absent, resolver never called, no refusal", async () => {
     const req = new Request("https://agent.internal/api/x");
@@ -320,7 +319,7 @@ describe("establishApiRequestContext boundary", () => {
 
     const enforce = await establishApiRequestContext(
       new Request("https://agent.internal/api/x"),
-      { EXECUTION_CONTEXT_MODE: "enforce" } as unknown as Env,
+      { ...env, EXECUTION_CONTEXT_MODE: "enforce" } as unknown as Env,
       {
         authenticate: async () => ({ session: legacy, sessionId: "sess-old" }),
         resolve: async () => fakeResolvedResult(fakeContext()),
@@ -367,7 +366,7 @@ describe("establishApiRequestContext boundary", () => {
 
     const enforce = await establishApiRequestContext(
       new Request("https://agent.internal/api/x"),
-      { EXECUTION_CONTEXT_MODE: "enforce" } as unknown as Env,
+      { ...env, EXECUTION_CONTEXT_MODE: "enforce" } as unknown as Env,
       {
         authenticate: async () => ({
           session: fakeSession(),
@@ -618,9 +617,8 @@ describe("fetch-stack end to end: boundary → handler → observation", () => {
 
   async function makeEnv(mode?: string) {
     const { namespace, seed } = makeFakeSessionStore();
-    // #6989: sessions live on D1 now — bind AGENT_DB (the DO fake's
-    // session rows are never read). Memberships stay on the DO fake
-    // via sessionStore(env) below (that family has not moved yet).
+    // Sessions and memberships both live on D1; the DO fake below
+    // remains bound only for families that have not moved.
     const d1 = new MockD1Database();
     const env: Record<string, unknown> = {
       AGENT_DB: d1 as unknown as D1Database,
@@ -685,7 +683,7 @@ describe("fetch-stack end to end: boundary → handler → observation", () => {
     // The boundary permission is "task:read" (member-held), so
     // the e2e user needs a tenant member binding — otherwise the
     // PDP denies and the request proceeds unattributed.
-    const memberships = createKvMembershipStore(sessionStore(env));
+    const memberships = wiredMembershipStore(env);
     await memberships.put({
       membershipId: "memb-e2e-1",
       internalUserId: "user-e2e",

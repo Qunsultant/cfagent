@@ -489,7 +489,7 @@ describe("Real Payment & Trading APIs (No Simulation, No Mockups)", () => {
       expect(result.status).toBe("failed");
       // Live-mode rejection message references ET_API_KEY/ET_API_SECRET and the env name
       expect(result.message).toContain("ET_API_KEY and ET_API_SECRET must be configured");
-      expect(result.message).toContain("PROD");
+      expect(result.message).toContain("live");
 
       vi.unstubAllEnvs();
     });
