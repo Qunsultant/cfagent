@@ -351,7 +351,7 @@ function jobGraphFields(row: Record<string, unknown>): {
     // Issue #3810: provenance stamped at submission. An invalid
     // stored value is dropped (never rendered); NULL = the
     // submission carried none.
-    trigger: ASYNC_JOB_TRIGGERS.find((t) => t === row.trigger) ?? null,
+    trigger: asyncJobTriggerFromStored(row.trigger),
     triggeredBy: typeof row.triggered_by === "string" && row.triggered_by ? row.triggered_by : null,
     scheduleId: typeof row.schedule_id === "string" && row.schedule_id ? row.schedule_id : null,
     // Issue #4623: the tenant the job was submitted for. NULL on legacy rows
@@ -361,7 +361,19 @@ function jobGraphFields(row: Record<string, unknown>): {
 }
 
 /** Issue #3810: the closed run-level trigger domain for provenance. */
-const ASYNC_JOB_TRIGGERS: readonly AsyncJobTrigger[] = ["manual", "scheduled", "autonomous", "webhook", "agent"];
+const ASYNC_JOB_TRIGGERS: readonly AsyncJobTrigger[] = ["manual", "scheduled", "autopilot", "webhook", "agent"];
+
+/**
+ * Issue #7009: normalize a stored async-job trigger onto the
+ * reconciled vocabulary. The legacy stored value "autonomous" reads
+ * as the one name "autopilot" — never dropped, never rendered under
+ * the old name. Anything outside the list is null: the read model
+ * renders that as "Not recorded", never invented.
+ */
+export function asyncJobTriggerFromStored(value: unknown): AsyncJobTrigger | null {
+  if (value === "autonomous") return "autopilot";
+  return ASYNC_JOB_TRIGGERS.find((t) => t === value) ?? null;
+}
 
 /**
  * Issue #3810: map a §4 ledger trigger (the five-valued
@@ -390,7 +402,7 @@ export function resolveJobProvenance(job: AsyncJobSubmission): {
   triggeredBy: string | null;
   scheduleId: string | null;
 } {
-  const explicit = ASYNC_JOB_TRIGGERS.find((t) => t === job.trigger);
+  const explicit = asyncJobTriggerFromStored(job.trigger);
   const triggeredBy = typeof job.triggeredBy === "string" && job.triggeredBy ? job.triggeredBy : null;
   const explicitScheduleId = typeof job.scheduleId === "string" && job.scheduleId ? job.scheduleId : null;
   if (explicit) {
@@ -2936,13 +2948,14 @@ export const ASYNC_CAPABILITY_HANDLERS: Record<AsyncCapability, AsyncCapabilityS
 
 /**
  * Issue #6554 (F1) — the queue row's trigger onto the engine's run
- * trigger vocabulary. Scheduled and manual pass through; the
- * async-only triggers (autonomous / webhook / agent) have no engine
- * counterpart and read as the normalizer's manual default — never
- * an invented trigger.
+ * trigger vocabulary. Scheduled, manual, and autopilot pass through
+ * (autopilot HAS an engine counterpart — JOB_RUN_TRIGGERS includes
+ * it, #7009); the async-only triggers (webhook / agent) have no
+ * engine counterpart and read as the normalizer's manual default —
+ * never an invented trigger.
  */
-function asyncJobTriggerToRunTrigger(trigger: AsyncJobTrigger | null | undefined): JobRunTrigger | undefined {
-  return trigger === "scheduled" || trigger === "manual" ? trigger : undefined;
+export function asyncJobTriggerToRunTrigger(trigger: AsyncJobTrigger | null | undefined): JobRunTrigger | undefined {
+  return trigger === "scheduled" || trigger === "manual" || trigger === "autopilot" ? trigger : undefined;
 }
 
 /**

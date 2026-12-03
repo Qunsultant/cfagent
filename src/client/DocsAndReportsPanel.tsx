@@ -52,6 +52,7 @@ const RUN_TYPE_LABELS: Record<DocumentRunType, string> = {
   scheduled: "Scheduled",
   triggered: "Triggered",
   copilot: "Copilot",
+  autopilot: "Autopilot",
 };
 
 const SORT_LABELS: Record<DocumentSortKey, string> = {

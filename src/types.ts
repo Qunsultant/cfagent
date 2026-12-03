@@ -3219,7 +3219,7 @@ export interface ShardChainContext {
  *  "unknown" is never stamped: an absent trigger means the
  *  submission carried no provenance, and the read model renders
  *  that honestly. */
-export type AsyncJobTrigger = "manual" | "scheduled" | "autonomous" | "webhook" | "agent";
+export type AsyncJobTrigger = "manual" | "scheduled" | "autopilot" | "webhook" | "agent";
 
 /** Issue #1123: optional graph fields on a job submission. */
 export interface AsyncJobGraphFields {
