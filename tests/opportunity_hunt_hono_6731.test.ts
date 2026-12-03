@@ -31,10 +31,6 @@ vi.mock("../src/services/unifiedReportPipeline", () => ({
   runReportPipeline: vi.fn(),
 }));
 
-vi.mock("../src/agents/report-asset-agent", () => ({
-  getPdfAsset: vi.fn(),
-}));
-
 import { createFeedDatasetAdapter } from "../src/data/createFeedDatasetPorts";
 import {
   buildFeedJobRegistry,
@@ -42,7 +38,6 @@ import {
 } from "../src/services/feedJobs";
 import { resolveApiCaller } from "../src/server/resolveApiCaller";
 import { runReportPipeline } from "../src/services/unifiedReportPipeline";
-import { getPdfAsset } from "../src/agents/report-asset-agent";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
 import {
   handleOpportunityHuntRoutes,
@@ -69,10 +64,41 @@ import {
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
 
 const CALLER = { userLogin: "test-user", principalKind: "session" as const };
+// Issue #6935 S1 (D30/D31): the download routes read the PDF bytes
+// from R2 directly — the test env carries a fake REPORTS_BUCKET
+// (same shape as the fake in tests/blob_store_1777.test.ts),
+// seeded per test under the R2 key; no ReportAssetAgent stub.
+function makeFakeBucket() {
+  const objects = new Map<string, { bytes: Uint8Array; fileName: string }>();
+  return {
+    objects,
+    async get(key: string) {
+      const obj = objects.get(key);
+      if (!obj) return null;
+      return {
+        async arrayBuffer() {
+          return obj.bytes.buffer.slice(
+            obj.bytes.byteOffset,
+            obj.bytes.byteOffset + obj.bytes.byteLength,
+          ) as ArrayBuffer;
+        },
+        async text() {
+          return new TextDecoder().decode(obj.bytes);
+        },
+        httpMetadata: { contentType: "application/pdf" },
+        customMetadata: { fileName: obj.fileName },
+      };
+    },
+  };
+}
+const HUNT_BUCKET = makeFakeBucket();
 // Issue #6734 — the routes write their run records to D1, so the
 // test env carries a real mock D1 (a bare {} has no prepare and the
 // record write would fail the request closed).
-const HUNT_ENV = { AGENT_DB: new MockD1Database() } as never;
+const HUNT_ENV = {
+  AGENT_DB: new MockD1Database(),
+  REPORTS_BUCKET: HUNT_BUCKET,
+} as never;
 
 const doCtx: OpportunityHuntRouteContext = {
   env: HUNT_ENV,
@@ -165,6 +191,7 @@ const huntReq = (method: string, path: string, body?: unknown) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  HUNT_BUCKET.objects.clear();
   vi.mocked(resolveApiCaller).mockResolvedValue(CALLER);
   vi.mocked(createFeedDatasetAdapter).mockReturnValue({} as never);
   vi.mocked(buildFeedJobRegistry).mockReturnValue(new Map() as never);
@@ -421,10 +448,10 @@ describe("GET /api/opportunity-hunt/report.pdf (Hono, issue #6731)", () => {
   const key = "report:pdf:opportunity-hunt:gen-1";
 
   it("serves the PDF bytes for a hunt-namespaced key", async () => {
-    vi.mocked(getPdfAsset).mockResolvedValue({
+    HUNT_BUCKET.objects.set(key, {
       bytes: pdfBytes,
       fileName: "opportunity-hunt-2026-11-24.pdf",
-    } as never);
+    });
     const res = await handleHuntApiRoutes(
       huntReq("GET", `/api/opportunity-hunt/report.pdf?key=${encodeURIComponent(key)}`),
       HUNT_ENV,
@@ -462,7 +489,6 @@ describe("GET /api/opportunity-hunt/report.pdf (Hono, issue #6731)", () => {
   });
 
   it("answers 404 when no report exists for the key", async () => {
-    vi.mocked(getPdfAsset).mockResolvedValue(null as never);
     const res = await handleHuntApiRoutes(
       huntReq("GET", `/api/opportunity-hunt/report.pdf?key=${encodeURIComponent(key)}`),
       HUNT_ENV,
@@ -481,6 +507,57 @@ describe("GET /api/opportunity-hunt/report.pdf (Hono, issue #6731)", () => {
     );
     expect(res!.status).toBe(401);
     expect((await res!.json()).code).toBe("unauthenticated");
+  });
+});
+
+describe("GET /opportunity-hunt/report.pdf (DO route, issue #6935 S1 D31)", () => {
+  const pdfBytes = new TextEncoder().encode("%PDF-1.4 fake");
+  const key = "report:pdf:opportunity-hunt:gen-1";
+  const doDownloadReq = () =>
+    new Request(
+      `https://agent.internal/opportunity-hunt/report.pdf?key=${encodeURIComponent(key)}`,
+      {
+        method: "GET",
+        headers: { "x-user-login": "test-user" },
+      },
+    );
+
+  it("serves the PDF bytes for a hunt-namespaced key, from R2", async () => {
+    HUNT_BUCKET.objects.set(key, {
+      bytes: pdfBytes,
+      fileName: "opportunity-hunt-2026-11-24.pdf",
+    });
+    const res = await handleOpportunityHuntRoutes(
+      doDownloadReq(),
+      new URL(
+        `https://agent.internal/opportunity-hunt/report.pdf?key=${encodeURIComponent(key)}`,
+      ),
+      "/opportunity-hunt/report.pdf",
+      "s1",
+      doCtx,
+    );
+    expect(res).not.toBeNull();
+    expect(res!.status).toBe(200);
+    expect(res!.headers.get("content-type")).toBe("application/pdf");
+    expect(res!.headers.get("content-disposition")).toContain(
+      "opportunity-hunt-2026-11-24.pdf",
+    );
+    expect(new Uint8Array(await res!.arrayBuffer())).toEqual(pdfBytes);
+  });
+
+  it("answers 404 when no report exists for the key", async () => {
+    const res = await handleOpportunityHuntRoutes(
+      doDownloadReq(),
+      new URL(
+        `https://agent.internal/opportunity-hunt/report.pdf?key=${encodeURIComponent(key)}`,
+      ),
+      "/opportunity-hunt/report.pdf",
+      "s1",
+      doCtx,
+    );
+    expect(res).not.toBeNull();
+    expect(res!.status).toBe(404);
+    expect((await res!.json()).code).toBe("report_not_found");
   });
 });
 

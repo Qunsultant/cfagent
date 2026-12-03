@@ -62,6 +62,31 @@ export function base64ToBytes(base64: string): Uint8Array {
 }
 
 /**
+ * Issue #6935 S1 — the R2-only blob-meta shim, shared (the same shape
+ * already lived as file-local copies in `optionsChainPipelineJobs`,
+ * `screenerStageServices` and `workflowScreenDelivery`): meta writes
+ * no-op, reads fall through to the direct-R2 fallback in
+ * `getReportPdf`. The meta is a cache, not the source of truth —
+ * with R2 bound the bytes live in R2 and the fileName rides R2
+ * customMetadata, so dropping the meta loses nothing recoverable.
+ *
+ * Callers that WRITE through this shim must refuse by name when
+ * `REPORTS_BUCKET` is unbound first: without R2 the legacy
+ * base64-in-meta path would silently drop the bytes. Reads need no
+ * such refusal — `getReportPdf` returns null, the caller's existing
+ * no-PDF contract.
+ *
+ * Edge, stated plainly: pre-migration blobs stored base64-only in a
+ * DO instance's storage cannot be served through this shim — no
+ * per-instance DO storage exists Worker-side. Only R2-backed blobs
+ * serve; the DO-owned getters keep serving the legacy blobs.
+ */
+export const r2OnlyBlobMetaStorage = {
+  get: async <T>(_key: string): Promise<T | undefined> => undefined,
+  put: async (_key: string, _value: unknown): Promise<void> => undefined,
+};
+
+/**
  * Issue #605: the R2 bucket layout (bucket `screener`, provisioned by
  * the owner) groups blobs by family — DO storage keys are namespaced
  * `screener:` / `options:`, and the bucket key is the matching folder

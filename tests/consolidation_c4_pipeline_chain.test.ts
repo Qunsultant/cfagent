@@ -4,8 +4,8 @@
  *
  * What is pinned here:
  *  - Pipeline stages are separately callable: generateReportStage
- *    (ReportAssetAgent call + retry policy, as runReportPipeline does
- *    today), storeReportStage (the shared canonical mas_reports write
+ *    (in-process generateReportPdf call + retry policy, as
+ *    runReportPipeline does today), storeReportStage (the shared
  *    the callers previously inlined), serveReportStage (canonical-row
  *    + artifact-key verification). runReportPipeline keeps its exact
  *    output (it is the generate entry; the fused path is unchanged).
@@ -37,23 +37,64 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const hoisted = vi.hoisted(() => ({
-  assetCalls: 0,
-  assetQueue: [] as Array<unknown>,
+  generatorCalls: 0,
+  generatorQueue: [] as Array<Uint8Array | Error>,
 }));
 
-vi.mock("../src/agents/report-asset-agent", () => ({
-  generatePdfAsset: vi.fn(async () => {
-    hoisted.assetCalls++;
-    return hoisted.assetQueue.length > 0 ? hoisted.assetQueue.shift() : null;
-  }),
-  generatePdfAssetOutcome: vi.fn(async () => {
-    hoisted.assetCalls++;
-    const asset = hoisted.assetQueue.length > 0 ? hoisted.assetQueue.shift() : null;
-    return asset
-      ? { status: "generated", asset }
-      : { status: "failed", error: "REPORT_ASSET_GENERATION_FAILED: mock returned no asset." };
-  }),
-}));
+// Issue #6935 S1 (D32): the pipeline generates in-process via
+// generateReportPdf (dynamic import of ../trading), so the generator
+// — not the ReportAssetAgent — is the controllable seam. The mock
+// keeps every other ../trading export real.
+vi.mock("../src/trading", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/trading")>();
+  return {
+    ...actual,
+    generateScreenerPdf: vi.fn(async () => {
+      hoisted.generatorCalls++;
+      const next = hoisted.generatorQueue.shift();
+      if (next instanceof Error) throw next;
+      return next ?? new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+    }),
+  };
+});
+
+// Fake REPORTS_BUCKET (same shape as the fake in
+// tests/blob_store_1777.test.ts): putReportPdf writes the bytes
+// here under the pipeline key.
+function makeBucket() {
+  const objects = new Map<string, { bytes: Uint8Array; fileName: string }>();
+  const bucket = {
+    objects,
+    async put(key: string, value: Uint8Array | string, options?: Record<string, unknown>) {
+      const bytes =
+        typeof value === "string" ? new TextEncoder().encode(value) : value;
+      objects.set(key, {
+        bytes,
+        fileName:
+          (options?.customMetadata as { fileName?: string } | undefined)
+            ?.fileName ?? "report.pdf",
+      });
+    },
+    async get(key: string) {
+      const obj = objects.get(key);
+      if (!obj) return null;
+      return {
+        async arrayBuffer() {
+          return obj.bytes.buffer.slice(
+            obj.bytes.byteOffset,
+            obj.bytes.byteOffset + obj.bytes.byteLength,
+          ) as ArrayBuffer;
+        },
+        async text() {
+          return new TextDecoder().decode(obj.bytes);
+        },
+        httpMetadata: { contentType: "application/pdf" },
+        customMetadata: { fileName: obj.fileName },
+      };
+    },
+  };
+  return bucket;
+}
 
 import {
   generateReportStage,
@@ -169,8 +210,8 @@ function bridgeCtx(sql: C4FakeSql): AsyncJobsContext {
 
 describe("C4 pipeline stage split (#1329)", () => {
   beforeEach(() => {
-    hoisted.assetCalls = 0;
-    hoisted.assetQueue = [];
+    hoisted.generatorCalls = 0;
+    hoisted.generatorQueue = [];
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
@@ -178,7 +219,7 @@ describe("C4 pipeline stage split (#1329)", () => {
   const INPUT = {
     type: "screener" as const,
     trigger: "manual" as const,
-    result: { provider: "yahoo" },
+    result: { provider: "yahoo", timestamp: "2026-10-24T00:00:00.000Z" },
     userLogin: "default_trader",
     title: "Market screen — NASDAQ100",
     summary: "Scanned 25 symbols, 25 matched.",
@@ -186,19 +227,23 @@ describe("C4 pipeline stage split (#1329)", () => {
   };
 
   it("generateReportStage returns the pipeline's generate output", async () => {
-    hoisted.assetQueue = [{ key: "report:pdf:screener:c4gen01", fileName: "m.pdf" }];
-    const out = await generateReportStage({} as any, INPUT as any);
-    expect(out).toEqual({
-      pdfKey: "report:pdf:screener:c4gen01",
-      generationId: "screener:manual:2026-10-24T00:00:00.000Z",
-      pdfStatus: "generated",
-    });
+    const bucket = makeBucket();
+    const out = await generateReportStage({ REPORTS_BUCKET: bucket } as any, INPUT as any);
+    expect(out.pdfStatus).toBe("generated");
+    expect(out.pdfKey).toMatch(/^report:pdf:screener:[0-9a-f]{8}$/);
+    expect(out.generationId).toBe("screener:manual:2026-10-24T00:00:00.000Z");
+    // The bytes were stored in R2 under the returned key.
+    expect(bucket.objects.get(out.pdfKey)?.bytes).toEqual(
+      new Uint8Array([0x25, 0x50, 0x44, 0x46]),
+    );
+    expect(hoisted.generatorCalls).toBe(1);
   });
 
   it("generateReportStage failure is coded, never thrown", async () => {
-    hoisted.assetQueue = [];
+    hoisted.generatorQueue = [new Error("PDF lib crashed")];
+    const bucket = makeBucket();
     const out = await generateReportStage(
-      { PIPELINE_REPORT_RETRY_ATTEMPTS: "1" } as any,
+      { REPORTS_BUCKET: bucket, PIPELINE_REPORT_RETRY_ATTEMPTS: "1" } as any,
       INPUT as any,
     );
     expect(out.pdfStatus).toBe("failed");
@@ -207,11 +252,14 @@ describe("C4 pipeline stage split (#1329)", () => {
   });
 
   it("runReportPipeline output is unchanged (the fused generate entry)", async () => {
-    hoisted.assetQueue = [{ key: "report:pdf:screener:c4fused", fileName: "m.pdf" }];
-    const out = await runReportPipeline({} as any, { put: async () => {}, get: async () => undefined } as any, INPUT as any);
-    expect(out.pdfKey).toBe("report:pdf:screener:c4fused");
+    const bucket = makeBucket();
+    const out = await runReportPipeline({ REPORTS_BUCKET: bucket } as any, { put: async () => {}, get: async () => undefined } as any, INPUT as any);
+    expect(out.pdfKey).toMatch(/^report:pdf:screener:[0-9a-f]{8}$/);
     expect(out.generationId).toBe("screener:manual:2026-10-24T00:00:00.000Z");
     expect(out.pdfStatus).toBe("generated");
+    expect(bucket.objects.get(out.pdfKey)?.bytes).toEqual(
+      new Uint8Array([0x25, 0x50, 0x44, 0x46]),
+    );
   });
 
   it("storeReportStage writes the canonical row and returns its id", async () => {

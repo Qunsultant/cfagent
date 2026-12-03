@@ -7,15 +7,18 @@
  * - Research runs (issue #1641: generate via generateReportStage;
  *   canonical store + semantic index already lived in researchPublish)
  *
- * Issue #680: PDF generation is owned by ReportAssetAgent (single owner).
- * This pipeline delegates to generatePdfAsset — it does NOT bypass the
- * ReportAssetAgent with direct generator calls.
+ * Issue #680: PDF generation has a single owner — the generate step
+ * (generateReportPdf, the ONE generator dispatch). Issue #6935 S1
+ * moved where generation runs: the pipeline calls generateReportPdf
+ * in-process instead of delegating to the ReportAssetAgent DO.
+ * Single ownership of generation is unchanged — only the call path
+ * moved.
  *
  * Consolidation C4 (issue #1329, epic #1151): the generate → store
  * fusion is split into separately callable stages, and the serve
  * stage's content is pinned:
- * - generateReportStage — PDF bytes via the ReportAssetAgent (with the
- *   #1278 retry policy). runReportPipeline is this stage's fused
+ * - generateReportStage — PDF bytes via generateReportPdf in-process
+ *   (with the #1278 retry policy). runReportPipeline is this stage's fused
  *   entry and keeps its exact output.
  * - storeReportStage — the shared canonical mas_reports write the
  *   callers previously inlined per run kind (market screen, options
@@ -141,14 +144,16 @@ export async function getReportFileName(
 }
 
 /**
- * Generate stage (consolidation C4, #1329): PDF bytes via the
- * ReportAssetAgent + the #1278 retry policy. This is the body
+ * Generate stage (consolidation C4, #1329): PDF bytes via
+ * generateReportPdf in-process + the #1278 retry policy. This is the body
  * runReportPipeline has always executed, extracted so the stage is
  * callable on its own; behavior is identical.
  *
- * Issue #680: PDF generation is owned by ReportAssetAgent (single owner).
- * This stage delegates to generatePdfAsset, which routes through the
- * ReportAssetAgent DO. We do NOT bypass it with direct generator calls.
+ * Issue #680: PDF generation has a single owner — the generate step.
+ * Issue #6935 S1: the stage calls generateReportPdf directly and
+ * stores via putReportPdf (bytes to R2; meta to the caller's residency
+ * storage when supplied, #6699, else the R2-only meta shim). It no
+ * longer delegates to the ReportAssetAgent DO.
  */
 export async function generateReportStage(
   env: { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
@@ -173,75 +178,34 @@ export async function generateReportStage(
   const { codedMessage, hasOutcomeCodePrefix } = await import("../outcomes/outcomeAspects");
 
   try {
-    if (residencyStorage) {
-      if (!env.REPORTS_BUCKET) {
-        throw new Error(
-          "REPORT_PDF_RESIDENCY_BUCKET_UNBOUND: workflow-residency PDF generation needs the REPORTS_BUCKET binding — refusing to claim a PDF with nowhere durable to store it",
-        );
-      }
-      const { resolvePipelinePolicy } = await import("./pipelinePolicy");
-      const { withRetry } = await import("./resilience");
-      const { putReportPdf } = await import("./reportBlobStore");
-      const policy = resolvePipelinePolicy(env as Record<string, unknown>, settings);
-      const asset = await withRetry(
-        async () => {
-          const bytes = await generateReportPdf(input.type, input.result, input.pdfOptions);
-          const fileName = await getReportFileName(input.type, input.result);
-          const key = `report:pdf:${input.type}:${crypto.randomUUID().slice(0, 8)}`;
-          await putReportPdf(env as never, residencyStorage as never, key, fileName, bytes);
-          return { key, fileName };
-        },
-        policy.retry.report,
-        {
-          label: `report-pdf:${input.type}/${input.trigger}`,
-          onRetry: (event) => {
-            structuredLog.warn("unified_report.pdf_retry", {
-              message: `[UnifiedReport] PDF generation attempt ${event.attempt} failed (${input.type}/${input.trigger}): ${event.error} — retrying in ${Math.round(event.delayMs)}ms`,
-              type: input.type,
-              trigger: input.trigger,
-              attempt: event.attempt,
-              error: event.error,
-              delayMs: Math.round(event.delayMs),
-            });
-          },
-        }
+    // Issue #6935 S1: generation runs in-process via generateReportPdf
+    // (the ONE generator dispatch) + putReportPdf — no ReportAssetAgent
+    // DO delegation. Issue #680 single ownership of generation is
+    // unchanged: the generate step has one owner, only where it runs
+    // moved. Storage is the caller's residency storage when supplied
+    // (#6699), else the R2-only meta shim — bytes live in R2, fileName
+    // rides R2 customMetadata. REPORTS_BUCKET unbound refuses by name:
+    // without R2 the legacy base64-in-meta path would silently drop
+    // the bytes (the old delegate branch stored them in the agent DO).
+    if (!env.REPORTS_BUCKET) {
+      throw new Error(
+        "REPORT_PDF_RESIDENCY_BUCKET_UNBOUND: report PDF generation needs the REPORTS_BUCKET binding — refusing to claim a PDF with nowhere durable to store it",
       );
-      return {
-        pdfKey: asset.key,
-        generationId,
-        pdfStatus: "generated",
-      };
     }
-    // Issue #680: delegate to ReportAssetAgent (single owner for PDF gen).
-    const reportAssetAgent = await import("../agents/report-asset-agent");
-    const { generatePdfAsset, generatePdfAssetOutcome } = reportAssetAgent;
-    // Issue #1641: the asset type IS the input type — the old
-    // screener-else-options mapping silently generated an OPTIONS pdf
-    // for a research input. ReportAssetAgent supports all three.
-    const assetType = input.type;
     // Issue #1278 (#1173 R5): retry under the R1 pipeline policy
     // (retry.report — PIPELINE_REPORT_RETRY_* / pipeline.retry.report).
-    // The detailed asset outcome preserves the ReportAssetAgent's cause;
-    // retain the legacy helper fallback for existing test/worker stubs.
     const { resolvePipelinePolicy } = await import("./pipelinePolicy");
     const { withRetry } = await import("./resilience");
+    const { putReportPdf, r2OnlyBlobMetaStorage } = await import("./reportBlobStore");
+    const storage = residencyStorage ?? r2OnlyBlobMetaStorage;
     const policy = resolvePipelinePolicy(env as Record<string, unknown>, settings);
     const asset = await withRetry(
       async () => {
-        if (typeof generatePdfAssetOutcome === "function") {
-          const outcome = await generatePdfAssetOutcome(
-            env as any,
-            input.userLogin,
-            assetType as any,
-            input.result,
-            input.pdfOptions,
-          );
-          if (outcome.status === "failed") throw new Error(outcome.error);
-          return outcome.asset;
-        }
-        const generated = await generatePdfAsset(env as any, input.userLogin, assetType as any, input.result, input.pdfOptions);
-        if (!generated) throw new Error("REPORT_ASSET_GENERATION_FAILED: ReportAssetAgent returned no asset.");
-        return generated;
+        const bytes = await generateReportPdf(input.type, input.result, input.pdfOptions);
+        const fileName = await getReportFileName(input.type, input.result);
+        const key = `report:pdf:${input.type}:${crypto.randomUUID().slice(0, 8)}`;
+        await putReportPdf(env as never, storage as never, key, fileName, bytes);
+        return { key, fileName };
       },
       policy.retry.report,
       {
@@ -289,9 +253,10 @@ export async function generateReportStage(
  * stage); callers that also persist a canonical row keep doing so via
  * storeReportStage below.
  *
- * @param env Worker env (for R2 bucket binding + REPORT_ASSET_AGENT binding)
- * @param storage Blob storage (DO storage; retained for signature
- *   compatibility — the ReportAssetAgent owns blob storage internally)
+ * @param env Worker env (for the R2 bucket binding)
+ * @param storage Blob storage (retained for signature compatibility —
+ *   blob bytes live in R2; the meta store is the caller's residency
+ *   storage when supplied, else the R2-only shim)
  * @param input Report details
  */
 export async function runReportPipeline(

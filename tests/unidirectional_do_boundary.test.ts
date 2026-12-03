@@ -193,14 +193,6 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
     reason: "Same /api/chat conversational turn as the call entry above.",
     owner: "conversational",
   },
-  "src/services/unifiedReportPipeline.ts:report-asset-agent": {
-    reason: "PDF generation is owned by ReportAssetAgent (single owner, #680); the service delegates to the owner.",
-    owner: "#6928 follow-up",
-  },
-  "src/server/routes/handlers/opportunityHunt.ts:report-asset-agent": {
-    reason: "PDF asset fetch is owned by ReportAssetAgent (single owner, #680).",
-    owner: "#6928 follow-up",
-  },
   "src/server/routes/handlers/tradingIntegrations.ts:browserAgent": {
     reason: "BrowserAgent owns the transaction-snapshot render + Slack send (browser capability); the route dispatches to the owning agent for that capability, not for platform data.",
     owner: "#6928 follow-up (browser capability service)",
@@ -210,11 +202,14 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
 /**
  * file -> entry. The file's transitive value-import closure contains
  * cloudflareActorGateway via a door-builder / event-publish hub
- * (scheduledTasksPipeline, screenerPublishers, meshDoors ->
- * pipelineDispatcher) whose functions construct DO stubs. Splitting
- * the hubs so platform code can use the pure parts without the DO
- * constructors is redesign S8 work; until then these files are the
- * pinned baseline — any NEW reacher fails.
+ * (scheduledTasksPipeline, meshDoors -> pipelineDispatcher) whose
+ * functions construct DO stubs. Splitting the hubs so platform code
+ * can use the pure parts without the DO constructors is redesign S8
+ * work; until then these files are the pinned baseline — any NEW
+ * reacher fails.
+ * Issue #6935 S1: screenerPublishers left this list — it no longer
+ * imports the gateway (D29 reads R2 directly), so its two consumers
+ * (etradeBrokerPublish, scheduledTasks) left with it.
  *
  * Populated from the computed graph (see the survey); every entry was
  * verified to reach the gateway only through a named hub.
@@ -279,14 +274,6 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
   "src/server/routes/paymentsWorkerApi.ts": {
     reason: "Reaches the gateway only through the allowlisted payments handler (direct exception).",
     owner: "payments",
-  },
-  "src/server/routes/handlers/etradeBrokerPublish.ts": {
-    reason: "Reaches the gateway only through the screenerPublishers event-publish hub (E18); splitting the hub so platform code can use the pure parts without the DO constructors is redesign S8 work.",
-    owner: "#6928 follow-up (redesign S8)",
-  },
-  "src/services/scheduledTasks.ts": {
-    reason: "Reaches the gateway only through the screenerPublishers event-publish hub (E18); splitting the hub so platform code can use the pure parts without the DO constructors is redesign S8 work.",
-    owner: "#6928 follow-up (redesign S8)",
   },
   "src/mcps/openaimp/analyzeJobCommands.ts": {
     reason: "Reaches the gateway only through the meshDoors -> pipelineDispatcher -> scheduledTasksPipeline door-builder hub (E18); splitting the hub so platform code can use the pure parts without the DO constructors is redesign S8 work.",

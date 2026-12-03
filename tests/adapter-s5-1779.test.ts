@@ -151,25 +151,61 @@ describe("getScreenerAgent dedup (S5): one shared naming rule", () => {
   });
 });
 
-describe("fetchScreenerPdf through the gateway (S5)", () => {
-  it("fetches the PDF from the per-owner screener instance", async () => {
+describe("fetchScreenerPdf reads R2 directly (#6935 S1, D29)", () => {
+  // Issue #6935 S1: the publisher no longer stubs SCREENER_AGENT —
+  // the bytes come from REPORTS_BUCKET via getReportPdf. The fake
+  // namespace below proves the gateway is never touched: any
+  // idFromName/get call would land in fake.calls.
+  function fakeBucket(objects: Map<string, { bytes: Uint8Array; fileName: string }>) {
+    return {
+      async get(key: string) {
+        const obj = objects.get(key);
+        if (!obj) return null;
+        return {
+          async arrayBuffer() {
+            return obj.bytes.buffer.slice(
+              obj.bytes.byteOffset,
+              obj.bytes.byteOffset + obj.bytes.byteLength,
+            ) as ArrayBuffer;
+          },
+          async text() {
+            return new TextDecoder().decode(obj.bytes);
+          },
+          httpMetadata: { contentType: "application/pdf" },
+          customMetadata: { fileName: obj.fileName },
+        };
+      },
+    };
+  }
+
+  it("fetches the PDF from R2 by key, never touching the gateway", async () => {
     const fake = fakeNamespace();
-    const env = { SCREENER_AGENT: fake.namespace } as unknown as Env;
+    const bucket = fakeBucket(
+      new Map([["run-1", { bytes: new Uint8Array([1, 2]), fileName: "run-1.pdf" }]]),
+    );
+    const env = { SCREENER_AGENT: fake.namespace, REPORTS_BUCKET: bucket } as unknown as Env;
     const pdf = await fetchScreenerPdf({ env, userLogin: "alice" }, "run-1", "generated");
     expect(pdf).toEqual({ bytes: new Uint8Array([1, 2]), fileName: "run-1.pdf" });
-    expect(fake.calls).toContain("idFromName:screener:alice");
-    expect(fake.stub.getPdfByKey).toHaveBeenCalledWith("run-1");
+    expect(fake.calls).toEqual([]);
   });
 
-  it("routes the service identity to the default instance", async () => {
+  it("serves the same key for any login — no per-owner instance anymore", async () => {
     const fake = fakeNamespace();
-    const env = { SERVICE_USER_LOGIN: "svc", SCREENER_AGENT: fake.namespace } as unknown as Env;
+    const bucket = fakeBucket(
+      new Map([["run-2", { bytes: new Uint8Array([3, 4]), fileName: "run-2.pdf" }]]),
+    );
+    const env = {
+      SERVICE_USER_LOGIN: "svc",
+      SCREENER_AGENT: fake.namespace,
+      REPORTS_BUCKET: bucket,
+    } as unknown as Env;
     const pdf = await fetchScreenerPdf({ env, userLogin: "svc" }, "run-2", "generated");
     expect(pdf).not.toBeNull();
-    expect(fake.calls).toContain("idFromName:default");
+    expect(pdf!.fileName).toBe("run-2.pdf");
+    expect(fake.calls).toEqual([]);
   });
 
-  it("missing SCREENER_AGENT binding still returns null, never throws", async () => {
+  it("missing REPORTS_BUCKET still returns null, never throws", async () => {
     const env = {} as unknown as Env;
     const pdf = await fetchScreenerPdf({ env, userLogin: "alice" }, "run-1", "generated");
     expect(pdf).toBeNull();
