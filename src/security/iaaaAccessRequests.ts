@@ -8,7 +8,8 @@
  * it never grants anything itself.
  *
  * Storage mirrors the membership store's documented pattern over a
- * KvLike (production: sessionStore(env), the SessionStore DO):
+ * KvLike (production: the D1 proposals kv, createD1AccessRequestKv
+ * over iaaa_access_requests — #7143, #6803):
  * - `iaaa-access-request:<requestId>` -> JSON AccessRequest
  * - `iaaa-access-request:index` -> JSON string[] of request ids
  * One key per record, no list op (SessionStore refuses list outside
@@ -121,11 +122,11 @@ function parseRequest(raw: string | null): AccessRequest | null {
 }
 
 /**
- * #2433 (step 5b): this Kv factory remains the flag-off and
+ * #2433 (step 5b): this Kv factory remains the
  * adapter-internal construction. Env-level composition goes
  * through session.ts wiredAccessRequestStore(env), which
- * returns the session family's access-request port when
- * SESSION_PORTS_ENABLED is on and this factory when off.
+ * returns the D1 access-request store (#7143 — the D1
+ * session-family ports carry it; no DO fallback remains).
  */
 export function createAccessRequestStore(kv: KvLike): AccessRequestStore {
   async function readIndex(): Promise<string[]> {

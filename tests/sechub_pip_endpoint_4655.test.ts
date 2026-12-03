@@ -41,8 +41,10 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { createMembership } from "../src/security/authorization";
-import { createKvPermissionDenialStore } from "../src/security/iaaaPermissionDenialStore";
-import { sessionStore, wiredMembershipStore } from "../src/security/session";
+import {
+  wiredMembershipStore,
+  wiredPermissionDenialStore,
+} from "../src/security/session";
 import type { Env } from "../src/types";
 
 const PLATFORM_SESSION = "0d9a3120-1c2b-4e3f-8a5b-3120000000f1";
@@ -102,7 +104,10 @@ async function makeEnv(extra: Record<string, string> = {}) {
   // Denials: one for the platform admin, one for the OTHER user,
   // none for the member — so the member's empty-denials rendering
   // and the no-other-user rule are both exercised.
-  const denialStore = createKvPermissionDenialStore(sessionStore(env));
+  // #7143: denials live on D1 — seed via the wired D1 helper
+  // (the route reads denials from D1, so a DO-fake seed would
+  // render as no denials at all).
+  const denialStore = wiredPermissionDenialStore(env);
   const platformDenial = await denialStore.putDenial({
     denialId: "0d9a3120-1c2b-4e3f-8a5b-3120000000d1",
     internalUserId: PLATFORM_ID,

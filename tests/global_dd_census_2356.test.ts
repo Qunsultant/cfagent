@@ -1131,7 +1131,12 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // DO-backed access-request and generic-family paths. iaaaLogin.ts drops
   // its single sessionFamilyPorts site the same way (it composes
   // the D1 family ports + the D1 alias kv now).
-  ["src/security/session.ts", "sessionFamilyPorts", 4],
+  // #7143: access requests now route to D1 unconditionally too
+  // (wiredAccessRequestStore returns the D1 store, no longer
+  // composing sessionFamilyPorts), leaving three sites: the
+  // sessionStore funnel, the definition, and the generic-family
+  // listing fallback.
+  ["src/security/session.ts", "sessionFamilyPorts", 3],
   ["src/security/session.ts", "wiredAccessRequestStore", 1],
   ["src/security/session.ts", "wiredMembershipStore", 1],
   // Added for issue #3113 (#945 Q5): the rotation env adapter lists

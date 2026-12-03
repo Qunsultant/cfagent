@@ -37,8 +37,7 @@ import { requireAuth } from "../auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { evaluateRoutePep } from "../../security/pepGateway";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { createKvPermissionDenialStore } from "../../security/iaaaPermissionDenialStore";
-import { sessionStore, wiredMembershipStore } from "../../security/session";
+import { sessionStore, wiredMembershipStore, wiredPermissionDenialStore } from "../../security/session";
 import { confirmSlackLink, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE, verifyApprovalLinkForPrincipal, DEFAULT_SAVED_PRESETS, getDynamicLiveFlowItems, getDynamicFlowSummary, summarizeFlowProvenance, fetchRealMarketNews, fetchRealSecInsiderFilings, fetchRealCongressDisclosures, MarketCapCategory, AssetClassCategory } from "../../trading";
 import { handleMarketQuotesHttp } from "../../services/marketStream";
 import { getQuoteSource, setQuoteSource, normalizeQuoteSource } from "../../services/quoteSourceSetting";
@@ -289,7 +288,7 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
           tenantId: resolveIaaaTenant(env),
           permission: "action:approve",
           membershipStore: wiredMembershipStore(env),
-          permissionDenialStore: createKvPermissionDenialStore(sessionStore(env)),
+          permissionDenialStore: wiredPermissionDenialStore(env),
           nowMs: Date.now(),
         });
         if (pep.enforced && !pep.allowed) {

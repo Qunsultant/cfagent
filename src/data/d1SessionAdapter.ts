@@ -65,6 +65,12 @@ import {
   D1GenesisMarkerStore,
   D1MembershipStore,
 } from "./d1MembershipAdapter";
+import {
+  createD1AccessRequestKv,
+  createD1ProposalsDb,
+  type IaaaProposalsDb,
+} from "./d1ProposalsAdapter";
+import { createAccessRequestStore } from "../security/iaaaAccessRequests";
 import type { Env, SessionData } from "../types";
 import type {
   ResourceAttribution,
@@ -650,9 +656,13 @@ export class D1UserLoginCountsStore {
 
 /**
  * The D1 Sessions-family composition: sessions + bindings +
- * aliases + login counts + memberships + genesis markers over
- * D1; access-requests + kv remain delegated to DO-backed ports.
- * This is a hybrid by design, not a second store.
+ * aliases + login counts + memberships + genesis markers +
+ * access-requests over D1; kv remains delegated to the
+ * DO-backed ports (the kv is the sessions bucket handle for
+ * key spaces that have not moved). This is a hybrid by
+ * design, not a second store. #7143 moves access-requests
+ * to D1: the adapter builds them from the D1 proposals db,
+ * and the DO delegation is gone.
  */
 export class D1SessionFamilyAdapter implements SessionFamilyPorts {
   readonly legacyFallback = false as const;
@@ -670,6 +680,7 @@ export class D1SessionFamilyAdapter implements SessionFamilyPorts {
     doPorts: SessionFamilyPorts,
     memberships: D1MembershipStore,
     genesisMarkers: D1GenesisMarkerStore,
+    proposalsDb: IaaaProposalsDb,
   ) {
     this.sessions = new D1SessionStore(db);
     this.bindings = new D1IdentityBindingStore(db);
@@ -677,7 +688,9 @@ export class D1SessionFamilyAdapter implements SessionFamilyPorts {
     this.loginCounts = new D1UserLoginCountsStore(db);
     this.memberships = memberships;
     this.genesisMarkers = genesisMarkers;
-    this.accessRequests = doPorts.accessRequests;
+    this.accessRequests = createAccessRequestStore(
+      createD1AccessRequestKv(proposalsDb),
+    );
     this.kv = doPorts.kv;
   }
 }
@@ -685,13 +698,14 @@ export class D1SessionFamilyAdapter implements SessionFamilyPorts {
 /**
  * Compose the Sessions family over an env's D1 binding
  * (AGENT_DB) for sessions/bindings/aliases/login-counts,
- * delegating access-requests/kv to the DO-backed ports.
- * #7036 moves memberships and genesis markers to D1. #6989
- * (#6803): D1 is the only session store — an
- * unbound AGENT_DB is a configuration error and throws; there
- * is no DO fallback for the session family anymore. This is
- * the composition root for the Sessions path; consumers use
- * the session.ts factories, never this root directly.
+ * delegating kv to the DO-backed ports. #7036 moves
+ * memberships and genesis markers to D1; #7143 moves
+ * access-requests to D1. #6989 (#6803): D1 is the only
+ * session store — an unbound AGENT_DB is a configuration
+ * error and throws; there is no DO fallback for the session
+ * family anymore. This is the composition root for the
+ * Sessions path; consumers use the session.ts factories,
+ * never this root directly.
  */
 export function createD1SessionFamilyPorts(
   env: Env,
@@ -714,5 +728,6 @@ export function createD1SessionFamilyPorts(
     doPorts,
     new D1MembershipStore(membershipDb),
     new D1GenesisMarkerStore(membershipDb),
+    createD1ProposalsDb(env.AGENT_DB),
   );
 }

@@ -550,7 +550,7 @@ export function parseStoredBootstrapProposal(value: string): BootstrapProposal |
   };
 }
 
-/** KV-backed store over an injected KV pair (routes supply sessionStore(env)). */
+/** KV-backed store over an injected KV pair (routes supply the D1 proposals kv). */
 export function createKvBootstrapProposalStore(kv: BootstrapProposalKv): {
   getProposal(proposalId: string): Promise<BootstrapProposal | null>;
   putProposal(proposal: BootstrapProposal): Promise<void>;

@@ -539,6 +539,147 @@ export const iaaaAgentAccess = sqliteTable("iaaa_agent_access", {
 });
 
 /**
+ * Issue #7143 (#6803 Proposals family) — grant proposals on
+ * D1. Grain: one row per proposal (id is the proposalId
+ * minted by propose). The typed columns are the queryable
+ * projection (Phase 0 §3.6: tenant_id indexed — the
+ * tenant-scoped list — status indexed — the pending list —
+ * grantee/proposer ids, created_at_ms); record_json holds
+ * the full GrantProposal (kind, targetMembershipId,
+ * roleBindings, approvers, confirmedAtMs/confirmedBy) — the
+ * lossless record alongside the queryable set. The DO
+ * record/index keys (`iaaa-grant-proposal:<id>`,
+ * `iaaa-grant-proposal:index`) are derived from these rows
+ * (no index-repair pass — derivation cannot drift). Zero
+ * data migration: the table starts empty; pre-slice
+ * proposals are re-created through the grant UX.
+ */
+export const iaaaGrantProposals = sqliteTable("iaaa_grant_proposals", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id").notNull(),
+  status: text("status").notNull(),
+  granteeInternalUserId: text("grantee_internal_user_id").notNull(),
+  proposerInternalUserId: text("proposer_internal_user_id").notNull(),
+  createdAtMs: integer("created_at_ms").notNull(),
+  recordJson: text("record_json").notNull(),
+});
+
+/**
+ * Issue #7143 (#6803 Proposals family) — access requests
+ * on D1. Grain: one row per request (id is the requestId
+ * minted by create). The typed columns are the queryable
+ * projection (Phase 0 §3.6: requester id, tenant_id indexed,
+ * status indexed — pending/approved/denied — created_at_ms);
+ * record_json holds the full AccessRequest (requestedRole,
+ * scope, decidedAtMs/decidedBy, approvers) — the lossless
+ * record alongside the queryable set. The DO record/index
+ * keys (`iaaa-access-request:<id>`,
+ * `iaaa-access-request:index`) are derived from these rows.
+ * Zero data migration: the table starts empty; pre-slice
+ * requests are re-created through the access-request UX.
+ */
+export const iaaaAccessRequests = sqliteTable("iaaa_access_requests", {
+  id: text("id").primaryKey(),
+  requesterInternalUserId: text("requester_internal_user_id").notNull(),
+  tenantId: text("tenant_id").notNull(),
+  status: text("status").notNull(),
+  createdAtMs: integer("created_at_ms").notNull(),
+  recordJson: text("record_json").notNull(),
+});
+
+/**
+ * Issue #7143 (#6803 Proposals family) — bootstrap-list
+ * change proposals on D1. Grain: one row per proposal (id
+ * is the proposalId minted by createBootstrapProposal). The
+ * typed columns are the queryable projection (Phase 0 §3.6:
+ * status indexed — proposed/approved/rejected/applied —
+ * action add/remove, identifier, proposer, created_at_ms);
+ * record_json holds the full BootstrapProposal
+ * (reason, approver, exceptionReason, retained membership,
+ * correlationId, reviewed/applied times) — the lossless
+ * record alongside the queryable set. The DO record key
+ * (`iaaa-bootstrap-proposal:<id>`) is the row id. Zero data
+ * migration: the table starts empty; pre-slice proposals are
+ * re-created through the bootstrap-proposals UX. Genesis is
+ * unaffected: the bootstrap LIST stays in the env var; only
+ * the proposals move.
+ */
+export const iaaaBootstrapProposals = sqliteTable(
+  "iaaa_bootstrap_proposals",
+  {
+    id: text("id").primaryKey(),
+    status: text("status").notNull(),
+    action: text("action").notNull(),
+    identifier: text("identifier").notNull(),
+    proposer: text("proposer").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    recordJson: text("record_json").notNull(),
+  },
+);
+
+/**
+ * Issue #7143 (#6803 Proposals family) — policy-change
+ * proposals on D1. Grain: one row per proposal (id is the
+ * proposalId minted by createProposal) PLUS one sentinel
+ * row (id "__active__") holding the PAP-active snapshot.
+ * The typed columns are the queryable projection (Phase 0
+ * §3.6: status indexed — proposed/approved/rejected/
+ * promoted, "active" for the sentinel — proposer,
+ * created_at_ms); record_json holds the full PolicyProposal
+ * (proposedSnapshot, beforeRef/afterRef, exceptionReason,
+ * correlationId, reviewed/promoted times) — the lossless
+ * record alongside the queryable set. The sentinel row's
+ * record_json is the canonical snapshot JSON (the
+ * PAP-active snapshot), its proposer is null, and its
+ * status is "active" — it is never a proposal and the route
+ * listing skips its key (`iaaa-policy-proposal:active`),
+ * exactly as the DO listing did. The DO record/active keys
+ * (`iaaa-policy-proposal:<id>`,
+ * `iaaa-policy-proposal:active`) are the row ids. Zero data
+ * migration: the table starts empty; pre-slice proposals are
+ * re-created through the policy-proposals UX. A promotion
+ * never silently flips live enforcement: the PAP-active
+ * snapshot is what the PAP routes evaluate, and live
+ * adoption still goes through the IAAA_PDP_POLICY_SNAPSHOT_JSON
+ * operator switch.
+ */
+export const iaaaPolicyProposals = sqliteTable("iaaa_policy_proposals", {
+  id: text("id").primaryKey(),
+  status: text("status").notNull(),
+  proposer: text("proposer"),
+  createdAtMs: integer("created_at_ms").notNull(),
+  recordJson: text("record_json").notNull(),
+});
+
+/**
+ * Issue #7143 (#6803 Proposals family) — per-user
+ * permission denials on D1. Grain: one row per denial (id
+ * is the denialId). The typed columns are the queryable
+ * projection (Phase 0 §3.6: internal_user_id indexed — the
+ * per-user read — tenant_id indexed, permission, denied_by,
+ * denied_at_ms); record_json holds the full PermissionDenial
+ * — the lossless record alongside the queryable set. The DO
+ * record/user-index keys (`iaaa-permission-deny:<id>`,
+ * `iaaa-permission-deny:user:<uid>`) are derived from these
+ * rows (no index-repair pass — derivation cannot drift). No
+ * expiry: a denial must not silently vanish; clearing is
+ * explicit. Zero data migration: the table starts empty;
+ * pre-slice denials are re-created through the denial UX.
+ */
+export const iaaaPermissionDenials = sqliteTable(
+  "iaaa_permission_denials",
+  {
+    id: text("id").primaryKey(),
+    internalUserId: text("internal_user_id").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    permission: text("permission").notNull(),
+    deniedBy: text("denied_by").notNull(),
+    deniedAtMs: integer("denied_at_ms").notNull(),
+    recordJson: text("record_json").notNull(),
+  },
+);
+
+/**
  * Issue #1688: agent_reports projection table. Grain: one row
  * per (tenant, report, version). Canonical rows are written
  * only by the projection path; deletion happens only via
