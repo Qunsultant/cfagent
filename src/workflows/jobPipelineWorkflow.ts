@@ -602,6 +602,23 @@ export function createScreenCollationTailDeps(env: Env): ScreenerCollationTailDe
   };
 }
 
+/**
+ * #6739 — the workflow run builds its deps under the payload login.
+ * `JobPipelineWorkflow.run` threads `event.payload.userLogin` into
+ * `createJobPipelineWorkflowDeps` so per-login providers resolve under
+ * the run owner, matching the generic workflow residency; a payload
+ * without a login builds deps without one (the factory then falls back
+ * to the service login for per-login providers). This seam is what the
+ * #6739 pin guards: the run owner must ride the deps, never silently
+ * drop. The carrier rework (#6998 slice 4, gated on #1078) swaps what
+ * this seam carries, not the seam itself.
+ */
+export function workflowDepsOptsForPayload(
+  payload: Pick<JobPipelineWorkflowPayload, "userLogin">,
+): { userLogin?: string } {
+  return { ...(payload.userLogin ? { userLogin: payload.userLogin } : {}) };
+}
+
 export class JobPipelineWorkflow extends PortThinkWorkflow<
   any,
   JobPipelineWorkflowPayload,
@@ -612,9 +629,7 @@ export class JobPipelineWorkflow extends PortThinkWorkflow<
     event: WorkflowEvent<JobPipelineWorkflowPayload>,
     step: WorkflowStep,
   ): Promise<JobRunOutcome> {
-    const deps = createJobPipelineWorkflowDeps(this.env, {
-      ...(event.payload.userLogin ? { userLogin: event.payload.userLogin } : {}),
-    });
+    const deps = createJobPipelineWorkflowDeps(this.env, workflowDepsOptsForPayload(event.payload));
     // Issue #4454 — the workflow instance id is the replay
     // proof: stable across replays of this instance, distinct
     // across instances, so a replayed flow can prove it
