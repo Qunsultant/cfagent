@@ -442,6 +442,8 @@ export function StockHub({
   // its own trigger — manual runs are not scheduled runs).
   const [autoRuns, setAutoRuns] = useState<ScreenRun[]>([]);
   const [autoLoading, setAutoLoading] = useState(true);
+  // Issue #7131: a failed load is an error state, never an empty state.
+  const [autoError, setAutoError] = useState<string | null>(null);
   // Issue #125: which retained run the results view shows (null = latest).
   const [selectedAutoTs, setSelectedAutoTs] = useState<string | null>(null);
   const selectedAutoRun = resolveSelectedRun(autoRuns, selectedAutoTs) ?? autoRuns[0];
@@ -476,18 +478,39 @@ export function StockHub({
     };
   }, [selectedAutoRun?.timestamp]);
 
+  // Issue #7131: a failed load is an error state, never an empty state —
+  // the panel used to swallow failures and show "No screener runs
+  // recorded yet." for a load that never succeeded. The error is sticky
+  // until a load succeeds (or the user retries / dismisses it), so a
+  // background refresh never flashes the empty text mid-flight.
   const loadAuto = useCallback(async () => {
     try {
       const res = await fetch("/api/screener/latest");
-      if (!res.ok) return;
+      if (!res.ok) {
+        setAutoError(`Latest screener runs could not be loaded (HTTP ${res.status}).`);
+        return;
+      }
       const data = (await res.json()) as { runs?: unknown };
       if (Array.isArray(data.runs)) setAutoRuns(data.runs as ScreenRun[]);
-    } catch {
-      // Non-critical: panel stays empty.
+      setAutoError(null);
+    } catch (err) {
+      setAutoError(
+        err instanceof Error && err.message
+          ? `Latest screener runs could not be loaded: ${err.message}`
+          : "Latest screener runs could not be loaded.",
+      );
     } finally {
       setAutoLoading(false);
     }
   }, []);
+
+  // Issue #7131: retry re-runs loadAuto; the loading state shows the
+  // skeleton while retrying so the empty text never flashes mid-retry.
+  const retryAuto = useCallback(() => {
+    setAutoError(null);
+    setAutoLoading(true);
+    void loadAuto();
+  }, [loadAuto]);
 
   useEffect(() => {
     void loadAuto();
@@ -1108,6 +1131,17 @@ export function StockHub({
               <div role="status" aria-label="Loading latest autonomous run">
                 <div style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)", marginBottom: "0.5rem" }}>Loading latest autonomous run…</div>
                 <Skeleton lines={3} />
+              </div>
+            ) : autoError ? (
+              <div>
+                <Notice tone="danger" density="compact" onDismiss={() => setAutoError(null)}>
+                  {autoError}
+                </Notice>
+                <div style={{ marginTop: "0.5rem" }}>
+                  <Button variant="secondary" size="sm" onClick={() => void retryAuto()}>
+                    Retry
+                  </Button>
+                </div>
               </div>
             ) : autoRuns.length === 0 ? (
               <div style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)" }}>

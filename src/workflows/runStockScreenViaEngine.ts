@@ -15,22 +15,27 @@
  * Gates, in runScreen's order (before any start):
  *   1. ND backstop (#2530): a non-deterministic command while the
  *      gate is closed refuses outright — never a silent downgrade.
- *   2. In-flight probe: the per-(user, universe) lock is probed via
- *      the agent (the sharded-chain precedent — a chain outlives any
- *      submission-scoped lease, so the seam probes instead of
- *      acquiring). A running run refuses by name with the running
- *      run's id (ScreenAlreadyRunningError, the exact error runScreen
- *      throws, so callers' existing 429 mapping answers identically).
- *      The probe is not an atomic acquire: two starts in the same
- *      instant can both pass it, where runScreen's lock admitted
- *      only one. Each run still lands under its own job id with its
- *      own record; the 429 stands for the sequential second
- *      submitter, which is the case the contract names.
- *   3. Quota charge (#2842): one charge per shard (the direct
- *      runShardedRetired5828 path charged once per universe), run id
- *      `<jobId>:<shardId>`, tenant partition the run owner's login
- *      (runScreen's #2426 default). A refusal throws before any
- *      start and charges nothing further.
+ *   2. Quota charge (#2842, issue #7131): one charge per shard (the
+ *      direct runShardedRetired5828 path charged once per universe),
+ *      run id `<jobId>:<shardId>`, tenant partition the run owner's
+ *      login (runScreen's #2426 default). The charge goes through
+ *      the D1 quota port (createD1UserRequestQuotaPort, the quota
+ *      ledger's one home per #6699) — never the Durable Object
+ *      agent. A refusal throws before any start and charges nothing
+ *      further. The charge dedupes by run id (alreadyCounted), so a
+ *      retried start never double-charges the same run.
+ *      Issue #7131: the in-flight probe (Gate 2) is GONE. The DO
+ *      lock it probed (ScreenerAgent.isScreenRunning) is retired
+ *      with the DO runScreen path, and no D1 equivalent exists in
+ *      this PR — the workflow id is per-run (timestamped job id),
+ *      so a status probe cannot see another in-flight run, and the
+ *      announce row is not queryable by user/universe from this
+ *      seam. A duplicate concurrent screen is therefore no longer
+ *      refused pre-start; each run still lands under its own job
+ *      id with its own record and its own quota charge (one charge
+ *      per run, never a double charge for the same run id). A
+ *      D1-backed in-flight lock is a follow-on if the owner wants
+ *      it (see the issue's Loose-ends register).
  *
  * Failure/recovery: a workflow-start failure (port unavailable,
  * start throw) answers the caller's existing coded failure — no
@@ -41,13 +46,13 @@
  * service already honors, and an await deadline returns an honest
  * still-running failure naming the run's status URL.
  *
- * Read-back: the stored run bodies are the agent's own HISTORY
- * cache (persistRun writes the full result there in the workflow's
- * store stage, pdf/xlsx keys included) — the same bodies the
- * workflow stored canonically, matched per shard by the collation's
- * pdfKey first, then universe + timestamp, then elimination (the
- * door's matching order). No new store, no new read surface: every
- * site already holds the agent the read-back goes through.
+ * Read-back: the stored run bodies are the D1 canonical report
+ * rows (source "screener", the SupraRec D1 ledger — issue #7131),
+ * matched per shard by the collation's pdfKey first, then universe
+ * + timestamp, then elimination (the door's matching order). No new
+ * store, no new read surface: the canonical rows are the ones the
+ * workflow's own store stage writes. No DO history read: the
+ * agent's HISTORY cache (screener:history) stays frozen and unread.
  *
  * Await bound: the resolved global stage deadline
  * (resolveStageTimeoutMs(env), #4775 S1) — a run cannot
@@ -82,7 +87,15 @@ import {
   type WorkflowPort,
   type WorkflowShard,
 } from "./workflowPorts";
-import { ScreenAlreadyRunningError } from "../services/screenInFlight";
+import { createAuditReportAdapter } from "../data/createAuditReportPorts";
+import { createD1UserRequestQuotaPort } from "../data/d1UserRequestQuotaAdapter";
+import {
+  checkAndChargeUserRequestQuotaAsync,
+  resolveUserRequestQuota,
+  UserRequestQuotaUnavailableError,
+} from "../security/userRequestQuota";
+import { createOtelMetrics } from "../observability/otelMetricsProvider";
+import { screenerRunResultFromReportBody } from "../services/runSummaries";
 import { resolveScreenProviderForRun } from "../services/tenantProviders";
 import { resolveChatAwaitPollMs } from "../agents/orchestrator/chatAwaitBudget";
 import { createStructuredLogger } from "../observability/structuredLogger";
@@ -93,7 +106,14 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/runStockScreenViaEngine",
 });
 
-/** The agent surface the seam gates + reads back through (structural: any ScreenerAgent satisfies it). */
+/**
+ * Issue #7131 — DEPRECATED. The agent surface the seam used to gate
+ * + read back through. The seam no longer consumes it: the quota
+ * charge goes through the D1 port and the history read-back through
+ * the D1 canonical report rows (see the module note). Retained only
+ * because the A2A executor's structural gate fields reference it;
+ * do not add new consumers.
+ */
 export interface ScreenEngineAgentGates {
   isScreenRunning: (
     universe: string,
@@ -132,8 +152,6 @@ export interface RunStockScreenViaEngineInput {
   commandOverrides?: EngineScreenCommandOverrides;
   /** Issue #3922: forwarded to the ND backstop so the gate resolves through the stored layer. */
   readSettingRaw?: (key: string) => string | null;
-  /** The run owner's agent: gates + HISTORY read-back. No default — a caller without one cannot gate. */
-  agent: ScreenEngineAgentGates;
   /** Injectable for tests; defaults to createWorkflowPorts(env). Explicit null = unavailable (coded failure). */
   workflowPort?: WorkflowPort | null;
   /** Injectable for tests; defaults to readJobHistory(env, ...). */
@@ -361,6 +379,83 @@ function assembleResults(args: {
  * an injectable override (tests substitute a fake; production
  * omits it and the site calls this function directly).
  */
+/**
+ * Issue #7131 — charge one screen against the run owner's request
+ * quota through the D1 ledger (createD1UserRequestQuotaPort, the
+ * quota ledger's one home per #6699). Same contract as the agent's
+ * chargeScreenQuota wrapper (one charge per shard, run id
+ * `<jobId>:<shardId>`, tenant partition the run owner's login, the
+ * #2842 policy from env, the OTEL charge metric best-effort). An
+ * unbound AGENT_DB fails closed with UserRequestQuotaUnavailableError
+ * (the gate's unavailable mapping — never an uncounted run).
+ */
+async function chargeScreenQuotaFromD1(
+  env: Env,
+  userLogin: string,
+  runId: string,
+): Promise<void> {
+  const d1 = (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB;
+  if (!d1) {
+    throw new UserRequestQuotaUnavailableError(
+      "AGENT_DB unbound: user request quota ledger unavailable",
+    );
+  }
+  const resolved = resolveUserRequestQuota(env);
+  if (resolved.invalid.length > 0) {
+    structuredLog.warn("runStockScreenViaEngine.user_request_quota_policy_invalid", {
+      message: `[engine-screen] user request quota config error: ${resolved.invalid.join(", ")} — falling back to defaults`,
+      invalid: resolved.invalid,
+    });
+  }
+  await checkAndChargeUserRequestQuotaAsync({
+    port: createD1UserRequestQuotaPort(d1),
+    policy: resolved,
+    tenantId: userLogin,
+    userLogin,
+    kind: "screen",
+    runId,
+    onCharge: (charge) => {
+      try {
+        createOtelMetrics(env).recorder.recordQuotaCharge(charge);
+      } catch {
+        // Best-effort metrics hook.
+      }
+    },
+  });
+}
+
+/**
+ * Issue #7131 — read the stored screener run bodies back from the
+ * D1 canonical report rows (source "screener", the SupraRec D1
+ * ledger), newest first. The read-back the assemble step matches
+ * per shard (pdfKey, then universe + timestamp). Never throws: an
+ * unbound store or a failed read is an empty history, and the
+ * assemble step then fails each unmatched shard honestly.
+ */
+async function readScreenerRunHistoryFromD1(
+  env: Env,
+  tenantId: string,
+  userLogin: string,
+): Promise<ScreenerRunResult[]> {
+  try {
+    const adapter = createAuditReportAdapter(env as unknown as { AGENT_DB?: unknown });
+    if (!adapter) return [];
+    const rows = await adapter.listReports(tenantId, {
+      userLogin,
+      limit: 20,
+      source: "screener",
+    });
+    const out: ScreenerRunResult[] = [];
+    for (const row of rows) {
+      const parsed = screenerRunResultFromReportBody(row.body);
+      if (parsed) out.push(parsed);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 export type RunStockScreenViaEngine = typeof runStockScreenViaEngine;
 
 /**
@@ -437,31 +532,23 @@ async function startStockScreenViaEngine(input: RunStockScreenViaEngineInput): P
 
   const trigger = workflowTriggerForSpec(spec);
   const shards = command.shards;
-  // Gate 2 — in-flight probe, one per shard universe (the lock
-  // scope is per universe; a symbols shard probes runScreen's
-  // default lock key). A running run refuses by name with its id.
-  for (const shard of shards) {
-    const probeUniverse = shard.universe ?? "nasdaq100";
-    const probe = await input.agent.isScreenRunning(probeUniverse, userLogin);
-    if (probe.running) {
-      const err = new ScreenAlreadyRunningError(userLogin, probeUniverse, probe.startedAt, nowMs());
-      structuredLog.warn("runStockScreenViaEngine.already_running", {
-        message: `[engine-screen] Screen already running for ${probeUniverse} (run ${probe.runId ?? "unknown"}) — refusing job ${command.jobId} before start.`,
-        runId: probe.runId ?? "",
-        universe: probeUniverse,
-      });
-      throw err;
-    }
-  }
+  // Issue #7131 — Gate 2 (the in-flight probe) is REMOVED. The DO
+  // lock it probed (ScreenerAgent.isScreenRunning) is retired with
+  // the DO runScreen path, and no D1 equivalent exists in this PR:
+  // the workflow id is per-run (a timestamped job id), so a status
+  // probe cannot see another in-flight run, and the announce row is
+  // not queryable by user/universe from this seam. A duplicate
+  // concurrent screen is therefore no longer refused pre-start;
+  // each run still lands under its own job id with its own record
+  // and its own quota charge (one charge per run — the charge
+  // dedupes by run id, so a retried start never double-charges the
+  // same run). A D1-backed in-flight lock is a follow-on if the
+  // owner wants it (see the issue's Loose-ends register).
   // Gate 3 — quota charge, one per shard (runShardedRetired5828 charged once
   // per universe). A refusal throws before any start.
   for (const shard of shards) {
     try {
-      await input.agent.chargeScreenQuota({
-        userLogin,
-        tenantId: userLogin,
-        runId: `${command.jobId}:${shard.shardId}`,
-      });
+      await chargeScreenQuotaFromD1(env, userLogin, `${command.jobId}:${shard.shardId}`);
     } catch (err) {
       structuredLog.warn("runStockScreenViaEngine.quota_refused", {
         message: `[engine-screen] Quota refused job ${command.jobId} shard ${shard.shardId} — no workflow was started.`,
@@ -544,12 +631,11 @@ export async function runStockScreenViaEngine(
   // gets a few extra polls — projection lag is not a failure.
   let terminalPolls = 0;
   const assemble = async (collation: WorkflowCollation | null, rows: ShardJobRow[] | null, terminalNote: string) => {
-    let history: ScreenerRunResult[];
-    try {
-      history = await input.agent.getHistory();
-    } catch {
-      history = [];
-    }
+    // Issue #7131 — the read-back is the D1 canonical report rows
+    // (source "screener"), never the agent's HISTORY cache. The
+    // helper never throws; an empty history fails each unmatched
+    // shard honestly in assembleResults.
+    const history = await readScreenerRunHistoryFromD1(env, tenantId, input.userLogin);
     return {
       results: assembleResults({
         shards,

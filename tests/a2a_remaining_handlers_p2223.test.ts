@@ -139,9 +139,11 @@ function makeScreenerExecutor(
   const seamCalls: unknown[] = [];
   const seam = async (input: any) => {
     seamCalls.push(input);
-    // The dispatch must thread working gates through — exercise them.
-    await input.agent.isScreenRunning("TECH", "svc-user");
-    await input.agent.chargeScreenQuota({ userLogin: "svc-user", runId: "test-run" });
+    // Issue #7131: the seam no longer takes an `agent` — the gates
+    // moved into the seam itself (in-flight probe removed, quota
+    // charged through the D1 quota port). The dispatch threads no
+    // gates through the seam input; it only requires the executor
+    // to CARRY them (fail-closed presence check, issue #4278).
     return {
       results: [seamResult],
       collation: null,
@@ -184,7 +186,7 @@ function makeScreenerExecutor(
 
 describe("dispatchScreenerA2A (#2223 final slice)", () => {
   it("screener.run_screen routes with the service identity threaded, overriding any body-supplied login", async () => {
-    const { executor, calls, seam, seamCalls } = makeScreenerExecutor();
+    const { executor, seam, seamCalls } = makeScreenerExecutor();
     const data = await dispatchScreenerA2A(
       ENV_SVC,
       { operation: "screener.run_screen", trigger: "manual", userLogin: "mallory", maxItems: 5 },
@@ -193,17 +195,41 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
     expect(data.ok).toBe(true);
     expect(data.operation).toBe("screener.run_screen");
     expect(data.errorToken).toBeUndefined();
-    // The dispatch threads the service identity into the seam's spec,
-    // and the gates the seam admits through.
+    // The dispatch threads the service identity into the seam's spec.
     const input = seamCalls[0] as any;
     expect(input.spec.userLogin).toBe("svc-user");
     expect(input.commandOverrides.maxItems).toBe(5);
-    expect(calls.find((c) => c.method === "isScreenRunning")).toBeDefined();
-    expect(calls.find((c) => c.method === "chargeScreenQuota")).toBeDefined();
+    // Issue #7131: the dispatch no longer invokes the executor's
+    // gates — the seam owns them (D1 quota). The gates are a
+    // presence-only fail-closed check: the run is admitted because
+    // the executor carries them, and the seam input carries no agent.
+    expect(input.agent).toBeUndefined();
+    expect(typeof executor.isScreenRunning).toBe("function");
+    expect(typeof executor.chargeScreenQuota).toBe("function");
     // The scheduled layer's Yahoo data-mode label and the test
     // seam are never accepted from an A2A caller.
     expect(input.spec.yahooDataMode).toBeUndefined();
     expect(input.spec.yahooDeps).toBeUndefined();
+  });
+
+  it("screener.run_screen fails closed when the executor carries no gates", async () => {
+    const { executor, seam } = makeScreenerExecutor();
+    // Issue #7131: the gates are a presence-only fail-closed check
+    // (issue #4278) — the dispatch refuses when the executor lacks
+    // them, even though the seam now charges quota through D1.
+    const gateFree = { ...executor } as Partial<ScreenerA2AExecutor>;
+    delete gateFree.isScreenRunning;
+    delete gateFree.chargeScreenQuota;
+    const data = await dispatchScreenerA2A(
+      ENV_SVC,
+      { operation: "screener.run_screen", trigger: "manual", userLogin: "svc-user" },
+      { executor: gateFree as ScreenerA2AExecutor, runStockScreenViaEngine: seam as never },
+    );
+    expect(data.ok).toBe(false);
+    expect(data.code).toBe("internal_error");
+    expect(data.error).toContain("gates");
+    expect(data.errorToken).toBeDefined();
+    expect(AGENT_ERROR_CATALOG[data.errorToken!]).toBeDefined();
   });
 
   it("screener.run_screen fails closed (not_configured) with no service identity — the executor is never called", async () => {

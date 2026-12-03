@@ -63,7 +63,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 
 ## 2026-11-29 — #6836 retires the bespoke screener workflow host
 
-- File: `src/workflows/screenerWorkflow.ts` (marked DEPRECATED in place; the workflow class export removed from `src/server.ts` and `src/server/exports.ts`; the workflow binding removed from `wrangler.jsonc` and `src/types.ts`).
+- File: `src/workflows/screenerWorkflow.ts` (marked DEPRECATED in place; the workflow class export removed from `src/server.ts` and `src/server/exports.ts`; the workflow binding removed from `wrangler.jsonc` and `src/types.ts`). Renamed to `src/workflows/screenerWorkflow.deprecated.ts` 2026-12-03 (#7131) so the retirement is visible in the tree; the DO `runScreen` path is likewise deprecated (see `ScreenerAgent.runScreen`'s `@deprecated` note) — the one engine seam (`runStockScreenViaEngine`) gates through the D1 quota port and reads back from the D1 canonical rows, never the DO agent.
 - Date: 2026-11-29
 - Reason: Issue #6836 (host/spec convergence). Screens dispatch through JobPipelineWorkflow: the dispatch seam defines the per-run job in D1, persists the command as a D1 artifact, and starts the generic host with an ids-only payload; the generic flow tail announces, collates, and records the parent row. One host, one spec — the bespoke host is retired, and its binding-schedule branch is retained-by-removal (it only cheap-skipped binding-owned schedules, none migrated; #4112 already removed the wrangler schedule).
 - Replacement: `src/workflows/screenDispatch.ts` (dispatch) + `src/workflows/jobPipelineWorkflowFlow.ts` (generic host tail) on `JobPipelineWorkflow`.

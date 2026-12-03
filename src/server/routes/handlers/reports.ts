@@ -124,20 +124,29 @@ export interface ReportsRouteDeps {
    * write's response never depends on it.
    */
   notifySettingsChanged?: SettingsChangeNotifier;
+  /**
+   * Issue #7131 — the DO/store-bound members are OPTIONAL. The Worker
+   * dispatcher (copilotSchedulesWorkerApi) passes only `{ env, audit }`
+   * (the D1-backed read surface: /runs, /tenant/*); the mount
+   * (routeRequest) passes the full set. A route that needs a DO-bound
+   * member guards for its absence (503 with a named reason), never a
+   * TypeError. getScreenerAgent / getScreenerExecutionContext are
+   * unused by this handler (kept for interface compatibility).
+   */
   /** ScreenerAgent accessor (owner: OrchestratorAgent.getScreenerAgent) —
    *  the #1057 Runs merge reads the agent's latest/history feed via it. */
-  getScreenerAgent(userLogin?: string): ScreenerAgent;
+  getScreenerAgent?(userLogin?: string): ScreenerAgent;
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext). */
-  getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined>;
-  getReportDispatchHitl(): boolean;
-  setReportDispatchHitl(enabled: boolean): void;
-  getReportConfirmation(id: string): any | null;
-  decideReportConfirmation(
+  getScreenerExecutionContext?(): Promise<ScreenerExecutionContext | undefined>;
+  getReportDispatchHitl?(): boolean;
+  setReportDispatchHitl?(enabled: boolean): void;
+  getReportConfirmation?(id: string): any | null;
+  decideReportConfirmation?(
     id: string,
     status: "approved" | "rejected" | "expired",
     decidedBy: string | null
   ): void;
-  createReportConfirmation(
+  createReportConfirmation?(
     kind: "email" | "webhook" | "screener",
     payloadJson: string,
     reportId?: string | null,
@@ -157,33 +166,33 @@ export interface ReportsRouteDeps {
     },
     confirmationId: string
   ) => Promise<boolean>;
-  confirmationDeliveryMeta(row: any): { recipient?: string };
-  deliverStoredReportEmail(
+  confirmationDeliveryMeta?(row: any): { recipient?: string };
+  deliverStoredReportEmail?(
     reportId: string,
     recipient: string,
     userLogin: string
   ): Promise<"sent" | "missing" | "failed">;
-  deliverStoredReportWebhook(
+  deliverStoredReportWebhook?(
     reportId: string,
     userLogin: string
   ): Promise<{
     outcome: "sent" | "missing" | "failed";
     result?: { success: boolean; status?: number; error?: string; notConfigured?: boolean };
   }>;
-  sendReportEmail(
+  sendReportEmail?(
     recipient: string,
     title: string,
     fileName: string,
     attachmentBase64: string,
     userLogin: string
   ): Promise<boolean>;
-  sendReportWebhook(
+  sendReportWebhook?(
     title: string,
     query: string,
     sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>,
     userLogin: string
   ): Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }>;
-  storeResearchReportCanonicalAsync(
+  storeResearchReportCanonicalAsync?(
     bodyJson: string,
     meta: { title: string; summary: string; userLogin?: string }
   ): Promise<{ reportId: string; generationId: string } | null>;
@@ -193,7 +202,7 @@ export interface ReportsRouteDeps {
     payload: Record<string, unknown>
   ): void;
   /** REPORT_CONFIRMATION_TTL_MS (src/agents/orchestrator/reportConfirmationTtl.ts) */
-  reportConfirmationTtlMs(): number;
+  reportConfirmationTtlMs?(): number;
 }
 
 /**
@@ -290,6 +299,22 @@ export async function handleReportsRoutes(
   // so they leave the queue instead of lingering past their window.
   if (path.endsWith("/trading/reports/pending") && request.method === "GET") {
     try {
+      // Issue #7131 — the confirmations store (mas_report_confirmations)
+      // lives in the DO SQLite and has no D1 home; the Worker dispatcher
+      // passes no ensureTables. Answering 503 with a named reason (the
+      // client renders error + Retry) instead of a TypeError 500 and
+      // instead of a false empty list (held items may exist in the DO
+      // store). Moving the confirmations store to D1 is a follow-on
+      // (see the issue's Loose-ends register; check #6928 first).
+      if (!deps.ensureTables || !deps.reportConfirmationTtlMs || !deps.decideReportConfirmation) {
+        return Response.json(
+          { error: "Held items unavailable: the confirmations store is not reachable from this path (DO-only, no D1 home yet)." },
+          { status: 503 },
+        );
+      }
+      // Narrowed for the filter closure below (narrowing does not
+      // persist into closures).
+      const decideReportConfirmation = deps.decideReportConfirmation;
       // Issue #2359 (#1976 step 4d): the read serves through
       // the report-confirmation port (same projection, same
       // newest-first order) instead of raw SQL.
@@ -300,7 +325,7 @@ export async function handleReportsRoutes(
       const live = rows.filter((row) => {
         const ageMs = nowMs - new Date(String(row.created_at)).getTime();
         if (Number.isFinite(ageMs) && ageMs <= ttlMs) return true;
-        deps.decideReportConfirmation(String(row.id), "expired", null);
+        decideReportConfirmation(String(row.id), "expired", null);
         deps.audit("research_report.confirmation_expired", "trading", { confirmationId: String(row.id) });
         return false;
       });
@@ -380,6 +405,15 @@ export async function handleReportsRoutes(
       if (!reportId) {
         return Response.json({ confirmations: [] });
       }
+      // Issue #7131 — the confirmations half of this join is the DO
+      // store (mas_report_confirmations has no D1 home); without
+      // ensureTables the route answers 503 instead of a TypeError.
+      if (!deps.ensureTables) {
+        return Response.json(
+          { error: "Confirmations unavailable: the confirmations store is not reachable from this path (DO-only, no D1 home yet)." },
+          { status: 503 },
+        );
+      }
       const rows = createOrchestratorTablePorts(sql as never)
         .confirmations.listByReportId(reportId) as any[];
       return Response.json({
@@ -415,6 +449,9 @@ export async function handleReportsRoutes(
   // dispatch. Default ON (#1144) — held for confirmation unless the
   // setting explicitly opts out.
   if (path.endsWith("/trading/settings/report-dispatch-hitl") && request.method === "GET") {
+    if (!deps.getReportDispatchHitl) {
+      return Response.json({ error: "Report-dispatch HITL unavailable: no HITL store is bound." }, { status: 503 });
+    }
     return Response.json({ enabled: deps.getReportDispatchHitl() });
   }
 
@@ -422,6 +459,9 @@ export async function handleReportsRoutes(
     const body = (await request.json().catch(() => null)) as { enabled?: unknown } | null;
     if (!body || typeof body.enabled !== "boolean") {
       return Response.json({ error: "enabled (boolean) is required." }, { status: 400 });
+    }
+    if (!deps.setReportDispatchHitl) {
+      return Response.json({ error: "Report-dispatch HITL unavailable: no HITL store is bound." }, { status: 503 });
     }
     deps.setReportDispatchHitl(body.enabled);
     deps.audit("report_dispatch_hitl.changed", "orchestrator", { enabled: body.enabled });
@@ -619,6 +659,23 @@ export async function handleReportsRoutes(
     if (!confirmationId) {
       return Response.json({ error: "confirmationId is required" }, { status: 400 });
     }
+    // Issue #7131 — the confirmation store + delivery legs are
+    // DO-bound; without them this answers 503 instead of a TypeError.
+    if (
+      !deps.getReportConfirmation ||
+      !deps.decideReportConfirmation ||
+      !deps.confirmationDeliveryMeta ||
+      !deps.deliverStoredReportEmail ||
+      !deps.deliverStoredReportWebhook ||
+      !deps.sendReportEmail ||
+      !deps.sendReportWebhook ||
+      !deps.reportConfirmationTtlMs
+    ) {
+      return Response.json(
+        { error: "Report confirmation unavailable: the confirmation store is not reachable from this path." },
+        { status: 503 },
+      );
+    }
     const row = deps.getReportConfirmation(confirmationId);
     if (!row) {
       return Response.json({ error: "Report confirmation not found." }, { status: 404 });
@@ -813,6 +870,19 @@ export async function handleReportsRoutes(
     // Issue #308: store the canonical copy FIRST — every channel
     // delivers the stored report, never the request in memory.
     const reportBodyJson = canonicalResearchEmailBody({ title, fileName, attachmentBase64 });
+    // Issue #7131 — the canonical store + dispatch legs are
+    // mount-provided; without them this answers 503 instead of a TypeError.
+    if (
+      !deps.storeResearchReportCanonicalAsync ||
+      !deps.getReportDispatchHitl ||
+      !deps.createReportConfirmation ||
+      !deps.deliverStoredReportEmail
+    ) {
+      return Response.json(
+        { error: "Report email dispatch unavailable: the report store is not reachable from this path." },
+        { status: 503 },
+      );
+    }
     const stored = await deps.storeResearchReportCanonicalAsync(reportBodyJson, {
       title,
       summary: `Research report workbook: ${fileName} (${title})`,
@@ -862,6 +932,19 @@ export async function handleReportsRoutes(
       query: typeof body.query === "string" ? body.query : "",
       sheets: body.sheets,
     });
+    // Issue #7131 — the canonical store + dispatch legs are
+    // mount-provided; without them this answers 503 instead of a TypeError.
+    if (
+      !deps.storeResearchReportCanonicalAsync ||
+      !deps.getReportDispatchHitl ||
+      !deps.createReportConfirmation ||
+      !deps.deliverStoredReportWebhook
+    ) {
+      return Response.json(
+        { error: "Report webhook dispatch unavailable: the report store is not reachable from this path." },
+        { status: 503 },
+      );
+    }
     const stored = await deps.storeResearchReportCanonicalAsync(reportBodyJson, {
       title: wtitle,
       summary: `Research report: ${wtitle} (${body.sheets.length} sheets)`,
@@ -925,6 +1008,14 @@ export async function handleReportsRoutes(
       // runCanonicalIndexBackfillPage (reportSemanticIndex.ts),
       // shared with the sweep below — this handler only parses
       // limit/offset and returns the page result as-is.
+      // Issue #7131 — the backfill reads the DO report store; without
+      // ensureTables it answers 503 instead of a TypeError.
+      if (!deps.ensureTables) {
+        return Response.json(
+          { error: "Index backfill unavailable: the report store is not reachable from this path." },
+          { status: 503 },
+        );
+      }
       const page = await runCanonicalIndexBackfillPage(
         deps.env,
         (deps.ensureTables?.() as any),
@@ -1189,6 +1280,14 @@ export async function handleReportsRoutes(
       const sourceRunId = typeof body?.sourceRunId === "string" ? body.sourceRunId.trim() : "";
       if (!sourceRunId) {
         return Response.json({ error: "sourceRunId is required" }, { status: 400 });
+      }
+      // Issue #7131 — the replay reads the DO report store; without
+      // ensureTables it answers 503 instead of a TypeError.
+      if (!deps.ensureTables) {
+        return Response.json(
+          { error: "Report replay unavailable: the report store is not reachable from this path." },
+          { status: 503 },
+        );
       }
       const sql = (deps.ensureTables?.() as any);
       const { listScheduledReports } = await import("../../../services/scheduledReports");

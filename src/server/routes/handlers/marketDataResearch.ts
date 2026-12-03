@@ -505,7 +505,6 @@ export async function handleMarketDataCompareScreenRoutes(
         audit: deps.audit,
       });
       if (paid) return paid;
-      const agent = deps.getScreenerAgent?.(userLogin);
       // Issue #2827: async path via ScreenExecutionBroker
       // (store only, no deliver — the market-data route has
       // no deliver step). Broker null -> fall through to sync.
@@ -540,7 +539,6 @@ export async function handleMarketDataCompareScreenRoutes(
           spec,
           userLogin,
           readSettingRaw: deps.readSettingRaw,
-          agent: agent as never,
         });
         await persistThenDeliverAll({
           results: shards.filter((r) => !r.success),
@@ -587,7 +585,6 @@ export async function handleMarketDataCompareScreenRoutes(
           spec,
           userLogin,
           readSettingRaw: deps.readSettingRaw,
-          agent: agent as never,
         });
         result = outcome.results[0];
       } catch (screenErr) {

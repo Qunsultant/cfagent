@@ -66,11 +66,16 @@ export async function handleCopilotSchedulesWorkerRoutes(
     subPath === "/tenant" ||
     subPath.startsWith("/tenant/")
   ) {
+    // Issue #7131 — the reports read surface is D1-backed (/runs,
+    // /tenant/*), so the Worker passes only `{ env, audit }`: the
+    // DO/store-bound deps are optional on the handler (mount-provided)
+    // and every route that needs one guards for its absence with a
+    // coded 503. No `as never` stub. (userLogin is not a handler dep —
+    // the routes read it from the verified session header.)
     const res = await handleReportsRoutes(undefined, undefined, {
         env,
-        userLogin,
         audit: auditFn,
-      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
+      }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 

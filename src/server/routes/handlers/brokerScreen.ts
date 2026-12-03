@@ -245,7 +245,6 @@ export async function handleBrokerScreenRoutes(
     },
     userLogin,
   };
-  const agent = deps.getScreenerAgent?.(userLogin);
   let outcome;
   try {
     outcome = await (deps.runStockScreenViaEngine ?? runStockScreenViaEngine)({
@@ -254,7 +253,6 @@ export async function handleBrokerScreenRoutes(
       userLogin,
       environment,
       readSettingRaw: readSetting,
-      agent: agent as never,
       commandOverrides: {
         shards: [
           {

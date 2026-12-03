@@ -105,23 +105,23 @@ export interface RouteRequestDeps {
   getStorage: McpChatNlqRouteDeps["getStorage"];
   audit(type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>): void;
   recordAudit: import("../../server/routes/handlers/audit").AuditRouteDeps["recordAudit"];
-  getScreenerAgent: ReportsRouteDeps["getScreenerAgent"];
-  getScreenerExecutionContext: ReportsRouteDeps["getScreenerExecutionContext"];
-  getReportDispatchHitl: ReportsRouteDeps["getReportDispatchHitl"];
-  setReportDispatchHitl: ReportsRouteDeps["setReportDispatchHitl"];
+  getScreenerAgent: NonNullable<ReportsRouteDeps["getScreenerAgent"]>;
+  getScreenerExecutionContext: NonNullable<ReportsRouteDeps["getScreenerExecutionContext"]>;
+  getReportDispatchHitl: NonNullable<ReportsRouteDeps["getReportDispatchHitl"]>;
+  setReportDispatchHitl: NonNullable<ReportsRouteDeps["setReportDispatchHitl"]>;
   // The report-dispatch context accessor (settings/confirmations
   // read/write through it; the pipeline-policy settings route moved
   // to the Worker in #6914).
   reportDispatchContext(): ReportDispatchDeps;
-  getReportConfirmation: ReportsRouteDeps["getReportConfirmation"];
-  decideReportConfirmation: ReportsRouteDeps["decideReportConfirmation"];
-  createReportConfirmation: ReportsRouteDeps["createReportConfirmation"];
-  confirmationDeliveryMeta: ReportsRouteDeps["confirmationDeliveryMeta"];
-  deliverStoredReportEmail: ReportsRouteDeps["deliverStoredReportEmail"];
-  deliverStoredReportWebhook: ReportsRouteDeps["deliverStoredReportWebhook"];
-  sendReportEmail: ReportsRouteDeps["sendReportEmail"];
-  sendReportWebhook: ReportsRouteDeps["sendReportWebhook"];
-  storeResearchReportCanonicalAsync: ReportsRouteDeps["storeResearchReportCanonicalAsync"];
+  getReportConfirmation: NonNullable<ReportsRouteDeps["getReportConfirmation"]>;
+  decideReportConfirmation: NonNullable<ReportsRouteDeps["decideReportConfirmation"]>;
+  createReportConfirmation: NonNullable<ReportsRouteDeps["createReportConfirmation"]>;
+  confirmationDeliveryMeta: NonNullable<ReportsRouteDeps["confirmationDeliveryMeta"]>;
+  deliverStoredReportEmail: NonNullable<ReportsRouteDeps["deliverStoredReportEmail"]>;
+  deliverStoredReportWebhook: NonNullable<ReportsRouteDeps["deliverStoredReportWebhook"]>;
+  sendReportEmail: NonNullable<ReportsRouteDeps["sendReportEmail"]>;
+  sendReportWebhook: NonNullable<ReportsRouteDeps["sendReportWebhook"]>;
+  storeResearchReportCanonicalAsync: NonNullable<ReportsRouteDeps["storeResearchReportCanonicalAsync"]>;
   submitAsyncJob: NonNullable<SchedulesRouteDeps["submitAsyncJob"]>;
   getAsyncJob: McpChatNlqRouteDeps["getAsyncJob"];
   listAsyncJobs(limit?: number): AsyncJobRecord[];

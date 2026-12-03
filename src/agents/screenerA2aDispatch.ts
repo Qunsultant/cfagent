@@ -335,11 +335,6 @@ async function executeOperation(
         userLogin,
         ...(req.environment !== undefined ? { environment: req.environment } : {}),
         ...(req.portfolioContext !== undefined ? { portfolioContext: req.portfolioContext } : {}),
-        agent: {
-          isScreenRunning: (universe, login) => executor.isScreenRunning!(universe, login),
-          chargeScreenQuota: (input) => executor.chargeScreenQuota!(input),
-          getHistory: () => executor.getHistory(),
-        },
         commandOverrides: {
           ...(req.provider ? { provider: req.provider } : {}),
           ...(req.sector ? { sector: req.sector } : {}),

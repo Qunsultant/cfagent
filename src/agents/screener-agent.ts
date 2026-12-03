@@ -1318,6 +1318,17 @@ export class ScreenerAgent extends PortThink {
    * Run a screen through the one pipeline. Market data comes from the
    * run's provider (E*TRADE by default, or the Yahoo adapter) — a
    * provider failure surfaces honestly (no fallback substitution).
+   *
+   * @deprecated Issue #7131 — the DO runScreen path is retired.
+   * Superseded by src/workflows/runStockScreenViaEngine.ts
+   * (job:screener on JobPipelineWorkflow). No live caller routes
+   * through it: the one engine seam (`runStockScreenViaEngine`)
+   * starts the screen on JobPipelineWorkflow, gates through the D1
+   * quota port, and reads back from the D1 canonical rows. This
+   * method stays only for the retired `runShardedRetired5828`
+   * fan-out and legacy tests; do not add callers. Deletion needs
+   * zero consumers plus an owner decision plus a gate amendment,
+   * and is never part of a program slice.
    */
   async runScreen(req: ScreenerRunRequest): Promise<ScreenerRunResult> {
     const timestamp = new Date().toISOString();
@@ -3340,7 +3351,7 @@ export class ScreenerAgent extends PortThink {
         ...(req.environment ? { requestedEnv: req.environment } : {}),
         ...(goalUniverseDeps ? { universe: { provider: "nasdaq" } } : {}),
       },
-      stockWorkflow: { env: this.env, agent: this },
+      stockWorkflow: { env: this.env },
       ...(req.environment ? { environment: req.environment } : {}),
       ...(req.provider ? { provider: req.provider } : {}),
       ...(req.baseStockFilter ? { baseStockFilter: req.baseStockFilter } : {}),
@@ -3407,7 +3418,7 @@ export class ScreenerAgent extends PortThink {
     );
     const { runGoalStockLegViaWorkflow } = await import("../services/goalDrivenScreen");
     return runGoalStockLegViaWorkflow({
-      stock: { env: this.env, agent: this },
+      stock: { env: this.env },
       registry: createProductionScreeningRegistry({ optionsScreener }),
       plan: input.plan,
       userLogin,
