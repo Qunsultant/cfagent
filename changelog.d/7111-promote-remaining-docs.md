@@ -1,0 +1,2 @@
+### Added
+- SupraHub survey promotion, batch 2 (Qunsultant/cfagent#7111): the remaining 30 CLO-arsi lane documents, copied verbatim and indexed as point-in-time diagnostics — 28 more files in `docs/architecture/survey/` (the six OODA stage RCAs, the two-databases, uniform-ExecutionContext, unused-capabilities, PortThinkWorkflow, orchestration, and platform-default surveys, the #6926 promise trace, the three data-model surveys, and the J-stack leg reports) and 2 plans in `docs/plans/` (the stock-programme alignment plan and the Phase 1 contract doc).

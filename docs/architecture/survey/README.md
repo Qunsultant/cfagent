@@ -40,6 +40,34 @@ what was measured on the date and tree stated, and goes stale as main moves.
 | `do-residency-survey.md` | CLO-arsi lane working file (copy) | DO-residency survey: which parts of the E*TRADE feed path touch a Durable Object vs SupraFlo R2 (#6926, #6783). 2026-11-30, main `11edbe051`. |
 | `breaker-platform-wide-survey.md` | CLO-arsi lane working file (copy) | Circuit-breaker pattern, platform-wide: one shared implementation behind one registry (#6926). Surveyed 2026-11-30, main `11edbe051`. |
 | `separation-audit.md` | CLO-arsi lane working file (copy) | OODA vs engine issue separation audit: the #5109 vs #6324 classification rule and counts. 2026-11-23. |
+| `rca-feed-stage.md` | CLO-arsi lane working file (copy) | RCA, feed stage of OODA run `research:mwu2akp6-1` (0 qualified / 0 watchlist / 14 rejected). 2026-11-23, main `b525e04`. |
+| `rca-enrich-stage.md` | CLO-arsi lane working file (copy) | RCA, enrich stage of the same run. 2026-11-23, main `b525e04`. |
+| `rca-analyze-stage.md` | CLO-arsi lane working file (copy) | RCA, analyze stage of the same run. 2026-11-23, main `b525e04`. |
+| `rca-generate-stage.md` | CLO-arsi lane working file (copy) | RCA, generate stage of the same run. 2026-11-23, main `d9ba14d`. |
+| `rca-deliver-stage.md` | CLO-arsi lane working file (copy) | RCA, deliver stage of the same run. 2026-11-23, main `d9ba14d`. |
+| `rca-evaluate-stage.md` | CLO-arsi lane working file (copy) | RCA, evaluate stage of the same run. 2026-11-23, main `d9ba14d`. |
+| `two-databases.md` | CLO-arsi lane working file (copy) | Survey: ResearchAgent vs OrchestratorAgent databases — no single platform-wide orchestrator database. 2026-11-23, main `a5b12e2`. |
+| `uniform-execution-context.md` | CLO-arsi lane working file (copy) | Survey + filing record: uniform ExecutionContext adoption across the OODA dispatch. 2026-11-23, main `a5b12e2`. |
+| `unused-capabilities.md` | CLO-arsi lane working file (copy) | Inventory + filings: unused J-stack engine / ThinkWorkflow capabilities. 2026-11-23. |
+| `portthinkworkflow-design.md` | CLO-arsi lane working file (copy) | Design verification: PortThinkWorkflow / JobPipelineControl — one durable host, one plain engine class. 2026-11-23, main `a5b12e2`. |
+| `one-way-thinkworkflow.md` | CLO-arsi lane working file (copy) | Survey + filings: one way of running OODA (J-stack via ThinkWorkflow). 2026-11-23. |
+| `orchestration-multiuser.md` | CLO-arsi lane working file (copy) | Survey + filings: orchestration / multi-user / visibility. 2026-11-23. |
+| `externalize-all.md` | CLO-arsi lane working file (copy) | Survey: externalize all OODA selection dimensions (strategies, theses, regimes). 2026-11-23. |
+| `outlook-evaluate.md` | CLO-arsi lane working file (copy) | Survey + filing record: outlook / scenarios / evaluate criteria. 2026-11-23, main `bf2058a`. |
+| `6926-cross-request-promise-trace.md` | CLO-arsi lane working file (copy) | Incident diagnostic: cross-request promise trace, E*TRADE feed path on SupraFlo R2 (#6926). 2026-11-30, main `11edbe0`. |
+| `stock-phase2-verification.md` | CLO-arsi lane working file (copy) | Stock programme Phase 2 preparation — verification vs current main. |
+| `survey-data-layer.md` | CLO-arsi lane working file (copy) | Data-layer survey: `src/data/`, stores, pin/census tests. 2026-11-17. |
+| `survey-hosts-surfaces.md` | CLO-arsi lane working file (copy) | Hosts & surfaces survey. 2026-11-17. |
+| `survey-security-crossstore.md` | CLO-arsi lane working file (copy) | Security & cross-store consistency survey. 2026-11-17. |
+| `followups-1711-survey-direct.md` | CLO-arsi lane working file (copy) | Survey: direct-call prerequisites when feed/enrich did not run (follow-up N12, #6337). 2026-11-23. |
+| `followups-1711-vars-inventory.md` | CLO-arsi lane working file (copy) | Inventory: exec vars (follow-up N8 groundwork). 2026-11-23. |
+| `leg-answers.md` | CLO-arsi lane working file (copy) | J-stack engine leg answers (a)–(h). 2026-11-23, main `f7b55d2`. |
+| `leg-existing.md` | CLO-arsi lane working file (copy) | J-stack improvement: existing-coverage verification before filing. 2026-11-23. |
+| `leg-a-report.md` | CLO-arsi lane working file (copy) | Survey: the ONE defaults home for broker/mode. 2026-11-23. |
+| `leg-b-report.md` | CLO-arsi lane working file (copy) | Survey: job-dispatch seams and broker/mode resolution. 2026-11-23, main `f7b55d2`. |
+| `leg-c-report.md` | CLO-arsi lane working file (copy) | Survey: trading / payment / saga / scheduled job-dispatch seams. 2026-11-23, main `f7b55d2`. |
+| `copilot-door-rca.md` | CLO-arsi lane working file (copy) | RCA: Stock Copilot door SQLite failure. 2026-11-07. |
+| `stock-programme-alignment-audit.md` | CLO-arsi lane working file (copy) | Stock programme alignment audit, #2860 (parent #2764). |
 
 ## Same lane, published elsewhere (indexed, not duplicated)
 

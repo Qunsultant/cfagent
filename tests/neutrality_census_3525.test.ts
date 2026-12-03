@@ -2986,7 +2986,64 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/breaker-platform-wide-survey.md", "yahoo", 3],
   ["docs/architecture/survey/breaker-platform-wide-survey.md", "nasdaq", 3],
   ["docs/architecture/survey/separation-audit.md", "alpaca", 4],
-  ["docs/architecture/survey/README.md", "etrade", 1],
+  // #7111 HISTORICAL (batch 2): dated records — the remaining promoted
+  // lane surveys name the providers as they stood on the record date
+  // (the OODA stage RCAs' provider rows, the platform-default leg
+  // reports' broker/mode mapping, the #6926 promise trace, the stock
+  // phase-2 verification, the data-model surveys, the J-stack leg
+  // reports, the Copilot door RCA, the alignment audit). The names
+  // preserve what was surveyed and filed; they are not new brand copy.
+  // The README etrade count rises 1 -> 2: one new README row names the
+  // E*TRADE feed path the #6926 trace documents.
+  ["docs/architecture/survey/rca-feed-stage.md", "etrade", 2],
+  ["docs/architecture/survey/rca-feed-stage.md", "alpaca", 6],
+  ["docs/architecture/survey/rca-feed-stage.md", "nasdaq", 2],
+  ["docs/architecture/survey/rca-enrich-stage.md", "etrade", 1],
+  ["docs/architecture/survey/rca-enrich-stage.md", "alpaca", 1],
+  ["docs/architecture/survey/rca-enrich-stage.md", "yahoo", 7],
+  ["docs/architecture/survey/rca-analyze-stage.md", "alpaca", 6],
+  ["docs/architecture/survey/rca-deliver-stage.md", "etrade", 2],
+  ["docs/architecture/survey/two-databases.md", "alpaca", 2],
+  ["docs/architecture/survey/unused-capabilities.md", "etrade", 1],
+  ["docs/architecture/survey/unused-capabilities.md", "alpaca", 2],
+  ["docs/architecture/survey/one-way-thinkworkflow.md", "etrade", 1],
+  ["docs/architecture/survey/orchestration-multiuser.md", "alpaca", 1],
+  ["docs/architecture/survey/6926-cross-request-promise-trace.md", "etrade", 24],
+  ["docs/architecture/survey/stock-phase2-verification.md", "etrade", 23],
+  ["docs/architecture/survey/stock-phase2-verification.md", "yahoo", 11],
+  ["docs/architecture/survey/stock-phase2-verification.md", "nasdaq", 4],
+  ["docs/architecture/survey/survey-data-layer.md", "etrade", 3],
+  ["docs/architecture/survey/survey-hosts-surfaces.md", "etrade", 11],
+  ["docs/architecture/survey/survey-hosts-surfaces.md", "public.com", 2],
+  ["docs/architecture/survey/survey-hosts-surfaces.md", "alpaca", 2],
+  ["docs/architecture/survey/survey-hosts-surfaces.md", "yahoo", 2],
+  ["docs/architecture/survey/survey-hosts-surfaces.md", "nasdaq", 2],
+  ["docs/architecture/survey/followups-1711-vars-inventory.md", "etrade", 11],
+  ["docs/architecture/survey/followups-1711-vars-inventory.md", "alpaca", 19],
+  ["docs/architecture/survey/followups-1711-vars-inventory.md", "tastytrade", 1],
+  ["docs/architecture/survey/followups-1711-vars-inventory.md", "yahoo", 4],
+  ["docs/architecture/survey/followups-1711-vars-inventory.md", "nasdaq", 1],
+  ["docs/architecture/survey/leg-answers.md", "etrade", 9],
+  ["docs/architecture/survey/leg-answers.md", "alpaca", 15],
+  ["docs/architecture/survey/leg-answers.md", "yahoo", 5],
+  ["docs/architecture/survey/leg-answers.md", "nasdaq", 1],
+  ["docs/architecture/survey/leg-existing.md", "etrade", 1],
+  ["docs/architecture/survey/leg-existing.md", "public.com", 1],
+  ["docs/architecture/survey/leg-existing.md", "alpaca", 6],
+  ["docs/architecture/survey/leg-a-report.md", "etrade", 26],
+  ["docs/architecture/survey/leg-a-report.md", "alpaca", 46],
+  ["docs/architecture/survey/leg-b-report.md", "etrade", 22],
+  ["docs/architecture/survey/leg-b-report.md", "alpaca", 41],
+  ["docs/architecture/survey/leg-b-report.md", "yahoo", 5],
+  ["docs/architecture/survey/leg-b-report.md", "nasdaq", 3],
+  ["docs/architecture/survey/leg-c-report.md", "etrade", 26],
+  ["docs/architecture/survey/leg-c-report.md", "public.com", 2],
+  ["docs/architecture/survey/leg-c-report.md", "alpaca", 31],
+  ["docs/architecture/survey/copilot-door-rca.md", "etrade", 2],
+  ["docs/architecture/survey/copilot-door-rca.md", "nasdaq", 1],
+  ["docs/architecture/survey/stock-programme-alignment-audit.md", "etrade", 9],
+  ["docs/architecture/survey/stock-programme-alignment-audit.md", "yahoo", 1],
+  ["docs/architecture/survey/README.md", "etrade", 2],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
