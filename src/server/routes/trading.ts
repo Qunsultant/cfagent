@@ -32,6 +32,10 @@ import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
+import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
+import { loadWorkerSettingsMap } from "./tradingBrokerApi";
+import { resolveBrokerEnvironmentFromSettings } from "./handlers/brokerEnvironment";
+import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "../../services/goalScheduleService";
 import { createWorkerAuditFn } from "./workerApiDispatch";
 import { requireAuth } from "../auth";
 import { unauthorizedJson } from "./apiRefusals";
@@ -134,44 +138,54 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
     if (path.startsWith("/api/schedule/")) {
       const session = await requireAuth(request, env);
       if (!session) return Response.json({ error: "Unauthorized: Please log in." }, { status: 401 });
-      const sched = actorGateway.stub<{
-        listGoals(): Promise<unknown[]>;
+      // Issue #6935 slice 5 — the goal lifecycle (list/add/remove/enable +
+      // builtin-goals read) runs through the Worker-side goal service
+      // over D1 (`createGoalScheduleService`), not the ScheduledAgent
+      // stub. The service is built lazily: the staying branches below
+      // (ticks, approvals, trigger) must keep working on a host whose
+      // AGENT_DB is unbound, and the service factory throws
+      // fail-closed there.
+      let goalService: GoalScheduleService | undefined;
+      const goals = (): GoalScheduleService =>
+        (goalService ??= createGoalScheduleService({ env }));
+      // The stub serves ONLY the staying branches: getTickHistory
+      // (DO KV, no D1 home — §6.4), triggerGoal (firing, not CRUD —
+      // §6.3), and the pending-approval queue (DO KV, no D1 home —
+      // §6.4). The goal-lifecycle methods left this stub in slice 5.
+      // It is built lazily, like the service above, so the moving
+      // branches never touch the binding at all — not even its
+      // construction (an unbound namespace throws at stub time).
+      type StayingScheduleStub = {
         getTickHistory(limit?: number): Promise<unknown[]>;
-        addGoal(goal: Record<string, unknown>): Promise<unknown>;
-        removeGoal(id: string, actor?: string | null): Promise<boolean>;
-        setGoalEnabled(id: string, enabled: boolean, actor?: string | null): Promise<boolean>;
         triggerGoal(id: string, env?: unknown, actor?: string | null): Promise<unknown>;
-        // Issue #6933 — listJobRuns was declared here but never
-        // called: /api/schedule/runs already reads D1 via
-        // readMergedLedgerRuns (createJobRunRecordAdapter, #6562 /
-        // #6926). The dead declaration is removed, not re-pointed.
-        // Issue #4253 — owner-removed built-in goal ids, for the
-        // builtin-goals read below. Optional: older DO stubs (and
-        // the #3996 test's fake agent) do not implement it, and the
-        // endpoint treats a missing method as "nothing removed".
-        listRemovedBuiltinGoalIds?(): Promise<string[]>;
         // Issue #3122 — pending goal-approval decisions (the DO
         // methods enforce the state machine and arm under the
         // original requester's principal).
         listPendingGoalApprovals(): Promise<unknown[]>;
         approvePendingGoalApproval(id: string, decidedBy: string): Promise<unknown>;
         rejectPendingGoalApproval(id: string, decidedBy: string): Promise<unknown>;
-      }>((env as any).SCHEDULED_AGENT, "default");
+      };
+      let schedStub: StayingScheduleStub | undefined;
+      const sched = (): StayingScheduleStub =>
+        (schedStub ??= actorGateway.stub<StayingScheduleStub>(
+          (env as any).SCHEDULED_AGENT,
+          "default",
+        ));
 
       // Issue #3121 S3 (#3312) — goal lifecycle audit: the four
-      // `schedule.goal.*` events are emitted by the ScheduledAgent
-      // mutation methods themselves (the DO-side sink, the one
-      // funnel every entry path flows through). The S1 route funnel
-      // that posted them here is retired: this route threads the
-      // session actor into the methods instead, so each mutation
-      // still emits exactly one event — same event, same payload,
-      // same actor — and the A2A path (which bypassed this funnel)
-      // is audited too. Best-effort inside the methods: an audit
-      // failure never fails the mutation (the `this.audit` swallow
-      // rule).
+      // `schedule.goal.*` events are emitted by the goal service
+      // itself, straight to the D1 `mas_events` port (slice 5 — the
+      // DO-side sink through the Orchestrator stub is retired for
+      // the CRUD mutations; triggerGoal's event still rides the
+      // agent's sink until §6.3 is settled). This route threads the
+      // session actor into the service methods instead, so each
+      // mutation still emits exactly one event — same event, same
+      // payload, same actor. Best-effort inside the service: an
+      // audit failure never fails the mutation (the `this.audit`
+      // swallow rule).
 
       if (path === "/api/schedule/goals" && request.method === "GET") {
-        return Response.json({ ok: true, goals: await sched.listGoals() });
+        return Response.json({ ok: true, goals: await goals().listGoals() });
       }
       // Issue #1922 — operation catalog for the goals UI dropdown.
       // Session-gated like every other /api/schedule/* route above
@@ -194,14 +208,14 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
       // list is read from the built-in goals config at request
       // time, never hardcoded in the client, so the UI tracks
       // config/builtin-scheduled-goals.json exactly. Issue #4253 —
-      // goals the owner removed are subtracted here (from the DO's
-      // removal record), so Seed-all can never re-add them; the
-      // removed ids ride along so the UI can say what was skipped.
+      // goals the owner removed are subtracted here (from the D1
+      // `deleted` tombstone record, via the goal service — slice 5;
+      // the legacy pre-cutover KV list is readable only by the
+      // agent, so a pre-cutover removal can re-appear here), so
+      // Seed-all can never re-add them; the removed ids ride along
+      // so the UI can say what was skipped.
       if (path === "/api/schedule/builtin-goals" && request.method === "GET") {
-        const removed =
-          typeof sched.listRemovedBuiltinGoalIds === "function"
-            ? await sched.listRemovedBuiltinGoalIds()
-            : [];
+        const removed = await goals().listRemovedBuiltinGoalIds();
         const removedSet = new Set(removed);
         return Response.json({
           ok: true,
@@ -213,8 +227,12 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
         const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
         if (!body) return Response.json({ error: "JSON body required." }, { status: 400 });
         try {
-          const goal = (await sched.addGoal({
-            ...body,
+          const goal = (await goals().addGoal({
+            // The request body carries the goal fields (id, name,
+            // cron, operation, budgetCents, timeZone, executionMode);
+            // the cast is type-only — the service validates every
+            // field at runtime, exactly as the agent method did.
+            ...(body as unknown as Omit<AddGoalInput, "provenance" | "actor">),
             // Issue #3121 S1 — creation provenance travels with the
             // goal: origin user, the session login, creation time.
             // The server stamp wins over any caller-supplied value.
@@ -223,7 +241,7 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
               createdBy: session.githubLogin,
             }),
             // Issue #3121 S3 (#3312) — the session login is the
-            // lifecycle-audit actor; the DO method emits the
+            // lifecycle-audit actor; the goal service emits the
             // `schedule.goal.added` event with it.
             actor: session.githubLogin,
           })) as { id?: unknown; operation?: unknown };
@@ -237,7 +255,7 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
       }
       if (path === "/api/schedule/ticks" && request.method === "GET") {
         const limit = Number(new URL(request.url).searchParams.get("limit") || 20);
-        return Response.json({ ok: true, ticks: await sched.getTickHistory(limit) });
+        return Response.json({ ok: true, ticks: await sched().getTickHistory(limit) });
       }
       // Issue #2964 — per-run result records for ScheduledAgent goals
       // (newest first; jobId filters to one goal). The aggregate tick
@@ -278,7 +296,7 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
       // requester's principal. A failed arming leaves the approval
       // pending for retry.
       if (path === "/api/schedule/goals/approvals" && request.method === "GET") {
-        return Response.json({ ok: true, approvals: await sched.listPendingGoalApprovals() });
+        return Response.json({ ok: true, approvals: await sched().listPendingGoalApprovals() });
       }
       const approvalMatch = path.match(/^\/api\/schedule\/goals\/approvals\/([^/]+)\/(approve|reject)$/);
       if (approvalMatch && request.method === "POST") {
@@ -300,10 +318,10 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
         }
         try {
           if (decision === "approve") {
-            const result = (await sched.approvePendingGoalApproval(id, session.githubLogin)) as { approval: unknown; scheduleId?: unknown };
+            const result = (await sched().approvePendingGoalApproval(id, session.githubLogin)) as { approval: unknown; scheduleId?: unknown };
             return Response.json({ ok: true, ...result });
           }
-          const approval = await sched.rejectPendingGoalApproval(id, session.githubLogin);
+          const approval = await sched().rejectPendingGoalApproval(id, session.githubLogin);
           return Response.json({ ok: true, approval });
         } catch (err) {
           return Response.json({ error: err instanceof Error ? err.message : "Could not decide the approval." }, { status: 400 });
@@ -315,7 +333,7 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
         if (action === "enabled") {
           const body = (await request.json().catch(() => null)) as { enabled?: unknown } | null;
           const enabled = body?.enabled === true;
-          const updated = await sched.setGoalEnabled(id, enabled, session.githubLogin);
+          const updated = await goals().setGoalEnabled(id, enabled, session.githubLogin);
           if (!updated) return Response.json({ error: "Goal not found." }, { status: 404 });
           return Response.json({ ok: true });
         }
@@ -326,7 +344,7 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
         // ledger panel showed "run started" for a run that never
         // happened. 404 here, matching the sibling `enabled` and
         // DELETE branches.
-        const tick = (await sched.triggerGoal(id, undefined, session.githubLogin)) as {
+        const tick = (await sched().triggerGoal(id, undefined, session.githubLogin)) as {
           goalsEvaluated?: unknown;
         };
         if (tick.goalsEvaluated === 0) {
@@ -336,7 +354,7 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
       }
       const deleteMatch = path.match(/^\/api\/schedule\/goals\/([^/]+)$/);
       if (deleteMatch && request.method === "DELETE") {
-        const removed = await sched.removeGoal(deleteMatch[1], session.githubLogin);
+        const removed = await goals().removeGoal(deleteMatch[1], session.githubLogin);
         if (!removed) return Response.json({ error: "Goal not found." }, { status: 404 });
         return Response.json({ ok: true });
       }
@@ -493,7 +511,61 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
     }
 
-    // --- Omnichannel Options Intelligence: Forwarder for Options Endpoints (Catalog, Strategies, Screen, Unified, Config) ---
+    // --- Omnichannel Options Intelligence: Worker-side deterministic endpoints ---
+    // Issue #6935 slice 5 — catalog + config GET run in the Worker,
+    // directly through handleEtradeOptionsRoutes with Worker-side deps.
+    // Both are zero-DO-dep reads: the catalog is a pure registry read,
+    // config is a pure config read (`getEtapiConfig`). The Worker
+    // resolves the requested environment from the D1 MCP settings map
+    // (`loadWorkerSettingsMap` — which holds only the MCP flags, never
+    // the broker-environment key, so the resolution is "paper" today);
+    // passing the resolved value matters: `getEtapiConfig` with
+    // `undefined` would resolve env-derived PROD and merge the PROD
+    // block, while "paper"/"live" both select the baseline values.
+    // Config POST stays on the agent entry below: the runtime overrides
+    // live in the agent isolate's module memory alongside the screening
+    // engines that read them, so a Worker-side POST would not reach the
+    // engines and the modal's "applied live across all screeners"
+    // would go false. Every other /trading/options/* path still
+    // forwards to the Orchestrator below (the agentic legs + the
+    // pipeline branches whose DO state has no D1 home yet — §6.1/§6.2
+    // fallback: only catalog + config move in this slice).
+    if (
+      (path === "/api/trading/options/catalog" ||
+        path === "/trading/options/catalog" ||
+        path === "/api/trading/options/config" ||
+        path === "/trading/options/config") &&
+      request.method === "GET"
+    ) {
+      const session = await requireAuth(request, env);
+      if (!session) return unauthorizedJson();
+      const userLogin = session.githubLogin;
+      const settingsMap = await loadWorkerSettingsMap(env, userLogin);
+      const requestedEnv = resolveBrokerEnvironmentFromSettings(
+        (key: string) => settingsMap.get(key) ?? null,
+        env,
+      );
+      const subPath = path.replace(/^\/api/, "");
+      const optionsRes = await handleEtradeOptionsRoutes(undefined, undefined, {
+        env,
+        requestedEnv,
+        getScreenerAgent: () => {
+          throw new Error(
+            "Options catalog/config is served Worker-side: no ScreenerAgent is available on this path.",
+          );
+        },
+      }, request, url, subPath, userLogin);
+      if (optionsRes) return optionsRes;
+      return Response.json({ error: "Options endpoint unavailable." }, { status: 500 });
+    }
+
+    // --- Omnichannel Options Intelligence: Forwarder for Options Endpoints (llm-ideas, compare, recommend, Strategies, Screen, Unified, Config POST) ---
+    // Issue #6935 slice 5 — the blanket forward narrowed: catalog +
+    // config GET are served Worker-side above; what remains here is
+    // the agentic legs (llm-ideas + the LLM legs of compare /
+    // comparison / unified) and the pipeline branches whose DO state
+    // (chain cache, scans, profiles, outcomes, reviews) has no D1
+    // home yet.
     if ((path.startsWith("/api/trading/options/") || path.startsWith("/trading/options/")) && (request.method === "POST" || request.method === "GET")) {
       // Issue #154: session required, identity is the SESSION login only.
       // Previously a null session fell back to the caller-supplied

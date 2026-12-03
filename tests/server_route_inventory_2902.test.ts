@@ -605,6 +605,14 @@ const EXPECTED_ROUTES: string[] = [
   "POST /api/trading/voice/turn",
   "POST /api/trading/voice/test",
   "GET /api/trading/voice/greeting",
+  // Issue #6935 slice 5 — catalog + config GET are served Worker-side
+  // (handleTradingOmniRoutes calls handleEtradeOptionsRoutes directly),
+  // ahead of the blanket options forward below. The forward still
+  // covers every other /trading/options/* path (POST config included).
+  "GET /api/trading/options/catalog",
+  "GET /trading/options/catalog",
+  "GET /api/trading/options/config",
+  "GET /trading/options/config",
   "POST|GET PREFIX /api/trading/options/",
   "POST|GET PREFIX /trading/options/",
   "ANY PREFIX /api/schedules",

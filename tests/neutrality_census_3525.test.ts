@@ -1859,7 +1859,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/platform.ts", "etrade", 3],
   ["src/server/routes/queue.ts", "etrade", 2],
   ["src/server/routes/trading.ts", "alpaca", 2],
-  ["src/server/routes/trading.ts", "etrade", 6],
+  // #6935 slice 5 (2026-12-03) — INTEGRATION: the route calls the
+  // existing options handler Worker-side, so it names the handler's
+  // existing identifier (import + construction) — a reuse of the
+  // provider-named entry, not a new brand use. The count falls back
+  // when the handler is renamed broker-neutral.
+  ["src/server/routes/trading.ts", "etrade", 9],
   ["src/server/routes/trading.ts", "yahoo", 4],
   ["src/services/agenticPayments.ts", "etrade", 6],
   ["src/services/analyzePipelineJobs.ts", "alpaca", 1],
