@@ -1,0 +1,2 @@
+### Added
+- SupraHub survey promotion (Qunsultant/cfagent#7111): the CLO-arsi lane surveys and research work, copied verbatim into `docs/architecture/survey/` and indexed in its README as point-in-time diagnostics — the 28-capability survey, the world-class platform architecture research behind suprahub.md §9–§11, the 104-capability inventory, the DO-residency and breaker surveys, and the separation audit.

@@ -2961,6 +2961,32 @@ const BASELINE: Array<[string, string, number]> = [
   // behavioral; same shape as the #3788 scheduleCallbacks.ts row).
   // 1 new row (workerSchedulesContext.ts/etrade 1).
   ["src/server/routes/workerSchedulesContext.ts", "etrade", 1],
+  // #7111 HISTORICAL: dated records — the promoted lane surveys name the
+  // providers as they stood on the record date (the capability survey's
+  // provider census, the inventory's broker rows, the #6926 DO-residency
+  // and breaker surveys, the separation audit's broker rows). The names
+  // preserve what was surveyed and benchmarked; they are not new brand
+  // copy. The README row names the E*TRADE feed path the DO-residency
+  // survey documents.
+  ["docs/architecture/survey/capability-survey.md", "etrade", 20],
+  ["docs/architecture/survey/capability-survey.md", "alpaca", 6],
+  ["docs/architecture/survey/capability-survey.md", "interactive brokers / ibkr", 1],
+  ["docs/architecture/survey/capability-survey.md", "tastytrade", 1],
+  ["docs/architecture/survey/capability-survey.md", "yahoo", 2],
+  ["docs/architecture/survey/platform-capabilities-inventory.md", "etrade", 12],
+  ["docs/architecture/survey/platform-capabilities-inventory.md", "alpaca", 3],
+  ["docs/architecture/survey/platform-capabilities-inventory.md", "tastytrade", 1],
+  ["docs/architecture/survey/platform-capabilities-inventory.md", "yahoo", 3],
+  ["docs/architecture/survey/platform-capabilities-inventory.md", "nasdaq", 1],
+  ["docs/architecture/survey/do-residency-survey.md", "etrade", 28],
+  ["docs/architecture/survey/do-residency-survey.md", "alpaca", 1],
+  ["docs/architecture/survey/do-residency-survey.md", "yahoo", 2],
+  ["docs/architecture/survey/breaker-platform-wide-survey.md", "etrade", 6],
+  ["docs/architecture/survey/breaker-platform-wide-survey.md", "alpaca", 3],
+  ["docs/architecture/survey/breaker-platform-wide-survey.md", "yahoo", 3],
+  ["docs/architecture/survey/breaker-platform-wide-survey.md", "nasdaq", 3],
+  ["docs/architecture/survey/separation-audit.md", "alpaca", 4],
+  ["docs/architecture/survey/README.md", "etrade", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
