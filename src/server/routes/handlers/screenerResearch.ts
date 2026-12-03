@@ -45,6 +45,11 @@ import {
 } from "../../../services/researchScheduleGuard";
 import { resolveResearchJobConfig } from "../../../config/researchJobConfig";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { createAuditReportAdapter } from "../../../data/createAuditReportPorts";
+import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { screenerRunResultFromReportBody } from "../../../services/runSummaries";
+import { createBlobStore, type BlobStoreEnv } from "../../../services/blobStoreR2Adapter";
+import { r2KeyForStorageKey } from "../../../services/reportBlobStore";
 import { describeResearchExecution } from "../../../services/researchExecutionView";
 import { researchUniverseIds } from "../../../trading";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
@@ -90,6 +95,172 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/screenerResearch",
 });
 
+/**
+ * Issue #7131 — the Stock Hub's run shape, as the D1 canonical rows
+ * carry it. Mirrors the client's ScreenRun (src/client/StockHub.tsx):
+ * the response is JSON, so the shape is declared here, not imported
+ * from the client. A field the stored body never carried stays
+ * absent (never invented); the client renders the absence.
+ */
+interface D1ScreenRun {
+  timestamp: string;
+  pdfKey?: string;
+  reportUrl?: string;
+  pdfStatus?: "generated" | "failed" | "skipped";
+  pdfError?: string;
+  xlsxKey?: string;
+  xlsxStatus?: "generated" | "failed" | "skipped";
+  xlsxError?: string;
+  /** Issue #1346 — the CSV key (not rendered by the Stock Hub; the report.csv route reads it). */
+  csvKey?: string;
+  trigger?: "manual" | "scheduled";
+  universe?: string;
+  sector: string;
+  success: boolean;
+  totalScanned: number;
+  matchedCount: number;
+  partial?: {
+    quotedCount: number;
+    requestedCount: number;
+    failedSymbols: string[];
+    failureReasons: Record<string, number>;
+  };
+  opportunities: Array<{
+    symbol: string;
+    companyName: string;
+    signal: string;
+    momentumScore: number;
+    lastPrice: number;
+    changePercent: number;
+  }>;
+  allStocks?: Array<{
+    symbol: string;
+    companyName: string;
+    signal: string;
+    momentumScore: number;
+    lastPrice: number;
+    changePercent: number;
+    rsi14: number | null;
+    source: string;
+  }>;
+  error?: string;
+}
+
+/**
+ * Issue #7131 — map one D1 canonical screener row to the Stock Hub's
+ * run shape. Returns null when the row's body is not a screener
+ * result (the row is skipped, never a fabricated run). The run id is
+ * the canonical `screener:<timestamp>` (see runSummaries.ts).
+ */
+function screenRunFromReportRow(
+  row: import("../../../data/auditReportPorts").CanonicalReportRow,
+): D1ScreenRun | null {
+  const body = screenerRunResultFromReportBody(row.body);
+  if (!body) return null;
+  const success = body.success === true;
+  const pdfKey =
+    typeof body.pdfKey === "string" && body.pdfKey ? body.pdfKey : undefined;
+  const xlsxKey =
+    typeof body.xlsxKey === "string" && body.xlsxKey ? body.xlsxKey : undefined;
+  const csvKey =
+    typeof body.csvKey === "string" && body.csvKey ? body.csvKey : undefined;
+  const trigger =
+    body.trigger === "manual" || body.trigger === "scheduled" ? body.trigger : undefined;
+  const opportunities = Array.isArray(body.opportunities)
+    ? body.opportunities.map((o) => ({
+        symbol: typeof o.symbol === "string" ? o.symbol : "",
+        companyName: typeof o.companyName === "string" ? o.companyName : "",
+        signal: typeof o.signal === "string" ? o.signal : "",
+        momentumScore: typeof o.momentumScore === "number" ? o.momentumScore : 0,
+        lastPrice: typeof o.lastPrice === "number" ? o.lastPrice : 0,
+        changePercent: typeof o.changePercent === "number" ? o.changePercent : 0,
+      }))
+    : [];
+  const allStocks = Array.isArray(body.allStocks)
+    ? body.allStocks.map((s) => ({
+        symbol: typeof s.symbol === "string" ? s.symbol : "",
+        companyName: typeof s.companyName === "string" ? s.companyName : "",
+        signal: typeof s.signal === "string" ? s.signal : "",
+        momentumScore: typeof s.momentumScore === "number" ? s.momentumScore : 0,
+        lastPrice: typeof s.lastPrice === "number" ? s.lastPrice : 0,
+        changePercent: typeof s.changePercent === "number" ? s.changePercent : 0,
+        rsi14: typeof s.rsi14 === "number" ? s.rsi14 : null,
+        source: typeof s.source === "string" ? s.source : "",
+      }))
+    : undefined;
+  return {
+    timestamp: body.timestamp,
+    ...(pdfKey ? { pdfKey } : {}),
+    ...(pdfKey
+      ? { reportUrl: `/api/screener/report.pdf?key=${encodeURIComponent(pdfKey)}` }
+      : {}),
+    pdfStatus: pdfKey ? "generated" : body.pdfStatus ?? (success ? "skipped" : "failed"),
+    ...(body.pdfError ? { pdfError: body.pdfError } : {}),
+    ...(xlsxKey ? { xlsxKey } : {}),
+    xlsxStatus: xlsxKey ? "generated" : body.xlsxStatus ?? (success ? "skipped" : "failed"),
+    ...(body.xlsxError ? { xlsxError: body.xlsxError } : {}),
+    ...(csvKey ? { csvKey } : {}),
+    ...(trigger ? { trigger } : {}),
+    ...(typeof body.universe === "string" && body.universe ? { universe: body.universe } : {}),
+    sector: typeof body.sector === "string" && body.sector ? body.sector : "ALL",
+    success,
+    totalScanned: typeof body.totalScanned === "number" ? body.totalScanned : 0,
+    matchedCount: typeof body.matchedCount === "number" ? body.matchedCount : 0,
+    ...(body.partial ? { partial: body.partial } : {}),
+    opportunities,
+    ...(allStocks ? { allStocks } : {}),
+    ...(typeof body.error === "string" && body.error ? { error: body.error } : {}),
+  };
+}
+
+/**
+ * Issue #7131 — the latest screener runs from the D1 canonical rows
+ * (source "screener", the SupraRec D1 ledger), newest first. An
+ * unbound AGENT_DB is a coded 503 (the ledger is unavailable), never
+ * a TypeError 500 and never a silent empty history.
+ */
+async function latestScreenerRunsFromD1(
+  env: Record<string, any>,
+  userLogin: string,
+): Promise<D1ScreenRun[]> {
+  const adapter = createAuditReportAdapter(env as unknown as { AGENT_DB?: unknown });
+  if (!adapter) {
+    throw new Error("Screener run ledger unavailable: AGENT_DB is not bound");
+  }
+  const tenantId = resolveIaaaTenant(env as { IAAA_TENANT_ID?: string } | null | undefined);
+  const rows = await adapter.listReports(tenantId, {
+    userLogin,
+    limit: 20,
+    source: "screener",
+  });
+  const runs: D1ScreenRun[] = [];
+  for (const row of rows) {
+    const run = screenRunFromReportRow(row);
+    if (run) runs.push(run);
+  }
+  return runs;
+}
+
+/**
+ * Issue #7131 — read one report blob (PDF/XLSX) from R2 by its
+ * storage key (the pdfKey/xlsxKey the canonical body carries).
+ * Returns null when R2 is unbound or the key is not stored — never
+ * the DO blob store.
+ */
+async function reportBlobFromR2(
+  env: Record<string, any>,
+  key: string,
+  fallbackExt: "pdf" | "xlsx" | "csv",
+): Promise<{ bytes: Uint8Array; fileName: string } | null> {
+  const store = createBlobStore(env as unknown as BlobStoreEnv);
+  if (!store) return null;
+  const obj = await store.get(r2KeyForStorageKey(key)).catch(() => null);
+  if (!obj) return null;
+  const fileName =
+    obj.customMetadata?.fileName || `${key.split(":").pop() || "report"}.${fallbackExt}`;
+  return { bytes: obj.bytes, fileName };
+}
+
 /** The subset of OrchestratorAgent surface the screener/research handlers need. */
 /**
  * Issue #5975 - the owner's stored per-stage modes, resolved once per
@@ -103,7 +274,7 @@ async function storedStageModesFor(
   userLogin: string,
 ): Promise<ResearchStageModes | undefined> {
   try {
-    const agent = deps.getResearchAgent(userLogin);
+    const agent = deps.getResearchAgent?.(userLogin);
     if (!agent) return undefined;
     const config = await agent.getResearchConfig();
     return config.stageModes && Object.keys(config.stageModes).length > 0
@@ -134,7 +305,7 @@ async function storedResearchLimitsFor(
   | undefined
 > {
   try {
-    const agent = deps.getResearchAgent(userLogin);
+    const agent = deps.getResearchAgent?.(userLogin);
     if (!agent) return undefined;
     const config = await agent.getResearchConfig();
     const limits: {
@@ -159,14 +330,23 @@ async function storedResearchLimitsFor(
 
 export interface ScreenerResearchRouteDeps {
   stores?: import("../../../services/jobPipelineEngine").JobPipelineDeps["stores"];
+  /**
+   * Issue #7131 — the DO-bound members are OPTIONAL. The Worker
+   * dispatcher (brokerScreenerWorkerApi) passes only `{ env }` (the
+   * D1-backed read surface); the mount (routeRequest) passes the full
+   * set. A route that needs a DO-bound member guards for its absence
+   * (503 with a named reason), never a TypeError. The screener read
+   * surface (latest / report.pdf / report.xlsx / report.csv) is D1/R2
+   * and needs none of these.
+   */
   /** ScreenerAgent accessor (owner: OrchestratorAgent.getScreenerAgent - was `this.getScreenerAgent`). */
-  getScreenerAgent(userLogin?: string): ScreenerAgent;
+  getScreenerAgent?(userLogin?: string): ScreenerAgent;
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext - was `this.getScreenerExecutionContext`). */
-  getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined>;
+  getScreenerExecutionContext?(): Promise<ScreenerExecutionContext | undefined>;
   /** ResearchAgent accessor (owner: OrchestratorAgent.getResearchAgent - was `this.getResearchAgent`). */
-  getResearchAgent(userLogin?: string): ResearchAgent | null;
+  getResearchAgent?(userLogin?: string): ResearchAgent | null;
   /** Single-owner research run pipeline (owner: OrchestratorAgent.runResearchAndPublish - was `(t, u) => this.runResearchAndPublish(t, u)`); the #308 canonical store lives inside it. */
-  runResearchAndPublish(
+  runResearchAndPublish?(
     trigger: "manual" | "scheduled",
     userLogin?: string,
     selection?: {
@@ -196,9 +376,9 @@ export interface ScreenerResearchRouteDeps {
   /** Worker environment (owner: OrchestratorAgent - `this.env`); the Phase 6 tick delivery builds its channel senders from it. */
   env: Record<string, any>;
   /** mas_settings raw read (owner: OrchestratorAgent.readSettingRaw - was `this.readSettingRaw`). */
-  readSettingRaw(key: string): string | null;
+  readSettingRaw?(key: string): string | null;
   /** mas_settings write (owner: OrchestratorAgent.writeSetting - was `this.writeSetting`). */
-  writeSetting(key: string, value: string): void;
+  writeSetting?(key: string, value: string): void;
   /**
    * Issue Qunsultant/cfagent#2037 — tick trace id carried from the
    * dispatch's traceparent (set by the OrchestratorAgent delegation
@@ -346,38 +526,50 @@ export async function handleScreenerResearchRoutes(
     );
   }
     // Issue #212/#261: latest screener runs (GET /api/screener/latest).
-    // Served by ScreenerAgent — one agent owns all screening results.
+    // Issue #7131 — served from the D1 canonical report rows (source
+    // "screener", the SupraRec D1 ledger), never the ScreenerAgent DO
+    // history. The DO history (screener:history) stays frozen and
+    // unread; new runs land in D1 from the cutover forward. An
+    // unbound ledger is a coded 503, never a TypeError 500 and never
+    // a silent empty history (the client renders error + Retry).
     // Note: server.ts strips the /api prefix before forwarding, so the DO
     // sees /screener/latest.
     if (path.endsWith("/screener/latest") && request.method === "GET") {
       try {
-        const context = await deps.getScreenerExecutionContext();
-        const ownerLogin = request.headers.get("x-user-login") || context?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || sessionId;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = deps.getScreenerAgent?.(ownerLogin);
-        const latest = await agent.getLatest();
-        const history = await agent.getHistory();
+        const runs = await latestScreenerRunsFromD1(deps.env, ownerLogin);
         return Response.json({
-          count: history.length,
-          runs: history,
-          latest,
+          count: runs.length,
+          runs,
+          latest: runs[0] ?? null,
           timestamp: new Date().toISOString(),
         });
       } catch (err: any) {
-        return Response.json({ error: err.message || "Failed to load screener runs", runs: [] }, { status: 500 });
+        const message = err?.message || "Failed to load screener runs";
+        const unavailable = /AGENT_DB is not bound/.test(message);
+        return Response.json(
+          { error: message, runs: [] },
+          { status: unavailable ? 503 : 500 },
+        );
       }
     }
 
     // Issue #269: downloadable PDF report of the latest screener run.
+    // Issue #7131 — served from R2 by the storage key the D1 canonical
+    // row carries (pdfKey), never the ScreenerAgent DO blob store.
     if (path.endsWith("/screener/report.pdf") && request.method === "GET") {
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
-        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || sessionId;
         if (!ownerLogin) return unauthenticatedResponse();
-        const pdf = key
-          ? await deps.getScreenerAgent?.(ownerLogin).getPdfByKey(key)
-          : await deps.getScreenerAgent?.(ownerLogin).getLatestPdf();
+        let pdfKey = key ?? undefined;
+        if (!pdfKey) {
+          const runs = await latestScreenerRunsFromD1(deps.env, ownerLogin);
+          pdfKey = runs[0]?.pdfKey;
+        }
+        const pdf = pdfKey ? await reportBlobFromR2(deps.env, pdfKey, "pdf") : null;
         if (!pdf) {
           return Response.json({ error: "No screener report available yet" }, { status: 404 });
         }
@@ -397,11 +589,22 @@ export async function handleScreenerResearchRoutes(
     // recovery path for a run whose PDF generation failed). No
     // re-screen — the ScreenerAgent re-runs the report pipeline for
     // its stored latest run and records the outcome on it.
+    // Issue #7131 — the DO report pipeline is retired from the Worker
+    // path: when no agent is bound (the Worker dispatcher), this
+    // answers 501 with a named reason instead of throwing a
+    // TypeError. Regeneration through the workflow's generate stage
+    // is a follow-on (see the issue's Loose-ends register).
     if (path.endsWith("/screener/report/regenerate") && request.method === "POST") {
       try {
-        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || sessionId;
         if (!ownerLogin) return unauthenticatedResponse();
         const agent = deps.getScreenerAgent?.(ownerLogin);
+        if (!agent) {
+          return Response.json(
+            { error: "Report regeneration is unavailable: the DO report pipeline is retired and no workflow regeneration exists yet." },
+            { status: 501 },
+          );
+        }
         const out = await agent.regenerateLatestReport();
         if (!out.timestamp) {
           return Response.json({ error: out.pdfError || "No screener run to regenerate" }, { status: 404 });
@@ -419,14 +622,20 @@ export async function handleScreenerResearchRoutes(
     }
 
     // Downloadable XLSX report of the screener run (multi-tab: Screened Stocks + Formulas & Methodology).
+    // Issue #7131 — served from R2 by the storage key the D1 canonical
+    // row carries (xlsxKey), never the ScreenerAgent DO blob store.
     if (path.endsWith("/screener/report.xlsx") && request.method === "GET") {
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
-        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || sessionId;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = deps.getScreenerAgent?.(ownerLogin);
-        const xlsx = key ? await agent.getXlsxByKey(key) : await agent.getLatestXlsx();
+        let xlsxKey = key ?? undefined;
+        if (!xlsxKey) {
+          const runs = await latestScreenerRunsFromD1(deps.env, ownerLogin);
+          xlsxKey = runs[0]?.xlsxKey;
+        }
+        const xlsx = xlsxKey ? await reportBlobFromR2(deps.env, xlsxKey, "xlsx") : null;
         if (!xlsx) {
           return Response.json({ error: "No screener XLSX report available yet" }, { status: 404 });
         }
@@ -446,14 +655,20 @@ export async function handleScreenerResearchRoutes(
     // (mirrors the XLSX route; the key must be screener:csv: —
     // enforced in the agent getter — so this route cannot serve a
     // PDF/XLSX blob as CSV).
+    // Issue #7131 — served from R2 by the storage key the D1 canonical
+    // row carries (csvKey), never the ScreenerAgent DO blob store.
     if (path.endsWith("/screener/report.csv") && request.method === "GET") {
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
-        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || sessionId;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = deps.getScreenerAgent?.(ownerLogin);
-        const csv = key ? await agent.getCsvByKey(key) : await agent.getLatestCsv();
+        let csvKey = key ?? undefined;
+        if (!csvKey) {
+          const runs = await latestScreenerRunsFromD1(deps.env, ownerLogin);
+          csvKey = runs[0]?.csvKey;
+        }
+        const csv = csvKey ? await reportBlobFromR2(deps.env, csvKey, "csv") : null;
         if (!csv) {
           return Response.json({ error: "No screener CSV report available yet" }, { status: 404 });
         }
@@ -485,9 +700,12 @@ export async function handleScreenerResearchRoutes(
         if (!key) {
           return Response.json({ error: "A report key is required" }, { status: 400 });
         }
-        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
         const agent = deps.getScreenerAgent?.(ownerLogin);
+        if (!agent) {
+          return Response.json({ error: "Goal-screen report unavailable: no screener agent is bound." }, { status: 503 });
+        }
         const artifact = await agent.getGoalScreenArtifactByKey(key);
         if (!artifact) {
           return Response.json({ error: "No goal-screen report found for that key" }, { status: 404 });
@@ -519,9 +737,12 @@ export async function handleScreenerResearchRoutes(
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
-        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
         const agent = deps.getScreenerAgent?.(ownerLogin);
+        if (!agent) {
+          return Response.json({ error: "Options XLSX report unavailable: no screener agent is bound." }, { status: 503 });
+        }
         const xlsx = key ? await agent.getOptionsXlsxByKey(key) : await agent.getLatestOptionsXlsx();
         if (!xlsx) {
           return Response.json({ error: "No options XLSX report available yet" }, { status: 404 });
@@ -545,9 +766,12 @@ export async function handleScreenerResearchRoutes(
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
-        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
         const agent = deps.getScreenerAgent?.(ownerLogin);
+        if (!agent) {
+          return Response.json({ error: "Options CSV report unavailable: no screener agent is bound." }, { status: 503 });
+        }
         const csv = key ? await agent.getOptionsCsvByKey(key) : await agent.getLatestOptionsCsv();
         if (!csv) {
           return Response.json({ error: "No options CSV report available yet" }, { status: 404 });
@@ -569,8 +793,11 @@ export async function handleScreenerResearchRoutes(
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key") || url.searchParams.get("filename");
-        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext())?.userLogin;
+        const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
+        if (!deps.getScreenerAgent) {
+          return Response.json({ error: "Options report unavailable: no screener agent is bound." }, { status: 503 });
+        }
         const pdf = key
           ? await deps.getScreenerAgent?.(ownerLogin).getOptionsPdfByKey(key)
           : await deps.getScreenerAgent?.(ownerLogin).getLatestOptionsPdf();
@@ -596,9 +823,9 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key") || "latest";
         const userLogin =
           request.headers.get("x-user-login") ||
-          (await deps.getScreenerExecutionContext())?.userLogin;
+          (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = deps.getResearchAgent(userLogin);
+        const agent = deps.getResearchAgent?.(userLogin);
         if (!agent) {
           return Response.json(
             { error: "ResearchAgent binding not configured." },
@@ -637,9 +864,9 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key");
         const userLogin =
           request.headers.get("x-user-login") ||
-          (await deps.getScreenerExecutionContext())?.userLogin;
+          (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = deps.getResearchAgent(userLogin);
+        const agent = deps.getResearchAgent?.(userLogin);
         if (!agent) {
           return Response.json(
             { error: "ResearchAgent binding not configured." },
@@ -676,9 +903,9 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key");
         const userLogin =
           request.headers.get("x-user-login") ||
-          (await deps.getScreenerExecutionContext())?.userLogin;
+          (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!userLogin) return unauthenticatedResponse();
-        const agent = deps.getResearchAgent(userLogin);
+        const agent = deps.getResearchAgent?.(userLogin);
         if (!agent) {
           return Response.json(
             { error: "ResearchAgent binding not configured." },
@@ -727,6 +954,16 @@ export async function handleScreenerResearchRoutes(
 
     if (path.endsWith("/research/run") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
+      // Issue #7131 — the research pipeline is mount-provided; the
+      // Worker dispatcher passes no runResearchAndPublish, so this
+      // answers 503 with a named reason instead of a TypeError.
+      if (!deps.runResearchAndPublish) {
+        return Response.json(
+          { success: false, error: "Research run unavailable: no research pipeline is bound." },
+          { status: 503 },
+        );
+      }
+      const runResearchAndPublish = deps.runResearchAndPublish;
       // Issue #5912 — the run may name its venue/mode; unset = the default.
       const selectionBody = (await request.json().catch(() => ({}))) as {
         brokerId?: string;
@@ -775,13 +1012,13 @@ export async function handleScreenerResearchRoutes(
           // builder the MCP host also uses; the route no longer carries its
           // own copy of the OODA stage wiring.
           researchDeps: createAgentResearchStepDeps({
-            getResearchAgent: (login) => deps.getResearchAgent(login),
-            runResearchAndPublish: deps.runResearchAndPublish,
+            getResearchAgent: (login) => deps.getResearchAgent?.(login),
+            runResearchAndPublish: runResearchAndPublish,
           }),
           execute: (runCtx) =>
             runCtx
               ? runWithResearchRunId(runCtx.runId, () =>
-                  triggerManualResearch(deps.runResearchAndPublish, userLogin, {
+                  triggerManualResearch(runResearchAndPublish, userLogin, {
                     ...selection,
                     runId: runCtx.runId,
                     ...(runCtx.feed ? { feed: runCtx.feed } : {}),
@@ -789,7 +1026,7 @@ export async function handleScreenerResearchRoutes(
                     ...(runCtx.deferPublication ? { stage: "analyze" as const } : {}),
                   }),
                 )
-              : triggerManualResearch(deps.runResearchAndPublish, userLogin, selection),
+              : triggerManualResearch(runResearchAndPublish, userLogin, selection),
         });
         return Response.json({
           ...dispatched.outcome,
@@ -859,8 +1096,15 @@ export async function handleScreenerResearchRoutes(
             runOodaAnalysis: (runCtx) => {
               // Issue #5911 — the run id the step already holds is THE id:
               // the pipeline must not mint a second one.
+              // Issue #7131 — the research pipeline is mount-provided;
+              // without it the stage control fails with a named error
+              // instead of a TypeError.
+              const runResearchAndPublish = deps.runResearchAndPublish;
+              if (!runResearchAndPublish) {
+                throw new Error("Research run unavailable: no research pipeline is bound.");
+              }
               return runWithResearchRunId(runCtx.runId, () =>
-                triggerManualResearch(deps.runResearchAndPublish, runCtx.userLogin, {
+                triggerManualResearch(runResearchAndPublish, runCtx.userLogin, {
                   runId: runCtx.runId,
                   ...(runCtx.brokerId ? { brokerId: runCtx.brokerId } : {}),
                   ...(runCtx.mode ? { mode: runCtx.mode } : {}),
@@ -886,14 +1130,14 @@ export async function handleScreenerResearchRoutes(
     // Latest + history (trigger-labeled; one view serves both run types).
     if (path.endsWith("/research/latest") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent?.(userLogin);
       if (!agent) return Response.json({ latest: null });
       const latest = await agent.getLatest();
       return Response.json({ latest });
     }
     if (path.endsWith("/research/history") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent?.(userLogin);
       if (!agent) return Response.json({ history: [] });
       const history = await agent.getHistory();
       return Response.json({ history });
@@ -901,7 +1145,7 @@ export async function handleScreenerResearchRoutes(
     // Issue #340: track record — published ideas joined to evaluations.
     if (path.endsWith("/research/track-record") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent?.(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
@@ -916,7 +1160,7 @@ export async function handleScreenerResearchRoutes(
     // weights (those stay behind #17's reviewed-config rule).
     if (path.endsWith("/research/track-record/calibration") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent?.(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
@@ -931,7 +1175,7 @@ export async function handleScreenerResearchRoutes(
     // production consumption stays behind #17's reviewed-config rule.
     if (path.endsWith("/adaptation/weights") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent?.(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
@@ -958,7 +1202,7 @@ export async function handleScreenerResearchRoutes(
     // via #755's seam.
     if (path.endsWith("/adaptation/weights/run") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent?.(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
@@ -995,7 +1239,7 @@ export async function handleScreenerResearchRoutes(
         costs
       );
       const now = new Date();
-      if (body?.force !== true && deps.readSettingRaw(WEIGHTS_LAST_RUN_WEEK_KEY) === isoWeekKey(now)) {
+      if (body?.force !== true && deps.readSettingRaw?.(WEIGHTS_LAST_RUN_WEEK_KEY) === isoWeekKey(now)) {
         // Issue Qunsultant/cfagent#2037 — the already-ran skip leaves
         // a mas_events row like every other job outcome. Response
         // shape unchanged.
@@ -1017,7 +1261,7 @@ export async function handleScreenerResearchRoutes(
       }
       const result = runWeightsV2Adjustment(deps.getOrm?.() as DatabaseORM, slices, { now });
       if (!result.halted && body?.force !== true) {
-        deps.writeSetting(WEIGHTS_LAST_RUN_WEEK_KEY, isoWeekKey(now));
+        deps.writeSetting?.(WEIGHTS_LAST_RUN_WEEK_KEY, isoWeekKey(now));
       }
       // Issue Qunsultant/cfagent#2037 — the ran outcome, recorded
       // after the durable week marker like the research ran above.
@@ -1305,7 +1549,7 @@ export async function handleScreenerResearchRoutes(
     // Typed filter/config API (amendment 1; mirrors the #277 settings pattern).
     if (path.endsWith("/research/settings") && request.method === "GET") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent?.(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
@@ -1327,7 +1571,7 @@ export async function handleScreenerResearchRoutes(
     }
     if (path.endsWith("/research/settings") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent?.(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
@@ -1344,7 +1588,7 @@ export async function handleScreenerResearchRoutes(
     // §9 evaluation pass over a published run.
     if (path.endsWith("/research/evaluate") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
-      const agent = deps.getResearchAgent(userLogin);
+      const agent = deps.getResearchAgent?.(userLogin);
       if (!agent) {
         return Response.json({ error: "ResearchAgent binding not configured." }, { status: 503 });
       }
@@ -1375,7 +1619,7 @@ export async function handleScreenerResearchRoutes(
     // recorded in the activity log with the session as actor.
     if (path.endsWith("/screening/controls") && request.method === "GET") {
       const { readScreeningControls } = await import("../../../services/screeningFlags");
-      return Response.json(readScreeningControls((key) => deps.readSettingRaw(key)));
+      return Response.json(readScreeningControls((key) => deps.readSettingRaw?.(key) ?? null));
     }
     if (path.endsWith("/screening/controls") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
@@ -1389,6 +1633,13 @@ export async function handleScreenerResearchRoutes(
       if (!body || typeof body !== "object") {
         return Response.json({ error: "A JSON body with at least one control is required." }, { status: 400 });
       }
+      // Issue #7131 — the settings store is mount-provided; the Worker
+      // dispatcher passes no writeSetting, so a write here answers 503
+      // with a named reason instead of a TypeError.
+      if (!deps.writeSetting) {
+        return Response.json({ error: "Screening controls unavailable: no settings store is bound." }, { status: 503 });
+      }
+      const writeSetting = deps.writeSetting;
       const flags = await import("../../../services/screeningFlags");
       const { SCREENING_FLAG_KEYS, isScreeningRolloutStage, readScreeningControls } = flags;
       if (body.rolloutStage !== undefined && !isScreeningRolloutStage(body.rolloutStage)) {
@@ -1403,12 +1654,12 @@ export async function handleScreenerResearchRoutes(
       // line can never drift from the key it describes.
       const applyBool = (value: boolean | undefined, key: string) => {
         if (typeof value === "boolean") {
-          deps.writeSetting(key, value ? "on" : "off");
+          writeSetting(key, value ? "on" : "off");
           changes.push(`${key.replace(/^screening\./, "")}=${value ? "on" : "off"}`);
         }
       };
       if (body.rolloutStage !== undefined) {
-        deps.writeSetting(SCREENING_FLAG_KEYS.rolloutStage, body.rolloutStage);
+        writeSetting(SCREENING_FLAG_KEYS.rolloutStage, body.rolloutStage);
         changes.push(`rolloutStage=${body.rolloutStage}`);
       }
       applyBool(body.channelsEnabled, SCREENING_FLAG_KEYS.channelsEnabled);
@@ -1429,7 +1680,7 @@ export async function handleScreenerResearchRoutes(
       return Response.json({
         success: true,
         changes,
-        ...readScreeningControls((key) => deps.readSettingRaw(key)),
+        ...readScreeningControls((key) => deps.readSettingRaw?.(key) ?? null),
       });
     }
 

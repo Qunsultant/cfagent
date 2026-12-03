@@ -206,7 +206,8 @@ describe("adapter step emission (engine path, slice 3)", () => {
         return { stored: true, reportId: "parent-1" };
       },
       nowMs: () => NOW_MS,
-      // The production wiring (screenerWorkflow.ts buildDeps)
+      // The production wiring (jobPipelineWorkflow.ts, issue #7131:
+      // the retired screenerWorkflow.ts buildDeps is gone)
       // is this same helper over the env-resolved store.
       traceHop: (command, event) => recordWorkflowTraceHop(traceStore, command, event),
     };

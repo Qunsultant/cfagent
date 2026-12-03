@@ -3,11 +3,14 @@
  *
  * What is pinned here:
  *  - Submit-only seam entry: `submitStockScreenViaEngine` runs the seam's
- *    gates (ND backstop, in-flight probe, quota) + start exactly once and
+ *    gates (ND backstop, quota) + start exactly once and
  *    returns `{ jobId, workflowId }` WITHOUT awaiting — the chain's contract
  *    is submit-and-return (queued + chainId), and the tick must not block
  *    up to 10 min awaiting an ALL-universe run. The await variant
  *    (`runStockScreenViaEngine`) still polls to its deadline (regression).
+ *    Issue #7131: the in-flight probe is GONE — the DO lock it probed
+ *    retired with the DO runScreen path and no D1 equivalent exists,
+ *    so a duplicate concurrent screen is no longer refused pre-start.
  *  - Channel plumbing: the workflow command carries the per-request
  *    delivery envelope (`delivery`) and the stage-chain config
  *    (`stageChain`) — spec -> command -> job-definition params -> shard
@@ -66,7 +69,6 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
 import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
-import { ScreenAlreadyRunningError } from "../src/services/screenInFlight";
 import { WorkflowError } from "../src/workflows/workflowPorts";
 
 const read = (p: string) => readFileSync(join("src", p), "utf8");
@@ -81,13 +83,11 @@ interface SubmitHarness {
   statusCalls: number;
   historyCalls: number;
   charges: Array<{ userLogin: string; runId: string }>;
-  probes: Array<{ userLogin: string; universe: string }>;
   port: {
     start: (command: unknown) => Promise<unknown>;
     status: (...args: unknown[]) => Promise<unknown>;
   };
   opts: {
-    probeRunning?: { startedAt: number; runId: string };
     chargeThrows?: Error;
     startThrows?: Error;
     portNull?: boolean;
@@ -101,7 +101,6 @@ function makeSubmitHarness(opts: SubmitHarness["opts"] = {}): SubmitHarness {
     statusCalls: 0,
     historyCalls: 0,
     charges: [],
-    probes: [],
     port: {
       start: async (command: unknown) => {
         if (opts.startThrows) throw opts.startThrows;
@@ -139,25 +138,16 @@ function submitInput(harness: SubmitHarness, overrides: Record<string, unknown> 
       userLogin: "alice",
     },
     userLogin: "alice",
-    agent: {
-      isScreenRunning: async (universe: string, userLogin: string) => {
-        harness.probes.push({ userLogin, universe });
-        if (harness.opts.probeRunning) {
-          return {
-            running: true,
-            startedAt: harness.opts.probeRunning.startedAt,
-            runId: harness.opts.probeRunning.runId,
-            status: "running" as const,
-          };
-        }
-        return { running: false, startedAt: null, runId: null, status: "idle" as const };
-      },
-      chargeScreenQuota: async (input: { userLogin: string; runId: string }) => {
-        if (harness.opts.chargeThrows) throw harness.opts.chargeThrows;
-        harness.charges.push(input);
-      },
-      getHistory: async () => [],
+    // Issue #7131 — the seam no longer consumes an agent: the quota
+    // charge and the history read-back go through the seam's
+    // injectable ports (chargeScreenQuota / readScreenerRunHistory),
+    // defaulting to the D1 ledger in production. The in-flight probe
+    // is gone (no DO lock to probe), so there is no probe stub here.
+    chargeScreenQuota: async (input: { userLogin: string; runId: string }) => {
+      if (harness.opts.chargeThrows) throw harness.opts.chargeThrows;
+      harness.charges.push(input);
     },
+    readScreenerRunHistory: async () => [],
     ...(harness.opts.portNull ? { workflowPort: null } : { workflowPort: harness.port as never }),
     readWorkflowJobHistory: async () => {
       harness.historyCalls += 1;
@@ -189,22 +179,21 @@ describe("submit-only seam (#4280)", () => {
     // No polling: the submit returns while the workflow is still running.
     expect(harness.statusCalls).toBe(0);
     expect(harness.historyCalls).toBe(0);
-    expect(harness.probes).toHaveLength(1);
     expect(harness.charges).toHaveLength(1);
     expect(harness.charges[0].runId).toBe("chain-9:TECH");
   });
 
-  it("refuses before start when a shard universe is already running (gate 2)", async () => {
-    const harness = makeSubmitHarness({
-      probeRunning: { startedAt: 999_000, runId: "screen:alice:TECH:999000" },
-    });
-    await expect(submitStockScreenViaEngine(submitInput(harness))).rejects.toBeInstanceOf(
-      ScreenAlreadyRunningError,
-    );
-    await expect(submitStockScreenViaEngine(submitInput(harness))).rejects.toThrow(
-      "already running",
-    );
-    expect(harness.startCalls).toBe(0);
+  it("a submit for a universe with a running run is not refused pre-start (no in-flight probe — #7131)", async () => {
+    const harness = makeSubmitHarness();
+    // Issue #7131: the in-flight probe is gone — the DO lock it
+    // probed retired with the DO runScreen path and no D1 equivalent
+    // exists. A duplicate concurrent screen is therefore no longer
+    // refused pre-start: the submit charges and starts under its own
+    // job id.
+    const out = await submitStockScreenViaEngine(submitInput(harness));
+    expect(harness.startCalls).toBe(1);
+    expect(harness.charges).toHaveLength(1);
+    expect(out.jobId).toBeDefined();
   });
 
   it("refuses before start when quota refuses (gate 3)", async () => {

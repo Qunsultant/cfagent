@@ -88,7 +88,6 @@ import {
   runStockScreenViaEngine,
   type RunStockScreenViaEngine,
   type RunStockScreenViaEngineInput,
-  type ScreenEngineAgentGates,
 } from "../workflows/runStockScreenViaEngine";
 import type { ScannedStock } from "../trading";
 import type { StageClaimStore } from "../workflows/stageReportConsumer";
@@ -303,7 +302,6 @@ export async function runGoalOptionsLegViaWorkflow(args: {
  */
 export interface StockWorkflowDeps {
   env: Env;
-  agent: ScreenEngineAgentGates;
   /** Injectable for tests; defaults to the one S3 seam. */
   runStockScreen?: RunStockScreenViaEngine;
   workflowPort?: RunStockScreenViaEngineInput["workflowPort"];
@@ -405,7 +403,6 @@ export async function runGoalStockLegViaWorkflow(args: {
     spec,
     userLogin: args.userLogin,
     ...(args.environment ? { environment: args.environment } : {}),
-    agent: stock.agent,
     commandOverrides: {
       jobId: legRunId,
       ...(args.provider ? { provider: args.provider } : {}),

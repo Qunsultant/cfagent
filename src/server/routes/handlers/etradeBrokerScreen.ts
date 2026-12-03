@@ -199,7 +199,7 @@ export async function executeEtradeScreen(args: {
   screenMode?: "non-deterministic";
   screenIntent?: string;
 }): Promise<Response> {
-  const { ctx, sessionId, requestedEnv, userLogin, agent } = args;
+  const { ctx, sessionId, requestedEnv, userLogin } = args;
   // Issue #2809: normalize both call shapes to one spec. The
   // legacy path pins deliver=true / source "etrade", exactly
   // what the E*TRADE route's spec carries.
@@ -269,7 +269,6 @@ export async function executeEtradeScreen(args: {
       environment: requestedEnv,
       portfolioContext,
       readSettingRaw: ctx.readSettingRaw,
-      agent,
     });
     await persistThenDeliverAll({
       results: shards.filter((r) => !r.success),
@@ -325,7 +324,6 @@ export async function executeEtradeScreen(args: {
       environment: requestedEnv,
       portfolioContext,
       readSettingRaw: ctx.readSettingRaw,
-      agent,
     });
     result = outcome.results[0];
   } catch (screenErr) {

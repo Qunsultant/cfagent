@@ -29,7 +29,7 @@
  * an unexplained confidence figure. No new CSS, no new backend route.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch as fetch } from "./apiFetch";
 import { Badge, Button, Card, CardHeader, EmptyState, Notice, PageSection, Spinner } from "./components/ui";
 import { formatCountdown } from "./PendingReviewQueue";
@@ -124,28 +124,35 @@ export function MorningDigest({
   const [heldLoading, setHeldLoading] = useState(true);
   const [heldError, setHeldError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/trading/reports/pending");
-        const data = (await res.json().catch(() => null)) as { pending?: unknown } | null;
-        if (cancelled) return;
-        if (!res.ok) {
-          setHeldError("Held items could not be loaded.");
-          return;
-        }
-        setHeld(Array.isArray(data?.pending) ? (data.pending as HeldItem[]) : []);
-      } catch {
-        if (!cancelled) setHeldError("Held items could not be loaded.");
-      } finally {
-        if (!cancelled) setHeldLoading(false);
+  // Issue #7131: the held-items fetch is a named loader so the error
+  // state's Retry button can re-run it. The sequence guard ignores a
+  // stale response when a newer load has started (the same role the
+  // old `cancelled` flag played for unmount).
+  const heldSeq = useRef(0);
+  const loadHeld = useCallback(async () => {
+    const seq = ++heldSeq.current;
+    setHeldLoading(true);
+    setHeldError(null);
+    try {
+      const res = await fetch("/api/trading/reports/pending");
+      const data = (await res.json().catch(() => null)) as { pending?: unknown } | null;
+      if (heldSeq.current !== seq) return;
+      if (!res.ok) {
+        setHeldError("Held items could not be loaded.");
+        return;
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+      setHeld(Array.isArray(data?.pending) ? (data.pending as HeldItem[]) : []);
+    } catch {
+      if (heldSeq.current !== seq) return;
+      setHeldError("Held items could not be loaded.");
+    } finally {
+      if (heldSeq.current === seq) setHeldLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadHeld();
+  }, [loadHeld]);
 
   const overnight = runs.filter((run) => {
     const ts = new Date(run.timestamp).getTime();
@@ -244,12 +251,18 @@ export function MorningDigest({
       )}
 
       <CardHeader title="Held for review" />
-      {heldError && (
-        <Notice tone="danger" density="compact" onDismiss={() => setHeldError(null)}>
-          {heldError}
-        </Notice>
-      )}
-      {heldLoading ? (
+      {heldError ? (
+        <div>
+          <Notice tone="danger" density="compact" onDismiss={() => setHeldError(null)}>
+            {heldError}
+          </Notice>
+          <div style={{ marginTop: "0.5rem" }}>
+            <Button variant="secondary" size="sm" onClick={() => void loadHeld()}>
+              Retry
+            </Button>
+          </div>
+        </div>
+      ) : heldLoading ? (
         <Spinner label="Loading held items…" />
       ) : held.length === 0 ? (
         <p style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)", margin: 0 }}>

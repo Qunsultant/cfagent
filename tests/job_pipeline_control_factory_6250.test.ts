@@ -275,7 +275,7 @@ describe("no second control construction survives (#6250)", () => {
     "workflows/optionsStageControl.ts",
     "workflows/optionsWorkflowHost.ts",
     "workflows/researchScreenEngine.ts",
-    "workflows/screenerWorkflow.ts",
+    "workflows/screenerWorkflow.deprecated.ts",
   ];
 
   it.each(files)("no `new JobPipelineControl(` in src/%s — every site uses the factory", (file) => {

@@ -167,6 +167,11 @@ function reportsRouteCtx(
     // the route context's own send leg, not the stored-report seam.
     sendReportEmail: (...args: Parameters<ReportDispatchDeps["sendReportEmail"]>) =>
       dispatch.sendReportEmail(...args),
+    // Issue #7131 — the confirm route's guard requires the webhook
+    // leg too (orphan webhook rows deliver through it); the ctx
+    // forwards it exactly like the email leg.
+    sendReportWebhook: (...args: Parameters<ReportDispatchDeps["sendReportWebhook"]>) =>
+      dispatch.sendReportWebhook(...args),
     deliverStoredReportWebhook: (reportId: string, userLogin: string) =>
       deliverStoredReportWebhook(undefined, undefined, dispatch, reportId, userLogin),
     audit: (type: string) => audits.push(type),

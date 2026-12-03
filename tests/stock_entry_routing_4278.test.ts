@@ -4,19 +4,23 @@
  * Every direct ScreenerAgent.runScreen / runShardedRetired5828 call site drives the
  * engine-routed workflow through the ONE shared seam
  * (src/workflows/runStockScreenViaEngine.ts): start via the broker's
- * spec -> command machinery, pre-start gates (in-flight probe, quota
- * charge), awaited collation, and assembly back to ScreenerRunResult.
+ * spec -> command machinery, pre-start gates (quota charge),
+ * awaited collation, and assembly back to ScreenerRunResult.
  * No direct agent call remains in production code outside the agent's
  * own internals and the documented test/in-memory seams.
  *
  * Pins:
  *  - Seam: command built by the broker's builder; gates run in order
- *    (ND backstop -> in-flight probe -> quota charge -> start); a
- *    start failure answers the caller's coded failure (no silent
- *    direct fallback, no invented result); in-flight refuses by name
- *    with the running run's id; quota refusal propagates; dup
- *    collation synthesizes the skippedDuplicate result; return shape
- *    identical (full ScreenerRunResult incl. pdf/xlsx keys).
+ *    (ND backstop -> quota charge -> start); a start failure answers
+ *    the caller's coded failure (no silent direct fallback, no
+ *    invented result); quota refusal propagates; dup collation
+ *    synthesizes the skippedDuplicate result; return shape identical
+ *    (full ScreenerRunResult incl. pdf/xlsx keys).
+ *    Issue #7131: the in-flight probe is GONE — the DO lock it
+ *    probed retired with the DO runScreen path and no D1 equivalent
+ *    exists, so a duplicate concurrent screen is no longer refused
+ *    pre-start; each run lands under its own job id with its own
+ *    quota charge.
  *  - Sites: etrade sync + ALL, market-data sync + ALL, premium sync
  *    (symbols command), NLQ port, scheduled monolithic, A2A
  *    run_screen — each through the seam, each keeping its return
@@ -95,7 +99,6 @@ interface SeamHarness {
   started: WorkflowJobCommand[];
   startCalls: number;
   charges: Array<{ userLogin: string; runId: string }>;
-  probes: Array<{ userLogin: string; universe: string }>;
   port: {
     start: (...args: unknown[]) => Promise<unknown>;
     status: (...args: unknown[]) => Promise<unknown>;
@@ -104,7 +107,6 @@ interface SeamHarness {
   /** Read-history call counter (lives on the harness: seamInput is a separate scope). */
   rowCall: number;
   opts: {
-    probeRunning?: { startedAt: number; runId: string };
     chargeThrows?: Error;
     startThrows?: Error;
     portNull?: boolean;
@@ -116,14 +118,12 @@ interface SeamHarness {
 function makeHarness(opts: SeamHarness["opts"] = {}): SeamHarness {
   const started: WorkflowJobCommand[] = [];
   const charges: SeamHarness["charges"] = [];
-  const probes: SeamHarness["probes"] = [];
   const statusSequence = opts.statusSequence ?? [];
   let statusCall = 0;
   const harness: SeamHarness = {
     started,
     startCalls: 0,
     charges,
-    probes,
     port: {
       start: async (command: unknown) => {
         if (opts.startThrows) throw opts.startThrows;
@@ -164,25 +164,16 @@ function seamInput(harness: SeamHarness, overrides: Record<string, unknown> = {}
       userLogin: "alice",
     },
     userLogin: "alice",
-    agent: {
-      isScreenRunning: async (universe: string, userLogin: string) => {
-        harness.probes.push({ userLogin, universe });
-        if (harness.opts.probeRunning) {
-          return {
-            running: true,
-            startedAt: harness.opts.probeRunning.startedAt,
-            runId: harness.opts.probeRunning.runId,
-            status: "running" as const,
-          };
-        }
-        return { running: false, startedAt: null, runId: null, status: "idle" as const };
-      },
-      chargeScreenQuota: async (input: { userLogin: string; runId: string }) => {
-        if (harness.opts.chargeThrows) throw harness.opts.chargeThrows;
-        harness.charges.push(input);
-      },
-      getHistory: async () => harness.history,
+    // Issue #7131 — the seam no longer consumes an agent: the quota
+    // charge and the history read-back go through the seam's
+    // injectable ports (chargeScreenQuota / readScreenerRunHistory),
+    // defaulting to the D1 ledger in production. The in-flight probe
+    // is gone (no DO lock to probe), so there is no probe stub here.
+    chargeScreenQuota: async (input: { userLogin: string; runId: string }) => {
+      if (harness.opts.chargeThrows) throw harness.opts.chargeThrows;
+      harness.charges.push(input);
     },
+    readScreenerRunHistory: async () => harness.history,
     ...(harness.opts.portNull ? { workflowPort: null } : { workflowPort: harness.port as never }),
     readWorkflowJobHistory: async (_tenantId: string, jobId: string) => {
       const seq = harness.opts.rowsSequence ?? [];
@@ -226,7 +217,7 @@ describe("seam: start via the broker's command machinery (#4278)", () => {
     expect(out.jobId).toBe(jobId);
   });
 
-  it("probes in-flight first, then charges quota once per shard, then starts", async () => {
+  it("charges quota once per shard, then starts (no in-flight probe — #7131)", async () => {
     const harness = makeHarness();
     const jobId = "screener:manual:TECH:2026-11-12T10:00:00.000Z";
     harness.opts.rowsSequence = [[collationRow(jobId, collationFor(jobId, [{ shardId: "TECH", pdfKey: "pdf-1" }]))]];
@@ -235,15 +226,14 @@ describe("seam: start via the broker's command machinery (#4278)", () => {
     const input = seamInput(harness, {
       spec: { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice", jobId },
     });
-    const origProbe = input.agent.isScreenRunning;
-    input.agent.isScreenRunning = async (...a: [string, string]) => { order.push("probe"); return origProbe(...a); };
-    const origCharge = input.agent.chargeScreenQuota;
-    input.agent.chargeScreenQuota = async (...a: [{ userLogin: string; runId: string }]) => { order.push("charge"); return origCharge(...a); };
+    const origCharge = input.chargeScreenQuota;
+    input.chargeScreenQuota = async (...a: [{ userLogin: string; runId: string }]) => { order.push("charge"); return origCharge(...a); };
     const origStart = harness.port.start;
     harness.port.start = async (...a: unknown[]) => { order.push("start"); return origStart(...a); };
     await runStockScreenViaEngine(input);
-    expect(order).toEqual(["probe", "charge", "start"]);
-    expect(harness.probes).toEqual([{ userLogin: "alice", universe: "TECH" }]);
+    // Issue #7131: the in-flight probe is gone — the gates are ND
+    // backstop -> quota charge -> start, nothing before the charge.
+    expect(order).toEqual(["charge", "start"]);
     expect(harness.charges).toHaveLength(1);
     expect(harness.charges[0].runId).toBe(`${jobId}:TECH`);
     expect(harness.charges[0].userLogin).toBe("alice");
@@ -267,7 +257,6 @@ describe("seam: start via the broker's command machinery (#4278)", () => {
     );
     expect(harness.started[0].shards.map((s) => s.shardId)).toEqual(universes);
     expect(out.results.map((r) => r.universe)).toEqual(universes);
-    expect(harness.probes.map((p) => p.universe)).toEqual(universes);
     expect(harness.charges).toHaveLength(universes.length);
   });
 
@@ -305,18 +294,28 @@ describe("seam: start via the broker's command machinery (#4278)", () => {
 });
 
 describe("seam: failure and recovery (#4278)", () => {
-  it("an in-flight run refuses by name with the running run's id — no start, no charge", async () => {
-    const harness = makeHarness({
-      probeRunning: { startedAt: 999_000, runId: "screen:alice:TECH:999000" },
-    });
-    const input = seamInput(harness, {
-      spec: { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice" },
-    });
-    await expect(runStockScreenViaEngine(input)).rejects.toBeInstanceOf(ScreenAlreadyRunningError);
-    await expect(runStockScreenViaEngine(input)).rejects.toThrow("already running");
-    await expect(runStockScreenViaEngine(input)).rejects.toThrow("screen:alice:TECH:999000");
-    expect(harness.startCalls).toBe(0);
-    expect(harness.charges).toHaveLength(0);
+  it("a second run for the same universe is not refused pre-start (no in-flight probe — #7131)", async () => {
+    const harness = makeHarness();
+    const jobId1 = "screener:manual:TECH:2026-11-12T10:00:00.000Z";
+    const jobId2 = "screener:manual:TECH:2026-11-12T10:00:01.000Z";
+    harness.opts.rowsSequence = [
+      [collationRow(jobId1, collationFor(jobId1, [{ shardId: "TECH", pdfKey: "pdf-1" }]))],
+      [collationRow(jobId2, collationFor(jobId2, [{ shardId: "TECH", pdfKey: "pdf-1" }]))],
+    ];
+    harness.history = [cannedResult()];
+    const spec = { source: "etrade", trigger: "manual", deliver: true, filters: {}, universe: "TECH", asyncRequested: false, delivery: {}, userLogin: "alice" };
+    // Issue #7131: the in-flight probe is gone — the DO lock it
+    // probed retired with the DO runScreen path and no D1 equivalent
+    // exists. A duplicate concurrent screen is therefore no longer
+    // refused pre-start: each run lands under its own job id with
+    // its own quota charge.
+    const out1 = await runStockScreenViaEngine(seamInput(harness, { spec: { ...spec, jobId: jobId1 } }));
+    const out2 = await runStockScreenViaEngine(seamInput(harness, { spec: { ...spec, jobId: jobId2 } }));
+    expect(harness.startCalls).toBe(2);
+    expect(harness.charges).toHaveLength(2);
+    expect(harness.charges.map((c) => c.runId)).toEqual([`${jobId1}:TECH`, `${jobId2}:TECH`]);
+    expect(out1.results[0].success).toBe(true);
+    expect(out2.results[0].success).toBe(true);
   });
 
   it("a quota refusal propagates — no start", async () => {
@@ -360,7 +359,7 @@ describe("seam: failure and recovery (#4278)", () => {
     expect(harness.startCalls).toBe(0);
   });
 
-  it("an ND command with the gate closed refuses before probe, charge, or start", async () => {
+  it("an ND command with the gate closed refuses before charge or start", async () => {
     const harness = makeHarness();
     const input = seamInput(harness, {
       env: { SCREENER_ND_MODE: "off" } as never,
@@ -379,7 +378,6 @@ describe("seam: failure and recovery (#4278)", () => {
     });
     await expect(runStockScreenViaEngine(input)).rejects.toBeInstanceOf(WorkflowError);
     await expect(runStockScreenViaEngine(input)).rejects.toThrow("Non-deterministic screen command refused");
-    expect(harness.probes).toHaveLength(0);
     expect(harness.charges).toHaveLength(0);
     expect(harness.startCalls).toBe(0);
   });

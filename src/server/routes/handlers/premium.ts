@@ -774,7 +774,6 @@ export async function handlePremiumRoutes(
             sector: curated?.sector,
           };
         });
-        const agent = deps.getScreenerAgent?.(userLogin);
         // Issue #1737: async path. The fulfillment IS the handle:
         // the payer polls job/report paths (jobs/history +
         // canonical reports) for the result. Store only, no
@@ -839,7 +838,6 @@ export async function handlePremiumRoutes(
             env: deps.env,
             spec,
             userLogin,
-            agent: agent as never,
             commandOverrides: {
               jobId: manualWorkflowJobId("symbols"),
               shards: [{ shardId: "symbols", symbols: listings }],

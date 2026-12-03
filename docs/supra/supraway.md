@@ -1,6 +1,13 @@
 # SupraWay — the ways of working in SupraHub
 
 **Status:** Capability document, 2026-12-01. Issue: #7013.
+**Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
+"Stockscr unification ways"), retiring the three stockscr implementations
+into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue
+numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-17 (SW-17, the
+replacement way, added 2026-12-03 by #6935 slice 4); the #7131 ways below
+are named here only and are not SW-numbered yet (SW-18+ numbering is a
+follow-up decision, not taken in this PR).
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -122,6 +129,279 @@ admin tenant-queues handler's membership and session reads from the
 SessionStore DO to the D1 ports, and the /clear forward stays as a named
 exception because the transcript and messages it clears have no D1 home.
 The name is a draft for the user to correct.
+### Stockscr unification ways (#7131)
+
+Issue #7131 retires the three stockscr implementations — the DO `runScreen`
+(R1), `ScreenerScreenWorkflow` (R2), and the `JobPipelineWorkflow` R2
+screen path — into one job, `job:screener`, on `JobPipelineWorkflow` (R2).
+The engine already carries D1 run records, per-login `userLogin`, and
+idempotent start; the only new engine capability is sync-await. There is no
+data migration and no backfill: the old DO history stays frozen in place
+(run-ledger way below). R2 only; no Durable Object in the execution path.
+Each entry below names its mechanism on main where one exists, and is marked
+PROPOSED where it does not.
+
+#### Residency-agnostic code way
+
+Handlers depend on ports, not on the host: the same code deploys on a Durable
+Object and/or a Worker without change, and residency is configuration.
+Intent: one implementation runnable anywhere. Determinism: as the job's.
+Dispatch: any. Residency: R1/R2/R3 by configuration, R2 the preferred
+default. Evidence: the run record's residency fields. Mechanism:
+[`supraflo.md`](supraflo.md) §2 ("Any job must be runnable on any residency
+by configuration, with R2 the preferred default"); the engine's journal ports
+(`src/services/jobPipelineEngine.ts`) and the workflow port factories
+(`src/workflows/createWorkflowPorts.ts`, `createJobPipelineWorkflowDeps`).
+Landed as directive plus ports; R1 still hosts the scheduled pipeline today
+and is low priority, so the way is proven on R2 evidence only.
+
+#### Full-deps, no `as never` way
+
+A dispatcher passes the full handler deps, typed; a cast hiding missing deps
+is forbidden. Intent: a missing dependency fails at build/review time, never
+as a live `is not a function`. Determinism: deterministic. Dispatch: any.
+Residency: any. Evidence: the typed deps object at the dispatch seam.
+Mechanism: the #7007 fix pattern — `src/server/routes/workerSchedulesContext.ts`
+builds the full `SchedulesRouteDeps` (D1-backed list/get, signed-in login,
+the one callback allow-lists) so the Worker schedules handler no longer calls
+`handleSchedulesRoutes` with `{ env, audit } as never`, which had hidden the
+missing `listSchedules` and failed live with "e.listSchedules is not a
+function". This way prevents the #7047 bug class. Landed as a rule with the
+#7007 precedent; `as never` still appears in older code
+(`src/workflows/manualOptionsResidency.ts`), so the way is enforced by review
+at each dispatch seam, not by a lint gate.
+
+#### Failed-load-is-never-an-empty-state way
+
+A failed load shows error + Retry, never an empty-state text. Intent: the
+user can tell "nothing ran" from "the load failed". Determinism:
+deterministic. Dispatch: n/a (read path). Residency: n/a. Attendance:
+attended. Evidence: the error notice and the retry action in the record.
+Mechanism (SupraExp way): `src/client/JobsPanel.tsx` already renders a
+danger `Notice` ("Jobs failed to load or update") plus a Refresh button when
+the jobs load fails. **Landed (#7131):** the Stock Hub's Autonomous Screen
+panel (`src/client/StockHub.tsx`) and Morning Digest's Held-for-review panel
+(`src/client/MorningDigest.tsx`) now render error + Retry and suppress the
+empty text on a failed load — a failed load is never an empty state there.
+The remaining run tables still render their `EmptyState` ("No runs yet")
+underneath the notice when the load fails; the way lands for them when the
+empty state is suppressed on failed load the same way.
+
+#### One-implementation-irrespective-of-dispatch-mode way
+
+Manual and scheduled dispatch run the same pipeline on the same residency:
+one implementation, two doors. Intent: dispatch mode changes when and who,
+never what runs. Determinism: as the job's. Dispatch: `manual` and
+`scheduled` to the same job. Residency: R2. Evidence: the run record's
+`trigger`/`scheduleId` on the same `jobId` and `definitionVersion`.
+Mechanism: manual screens dispatch through `src/workflows/screenDispatch.ts`
+and `CfWorkflowAdapter.start` (`src/workflows/cfWorkflowAdapter.ts`) into
+`JobPipelineWorkflow`; scheduled screens fire from SupraTik into the same
+host and the same registered definition (`screener` in
+`src/config/jobDefinitionCatalog.ts`). Landed for the screener by #6836
+(manual) and #7131 (scheduled joins the same job).
+
+#### Run-ledger-as-the-one-record way
+
+The run record in SupraRec D1 is the one record of a run. Intent: one run,
+one row, one place to look. Determinism: deterministic. Dispatch: any.
+Residency: R2 (recorded in D1). Evidence: the `JobRunRecord` fields —
+`trigger`, `scheduleId`, `asyncJobId`, `workflowId`, `kind`,
+`definitionVersion`, `userLogin` (per-login identity, stamped on the run).
+Mechanism: `JobRunRecord` (`src/data/jobRunRecordPorts.ts`), D1 table
+`job_run_records` ([`suprarec.md`](suprarec.md)). Migrate-and-freeze pattern:
+the same-named DO table is frozen pre-cutover history. **No migration in
+#7131:** this fix does no migration and no backfill; the DO history stays
+frozen in place and is read as history, never merged into the D1 ledger.
+Landed.
+
+#### Thin-agent way
+
+An agent owns the turn and the improvement loop, and delegates logic, data,
+and execution to the platform; it never executes domain logic itself. Intent:
+the agent decides and delegates; the platform computes. Determinism: mixed —
+the agent leg is non-deterministic, the delegated legs stay deterministic.
+Dispatch: `copilot`/`autopilot` (agent-backed turns). Residency: R2 for the
+delegated run. Attendance: attended in Copilot, unattended in Autopilot.
+Evidence: the run record carries the agent turn's provenance and the
+delegated run's checkpoints. Mechanism: the orchestrator pattern
+([`suprahub.md`](suprahub.md) §5.3) and the j-stack account
+("Agents call doors and hosts; they are not the engine",
+`docs/architecture/agentic/j-stack-workflow-engine.md`); enforced by the
+#6699 guard — a workflow step must not call an agent unless the stage itself
+is agent-backed (`tests/workflow_residency_no_agent_calls_6699.test.ts`).
+Landed.
+
+#### Copilot way
+
+Human-in-the-loop, assisted: the agent proposes, the human approves each
+consequential step or approves the plan; the loop pauses at decision points.
+Intent: assistance with a human holding the consequential decisions.
+Determinism: mixed — proposal non-deterministic, approved execution
+deterministic. Dispatch: `copilot`. Residency: R2 for the executed run.
+Attendance: attended. Evidence: the run record's approval/provenance fields
+and the paused-then-resumed run kind. Mechanism: available through SupraExp
+(`src/client/StockCopilotPanel.tsx`, `src/agents/prompts/stockCopilotPrompt.ts`;
+`copilot` is a `JOB_RUN_TRIGGERS` dispatch mode), with HITL waits landed in
+specific payment/saga/trade flows. Landed as the assisted loop; the general
+per-step approval pause relies on flow-specific waits — a general SupraFlo
+HITL stage type is #6844 (open), and the MCP trade path has no HITL gate
+today (#3661).
+
+#### Autopilot way — PROPOSED
+
+Fully autonomous: the agent runs the loop 24/7, decides within its mandate
+and budget; humans approve only the exceptions — money movement, order
+placement, anything irreversible ([`suprahub.md`](suprahub.md) §16.2).
+Intent: unattended operation inside a bounded mandate. Determinism: mixed —
+decisions non-deterministic, execution deterministic. Dispatch: `autopilot`.
+Residency: R2. Attendance: unattended, with attended approval at exception
+points. Evidence: the run record's mandate/budget refs and the exception
+approvals. **PROPOSED (#7131):** `autopilot` exists as a `JOB_RUN_TRIGGERS`
+dispatch mode and unattended dispatch exists, but there is no named,
+resumable autonomous loop entity on main — no mandate/budget record, no
+24/7 loop runner — so the way has no mechanism yet. It is the Autopilot mode
+of the loop way below, not a second system.
+
+#### Loop way — PROPOSED
+
+The loop is a named, resumable entity, not a one-shot run. Intent: a standing
+research/strategy loop the user starts, pauses, resumes, and stops.
+Determinism: mixed — the loop's decisions non-deterministic, its runs
+deterministic. Dispatch: `copilot`/`autopilot` per mode. Residency: R2.
+Attendance: attended in Copilot, unattended in Autopilot. Evidence: the loop
+record — state `running`/`paused`/`resumed`, sessions, universe, strategy
+set — in D1, plus the per-run records it owns. **PROPOSED (#7131):** no loop
+entity exists on main; state, sessions, universe, and strategy set are not
+configuration in D1 today. "Resume the loop" must continue from recorded
+state, never restart — that continuation has no mechanism until the loop
+record lands.
+
+#### One-loop-two-modes way — PROPOSED
+
+Copilot and Autopilot are modes of the SAME loop, not two systems; mode is
+configuration in SupraSet, switchable without changing logic or data. Intent:
+one loop, two attendance modes. Determinism: mixed, as the loop way.
+Dispatch: `copilot`/`autopilot` as mode values. Residency: R2. Attendance:
+attended/unattended by mode. Evidence: the loop record's mode field and the
+run records' dispatch mode. **PROPOSED (#7131):** depends on the loop way —
+with no loop entity and no mode value in SupraSet, the switch has nothing to
+switch. Mode is configuration (SW-14 the configured way) once the loop
+record exists.
+
+#### RSI self-learning way — PROPOSED
+
+The loop improves over agentic loops: outcomes recorded in SupraRec, judged
+by SupraAud, evaluated by SupraSim; learning feeds back into strategy;
+improvement is measured, not assumed; the loop never rewrites its own
+evaluation criteria. Intent: the platform gets better by evidence, not by
+assertion. Determinism: mixed — learning non-deterministic, judgement
+deterministic. Dispatch: n/a (improvement plane). Residency: R2 for the
+evaluated runs. Evidence: SupraAud verdicts over SupraRec records and
+SupraSim evaluations, recorded per loop. **PROPOSED (#7131):** the verdict
+loop exists (SupraAud verdicts, the improvement plane in
+[`suprahub.md`](suprahub.md) §7 and §12.3) and evaluation harnesses are open
+(§14.7), but no mechanism feeds judged outcomes back into a loop's strategy,
+measures the improvement, or pins the evaluation criteria against
+self-rewrite. RSI is Phase 6, last, per the governed sequence.
+
+#### Engine-improvement way
+
+A fix lands in SupraFlo so all jobs benefit, not in a job; the screener is
+the first consumer, not the only one. Intent: one fix, every job improved.
+Determinism: as the capability fixed. Dispatch: any. Residency: R2. Evidence:
+the engine change plus the adopting jobs' run records. Mechanism: the #6836
+retirement (the bespoke `ScreenerScreenWorkflow` retired into the generic
+host), #6554 async-job convergence onto the engine, and #7131 itself — whose
+only new engine capability, sync-await, lands in SupraFlo for every job, with
+the screener as first consumer. Landed as the pattern; each instance names
+its engine change.
+
+#### Definition-as-data way
+
+A job is a registered definition in SupraReg; the engine executes it; the
+pipeline is config, not code. Intent: the definition is the job. Determinism:
+as the definition's. Dispatch: any. Residency: R2. Evidence: the definition
+id + version pinned on the run record. Mechanism:
+`src/config/jobDefinitionCatalog.ts` — job specs validated on load,
+addressable by id + version (`screener` is the ten-node stock screen:
+feed→store→enrich→store→analyze→store→generate→store→deliver→store);
+definitions are defined/stored through the job-definition API into D1
+([`supraflo.md`](supraflo.md) §3). Landed. Catalogue→D1 seeding and UX stage
+editing remain #6897 (open).
+
+#### Idempotent-start way
+
+The same run id returns the same run; safe to retry; a SupraFlo run contract
+for every job. Intent: a retried start never mints a second run.
+Determinism: deterministic. Dispatch: any. Residency: R2. Evidence: the
+`existing` flag and the one `workflowId` on the run record. Mechanism:
+`startWorkflowInstance` (`src/workflows/cfWorkflowAdapter.ts`) starts by
+deterministic id (`workflowIdForJob(command.jobId)`) through
+`startManagedWorkflowInstance` and returns `{ workflowId, existing }` — a
+repeat start returns the existing instance; `src/workflows/sagaLegPort.ts`
+mirrors the same contract. Steps are idempotent at their boundaries
+(`src/services/jobPipelineSteps.ts`). Landed.
+
+#### Sync-await way — PROPOSED
+
+A manual door can await a workflow run synchronously and return its result,
+as well as fire-and-forget for scheduled doors. Intent: the manual caller
+gets the result back, not just a handle. Determinism: as the job's. Dispatch:
+`manual` (await) vs `scheduled` (fire-and-forget). Residency: R2. Attendance:
+attended for the awaiting door. Evidence: the run record plus the returned
+result refs. **PROPOSED (#7131):** the pattern exists for discrete jobs —
+`awaitDiscreteJobOutcome` (`src/services/discreteJobDispatch.ts`) polls a
+started instance to `complete`/`errored`/`terminated` under a named deadline
+(`discrete_job_dispatch_deadline_exceeded`) — but no sync-await exists for
+`JobPipelineWorkflow` pipeline runs. It is the one new engine capability
+#7131 adds; until it lands, a manual door gets a handle, not the result.
+Note the engine guard: online+sync is refused (`src/services/jobPipelineConfig.ts`),
+because sync cannot await an unbounded stream's terminal state.
+
+#### One-workflow way
+
+One host per job; all doors dispatch to it. Intent: one job, one host, no
+parallel hosts to drift. Determinism: as the job's. Dispatch: any door to the
+one host. Residency: R2. Evidence: the run record's `workflowId` naming the
+one host. Mechanism: #6836 retired `ScreenerScreenWorkflow` (and its
+wrangler binding) so screens dispatch through `JobPipelineWorkflow`;
+#7131 extends the same way to the DO `runScreen` path, leaving
+`job:screener` on the one host. Landed for the screener. The same unification
+for the remaining hosts (discrete-job, payment, trade, saga) is the #7131
+follow-on, not this way's claim.
+
+#### Merge-into-the-engine way
+
+Unifying implementations merges capabilities into the engine — lossless and
+additive; the survivor is the host that carries the union. Intent: retirement
+adds capability, never subtracts it. Determinism: as the union's. Dispatch:
+any. Residency: R2. Evidence: the surviving host's run records covering the
+retired hosts' behaviours, and the retirement record naming the union.
+Mechanism: #6836 (the bespoke screener workflow's dispatch merged into the
+generic host) and #7131 (three stockscr implementations merged into
+`job:screener` on `JobPipelineWorkflow`); governed by the
+[`supralab.md`](supralab.md) §1 rule — defined once, implemented once and
+only once. A capability with no home in the survivor is a defect, not a
+dropped feature. Landed as the pattern.
+
+#### Two-questions-plus-singularity way
+
+The governance gate every change must pass. Intent: no change proceeds
+unless it is the right platform change, done the platform-right way, and
+singular. Determinism: n/a (gate). Dispatch: n/a. Residency: n/a. Evidence:
+the gate's three answers recorded on the issue/PR. The three questions: (1)
+right platform — the change serves the platform's purpose, the §10
+Requirements ([`suprahub.md`](suprahub.md) §10, REQ-1…REQ-13); (2) platform
+right — the change follows the SupraWays, the §15 quality attributes
+([`suprahub.md`](suprahub.md) §15), and conformance; (3) singularity —
+exactly one of everything, per the [`supralab.md`](supralab.md) §1 governing
+rule (full-stack, platform-wide, defined once, implemented once and only
+once). If any answer is no, the change doesn't proceed. Mechanism: the three
+checks each resolve through existing mechanisms (§10, §15, supralab §1) and
+are recorded in the §15 completion report (gitops §15). Landed as a gate;
+first applied as the named gate in #7131.
+
 
 ## 3. Per-capability ways
 
@@ -147,13 +427,25 @@ screen door modes, five dispatch modes, run kinds, attended/unattended money
 gate distinction, R1/R2/R3 residencies, JobExecutionMode axes, agent-backed
 stage guard, paid/saga compositions, the replacement way (SW-17: move a
 deterministic call to its one registered home, delete the old path, pin the
-move with the gate test), and SupraRec evidence fields.
+move with the gate test), and SupraRec evidence fields. **#7131
+landed:** residency-agnostic code (directive + ports, proven on R2), full
+deps with no `as never` (rule + #7007 precedent), one implementation
+irrespective of dispatch mode, the run ledger as the one record (D1
+`job_run_records`, DO table frozen), the thin-agent way, the Copilot way
+(assisted loop; general HITL stage type still open), the engine-improvement
+way, definition-as-data, the idempotent-start way, the one-workflow way, the
+merge-into-the-engine way, and the two-questions-plus-singularity gate.
+
 
 **Proposed or open:** a general SupraFlo HITL stage type (#6844), exec-mode
 combinatorial conformance (#6910), payment/saga one-engine stage adoption
 (#3554/#3555), context/dependency-bundle consolidation (#6998), configuration
-consolidation (#6899), and catalogue→D1 UX stage editing (#6897). SupraWay
-does not claim these as landed ways.
+consolidation (#6899), and catalogue→D1 UX stage editing (#6897). **#7131
+proposed:** failed-load-is-never-an-empty-state (error notice + Refresh exist
+in `JobsPanel.tsx`; suppressing the empty state on failed load does not),
+the Autopilot way, the loop way, the one-loop-two-modes way, the RSI
+self-learning way, and the sync-await way for pipeline runs (discrete-job
+precedent only). SupraWay does not claim these as landed ways.
 
 ## 5. W answers
 
@@ -187,6 +479,24 @@ that reader's validation, not copied into this document as a second list.
 | Stage-family ways | Families `stock`, `options`, `trading`, `payment`, `saga`, `strategy`, `goal`, `jobs`; stage ids validated by family | `STAGE_FAMILIES` |
 | Agent-backed/HITL ways | Agent-backed only when stage itself is agent; workflow steps do not call agent stubs; payment/saga/trade event waits landed in specific flows; general HITL stage type proposed/open | #6699, #6844 |
 | Paid/saga ways | Paid door → SupraPay gate → SupraFlo run → SupraPub delivery; saga paid screener → journey approval → trade leg → compensation/outcome; one-engine adoption open | #2041, #3554, #3555 |
+| Residency-agnostic code way (#7131) | Handlers depend on ports, not the host; same code on DO and/or Worker; residency is configuration; R2 preferred default | `supraflo.md` §2, `createWorkflowPorts.ts` |
+| Full-deps, no `as never` way (#7131) | Dispatcher passes full handler deps, typed; a cast hiding missing deps is forbidden; #7007 fix pattern | `workerSchedulesContext.ts`, #7007 |
+| Failed-load-is-never-an-empty-state way (#7131, PROPOSED) | Failed load shows error + Retry, never empty-state text; error notice + Refresh landed, empty-state suppression on failed load open | `JobsPanel.tsx` |
+| One-implementation-irrespective-of-dispatch-mode way (#7131) | Manual/scheduled dispatch to the same pipeline on the same residency; `job:screener` on `JobPipelineWorkflow` | `screenDispatch.ts`, `cfWorkflowAdapter.ts` |
+| Run-ledger-as-the-one-record way (#7131) | Run record in SupraRec D1 `job_run_records`; DO table frozen pre-cutover; #7131 does no migration/backfill | `jobRunRecordPorts.ts`, `suprarec.md` |
+| Thin-agent way (#7131) | Agent owns the turn + improvement loop; delegates logic/data/execution; never executes domain logic itself | `j-stack-workflow-engine.md`, #6699 |
+| Copilot way (#7131) | Human-in-the-loop assisted; agent proposes, human approves consequential steps; loop pauses at decision points; via SupraExp | `StockCopilotPanel.tsx`, #6844, #3661 |
+| Autopilot way (#7131, PROPOSED) | Fully autonomous 24/7 within mandate and budget; humans approve only exceptions (money, orders, irreversible) | `suprahub.md` §16.2 |
+| Loop way (#7131, PROPOSED) | Loop is a named resumable entity; state running/paused/resumed, sessions, universe, strategy set in D1; resume continues, never restarts | — (no loop entity on main) |
+| One-loop-two-modes way (#7131, PROPOSED) | Copilot/Autopilot are modes of the same loop; mode is SupraSet configuration, switchable without changing logic/data | — (depends on the loop way) |
+| RSI self-learning way (#7131, PROPOSED) | Outcomes in SupraRec, judged by SupraAud, evaluated by SupraSim; learning feeds strategy; improvement measured; loop never rewrites its own evaluation criteria | `suprahub.md` §7, §12.3, §14.7 |
+| Engine-improvement way (#7131) | Fix lands in SupraFlo so all jobs benefit; screener is first consumer, not only one | #6836, #6554, #7131 |
+| Definition-as-data way (#7131) | Job is a registered definition in SupraReg; engine executes it; pipeline is config, not code | `jobDefinitionCatalog.ts` |
+| Idempotent-start way (#7131) | Same run id returns the same run; safe to retry; SupraFlo run contract for every job | `cfWorkflowAdapter.ts`, `sagaLegPort.ts` |
+| Sync-await way (#7131, PROPOSED) | Manual door awaits a workflow run synchronously and returns its result; fire-and-forget for scheduled doors; discrete-job precedent only | `discreteJobDispatch.ts`, #7131 |
+| One-workflow way (#7131) | One host per job; all doors dispatch to it | #6836, #7131 |
+| Merge-into-the-engine way (#7131) | Unifying implementations merges capabilities into the engine, lossless/additive; survivor carries the union | #6836, #7131 |
+| Two-questions-plus-singularity way (#7131) | Governance gate: (1) right platform (§10 Requirements); (2) platform right (SupraWays, §15 quality attributes); (3) singularity — exactly one of everything | `supralab.md` §1, `suprahub.md` §10/§15 |
 | Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways | §3 above |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive

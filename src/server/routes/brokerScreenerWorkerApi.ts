@@ -83,10 +83,14 @@ export async function handleBrokerScreenerWorkerRoutes(
   }
 
   if (subPath === "/screener" || subPath.startsWith("/screener/")) {
+    // Issue #7131 — the screener read surface is D1/R2 (latest /
+    // report.pdf / report.xlsx / report.csv), so the Worker passes
+    // only `{ env }`: the DO-bound deps are optional on the handler
+    // (mount-provided) and every route that needs one guards for its
+    // absence with a coded 503. No `as never` stub.
     const res = await handleScreenerResearchRoutes(undefined, undefined, {
         env,
-        audit: auditFn,
-      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
+      }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
