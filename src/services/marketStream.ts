@@ -12,6 +12,17 @@
 import type { Env } from "../types";
 import { resolveMarketDataQuotes } from "./marketDataService";
 import {
+  isTickerPushPaused,
+  readTickerPushRecord,
+  saveTickerPushRecord,
+  tickerPushRecordIntervalSeconds,
+  tickerPushRecordStore,
+} from "./unifiedScheduleManagement";
+import {
+  resolveTickerPushIntervalSeconds,
+  TICKER_PUSH_INTERVAL_SECONDS,
+} from "../agents/tickerAgentName";
+import {
   getQuoteSource,
   type QuoteSource,
 } from "./quoteSourceSetting";
@@ -527,6 +538,24 @@ export async function handleMarketQuotesWebSocket(
     "bare"
   ).mode;
 
+  // Issue #6935 slice 2 — the ticker-push record is the feed's shared
+  // state (one D1 row, #4237). The store is best-effort: null when this
+  // host has no AGENT_DB binding (the pin tests call with no env) — the
+  // socket still serves quotes, unstamped (the kill-switch precedent:
+  // an unreadable store pushes).
+  const recordStore = tickerPushRecordStore(env);
+  // Interval resolution: the record wins, then the resolved context,
+  // then — only when there is no env at all (the pin-test path) — the
+  // handler's pre-existing 5s cadence. resolveTickerPushIntervalSeconds
+  // returns 3000 for an empty env (the file default), which would break
+  // the pin tests' 5050ms tick; production always passes env.
+  const fallbackIntervalSeconds = env
+    ? resolveTickerPushIntervalSeconds(env)
+    : TICKER_PUSH_INTERVAL_SECONDS;
+  const connectRecord = recordStore ? await readTickerPushRecord(recordStore) : null;
+  let currentIntervalSeconds =
+    tickerPushRecordIntervalSeconds(connectRecord) ?? fallbackIntervalSeconds;
+
   const sendLiveQuotes = async () => {
     try {
       if (subscribed.size === 0 || refreshInProgress) return;
@@ -551,13 +580,104 @@ export async function handleMarketQuotesWebSocket(
     }
   };
 
+  // Issue #6935 slice 2 — the tick loop is a self-rescheduling timeout
+  // chain (the fixed setInterval, timing-identical at constant interval;
+  // an operator cadence change applies within ≤2 cycles). The next
+  // timeout is scheduled at cycle START, before the async push work —
+  // the same fire-on-schedule property setInterval had (a slow refresh
+  // never delays the next fire).
+  let stopped = false;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const scheduleNext = () => {
+    if (stopped) return;
+    timeoutId = setTimeout(() => void runCycle(), currentIntervalSeconds * 1000);
+  };
+  const runCycle = async () => {
+    if (stopped) return;
+    scheduleNext();
+    // Issue #2443 — a cycle with zero subscriptions is a no-op BEFORE
+    // any D1 read or refresh. A pending trigger flag is NOT consumed
+    // by an unsubscribed cycle (§0.2).
+    if (subscribed.size === 0) return;
+    const record = recordStore ? await readTickerPushRecord(recordStore) : null;
+    // Re-resolve the interval for subsequent cycles from the fresh
+    // record; a store that cannot be read keeps the last interval.
+    currentIntervalSeconds =
+      tickerPushRecordIntervalSeconds(record) ?? currentIntervalSeconds;
+    // Issue #6503 G3 — a paused feed pushes nothing and stamps
+    // nothing; the flag survives and is honored after resume. The
+    // timer is kept: it is the only way the Worker notices a resume.
+    if (isTickerPushPaused(record)) return;
+    // A refresh already in flight means this cycle pushes nothing —
+    // stamp nothing and consume no flag; the next cycle pushes.
+    if (refreshInProgress) return;
+    const pendingTrigger =
+      typeof (record?.definition as Record<string, unknown> | undefined)
+        ?.triggerRequestedAt === "string";
+    await sendLiveQuotes();
+    // Issue #4237 — the push completed: stamp the record so the
+    // Schedules home sees the feed as live. Throttled: stamp only
+    // when the lastPushAt read at cycle start is older than one tick
+    // interval (or absent) — one stamp per interval globally, not one
+    // per connection per cycle. A pending-flag cycle stamps
+    // UNTHROTTLED and clears the flag in the same write (§0.2).
+    const nowIso = new Date().toISOString();
+    if (pendingTrigger) {
+      await saveTickerPushRecord(
+        recordStore,
+        { armed: true, lastPushAt: nowIso, triggerRequestedAt: null },
+        nowIso,
+        currentIntervalSeconds,
+      );
+    } else {
+      const lastPushAt = (record?.definition as Record<string, unknown> | undefined)
+        ?.lastPushAt;
+      const lastPushMs =
+        typeof lastPushAt === "string" ? Date.parse(lastPushAt) : Number.NaN;
+      if (!Number.isFinite(lastPushMs) || Date.now() - lastPushMs > currentIntervalSeconds * 1000) {
+        await saveTickerPushRecord(
+          recordStore,
+          { armed: true, lastPushAt: nowIso },
+          nowIso,
+          currentIntervalSeconds,
+        );
+      }
+    }
+  };
+
+  // Issue #4237 — arm stamp on connect (best-effort; skipped while
+  // paused — the record already says paused). A pending flag survives
+  // the arm stamp: the stamp omits triggerRequestedAt.
+  if (recordStore && !isTickerPushPaused(connectRecord)) {
+    await saveTickerPushRecord(
+      recordStore,
+      { armed: true, intervalSeconds: currentIntervalSeconds },
+      new Date().toISOString(),
+      currentIntervalSeconds,
+    );
+  }
+
   // Provider quotes are cached for 20–30 seconds, so this cadence reuses them
   // and only makes an upstream request when the cache expires.
-  const tickInterval = setInterval(() => void sendLiveQuotes(), 5000);
+  scheduleNext();
 
   const cleanup = () => {
-    clearInterval(tickInterval);
+    stopped = true;
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
     subscribed.clear();
+    // Issue #4237 — disarm stamp on close (best-effort, fire-and-
+    // forget; see E2: it can transiently show "idle" while another
+    // isolate still serves, and heals within one interval). A pending
+    // flag survives the disarm stamp: the stamp omits
+    // triggerRequestedAt.
+    if (recordStore) {
+      void saveTickerPushRecord(
+        recordStore,
+        { armed: false },
+        new Date().toISOString(),
+        currentIntervalSeconds,
+      );
+    }
   };
 
   ws.addEventListener("close", cleanup);
@@ -603,4 +723,46 @@ export async function handleMarketQuotesWebSocket(
       );
     }
   });
+}
+
+/**
+ * Issue #6935 slice 2 — accept a market-quotes WebSocket upgrade in the
+ * Worker (the single implementation's front door, replacing the
+ * TickerAgent dispatch in `server.ts`). Reads the `x-quote-*` header
+ * carriers from the upgrade request and passes them as handler opts
+ * (`scoped` stays undefined, as the agent's `onConnect` passed it);
+ * creates the `WebSocketPair`, accepts the server side, awaits the
+ * handler, and returns 101 with the client socket. A setup error
+ * surfaces as a 500 (fail-closed) and the server socket is closed on
+ * that path; record access inside the handler is best-effort, so a D1
+ * failure never turns the upgrade into a 500 — the socket still
+ * serves quotes, unstamped.
+ */
+export async function acceptMarketQuotesWebSocket(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const pair = new WebSocketPair();
+  const [clientWs, serverWs] = Object.values(pair);
+  serverWs.accept();
+  try {
+    await handleMarketQuotesWebSocket(serverWs, env, {
+      expiryMode: request.headers.get("x-quote-expiry-mode") ?? undefined,
+      streamProvenance: request.headers.get("x-quote-stream-provenance") ?? undefined,
+    });
+  } catch (err) {
+    try {
+      serverWs.close();
+    } catch {
+      // The socket is already gone; the 500 below is the surface.
+    }
+    return Response.json(
+      {
+        error:
+          err instanceof Error ? err.message : "Failed to accept market quotes WebSocket",
+      },
+      { status: 500 },
+    );
+  }
+  return new Response(null, { status: 101, webSocket: clientWs });
 }

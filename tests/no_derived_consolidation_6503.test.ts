@@ -54,8 +54,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import { TickerAgent } from "../src/agents/ticker-agent";
-import { liveMarketCache } from "../src/services/marketStream";
+import { handleMarketQuotesWebSocket, liveMarketCache } from "../src/services/marketStream";
 import { createPausedAgentSdkScheduleRecord } from "../src/services/agentScheduleCapability";
 import { refuseBelowFloorTiming } from "../src/services/scheduleFrequencyFloor";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
@@ -1326,6 +1325,40 @@ describe("6503 audit-before-write on the schedule control plane (G2)", () => {
 });
 
 describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
+  /** Mock WebSocket implementation for unit testing (same shape as tests/market_stream.test.ts). */
+  class MockDuplexWebSocket {
+    listeners: Record<string, ((event: any) => void)[]> = {};
+    sent: string[] = [];
+    closed = false;
+
+    addEventListener(event: string, cb: (e: any) => void) {
+      if (!this.listeners[event]) this.listeners[event] = [];
+      this.listeners[event].push(cb);
+    }
+
+    send(data: string) {
+      this.sent.push(data);
+    }
+
+    close(code?: number, reason?: string) {
+      this.closed = true;
+      for (const cb of this.listeners["close"] || []) {
+        cb({ code, reason });
+      }
+    }
+
+    async emitClientMessage(data: any) {
+      const payload = typeof data === "string" ? data : JSON.stringify(data);
+      for (const cb of this.listeners["message"] || []) {
+        await cb({ data: payload });
+      }
+    }
+
+    parsed() {
+      return this.sent.map((s) => JSON.parse(s));
+    }
+  }
+
   async function seed(mockD1: MockD1Database, record: UnifiedScheduleRecord) {
     const store = createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules;
     await store.save(record);
@@ -1655,7 +1688,7 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     expect(result.missed).toBe(1);
   });
 
-  it("ticker-push: a paused feed pushes nothing on the stale-alarm tick", async () => {
+  it("ticker-push: a paused feed pushes nothing on the tick", async () => {
     const mockD1 = new MockD1Database();
     await seed(
       mockD1,
@@ -1686,28 +1719,26 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
       },
       expiresAt: Date.now() + 60000,
     } as never);
-    const agent = Object.create(TickerAgent.prototype);
-    agent.env = { AGENT_DB: mockD1 };
-    const sent: string[] = [];
-    const conn = {
-      id: "conn-1",
-      state: { symbols: ["NVDA"] },
-      setState(s: unknown) {
-        (this as { state: unknown }).state = s;
-      },
-      send(m: string) {
-        sent.push(m);
-      },
-    };
-    agent.getConnections = () => [conn];
+    // Issue #6935 slice 2 — the tick is the handler's cycle now, not
+    // the agent's pushTicks: a paused record gates the cycle, and the
+    // stale alarmId on the record is inert (E5).
+    const ws = new MockDuplexWebSocket();
+    vi.useFakeTimers();
     vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
     try {
-      await agent.pushTicks();
+      await handleMarketQuotesWebSocket(ws as any, {
+        AGENT_DB: mockD1,
+        TICKER_PUSH_INTERVAL_S: "5",
+      } as any);
+      await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
+      await vi.advanceTimersByTimeAsync(5050);
     } finally {
       vi.unstubAllGlobals();
       liveMarketCache.clear();
+      vi.useRealTimers();
     }
-    expect(sent).toHaveLength(0);
+    expect(ws.parsed().filter((f: { type: string }) => f.type === "ticks")).toHaveLength(0);
+    ws.close();
   });
 
   it("ticker-push: an unpaused feed still pushes on the tick", async () => {
@@ -1741,30 +1772,27 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
       },
       expiresAt: Date.now() + 60000,
     } as never);
-    const agent = Object.create(TickerAgent.prototype);
-    agent.env = { AGENT_DB: mockD1 };
-    const sent: string[] = [];
-    const conn = {
-      id: "conn-1",
-      state: { symbols: ["NVDA"] },
-      setState(s: unknown) {
-        (this as { state: unknown }).state = s;
-      },
-      send(m: string) {
-        sent.push(m);
-      },
-    };
-    agent.getConnections = () => [conn];
+    // Issue #6935 slice 2 — the tick is the handler's cycle now, not
+    // the agent's pushTicks.
+    const ws = new MockDuplexWebSocket();
+    vi.useFakeTimers();
     vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
     try {
-      await agent.pushTicks();
+      await handleMarketQuotesWebSocket(ws as any, {
+        AGENT_DB: mockD1,
+        TICKER_PUSH_INTERVAL_S: "5",
+      } as any);
+      await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
+      await vi.advanceTimersByTimeAsync(5050);
     } finally {
       vi.unstubAllGlobals();
       liveMarketCache.clear();
+      vi.useRealTimers();
     }
-    const ticks = sent.map((s) => JSON.parse(s)).filter((f: { type: string }) => f.type === "ticks");
+    const ticks = ws.parsed().filter((f: { type: string }) => f.type === "ticks");
     expect(ticks.length).toBeGreaterThanOrEqual(1);
     expect(ticks[0].ticks.map((q: { symbol: string }) => q.symbol)).toEqual(["NVDA"]);
+    ws.close();
   });
 });
 

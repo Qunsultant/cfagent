@@ -165,6 +165,7 @@ import {
   pauseSchedulesInScope,
   pauseUnifiedSchedule,
   pausedScreenScheduleToRecord,
+  requestTickerPushTrigger,
   resumeSchedulesInScope,
   resumeUnifiedSchedule,
   screenScheduleToRecord,
@@ -198,6 +199,7 @@ import {
 import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../../services/scheduleWatchdog";
 import {
   TICKER_INSTANCE_NAME,
+  resolveTickerPushIntervalSeconds,
   resolveTickerPushStaleAfterIntervals,
 } from "../../../agents/tickerAgentName";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
@@ -562,9 +564,10 @@ export function resolveTrustedScheduleIdentity(input: {
 
 /**
  * Issue #3121 #4237 — the ticker-push row for the Schedules home
- * list. The record lives in the TickerAgent's own store (ADR 0029
- * D-0), so the list reads it through the typed RPC and appends its
- * list item (interval + last push + derived health). Best-effort:
+ * list. The record lives in the D1 unified store (#6503), so the list
+ * reads it through the agent's typed record RPC (the record-only RPC
+ * surface) and appends its list item (interval + last push + derived
+ * health). Best-effort:
  * an unbound namespace, a failed RPC, a null record, or a record of
  * another kind omits the row and logs a warning — the list never
  * fails because the live feed cannot be reached. The health
@@ -1246,8 +1249,9 @@ export async function handleSchedulesRoutes(
       resolveFloor: () => resolveEffectiveScheduleFloor(deps.agentCtx.storage.sql, deps.env).seconds,
     });
     // Issue #4352 — the ticker push is schedulable like any other job. Its
-    // record lives in the TickerAgent's own DO (ADR 0029 D-0), so pause /
-    // resume / cadence go through that host's typed RPC, not the local store.
+    // record lives in the D1 unified store (#6503), so pause / resume /
+    // cadence go through the agent's typed record RPC, not a direct
+    // store write from this route.
     const tickerPushStub = () =>
       actorGateway.stub<TickerPushRecordStub>(deps.env.TICKER_AGENT, TICKER_INSTANCE_NAME);
     const subpathId = (p: string): string => {
@@ -1312,8 +1316,10 @@ export async function handleSchedulesRoutes(
         { store: unifiedStore(), alarms },
         typeParam ?? undefined,
       );
-      // Issue #3121 #4237 — the ticker-push row is not in this
-      // store (it lives in the TickerAgent); append it when the
+      // Issue #3121 #4237 — the ticker-push row is rendered from the
+      // agent's record RPC read (the same D1 row, read through the
+      // typed RPC so the list item carries the live facts + derived
+      // health), not from the unified list above; append it when the
       // feed answers, under the same ?type= filter as the rest.
       const tickerItem = await readTickerPushListItem(deps.env);
       if (tickerItem && (!typeParam || tickerItem.type === typeParam)) {
@@ -1428,7 +1434,18 @@ export async function handleSchedulesRoutes(
       if (feed?.state === "paused") {
         return { ok: false, error: "The live feed is paused — resume it before triggering." };
       }
-      await stub.triggerTickerPush();
+      // Issue #6935 slice 2 (B1) — Trigger Now sets the D1 flag, picked
+      // up by the Worker's next tick cycle; the immediate push is gone
+      // with the agent's WS loop. The paused check above is the
+      // first-chance guard; the helper re-checks (TOCTOU second chance).
+      const triggered = await requestTickerPushTrigger(
+        unifiedStore(),
+        new Date().toISOString(),
+        resolveTickerPushIntervalSeconds(deps.env),
+      );
+      if (!triggered.ok) {
+        return { ok: false, error: "The live feed is paused — resume it before triggering." };
+      }
       return { ok: true };
     };
 
@@ -2680,11 +2697,18 @@ export async function handleSchedulesRoutes(
           changedBy: triggerGate.caller.login,
           callerLevel: triggerGate.caller.kind,
         };
-        // Issue #4389 — Trigger Now is every row's action: for the live feed it
-        // pushes to the connected clients once, now, through its own DO.
+        // Issue #4389 — Trigger Now is every row's action. Issue #6935
+        // slice 2 (B1) — for the live feed it sets the D1 flag
+        // (`triggerRequestedAt`), picked up by the Worker's next tick
+        // cycle: the route answers success when the flag is RECORDED,
+        // before any push (the #4389 weakening — a failing push no
+        // longer surfaces here, and with no clients connected the flag
+        // is never consumed yet the route said success; the flag is a
+        // durable D1 record, honored by the next cycle that can push,
+        // surviving disconnects and pauses). The paused check uses the
+        // gate's already-loaded record, not a second stub read.
         if (scheduleId === TICKER_PUSH_RECORD_ID) {
-          const feed = await tickerPushStub().getTickerPushRecord();
-          if (feed?.state === "paused") {
+          if (triggerGate.record?.state === "paused") {
             return Response.json(
               { success: false, error: "The live feed is paused — resume it before triggering." },
               { status: 409 },
@@ -2694,7 +2718,19 @@ export async function handleSchedulesRoutes(
           // paused check above (a 409 consumes no chain record).
           const triggerAuditRefusal = await auditScheduleControlBeforeWrite(deps, triggerGate.caller, "schedule.triggered", scheduleId);
           if (triggerAuditRefusal) return triggerAuditRefusal;
-          await tickerPushStub().triggerTickerPush();
+          const triggerSet = await requestTickerPushTrigger(
+            unifiedStore(),
+            new Date().toISOString(),
+            resolveTickerPushIntervalSeconds(deps.env),
+          );
+          if (!triggerSet.ok) {
+            // TOCTOU second chance: the feed paused between the gate's
+            // read and the flag-set; same 409 as the check above.
+            return Response.json(
+              { success: false, error: "The live feed is paused — resume it before triggering." },
+              { status: 409 },
+            );
+          }
           deps.audit("schedule.triggered", "orchestrator", { scheduleId, callback: "pushTicks", ...triggerAttribution });
           return Response.json({ success: true, scheduleId, callback: "pushTicks" });
         }

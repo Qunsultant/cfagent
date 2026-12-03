@@ -157,8 +157,8 @@ describe("4389-P06 the feed's Details and Trigger are real", () => {
     expect(route).toContain("tickerPushRecordToListItem(");
   });
 
-  it("the route triggers the feed once, refusing while paused", () => {
-    expect(route).toContain("tickerPushStub().triggerTickerPush()");
+  it("the route sets the flag, refusing while paused", () => {
+    expect(route).toContain("requestTickerPushTrigger(");
     expect(route).toContain("The live feed is paused — resume it before triggering.");
   });
 });

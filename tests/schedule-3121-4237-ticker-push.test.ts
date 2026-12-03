@@ -10,10 +10,16 @@
  * Decision recorded on Qunsultant/cfagent#4237 (comment 6826841267):
  * record-only; one record, updated in place; health derived from
  * lastPushAt vs interval x stale-after-intervals; the record lives
- * in the TickerAgent's own store (ADR 0029 D-0) and the list route
- * reads it through a typed RPC, best-effort.
+ * in the D1 unified store (#6503) and the list route reads it through
+ * the agent's typed record RPC, best-effort.
+ *
+ * Issue #6935 slice 2 — the WS loop moved out of the agent into
+ * `handleMarketQuotesWebSocket` (the single implementation). The
+ * record tests below drive the handler; the agent keeps only the
+ * record RPCs. Trigger Now is a D1 flag (`triggerRequestedAt`),
+ * picked up by the next tick cycle — see the flag describe below.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   UNIFIED_SCHEDULE_KINDS,
@@ -30,7 +36,13 @@ import {
   deleteUnifiedSchedule,
   triggerUnifiedSchedule,
   updateUnifiedSchedule,
+  requestTickerPushTrigger,
+  saveTickerPushRecord,
 } from "../src/services/unifiedScheduleManagement";
+import {
+  handleMarketQuotesWebSocket,
+  liveMarketCache,
+} from "../src/services/marketStream";
 import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -45,41 +57,76 @@ function source(rel: string): string {
   return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 }
 
-/** Minimal stand-in for an SDK Connection: id + state + send capture. */
-class FakeConnection {
-  id: string;
-  state: any = undefined;
+/** Mock WebSocket implementation for unit testing (same shape as tests/market_stream.test.ts). */
+class MockDuplexWebSocket {
+  listeners: Record<string, ((event: any) => void)[]> = {};
   sent: string[] = [];
-  constructor(id: string) {
-    this.id = id;
+  closed = false;
+
+  addEventListener(event: string, cb: (e: any) => void) {
+    if (!this.listeners[event]) this.listeners[event] = [];
+    this.listeners[event].push(cb);
   }
-  setState(s: any) {
-    this.state = s;
+
+  send(data: string) {
+    this.sent.push(data);
   }
-  send(m: string) {
-    this.sent.push(m);
+
+  close(code?: number, reason?: string) {
+    this.closed = true;
+    for (const cb of this.listeners["close"] || []) {
+      cb({ code, reason });
+    }
   }
+
+  async emitClientMessage(data: any) {
+    const payload = typeof data === "string" ? data : JSON.stringify(data);
+    for (const cb of this.listeners["message"] || []) {
+      await cb({ data: payload });
+    }
+  }
+
+  parsed() {
+    return this.sent.map((s) => JSON.parse(s));
+  }
+}
+
+function mkTick(symbol: string, price: number): any {
+  return {
+    symbol,
+    name: symbol,
+    type: "stock",
+    price,
+    formattedPrice: `$${price}.00`,
+    change: 1,
+    formattedChange: "+0.50%",
+    changePercent: 0.5,
+    bid: price - 0.01,
+    ask: price + 0.01,
+    formattedBid: `$${price - 0.01}`,
+    formattedAsk: `$${price + 0.01}`,
+    volume: "10.0M",
+    isPositive: true,
+    timestamp: Date.now(),
+    source: "Yahoo Finance",
+  };
 }
 
 /**
  * Instantiate the agent without a Durable Object runtime, the
  * ticker-test idiom (tests/ticker_idle_cancel_2443.test.ts): the
- * methods under test touch only overridable scheduler/connection
- * methods plus the defensive store seam (agent.ctx) — never a real DO.
+ * record RPCs under test touch only the D1 store through the shared
+ * helpers — never ctx, never a schedule.
  *
- * Issue #6503 — the feed record lives in D1 now (the
- * tickerScheduleStore is the D1 port over env.AGENT_DB), so the
- * agent takes a MockD1Database; reads go through the D1 port too.
+ * Issue #6503 — the feed record lives in D1 now (the store is the D1
+ * port over env.AGENT_DB), so the agent takes a MockD1Database.
+ * Issue #6935 slice 2 — the agent keeps only the record RPCs; the
+ * WS loop lives in `handleMarketQuotesWebSocket`, so the feed tests
+ * below drive the handler, not the agent.
  */
-function bareAgent(sql?: MockSqlStorage, mockD1?: MockD1Database): any {
+function bareAgent(mockD1?: MockD1Database): any {
   const agent = Object.create(TickerAgent.prototype);
   agent.env = mockD1 ? { AGENT_DB: mockD1 } : {};
-  if (sql) agent.ctx = { storage: { sql } };
-  agent.scheduleEvery = async (secs: number, cb: string) => {
-    return { id: "sched-1", callback: cb };
-  };
-  agent.listSchedules = async () => [];
-  agent.cancelSchedule = async (_id: string) => true;
   return agent;
 }
 
@@ -186,6 +233,18 @@ describe("4237 ticker push health (stopped push is visible, idle is not missed)"
     expect(tickerPushHealth(healthRecord("2026-11-12T10:00:00.000Z", false), nowMs, 2)).toBe("idle");
   });
 
+  it("is idle, not stale, when the feed is paused even if armed (cadence set while paused, #6935 slice 2)", () => {
+    // setTickerPushInterval is one write ({armed: true,
+    // intervalSeconds}), so a cadence set on a paused feed leaves
+    // armed:true on the record. The pause is what stops the push,
+    // so health reads the pause, not the armed bit.
+    const pausedArmed = tickerPushScheduleToRecord(
+      { intervalSeconds: 900, armed: true, paused: true, lastPushAt: "2026-11-12T10:00:00.000Z" },
+      "2026-11-12T10:00:00.000Z",
+    );
+    expect(tickerPushHealth(pausedArmed, nowMs, 2)).toBe("idle");
+  });
+
   it("falls back to createdAt when armed but never pushed", () => {
     // Armed 10 min ago, no push yet: within the threshold.
     expect(tickerPushHealth(healthRecord(undefined, true, "2026-11-12T14:50:00.000Z"), nowMs, 2)).toBe("healthy");
@@ -234,80 +293,295 @@ describe("4237 list item (Schedules home row)", () => {
   });
 });
 
-describe("4237 TickerAgent records its own feed (best-effort, never breaks the feed)", () => {
-  it("onStart with listeners arms and records the push (armed, alarm id, interval)", async () => {
-    const sql = new MockSqlStorage();
+describe("4237 the Worker handler records the feed (best-effort, never breaks the feed)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    liveMarketCache.clear();
+    liveMarketCache.set("NVDA", { tick: mkTick("NVDA", 200), expiresAt: Date.now() + 60000 });
+    // The background refresh must not reach the network in this test:
+    // its failure is the contract path (last known quote stays visible).
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    liveMarketCache.clear();
+    vi.useRealTimers();
+  });
+
+  it("connect arms and records the push (armed, interval; no alarm id anymore)", async () => {
     const mockD1 = new MockD1Database();
-    const agent = bareAgent(sql, mockD1);
-    agent.getConnections = () => [new FakeConnection("conn-1")];
-    await agent.onStart();
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, { AGENT_DB: mockD1 } as any);
     const stored = await d1TickerRecord(mockD1);
     expect(stored?.kind).toBe("ticker-push");
     expect(stored?.state).toBe("active");
     expect((stored?.definition as any).armed).toBe(true);
-    expect(stored?.alarmId).toBe("sched-1");
     // Phase 3 (#6550): TICKER_PUSH_INTERVAL_S moved to
     // environment.config.json (defaults.polling.tickerPushIntervalS,
-    // 3000), so the bare agent's empty env now resolves to the FILE
-    // interval, not the code constant (5).
+    // 3000), so the bare env now resolves to the FILE interval, not
+    // the code constant (5).
     expect((stored?.definition as any).intervalSeconds).toBe(3000);
+    // Issue #6935 slice 2 (E5): no alarm is ever minted anymore, so
+    // no alarmId is written — the field persists inert, never set.
+    expect(stored?.alarmId).toBeUndefined();
+    ws.close();
   });
 
-  it("pushTicks stamps lastPushAt on the record", async () => {
-    const sql = new MockSqlStorage();
+  it("a tick cycle stamps lastPushAt on the record", async () => {
     const mockD1 = new MockD1Database();
-    const agent = bareAgent(sql, mockD1);
-    const conn = new FakeConnection("conn-1");
-    conn.setState({ symbols: [], expiryMode: "continuity", streamProvenance: "bare" });
-    agent.getConnections = () => [conn];
-    await agent.pushTicks();
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, {
+      AGENT_DB: mockD1,
+      TICKER_PUSH_INTERVAL_S: "5",
+    } as any);
+    await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
+    await vi.advanceTimersByTimeAsync(5050);
+    const ticks = ws.parsed().filter((f: any) => f.type === "ticks");
+    expect(ticks.length).toBeGreaterThanOrEqual(1);
+    expect(ticks[0].ticks.map((q: any) => q.symbol)).toEqual(["NVDA"]);
     const stored = await d1TickerRecord(mockD1);
     expect(stored?.kind).toBe("ticker-push");
     expect(typeof (stored?.definition as any).lastPushAt).toBe("string");
     expect((stored?.definition as any).armed).toBe(true);
+    ws.close();
   });
 
-  it("last disconnect records the feed as disarmed (idle, not missed)", async () => {
-    const sql = new MockSqlStorage();
+  it("close records the feed as disarmed (idle, not missed)", async () => {
     const mockD1 = new MockD1Database();
-    const agent = bareAgent(sql, mockD1);
-    const closing = new FakeConnection("conn-1");
-    agent.getConnections = () => [closing];
-    await agent.onClose(closing, 1000, "", true);
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, {
+      AGENT_DB: mockD1,
+      TICKER_PUSH_INTERVAL_S: "5",
+    } as any);
+    expect((await d1TickerRecord(mockD1))?.definition.armed).toBe(true);
+    ws.close();
+    // The disarm stamp is fire-and-forget from cleanup: flush it.
+    await vi.advanceTimersByTimeAsync(0);
     const stored = await d1TickerRecord(mockD1);
     expect(stored?.kind).toBe("ticker-push");
     expect((stored?.definition as any).armed).toBe(false);
   });
 
   it("a store failure never breaks the push (record write is best-effort)", async () => {
-    const sql = new MockSqlStorage();
-    sql.exec = () => {
-      throw new Error("sqlite unavailable");
-    };
-    const agent = bareAgent(sql as any);
-    const conn = new FakeConnection("conn-1");
-    conn.setState({ symbols: [], expiryMode: "continuity", streamProvenance: "bare" });
-    agent.getConnections = () => [conn];
-    await expect(agent.pushTicks()).resolves.toBeUndefined();
+    // No env at all: the store is null, the socket still serves
+    // quotes, unstamped (the kill-switch precedent).
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any);
+    await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
+    await vi.advanceTimersByTimeAsync(5050);
+    const ticks = ws.parsed().filter((f: any) => f.type === "ticks");
+    expect(ticks.length).toBeGreaterThanOrEqual(1);
+    ws.close();
   });
 
   it("exposes the record for the list route's RPC read", async () => {
-    const sql = new MockSqlStorage();
     const mockD1 = new MockD1Database();
-    const agent = bareAgent(sql, mockD1);
+    const agent = bareAgent(mockD1);
     expect(await agent.getTickerPushRecord()).toBeNull();
-    agent.getConnections = () => [new FakeConnection("conn-1")];
-    await agent.onStart();
+    await agent.resumeTickerPush();
     const record = await agent.getTickerPushRecord();
     expect(record?.id).toBe("ticker-push");
     expect(record?.kind).toBe("ticker-push");
   });
 
-  it("with no DO storage the agent runs without recording (test doubles)", async () => {
+  it("with no store the agent runs without recording (test doubles)", async () => {
     const agent = bareAgent();
-    agent.getConnections = () => [new FakeConnection("conn-1")];
-    await agent.onStart();
+    await agent.resumeTickerPush();
     await expect(agent.getTickerPushRecord()).resolves.toBeNull();
+  });
+});
+
+describe("4237 Trigger Now flag (B1, #6935 slice 2)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    liveMarketCache.clear();
+    liveMarketCache.set("NVDA", { tick: mkTick("NVDA", 200), expiresAt: Date.now() + 60000 });
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    liveMarketCache.clear();
+    vi.useRealTimers();
+  });
+
+  function d1Store(mockD1: MockD1Database) {
+    return createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules;
+  }
+
+  it("the builder sets the flag from a string", () => {
+    const rec = tickerPushScheduleToRecord(
+      { intervalSeconds: 5, armed: true, triggerRequestedAt: "2026-12-03T00:00:00.000Z" },
+      "2026-12-03T00:00:00.000Z",
+    );
+    expect((rec.definition as any).triggerRequestedAt).toBe("2026-12-03T00:00:00.000Z");
+  });
+
+  it("the builder clears the flag on null", () => {
+    const flagged = tickerPushScheduleToRecord(
+      { intervalSeconds: 5, armed: true, triggerRequestedAt: "2026-12-03T00:00:00.000Z" },
+      "2026-12-03T00:00:00.000Z",
+    );
+    const cleared = tickerPushScheduleToRecord(
+      { intervalSeconds: 5, armed: true, triggerRequestedAt: null },
+      "2026-12-03T00:01:00.000Z",
+      flagged,
+    );
+    expect((cleared.definition as any).triggerRequestedAt).toBeUndefined();
+    expect(cleared.createdAt).toBe(flagged.createdAt);
+  });
+
+  it("the builder preserves the flag when the field is absent (arm / disarm / pause / resume / cadence)", () => {
+    const flagged = tickerPushScheduleToRecord(
+      { intervalSeconds: 5, armed: true, triggerRequestedAt: "2026-12-03T00:00:00.000Z" },
+      "2026-12-03T00:00:00.000Z",
+    );
+    const disarmed = tickerPushScheduleToRecord(
+      { intervalSeconds: 5, armed: false },
+      "2026-12-03T00:01:00.000Z",
+      flagged,
+    );
+    expect((disarmed.definition as any).triggerRequestedAt).toBe("2026-12-03T00:00:00.000Z");
+    const paused = tickerPushScheduleToRecord(
+      { intervalSeconds: 5, armed: false, paused: true },
+      "2026-12-03T00:02:00.000Z",
+      disarmed,
+    );
+    expect((paused.definition as any).triggerRequestedAt).toBe("2026-12-03T00:00:00.000Z");
+  });
+
+  it("requestTickerPushTrigger creates the record when missing", async () => {
+    const mockD1 = new MockD1Database();
+    const store = d1Store(mockD1);
+    const result = await requestTickerPushTrigger(store, "2026-12-03T00:00:00.000Z", 5);
+    expect(result).toEqual({ ok: true });
+    const stored = await store.get("ticker-push");
+    expect((stored?.definition as any).armed).toBe(true);
+    expect((stored?.definition as any).intervalSeconds).toBe(5);
+    expect((stored?.definition as any).triggerRequestedAt).toBe("2026-12-03T00:00:00.000Z");
+  });
+
+  it("requestTickerPushTrigger refuses a paused feed and writes no flag", async () => {
+    const mockD1 = new MockD1Database();
+    const store = d1Store(mockD1);
+    await saveTickerPushRecord(
+      store,
+      { armed: false, paused: true },
+      "2026-12-03T00:00:00.000Z",
+      5,
+    );
+    const result = await requestTickerPushTrigger(store, "2026-12-03T00:01:00.000Z", 5);
+    expect(result).toEqual({ ok: false, reason: "paused" });
+    const stored = await store.get("ticker-push");
+    expect((stored?.definition as any).triggerRequestedAt).toBeUndefined();
+  });
+
+  it("requestTickerPushTrigger sets the flag on an existing record, preserving the rest", async () => {
+    const mockD1 = new MockD1Database();
+    const store = d1Store(mockD1);
+    await saveTickerPushRecord(
+      store,
+      { armed: true, intervalSeconds: 900, lastPushAt: "2026-12-03T00:00:00.000Z" },
+      "2026-12-03T00:00:00.000Z",
+      5,
+    );
+    const result = await requestTickerPushTrigger(store, "2026-12-03T00:01:00.000Z", 5);
+    expect(result).toEqual({ ok: true });
+    const stored = await store.get("ticker-push");
+    expect((stored?.definition as any).triggerRequestedAt).toBe("2026-12-03T00:01:00.000Z");
+    expect((stored?.definition as any).intervalSeconds).toBe(900);
+    expect((stored?.definition as any).lastPushAt).toBe("2026-12-03T00:00:00.000Z");
+  });
+
+  it("a pending flag is consumed by the next subscribed cycle", async () => {
+    const mockD1 = new MockD1Database();
+    const store = d1Store(mockD1);
+    await requestTickerPushTrigger(store, "2026-12-03T00:00:00.000Z", 5);
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, {
+      AGENT_DB: mockD1,
+      TICKER_PUSH_INTERVAL_S: "5",
+    } as any);
+    await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
+    await vi.advanceTimersByTimeAsync(5050);
+    const ticks = ws.parsed().filter((f: any) => f.type === "ticks");
+    expect(ticks.length).toBeGreaterThanOrEqual(1);
+    const stored = await store.get("ticker-push");
+    expect((stored?.definition as any).triggerRequestedAt).toBeUndefined();
+    expect(typeof (stored?.definition as any).lastPushAt).toBe("string");
+    ws.close();
+  });
+
+  it("a pending flag is NOT consumed by an unsubscribed cycle", async () => {
+    const mockD1 = new MockD1Database();
+    const store = d1Store(mockD1);
+    await requestTickerPushTrigger(store, "2026-12-03T00:00:00.000Z", 5);
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, {
+      AGENT_DB: mockD1,
+      TICKER_PUSH_INTERVAL_S: "5",
+    } as any);
+    await vi.advanceTimersByTimeAsync(5050);
+    expect(ws.parsed().filter((f: any) => f.type === "ticks")).toHaveLength(0);
+    const stored = await store.get("ticker-push");
+    expect((stored?.definition as any).triggerRequestedAt).toBe("2026-12-03T00:00:00.000Z");
+    expect((stored?.definition as any).lastPushAt).toBeUndefined();
+    ws.close();
+  });
+
+  it("a pending flag survives a paused cycle and is honored after resume", async () => {
+    const mockD1 = new MockD1Database();
+    const store = d1Store(mockD1);
+    await requestTickerPushTrigger(store, "2026-12-03T00:00:00.000Z", 5);
+    await saveTickerPushRecord(
+      store,
+      { armed: false, paused: true },
+      "2026-12-03T00:01:00.000Z",
+      5,
+    );
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, {
+      AGENT_DB: mockD1,
+      TICKER_PUSH_INTERVAL_S: "5",
+    } as any);
+    await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
+    await vi.advanceTimersByTimeAsync(5050);
+    expect(ws.parsed().filter((f: any) => f.type === "ticks")).toHaveLength(0);
+    let stored = await store.get("ticker-push");
+    expect((stored?.definition as any).triggerRequestedAt).toBe("2026-12-03T00:00:00.000Z");
+    await saveTickerPushRecord(
+      store,
+      { armed: true, paused: false },
+      "2026-12-03T00:02:00.000Z",
+      5,
+    );
+    await vi.advanceTimersByTimeAsync(5050);
+    const ticks = ws.parsed().filter((f: any) => f.type === "ticks");
+    expect(ticks.length).toBeGreaterThanOrEqual(1);
+    stored = await store.get("ticker-push");
+    expect((stored?.definition as any).triggerRequestedAt).toBeUndefined();
+    expect(typeof (stored?.definition as any).lastPushAt).toBe("string");
+    ws.close();
+  });
+
+  it("arm and disarm stamps preserve a pending flag", async () => {
+    const mockD1 = new MockD1Database();
+    const store = d1Store(mockD1);
+    await requestTickerPushTrigger(store, "2026-12-03T00:00:00.000Z", 5);
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, {
+      AGENT_DB: mockD1,
+      TICKER_PUSH_INTERVAL_S: "5",
+    } as any);
+    expect(((await store.get("ticker-push"))?.definition as any).triggerRequestedAt).toBe(
+      "2026-12-03T00:00:00.000Z",
+    );
+    ws.close();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(((await store.get("ticker-push"))?.definition as any).triggerRequestedAt).toBe(
+      "2026-12-03T00:00:00.000Z",
+    );
   });
 });
 
