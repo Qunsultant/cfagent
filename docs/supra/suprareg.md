@@ -118,6 +118,55 @@ their stages for control-plane/UI addressing. It is a declaration surface over
 registered runtime facts, not a second engine: stage ids, retry buckets, and
 checkpoint claims reuse the existing vocabularies and pins.
 
+### API registry
+
+`API_ENDPOINT_CATALOG` (`src/client/iaaaEndpointCatalog.ts:61`) is the one
+API catalogue: each entry is one route, identified by method+path, with its
+handler, door, and owner. `buildOpenApiSpec()` (`src/security/openapiSpec.ts:987`)
+derives the one OpenAPI spec from it (plus `COMMERCIAL_ROUTES` and
+`PLATFORM_ROUTES`). A route is registered when it appears in the catalogue
+and in the spec the generator derives from it.
+
+The validating reader is the OpenAPI drift check (`src/api/openApiDrift.ts`)
+over `API_INGRESS_ROUTES`: it proves the ingress surface matches the spec.
+Its coverage today is 14 ingress routes only — the rest of the catalogue
+(~100+ paths) is unchecked, so the drift check proves the ingress surface,
+not the whole catalogue. A catalogue-completeness pin does not exist yet;
+widening the drift check beyond the ingress routes is #6439 scope item 5.
+
+Forbidden alternatives: a second hand-maintained catalogue —
+`REST_APIS_CATALOG` (`src/client/restEndpointsData.ts:33`), whose retirement
+is #7055 (open); a route defined outside the catalogue inventory (the hunt
+routes are defined three times today — chanfana app, catalogue entries, and
+`HUNT_SPEC_PATHS` — unified by #7056, open); a second spec generator —
+`huntOpenApiDocument()` (`src/api/huntHonoApp.ts:670`), whose retirement is
+#7059 (open, blocked on #7056 for the chanfana half).
+
+### MCP registry
+
+`buildMcpCatalog()` (`src/mcps/openaimp/catalog.ts:58`) is the one generated
+MCP catalogue, derived from `McpToolFactory.getToolDefinitions()`
+(`src/services/platformCommandRegistry.ts:53`; `McpToolFactory` is
+`PlatformCommandRegistry`). Each tool is registered once in the factory; tool
+identity is the tool name. The catalogue is served at `GET /api/mcp/catalog`
+(`src/server/routes/platform.ts:350`) and the client reads it through
+`src/client/mcpCatalog.ts`. Landed via #6438.
+
+The validating reader is the completeness pin
+(`tests/mcp_registry_completeness_5041.test.ts`): it proves the catalogue is
+generated from the factory. Its own lists are not yet clean — the QUEUED list
+holds 33 dead names and the sync set holds 10 unregistered names, both
+rotting silently until #6439 scope item 4 fixes the pin — so the pin proves
+the catalogue's derivation, not that the pin's lists are current.
+
+Forbidden alternatives: a hand-written tool list beside the factory
+(`src/client/mcpEndpointsData.deprecated.ts` is frozen; deletion only at zero
+consumers plus an owner decision); a tool outside the factory. One limit on
+what "registered" covers today: each tool's schema is hand-written twice —
+a `jsonSchema` literal and a `zodSchema` in `IMcpToolCommand`
+(`src/patterns/interfaces.ts:230-241`) — with no pin that they match; zod as
+the single schema source is #6439 scope item 2.
+
 ## 3. Boundaries
 
 - **SupraReg vs SupraSet:** SupraReg says what may be selected and what it is
