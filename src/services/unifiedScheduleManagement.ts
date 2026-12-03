@@ -33,11 +33,15 @@
  * module is retired by #3123 (see scheduleManagement.deprecated.ts).
  */
 import { buildSchedulePayload, SCREENING_SCHEDULE_CALLBACKS } from "../trading";
+import type { Env } from "../types";
+import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
 import type {
+  ScheduleStore,
   UnifiedScheduleKind,
   UnifiedScheduleRecord,
   UnifiedScheduleState,
 } from "../data/unifiedSchedulePorts";
+import { TICKER_PUSH_CALLBACK } from "../agents/tickerAgentName";
 import { carryScheduleProvenance, provenanceFromPayload, stampScheduleProvenance, systemProvenance } from "./consolidatedScheduling";
 import type { ScheduleProvenance } from "../schedule";
 import { isBuiltinScheduledGoalId } from "../config/builtinScheduledGoals";
@@ -1468,6 +1472,17 @@ export interface TickerPushRecordInput {
   armed: boolean;
   /** Issue #4352 — the operator paused the feed; a pause survives every start. */
   paused?: boolean;
+  /**
+   * Issue #6935 slice 2 (B1) — a pending Trigger Now: a string sets the
+   * flag (the value is the ISO-8601 request time), `null` CLEARS it,
+   * absent PRESERVES whatever the existing record carries. Deliberately
+   * unlike `alarmId` below, where `null` means "don't overwrite": a
+   * trigger flag must be clearable by a write that carries no other
+   * fact, and a write that carries no flag must never clear a pending
+   * one. Every non-trigger record write omits the field, so a pending
+   * flag survives arm / disarm / pause / resume / cadence writes.
+   */
+  triggerRequestedAt?: string | null;
 }
 
 /**
@@ -1498,18 +1513,32 @@ export function tickerPushScheduleToRecord(
     existing?.definition !== undefined &&
     (existing.definition as Record<string, unknown>).paused === true;
   const paused = input.paused ?? prevPaused;
+  // Issue #6935 slice 2 (B1) — the trigger flag's three-state encoding:
+  // null clears, a string sets, absent preserves the existing value.
+  // Unlike `alarmId` below, null here is a real instruction, not
+  // "don't overwrite" — see the input doc above.
+  const prevTriggerRequestedAt =
+    existing?.definition !== undefined &&
+    typeof (existing.definition as Record<string, unknown>).triggerRequestedAt === "string"
+      ? ((existing.definition as Record<string, unknown>).triggerRequestedAt as string)
+      : undefined;
+  const triggerRequestedAt =
+    input.triggerRequestedAt === null
+      ? undefined
+      : (input.triggerRequestedAt ?? prevTriggerRequestedAt);
   return {
     id: TICKER_PUSH_RECORD_ID,
     kind: "ticker-push",
     state: paused ? "paused" : "active",
-    callback: "pushTicks",
+    callback: TICKER_PUSH_CALLBACK,
     definition: {
       type: "interval",
-      callback: "pushTicks",
+      callback: TICKER_PUSH_CALLBACK,
       intervalSeconds: input.intervalSeconds,
       armed: input.armed,
       paused,
       ...(lastPushAt !== undefined ? { lastPushAt } : {}),
+      ...(triggerRequestedAt !== undefined ? { triggerRequestedAt } : {}),
     },
     ...(paused ? { pausedAt: existing?.pausedAt ?? nowIso } : {}),
     ...(input.alarmId !== undefined && input.alarmId !== null
@@ -1520,6 +1549,131 @@ export function tickerPushScheduleToRecord(
     createdAt: existing?.createdAt ?? nowIso,
     updatedAt: nowIso,
   };
+}
+
+/**
+ * Issue #6935 slice 2 — the ticker-push record helpers, logic once.
+ * The WS handler (`marketStream.ts`) and the TickerAgent's record-only
+ * RPCs both call these; neither owns record logic anymore. Every helper
+ * is best-effort and never throws: a store the caller cannot read must
+ * never break the feed (the kill-switch precedent — an unreadable
+ * store pushes, unstamped).
+ */
+export function tickerPushRecordStore(env: Env | undefined): ScheduleStore | null {
+  try {
+    const d1 = env?.AGENT_DB;
+    if (!d1) return null;
+    return createD1UnifiedSchedulePorts({ d1 }).unifiedSchedules;
+  } catch {
+    return null;
+  }
+}
+
+/** The one ticker-push record, or null when there is no store / no row / a read error. Never throws. */
+export async function readTickerPushRecord(
+  store: ScheduleStore | null,
+): Promise<UnifiedScheduleRecord | null> {
+  if (!store) return null;
+  try {
+    return (await store.get(TICKER_PUSH_RECORD_ID)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The interval a record carries, or null when it has none. */
+export function tickerPushRecordIntervalSeconds(
+  record: UnifiedScheduleRecord | null,
+): number | null {
+  if (!record) return null;
+  const value = (record.definition as Record<string, unknown> | undefined)?.intervalSeconds;
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** Whether the operator paused the feed (issue #4352). A null record is not paused: an unreadable store pushes. */
+export function isTickerPushPaused(record: UnifiedScheduleRecord | null): boolean {
+  if (!record) return false;
+  return (record.definition as Record<string, unknown> | undefined)?.paused === true;
+}
+
+/**
+ * Upsert the ticker-push record (issue #4237, moved verbatim from
+ * `TickerAgent.recordTickerPush`): the one record for the live feed,
+ * updated in place on arm / push / idle-cancel. Best-effort — a store
+ * failure is swallowed, never thrown, so recording can never break the
+ * feed. The interval resolves `patch ?? recorded ?? fallback`; the
+ * trigger flag passes through with its three-state encoding
+ * (string = set, null = clear, absent = preserve — §0.1).
+ */
+export async function saveTickerPushRecord(
+  store: ScheduleStore | null,
+  patch: {
+    armed: boolean;
+    alarmId?: string | null;
+    lastPushAt?: string;
+    paused?: boolean;
+    intervalSeconds?: number;
+    triggerRequestedAt?: string | null;
+  },
+  nowIso: string,
+  fallbackIntervalSeconds: number,
+): Promise<void> {
+  if (!store) return;
+  try {
+    const existing = await store.get(TICKER_PUSH_RECORD_ID);
+    await store.save(
+      tickerPushScheduleToRecord(
+        {
+          intervalSeconds:
+            patch.intervalSeconds ??
+            tickerPushRecordIntervalSeconds(existing ?? null) ??
+            fallbackIntervalSeconds,
+          armed: patch.armed,
+          ...(patch.paused !== undefined ? { paused: patch.paused } : {}),
+          ...(patch.alarmId !== undefined ? { alarmId: patch.alarmId } : {}),
+          ...(patch.lastPushAt !== undefined ? { lastPushAt: patch.lastPushAt } : {}),
+          ...(patch.triggerRequestedAt !== undefined
+            ? { triggerRequestedAt: patch.triggerRequestedAt }
+            : {}),
+        },
+        nowIso,
+        existing ?? null,
+      ),
+    );
+  } catch {
+    // Best-effort by design: recording never breaks the feed.
+  }
+}
+
+/**
+ * Issue #6935 slice 2 (B1) — set the Trigger Now flag on the
+ * ticker-push record (single-row trigger route + bulk executor seam).
+ * Creates the record when missing (armed, at the fallback cadence,
+ * flag set). A paused feed refuses (`{ ok: false, reason: "paused" }`)
+ * — the caller maps that to its existing 409. Never throws: a store
+ * failure is indistinguishable from a missing record here, so the
+ * flag is still recorded when the store answers and the route still
+ * answers success (the #4389 weakening — the route answers success
+ * when the flag is RECORDED, before any push; see §0.4).
+ */
+export async function requestTickerPushTrigger(
+  store: ScheduleStore | null,
+  nowIso: string,
+  fallbackIntervalSeconds: number,
+): Promise<{ ok: true } | { ok: false; reason: "paused" }> {
+  const existing = await readTickerPushRecord(store);
+  if (isTickerPushPaused(existing)) return { ok: false, reason: "paused" };
+  await saveTickerPushRecord(
+    store,
+    {
+      armed: true,
+      intervalSeconds: tickerPushRecordIntervalSeconds(existing) ?? fallbackIntervalSeconds,
+      triggerRequestedAt: nowIso,
+    },
+    nowIso,
+    fallbackIntervalSeconds,
+  );
+  return { ok: true };
 }
 
 /** The create input for a stage-schedule: the stage address, timing, and firing payload. */
@@ -1619,6 +1773,12 @@ export function tickerPushHealth(
 ): TickerPushHealth {
   const def = record.definition as Record<string, unknown>;
   if (def.armed === false) return "idle";
+  // Issue #6935 slice 2 — a paused feed is idle by definition, even
+  // when armed is true: setTickerPushInterval is one write
+  // ({armed: true, intervalSeconds}), so a cadence set on a paused
+  // feed leaves armed:true on the record. The pause gate (not the
+  // armed bit) is what stops the push, so health must read the pause.
+  if (def.paused === true) return "idle";
   const intervalSeconds =
     typeof def.intervalSeconds === "number" &&
     Number.isFinite(def.intervalSeconds) &&

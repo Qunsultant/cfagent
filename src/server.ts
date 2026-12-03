@@ -6,13 +6,10 @@ import {
   requestExecutionContext,
 } from "./security/apiRequestContext";
 
-import { actorGateway } from "./services/cloudflareActorGateway";
 import { withRequestObservability } from "./observability/aspects";
 
 import { serveStaticAsset } from "./security/staticAssets";
 import { withErrorBoundary } from "./security/workerErrorBoundary";
-
-import { TICKER_INSTANCE_NAME } from "./agents/ticker-agent";
 
 import { handleCloudflareEmailMessage } from "./trading";
 import { routeAgentChannelEmail } from "./actors/agentEmailRouting";
@@ -29,6 +26,7 @@ import {
 } from "./config/apiIngressModes";
 
 import { handleVoiceWebSocketConnection, createOrchestratorVoiceTurnForwarder } from "./trading";
+import { acceptMarketQuotesWebSocket } from "./services/marketStream";
 
 import { buildDataProviderPorts } from "./data/buildDataProviderPorts";
 import { registerDataProviderPortsBuilder } from "./data/dataProviderPortsProvider";
@@ -309,7 +307,10 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
         return new Response(null, { status: 101, webSocket: clientWs });
       },
       fetchTicker: async (strippedRequest) => {
-        return actorGateway.dispatch(env.TICKER_AGENT, TICKER_INSTANCE_NAME, strippedRequest);
+        // Issue #6935 slice 2 — the quotes WebSocket is served once, in
+        // the Worker, by acceptMarketQuotesWebSocket (the TickerAgent's
+        // duplicate WS loop is removed; switching host is routing only).
+        return acceptMarketQuotesWebSocket(strippedRequest, env);
       },
       ingressMode: apiIngressMode,
     });

@@ -663,7 +663,7 @@ describe("S0-P25 provenance gap (B-L-04): S1 stamps provenance on the create rou
   });
 });
 
-describe("S0-P26 type-2 instances: pushTicks rides scheduleEvery; the stale sweep is a stored schedule", () => {
+describe("S0-P26 type-2 instances: the ticker callback label stays pushTicks; the stale sweep is a stored schedule", () => {
   it("pins the ticker callback name and the stored stale-sweep schedule", () => {
     expect(TICKER_PUSH_CALLBACK).toBe("pushTicks");
     // Issue #6503 — the 6-hour ensure* arm is deleted: the

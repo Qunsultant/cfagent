@@ -1,250 +1,175 @@
 /** @vitest-environment node */
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  TickerAgent,
   TICKER_PUSH_INTERVAL_SECONDS,
   resolveTickerPushIntervalSeconds,
-} from "../src/agents/ticker-agent";
+} from "../src/agents/tickerAgentName";
+import {
+  handleMarketQuotesWebSocket,
+  liveMarketCache,
+} from "../src/services/marketStream";
+import { MockD1Database } from "./mock-d1";
+import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 
-/** Minimal stand-in for an SDK Connection: id + state + send capture. */
-class FakeConnection {
-  id: string;
-  state: any = undefined;
+/** Mock WebSocket implementation for unit testing (same shape as tests/market_stream.test.ts). */
+class MockDuplexWebSocket {
+  listeners: Record<string, ((event: any) => void)[]> = {};
   sent: string[] = [];
-  constructor(id: string) {
-    this.id = id;
+  closed = false;
+
+  addEventListener(event: string, cb: (e: any) => void) {
+    if (!this.listeners[event]) this.listeners[event] = [];
+    this.listeners[event].push(cb);
   }
-  setState(s: any) {
-    this.state = s;
+
+  send(data: string) {
+    this.sent.push(data);
   }
-  send(m: string) {
-    this.sent.push(m);
+
+  close(code?: number, reason?: string) {
+    this.closed = true;
+    for (const cb of this.listeners["close"] || []) {
+      cb({ code, reason });
+    }
   }
+
+  async emitClientMessage(data: any) {
+    const payload = typeof data === "string" ? data : JSON.stringify(data);
+    for (const cb of this.listeners["message"] || []) {
+      await cb({ data: payload });
+    }
+  }
+
+  parsed() {
+    return this.sent.map((s) => JSON.parse(s));
+  }
+}
+
+function mkTick(symbol: string, price: number): any {
+  return {
+    symbol,
+    name: symbol,
+    type: "stock",
+    price,
+    formattedPrice: `$${price}.00`,
+    change: 1,
+    formattedChange: "+0.50%",
+    changePercent: 0.5,
+    bid: price - 0.01,
+    ask: price + 0.01,
+    formattedBid: `$${price - 0.01}`,
+    formattedAsk: `$${price + 0.01}`,
+    volume: "10.0M",
+    isPositive: true,
+    timestamp: Date.now(),
+    source: "Yahoo Finance",
+  };
 }
 
 /**
- * Instantiate the agent without a Durable Object runtime: the methods
- * under test touch only overridable scheduler/connection methods —
- * never ctx. Scheduler methods are stubbed per test.
+ * Issue #6935 slice 2 — the idle discipline moved out of the agent
+ * into `handleMarketQuotesWebSocket` (the single implementation): the
+ * timer starts on connect, a cycle with zero subscriptions is a
+ * no-op before any D1 read, and close clears the timer and stamps
+ * the record disarmed. The SDK schedule (`scheduleEvery` /
+ * `cancelSchedule` / `listSchedules`) is gone, so the arm / cancel
+ * assertions below are record + frame assertions, not scheduler
+ * assertions. The interval still resolves from
+ * TICKER_PUSH_INTERVAL_S (file default 3000, explicit env var wins);
+ * these tests set it to 5s explicitly, as the agent tests did.
  */
-function bareAgent(): any {
-  const agent = Object.create(TickerAgent.prototype);
-  // Phase 3 (#6550): TICKER_PUSH_INTERVAL_S lives in
-  // environment.config.json (3000 in production — the moved
-  // wrangler value, verbatim), so a bare env no longer resolves
-  // the 5s code default. These tests pin the arming behaviour,
-  // not the interval value, so the 5s interval is set explicitly.
-  agent.env = { TICKER_PUSH_INTERVAL_S: "5" };
-  return agent;
+function handlerEnv(mockD1: MockD1Database, intervalS = "5"): any {
+  return { AGENT_DB: mockD1, TICKER_PUSH_INTERVAL_S: intervalS };
 }
 
-function connectRequest(): Request {
-  return new Request("https://example.test/api/market/quotes/ws");
+async function d1TickerRecord(mockD1: MockD1Database) {
+  const store = createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules;
+  return store.get("ticker-push");
 }
 
-describe("TickerAgent idle-cancel (Issue #2443)", () => {
+describe("Market quotes idle discipline (Issue #2443, #6935 slice 2)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    liveMarketCache.clear();
+    liveMarketCache.set("NVDA", { tick: mkTick("NVDA", 200), expiresAt: Date.now() + 60000 });
+    // The background refresh must not reach the network in this test:
+    // its failure is the contract path (last known quote stays visible).
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
+  });
+
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    liveMarketCache.clear();
+    vi.useRealTimers();
   });
 
-  it("onStart with zero listeners arms nothing and cancels a legacy pushTicks schedule", async () => {
-    const agent = bareAgent();
-    agent.getConnections = () => [];
-    const scheduled: Array<[number, string]> = [];
-    agent.scheduleEvery = async (secs: number, cb: string) => {
-      scheduled.push([secs, cb]);
-      return { id: "sched-1", callback: cb };
-    };
-    const cancelled: string[] = [];
-    agent.listSchedules = async () => [
-      { id: "legacy-1", callback: "pushTicks" },
-      { id: "other-1", callback: "somethingElse" },
-    ];
-    agent.cancelSchedule = async (id: string) => {
-      cancelled.push(id);
-      return true;
-    };
-    await agent.onStart();
-    expect(scheduled).toEqual([]);
-    expect(cancelled).toEqual(["legacy-1"]);
+  it("connect arms the timer and stamps the record; close clears it and stamps disarmed", async () => {
+    const mockD1 = new MockD1Database();
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, handlerEnv(mockD1));
+    const armed = await d1TickerRecord(mockD1);
+    expect(armed?.kind).toBe("ticker-push");
+    expect((armed?.definition as any).armed).toBe(true);
+    expect((armed?.definition as any).intervalSeconds).toBe(5);
+    ws.close();
+    // The disarm stamp is fire-and-forget from cleanup: flush it.
+    await vi.advanceTimersByTimeAsync(0);
+    const disarmed = await d1TickerRecord(mockD1);
+    expect((disarmed?.definition as any).armed).toBe(false);
   });
 
-  it("onStart with zero listeners and no schedules neither arms nor cancels", async () => {
-    const agent = bareAgent();
-    agent.getConnections = () => [];
-    const scheduled: Array<[number, string]> = [];
-    agent.scheduleEvery = async (secs: number, cb: string) => {
-      scheduled.push([secs, cb]);
-    };
-    const cancelled: string[] = [];
-    agent.listSchedules = async () => [];
-    agent.cancelSchedule = async (id: string) => {
-      cancelled.push(id);
-      return true;
-    };
-    await agent.onStart();
-    expect(scheduled).toEqual([]);
-    expect(cancelled).toEqual([]);
-  });
-
-  it("onStart with listeners present re-arms (restart-with-listeners)", async () => {
-    const agent = bareAgent();
-    agent.getConnections = () => [new FakeConnection("conn-1")];
-    const scheduled: Array<[number, string]> = [];
-    agent.scheduleEvery = async (secs: number, cb: string) => {
-      scheduled.push([secs, cb]);
-      return { id: "sched-1", callback: cb };
-    };
-    const cancelled: string[] = [];
-    agent.listSchedules = async () => [];
-    agent.cancelSchedule = async (id: string) => {
-      cancelled.push(id);
-      return true;
-    };
-    await agent.onStart();
-    expect(scheduled).toEqual([[TICKER_PUSH_INTERVAL_SECONDS, "pushTicks"]]);
-    expect(cancelled).toEqual([]);
-  });
-
-  it("onConnect arms on first connect", async () => {
-    const agent = bareAgent();
-    const scheduled: Array<[number, string]> = [];
-    agent.scheduleEvery = async (secs: number, cb: string) => {
-      scheduled.push([secs, cb]);
-      return { id: "sched-1", callback: cb };
-    };
-    await agent.onConnect(new FakeConnection("conn-1"), { request: connectRequest() });
-    expect(scheduled).toEqual([[TICKER_PUSH_INTERVAL_SECONDS, "pushTicks"]]);
-  });
-
-  it("onClose with other connections remaining cancels nothing", async () => {
-    const agent = bareAgent();
-    const staying = new FakeConnection("conn-2");
-    agent.getConnections = () => [new FakeConnection("conn-1"), staying];
-    const cancelled: string[] = [];
-    agent.listSchedules = async () => [{ id: "sched-1", callback: "pushTicks" }];
-    agent.cancelSchedule = async (id: string) => {
-      cancelled.push(id);
-      return true;
-    };
-    await agent.onClose(new FakeConnection("conn-1"), 1000, "", true);
-    expect(cancelled).toEqual([]);
-  });
-
-  it("onClose on the last connection cancels the pushTicks schedule", async () => {
-    const agent = bareAgent();
-    // SDK calls onClose BEFORE removing the closing connection, so the
-    // closing connection is still present in getConnections here.
-    agent.getConnections = () => [new FakeConnection("conn-1")];
-    const cancelled: string[] = [];
-    agent.listSchedules = async () => [{ id: "sched-1", callback: "pushTicks" }];
-    agent.cancelSchedule = async (id: string) => {
-      cancelled.push(id);
-      return true;
-    };
-    await agent.onClose(new FakeConnection("conn-1"), 1000, "", true);
-    expect(cancelled).toEqual(["sched-1"]);
+  it("a cycle with zero subscriptions sends nothing and stamps nothing", async () => {
+    const mockD1 = new MockD1Database();
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, handlerEnv(mockD1));
+    await vi.advanceTimersByTimeAsync(5050);
+    expect(ws.parsed().filter((f: any) => f.type === "ticks")).toHaveLength(0);
+    const record = await d1TickerRecord(mockD1);
+    expect((record?.definition as any).armed).toBe(true);
+    expect((record?.definition as any).lastPushAt).toBeUndefined();
+    ws.close();
   });
 
   it("re-arm on reconnect after idle-cancel", async () => {
-    const agent = bareAgent();
-    const scheduled: Array<[number, string]> = [];
-    agent.scheduleEvery = async (secs: number, cb: string) => {
-      scheduled.push([secs, cb]);
-      return { id: "sched-1", callback: cb };
-    };
-    const cancelled: string[] = [];
-    agent.listSchedules = async () => [{ id: "sched-1", callback: "pushTicks" }];
-    agent.cancelSchedule = async (id: string) => {
-      cancelled.push(id);
-      return true;
-    };
-    agent.getConnections = () => [new FakeConnection("conn-1")];
-    await agent.onClose(new FakeConnection("conn-1"), 1000, "", true);
-    expect(cancelled).toEqual(["sched-1"]);
-    await agent.onConnect(new FakeConnection("conn-2"), { request: connectRequest() });
-    expect(scheduled).toEqual([[TICKER_PUSH_INTERVAL_SECONDS, "pushTicks"]]);
+    const mockD1 = new MockD1Database();
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, handlerEnv(mockD1));
+    ws.close();
+    await vi.advanceTimersByTimeAsync(0);
+    expect((await d1TickerRecord(mockD1))?.definition.armed).toBe(false);
+    const ws2 = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws2 as any, handlerEnv(mockD1));
+    expect((await d1TickerRecord(mockD1))?.definition.armed).toBe(true);
+    ws2.close();
   });
 
-  it("cancel failure surfaces via console.error and does not throw", async () => {
-    const agent = bareAgent();
-    agent.getConnections = () => [new FakeConnection("conn-1")];
-    agent.listSchedules = async () => [{ id: "sched-1", callback: "pushTicks" }];
-    agent.cancelSchedule = async () => {
-      throw new Error("cancel exploded");
-    };
-    // Issue #3515 S3: the failure surfaces through the S2 structured
-    // logger — one JSON event line via console.info. Assert on the
-    // parsed event, not console.error.
-    const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    try {
-      await expect(
-        agent.onClose(new FakeConnection("conn-1"), 1000, "", true),
-      ).resolves.toBeUndefined();
-      const events = info.mock.calls
-        .flatMap((args) => args.map(String))
-        .map((line) => { try { return JSON.parse(line); } catch { return null; } })
-        .filter(Boolean);
-      const failed = events.find((e) => e.type === "tickerAgent.ticker_schedule_failed" && e.level === "error");
-      expect(failed).toBeDefined();
-      expect(String(failed.fields?.message)).toContain("TickerAgent");
-    } finally {
-      info.mockRestore();
-    }
+  it("a cycle with subscriptions pushes and stamps lastPushAt", async () => {
+    const mockD1 = new MockD1Database();
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, handlerEnv(mockD1));
+    await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
+    await vi.advanceTimersByTimeAsync(5050);
+    const ticks = ws.parsed().filter((f: any) => f.type === "ticks");
+    expect(ticks.length).toBeGreaterThanOrEqual(1);
+    expect(ticks[0].ticks.map((q: any) => q.symbol)).toEqual(["NVDA"]);
+    const record = await d1TickerRecord(mockD1);
+    expect(typeof (record?.definition as any).lastPushAt).toBe("string");
+    expect((record?.definition as any).armed).toBe(true);
+    ws.close();
   });
 
-  it("listSchedules failure during cancel surfaces and does not throw", async () => {
-    const agent = bareAgent();
-    agent.getConnections = () => [new FakeConnection("conn-1")];
-    agent.listSchedules = async () => {
-      throw new Error("list exploded");
-    };
-    agent.cancelSchedule = async () => true;
-    // Issue #3515 S3: the failure surfaces through the S2 structured
-    // logger — one JSON event line via console.info. Assert on the
-    // parsed event, not console.error.
-    const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    try {
-      await expect(
-        agent.onClose(new FakeConnection("conn-1"), 1000, "", true),
-      ).resolves.toBeUndefined();
-      const events = info.mock.calls
-        .flatMap((args) => args.map(String))
-        .map((line) => { try { return JSON.parse(line); } catch { return null; } })
-        .filter(Boolean);
-      const failed = events.find((e) => e.type === "tickerAgent.ticker_schedule_failed" && e.level === "error");
-      expect(failed).toBeDefined();
-      expect(String(failed.fields?.error)).toContain("list exploded");
-    } finally {
-      info.mockRestore();
-    }
-  });
-
-  it("pushTicks with zero connections cancels the schedule and sends nothing", async () => {
-    const agent = bareAgent();
-    agent.getConnections = () => [];
-    const cancelled: string[] = [];
-    agent.listSchedules = async () => [{ id: "sched-1", callback: "pushTicks" }];
-    agent.cancelSchedule = async (id: string) => {
-      cancelled.push(id);
-      return true;
-    };
-    await agent.pushTicks();
-    expect(cancelled).toEqual(["sched-1"]);
-  });
-
-  it("subscribe does not itself arm (arm happens on connect, per #2443)", async () => {
-    const agent = bareAgent();
-    const scheduled: Array<[number, string]> = [];
-    agent.scheduleEvery = async (secs: number, cb: string) => {
-      scheduled.push([secs, cb]);
-      return { id: "sched-1", callback: cb };
-    };
-    const conn = new FakeConnection("conn-1");
-    await agent.onConnect(conn, { request: connectRequest() });
-    scheduled.length = 0;
-    await agent.onMessage(conn, JSON.stringify({ type: "subscribe", symbols: ["NVDA"] }));
-    expect(scheduled).toEqual([]);
+  it("subscribe does not itself arm (the timer starts on connect, per #2443)", async () => {
+    const mockD1 = new MockD1Database();
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, handlerEnv(mockD1));
+    // One full interval with no subscriptions: no frames at all.
+    await vi.advanceTimersByTimeAsync(5050);
+    expect(ws.parsed().filter((f: any) => f.type === "ticks")).toHaveLength(0);
+    await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
+    await vi.advanceTimersByTimeAsync(5050);
+    const ticks = ws.parsed().filter((f: any) => f.type === "ticks");
+    expect(ticks.length).toBeGreaterThanOrEqual(1);
+    ws.close();
   });
 
   it("resolves the interval from TICKER_PUSH_INTERVAL_S, defaulting to the file value", () => {
@@ -261,15 +186,27 @@ describe("TickerAgent idle-cancel (Issue #2443)", () => {
     expect(resolveTickerPushIntervalSeconds({ TICKER_PUSH_INTERVAL_S: "-3" })).toBe(3000);
   });
 
-  it("onConnect arms with the externalized interval", async () => {
-    const agent = bareAgent();
-    agent.env = { TICKER_PUSH_INTERVAL_S: "12" };
-    const scheduled: Array<[number, string]> = [];
-    agent.scheduleEvery = async (secs: number, cb: string) => {
-      scheduled.push([secs, cb]);
-      return { id: "sched-1", callback: cb };
-    };
-    await agent.onConnect(new FakeConnection("conn-1"), { request: connectRequest() });
-    expect(scheduled).toEqual([[12, "pushTicks"]]);
+  it("connect arms with the externalized interval", async () => {
+    const mockD1 = new MockD1Database();
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any, handlerEnv(mockD1, "12"));
+    await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
+    // 5s in, the 12s chain has not fired yet.
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(ws.parsed().filter((f: any) => f.type === "ticks")).toHaveLength(0);
+    // At 12s it fires.
+    await vi.advanceTimersByTimeAsync(7000);
+    const ticks = ws.parsed().filter((f: any) => f.type === "ticks");
+    expect(ticks.length).toBeGreaterThanOrEqual(1);
+    expect(ticks[0].ticks.map((q: any) => q.symbol)).toEqual(["NVDA"]);
+    ws.close();
+  });
+
+  it("the 5s code default is the no-env fallback, not the resolved interval", () => {
+    // The handler's pin-test path (no env at all) keeps the
+    // pre-existing 5s cadence; resolveTickerPushIntervalSeconds
+    // returns the file default (3000) for an empty env.
+    expect(TICKER_PUSH_INTERVAL_SECONDS).toBe(5);
+    expect(resolveTickerPushIntervalSeconds({})).toBe(3000);
   });
 });

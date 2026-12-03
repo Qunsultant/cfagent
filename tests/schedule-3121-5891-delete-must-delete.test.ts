@@ -343,7 +343,6 @@ function fakeTickerNamespace() {
       },
       resumeTickerPush: async () => ({ ok: true }),
       setTickerPushInterval: async (intervalSeconds: number) => ({ ok: true, intervalSeconds }),
-      triggerTickerPush: async () => ({ ok: true }),
     }),
   };
 }

@@ -267,6 +267,14 @@
  * one home. The gate test's own `resolveSpecifier` helper is recorded
  * in TEST_ONLY_BASELINE below (the tests-only set grows 15 → 16
  * definitions over 15 keys).
+ * Issue #6935 slice 2 (2026-12-02) moves the baseline net zero with
+ * ONE move and no new rows: `resolveTickerPushIntervalSeconds`, from
+ * `src/agents/ticker-agent.ts` to `src/agents/tickerAgentName.ts`
+ * (standalone, CANONICAL) — the same question, moved home verbatim so
+ * the Worker's quote handler and the record helpers can resolve the
+ * tick cadence without importing the TickerAgent class module; the old
+ * row dies with the move, so the name exists nowhere else in the
+ * baseline. Disposition: CANONICAL — one question, one home.
  * Issue #6799 adds the feed-job resolvers and universe-index resolver
  * (+3) and retires stale resolveScheduleBranch (-1). Issue #6983
  * consolidates the mode walks and composed mode sections; this combined
@@ -443,7 +451,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/agents/social/publisher.ts", "resolvePostUrl", "standalone", 1, "CANONICAL"],
   ["src/agents/social/publisher.ts", "resolvePublishTarget", "standalone", 1, "CANONICAL"],
   ["src/agents/social/publisher.ts", "resolveSubmissionEndpoint", "standalone", 1, "CANONICAL"],
-  ["src/agents/ticker-agent.ts", "resolveTickerPushIntervalSeconds", "standalone", 1, "CANONICAL"],
+  ["src/agents/tickerAgentName.ts", "resolveTickerPushIntervalSeconds", "standalone", 1, "CANONICAL"],
   ["src/agents/tickerAgentName.ts", "resolveTickerPushStaleAfterIntervals", "standalone", 1, "CANONICAL"],
   ["src/agents/trading-agent.ts", "resolveTradingPlatform", "standalone", 1, "CANONICAL"],
   ["src/aspects/errorCodes.ts", "resolveErrorAspect", "standalone", 1, "CANONICAL"],

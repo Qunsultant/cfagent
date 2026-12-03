@@ -1,19 +1,41 @@
 /** @vitest-environment node */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { TickerAgent, TICKER_PUSH_INTERVAL_SECONDS } from "../src/agents/ticker-agent";
-import { liveMarketCache } from "../src/services/marketStream";
+import { TickerAgent } from "../src/agents/ticker-agent";
+import {
+  handleMarketQuotesWebSocket,
+  liveMarketCache,
+} from "../src/services/marketStream";
+import { MockD1Database } from "./mock-d1";
 
-/** Minimal stand-in for an SDK Connection: state + send capture. */
-class FakeConnection {
-  id = "conn-1";
-  state: any = undefined;
+/** Mock WebSocket implementation for unit testing (same shape as tests/market_stream.test.ts). */
+class MockDuplexWebSocket {
+  listeners: Record<string, ((event: any) => void)[]> = {};
   sent: string[] = [];
-  setState(s: any) {
-    this.state = s;
+  closed = false;
+
+  addEventListener(event: string, cb: (e: any) => void) {
+    if (!this.listeners[event]) this.listeners[event] = [];
+    this.listeners[event].push(cb);
   }
-  send(m: string) {
-    this.sent.push(m);
+
+  send(data: string) {
+    this.sent.push(data);
   }
+
+  close(code?: number, reason?: string) {
+    this.closed = true;
+    for (const cb of this.listeners["close"] || []) {
+      cb({ code, reason });
+    }
+  }
+
+  async emitClientMessage(data: any) {
+    const payload = typeof data === "string" ? data : JSON.stringify(data);
+    for (const cb of this.listeners["message"] || []) {
+      await cb({ data: payload });
+    }
+  }
+
   parsed() {
     return this.sent.map((s) => JSON.parse(s));
   }
@@ -41,125 +63,120 @@ function mkTick(symbol: string, price: number): any {
 }
 
 /**
- * Instantiate the agent without a Durable Object runtime: the methods
- * under test touch only connection state, the quote cache, and (for
- * pushTicks) overridable `getConnections`/`env` fields — never ctx.
+ * Instantiate the agent without a Durable Object runtime: the record
+ * RPCs under test touch only the D1 store through the shared helpers —
+ * never ctx, never a schedule.
+ *
+ * Issue #6935 slice 2 — the WS loop moved out of the agent into
+ * `handleMarketQuotesWebSocket` (the single implementation). The
+ * subscribe / unsubscribe / ping / tick tests below drive the handler
+ * directly; the agent keeps only the ticker-push record RPCs.
  */
-function bareAgent(): any {
+function bareAgent(mockD1?: MockD1Database): any {
   const agent = Object.create(TickerAgent.prototype);
-  // Phase 3 (#6550): TICKER_PUSH_INTERVAL_S lives in
-  // environment.config.json (3000 in production — the moved
-  // wrangler value, verbatim), so a bare env no longer resolves
-  // the 5s code default. These tests pin the arming behaviour,
-  // not the interval value, so the 5s interval is set explicitly.
-  agent.env = { TICKER_PUSH_INTERVAL_S: "5" };
-  // onConnect arms the tick schedule (issue #2443); the scheduler is
-  // stubbed here so connection tests do not need a real one. The
-  // onStart tests below override this stub with a recording one.
-  agent.scheduleEvery = async () => ({ id: "stub-schedule", callback: "pushTicks" });
+  agent.env = mockD1 ? { AGENT_DB: mockD1 } : {};
   return agent;
 }
 
-describe("TickerAgent (Issue #2230)", () => {
+describe("Market quotes WebSocket, single implementation (Issue #2230, #6935 slice 2)", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     liveMarketCache.clear();
     liveMarketCache.set("NVDA", { tick: mkTick("NVDA", 200), expiresAt: Date.now() + 60000 });
+    // The background refresh must not reach the network in this test:
+    // its failure is the contract path (last known quote stays visible).
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
   });
 
   afterEach(() => {
-    liveMarketCache.clear();
     vi.unstubAllGlobals();
-  });
-
-  it("onStart with zero listeners installs nothing (issue #2443: lazy-arm)", async () => {
-    const agent = bareAgent();
-    agent.getConnections = () => [];
-    agent.listSchedules = async () => [];
-    const cancelled: string[] = [];
-    agent.cancelSchedule = async (id: string) => {
-      cancelled.push(id);
-      return true;
-    };
-    const calls: Array<[number, string]> = [];
-    agent.scheduleEvery = async (secs: number, cb: string) => {
-      calls.push([secs, cb]);
-    };
-    await agent.onStart();
-    expect(calls).toEqual([]);
-    expect(cancelled).toEqual([]);
-  });
-
-  it("onStart with listeners present re-arms the 5s pushTicks schedule (issue #2443)", async () => {
-    const agent = bareAgent();
-    const conn = new FakeConnection();
-    agent.getConnections = () => [conn];
-    const calls: Array<[number, string]> = [];
-    agent.scheduleEvery = async (secs: number, cb: string) => {
-      calls.push([secs, cb]);
-    };
-    await agent.onStart();
-    expect(calls).toEqual([[TICKER_PUSH_INTERVAL_SECONDS, "pushTicks"]]);
-  });
-
-  it("disables SDK protocol messages for plain WebSocket clients", () => {
-    expect(bareAgent().shouldSendProtocolMessages()).toBe(false);
+    liveMarketCache.clear();
+    vi.useRealTimers();
   });
 
   it("answers subscribe with a snapshot and records the symbols", async () => {
-    const agent = bareAgent();
-    const conn = new FakeConnection();
-    await agent.onConnect(conn, {
-      request: new Request("https://example.test/api/market/quotes/ws"),
-    });
-    await agent.onMessage(conn, JSON.stringify({ type: "subscribe", symbols: ["nvda", "MSFT"] }));
-    expect(conn.state.symbols).toEqual(["NVDA", "MSFT"]);
-    const frames = conn.parsed();
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any);
+    await ws.emitClientMessage({ type: "subscribe", symbols: ["nvda", "MSFT"] });
+    const frames = ws.parsed();
     expect(frames.length).toBe(1);
     expect(frames[0].type).toBe("snapshot");
     expect(frames[0].quotes.map((q: any) => q.symbol)).toEqual(["NVDA"]);
     expect(frames[0].unavailable).toEqual(["MSFT"]);
+    ws.close();
   });
 
   it("drops symbols on unsubscribe", async () => {
-    const agent = bareAgent();
-    const conn = new FakeConnection();
-    await agent.onConnect(conn, {
-      request: new Request("https://example.test/api/market/quotes/ws"),
-    });
-    await agent.onMessage(conn, JSON.stringify({ type: "subscribe", symbols: ["NVDA", "AAPL"] }));
-    await agent.onMessage(conn, JSON.stringify({ type: "unsubscribe", symbols: ["NVDA"] }));
-    expect(conn.state.symbols).toEqual(["AAPL"]);
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any);
+    await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA", "AAPL"] });
+    await ws.emitClientMessage({ type: "unsubscribe", symbols: ["NVDA"] });
+    await vi.advanceTimersByTimeAsync(5050);
+    const ticks = ws.parsed().filter((f: any) => f.type === "ticks");
+    expect(ticks.length).toBeGreaterThanOrEqual(1);
+    expect(ticks[0].ticks.map((q: any) => q.symbol)).toEqual([]);
+    ws.close();
   });
 
   it("answers ping with pong and malformed frames with error", async () => {
-    const agent = bareAgent();
-    const conn = new FakeConnection();
-    await agent.onConnect(conn, {
-      request: new Request("https://example.test/api/market/quotes/ws"),
-    });
-    await agent.onMessage(conn, JSON.stringify({ type: "ping" }));
-    await agent.onMessage(conn, "{not json");
-    const frames = conn.parsed();
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any);
+    await ws.emitClientMessage({ type: "ping" });
+    await ws.emitClientMessage("{not json");
+    const frames = ws.parsed();
     expect(frames[0].type).toBe("pong");
     expect(typeof frames[0].timestamp).toBe("number");
     expect(frames[1].type).toBe("error");
+    ws.close();
   });
 
   it("pushes cached-first ticks per connection, filtered to its symbols", async () => {
-    const agent = bareAgent();
-    const conn = new FakeConnection();
-    await agent.onConnect(conn, {
-      request: new Request("https://example.test/api/market/quotes/ws"),
-    });
-    await agent.onMessage(conn, JSON.stringify({ type: "subscribe", symbols: ["NVDA"] }));
-    conn.sent = [];
-    // The background refresh must not reach the network in this test:
-    // its failure is the contract path (last known quote stays visible).
-    vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
-    agent.getConnections = () => [conn];
-    await agent.pushTicks();
-    const ticks = conn.parsed().filter((f: any) => f.type === "ticks");
+    const ws = new MockDuplexWebSocket();
+    await handleMarketQuotesWebSocket(ws as any);
+    await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
+    const before = ws.sent.length;
+    await vi.advanceTimersByTimeAsync(5050);
+    const ticks = ws
+      .parsed()
+      .slice(before)
+      .filter((f: any) => f.type === "ticks");
     expect(ticks.length).toBeGreaterThanOrEqual(1);
     expect(ticks[0].ticks.map((q: any) => q.symbol)).toEqual(["NVDA"]);
+    ws.close();
+  });
+});
+
+describe("TickerAgent record RPCs (Issue #2230, #6935 slice 2)", () => {
+  it("onStart is an explicit no-op: no turns, no schedule to reconcile", async () => {
+    const agent = bareAgent(new MockD1Database());
+    await expect(agent.onStart()).resolves.toBeUndefined();
+    // The no-op writes nothing: no record appears.
+    expect(await agent.getTickerPushRecord()).toBeNull();
+  });
+
+  it("pause / resume / cadence write the one D1 record", async () => {
+    const mockD1 = new MockD1Database();
+    const agent = bareAgent(mockD1);
+    expect(await agent.getTickerPushRecord()).toBeNull();
+    await agent.pauseTickerPush();
+    const paused = await agent.getTickerPushRecord();
+    expect(paused?.state).toBe("paused");
+    expect(paused?.definition.paused).toBe(true);
+    expect(paused?.definition.armed).toBe(false);
+    await agent.resumeTickerPush();
+    const resumed = await agent.getTickerPushRecord();
+    expect(resumed?.state).toBe("active");
+    expect(resumed?.definition.paused).toBe(false);
+    expect(resumed?.definition.armed).toBe(true);
+    const applied = await agent.setTickerPushInterval(900);
+    expect(applied).toEqual({ ok: true, intervalSeconds: 900 });
+    expect((await agent.getTickerPushRecord())?.definition.intervalSeconds).toBe(900);
+  });
+
+  it("with no store the RPCs no-op best-effort (test doubles)", async () => {
+    const agent = bareAgent();
+    await expect(agent.pauseTickerPush()).resolves.toEqual({ ok: true });
+    await expect(agent.resumeTickerPush()).resolves.toEqual({ ok: true });
+    await expect(agent.getTickerPushRecord()).resolves.toBeNull();
   });
 });

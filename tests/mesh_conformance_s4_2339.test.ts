@@ -220,8 +220,8 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding RESEARCH_AGENT; stub callers are the orchestrator and server.ts; A2A surface research (registry).",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: onConnect exists only in TickerAgent)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent, TickerAgent, and ScheduledAgent (#4234))."),
+      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
+      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
       fibers: FIBERS_GAP,
       skills: SKILLS_GAP("Turn-capable via portHooks; its turns are driven remotely by the orchestrator."),
     },
@@ -253,8 +253,8 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding TRADING_AGENT; A2A surface trading — handleA2A at :1236 dispatching to dispatchTradingA2A, pinned by tests/trading_agent.test.ts. The orchestrator's G1 chat door (#2349, src/agents/orchestrator/meshDoors.ts) is the first production stub caller: proposals and reads, addressed per-user via tradingAgentName. Since #2375 (S9/G4) the door also carries the approval door's workflow operations — startTradeApproval starts TradingTradeWorkflow, decideTradeApproval delivers the decision with the authorizer derived server-side — while executeApprovedOrder stays workflow-called only (the settle step), never door-called.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: onConnect exists only in TickerAgent)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent, TickerAgent, and ScheduledAgent (#4234))."),
+      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
+      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
       fibers: FIBERS_GAP,
       skills: SKILLS_GAP("Its turn mechanism is wired (portHooks set lazily via tradingTurnHooks()), so a turn surface exists for the hook to serve."),
     },
@@ -284,8 +284,8 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding PAYMENTS_AGENT; production stub callers are ScheduledAgent, the orchestrator budget paths, and the G1 chat door (#2341: budgetCheck + the read side via src/agents/orchestrator/meshDoors.ts); A2A surface payments (registry).",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: onConnect exists only in TickerAgent)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent, TickerAgent, and ScheduledAgent (#4234))."),
+      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
+      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
       fibers: FIBERS_GAP,
       skills: SKILLS_GAP(`No turn runs on this class (portHooks deliberately unset), ${SKILLS_NO_TURN_NOTE}`),
     },
@@ -313,8 +313,8 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding SCREENER_AGENT; A2A surface screener (registry); stub callers: orchestrator, the screener workflow's shard runner, server routes.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: onConnect exists only in TickerAgent)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent, TickerAgent, and ScheduledAgent (#4234))."),
+      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
+      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
       fibers: FIBERS_GAP,
       skills: SKILLS_GAP(`No turn path (portHooks unset), ${SKILLS_NO_TURN_NOTE}`),
     },
@@ -343,7 +343,7 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding SCHEDULED_AGENT; singleton ('default') addressing from server.ts and the orchestrator's G1 chat door (#2341); A2A surface scheduled (registry), whose resolution pins the 'default' instance — dispatch to any other instance name would seed pristine default goals.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: onConnect exists only in TickerAgent)."),
+      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
       "sdk-scheduling": IMPL(
         "ensureHeartbeatAlarm arms the ONE recurring SDK alarm (this.scheduleEvery, onCron in-process — #4234, ADR 0030): the heartbeat tick that runs the goal evaluations, armed onStart and re-armed hourly by the watchdog Worker cron when missing or stale. No goal gets its own SDK schedule — goals are still polled via isDue per goal.",
       ),
@@ -370,8 +370,8 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding REPORT_ASSET_AGENT; A2A surface report-asset (registry — the survey-era hyphen concern is resolved on current main); stub callers: ScreenerAgent, the report pipeline helpers, and the orchestrator's G1 chat door (#2349: list/get via src/agents/orchestrator/meshDoors.ts, per-user assets:<login> addressing).",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: onConnect exists only in TickerAgent)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent, TickerAgent, and ScheduledAgent (#4234))."),
+      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
+      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
       fibers: FIBERS_GAP,
       skills: SKILLS_GAP(`RPC-only with no turn path, ${SKILLS_NO_TURN_NOTE}`),
     },
@@ -397,8 +397,8 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding BROWSER_AGENT; A2A surface browser (dispatch module src/agents/browserA2aDispatch.ts); production reachability is the in-process construction recorded under connections, and since #2351 the orchestrator's G1 chat door (src/agents/orchestrator/meshDoors.ts) is a production stub caller addressed to the fixed instance \"browser\": snap/capture/scrape with results verbatim. The survey §2.8 webhookUrl call is decided in #2351: the door never accepts or forwards a caller-supplied webhookUrl — delivery targets are env configuration only, the #2223 A2A precedent.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: onConnect exists only in TickerAgent)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent, TickerAgent, and ScheduledAgent (#4234))."),
+      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
+      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
       fibers: FIBERS_GAP,
       skills: SKILLS_GAP(`portHooks deliberately unset — no chat behavior was ever configured, ${SKILLS_NO_TURN_NOTE}`),
     },
@@ -429,8 +429,8 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding SLACK_AGENT exists (migration v10, #2215 — the class header's no-binding claim is stale, survey §6.4); A2A surface slack (registry); production stub callers: the A2A dispatcher (#2223) and, since #2351, the orchestrator's G1 chat door (src/agents/orchestrator/meshDoors.ts) addressed to the fixed instance \"slack\", serving only the two outbound helpers (approval ticket + transaction snap). Production ingress still bypasses the class (see connections), which S13 owns.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: onConnect exists only in TickerAgent)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent, TickerAgent, and ScheduledAgent (#4234))."),
+      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
+      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
       fibers: FIBERS_GAP,
       skills: SKILLS_GAP(`No chat transcript and no turn runs on this class, ${SKILLS_NO_TURN_NOTE}`),
     },
@@ -457,8 +457,8 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding AI_SEARCH_AGENT (migration v12, #2223); A2A surface aisearch (registry). The ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169) and AI_SEARCH_INSTANCE is set, so the primary path is live and the agent degrades honestly to its REST path when it is unavailable; the MCP path is deliberately unconfigured (owner decision — the instance's public endpoint is unauthenticated and unused) (registry note).",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: onConnect exists only in TickerAgent)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent, TickerAgent, and ScheduledAgent (#4234))."),
+      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
+      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
       fibers: FIBERS_GAP,
       skills: SKILLS_GAP("Turn-capable via portHooks — the namespace search is already a model turn tool as well as a direct method."),
     },
@@ -467,33 +467,33 @@ const MATRIX: MatrixRow[] = [
     className: "TickerAgent",
     cells: {
       identity: IMPL(
-        "A single shared instance, 'ticker' (TICKER_INSTANCE_NAME, ticker-agent.ts:109), addressed directly by server.ts (idFromName(TICKER_INSTANCE_NAME), src/server.ts:3113). No per-user identity by design: the tape is public, with no auth and no audit (the #2230 posture recorded in the class header).",
+        "A single shared instance, 'ticker' (TICKER_INSTANCE_NAME, tickerAgentName.ts), named by the record RPCs through the TICKER_AGENT binding (schedules.ts tickerPushStub); the socket is NOT addressed to any agent — server.ts routes the upgrade to acceptMarketQuotesWebSocket in the Worker (#6935 slice 2). No per-user identity by design: the tape is public, with no auth and no audit (the #2230 posture recorded in the class header).",
       ),
       state: NA(
-        "No durable agent state: subscriptions live in per-connection state and quotes in an in-memory cache refreshed on demand; zero ctx.storage use in the class (pinned below).",
+        "No durable agent state: the ticker-push record lives in the D1 unified store (shared helpers in unifiedScheduleManagement.ts); zero ctx.storage use in the class (pinned below).",
       ),
-      connections: IMPL(
-        "The public quotes WebSocket (/api/market/quotes/ws plus aliases): server.ts forwards the upgrade request to the shared instance's stub, which drives onConnect. Deliberately NOT routeAgentRequest — its onBeforeConnect would 401 the public tape (class header; src/server.ts:3107-3113).",
+      connections: NA(
+        "No connections on the agent: the quotes WebSocket is accepted in the Worker (acceptMarketQuotesWebSocket) and subscriptions live in the handler's per-socket set, not in agent connection state (#6935 slice 2).",
       ),
-      scheduling: IMPL(
-        "The tick cadence is a durable SDK schedule that follows listener presence (#2443): armed on first connect, cancelled on last disconnect, reconciled on start (armed with listeners present, cancelled with none — which retires schedules a pre-fix build armed). scheduleEvery is idempotent, so re-arming never duplicates; cadence from TICKER_PUSH_INTERVAL_S (default TICKER_PUSH_INTERVAL_SECONDS).",
+      scheduling: NA(
+        "No SDK scheduler use: the tick cadence is the handler's self-rescheduling timeout chain in marketStream.ts (interval from the D1 record, #2443/#4352); the agent writes only the record.",
       ),
       recovery: NA(
-        "Nothing durable to recover: the tick schedule is reconciled on every wake (armed with listeners, cancelled without), per-connection state is restored by the SDK across hibernation, and the quote cache is refresh-on-demand.",
+        "Nothing durable to recover on the agent: the record is D1; the handler re-reads it every cycle, and a reconnect re-subscribes (client behavior, unchanged).",
       ),
       "sdk-state": NA(
-        "The Agent state API is unused. The Connection.setState calls (ticker-agent.ts:207+) are per-connection state — the SDK's connection-state mechanism, recorded under websockets — not agent state.",
+        "The Agent state API is unused; zero this.setState in the class (pinned below). No connection state exists anymore (no connection lifecycle on the agent).",
       ),
       sessions: NA(
         "portHooks never set and no turn ever runs (class header); there is no transcript.",
       ),
       routing: IMPL(
-        "Binding TICKER_AGENT (migration v11, #2230); direct stub addressing from server.ts; not routed through routeAgentRequest and no A2A surface (registry) — both deliberate, recorded in the class header.",
+        "Binding TICKER_AGENT (migration v11, #2230) for the record-only RPCs (getTickerPushRecord / pause / resume / cadence via schedules.ts tickerPushStub); the socket is NOT routed through routeAgentRequest and no A2A surface (registry) — both deliberate, recorded in the class header. The WS upgrade is a direct Worker accept, not an agent dispatch.",
       ),
-      websockets: IMPL(
-        "The fleet's one real WebSocket lifecycle implementation: onConnect reads header carriers into per-connection state and arms the schedule, onMessage handles subscribe/unsubscribe/ping, onClose cancels on last disconnect (excluding the closing connection, which the SDK still counts during onClose); protocol messages are disabled (shouldSendProtocolMessages returns false) because clients are plain WebSockets, not useAgent clients.",
+      websockets: NA(
+        "No WebSocket surface of its own anymore (#6935 slice 2): the quotes loop lives once in handleMarketQuotesWebSocket (marketStream.ts); the agent defines no connection lifecycle.",
       ),
-      "sdk-scheduling": IMPL("this.scheduleEvery in onConnect/onStart-reconcile and this.cancelSchedule in onClose/onStart-reconcile/pushTicks (ticker-agent.ts, #2443)."),
+      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
       fibers: FIBERS_GAP,
       skills: SKILLS_GAP(`portHooks never set and no turn ever runs (class header), ${SKILLS_NO_TURN_NOTE}`),
     },
@@ -521,8 +521,8 @@ const MATRIX: MatrixRow[] = [
       routing: IMPL(
         "Binding SANDBOX_AGENT (migration v13, #2253); the onRequest surface mirrors BrowserAgent. No A2A surface — a recorded follow-up in the registry notes, not part of this slice.",
       ),
-      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: onConnect exists only in TickerAgent)."),
-      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent, TickerAgent, and ScheduledAgent (#4234))."),
+      websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
+      "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
       fibers: FIBERS_GAP,
       skills: SKILLS_GAP(`portHooks deliberately unset and no chat behavior defined, ${SKILLS_NO_TURN_NOTE}`),
     },
@@ -795,10 +795,14 @@ describe("identity pins — round 1 (#2339)", () => {
     expect(agentSource("SlackAgent")).toContain("refusing to invent a session identity");
   });
 
-  it("TickerAgent's shared instance name is the one server.ts addresses", () => {
+  it("TickerAgent's shared instance name is the one the record RPCs address (the socket is a direct Worker accept)", () => {
     expect(agentSource("TickerAgent")).toContain("TICKER_INSTANCE_NAME");
-    // #1779: the shared ticker instance is now addressed via the ActorGateway.
-    expect(read("src/server.ts")).toContain("actorGateway.dispatch(env.TICKER_AGENT, TICKER_INSTANCE_NAME");
+    // Issue #6935 slice 2 — server.ts no longer dispatches the upgrade
+    // to the agent: the WS is accepted in the Worker, and the instance
+    // name survives only as the record RPCs' address (schedules.ts).
+    expect(read("src/server.ts")).toContain("acceptMarketQuotesWebSocket(strippedRequest, env)");
+    expect(read("src/server.ts")).not.toContain("actorGateway.dispatch(env.TICKER_AGENT");
+    expect(read("src/server/routes/handlers/schedules.ts")).toContain("TICKER_INSTANCE_NAME");
   });
 
   it("AiSearchAgent's runner still enforces the report login discipline its identity cell cites", () => {
@@ -909,8 +913,11 @@ describe("fleet fact pins (#2339)", () => {
       (r) => r.className,
     );
 
-  it("onConnect appears in exactly one agent source: TickerAgent's", () => {
-    expect(sourcesWith("onConnect")).toEqual(["TickerAgent"]);
+  it("onConnect appears in no agent source: the WS loop lives once in marketStream.ts", () => {
+    expect(sourcesWith("onConnect")).toEqual([]);
+    // Issue #6935 slice 2 — the fleet's one WebSocket lifecycle is
+    // the Worker's handler, not an agent hook.
+    expect(read("src/services/marketStream.ts")).toContain("handleMarketQuotesWebSocket");
   });
 
   it("onStart is defined by exactly OrchestratorAgent, ResearchAgent, ScheduledAgent, ScreenerAgent and TickerAgent", () => {
