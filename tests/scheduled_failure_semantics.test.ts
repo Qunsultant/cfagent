@@ -23,6 +23,16 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 // service-level assertions (request shape, failure surfacing, audit,
 // broadcast) then pin the service's handling, not the seam — the
 // seam itself is pinned in tests/stock_entry_routing_4278.test.ts.
+// Issue #7131: the seam input no longer carries `agent` (the DO
+// runScreen path is retired — the seam charges quota through the D1
+// ledger and reads history back from D1), so the mock cannot call
+// input.agent.runScreen any more. The stub rides a hoisted cell
+// filled at module level below — NOT a dynamic import inside the
+// mock factory (that deadlocks module loading: the factory runs
+// while the mocked module is still evaluating).
+const seamAgentStub = vi.hoisted(() => ({
+  current: null as { runScreen: (req: any) => Promise<any> } | null,
+}));
 vi.mock("../src/workflows/runStockScreenViaEngine", async (importOriginal) => {
   const orig = await importOriginal<typeof import("../src/workflows/runStockScreenViaEngine")>();
   return {
@@ -43,7 +53,12 @@ vi.mock("../src/workflows/runStockScreenViaEngine", async (importOriginal) => {
           ? { mode: input.commandOverrides.mode, modeSource: input.commandOverrides.modeSource }
           : {}),
       };
-      const result = await input.agent.runScreen(flat);
+      // Issue #7131: no `agent` on the seam input any more — the
+      // stub comes from the hoisted cell.
+      if (!seamAgentStub.current) {
+        throw new Error("seam mock: no screener stub installed");
+      }
+      const result = await seamAgentStub.current.runScreen(flat);
       return {
         results: [result],
         collation: null,
@@ -80,6 +95,10 @@ vi.mock("@cloudflare/ai-chat", () => {
 // Mock the agent seam — the liveScreener functions are no longer called
 // by the service directly.
 const mockRunScreen = vi.fn();
+// Issue #7131: fill the mocked seam's hoisted stub cell — the same
+// mockRunScreen the tests configure per test and the service's
+// screenerAgentFor door returns.
+seamAgentStub.current = { runScreen: mockRunScreen };
 
 import { DatabaseORM } from "../src/orm";
 import { MockD1Database } from "./mock-d1";

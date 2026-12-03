@@ -135,7 +135,8 @@ function makeHarness(): Harness {
     },
     deliverOutcome: async () => {},
     nowMs: () => Date.now(),
-    // The production wiring (screenerWorkflow.ts buildDeps) is
+    // The production wiring (jobPipelineWorkflow.ts, issue #7131:
+    // the retired screenerWorkflow.ts buildDeps is gone) is
     // this same helper over the env-resolved store.
     traceHop: (command, event) => recordWorkflowTraceHop(traceStore, command, event),
   };

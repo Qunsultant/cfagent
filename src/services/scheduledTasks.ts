@@ -1378,10 +1378,13 @@ export class ScheduledTasksService {
     // visible) instead of proceeding ungated â€” the pre-#2860
     // availability choice is gone; the risk-accepted alternative
     // was not taken (user decision 2026-11-06).
-    // Issue #4280: the probes still run first, unchanged â€” the
+    // Issue #4280: the probes still run first, unchanged — the
     // active-chain probe additionally guards the deploy-transition
-    // window (a pre-migration chain still in flight); the seam's
-    // own in-flight probe (gate 2) covers in-flight engine jobs.
+    // window (a pre-migration chain still in flight). Issue #7131:
+    // the seam's own in-flight probe (gate 2) is REMOVED with the DO
+    // lock, so this chain lock probe is now the only in-flight guard
+    // for scheduled submissions; the seam charges quota per run id
+    // and starts each run under its own job id.
     let lockHeld = false;
     try {
       const running = await this.getScreenerAgent(userLogin).isScreenRunning(universe, userLogin);
@@ -1475,7 +1478,6 @@ export class ScheduledTasksService {
         },
         userLogin,
         environment: options.environment,
-        agent: this.getScreenerAgent(userLogin),
         commandOverrides: {
           jobId: chainId,
           sector,
@@ -2035,7 +2037,6 @@ export class ScheduledTasksService {
         userLogin,
         environment: options.environment,
         portfolioContext,
-        agent: this.getScreenerAgent(userLogin),
         commandOverrides: {
           ...(scheduledPlan.provider ? { provider: scheduledPlan.provider } : {}),
           sector: scheduledPlan.sector,

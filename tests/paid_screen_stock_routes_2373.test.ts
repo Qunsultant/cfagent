@@ -493,7 +493,12 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
     // cannot start without a workflow binding — so the run answers
     // the caller's coded failure instead of silently running the
     // agent directly. No payment workflow, no direct run.
-    expect(res!.status).toBe(500);
+    // Issue #7131 — 503, not 500: the failure is "no workflow
+    // binding", a required dependency unavailable, which is 503
+    // (Service Unavailable) by definition; #7131 moved every
+    // unbound/unavailable case from a TypeError 500 to a coded 503
+    // with a named reason, and this pin follows that semantics.
+    expect(res!.status).toBe(503);
     expect(payment.creates).toHaveLength(0);
     expect((agent as any).runScreen).not.toHaveBeenCalled();
   });

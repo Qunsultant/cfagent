@@ -585,6 +585,34 @@ export function runSummaryFromDiscoveryRun(run: DiscoveryRunSummary): RunSummary
   };
 }
 
+/**
+ * Issue #7131 — parse a D1 canonical screener report row's body back
+ * into the ScreenerRunResult the workflow stored. The body is the
+ * result JSON itself (the store stage persists the ScreenerRunResult);
+ * a nested `result`/`run` wrapper is tolerated. Returns null when
+ * the body is not a screener result (unparseable, or missing the
+ * timestamp + universe the assemble matcher keys on) — never a
+ * fabricated result. The returned object is the stored body verbatim
+ * (cast after validation); fields the stored body never carried stay
+ * absent, and consumers read them defensively.
+ */
+export function screenerRunResultFromReportBody(body: string): ScreenerRunResult | null {
+  try {
+    const parsed = JSON.parse(body) as unknown;
+    if (!parsed || typeof parsed !== "object") return null;
+    const candidate =
+      (parsed as { result?: unknown }).result ??
+      (parsed as { run?: unknown }).run ??
+      parsed;
+    if (!candidate || typeof candidate !== "object") return null;
+    const c = candidate as Partial<ScreenerRunResult>;
+    if (typeof c.timestamp !== "string" || typeof c.universe !== "string") return null;
+    return c as ScreenerRunResult;
+  } catch {
+    return null;
+  }
+}
+
 export function runSummaryFromScreenerRun(run: ScreenerRunResult): RunSummary {
   const runId = `screener:${run.timestamp}`;
   return {

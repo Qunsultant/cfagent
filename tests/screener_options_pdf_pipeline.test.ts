@@ -198,14 +198,32 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
   describe("4. Serve: UI Download Endpoints (/api/screener/report.pdf & /api/options/report.pdf)", () => {
     it("serves screener PDF report with correct headers and status 200", async () => {
       const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x01, 0x02]);
-      const mockScreenerAgent = {
-        getPdfByKey: vi.fn(async (key: string) =>
-          key === "key-stock-1" ? { bytes: pdfBytes, fileName: "screener-report.pdf" } : null
-        ),
+      // Issue #7131 — GET /screener/report.pdf reads the bytes from
+      // R2 (REPORTS_BUCKET) by the storage key now, never the
+      // ScreenerAgent DO blob store: the fake bucket holds the PDF
+      // under the key the request names (r2KeyForStorageKey leaves
+      // a bare key unchanged).
+      const bucket = {
+        async get(key: string) {
+          if (key !== "key-stock-1") return null;
+          return {
+            async arrayBuffer() {
+              return pdfBytes.buffer.slice(
+                pdfBytes.byteOffset,
+                pdfBytes.byteOffset + pdfBytes.byteLength,
+              ) as ArrayBuffer;
+            },
+            async text() {
+              return new TextDecoder().decode(pdfBytes);
+            },
+            httpMetadata: { contentType: "application/pdf" },
+            customMetadata: { fileName: "screener-report.pdf" },
+          };
+        },
       };
 
       const ctx: any = {
-        getScreenerAgent: vi.fn(() => mockScreenerAgent),
+        env: { REPORTS_BUCKET: bucket },
         getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       };
 

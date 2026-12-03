@@ -38,6 +38,88 @@ import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteDeps,
 } from "../src/server/routes/handlers/screenerResearch";
+import { MockD1Database } from "./mock-d1";
+import {
+  createD1AuditReportDb,
+  D1AuditReportAdapter,
+  ensureAuditReportSchema,
+} from "../src/data/d1AuditReportAdapter";
+import type { CanonicalReportRow } from "../src/data/auditReportPorts";
+
+/** Issue #7131 — the D1 ledger tenant the rewritten read tests seed. */
+const D1_TENANT = "tenant-7131";
+
+/**
+ * Issue #7131 — one canonical screener report row in a fresh D1
+ * (the SupraRec ledger the read surface serves from now), ready
+ * for the handler's `env`. The body is a ScreenerRunResult: the
+ * timestamp + universe are what screenerRunResultFromReportBody
+ * requires; the pdfKey is what /screener/report.pdf serves from R2.
+ */
+function screenerRow(overrides: Partial<CanonicalReportRow> = {}): CanonicalReportRow {
+  return {
+    tenantId: D1_TENANT,
+    workspaceId: D1_TENANT,
+    reportId: "rep-r1",
+    runId: "screener:2026-12-03T00:00:00.000Z",
+    generationId: null,
+    title: "Market screen — Technology",
+    source: "screener",
+    summary: "Scanned 100 symbols, 3 matched.",
+    body: JSON.stringify({
+      timestamp: "2026-12-03T00:00:00.000Z",
+      universe: "nasdaq100",
+      success: true,
+      totalScanned: 100,
+      matchedCount: 3,
+      opportunities: [],
+      trigger: "manual",
+      pdfKey: "screener:r1",
+    }),
+    createdAtMs: Date.parse("2026-12-03T00:00:00.000Z"),
+    updatedAtMs: Date.parse("2026-12-03T00:00:00.000Z"),
+    version: 1,
+    provenanceWriter: "test",
+    provenanceSourceDo: "Orchestrator",
+    provenanceSourceVersion: "1",
+    linkedJobRunId: null,
+    userLogin: "s1",
+    bodyR2Key: null,
+    ...overrides,
+  };
+}
+
+async function seededD1(rows: CanonicalReportRow[]): Promise<MockD1Database> {
+  const mock = new MockD1Database();
+  const db = createD1AuditReportDb(mock as any);
+  await ensureAuditReportSchema(db);
+  const adapter = new D1AuditReportAdapter(db);
+  for (const row of rows) await adapter.recordReport(row);
+  return mock;
+}
+
+/** Issue #7131 — the R2 fake (same shape as tests/adapter-s5-1779.test.ts). */
+function fakeBucket(objects: Map<string, { bytes: Uint8Array; fileName: string }>) {
+  return {
+    async get(key: string) {
+      const obj = objects.get(key);
+      if (!obj) return null;
+      return {
+        async arrayBuffer() {
+          return obj.bytes.buffer.slice(
+            obj.bytes.byteOffset,
+            obj.bytes.byteOffset + obj.bytes.byteLength,
+          ) as ArrayBuffer;
+        },
+        async text() {
+          return new TextDecoder().decode(obj.bytes);
+        },
+        httpMetadata: { contentType: "application/pdf" },
+        customMetadata: { fileName: obj.fileName },
+      };
+    },
+  };
+}
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -166,31 +248,44 @@ describe("screener + research behavior (extraction #378)", () => {
     expect(res2).toBeNull(); // wrong method -> not owned
   });
 
-  it("GET /screener/latest returns history through the ScreenerAgent", async () => {
-    const agent = {
-      getLatest: vi.fn(async () => ({ runId: "r1" })),
-      getHistory: vi.fn(async () => [{ runId: "r1" }]),
-    };
-    const ctx = baseCtx({ getScreenerAgent: vi.fn(() => agent as any) });
+  it("GET /screener/latest returns history from the D1 ledger (#7131)", async () => {
+    // Issue #7131 — the read surface serves the SupraRec D1
+    // canonical rows (source "screener") now, never the
+    // ScreenerAgent DO history (frozen and unread). The owner
+    // login is the session id ("s1": no x-user-login header).
+    const mock = await seededD1([screenerRow()]);
+    const ctx = baseCtx({ env: { AGENT_DB: mock, IAAA_TENANT_ID: D1_TENANT } });
     const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screener/latest"), urlOf("/screener/latest"), "/screener/latest", "s1");
     expect(res).not.toBeNull();
     const body = await (res as Response).json();
     expect(body.count).toBe(1);
-    expect(body.latest).toEqual({ runId: "r1" });
-    expect(agent.getLatest).toHaveBeenCalled();
-    expect(agent.getHistory).toHaveBeenCalled();
+    expect(body.runs).toHaveLength(1);
+    expect(body.latest.timestamp).toBe("2026-12-03T00:00:00.000Z");
+    expect(body.latest.universe).toBe("nasdaq100");
   });
 
-  it("GET /screener/report.pdf returns 404 when no report exists, 200 PDF bytes when it does", async () => {
-    const missing = baseCtx({ getScreenerAgent: vi.fn(() => ({ getLatestPdf: async () => null }) as any) });
+  it("GET /screener/report.pdf returns 404 when no report exists, 200 PDF bytes when it does (#7131)", async () => {
+    // Issue #7131 — the missing case is an empty D1 ledger (no
+    // run, so no pdfKey) -> 404; the found case is a D1 row
+    // carrying a pdfKey + the bytes in R2 under that key
+    // (r2KeyForStorageKey("screener:r1") = "stocks/r1").
+    const emptyMock = await seededD1([]);
+    const missing = baseCtx({ env: { AGENT_DB: emptyMock, IAAA_TENANT_ID: D1_TENANT } });
     const res404 = await handleScreenerResearchRoutes(undefined, undefined, missing, req("GET", "/screener/report.pdf"), urlOf("/screener/report.pdf"), "/screener/report.pdf", "s1");
     expect((res404 as Response).status).toBe(404);
-    const pdf = { bytes: new Uint8Array([37, 80, 68, 70]), fileName: "screener.pdf" };
-    const found = baseCtx({ getScreenerAgent: vi.fn(() => ({ getLatestPdf: async () => pdf }) as any) });
+    const pdfBytes = new Uint8Array([37, 80, 68, 70]);
+    const mock = await seededD1([screenerRow()]);
+    const bucket = fakeBucket(
+      new Map([["stocks/r1", { bytes: pdfBytes, fileName: "screener.pdf" }]]),
+    );
+    const found = baseCtx({
+      env: { AGENT_DB: mock, IAAA_TENANT_ID: D1_TENANT, REPORTS_BUCKET: bucket },
+    });
     const res200 = await handleScreenerResearchRoutes(undefined, undefined, found, req("GET", "/screener/report.pdf"), urlOf("/screener/report.pdf"), "/screener/report.pdf", "s1");
     expect((res200 as Response).status).toBe(200);
     expect((res200 as Response).headers.get("content-type")).toBe("application/pdf");
     expect((res200 as Response).headers.get("content-disposition")).toContain("screener.pdf");
+    expect(new Uint8Array(await (res200 as Response).arrayBuffer())).toEqual(pdfBytes);
   });
 
   it("GET /options/report.pdf looks up the keyed options PDF through the ScreenerAgent", async () => {
