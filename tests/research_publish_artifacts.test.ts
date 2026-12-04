@@ -1,26 +1,36 @@
 /**
- * Issue #2167: the research publish seam records the full document set.
+ * SupraDoc #7152: the research publish leg consumes the generate
+ * stage's output — it no longer generates.
  *
- * Pins (TDD red first):
- *  - the canonical `options_research` row is written once, with all three
- *    artifact keys and statuses in its body (today it is written before
- *    generation and carries none);
- *  - a failed PDF leg records `failed` + the coded error while the workbook
- *    and CSV still record theirs;
- *  - a total artifact failure still writes the row (the run is never lost
- *    because its documents were);
- *  - the row stays owner-scoped, like every other canonical row.
+ * The old generateAndStoreResearchReport (PDF via generateReportStage,
+ * workbook/CSV via the ResearchAgent seam, row via
+ * storeReportAtGeneration) was removed; the generate.apply stage body
+ * owns generation + the canonical row, and runResearchAndPublish
+ * consumes its publication. The canonical-row pins moved to
+ * tests/supradoc_ooda_generate.test.ts.
+ *
+ * Pins (consumer contract):
+ *  - a passed publication is consumed as-is: no second document, no
+ *    second row;
+ *  - a raw generate.apply step output maps into the publication shape
+ *    (formats matrix + per-format keys);
+ *  - a refused stage surfaces loudly on the generate stage, and the
+ *    canonical row is still written by the stage before its throw
+ *    (the leg cannot name its id on total failure — a known gap).
+ *
+ * Known gap (coordinator decision needed): the stage-written row
+ * carries source "research" (the SupraDoc type), where the old leg
+ * wrote "options_research" — the read side routes research downloads
+ * and summaries on source === "options_research"
+ * (scheduledReports.ts, runSummaries.ts, runDetails.ts). The writer
+ * (writer.ts, not this slice's file) or the read side must reconcile
+ * the label before the swap lands.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { listScheduledReports } from "../src/services/scheduledReports";
-import { generateAndStoreResearchReport } from "../src/agents/orchestrator/researchPublish";
-import { generateReportStage } from "../src/services/unifiedReportPipeline";
-
-vi.mock("../src/services/unifiedReportPipeline", () => ({
-  generateReportStage: vi.fn(),
-}));
+import { runResearchAndPublish } from "../src/agents/orchestrator/researchPublish";
 
 function report() {
   return {
@@ -45,127 +55,125 @@ function report() {
 // #6101 step 8: the research publish seam stores through the D1
 // canonical seam via ctx.env, so the context binds a fresh
 // MockD1Database (the DO mas_reports table is frozen).
-function ctxFor(sql: MockSqlStorage) {
+function depsFor(sql: MockSqlStorage) {
   const mock = new MockD1Database();
   const env = { AGENT_DB: mock as unknown as never };
   return {
     env,
     ensureTables: () => sql as any,
     getOrm: () => ({}) as any,
+    getResearchAgent: () => ({}) as any,
   } as any;
 }
 
-describe("generateAndStoreResearchReport (#2167)", () => {
-  beforeEach(() => {
-    vi.mocked(generateReportStage).mockReset();
-  });
-
-  it("stores one owner-scoped row carrying every artifact key and status", async () => {
-    vi.mocked(generateReportStage).mockResolvedValue({
-      pdfKey: "report:pdf:research:abc12345",
-      pdfStatus: "generated",
-      generationId: "research:manual:2026-10-28T19:00:00.000Z",
-    });
-    const agent = {
-      generateAndStoreResearchArtifacts: vi.fn(async () => ({
+describe("runResearchAndPublish generate stage consumes the stage's publication (#7152)", () => {
+  it("consumes a passed publication as-is: no second document, no second row", async () => {
+    const sql = new MockSqlStorage();
+    const deps = depsFor(sql);
+    const publication = {
+      reportId: "rep-1",
+      created: true,
+      artifacts: {
+        pdfStatus: "generated" as const,
+        pdfKey: "report:pdf:research:abc12345",
+        xlsxStatus: "generated" as const,
         xlsxKey: "report:xlsx:research:abc12345",
-        xlsxStatus: "generated" as const,
+        csvStatus: "generated" as const,
         csvKey: "report:csv:research:abc12345",
-        csvStatus: "generated" as const,
-      })),
+      },
     };
-    const sql = new MockSqlStorage();
-    const ctx = ctxFor(sql);
 
-    const result = await generateAndStoreResearchReport(undefined, undefined, ctx, agent as any, report(), {
-      trigger: "manual",
-      userLogin: "tester",
+    const result = await runResearchAndPublish(undefined, undefined, deps, 0, "manual", "tester", {
+      stage: "generate",
+      report: report(),
+      publication,
     });
 
-    expect(result.created).toBe(true);
-    expect(result.artifacts).toMatchObject({
-      pdfKey: "report:pdf:research:abc12345",
-      pdfStatus: "generated",
-      xlsxKey: "report:xlsx:research:abc12345",
-      csvKey: "report:csv:research:abc12345",
+    expect(result).toMatchObject({
+      success: true,
+      reportId: "rep-1",
+      created: true,
+      artifacts: publication.artifacts,
     });
-
-    const rows = await listScheduledReports(ctx.env, { userLogin: "tester" });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ source: "options_research", runId: "run-1" });
-    expect(JSON.parse(String(rows[0].body))).toMatchObject({
-      pdfKey: "report:pdf:research:abc12345",
-      pdfStatus: "generated",
-      xlsxKey: "report:xlsx:research:abc12345",
-      xlsxStatus: "generated",
-      csvKey: "report:csv:research:abc12345",
-      csvStatus: "generated",
-    });
-
-    // The row belongs to its owner only.
-    expect(await listScheduledReports(ctx.env, { userLogin: "someone-else" })).toHaveLength(0);
+    expect(result.report).toEqual(report());
+    // The leg consumed the stage's output — it wrote nothing itself.
+    expect(await listScheduledReports(deps.env, { userLogin: "tester" })).toHaveLength(0);
   });
 
-  it("records a failed PDF while the workbook and CSV still land", async () => {
-    vi.mocked(generateReportStage).mockResolvedValue({
-      pdfKey: "",
-      pdfStatus: "failed",
-      pdfError: "[FAILURE_REPORT_PDF_GENERATION] PDF failed",
-      generationId: "g",
-    });
-    const agent = {
-      generateAndStoreResearchArtifacts: vi.fn(async () => ({
+  it("maps a raw generate.apply step output into the publication", async () => {
+    const sql = new MockSqlStorage();
+    const deps = depsFor(sql);
+
+    const result = await runResearchAndPublish(undefined, undefined, deps, 0, "manual", "tester", {
+      stage: "generate",
+      report: report(),
+      publication: {
+        reportId: "rep-2",
+        created: false,
+        formats: {
+          pdf: { status: "generated" },
+          xlsx: { status: "generated" },
+          csv: { status: "failed", error: "csv renderer refused" },
+        },
+        pdfKey: "report:pdf:research:def",
         xlsxKey: "report:xlsx:research:def",
-        xlsxStatus: "generated" as const,
-        csvKey: "report:csv:research:def",
-        csvStatus: "generated" as const,
-      })),
-    };
-    const sql = new MockSqlStorage();
-    const ctx = ctxFor(sql);
-
-    const result = await generateAndStoreResearchReport(undefined, undefined, ctx, agent as any, report(), {
-      trigger: "scheduled",
-      userLogin: "tester",
+      } as any,
     });
 
-    expect(result.artifacts.pdfStatus).toBe("failed");
-    expect(result.artifacts.pdfError).toContain("FAILURE_REPORT_PDF_GENERATION");
-    expect(result.artifacts.xlsxKey).toBe("report:xlsx:research:def");
-    const body = JSON.parse(String((await listScheduledReports(ctx.env, { userLogin: "tester" }))[0].body));
-    expect(body.pdfStatus).toBe("failed");
-    expect(body.pdfError).toContain("FAILURE_REPORT_PDF_GENERATION");
-    expect(body.xlsxKey).toBe("report:xlsx:research:def");
+    expect(result).toMatchObject({
+      success: true,
+      reportId: "rep-2",
+      created: false,
+      artifacts: {
+        pdfStatus: "generated",
+        pdfKey: "report:pdf:research:def",
+        xlsxStatus: "generated",
+        xlsxKey: "report:xlsx:research:def",
+        csvStatus: "failed",
+        csvError: "csv renderer refused",
+      },
+    });
   });
 
-  it("still stores the row when artifact generation throws", async () => {
-    vi.mocked(generateReportStage).mockRejectedValue(new Error("asset agent down"));
-    const agent = {
-      generateAndStoreResearchArtifacts: vi.fn(async () => {
-        throw new Error("blob store down");
-      }),
-    };
+  it("a refused stage surfaces loudly, and the canonical row is still written", async () => {
     const sql = new MockSqlStorage();
-    const ctx = ctxFor(sql);
+    // Every blob put throws (an R2 outage): each format fails, the
+    // row still stores carrying the failures, and the stage refuses
+    // outright — the generate stage's job is generation, so its
+    // failure surfaces instead of returning failed artifacts.
+    const mock = new MockD1Database();
+    const deps = {
+      env: {
+        AGENT_DB: mock as unknown as never,
+        REPORTS_BUCKET: {
+          put: async () => {
+            throw new Error("r2 down");
+          },
+          get: async () => null,
+        },
+      },
+      ensureTables: () => sql as any,
+      getOrm: () => ({}) as any,
+      getResearchAgent: () => ({}) as any,
+    } as any;
 
-    const result = await generateAndStoreResearchReport(undefined, undefined, ctx, agent as any, report(), {
-      trigger: "manual",
-      userLogin: "tester",
-    });
+    await expect(
+      runResearchAndPublish(undefined, undefined, deps, 0, "manual", "tester", {
+        stage: "generate",
+        report: report(),
+      }),
+    ).rejects.toThrow(/SUPRADOC_GENERATE_FAILED/);
 
-    expect(result.created).toBe(true);
-    expect(result.artifacts).toMatchObject({
-      pdfStatus: "failed",
-      xlsxStatus: "failed",
-      csvStatus: "failed",
-    });
-    const rows = await listScheduledReports(ctx.env, { userLogin: "tester" });
+    // The stage wrote the canonical row before refusing — the run
+    // is never lost because its documents were. (The leg cannot
+    // name the row's id on total failure.)
+    const rows = await listScheduledReports(deps.env, { userLogin: "tester" });
     expect(rows).toHaveLength(1);
     const body = JSON.parse(String(rows[0].body));
-    expect(body.pdfStatus).toBe("failed");
-    expect(body.pdfError).toContain("FAILURE_REPORT_PDF_GENERATION");
-    expect(body.xlsxError).toContain("FAILURE_REPORT_XLSX_GENERATION");
-    expect(body.xlsxError).toContain("blob store down");
-    expect(body.csvError).toContain("FAILURE_REPORT_CSV_GENERATION");
+    expect(body.formats).toMatchObject([
+      { format: "pdf", status: "failed" },
+      { format: "xlsx", status: "failed" },
+      { format: "csv", status: "failed" },
+    ]);
   });
 });

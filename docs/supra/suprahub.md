@@ -98,7 +98,7 @@ Reading rules: **Owns** = the capability's home — the hub that defines, builds
 
 #### TekHub — CTO, technology and engineering
 
-- **Owns:** **SupraFlo** — "the entire workflow capability of SupraHub: durable, controllable execution of every job family as data — define once, run in a chosen residency, pause/resume/cancel/retry/replay with one ledger." platforms.md §3 names the one workflow engine "a shared Technology Platform product (owner: Technology Platform, the CTO shared runtime)." SupraFlo is the **only executor**. **SupraTik** — "temporal scheduling: cron triggers, schedule ticks, cadence. It owns when work starts and nothing else." One scheduler (ADR 0042). **SupraQue** — "event-driven transport: queues, events, and DLQs. Work signals travel through SupraQue… it never executes anything." **SupraVia** — "ingress: the gates through which work, requests, and signals enter SupraHub. A request enters through a named door." **SupraPub** — "the one delivery/publishing path for run outputs: resolving whether a completed run output should be published, sending it through the configured channels, and recording the outcome as evidence." Record home for the evidence is SupraRec. **SupraSet, SupraReg, SupraWho** — substrate stewardship (§2).
+- **Owns:** **SupraFlo** — "the entire workflow capability of SupraHub: durable, controllable execution of every job family as data — define once, run in a chosen residency, pause/resume/cancel/retry/replay with one ledger." platforms.md §3 names the one workflow engine "a shared Technology Platform product (owner: Technology Platform, the CTO shared runtime)." SupraFlo is the **only executor**. **SupraTik** — "temporal scheduling: cron triggers, schedule ticks, cadence. It owns when work starts and nothing else." One scheduler (ADR 0042). **SupraQue** — "event-driven transport: queues, events, and DLQs. Work signals travel through SupraQue… it never executes anything." **SupraVia** — "ingress: the gates through which work, requests, and signals enter SupraHub. A request enters through a named door." **SupraPub** — "the one delivery/publishing path for run outputs: resolving whether a completed run output should be published, sending it through the configured channels, and recording the outcome as evidence." Record home for the evidence is SupraRec. **SupraDoc** — "one report-generation capability: a parameterized engine producing reports in different formats and types" (#7152, the 29th ownable capability; every run's report outputs are generated through it). **SupraSet, SupraReg, SupraWho** — substrate stewardship (§2).
 - **Consumes (domain-specific):** SupraPre (the engine honors refusals), SupraSyn (synthesized tools land in engineering), SupraLin (observability of the engine over SupraRec records).
 
 #### WisHub — CDO, data and knowledge
@@ -185,12 +185,13 @@ flowchart TD
   subgraph opshub["OpsHub — COO · 1 owned"]
     supraexe["SupraExe"]
   end
-  subgraph tekhub["TekHub — CTO · 8 owned"]
+  subgraph tekhub["TekHub — CTO · 9 owned"]
     supraflo["SupraFlo"]
     supratik["SupraTik"]
     supraque["SupraQue"]
     supravia["SupraVia"]
     suprapub["SupraPub"]
+    supradoc["SupraDoc"]
     suprareg["SupraReg"]
     supraset["SupraSet"]
     suprawho["SupraWho"]
@@ -565,6 +566,7 @@ Rows are capabilities, columns are hubs (Org, Biz, Exp, Ops, Tek, Wis, RSI, Fin,
 | SupraSet | C | C | C | C | O | C | C | C | C | C | C |
 | SupraReg | C | C | C | C | O | C | C | C | C | C | C |
 | SupraPub | C | C | C | C | O | C | C | C | C | C | C |
+| SupraDoc | C | C | C | C | O | C | C | C | C | C | C |
 | SupraWho | C | C | C | C | O | C | C | C | C | C | C |
 | SupraPay | · | C | C | C | · | · | · | O | · | · | · |
 | SupraVia | C | C | C | C | O | C | C | C | C | C | C |

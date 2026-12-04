@@ -18,6 +18,20 @@
  * calls it once per report with the seam's own input shape —
  * the write side of the canonical machinery does not move
  * (one writer, generation-id idempotency, #2345/#2359).
+ *
+ * @deprecated SupraDoc (#7152) — superseded by the one SupraDoc
+ * writer (src/supra/supradoc/writer.ts, over
+ * storeReportAtGeneration in D1). The leg writes through the
+ * Orchestrator DO door, and the one writer supersedes it. The
+ * generateJobs.ts re-export of this module's factory is already
+ * marked @deprecated; this marker is the one on the leg module
+ * itself. Frozen: no new callers. Live consumers at deprecation
+ * (unchanged — their migration is a coordinator follow-up):
+ * src/agents/scheduledTasksPipeline.ts and
+ * src/workflows/jobPipelineWorkflow.ts import the factory
+ * through the generateJobs re-export path;
+ * src/workflows/optionsCanonicalLeg.ts imports it from this
+ * module directly.
  */
 import type {
   CanonicalStoreResult,
@@ -71,6 +85,10 @@ export interface PipelineGenerateReportDoor {
  * fallback for jobs that name no owner of their own
  * (the configured service identity where one exists),
  * absent when the residency configures none.
+ *
+ * @deprecated SupraDoc (#7152) — superseded by the one SupraDoc
+ * writer (src/supra/supradoc/writer.ts, over
+ * storeReportAtGeneration in D1). See the module header.
  */
 export function createTenantAwareCanonicalReportStore(args: {
   ownerLogin?: string;

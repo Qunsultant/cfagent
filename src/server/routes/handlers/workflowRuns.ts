@@ -363,6 +363,9 @@ const DOCS_SOURCE_BY_STORE_SOURCE: Record<string, DocsReportFamily> = {
   options_scanner: "options",
   options_screen: "options",
   options_research: "options",
+  // SupraDoc #7152: the writer records source "research" (the type);
+  // old rows carry "options_research" — both map here.
+  research: "options",
   goal_screen: "goal",
   discovery: "strategy",
 };

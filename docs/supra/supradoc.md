@@ -1,7 +1,7 @@
 # SupraDoc — the one report-generation capability
 
-**Status:** Capability document, 2026-12-03. Issue: to be filed (doc issue, BUILD RULE:
-issues for documentation/process work). **Owner: TekHub**, along with SupraPub
+**Status:** Capability document, 2026-12-03. Issue: #7152 (build) +
+#7139 (doc issue — rides with this PR; docs ride with code). **Owner: TekHub**, along with SupraPub
 (user-ruled 2026-12-03). **Capability map:** [`supralab.md`](supralab.md).
 **Execution account:** [`supraflo.md`](supraflo.md). **Record home:**
 [`suprakno.md`](suprakno.md) (the report record); delivery evidence:
@@ -48,7 +48,7 @@ renders it.
 | Content renderers | Per-family content renderers are registered (`generateScreenerPdf`, `generateResearchPdf`, `generateOptionsPdf`, `generateOpportunityHuntPdf`), not separate pipelines. Content is SupraRes's; SupraDoc owns the rendering. |
 | Handoff to delivery | `deliver.apply` consumes the canonical report id + artifact keys; the deliver→store node verifies the delivery artifact through the delivery-dataset port (#6895). SupraDoc hands off; SupraPub delivers. |
 | Handoff to memory | The generated report becomes a SupraKno record: `searchScheduledReports` (token search over the D1 row) and the `publishDocument` fanout (Vectorize + AI Search indexing). SupraDoc generates; SupraKno remembers. |
-| FOSS renderers | Format engines are FOSS libraries, not hand-rolled: PDF → `pdf-lib`; XLSX → `@e965/xlsx`. CSV's FOSS renderer is an open selection (see §6) — no CSV library is in use today and the hand-rolled builder must be replaced, not kept. |
+| FOSS renderers | Format engines are FOSS libraries, not hand-rolled: PDF → `pdf-lib`; XLSX → `@e965/xlsx`; CSV → `csv-stringify` (ADOPTED #7152, owner decision 2026-12-03; recorded in tech-stack.md). No CSV library is installed yet — the engine slice installs it and the hand-rolled builder is replaced, not kept (see §6). |
 
 ## 2. The parameterized engine
 
@@ -102,9 +102,10 @@ reasoning only.
    renderer or failed by name with the reason. A missing format is an
    explicit per-format FAILED outcome, never a silent omission.
 6. **FOSS renderers.** Format engines are FOSS libraries: PDF → `pdf-lib`
-   (in use, 9 files); XLSX → `@e965/xlsx` (in use, server + client). No
-   hand-rolled format engine: the hand-rolled CSV builder (`generateTabular`)
-   is replaced by a FOSS CSV library (selection open, §6). JSON needs no
+   (in use, 9 files); XLSX → `@e965/xlsx` (in use, server + client); CSV →
+   `csv-stringify` (ADOPTED #7152, owner decision 2026-12-03 — see §6).
+   No hand-rolled format engine: the hand-rolled CSV builder (`generateTabular`)
+   is replaced by the one tabular renderer, not kept. JSON needs no
    library — it is the stored form.
 7. **Content renderers registered, not separate pipelines.** Per-family
    content renderers (`generateScreenerPdf`, `generateResearchPdf`,
@@ -118,6 +119,54 @@ reasoning only.
 9. **No agent or DO in the generation path.** Generation runs on Workers
    through SupraFlo. An agent turn or a DO read inside generation is a
    bypass, not a stage.
+10. **CSV formula-injection sanitization (OWASP).** The tabular renderer
+    sanitizes cells that could execute as formulas when a CSV is opened
+    in a spreadsheet (leading `=`, `+`, `-`, `@`, and `|`/tab/CR handling
+    per OWASP), tested per format. Status in this PR: rule stated here;
+    the sanitization lives in the one tabular renderer and its tests are
+    the engine slice's (`src/supra/supradoc/tabular.ts`), not this slice's.
+11. **Accessible output.** Generated PDFs meet PDF/UA (ISO 14289); HTML/UX
+    rendering meets WCAG 2.2 AA. Honest status in this PR: PDF/UA is NOT
+    met — pdf-lib 1.17.1 has no tagged-PDF / structure-tree authoring API
+    (spike-proven, `tests/supradoc_pdfua_spike.test.ts`), so every
+    artifact's conformance record says `pdfUa: "not-conformant"` (see
+    `src/supra/supradoc/pdfConformance.ts` and the options memo in §6).
+    The attainable subset IS built: document metadata (title, author,
+    /Lang, DisplayDocTitle) + a minimal XMP stream. For WCAG 2.2 AA: the
+    serve surface (`DocsAndReportsPanel`, `ResearchRunDetail`) already
+    renders through `src/client/components/ui/` primitives with semantic
+    markup (`Table` with caption + `aria-sort`, labelled buttons/links,
+    `aria-live` counts) — but no automated WCAG audit has been run in
+    this PR, so no WCAG conformance is claimed; axe-core is the ADD's
+    suggested evaluation, not adopted here.
+12. **Archival form.** Reports retained as records are kept in PDF/A form
+    (ISO 19005), with per-type retention + cold archival + erasure on
+    tenant deletion; SupraKno owns the record's life. Honest status in
+    this PR: PDF/A is NOT met — it needs a tagged PDF plus embedded fonts
+    plus a PDF/A XMP identification schema, none of which is attainable
+    on pdf-lib 1.17.1 as installed, so every artifact's record says
+    `pdfA: "not-conformant"` (options memo in §6). The ownership rule
+    stands (SupraKno owns retention/erasure); the per-type retention
+    periods themselves are not set in this PR — open, for SupraKno to
+    set per type.
+13. **Artifact integrity.** SHA-256 per artifact, recorded in the canonical
+    row at write and verified at serve/fetch. Status in this PR: rule
+    stated here; the hash computation + row recording + serve/fetch
+    verification are the engine/serve slices' implementation
+    (`src/supra/supradoc/engine.ts`, `serve.ts`/`fetch.ts`), not this
+    slice's — this slice builds no writer or serve path.
+14. **Render observability.** Duration, bytes, and failure rate by type ×
+    format; one OTEL span per render (rides the existing OTel observer
+    seams; one-trace-per-run completeness waits on #6358). Status in this
+    PR: rule stated here; the per-render span is emitted by the engine
+    slice, not this slice.
+15. **Golden-file determinism tests.** Identical input + identical
+    configuration ⇒ identical bodies, tested across the type × format
+    matrix. Status in this PR: rule stated here; the golden suite is the
+    engine slice's. This slice's spike test
+    (`tests/supradoc_pdfua_spike.test.ts`) proves determinism only for
+    the PDF-conformance spike document itself (identical inputs ⇒
+    identical bytes), not for the full matrix.
 
 ## 4. Generation on main
 
@@ -184,10 +233,16 @@ surfaces a report by id/summary, it does not render bytes.
 - **Partial:** XLSX/CSV exist only as per-family tabular legs; the fetch
   has two paths; goal artifacts bypass the pipeline; serve/verify is
   per-family in practice.
-- **Not available:** a FOSS CSV renderer (no CSV library is in use —
-  `generateTabular` is hand-rolled); a dedicated chat renderer (no renderer
-  found — the id + summary contract may suffice, §6); a real OODA generate
-  stage (it is a `noop`).
+- **Not available:** a FOSS CSV renderer in code (csv-stringify is ADOPTED
+  as the decision, #7152, but no CSV library is installed yet — the engine
+  slice installs it); a dedicated chat renderer (none is built — the id +
+  summary + link contract is DECIDED as enough, §6); a real OODA generate
+  stage (it is a `noop`); a tagged-PDF path — PDF/UA (ISO 14289) and PDF/A
+  (ISO 19005) are not attainable on pdf-lib 1.17.1 (spike-proven), so both
+  stay `not-conformant` in this PR (§6; DECIDED: defer, owner 2026-12-03). What IS available from this slice: the PDF-conformance
+  attainable subset (metadata, /Lang, DisplayDocTitle, minimal XMP) in
+  `src/supra/supradoc/pdfConformance.ts`, with an honest per-artifact
+  conformance record.
 
 ## 5. Handoffs
 
@@ -219,24 +274,53 @@ legacy ReportAssetAgent delegation branch is removed (named removal,
 SupraDoc as successor).
 
 **Count note.** Adding SupraDoc takes the ownable count 28 → 29, TekHub
-8 → 9. It lands alongside the slice-0 count resolution, which is already
-open/disputed: supralab.md §1 lists 23 canonical names and §2 has 24 rows,
-and five ownable capabilities (SupraRes, SupraSoc, SupraSub, SupraRev,
-SupraMkt) have docs but no seat in supralab's tables. SupraDoc's addition
-must state the new count consistently in supradoc.md, suprahub.md, and
-supralab.md — and must not be presented as resolving the five unseated
-capabilities, which remain slice-0 work.
+8 → 9. Verified 2026-12-03 (#7152) against the live docs on this branch:
+supralab.md §1 holds 30 names under SupraHub (29 ownable capabilities +
+the SupraWay catalogue, which is not a capability), and §2, §4, the
+Capability × W matrix, and the Cloudflare-stack mapping each hold 30 rows
+on the same 30 names; SupraDoc is seated in all of them (TekHub).
+suprahub.md states 29 ownable / TekHub 9 in §1, §3B, and §6, and this PR
+corrects its three remaining stale spots (§3A TekHub paragraph, §6D matrix,
+§3 mermaid — all now name SupraDoc / TekHub 9). This does NOT resolve the
+five capabilities' seating (SupraRes, SupraSoc, SupraSub, SupraRev,
+SupraMkt): they were already seated in supralab.md's tables by #7107
+before this PR, and this PR touches no seating question — the slice-0
+count work, if any remains, stays slice-0 work.
 
-**Open decisions.**
+**Decisions (all three DECIDED by the owner, 2026-12-03 — not open).**
 
-1. **CSV FOSS library selection.** No CSV library is in use today;
-   `generateTabular` (`shardExecutors.ts`) is hand-rolled. The user ruled
-   no hand-rolled format engines, so the CSV renderer must move to a FOSS
-   library — the selection is open at build time and is not invented here.
-2. **Whether chat needs a dedicated renderer.** No dedicated chat renderer
-   was found; a turn carries the canonical report id + summary and the UX
-   renders the stored report. Confirm at build time whether that contract
-   is enough or chat needs its own renderer.
-3. **PublishDocument fanout coverage.** Whether every family calls
-   `publishDocument` for its Vectorize/AI-Search fanout, or some inline
-   their own legs — verify at build time; inlining is a duplication.
+1. **CSV FOSS library selection — DECIDED: use csv-stringify if needed.**
+   Recorded as ADOPTED for report CSV output in tech-stack.md in this PR;
+   the engine slice installs it and the one tabular renderer uses it.
+   papaparse stays inbound-only.
+2. **Whether chat needs a dedicated renderer — DECIDED: no.** The id +
+   summary contract + a link to the report itself is enough for now; no
+   dedicated renderer. Verified in this PR: the chat-side report surface
+   (`ResearchRunDetail`) opens a report by its canonical id
+   (`GET /api/reports/:id`) and renders title + summary with a PDF
+   download link; the deliver leg carries `canonicalReportId` through
+   (`deliverPipelineJobs.ts`). No renderer was built.
+3. **PublishDocument fanout coverage — DECIDED: one platform-wide service.**
+   Every family calls it (no per-job legs); the service accepts data or a
+   data reference (canonical report id, resolved inside the service via
+   the D1 port); the MCP/API door that passes a reference comes later and
+   must not require modifying the service. No MCP/API surface is built in
+   this PR. (Implementation is the VOCAB+CONSOLIDATION slice's
+   `documentPublish.ts` overload, not this slice's.)
+
+**PDF/UA + PDF/A — DECIDED (owner, 2026-12-03): DEFER.** Full PDF/UA
+(ISO 14289) + PDF/A (ISO 19005) needs a tagged-PDF path — a structure
+tree, embedded fonts, and (for PDF/A) a PDF/A XMP identification schema.
+pdf-lib 1.17.1 cannot supply it: no structure-tree authoring API, no
+embedded standard fonts, fontkit not installed. The first slice ships
+with the attainable subset (metadata, /Lang, DisplayDocTitle, minimal
+XMP) and `pdfConformance.ts` honestly recording every artifact
+`pdfUa`/`pdfA` as `not-conformant`. Revisit when a report type demands
+it — the options evaluated then are:
+- **Typst WASM** — writes tagged PDF by default, exports PDF/UA-1 and
+  PDF/A. Needs a tech-stack evaluation before adoption.
+- **pdfkit** — has `tagged: true` + `struct()` for tagged PDF. Needs
+  Workers-compat verification + a tech-stack evaluation before adoption.
+No second PDF engine is added in this PR; adding one without the
+revisit decision + evaluation would violate the libraries-first rule
+and the no-second-engine constraint of this PR.

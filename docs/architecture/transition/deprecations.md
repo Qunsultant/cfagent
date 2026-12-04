@@ -33,6 +33,346 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-12-03 — #7152 SupraDoc vocab + consolidation deprecations
+
+- Vocabularies: the legacy generate-job kind names
+  (`GENERATE_REPORT_KINDS` — `analysis`, `screener-report`,
+  `src/services/generateJobs.ts`) map onto the one SupraDoc
+  registry type `screener` (compatibility mapping
+  `LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE` /
+  `mapLegacyGenerateReportKindToSupraDocType`, marked
+  `@deprecated`, successor `src/supra/supradoc/registry.ts`).
+  Grounds, verified in code 2026-12-03: `analysis` is the
+  family-agnostic analyzed-dataset report (the default kind for
+  every generate job `buildGenerateJobRegistry` builds, one per
+  analyze job, and analyze jobs carry no family field); the only
+  production caller of `runGenerateJob` is the `generate.apply`
+  step, and the only family executing these jobs is the stock
+  screener family (the stockscr spec overrides the kind to
+  `screener-report`; the goal stock leg inherits the override;
+  the J1 definitions / MCP door run the defaults). No options,
+  research, hunt, discovery, or goal-screen family runs
+  `runGenerateJob`. `ReportAssetKind` is extended in place to
+  the six registry types (screener, options, research,
+  opportunity-hunt, goal-screen, discovery) in
+  `src/services/unifiedReportPipeline.ts`; `GENERATE_FORMATS`
+  (5) stays the renderable subset of the registry's seven
+  formats (`ux` = serve, `chat` = id + summary + link, both
+  registry-only, never document renders) and
+  `OPTIONS_ARTIFACT_FORMATS` stays the options scope subset —
+  neither is a second vocabulary. `screener-report` →
+  `screener` is the same mapping; `analysis` retires as a kind
+  name. Residual shape note: the `analysis` document omits the
+  Opportunities section the screener-report document carries —
+  whether that survives inside the engine's screener content
+  renderer is the engine slice's call, not decided here.
+- Date: 2026-12-03
+- Reason: Issue #7152 (SupraDoc build, sub-issue of #5109).
+  One name per type and format everywhere after this PR.
+- Replacement: `src/supra/supradoc/registry.ts`
+  (`SUPRADOC_REPORT_TYPES`, `SUPRADOC_FORMATS`).
+- Consumers at deprecation: the legacy kind names stay valid
+  in `validateGenerateReportKinds` until the callers migrate
+  (the stockscr spec's `reports: ["screener-report"]`, the
+  `GENERATE_JOB_<ID>_REPORTS` env knob, the J1 pipeline
+  definitions). The mapping is the bridge, not a second
+  vocabulary.
+- Deletion condition: zero consumers plus an owner decision
+  plus a gate amendment; deletion is never part of a program
+  slice.
+
+- Function: `storeReportStage`
+  (`src/services/unifiedReportPipeline.ts`, the C4 canonical
+  mas_reports write) → retired in place, marked `@deprecated`.
+- Date: 2026-12-03
+- Reason: Issue #7152. The seam is a thin wrapper over the one
+  writer through the ORM facade
+  (`ormFacade.storeCanonicalReport` → `storeReportAtGeneration`
+  in D1), so the spelling is the duplicate, not the store.
+- Replacement: the one SupraDoc writer
+  (`src/supra/supradoc/writer.ts`, over
+  `storeReportAtGeneration`).
+- Consumers at deprecation: 3 live production callers —
+  `src/services/scheduledTasks.ts` (discovery run canonical
+  row), `src/services/recommendationBundle.ts`
+  (`persistBundleReport`), and the retired DO opportunity-hunt
+  handler `src/server/routes/handlers/opportunityHunt.ts`
+  (frozen fallback per the #6731 entry). Their migration is a
+  coordinator follow-up (files outside this slice).
+- Update (consolidation follow-through, 2026-12-03, #7152):
+  2 of the 3 callers are migrated — `scheduledTasks.ts` (the
+  discovery row now calls `storeReportAtGeneration` directly,
+  same store through the same writer, `if (this.orm)` guard
+  kept) and `recommendationBundle.ts` (`persistBundleReport`
+  now calls the ORM's `storeCanonicalReport` directly — the
+  seam's own body, minus the wrapper — with a new optional
+  `env` threaded through to the facade; the ORM stays the
+  injected store handle, proven by the bundle route test's
+  double, and the writer is the same one underneath). The
+  third caller is NOT migrated: the opportunity-hunt handler
+  is `@deprecated` per #6731 (frozen: no new features, no
+  behavior changes) and its `storeReportStage` call sits in
+  that frozen fallback — left in place, recorded here. The
+  function itself stays, marked `@deprecated` as above.
+- Deletion condition: zero consumers plus an owner decision
+  plus a gate amendment; deletion is never part of a program
+  slice.
+
+- Function: `storeReportAtGenerationWithR2`
+  (`src/services/scheduledReports.ts`) → the R2-body variant
+  of the one writer, identified for deprecation in this slice.
+- Date: 2026-12-03
+- Reason: Issue #7152. Both spellings delegate to the same
+  function (`storeReportAtGenerationD1(env, input, false|true)`
+  — the boolean is only "put the body to R2 first"), and the
+  SupraDoc writer seam plus the `publishDocument` r2-body
+  target subsume the variant. The `@deprecated` marker itself
+  belongs in `scheduledReports.ts` (outside this slice's
+  files) and is a coordinator follow-up; no marker was placed
+  by this slice.
+- Replacement: `storeReportAtGeneration` via the one SupraDoc
+  writer (`src/supra/supradoc/writer.ts`) + the `publishDocument`
+  r2-body target.
+- Consumers at deprecation: 7 live production call sites in 4
+  files — `src/agents/orchestrator/reportDispatch.ts` (4
+  sites), `src/api/huntHonoApp.ts`, `src/services/
+  parentScreenReportStore.ts`, `src/services/
+  workflowScreenDelivery.ts`. Their migration is a coordinator
+  follow-up (files outside this slice).
+- Update (consolidation follow-through, 2026-12-03, #7152):
+  the `@deprecated` marker is now placed on the function
+  (naming the one writer + the `publishDocument` r2-body
+  target as successor), and 3 of the 7 call sites are
+  migrated to `storeReportAtGeneration` (`huntHonoApp.ts`,
+  `parentScreenReportStore.ts`, `workflowScreenDelivery.ts`).
+  The migration changes where the body lives, not what it
+  is: both spellings store the same ≤200k-char body (the
+  shared cap truncates before either path), the row now
+  carries it inline instead of an R2 pointer, and reads
+  resolve both shapes. The 4 remaining sites are all in
+  `src/agents/orchestrator/reportDispatch.ts` (outside this
+  slice's files) — migration is a coordinator follow-up.
+  The function itself stays, marked `@deprecated` as above.
+- Deletion condition: zero consumers plus an owner decision
+  plus a gate amendment; deletion is never part of a program
+  slice.
+
+- Name: the tenant-aware canonical leg re-export
+  (`createTenantAwareCanonicalReportStore`, re-exported from
+  `src/services/generateJobs.ts`) → retired in place, marked
+  `@deprecated`.
+- Date: 2026-12-03
+- Reason: Issue #7152. The leg (#3940) writes through the
+  Orchestrator DO door, and the one SupraDoc writer
+  (`src/supra/supradoc/writer.ts`, over
+  `storeReportAtGeneration` in D1) supersedes it. The marker
+  on the leg module itself (`src/services/canonicalReportLeg.ts`)
+  is a coordinator follow-up (file outside this slice).
+- Replacement: the one SupraDoc writer
+  (`src/supra/supradoc/writer.ts`).
+- Consumers at deprecation: `src/agents/scheduledTasksPipeline.ts`
+  and `src/workflows/jobPipelineWorkflow.ts` import the factory
+  through this re-export path; `src/workflows/optionsCanonicalLeg.ts`
+  imports it from the leg module directly. The generate service
+  keeps working through the injected seam until the callers
+  migrate.
+- Update (consolidation follow-through, 2026-12-03, #7152):
+  the `@deprecated` marker is now placed on the leg module
+  itself (`src/services/canonicalReportLeg.ts` — module header
+  plus `createTenantAwareCanonicalReportStore`), naming the
+  one SupraDoc writer as successor. The consumers above are
+  NOT migrated (their files are outside this slice) — the
+  factory keeps working through the injected seam until they do.
+- Deletion condition: zero consumers plus an owner decision
+  plus a gate amendment; deletion is never part of a program
+  slice.
+
+- Surface: the ReportAssetAgent generate/store/fetch service
+  (`generateAssetOutcome`, `generateAsset`, `getAsset`, and the
+  module helpers `generatePdfAsset`,
+  `generatePdfAssetOutcome`, `generatePdfAssetWithBytes` in
+  `src/agents/report-asset-agent.ts`) → retired in place,
+  marked `@deprecated`.
+- Date: 2026-12-03
+- Reason: Issue #7152. SupraDoc is deterministic machinery
+  (zero DO dependency, owner rule 2026-11-29); generation moves
+  to the engine (`generate.apply`), the store to the one
+  writer, the fetch to the one R2-direct fetch. The agent class
+  itself is NOT removed — it keeps reasoning only, and its
+  retirement decision is #7153.
+- Replacement: `src/supra/supradoc/engine.ts`
+  (`generate.apply`) for generation, `src/supra/supradoc/
+  writer.ts` for the store, `src/supra/supradoc/fetch.ts`
+  for the fetch.
+- Consumers at deprecation: the three module helpers have zero
+  production callers outside this file (verified 2026-12-03 —
+  the only other src mention is a comment in
+  `src/agents/screener-agent.ts`); the methods keep serving the
+  A2A door (`handleA2A`) frozen until #7153. `listAssets` is
+  NOT deprecated here (a listing, not the generate/store/fetch
+  surface).
+- Deletion condition: zero consumers plus an owner decision
+  plus a gate amendment; deletion is never part of a program
+  slice.
+
+- Function: `getPdfAsset` (`src/agents/report-asset-agent.ts`)
+  → the second fetch path, consolidated in place onto the one
+  R2-direct fetch (the DO delegation branch is removed, not
+  just marked).
+- Date: 2026-12-03
+- Reason: Issue #7152. The helper read through the
+  ReportAssetAgent DO (`ns.get ... agent.getAsset(key)`); it
+  now reads R2 directly via `getReportPdf` with the R2-only
+  meta shim, the design note's one-fetch mechanism. The
+  SupraDoc fetch seam (`src/supra/supradoc/fetch.ts`, behind a
+  SupraVia door) is the successor this helper will delegate to
+  when it lands.
+- Replacement: the one SupraDoc fetch
+  (`src/supra/supradoc/fetch.ts`); the interim implementation
+  is the R2-direct read in this helper.
+- Consumers at deprecation: 5 call sites, all in
+  `src/agents/screener-agent.ts` — unchanged (same signature;
+  `userLogin` is kept for them but no longer read, R2 keys are
+  not per-user namespaced). Known edge, stated plainly:
+  pre-migration base64-only blobs in a DO instance's storage
+  no longer resolve through this helper (reportBlobStore's own
+  edge); the DO-owned `getAsset` above keeps serving them.
+  Known test fallout: `tests/screener_options_pdf_pipeline.test.ts`
+  pins the retired DO fetch with a mock agent (its "retrieves
+  stored asset when binding is present" case) and needs a
+  coordinator test update — the test file is outside this
+  slice's files.
+- Deletion condition: zero consumers plus an owner decision
+  plus a gate amendment; deletion is never part of a program
+  slice.
+
+- Branch: the DO delegation branch in `generateReportStage`
+  (`src/services/unifiedReportPipeline.ts`) → ALREADY REMOVED
+  by #6935 S1 (verified in this slice, not removed here).
+- Date: 2026-12-03 (finding recorded under #7152)
+- Reason: the body read in this slice (lines 158–260) is
+  already in-process (`generateReportPdf` + `putReportPdf`,
+  `REPORTS_BUCKET` unbound refuses by name) with no DO branch
+  left. This slice removes only what was stale around it: the
+  `REPORT_ASSET_AGENT` field from the `generateReportStage` /
+  `runReportPipeline` env types and the docstring claiming a
+  legacy delegation for callers without residency storage.
+  The binding itself (`REPORT_ASSET_AGENT` in `src/types.ts`,
+  the A2A resolution, the agent class) stays — it serves the
+  deprecated agent surface above until #7153.
+- Replacement: the in-process stage (unchanged) + the SupraDoc
+  engine (`generate.apply`).
+- Consumers at deprecation: none — there was no branch left to
+  consume.
+- Deletion condition: not applicable (finding, not a
+  deprecation).
+
+- Function: `generateTabular` (`src/services/shardExecutors.ts`,
+  private) → the hand-rolled tabular leg, retired in place,
+  marked `@deprecated`.
+- Date: 2026-12-03
+- Reason: Issue #7152. The three tabular legs (screener
+  strategy report, ResearchAgent workbook seam, options
+  artifact formats) consolidate into the one tabular renderer.
+  This function carries the screener + options legs (the
+  `generateStockTabularBytes` / `generateOptionsXlsx` /
+  `generateOptionsCsv` branches inside its `generate:`
+  callback); the ResearchAgent workbook seam
+  (`src/agents/research-agent.ts`) is the OODA slice's file.
+- Replacement: the one SupraDoc tabular renderer
+  (`src/supra/supradoc/tabular.ts`: csv-stringify/sync + OWASP
+  formula-injection sanitization + @e965/xlsx).
+- Consumers at deprecation: 1 call site —
+  `executeShardJob` (generate xlsx/csv shards) in the same
+  file. The call site stays on this function until the renderer
+  lands: `src/supra/supradoc/tabular.ts` does not exist yet in
+  this branch (only `pdfConformance.ts` has landed), and a
+  rewire to a missing module would break the build. The
+  function is removed only if no call site remains.
+- Update (consolidation follow-through, 2026-12-03, #7152):
+  REMOVED. The leg is inlined into `executeShardJob`'s
+  generate xlsx/csv branch (same orchestration: dataset
+  lookup, retry policy, `consumeTabularGenerate`, per-format
+  failure rule at the caller — issue #2621 P0, options only);
+  the branch's `generate:` callback calls the family
+  generators, which now render through the one tabular
+  renderer (`buildScreenerTable` / `buildOptionsTable` +
+  `renderTabularCsv` / `renderTabularXlsx`). Verified by
+  grep: zero definitions and zero calls of `generateTabular`
+  remain in `src/` (the name survives only in comments in
+  files outside this slice). The source pin in
+  `tests/stage_tabular_consumer_2869.test.ts` now slices the
+  inlined branch instead of the deleted helper.
+- Deletion condition: zero consumers plus an owner decision
+  plus a gate amendment; deletion is never part of a program
+  slice.
+
+- Bypass: the goal-screen bypass in `generateReportPdf`
+  (`src/services/unifiedReportPipeline.ts`, the "goal-screen
+  artifacts use their direct path" refusal) → retired by the
+  goal-screen + discovery registration (#7152).
+- Date: 2026-12-03
+- Reason: Issue #7152. `goal-screen` and `discovery` are now
+  explicit dispatch branches (goal-screen via
+  `generateGoalScreenPdf`, discovery via
+  `generateDiscoveryReportPdf`), registered through
+  `registerGoalScreenContentRenderer`
+  (`src/services/goalScreenReports.ts`) and
+  `registerDiscoveryContentRenderer`
+  (`src/trading/discoveryReportPdf.ts`). The #1731 unknown-type
+  refusal still holds for genuinely unknown names — including
+  the legacy `goal_screen` underscore spelling, pinned by
+  `tests/report_generator_remainders_modes_1731.test.ts`.
+- Replacement: the SupraDoc content registry
+  (`src/supra/supradoc/registry.ts`, via the two registration
+  helpers above).
+- Consumers at deprecation: none relied on the refusal —
+  goal-screen generation already ran through its direct path
+  (`generateAndStoreGoalScreenArtifacts`, unchanged) and
+  discovery through `generateAndStoreDiscoveryReport`.
+- Deletion condition: not applicable (bypass removal, not a
+  deprecation).
+
+- Consolidation (not a deprecation): the family tabular
+  generators now render through the one SupraDoc tabular
+  renderer (engine slice open item 4, closed here).
+- Date: 2026-12-03 (consolidation follow-through, #7152)
+- Reason: Issue #7152. `generateScreenerCsv`,
+  `generateOptionsCsv`, `generateGoalScreenCsv`,
+  `generateOptionsXlsx`, `generateGoalScreenXlsx` and
+  `generateStockTabularBytes` kept their own escaping /
+  workbook construction; they now build a `TabularTable`
+  (`buildScreenerTable`, `buildOptionsTable`,
+  `buildGoalScreenTable`) and render it through
+  `renderTabularCsv` / `renderTabularXlsx`
+  (`src/supra/supradoc/tabular.ts`: csv-stringify/sync +
+  OWASP sanitization + @e965/xlsx). Exported names and
+  signatures are unchanged; callers are untouched.
+- Equivalence (verified by the affected suites, not assumed):
+  CSV text is byte-identical except the renderer's quoting
+  and the intentional OWASP `'` prefix on formula-like
+  string cells (two tests updated with grounds:
+  `tests/sharded_jobs_p1355.test.ts` theta `'-0.012`,
+  `tests/generate_screener_report_5825.test.ts` score
+  `"'-20"`); XLSX cell values are identical per sheet
+  (workbooks parsed back and compared — bytes are not
+  deterministic), with the multi-sheet workbooks keeping
+  every tab in order (the renderer writes one sheet, so its
+  bytes are read back and the remaining tabs appended).
+  Known formatting-only differences, stated plainly: the
+  renderer sets no `!cols` widths on the tabular sheet; the
+  screener XLSX at 0 records is headers-only where the old
+  `json_to_sheet([])` wrote an empty sheet (a quirk no test
+  pins, matching the #1346 CSV acceptance and the
+  goal-screen XLSX pin). `generateScreenerXlsx` itself
+  (persistRun leg, `src/trading/screenerReportXlsx.ts`,
+  outside this slice) is NOT rewired — its row mapping is
+  mirrored in `buildScreenerTable` and must change with it;
+  unifying that leg is a coordinator follow-up.
+- Replacement: `src/supra/supradoc/tabular.ts`.
+- Consumers: all existing callers, unchanged (same names,
+  same signatures, same bytes modulo the above).
+
 ## 2026-12-01 — #7012 retires the options shard-executor path (planner gate + row-handler refusal)
 
 - Function: the old `shard.execute` executor path for options chains → retired; the chain advance no longer rides the `mas_async_jobs` completion hook.

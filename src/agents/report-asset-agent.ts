@@ -12,6 +12,18 @@
  *
  * Best-effort: generation failure returns null, never throws — the run
  * that requested the asset must not fail because rendering did.
+ *
+ * SupraDoc (#7152): the generate/store/fetch service surface of this
+ * agent (generateAssetOutcome, generateAsset, getAsset, and the
+ * generatePdfAsset* module helpers) is DEPRECATED IN PLACE — the
+ * SupraDoc engine (src/supra/supradoc/engine.ts, generate.apply)
+ * supersedes generation, the one writer supersedes the store, and
+ * the one fetch (src/supra/supradoc/fetch.ts, R2-direct) supersedes
+ * the fetch. The agent class itself is NOT removed here — it keeps
+ * reasoning only, and its retirement decision is #7153. The methods
+ * keep working frozen until that decision lands. getPdfAsset (the
+ * module helper) is consolidated in this slice: it reads R2 directly
+ * and no longer delegates to this agent's DO.
  */
 
 import { PortThink } from "../actors/thinkAdapter";
@@ -24,6 +36,7 @@ import { scrubFailureMessage, type ScreenerPdfOptions } from "../trading";
 import type { Env } from "../types";
 import { getServiceUserLogin } from "../security/serviceIdentity";
 import { putReportPdf } from "../services/reportBlobStore";
+import { fetchSupraDocArtifact } from "../supra/supradoc/fetch";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -92,6 +105,11 @@ export class ReportAssetAgent extends PortThink {
    * epic's "report-asset-agent's direct PDF call moves behind
    * runReportPipeline" item. The agent remains the single owner of
    * the generate step; the pipeline owns the dispatch.
+   *
+   * @deprecated SupraDoc (#7152) — superseded by the SupraDoc
+   * engine (src/supra/supradoc/engine.ts, generate.apply). Frozen:
+   * no new callers. The agent keeps reasoning only; its retirement
+   * decision is #7153.
    */
   async generateAssetOutcome(request: AssetRequest): Promise<AssetGenerationOutcome> {
     try {
@@ -121,7 +139,13 @@ export class ReportAssetAgent extends PortThink {
     }
   }
 
-  /** Backward-compatible null-returning door for existing asset callers. */
+  /**
+   * Backward-compatible null-returning door for existing asset callers.
+   *
+   * @deprecated SupraDoc (#7152) — superseded by the SupraDoc engine
+   * (src/supra/supradoc/engine.ts, generate.apply). See
+   * generateAssetOutcome.
+   */
   async generateAsset(request: AssetRequest): Promise<AssetResult | null> {
     const outcome = await this.generateAssetOutcome(request);
     return outcome.status === "generated" ? outcome.asset : null;
@@ -153,6 +177,14 @@ export class ReportAssetAgent extends PortThink {
 
   /**
    * Fetch a stored asset by key.
+   *
+   * @deprecated SupraDoc (#7152) — superseded by the one SupraDoc
+   * fetch (src/supra/supradoc/fetch.ts, R2-direct by key). Frozen:
+   * no new callers. Kept working because it is the only reader of
+   * pre-migration base64-only blobs in this DO instance's storage
+   * (reportBlobStore's stated edge: the R2-only shim cannot serve
+   * those); the module helper getPdfAsset no longer routes through
+   * it. The agent's retirement decision is #7153.
    */
   async getAsset(key: string): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
@@ -214,6 +246,12 @@ export function reportAssetAgentName(userLogin: string, serviceUserLogin?: strin
  * Generate one PDF asset via the ReportAssetAgent DO.
  * Returns the storage key + filename, or null on any failure.
  * This is the single entry point all callers use (issue #680).
+ *
+ * @deprecated SupraDoc (#7152) — superseded by the SupraDoc engine
+ * (src/supra/supradoc/engine.ts, generate.apply). Frozen: no new
+ * callers. Zero production callers at deprecation (verified
+ * 2026-12-03: the only src mention outside this file is a comment
+ * in src/agents/screener-agent.ts); tests only.
  */
 export async function generatePdfAsset(
   env: { REPORT_ASSET_AGENT?: any },
@@ -226,7 +264,14 @@ export async function generatePdfAsset(
   return outcome.status === "generated" ? outcome.asset : null;
 }
 
-/** Detailed variant for report pipelines that persist per-format failures. */
+/**
+ * Detailed variant for report pipelines that persist per-format failures.
+ *
+ * @deprecated SupraDoc (#7152) — superseded by the SupraDoc engine
+ * (src/supra/supradoc/engine.ts, generate.apply). Frozen: no new
+ * callers. Zero production callers at deprecation (verified
+ * 2026-12-03); tests only.
+ */
 export async function generatePdfAssetOutcome(
   env: { REPORT_ASSET_AGENT?: any },
   userLogin: string,
@@ -269,6 +314,13 @@ export async function generatePdfAssetOutcome(
 /**
  * Generate + fetch the bytes back (for callers that need the bytes inline,
  * e.g. Slack delivery). Returns null on any failure.
+ *
+ * @deprecated SupraDoc (#7152) — composes two deprecated paths
+ * (generatePdfAsset + the agent's getAsset); superseded by the
+ * SupraDoc engine (src/supra/supradoc/engine.ts, generate.apply)
+ * plus the one fetch (src/supra/supradoc/fetch.ts). Frozen: no new
+ * callers. Zero production callers at deprecation (verified
+ * 2026-12-03); tests only.
  */
 export async function generatePdfAssetWithBytes(
   env: { REPORT_ASSET_AGENT?: any },
@@ -291,18 +343,39 @@ export async function generatePdfAssetWithBytes(
 }
 
 /**
- * Fetch a stored asset by key via the ReportAssetAgent DO.
+ * Fetch a stored asset by key — the ONE fetch (#7152).
+ *
+ * Consolidated in this slice: reads R2 directly through
+ * getReportPdf with the R2-only meta shim (the design note's
+ * one-fetch mechanism), instead of delegating to the
+ * ReportAssetAgent DO (ns.get ... agent.getAsset(key)) — the
+ * second fetch path retires here. The SupraDoc fetch seam
+ * (src/supra/supradoc/fetch.ts, behind a SupraVia door) is the
+ * successor: this helper delegates to it (fetchSupraDocArtifact);
+ * the callers (five sites in src/agents/screener-agent.ts) keep
+ * this signature either way.
+ *
+ * userLogin stays in the signature for those callers but is no
+ * longer read: R2 keys are not per-user namespaced (the bytes
+ * live under the stocks/ + options/ + goals/ layout and the
+ * fileName rides R2 customMetadata), so the key alone resolves.
+ *
+ * Honest edge (reportBlobStore's own statement): pre-migration
+ * blobs stored base64-only in a DO instance's storage cannot be
+ * served through the R2-only shim — no per-instance DO storage
+ * exists Worker-side. Only R2-backed blobs serve here; the
+ * DO-owned getAsset above keeps serving the legacy blobs. A
+ * missing REPORTS_BUCKET binding returns null, as before.
  */
 export async function getPdfAsset(
-  env: { REPORT_ASSET_AGENT?: any },
+  env: { REPORTS_BUCKET?: unknown },
   userLogin: string,
   key: string
 ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
+  void userLogin; // kept for the call sites; the R2 key resolves without it
   try {
-    const ns = (env as any).REPORT_ASSET_AGENT;
-    if (!ns) return null;
-    const agent = ns.get(ns.idFromName(reportAssetAgentName(userLogin, getServiceUserLogin(env as Env)))) as unknown as ReportAssetAgent;
-    return await agent.getAsset(key);
+    const found = await fetchSupraDocArtifact({ env }, key);
+    return found ? { bytes: found.bytes, fileName: found.fileName } : null;
   } catch (err) {
     structuredLog.warn("reportAssetAgent.get_pdf_asset_failed", {
       message: `[ReportAssetAgent] getPdfAsset(${key}) failed:`,

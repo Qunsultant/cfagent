@@ -17,6 +17,11 @@ import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import * as XLSX from "@e965/xlsx";
+import {
+  renderTabularCsv,
+  renderTabularXlsx,
+  type TabularTable,
+} from "../supra/supradoc/tabular";
 import type { GoalDrivenScreenResult } from "./goalDrivenScreen";
 import type { Env } from "../types";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
@@ -59,10 +64,6 @@ export function goalScreenFileName(
   return `goal-screen-${result.goalKind}-${result.outlook}.${format}`;
 }
 
-function csvEscape(value: string): string {
-  return /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
-}
-
 function hitRows(result: GoalDrivenScreenResult): string[][] {
   return result.hits.map((h) => [
     h.symbol,
@@ -72,23 +73,39 @@ function hitRows(result: GoalDrivenScreenResult): string[][] {
   ]);
 }
 
-/** CSV: header row plus one row per hit; headers only at 0 records. */
-export function generateGoalScreenCsv(result: GoalDrivenScreenResult): string {
-  const lines = [
-    GOAL_SCREEN_CSV_HEADERS.join(","),
-    ...hitRows(result).map((row) => row.map(csvEscape).join(",")),
-  ];
-  return lines.join("\n") + "\n";
+/**
+ * SupraDoc (#7152) — the goal-screen table: GOAL_SCREEN_CSV_HEADERS
+ * + one row per hit (headers only at 0 records), for both formats —
+ * the CSV and the XLSX "Hits" sheet carry the same string rows, as
+ * the old generators did (the CSV joined them; the XLSX wrote them
+ * via aoa_to_sheet). Rendered through the one tabular renderer.
+ */
+export function buildGoalScreenTable(result: GoalDrivenScreenResult): TabularTable {
+  return {
+    headers: [...GOAL_SCREEN_CSV_HEADERS],
+    rows: hitRows(result),
+    sheetName: "Hits",
+  };
 }
 
-/** XLSX: a Hits sheet (headers + rows) and a Summary sheet (counts). */
+/** CSV: header row plus one row per hit; headers only at 0 records.
+ *  Rendered through the one tabular renderer (csv-stringify +
+ *  OWASP sanitization). */
+export function generateGoalScreenCsv(result: GoalDrivenScreenResult): string {
+  return renderTabularCsv(buildGoalScreenTable(result));
+}
+
+/**
+ * XLSX: a Hits sheet (headers + rows) and a Summary sheet (counts).
+ * The Hits sheet renders through the one tabular renderer; the
+ * renderer writes a single-sheet workbook, so its bytes are read
+ * back and the Summary sheet (built below exactly as before) is
+ * appended. Every cell value is unchanged, in the same order.
+ */
 export function generateGoalScreenXlsx(result: GoalDrivenScreenResult): Uint8Array {
-  const wb = XLSX.utils.book_new();
-  const wsHits = XLSX.utils.aoa_to_sheet([
-    [...GOAL_SCREEN_CSV_HEADERS],
-    ...hitRows(result),
-  ]);
-  XLSX.utils.book_append_sheet(wb, wsHits, "Hits");
+  const wb = XLSX.read(renderTabularXlsx(buildGoalScreenTable(result)), {
+    type: "array",
+  });
   const wsSummary = XLSX.utils.aoa_to_sheet([
     ["field", "value"],
     ["goal", result.goalKind],
@@ -246,11 +263,60 @@ interface BlobStorage {
 }
 
 /**
- * Generate + store all three artifacts for a goal-screen result, each
- * retried under the R1 report policy. A per-format failure is recorded
- * on the outcome (FAILURE_REPORT_PDF_GENERATION) and never throws — the run completed,
- * the artifact did not.
+ * SupraDoc content registration (#7152): the goal-screen
+ * content model is the goal-screen run result itself
+ * (GoalDrivenScreenResult) — the persisted analyzed artifact
+ * + config the engine's content renderer resolves for type
+ * "goal-screen". The PDF/CSV/XLSX generators above are the
+ * type's FORMAT renderers (wrapped by the engine's
+ * contentRenderers.ts); this function is the registration
+ * call site the engine calls with its content registry.
+ *
+ * Contract note: the design note (supradoc-build-log
+ * 2026-12-03) states the registry as "type → content
+ * renderer" but names no method; this helper binds to a
+ * registerContentRenderer(type, renderer) method structurally.
+ * src/supra/supradoc/registry.ts does not exist yet in this
+ * branch (only pdfConformance.ts has landed) — the engine
+ * subagent confirms or adjusts this one call when wiring
+ * contentRenderers.ts. No second registry is created here:
+ * the registry object is a parameter, never constructed.
  */
+export function registerGoalScreenContentRenderer(
+  registry: {
+    registerContentRenderer: (
+      type: string,
+      renderer: (input: unknown) => unknown,
+    ) => void;
+  },
+): void {
+  registry.registerContentRenderer("goal-screen", (input) =>
+    toGoalScreenContentModel(input),
+  );
+}
+
+/**
+ * Validate an engine input into the goal-screen content
+ * model. A shape that is not a goal-screen run result is
+ * refused by name — never cast blindly into the renderers.
+ */
+export function toGoalScreenContentModel(input: unknown): GoalDrivenScreenResult {
+  const result = (input ?? {}) as Partial<GoalDrivenScreenResult>;
+  if (
+    !result ||
+    typeof result !== "object" ||
+    typeof result.goalKind !== "string" ||
+    typeof result.outlook !== "string" ||
+    !Array.isArray(result.hits) ||
+    !result.counts ||
+    typeof result.counts !== "object"
+  ) {
+    throw new Error(
+      "SUPRADOC_GOAL_SCREEN_CONTENT_INVALID: the goal-screen content renderer needs a GoalDrivenScreenResult (goalKind, outlook, hits, counts) — refusing to render another shape as a goal-screen report.",
+    );
+  }
+  return result as GoalDrivenScreenResult;
+}
 export async function generateAndStoreGoalScreenArtifacts(
   env: { REPORTS_BUCKET?: unknown },
   storage: BlobStorage,

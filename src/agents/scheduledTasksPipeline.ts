@@ -549,6 +549,10 @@ export function generateStepDepsForScheduledAgent(
     // Issue #6087: format assets persist to R2 where bound.
     formatAssetStore: createFormatAssetStore(deps.env),
     shardsFor: (jobId) => shardsForPipelineJob(execution, universal, deps, jobId),
+    // SupraDoc #7152 — the one generate.apply handler writes its
+    // canonical row + format blobs through this env (the engine
+    // path's writer); the legacy handler ignores it.
+    supraDocWriter: { env: deps.env },
   };
 }
 

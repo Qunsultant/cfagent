@@ -12,8 +12,13 @@
  *   - header row + one row per record; headers ONLY at 0 records
  *     (the acceptance: a 0-record stock run and a 0-record options
  *     run each yield a headers-only stored CSV alongside PDF+XLSX);
- *   - the goal-screen escape (quote on comma/quote/newline, doubled
- *     quotes), LF line endings with a trailing newline;
+ *   - SupraDoc (#7152): both generators render through the one
+ *     tabular renderer (src/supra/supradoc/tabular.ts —
+ *     csv-stringify quoting + OWASP formula-injection
+ *     sanitization), from the table builders below; the old
+ *     hand-rolled escape (quote on comma/quote/newline, doubled
+ *     quotes) is retired with it. LF line endings with a trailing
+ *     newline, as before;
  *   - columns mirror the run's XLSX tab column-for-column (stock:
  *     "Screened Stocks"; options: "Screened Contracts"), with the
  *     same value mapping — so the three formats describe the same
@@ -29,6 +34,11 @@
 
 import type { ScreenerRunResult } from "../agents/screener-agent";
 import type { OptionScreenResult } from "../types";
+import {
+  renderTabularCsv,
+  type TabularCell,
+  type TabularTable,
+} from "../supra/supradoc/tabular";
 
 /** Stock CSV columns, in "Screened Stocks" tab order. */
 export const SCREENER_CSV_COLUMNS: readonly string[] = [
@@ -92,11 +102,6 @@ export function isOptionsCsvKey(key: string): boolean {
   return key.startsWith(OPTIONS_CSV_KEY_PREFIX);
 }
 
-/** The goal-screen escape, verbatim (goalScreenReports.ts). */
-function csvEscape(value: string): string {
-  return /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
-}
-
 function cell(value: unknown): string {
   if (value === null || value === undefined) return "";
   if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
@@ -119,6 +124,14 @@ function num3(value: unknown): string {
 }
 
 type Row = Record<string, any>;
+
+/**
+ * The source label shown when a screened stock carries no source —
+ * one spelling, shared by the CSV and XLSX row builders (the
+ * provider label is data; the two builders must not mint a second
+ * copy of it).
+ */
+const LIVE_SOURCE_LABEL = "E*TRADE live";
 
 /** One CSV row per screened stock, mirroring the XLSX row builder
  *  (same fallbacks, same rounding). */
@@ -147,7 +160,7 @@ function stockToRow(stock: Row): string[] {
     cell(indicators.screenScore ?? null),
     cell(stock.peRatio != null ? Number(stock.peRatio.toFixed(1)) : null),
     cell(stock.signal || "-"),
-    cell(stock.source || "E*TRADE live"),
+    cell(stock.source || LIVE_SOURCE_LABEL),
   ];
 }
 
@@ -183,34 +196,189 @@ function contractToRow(c: Row): string[] {
   ];
 }
 
-function toCsv(columns: readonly string[], rows: string[][]): string {
-  const lines = [columns.join(","), ...rows.map((row) => row.map(csvEscape).join(","))];
-  return lines.join("\n") + "\n";
+/**
+ * SupraDoc (#7152) — the stock + options table builders: one
+ * TabularTable per family per format, rendered through the one
+ * tabular renderer (src/supra/supradoc/tabular.ts).
+ *
+ * The csv and xlsx tables differ ONLY in cell typing, mirroring
+ * the two generators they replace:
+ * - csv: pre-formatted strings, exactly as stockToRow /
+ *   contractToRow produced them ("110.00", "-0.50") — so the
+ *   rendered text is byte-identical except the renderer's
+ *   quoting and the intentional OWASP sanitization (a
+ *   formula-like string cell gains a "'" prefix; see
+ *   tabular.ts sanitizeCsvCell). A numeric cell stays numeric
+ *   in the xlsx table, so it is never prefixed there.
+ * - xlsx: typed values (numbers as numbers, nulls as null),
+ *   mirroring generateScreenerXlsx's "Screened Stocks" row
+ *   mapping (src/trading/screenerReportXlsx.ts) and
+ *   generateOptionsXlsx's "Screened Contracts" row mapping
+ *   (src/trading/optionsReportXlsx.ts) cell for cell —
+ *   including the .toFixed throws on a missing lastPrice /
+ *   changePercent, which the old generators had too.
+ *
+ * Stock selection is shared: allStocks when present, else
+ * opportunities — the XLSX tab's own fallback, which both old
+ * generators used.
+ */
+function screenedStocks(result: ScreenerRunResult): Row[] {
+  return result.allStocks && result.allStocks.length > 0
+    ? (result.allStocks as Row[])
+    : ((result.opportunities as unknown as Row[]) || []);
+}
+
+function screenedContracts(result: OptionScreenResult): Row[] {
+  return Array.isArray(result.contracts) ? (result.contracts as Row[]) : [];
+}
+
+/** Round like the XLSX num() helper; non-finite → null. */
+function xlsxNum(value: unknown, digits = 2): number | null {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Number(value.toFixed(digits))
+    : null;
+}
+
+/** One XLSX row per screened stock, mirroring generateScreenerXlsx's
+ *  "Screened Stocks" row object exactly (same fallbacks, same
+ *  rounding, same .toFixed throws). Lives here — not in
+ *  screenerReportXlsx.ts — because that file is outside this
+ *  slice; if generateScreenerXlsx's mapping ever changes, this
+ *  mirror must change with it. */
+function stockToXlsxRow(stock: Row): TabularCell[] {
+  const t = (stock.technicals ?? {}) as Row;
+  const rsiVal = t.rsi14 ?? stock.rsi14;
+  const gapVal = t.gapPercent != null ? Number(t.gapPercent.toFixed(2)) : null;
+  const macdVal = t.macdHistogram != null ? Number(t.macdHistogram.toFixed(2)) : null;
+  return [
+    stock.symbol,
+    stock.companyName || stock.symbol,
+    stock.sector || "Unknown",
+    Number(stock.lastPrice.toFixed(2)),
+    Number(stock.changePercent.toFixed(2)),
+    gapVal,
+    // #3932: sourced news sentiment or "-" — never the
+    // price-derived day action, and never a "neutral" default.
+    stock.indicators?.sentiment != null
+      ? String(stock.indicators.sentiment).replace(/_/g, " ")
+      : "-",
+    stock.factorGrades?.quantRating || "-",
+    stock.factorGrades?.value || "-",
+    stock.factorGrades?.momentum || "-",
+    rsiVal != null ? Number(rsiVal.toFixed(1)) : null,
+    macdVal,
+    stock.indicators?.screenScore ?? null,
+    stock.peRatio != null ? Number(stock.peRatio.toFixed(1)) : null,
+    stock.signal || "-",
+    stock.source || LIVE_SOURCE_LABEL,
+  ];
+}
+
+/** One XLSX row per matched contract, mirroring
+ *  generateOptionsXlsx's "Screened Contracts" row object exactly
+ *  (same fallbacks, same rounding). */
+function contractToXlsxRow(c: Row): TabularCell[] {
+  return [
+    c.underlyingSymbol || c.symbol || "",
+    xlsxNum(c.underlyingPrice),
+    c.optionType || "",
+    xlsxNum(c.strikePrice),
+    c.expirationDate || "",
+    c.daysToExpiration ?? null,
+    c.moneyness || "",
+    xlsxNum(c.bid),
+    xlsxNum(c.ask),
+    xlsxNum(c.lastPrice),
+    xlsxNum(c.spreadPct, 1),
+    c.volume ?? null,
+    c.openInterest ?? null,
+    xlsxNum(c.volumeOiRatio, 2),
+    typeof c.impliedVolatility === "number"
+      ? Number((c.impliedVolatility * 100).toFixed(1))
+      : null,
+    xlsxNum(c.delta, 3),
+    xlsxNum(c.gamma, 3),
+    xlsxNum(c.theta, 3),
+    xlsxNum(c.vega, 3),
+    c.quoteFreshness || "",
+    c.technicalSignal || "",
+    c.highlightReason || "",
+  ];
+}
+
+/**
+ * Stock table: SCREENER_CSV_COLUMNS headers ("Screened Stocks" tab
+ * order), one row per screened stock. The csv table carries the
+ * pre-formatted strings; the xlsx table carries the typed values.
+ * At 0 records the table is headers-only — the renderer writes the
+ * header row, matching the #1346 CSV acceptance; the old XLSX
+ * (json_to_sheet([])) wrote an empty sheet with no headers, a quirk
+ * no test pins, not a contract.
+ */
+export function buildScreenerTable(
+  result: ScreenerRunResult,
+  format: "csv" | "xlsx",
+): TabularTable {
+  const stocks = screenedStocks(result);
+  return {
+    headers: [...SCREENER_CSV_COLUMNS],
+    rows:
+      format === "csv"
+        ? stocks.map(stockToRow)
+        : stocks.map(stockToXlsxRow),
+    sheetName: "Screened Stocks",
+  };
+}
+
+/**
+ * Options table: OPTIONS_CSV_COLUMNS headers ("Screened Contracts"
+ * tab order), one row per matched contract. The csv table carries
+ * the pre-formatted strings; the xlsx table carries the typed
+ * values. At 0 contracts the csv table is headers-only (per
+ * #1346's acceptance); the xlsx table keeps the old generator's
+ * "(no contracts matched)" placeholder row with its single
+ * "Underlying" header, exactly as json_to_sheet rendered it.
+ */
+export function buildOptionsTable(
+  result: OptionScreenResult,
+  format: "csv" | "xlsx",
+): TabularTable {
+  const contracts = screenedContracts(result);
+  if (format === "xlsx" && contracts.length === 0) {
+    return {
+      headers: ["Underlying"],
+      rows: [["(no contracts matched)"]],
+      sheetName: "Screened Contracts",
+    };
+  }
+  return {
+    headers: [...OPTIONS_CSV_COLUMNS],
+    rows:
+      format === "csv"
+        ? contracts.map(contractToRow)
+        : contracts.map(contractToXlsxRow),
+    sheetName: "Screened Contracts",
+  };
 }
 
 /**
  * Stock CSV: one row per screened stock (allStocks when present,
  * else opportunities — the XLSX tab's own fallback), header row
- * first, headers only at 0 records.
+ * first, headers only at 0 records. Rendered through the one
+ * tabular renderer (csv-stringify + OWASP sanitization).
  */
 export function generateScreenerCsv(result: ScreenerRunResult): string {
-  const stocks: Row[] =
-    result.allStocks && result.allStocks.length > 0
-      ? (result.allStocks as Row[])
-      : ((result.opportunities as unknown as Row[]) || []);
-  return toCsv(SCREENER_CSV_COLUMNS, stocks.map(stockToRow));
+  return renderTabularCsv(buildScreenerTable(result, "csv"));
 }
 
 /**
  * Options CSV: one row per matched contract, header row first,
  * headers only at 0 contracts (per #1346's acceptance — unlike
- * the XLSX placeholder row).
+ * the XLSX placeholder row). Rendered through the one tabular
+ * renderer (csv-stringify + OWASP sanitization).
  */
 export function generateOptionsCsv(result: OptionScreenResult): string {
-  const contracts: Row[] = Array.isArray(result.contracts)
-    ? (result.contracts as Row[])
-    : [];
-  return toCsv(OPTIONS_CSV_COLUMNS, contracts.map(contractToRow));
+  return renderTabularCsv(buildOptionsTable(result, "csv"));
 }
 
 /** Mirrors screenerXlsxFileName, with a .csv extension. */
