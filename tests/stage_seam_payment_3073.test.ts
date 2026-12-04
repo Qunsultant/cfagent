@@ -35,7 +35,7 @@ function fakeStep(): PaymentWorkflowStep & { ran: string[] } {
   return {
     ran,
     waitForEvent: async () => ({ payload: {} }),
-    do: async <T,>(name: string, fn: () => Promise<T>) => {
+    do: async <T,>(name: string, _config: unknown, fn: () => Promise<T>) => {
       ran.push(name);
       return fn();
     },
