@@ -3,9 +3,13 @@
  * pass-through on the session-gated /api/schedule/* routes.
  *
  * Red first: GET /api/schedule/operations does not exist yet, and POST
- * /api/schedule/goals must forward timeZone to addGoal (the resource
+ * /api/schedule/goals must persist timeZone on the goal (the resource
  * goals require explicit "UTC"; absent timeZone falls back to
  * America/New_York firing in scheduled-agent.ts).
+ *
+ * Issue #6935 slice 5: POST /api/schedule/goals writes the D1 goal
+ * service now — the timeZone assertion reads the stored goal back,
+ * not a stub recording.
  *
  * Gate preserved from #1156: unauthenticated → 401, any signed-in
  * user may use the dashboard, no admin gate invented.
@@ -48,36 +52,12 @@ async function makeEnv() {
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: "octocat-goalsui" });
-  const added: Record<string, unknown>[] = [];
-  const agent = {
-    listGoals: async () => [],
-    getTickHistory: async () => [],
-    addGoal: async (goal: Record<string, unknown>) => {
-      // Mirror the real addGoal validation for timeZone only.
-      if (goal.timeZone !== undefined && goal.timeZone !== "") {
-        try {
-          new Intl.DateTimeFormat("en-US", { timeZone: goal.timeZone as string });
-        } catch {
-          throw new Error(`Invalid timeZone: ${goal.timeZone}`);
-        }
-      }
-      added.push(goal);
-      return goal;
-    },
-    removeGoal: async () => false,
-    setGoalEnabled: async () => false,
-    triggerGoal: async () => ({}),
-  };
   return {
     env: {
       AGENT_DB: d1 as unknown as D1Database,
       SESSION_STORE: sessionStoreNs,
-      SCHEDULED_AGENT: {
-        idFromName: (name: string) => name,
-        get: () => agent,
-      },
     } as unknown as Env,
-    added,
+    d1,
   };
 }
 
@@ -119,8 +99,8 @@ describe("schedule goals UI endpoints (#1922)", () => {
     expect(new Set(ops).size).toBe(ops.length);
   });
 
-  it("authenticated POST /api/schedule/goals forwards timeZone to addGoal", async () => {
-    const { env, added } = await makeEnv();
+  it("authenticated POST /api/schedule/goals persists timeZone on the D1 goal", async () => {
+    const { env } = await makeEnv();
     const res = await worker.fetch(
       req(
         "POST",
@@ -131,8 +111,13 @@ describe("schedule goals UI endpoints (#1922)", () => {
       env,
     );
     expect(res.status).toBe(200);
-    expect(added).toHaveLength(1);
-    expect(added[0].timeZone).toBe("UTC");
+    const created = (await res.json()) as { goal?: { timeZone?: string } };
+    expect(created.goal?.timeZone).toBe("UTC");
+    // And it is stored, not just echoed: the list reads it back.
+    const listed = await worker.fetch(req("GET", "/api/schedule/goals", undefined, SESSION_ID), env);
+    expect(listed.status).toBe(200);
+    const body = (await listed.json()) as { goals: { id: string; timeZone?: string }[] };
+    expect(body.goals.find((g) => g.id === "g-tz")?.timeZone).toBe("UTC");
   });
 
   it("authenticated POST /api/schedule/goals with an invalid timeZone → 400", async () => {

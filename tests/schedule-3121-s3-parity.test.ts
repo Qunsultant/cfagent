@@ -8,7 +8,11 @@
  * `zonedDateParts`, ledger linkage through `buildLedgerLinkage`,
  * provenance on every goal-creation path (incl. synthesized
  * materialization), and the lifecycle audit through the DO-side sink
- * in the mutation methods (#3312). Tick semantics are preserved
+ * in the mutation methods (#3312) — split by #6935 slice 5: the CRUD
+ * events (added/enabled/removed) now land in D1 `mas_events` through
+ * the Worker-side goal service's direct audit write; only the firing
+ * events (triggered/missed_fire) still post through the agent sink.
+ * Tick semantics are preserved
  * VERBATIM: the 23h anti-double-fire guard, the shared per-goal-per-
  * firing budget check, the in-flight firing claim, the governed-halt
  * predicate, synthesized materialization before firing, `pipeline:`
@@ -25,8 +29,9 @@
  * - S3-P03 ledger linkage resolved through `buildLedgerLinkage`
  *   at the tick write site.
  * - S3-P04 materialized goals carry system provenance.
- * - S3-P05 #3312 — the DO-side audit sink: every entry path
- *   (route, A2A, mesh door) emits through the mutation methods.
+ * - S3-P05 #3312 — the audit sink: every entry path (route, A2A, mesh
+ *   door) emits through the mutation methods — split by #6935 slice 5:
+ *   CRUD events to D1 `mas_events`, firing events through the poster.
  * - S3-P06 the goals view reads the one consolidated ledger.
  * - S3-P07 one of everything (owner mandate, #3121 comment
  *   6660031391): no second audit system, no second read path, no
@@ -67,12 +72,12 @@ vi.mock("../src/orchestrate", async (importOriginal) => {
 import { compileGoal } from "../src/orchestrate";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
+import { D1AuditEventStore, createD1AuditEventDb } from "../src/data/d1AuditEventAdapter";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import {
   buildLedgerLinkage,
-  GOAL_SCHEDULE_AUDIT_EVENTS,
   isDue as consolidatedIsDue,
   isValidCron as consolidatedIsValidCron,
   zonedDateParts as consolidatedZonedDateParts,
@@ -85,6 +90,29 @@ import {
 
 function source(rel: string): string {
   return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+}
+
+/**
+ * Issue #6935 slice 5 — the goal lifecycle audit for add/enable/remove
+ * lands in D1 `mas_events` directly (the Worker-side goal service
+ * writes through the D1 audit port); only the trigger event still
+ * funnels through the orchestrator poster. No orderBy: rows come back
+ * in insertion order, which is the mutation order. The D1 store reads
+ * payload back as the stored JSON TEXT, so parse it before asserting.
+ */
+async function d1AuditEvents(mockD1: MockD1Database, type?: string) {
+  const store = new D1AuditEventStore(createD1AuditEventDb(mockD1 as unknown as D1Database));
+  const events = await store.findMany(
+    type ? { where: { type } } : {},
+  );
+  return events.map((e) => ({
+    type: e.type,
+    agent: e.agent,
+    payload:
+      typeof e.payload === "string"
+        ? (JSON.parse(e.payload) as Record<string, unknown>)
+        : (e.payload as Record<string, unknown>),
+  }));
 }
 
 function makeCtx() {
@@ -277,8 +305,17 @@ describe("S3-P01 tick semantics through the S1 re-exports (#3121)", () => {
       ),
     ].map((m) => m[1]);
     expect(consolidatedImports.join("\n")).toContain("isDue");
-    expect(consolidatedImports.join("\n")).toContain("isValidCron");
     expect(consolidatedImports.join("\n")).toContain("zonedDateParts");
+    // Issue #6935 slice 5 — cron validation moved with the lifecycle
+    // into the Worker-side goal service: the agent no longer imports
+    // isValidCron; the service validates through the same re-export.
+    const service = source("src/services/goalScheduleService.ts");
+    const serviceConsolidatedImports = [
+      ...service.matchAll(
+        /import \{([^}]*)\} from "\.\/consolidatedScheduling"/gs,
+      ),
+    ].map((m) => m[1]);
+    expect(serviceConsolidatedImports.join("\n")).toContain("isValidCron");
   });
 
   it("a step-hour cron fires on its step hours through the consolidated tick (#4235)", async () => {
@@ -529,10 +566,10 @@ describe("S3-P04 materialized goals carry system provenance (#3121)", () => {
   });
 });
 
-describe("S3-P05 #3312 — the DO-side audit sink covers every entry path (#3121)", () => {
+describe("S3-P05 #3312 — the audit sink covers every entry path (#3121)", () => {
   it("DO-direct mutations emit the four events with the threaded actor", async () => {
     const audit = makeAuditCapture();
-    const { agent, env } = await plantedAgent([testGoal()], { audit });
+    const { agent, env, mockD1 } = await plantedAgent([testGoal()], { audit });
     await agent.addGoal({
       id: "g-new",
       name: "New goal",
@@ -544,29 +581,33 @@ describe("S3-P05 #3312 — the DO-side audit sink covers every entry path (#3121
     await agent.setGoalEnabled("test-goal", false, "octocat-schedule");
     await agent.triggerGoal("test-goal", undefined, "octocat-schedule");
     await agent.removeGoal("g-new", "octocat-schedule");
-    expect(audit.posted).toHaveLength(4);
-    expect(audit.posted.map((p) => p.body.type)).toEqual([
+    // Issue #6935 slice 5 — the CRUD lifecycle events land in D1
+    // mas_events directly (the goal service writes through the D1
+    // audit port); only the trigger still funnels through the
+    // orchestrator poster. Both sinks carry the same event shape.
+    const d1 = await d1AuditEvents(mockD1);
+    expect(d1.map((e) => e.type)).toEqual([
       "schedule.goal.added",
       "schedule.goal.enabled",
-      "schedule.goal.triggered",
       "schedule.goal.removed",
     ]);
-    for (const p of audit.posted) {
-      expect(p.url).toBe("https://agent.internal/audit/event");
-      expect(p.body.agent).toBe("orchestrator");
-      expect(p.body.payload.actor).toBe("octocat-schedule");
-    }
-    expect(audit.posted[0].body.payload).toEqual({
+    expect(d1[0].payload).toEqual({
       goalId: "g-new",
       operation: "qa.run_sweep",
       actor: "octocat-schedule",
     });
-    expect(audit.posted[1].body.payload).toEqual({
+    expect(d1[1].payload).toEqual({
       goalId: "test-goal",
       enabled: false,
       actor: "octocat-schedule",
     });
-    expect(audit.posted[2].body.payload.goalId).toBe("test-goal");
+    for (const e of d1) expect(e.agent).toBe("orchestrator");
+    expect(audit.posted).toHaveLength(1);
+    expect(audit.posted[0].body.type).toBe("schedule.goal.triggered");
+    expect(audit.posted[0].url).toBe("https://agent.internal/audit/event");
+    expect(audit.posted[0].body.agent).toBe("orchestrator");
+    expect(audit.posted[0].body.payload.actor).toBe("octocat-schedule");
+    expect(audit.posted[0].body.payload.goalId).toBe("test-goal");
   });
 
   it("misses are state answers, not events: no audit for an unknown goal", async () => {
@@ -581,7 +622,7 @@ describe("S3-P05 #3312 — the DO-side audit sink covers every entry path (#3121
 
   it("A2A mutations emit with the edge-authenticated caller as actor; reads emit nothing", async () => {
     const audit = makeAuditCapture();
-    const { agent } = await plantedAgent([testGoal()], { audit });
+    const { agent, mockD1 } = await plantedAgent([testGoal()], { audit });
     const attribution = { caller: "a2a-credential:scheduled" };
     await agent.handleA2A(
       { operation: "scheduled.list_goals" },
@@ -594,6 +635,7 @@ describe("S3-P05 #3312 — the DO-side audit sink covers every entry path (#3121
       attribution,
     );
     expect(audit.posted).toHaveLength(0);
+    expect(await d1AuditEvents(mockD1)).toHaveLength(0);
     const added = await agent.handleA2A(
       {
         operation: "scheduled.add_goal",
@@ -627,16 +669,22 @@ describe("S3-P05 #3312 — the DO-side audit sink covers every entry path (#3121
       "https://agent.test",
       attribution,
     );
-    expect(audit.posted.map((p) => p.body.type)).toEqual([
+    // Issue #6935 slice 5 — same split as the DO-direct path: the
+    // CRUD events land in D1, only the trigger posts.
+    const d1 = await d1AuditEvents(mockD1);
+    expect(d1.map((e) => e.type)).toEqual([
       "schedule.goal.added",
       "schedule.goal.enabled",
-      "schedule.goal.triggered",
       "schedule.goal.removed",
     ]);
-    for (const p of audit.posted) {
-      expect(p.body.payload.actor).toBe("a2a-credential:scheduled");
+    for (const e of d1) {
+      expect(e.agent).toBe("orchestrator");
+      expect(e.payload.actor).toBe("a2a-credential:scheduled");
     }
-    expect(audit.posted[0].body.payload.goalId).toBe("g-a2a");
+    expect(d1[0].payload.goalId).toBe("g-a2a");
+    expect(audit.posted).toHaveLength(1);
+    expect(audit.posted[0].body.type).toBe("schedule.goal.triggered");
+    expect(audit.posted[0].body.payload.actor).toBe("a2a-credential:scheduled");
   });
 
   it("A2A misses emit nothing", async () => {
@@ -662,8 +710,12 @@ describe("S3-P05 #3312 — the DO-side audit sink covers every entry path (#3121
   });
 
   it("an audit failure never fails the mutation it records", async () => {
+    // Issue #6935 slice 5 — the CRUD audit no longer travels through
+    // the orchestrator poster at all: a refusing or throwing poster,
+    // or no ORCHESTRATOR_AGENT binding, cannot fail the mutation,
+    // and the event still lands in D1 mas_events.
     const refused = makeAuditCapture({ status: 403 });
-    const { env: envRefused } = makeEnv({ audit: refused });
+    const { env: envRefused, mockD1: d1Refused } = makeEnv({ audit: refused });
     const agentRefused = new ScheduledAgent(
       makeCtx() as never,
       envRefused as never,
@@ -677,10 +729,13 @@ describe("S3-P05 #3312 — the DO-side audit sink covers every entry path (#3121
       actor: "octocat-schedule",
     });
     expect(created.id).toBe("g-refused");
-    expect(refused.posted).toHaveLength(1);
+    const refusedEvents = await d1AuditEvents(d1Refused, "schedule.goal.added");
+    expect(refusedEvents).toHaveLength(1);
+    expect(refusedEvents[0].payload.goalId).toBe("g-refused");
+    expect(refusedEvents[0].payload.actor).toBe("octocat-schedule");
 
     const throwing = makeAuditCapture({ throws: true });
-    const { env: envThrowing } = makeEnv({ audit: throwing });
+    const { env: envThrowing, mockD1: d1Throwing } = makeEnv({ audit: throwing });
     const agentThrowing = new ScheduledAgent(
       makeCtx() as never,
       envThrowing as never,
@@ -694,12 +749,11 @@ describe("S3-P05 #3312 — the DO-side audit sink covers every entry path (#3121
       actor: "octocat-schedule",
     });
     expect(created2.id).toBe("g-throwing");
+    expect(await d1AuditEvents(d1Throwing, "schedule.goal.added")).toHaveLength(1);
 
-    // No ORCHESTRATOR_AGENT binding at all: makeEnv binds the
-    // ledger stub by default, so the bare case deletes it
-    // explicitly — the sink's stub build throws inside and is
-    // swallowed, and the mutation still lands.
-    const { env: envBare } = makeEnv();
+    // No ORCHESTRATOR_AGENT binding at all: the CRUD audit no longer
+    // needs the stub — the mutation lands and the event lands in D1.
+    const { env: envBare, mockD1: d1Bare } = makeEnv();
     delete (envBare as any).ORCHESTRATOR_AGENT;
     const agentBare = new ScheduledAgent(makeCtx() as never, envBare as never);
     const created3 = await agentBare.addGoal({
@@ -711,6 +765,7 @@ describe("S3-P05 #3312 — the DO-side audit sink covers every entry path (#3121
       actor: "octocat-schedule",
     });
     expect(created3.id).toBe("g-bare");
+    expect(await d1AuditEvents(d1Bare, "schedule.goal.added")).toHaveLength(1);
   });
 
   it("the route threads the session actor and posts no audit itself", () => {
@@ -721,11 +776,21 @@ describe("S3-P05 #3312 — the DO-side audit sink covers every entry path (#3121
     expect(trading).toContain("removeGoal(deleteMatch[1], session.githubLogin)");
     expect(trading).not.toContain("postGoalScheduleAuditEvent");
     expect(trading).not.toContain("auditGoalLifecycle");
-    // The funnel lives in exactly one place: the DO methods.
+    // The funnel lives in exactly one place per event family: the
+    // CRUD lifecycle events in the D1 goal service, the firing
+    // events in the DO methods (#6935 slice 5).
     const agent = source("src/agents/scheduled-agent.ts");
     expect(agent).toContain("private async auditGoalLifecycle");
-    for (const event of GOAL_SCHEDULE_AUDIT_EVENTS) {
+    for (const event of ["schedule.goal.triggered", "schedule.goal.missed_fire"]) {
       expect(agent).toContain(`"${event}"`);
+    }
+    const service = source("src/services/goalScheduleService.ts");
+    for (const event of [
+      "schedule.goal.added",
+      "schedule.goal.enabled",
+      "schedule.goal.removed",
+    ]) {
+      expect(service).toContain(`"${event}"`);
     }
   });
 });
