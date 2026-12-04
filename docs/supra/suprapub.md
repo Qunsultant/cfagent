@@ -118,6 +118,22 @@ display synthesis or a channel log scrape.
 - #6833 — recording becomes real store stages in the screener spec.
 - #6895 — deliver → store: delivery evidence verified and recorded as a real
   stage.
+- #7165 — the one SupraPub implementation at `src/supra/suprapub/`: the
+  canonical delivery contract (`deliverOnce` — one delivery invocation
+  per run per channel, claimed through the ONE suppressor before sending),
+  the channel registry (slack, email, webhook), and the claim store (D1
+  `mas_delivery_claims`, the ONLY store — no second store: when AGENT_DB
+  is unbound the suppressor throws and delivery is refused, fail closed).
+  First slice: the scheduled screen is delivered exactly once — the
+  event-bus publisher and the followup chain share the one implementation
+  and the run's deliveryId, so the second invocation records
+  `already_delivered` instead of sending again; the "delivered"
+  lifecycle notification no longer re-posts to the channel it just
+  delivered on. The per-minute dedup guard in the OrchestratorAgent is
+  REMOVED (it suppressed a second run to hide a second delivery; the
+  cause — duplicate delivery — is fixed, so the guard is extraneous).
+  No DO dependency: no Durable Object in the code path, no DO storage,
+  no DO binding.
 - Generic `deliver.apply` jobs and the delivery-dataset port with
   per-channel outcomes and resume duplicate suppression.
 

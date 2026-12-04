@@ -56,7 +56,6 @@ function makeCtx(_orm: any) {
       getOrm: () => _orm,
       sessionKey: () => "session-1",
       waitUntilStable: async () => true,
-      scheduledScreenerSlots: new Set<string>(),
       scheduledDiscoverySlots: new Set<string>(),
     } as any,
     d1Store,

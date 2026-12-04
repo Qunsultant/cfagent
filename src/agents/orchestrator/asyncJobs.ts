@@ -3455,13 +3455,18 @@ export async function executeAsyncJob(
         const userLogin = typeof payload.userLogin === "string" ? payload.userLogin : deps.sessionKey();
         if (outcome) {
           const mainJobId = getAsyncJob(execution, universal, deps, jobId)?.parentJobId ?? jobId;
-          await submitLifecycleNotifications(execution, universal, 
+          await submitLifecycleNotifications(execution, universal,
             deps,
             "delivered",
             outcome,
             mainJobId,
             userLogin,
             `via ${followupChannelLabel(channel)}`,
+            // Issue #7165 (SupraPub): the delivered channel gets NO
+            // "delivered via <channel>" notification on itself — the
+            // delivery IS the message there. The other channels are
+            // still told.
+            [channel],
           );
         }
       } catch (followupError) {
