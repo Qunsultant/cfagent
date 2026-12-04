@@ -2,50 +2,47 @@
  * SupraPub — the claim store behind `deliverOnce` (issue #7165).
  *
  * The ONE suppressor, built over the platform's existing claim
- * discipline (src/workflows/screenDeliverySuppression.ts). The durable
- * store is D1 (`mas_delivery_claims`, migration 0097) when AGENT_DB is
- * bound — that is the production store, shared across Worker isolates,
- * so a run delivered by two paths on two isolates is still sent once.
+ * discipline (src/workflows/screenDeliverySuppression.ts). The store is
+ * D1 (`mas_delivery_claims`, migration 0097) — that is the production
+ * store, shared across Worker isolates, so a run delivered by two paths
+ * on two isolates is still sent once.
  *
  * The D1 leg calls the first-wins `claim` directly (an atomic insert
  * with onConflictDoNothing), NOT the check-then-act `has`-then-`add`
  * shape: two concurrent claims for the same pair must not both win.
- * The in-memory fallback keeps the check-then-act shape (a single
- * isolate is single-threaded between awaits on one key — the same
- * shape the existing suppressor already uses).
  *
- * When AGENT_DB is not bound, the fallback is a process-shared in-memory
- * claim set: one Worker isolate still cannot double-send. Cross-isolate
- * dedup needs the D1 store, and the fallback is honest about that — it
- * never refuses a delivery (the pre-SupraPub paths sent with NO claim at
- * all, so a claim-with-in-memory-fallback is strictly better), and it
- * never pretends to be durable.
+ * D1 ONLY (owner correction 2026-12-04): SupraPub has one store and
+ * one store only. When AGENT_DB is not bound, `createSupraPubSuppressor`
+ * throws — delivery is refused, no claim is made, and the missing
+ * store is visible as an explicit failure, not hidden behind a second
+ * store. A process-shared in-memory claim set would only dedup
+ * within one isolate and would hide a misconfigured environment.
  *
  * No DO dependency: no Durable Object, no DO storage, no DO binding.
  */
 
 import { createD1DeliveryClaims } from "../../data/d1DeliveryClaimsAdapter";
 import {
-  createAsyncDeliverySuppressor,
   deliverySuppressionKey,
   type AsyncDeliverySuppressor,
 } from "../../workflows/screenDeliverySuppression";
 
-/** The process-shared in-memory fallback (one Worker isolate). */
-const fallbackSuppressor: AsyncDeliverySuppressor =
-  createAsyncDeliverySuppressor();
-
 /**
- * Build the SupraPub suppressor for this environment. Prefer the D1
- * claims store; fall back to the process-shared in-memory set when
- * AGENT_DB is unbound.
+ * Build the SupraPub suppressor for this environment. The D1 claims
+ * store is the ONLY store. When AGENT_DB is unbound, throw — fail
+ * closed (no delivery, no claim, explicit failure) instead of using
+ * an in-memory set.
  */
 export function createSupraPubSuppressor(
   env: unknown,
 ): AsyncDeliverySuppressor {
   const d1 = (env as { AGENT_DB?: unknown } | null | undefined)?.AGENT_DB;
   if (!d1) {
-    return fallbackSuppressor;
+    throw new Error(
+      "SupraPub requires AGENT_DB: the D1 delivery-claim store " +
+        "(mas_delivery_claims) is not bound — delivery refused, D1 " +
+        "only, no second store (#7165)",
+    );
   }
   const claims = createD1DeliveryClaims(d1 as D1Database);
   return {

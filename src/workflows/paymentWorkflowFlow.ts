@@ -157,7 +157,25 @@ export interface PaymentWorkflowStep {
     name: string,
     options: { type: string; timeout?: string },
   ): Promise<{ payload: PaymentApprovalEvent | PaymentVerifiedEvent }>;
-  do<T>(name: string, fn: () => Promise<T>): Promise<T>;
+  do<T>(
+    name: string,
+    config: { retries: { limit: number; delay: number; backoff: "exponential" }; timeout: number },
+    fn: () => Promise<T>,
+    rollbackOptions?: { rollback: (ctx: { error: Error; output: T | undefined }) => Promise<void> },
+  ): Promise<T>;
+  sleepUntil(name: string, timestamp: Date | number): Promise<void>;
+}
+
+/**
+ * Issue #5782 — terminal payment failure. The platform honors
+ * errors named "NonRetryableError" by failing the instance
+ * immediately, skipping remaining retry attempts.
+ */
+export class PaymentNonRetryableError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "NonRetryableError";
+  }
 }
 
 /** Human approval decision, delivered as a workflow event (never a prompt). */
@@ -484,6 +502,7 @@ export type { PaymentStepId } from "./stageRuntimeIds";
 import type { PaymentStepId as PaymentStepIdValue } from "./stageRuntimeIds";
 type PaymentStepId = PaymentStepIdValue;
 import { createStructuredLogger } from "../observability/structuredLogger";
+import { isTerminalPaymentError, paymentStepDurability } from "../supra/supraflo/config/paymentStepPolicy";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -503,8 +522,21 @@ export async function runPaymentWorkflowFlow(
    * The emit is awaited behind a swallow, so a seam failure cannot alter
    * the flow's outcome.
    */
-  const doStep = async <T,>(stageId: PaymentStepId, fn: () => Promise<T>): Promise<T> => {
-    const result = await step.do(stageId, fn);
+  const doStep = async <T,>(
+    stageId: PaymentStepId,
+    fn: () => Promise<T>,
+    rollbackOptions?: { rollback: (ctx: { error: Error; output: T | undefined }) => Promise<void> },
+  ): Promise<T> => {
+    const result = await step.do(stageId, paymentStepDurability(stageId), async () => {
+      try {
+        return await fn();
+      } catch (err) {
+        if (isTerminalPaymentError(err)) {
+          throw new PaymentNonRetryableError(err instanceof Error ? err.message : String(err), { cause: err });
+        }
+        throw err;
+      }
+    }, rollbackOptions);
     try {
       await deps.stageBoundary?.({ stageId });
     } catch {
@@ -590,14 +622,31 @@ export async function runPaymentWorkflowFlow(
     // pre-existing checkout (gateDecision.checkout undefined) is not
     // re-announced as created.
     if (gateDecision.checkout !== undefined) {
-      await doStep("record-checkout", () =>
-        deps.recordEvent({
-          runRequestId: params.runRequestId,
-          tenantId: params.tenantId,
-          type: "payment.checkout_created",
-          priceUSD: gateDecision.priceUSD,
-          checkoutId: extractCheckoutId(gateDecision.checkout),
-        }),
+      // Issue #5782: the checkout record is the reserving step —
+      // its rollback handler records the compensation if a later
+      // step fails permanently (platform runs rollbacks in reverse
+      // step-start order).
+      await doStep(
+        "record-checkout",
+        () =>
+          deps.recordEvent({
+            runRequestId: params.runRequestId,
+            tenantId: params.tenantId,
+            type: "payment.checkout_created",
+            priceUSD: gateDecision.priceUSD,
+            checkoutId: extractCheckoutId(gateDecision.checkout),
+          }),
+        {
+          rollback: async () => {
+            await deps.recordEvent({
+              runRequestId: params.runRequestId,
+              tenantId: params.tenantId,
+              type: "payment.checkout_rolled_back",
+              priceUSD: gateDecision.priceUSD,
+              checkoutId: extractCheckoutId(gateDecision.checkout),
+            });
+          },
+        },
       );
       await traceStep(deps, "record-checkout");
     }
@@ -873,7 +922,16 @@ async function startScreenerOrCredit(
   // Issue #3073: same durable step, same boundary - declared here because this
   // helper owns its own `step` handle (the flow's wrapper is out of scope).
   const doStep = async <T,>(stageId: PaymentStepId, fn: () => Promise<T>): Promise<T> => {
-    const result = await step.do(stageId, fn);
+    const result = await step.do(stageId, paymentStepDurability(stageId), async () => {
+      try {
+        return await fn();
+      } catch (err) {
+        if (isTerminalPaymentError(err)) {
+          throw new PaymentNonRetryableError(err instanceof Error ? err.message : String(err), { cause: err });
+        }
+        throw err;
+      }
+    });
     try {
       await deps.stageBoundary?.({ stageId });
     } catch {

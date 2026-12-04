@@ -43,8 +43,8 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 export interface UnifiedReportInput {
-  /** "screener" for stock, "options" for options screener, "research" for research runs (#1641), "opportunity-hunt" for the Opportunity Hunt report (issue 6403) */
-  type: "screener" | "options" | "research" | "opportunity-hunt";
+  /** The SupraDoc report type (#7152): screener for stock, options for options screener, research for research runs (#1641), opportunity-hunt for the Opportunity Hunt report (issue 6403), goal-screen for goal screens, discovery for strategy discovery runs. This union mirrors the one registry vocabulary (src/supra/supradoc/registry.ts, SUPRADOC_REPORT_TYPES) until the registry lands and this becomes its alias. */
+  type: ReportAssetKind;
   /** The five dispatch modes (#5052) — how the run was started. */
   trigger: JobRunTrigger;
   /** The run result data (type-specific) */
@@ -71,7 +71,20 @@ export interface UnifiedReportOutput {
   pdfError?: string;
 }
 
-export type ReportAssetKind = "screener" | "options" | "research" | "opportunity-hunt";
+/**
+ * The report types the pipeline dispatches (#7152: the six
+ * SupraDoc registry types, stated here until the registry
+ * lands in src/supra/supradoc/registry.ts — SUPRADOC_REPORT_TYPES
+ * is the canonical vocabulary and this union becomes its alias
+ * at integration; there is one name per type after this PR).
+ * "goal-screen" and "discovery" joined the dispatch in #7152:
+ * goal-screen was the #1731 bypass ("goal-screen artifacts use
+ * their direct path") and is now an explicit pipeline type
+ * registered through src/services/goalScreenReports.ts; discovery
+ * was serve-only and is now generated here through
+ * src/trading/discoveryReportPdf.ts.
+ */
+export type ReportAssetKind = "screener" | "options" | "research" | "opportunity-hunt" | "goal-screen" | "discovery";
 
 /**
  * Generate the PDF bytes for a report.
@@ -86,10 +99,14 @@ export type ReportAssetKind = "screener" | "options" | "research" | "opportunity
  * options branch. The old screener-else-options shape silently
  * generated an options PDF for a research input (#1641 fixed that
  * instance by adding the research branch); the remaining else
- * branch would still silently misrender ANY unknown type (notably
- * a goal-screen input, whose pinned path is direct, not pipelined).
- * Typed callers are unaffected: the asset owner accepts only the
- * three pipeline types, and it is this dispatch's only caller.
+ * branch would still silently misrender ANY unknown type. Issue
+ * #7152: "goal-screen" and "discovery" are explicit branches now
+ * (the #1731 goal-screen bypass is retired — goal-screen registers
+ * its content renderer in src/services/goalScreenReports.ts and
+ * discovery in src/trading/discoveryReportPdf.ts). A genuinely
+ * unknown name — including the legacy "goal_screen" underscore
+ * spelling, pinned by tests/report_generator_remainders_modes_1731.test.ts
+ * — is still refused by name below.
  */
 export async function generateReportPdf(
   type: ReportAssetKind,
@@ -109,9 +126,23 @@ export async function generateReportPdf(
     // Issue 6403: the hunt's report shape — the same output the panel shows.
     const { generateOpportunityHuntPdf } = await import("../trading");
     return generateOpportunityHuntPdf(result as any);
+  } else if (type === "goal-screen") {
+    // Issue #7152: the goal-screen branch — the #1731 bypass retired.
+    // The generator stays the family's own (goalScreenReports); the
+    // SupraDoc engine registers it as the goal-screen content
+    // renderer (registerGoalScreenContentRenderer).
+    const { generateGoalScreenPdf } = await import("./goalScreenReports");
+    return generateGoalScreenPdf(result as any);
+  } else if (type === "discovery") {
+    // Issue #7152: the discovery branch — discovery was serve-only.
+    // The generator stays the family's own (discoveryReportPdf); the
+    // SupraDoc engine registers it as the discovery content renderer
+    // (registerDiscoveryContentRenderer).
+    const { generateDiscoveryReportPdf } = await import("../trading");
+    return generateDiscoveryReportPdf(result as any);
   }
   throw new Error(
-    `Unknown report type: ${String(type)} — the pipeline dispatches only screener, options, research, and opportunity-hunt; goal-screen artifacts use their direct path.`
+    `Unknown report type: ${String(type)} — the pipeline dispatches only screener, options, research, opportunity-hunt, goal-screen, and discovery.`
   );
 }
 
@@ -137,9 +168,17 @@ export async function getReportFileName(
   } else if (type === "opportunity-hunt") {
     const { opportunityHuntPdfFileName } = await import("../trading");
     return opportunityHuntPdfFileName(result as any);
+  } else if (type === "goal-screen") {
+    // Issue #7152: the goal-screen branch, alongside generateReportPdf.
+    const { goalScreenFileName } = await import("./goalScreenReports");
+    return goalScreenFileName("pdf", result as any);
+  } else if (type === "discovery") {
+    // Issue #7152: the discovery branch, alongside generateReportPdf.
+    const { discoveryReportFileName } = await import("../trading");
+    return discoveryReportFileName(result as any, "pdf");
   }
   throw new Error(
-    `Unknown report type: ${String(type)} — the pipeline dispatches only screener, options, research, and opportunity-hunt; goal-screen artifacts use their direct path.`
+    `Unknown report type: ${String(type)} — the pipeline dispatches only screener, options, research, opportunity-hunt, goal-screen, and discovery.`
   );
 }
 
@@ -156,7 +195,7 @@ export async function getReportFileName(
  * longer delegates to the ReportAssetAgent DO.
  */
 export async function generateReportStage(
-  env: { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
+  env: { REPORTS_BUCKET?: unknown },
   input: UnifiedReportInput,
   // Issue #4782 S3 — the per-tenant settings map, when the
   // caller has one (settings beat env in the resolver). Absent
@@ -165,10 +204,13 @@ export async function generateReportStage(
   // Issue #6699 — workflow residency: when the caller supplies
   // its residency blob storage, the PDF is generated and stored
   // in-process through the same ONE generator dispatch and the
-  // same putReportPdf key scheme the ReportAssetAgent uses,
-  // instead of delegating to the DO. Absent → the legacy
-  // ReportAssetAgent delegation, unchanged for DO-resident
-  // callers.
+  // same putReportPdf key scheme the ReportAssetAgent used,
+  // instead of delegating to the DO. Absent → the R2-only meta
+  // shim. Issue #7152: the DO delegation branch is gone — it
+  // was already removed by #6935 S1 (the body below has been
+  // in-process since then); this slice removes the stale
+  // REPORT_ASSET_AGENT env field the signature still carried
+  // and the stale docstring that described the delegation.
   residencyStorage?: {
     put: (key: string, value: unknown) => Promise<void>;
     get: (key: string) => Promise<unknown>;
@@ -260,7 +302,7 @@ export async function generateReportStage(
  * @param input Report details
  */
 export async function runReportPipeline(
-  env: { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
+  env: { REPORTS_BUCKET?: unknown },
   storage: {
     put: (key: string, value: unknown) => Promise<void>;
     get: (key: string) => Promise<unknown>;
@@ -301,6 +343,20 @@ export interface CanonicalReportInput {
  * never throws — without an ORM, or on a persistence failure, the
  * absence is returned as null (the caller records it; a missing row
  * must never fail the run that already produced its result).
+ *
+ * @deprecated SupraDoc (#7152) — superseded by the one SupraDoc
+ * writer (src/supra/supradoc/writer.ts, over
+ * storeReportAtGeneration in D1); this seam is a thin wrapper
+ * over the same writer through the ORM facade
+ * (ormFacade.storeCanonicalReport → storeReportAtGeneration),
+ * so the spelling is the duplicate, not the store. Frozen:
+ * no new callers. Live callers at deprecation (3, migration
+ * is a coordinator follow-up — their files are outside this
+ * slice): src/services/scheduledTasks.ts (discovery run
+ * canonical row), src/services/recommendationBundle.ts
+ * (persistBundleReport), and the retired DO opportunity-hunt
+ * handler src/server/routes/handlers/opportunityHunt.ts
+ * (frozen fallback per the #6731 ledger entry).
  */
 export async function storeReportStage(
   orm: {
@@ -399,6 +455,18 @@ export async function serveReportStage(input: {
 
 export type OptionsArtifactFormat = "pdf" | "xlsx" | "csv";
 
+/**
+ * The options artifact scope (#7152): this list stays as the
+ * options SCOPE subset — the formats an options run requests —
+ * not a second format vocabulary. The one format vocabulary is
+ * the SupraDoc registry's seven (src/supra/supradoc/
+ * registry.ts, SUPRADOC_FORMATS); pdf/xlsx/csv here are three
+ * members of it. The per-format GENERATORS that feed
+ * runOptionsArtifactFormats migrate to the one SupraDoc tabular
+ * renderer (src/supra/supradoc/tabular.ts); this list and the
+ * per-format non-fatal outcome semantics below are adopted by
+ * the engine, not deprecated.
+ */
 export const OPTIONS_ARTIFACT_FORMATS: readonly OptionsArtifactFormat[] = ["pdf", "xlsx", "csv"];
 
 /** Per-format outcome: "skipped" means the format was not requested, never a failure. */

@@ -86,7 +86,10 @@ const SOURCE_BY_STORE_SOURCE: Record<string, DocumentRunSource> = {
   options_screen: "options",
   // Issue #2167: options research runs belong to the options family, so their
   // rows (and artifact links) reach the Docs table.
+  // SupraDoc #7152: the writer records source "research" (the type);
+  // old rows carry "options_research" — both map here.
   options_research: "options",
+  research: "options",
   goal_screen: "goal",
   discovery: "strategy",
 };

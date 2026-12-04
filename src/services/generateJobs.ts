@@ -168,11 +168,91 @@ export class GenerateJobError extends Error {
  *   carries (RSI-14, MACD histogram, P/E, company name,
  *   sector, sentiment, factor grades) are not in the
  *   analyzed artifact and are not in this document.
+ *
+ * SupraDoc vocabulary (#7152): both names are legacy — the
+ * one registry vocabulary (src/supra/supradoc/registry.ts)
+ * has a single type, "screener", for them (see
+ * LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE below). The names
+ * stay valid here until the callers migrate; the mapping is
+ * the bridge, not a second vocabulary.
  */
 export const GENERATE_REPORT_KINDS = ["analysis", "screener-report"] as const;
 export type GenerateReportKind = (typeof GENERATE_REPORT_KINDS)[number];
 
 export const GENERATE_ALL_REPORT_KINDS: readonly string[] = [...GENERATE_REPORT_KINDS];
+
+/**
+ * SupraDoc compatibility mapping (#7152) — the legacy
+ * generate-job kind names onto the one registry type.
+ *
+ * Grounds (verified against live code 2026-12-03, not
+ * invented):
+ * - "analysis" is the family-agnostic analyzed-dataset
+ *   report: buildAnalysisReportDocument renders the
+ *   persisted analyzed artifact generically (lineage,
+ *   universe summary, per-symbol verdicts, gaps), with no
+ *   family-specific shape. It is the default kind
+ *   (GENERATE_DEFAULT_REPORTS) for every generate job
+ *   buildGenerateJobRegistry builds — one per analyze job,
+ *   and analyze jobs carry no family field (they are per
+ *   feed/enrich quotes job: sourceId + dataset + universe).
+ * - The only production caller of runGenerateJob is the
+ *   generate.apply step (registerGenerateStep), and the
+ *   only family executing these jobs is the stock screener
+ *   family: the stockscr spec's generate node overrides the
+ *   kind to ["screener-report"] (jobDefinitionCatalog), the
+ *   goal stock leg inherits that override through
+ *   stockLegGenerateParams (screenerPipelineJobs), and the
+ *   J1 pipeline definitions / MCP door run the registry
+ *   defaults. No options, research, hunt, discovery, or
+ *   goal-screen family runs runGenerateJob — each generates
+ *   through its own path (runReportPipeline,
+ *   generateAndStoreGoalScreenArtifacts,
+ *   generateAndStoreDiscoveryReport).
+ * - "screener-report" is the same family's spec-level report
+ *   over the same analyzed artifact (same input, same
+ *   lineage; the document differs only in title/summary
+ *   wording and the Opportunities section). "analysis" is
+ *   therefore the same SupraDoc type, "screener": the
+ *   mapping is per-analyze-job family type, and the family
+ *   here is the stock screener. "analysis" retires as a
+ *   kind name.
+ * - Residual shape note (for the engine's screener content
+ *   renderer, not decided here): the "analysis" document
+ *   omits the Opportunities section the screener-report
+ *   document carries. The mapping unifies the TYPE; whether
+ *   the shape difference survives inside the renderer is
+ *   the engine slice's call.
+ *
+ * @deprecated SupraDoc compatibility mapping — superseded by
+ * the canonical registry vocabulary in
+ * src/supra/supradoc/registry.ts (SUPRADOC_REPORT_TYPES).
+ * New code names the registry type directly; this mapping
+ * exists only until the generate-job callers migrate.
+ */
+export const LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE = {
+  analysis: "screener",
+  "screener-report": "screener",
+} as const;
+
+/**
+ * Map one legacy generate-job kind name onto its SupraDoc
+ * registry type. An unknown name is refused by name (the
+ * module's own rule — never silently mapped).
+ *
+ * @deprecated See LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE.
+ * Superseded by src/supra/supradoc/registry.ts.
+ */
+export function mapLegacyGenerateReportKindToSupraDocType(kind: string): string {
+  const mapped = (LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE as Record<string, string>)[kind];
+  if (!mapped) {
+    throw new GenerateJobError(
+      GENERATE_JOB_CODES.reportUnknown,
+      `Unknown generate report kind "${kind}". Known report kinds: ${GENERATE_ALL_REPORT_KINDS.join(", ")}.`,
+    );
+  }
+  return mapped;
+}
 
 /**
  * The formats a report may be rendered in — every one of them
@@ -182,11 +262,45 @@ export const GENERATE_ALL_REPORT_KINDS: readonly string[] = [...GENERATE_REPORT_
  * goalScreenReports precedent; xlsx is an @e965/xlsx workbook
  * render over the same document — #6748, reusing the bespoke
  * screener workbook's library and idiom, not its input shape).
+ *
+ * SupraDoc vocabulary (#7152): these five are the RENDERABLE
+ * subset of the one registry vocabulary's seven formats
+ * (src/supra/supradoc/registry.ts, SUPRADOC_FORMATS). The
+ * other two are registry-only, not document renders: "ux" is
+ * the serve surface (serveReportStage) and "chat" is id +
+ * summary + link (owner-decided, no dedicated renderer).
+ * They are deliberately NOT added here — renderReportFormat
+ * renders documents, and a "ux"/"chat" entry would be a
+ * format this stage cannot render. New code names the
+ * registry format directly.
  */
 export const GENERATE_FORMATS = ["json", "markdown", "csv", "pdf", "xlsx"] as const;
 export type GenerateFormat = (typeof GENERATE_FORMATS)[number];
 
 export const GENERATE_ALL_FORMATS: readonly string[] = [...GENERATE_FORMATS];
+
+/**
+ * Map one legacy generate-job format name onto its SupraDoc
+ * registry format. The five renderable formats map onto
+ * themselves (identity); "ux" and "chat" have no legacy name
+ * — they are registry-only (see GENERATE_FORMATS above).
+ * An unknown name is refused by name, never silently mapped.
+ *
+ * @deprecated SupraDoc compatibility mapping — superseded by
+ * the canonical registry vocabulary in
+ * src/supra/supradoc/registry.ts (SUPRADOC_FORMATS). New code
+ * names the registry format directly; this mapping exists
+ * only until the generate-job callers migrate.
+ */
+export function mapLegacyGenerateFormatToSupraDocFormat(format: string): string {
+  if (!(GENERATE_ALL_FORMATS as readonly string[]).includes(format)) {
+    throw new GenerateJobError(
+      GENERATE_JOB_CODES.formatUnknown,
+      `Unknown generate format "${format}". Known formats: ${GENERATE_ALL_FORMATS.join(", ")}.`,
+    );
+  }
+  return format;
+}
 
 /** Content type per format (externalized vocabulary). */
 export const GENERATE_FORMAT_CONTENT_TYPES: Record<GenerateFormat, string> = {
@@ -242,6 +356,21 @@ import {
   type PipelineGenerateReportDoor,
 } from "./canonicalReportLeg";
 
+/**
+ * @deprecated SupraDoc (#7152) — the tenant-aware canonical leg
+ * (#3940) writes through the Orchestrator DO door, and the one
+ * SupraDoc writer (src/supra/supradoc/writer.ts, over
+ * storeReportAtGeneration in D1) supersedes it. This re-export
+ * path is frozen: no new importer uses it — import the leg from
+ * ./canonicalReportLeg until the leg itself is retired, or the
+ * writer seam directly. Live importers of this path at
+ * deprecation: src/agents/scheduledTasksPipeline.ts and
+ * src/workflows/jobPipelineWorkflow.ts (src/workflows/
+ * optionsCanonicalLeg.ts imports the leg directly). The
+ * @deprecated marker on the leg module itself belongs in
+ * canonicalReportLeg.ts (outside this slice's files) and is a
+ * coordinator follow-up.
+ */
 export { createTenantAwareCanonicalReportStore };
 export type { CanonicalReportStoreSeam, PipelineGenerateReportDoor };
 

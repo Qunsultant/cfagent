@@ -383,6 +383,7 @@ import {
   createChainScheduleAdapter,
   projectAfterTransition,
 } from "../data/createChainSchedulePorts";
+import { syncSynthesizedSource } from "../data/createSynthesizedSourcePorts";
 import {
   reconcileChainSchedules,
   type ChainScheduleTransition,
@@ -4276,6 +4277,21 @@ export class ScheduledAgent extends PortThink {
     records: SynthesizedSchedule[],
   ): Promise<void> {
     await this.ctx.storage.put(SYNTHESIZED_SCHEDULES_KEY, records);
+    // Issue #7167 (D7 source home): best-effort dual-write of the
+    // full record set into the D1 source home. The KV stays
+    // authoritative until the D1 home is proven; the sync never
+    // throws (a D1 failure loud-logs inside syncSynthesizedSource
+    // and the next save re-syncs), and unbound AGENT_DB is a
+    // silent no-op. Tenancy follows projectSynthesized: the
+    // deployment default via resolveIaaaTenant, workspaceId
+    // mirroring tenantId — the record carries no owner.
+    const tenantId = resolveIaaaTenant(this.env);
+    await syncSynthesizedSource(this.env, {
+      tenantId,
+      workspaceId: tenantId,
+      records,
+      nowMs: Date.now(),
+    });
   }
 
   /** List all synthesized schedule/job records (pending + approved). */

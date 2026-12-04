@@ -7477,6 +7477,71 @@
         }
       ],
       "constraints": {}
+    },
+    "agent_synthesized_source": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "workspace_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "cron",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "provenance_writer",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "provenance_source_do",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "provenance_source_version",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "record_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
     }
   },
   "indexes": {
@@ -8338,6 +8403,21 @@
       "table": "iaaa_permission_denials",
       "columns": [
         "tenant_id"
+      ],
+      "unique": false
+    },
+    "agent_synthesized_source_tenant_id_idx": {
+      "table": "agent_synthesized_source",
+      "columns": [
+        "tenant_id"
+      ],
+      "unique": false
+    },
+    "agent_synthesized_source_tenant_status_idx": {
+      "table": "agent_synthesized_source",
+      "columns": [
+        "tenant_id",
+        "status"
       ],
       "unique": false
     }

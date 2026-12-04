@@ -15,7 +15,6 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   createAsyncDeliverySuppressor,
-  type AsyncDeliverySuppressor,
 } from "../src/workflows/screenDeliverySuppression";
 import {
   deliverOnce,
@@ -84,6 +83,33 @@ describe("suprapub deliver-once (#7165)", () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
+  it("a claim-store failure refuses the delivery as a failed result, never sends", async () => {
+    // Fail closed, #7165: when the claim store is unavailable (AGENT_DB
+    // unbound), the suppressor's tryClaim throws. deliverOnce turns that
+    // into an explicit FAILED result — no delivery, no claim — instead
+    // of throwing, so the caller logs it per channel and continues to
+    // the next channel and the skip audit.
+    const failingSuppressor = {
+      tryClaim: async () => {
+        throw new Error("SupraPub requires AGENT_DB");
+      },
+      wasClaimed: async () => false,
+      release: async () => {},
+    };
+    const send = vi.fn(async () => ({ ok: true }));
+    const result = await deliverOnce(failingSuppressor, {
+      deliveryKey: "scheduled:tenant-a:TECH:2026-12-04T06:30",
+      channel: "slack" as const,
+      destination: "#screener",
+      tenantId: "tenant-a",
+      send,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.status).toBe("failed");
+    expect(result.error).toMatch(/SupraPub requires AGENT_DB/);
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("channels are independent: the same run delivers to each channel once", async () => {
     const suppressor = createAsyncDeliverySuppressor();
     const send = vi.fn(async () => ({ ok: true }));
@@ -133,12 +159,34 @@ describe("suprapub deliver-once (#7165)", () => {
     expect(isSupraPubChannel("sms")).toBe(false);
   });
 
-  it("createSupraPubSuppressor falls back to a working suppressor without AGENT_DB", async () => {
-    const suppressor: AsyncDeliverySuppressor = createSupraPubSuppressor({});
+  it("createSupraPubSuppressor fails closed without AGENT_DB — no fallback", async () => {
+    // Owner correction 2026-12-04: SupraPub has NO fallback at all.
+    // Without the D1 claim store, delivery is refused with an explicit
+    // error — no in-memory set, no silent claim, no hidden misconfig.
     expect(hasDurableClaimStore({})).toBe(false);
     expect(hasDurableClaimStore({ AGENT_DB: {} })).toBe(true);
-    expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
-    expect(await suppressor.tryClaim("run-1", "slack")).toBe(false);
+    expect(() => createSupraPubSuppressor({})).toThrow(
+      /SupraPub requires AGENT_DB/,
+    );
+  });
+
+  it("src/supra/suprapub/ contains no fallback", () => {
+    // No fallback of any kind in the capability: no in-memory set, no
+    // fallback suppressor, no "fall back" path. The D1 store is the
+    // only store.
+    const files = listSrcFiles("src/supra/suprapub");
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const content = readSrcFile(file);
+      expect(
+        content,
+        `${file} must not contain a fallback (no fallback at all, #7165)`,
+      ).not.toMatch(/fallback/i);
+      expect(
+        content,
+        `${file} must not build an in-memory suppressor`,
+      ).not.toContain("createAsyncDeliverySuppressor");
+    }
   });
 });
 

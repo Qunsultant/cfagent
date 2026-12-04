@@ -1,0 +1,3 @@
+### Added
+
+- **D1 source home for synthesized records (#7167, #6935 S6 pre-work, D7):** migration 0107 creates `agent_synthesized_source` (one row per record, `record_json` the lossless `SynthesizedSchedule`) + 2 indexes. `saveSynthesized` dual-writes the full record set into the D1 home while the DO KV stays authoritative — a D1 failure loud-logs and never fails the save, unbound `AGENT_DB` is a silent no-op. The table starts empty (no backfill of DO KV history). This unblocks the S6 D7 reconcile re-wire. SW-18 the service way lands in this PR (`docs/supra/supraway.md` §2 + `docs/supra/suprahub.md` §11; name + number drafts for Mars to correct). #CBO-mlops

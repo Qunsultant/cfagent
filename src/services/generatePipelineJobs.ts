@@ -34,6 +34,10 @@
 import type { DataProviderId } from "../trading";
 import type { AnalyzedDatasetStore } from "../data/analyzedDatasetPorts";
 import type { GeneratedDatasetStore } from "../data/generatedDatasetPorts";
+// SupraDoc #7152 — type-only: the generate step's writer wiring.
+// (import type is erased at runtime, so this cannot create a
+// runtime import cycle with the SupraDoc engine.)
+import type { SupraDocWriterDeps } from "../supra/supradoc/writer";
 import {
   buildGenerateJobRegistry,
   buildGenerateStatus,
@@ -246,6 +250,16 @@ export interface GenerateStepDeps {
   /** The generated-dataset store (this stage's output). Null ⇒ not configured. */
   generatedStore: GeneratedDatasetStore | null;
   /**
+   * The SupraDoc writer wiring (#7152): the env the one
+   * generate.apply handler writes its canonical row + format
+   * blobs through. The composition passes it to the SupraDoc
+   * handler; the legacy handler ignores it (its canonical leg is
+   * the canonicalReportStore seam above). Absent ⇒ the SupraDoc
+   * handler renders with inline bodies only (no canonical row,
+   * no blob keys).
+   */
+  supraDocWriter?: SupraDocWriterDeps;
+  /**
    * The canonical report-store seam (mas_reports), host-bound
    * where the residency owns reports; null/absent ⇒ each
    * report's canonical leg is recorded not_wired (the service
@@ -283,6 +297,17 @@ function stringParams(value: unknown): string[] | undefined {
  * enrichPipelineJobs.ts, which takes these deps as its fourth
  * argument); this function exists so a registry built for
  * tests can add the generate step alone.
+ *
+ * @deprecated SupraDoc #7152 — superseded by
+ * registerSupraDocGenerateStep
+ * (src/supra/supradoc/generateApply.ts), the ONE generate.apply
+ * handler. createPipelineStepRegistry composes the SupraDoc
+ * registration; a step naming a generateJobId delegates to THIS
+ * handler through the SupraDoc step's deps.legacy (the compat
+ * implementation, preserving the generated-dataset contract
+ * until it migrates to the engine + canonical row). This function
+ * is kept (deprecate, never delete) for that delegation and for
+ * registries built for tests.
  */
 export function registerGenerateStep(
   registry: JobStepRegistry,

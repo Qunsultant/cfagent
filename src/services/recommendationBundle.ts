@@ -69,7 +69,8 @@ import {
   type Premortem,
 } from "./researchFalsification";
 import { recordOutcome, type OutcomeRecord } from "./goalScenarioStore";
-import { storeReportStage } from "./unifiedReportPipeline";
+import { storeReportAtGeneration } from "./scheduledReports";
+import type { CanonicalStoreResult } from "./scheduledReports";
 import {
   buildOptimizerAlternatives,
   computeScenarioStats,
@@ -700,7 +701,7 @@ export function persistRecommendationBundle(
  */
 /**
  * Consolidation C5 (#1361): the bundle's canonical mas_reports row,
- * built for the shared storeReportStage seam. The row carries the
+ * built for the one writer. The row carries the
  * full bundle as its body and the plain-text bundle summary (which
  * the module header already documents as the summary mas_reports rows
  * embed) as its summary; the bundle id is both run id and generation
@@ -726,19 +727,53 @@ export function buildBundleCanonicalReportInput(
 
 /**
  * Consolidation C5 (#1361): one-line canonical persistence for the
- * bundle route — the shared store seam over the canonical input
- * above. The store stage never throws; a null result (no ORM, or a
+ * bundle route — the one writer over the canonical input
+ * above. The store never throws; a null result (no ORM, or a
  * storage failure) is the caller's to report verbatim. Kept here
  * (not in the route) so the route file stays under the #359 50 KB
  * target pinned by tests/etrade_routes_resplit_995.test.ts.
+ *
+ * SupraDoc (#7152): this used to call the retired storeReportStage
+ * seam. That seam was a thin wrapper — null-check the ORM, then
+ * orm.storeCanonicalReport(input, env), never throwing — over the
+ * one writer (ormFacade.storeCanonicalReport →
+ * storeReportAtGeneration in D1), so the store is unchanged by
+ * calling the ORM's seam directly. The ORM stays the injected
+ * store handle (its double is what the bundle route test asserts
+ * on, and the facade is the production handle); calling the
+ * writer directly here would bypass it and silently drop the
+ * write whenever no env is threaded — the route caller threads
+ * ctx.env, so the seam's env reaches the facade. The new
+ * optional `env` threads the AI/Vectorize bindings through to
+ * the facade when a caller has them.
+ * The result is narrowed to { reportId, created } so the route's
+ * response shape is unchanged (the writer's fanout outcome is
+ * not part of the bundle API).
  */
 export async function persistBundleReport(
-  orm: Parameters<typeof storeReportStage>[0],
+  orm: {
+    storeCanonicalReport: (
+      input: import("./scheduledReports").ScheduledReportInput,
+      env?: unknown,
+    ) => Promise<CanonicalStoreResult | null>;
+  } | null | undefined,
   bundle: RecommendationBundle,
   primarySymbol: string,
   userLogin: string,
+  env?: Parameters<typeof storeReportAtGeneration>[1],
 ): Promise<{ reportId: string; created: boolean } | null> {
-  return storeReportStage(orm, buildBundleCanonicalReportInput(bundle, primarySymbol, userLogin));
+  if (!orm || typeof orm.storeCanonicalReport !== "function") return null;
+  try {
+    const stored = await orm.storeCanonicalReport(
+      buildBundleCanonicalReportInput(bundle, primarySymbol, userLogin),
+      env,
+    );
+    return stored
+      ? { reportId: stored.reportId, created: stored.created }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 export function formatRecommendationBundleReport(bundle: RecommendationBundle): string {

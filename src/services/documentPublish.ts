@@ -130,6 +130,16 @@
  * (their outcomes record onto the row) and the body leg must
  * not wait for them. Handles always come back in canonical
  * order: r2-body, vectorize, ai-search.
+ *
+ * Reference overload (#7152, publishDocumentByReference
+ * below): the same stage, addressed by canonical report id
+ * instead of by document data. The id resolves inside the
+ * service through the D1 port (getCanonicalReport — the
+ * tenant-scoped D1 read), so a caller holding only an id
+ * never re-reads the row itself and never inlines a second
+ * fan-out. The MCP/API door that passes a reference comes
+ * later and must not require modifying this service — it
+ * calls the overload. No MCP/API surface is built here.
  */
 
 import {
@@ -150,6 +160,7 @@ import {
 import type { KnowledgeDocMeta } from "./knowledgeCorpus";
 import { createBlobStore } from "./blobStoreR2Adapter";
 import type { BlobStore } from "./blobStorePorts";
+import type { ScheduledReportHit } from "./scheduledReports";
 
 /** The env the stage reads: the union of every leg's env subset. */
 export type PublishEnv = IndexEnv &
@@ -274,6 +285,37 @@ export interface PublishDeps {
     key: string,
     body: string,
   ) => Promise<void>;
+  /**
+   * The D1 canonical-report read, for the reference overload
+   * (publishDocumentByReference). The default resolves through
+   * the D1 audit-report port (getCanonicalReport in
+   * scheduledReports.ts — resolved by dynamic import: this
+   * module is imported BY scheduledReports, so a static import
+   * would cycle). The read is tenant-scoped through the env,
+   * exactly as the seam's reads are: a reference to another
+   * tenant's report resolves to null, never to the row.
+   * Injectable so pins can observe the resolution without a
+   * D1 double.
+   */
+  findCanonicalReport?: (
+    env: { AGENT_DB?: D1Database },
+    reportId: string,
+  ) => Promise<ScheduledReportHit | null>;
+  /**
+   * The canonical-body read, for the reference overload when
+   * the r2-body target is requested (a pointer row's body
+   * lives in R2, not in the row). The default resolves through
+   * resolveCanonicalReportBody in scheduledReports.ts (same
+   * dynamic-import reason as above). Only invoked when the
+   * caller requests r2-body; the index legs take the row's
+   * body verbatim ("" for pointer rows — their established
+   * contract). Injectable so pins can observe the read and
+   * inject faults without an R2 double.
+   */
+  resolveCanonicalReportBody?: (
+    env: { REPORTS_BUCKET?: R2Bucket },
+    hit: ScheduledReportHit,
+  ) => Promise<string | null>;
 }
 
 /** Options for one publishDocument call. */
@@ -532,4 +574,90 @@ export function publishDocument(
     targets: outcomes,
   }));
   return { targets, settled };
+}
+
+/** A stored report addressed by reference, not by data (#7152). */
+export interface CanonicalReportReference {
+  /** The canonical report id (the mas_reports / agent_reports row id). */
+  canonicalReportId: string;
+}
+
+/**
+ * The reference overload of publishDocument (#7152): publish
+ * one STORED report addressed by its canonical report id.
+ * The id resolves inside the service through the D1 port
+ * (getCanonicalReport — tenant-scoped, so another tenant's
+ * id resolves to null), and the resolved row becomes the
+ * ReportPublishDocument the data overload publishes. A caller
+ * holding only an id never re-reads the row and never inlines
+ * a second fan-out — one platform-wide service, every family
+ * calls it (owner decision 2026-12-03; verified the same day:
+ * every Vectorize / AI-Search fan-out in src already routes
+ * through publishDocument — the store seams in
+ * scheduledReports.ts, the corpus upload + backfill legs —
+ * and no family inlines its own index leg).
+ *
+ * The body rides the row verbatim for the index legs ("" for
+ * pointer rows is their established contract). The body is
+ * resolved from R2 (resolveCanonicalReportBody) only when the
+ * caller requests the r2-body target — the r2-body put needs
+ * the exact bytes, and a pointer row does not carry them.
+ *
+ * Returns null — never throws — when the reference does not
+ * resolve: unknown id, unbound AGENT_DB, or an unresolvable
+ * body for a requested r2-body leg. A null is the door's
+ * "unknown report id" refusal, not a publish failure.
+ * No MCP/API surface is built here: the later door calls
+ * this overload without modifying the service.
+ */
+export async function publishDocumentByReference(
+  env:
+    | (PublishEnv & { AGENT_DB?: D1Database; REPORTS_BUCKET?: R2Bucket })
+    | undefined,
+  ref: CanonicalReportReference,
+  deps: PublishDeps = {},
+  options: PublishOptions = {},
+): Promise<PublishHandle | null> {
+  try {
+    const reportId =
+      typeof ref?.canonicalReportId === "string" ? ref.canonicalReportId.trim() : "";
+    if (!reportId) return null;
+    const findReport =
+      deps.findCanonicalReport ??
+      (async (e: { AGENT_DB?: D1Database }, id: string) => {
+        const { getCanonicalReport } = await import("./scheduledReports");
+        return getCanonicalReport(e, id);
+      });
+    const hit = await findReport(env ?? {}, reportId);
+    if (!hit) return null;
+    const requested: readonly PublishTargetId[] =
+      options.targets ?? ["vectorize", "ai-search"];
+    let body = hit.body ?? "";
+    if (requested.includes("r2-body")) {
+      const resolveBody =
+        deps.resolveCanonicalReportBody ??
+        (async (e: { REPORTS_BUCKET?: R2Bucket }, h: ScheduledReportHit) => {
+          const { resolveCanonicalReportBody } = await import("./scheduledReports");
+          return resolveCanonicalReportBody(e, h);
+        });
+      const resolved = await resolveBody(env ?? {}, hit);
+      if (resolved === null) return null;
+      body = resolved;
+    }
+    const doc: ReportPublishDocument = {
+      kind: "report",
+      documentId: hit.id,
+      title: hit.title,
+      source: hit.source,
+      summary: hit.summary,
+      body,
+      bodyR2Key: hit.bodyR2Key,
+      runId: hit.runId,
+      ...(hit.userLogin ? { ownerLogin: hit.userLogin } : {}),
+      storedAt: hit.createdAt,
+    };
+    return publishDocument(env, doc, deps, options);
+  } catch {
+    return null;
+  }
 }

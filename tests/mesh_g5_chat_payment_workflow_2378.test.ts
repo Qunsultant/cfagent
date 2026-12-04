@@ -248,7 +248,7 @@ function makeHarness(opts: PaidHarnessOptions = {}): Harness {
       checkout: gateCheckoutPorts,
     });
     const step: PaymentWorkflowStep = {
-      do: async (_name, fn) => fn(),
+      do: async (_name, _config, fn) => fn(),
       waitForEvent: async (name) => {
         if (name === "await-payment-approval") {
           if ((opts.approval ?? "approved") === "timeout") {

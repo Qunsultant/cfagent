@@ -39,14 +39,21 @@ import { codedMessage } from "../outcomes/outcomeAspects";
 import { resolvePipelinePolicy } from "../supra/supraflo/config/pipelinePolicy";
 import { getReportPdf, putReportPdf } from "./reportBlobStore";
 import { withRetry } from "./resilience";
+import * as XLSX from "@e965/xlsx";
 import {
+  buildScreenerTable,
   generateScreenerCsv,
   generateScreenerXlsx,
   resolveScreenerPdfSectionConfig,
   SCREENER_CSV_KEY_PREFIX,
+  SCREENER_FORMULA_DOCUMENTATION,
   screenerCsvFileName,
   screenerXlsxFileName,
 } from "../trading";
+import {
+  renderTabularCsv,
+  renderTabularXlsx,
+} from "../supra/supradoc/tabular";
 import { runReportPipeline } from "./unifiedReportPipeline";
 import type { StockReportFormatStatus } from "./stockReportFormatStatus";
 import { createStructuredLogger } from "../observability/structuredLogger";
@@ -251,16 +258,55 @@ export async function generateStockReportArtifacts(
  * caller keeps its own retry policy and blob puts (the shard store leg
  * owns the key), so this helper is pure generation — it throws on
  * failure, and the stock chain keeps its existing throw.
+ *
+ * SupraDoc (#7152): both formats render through the one tabular
+ * renderer (buildScreenerTable + renderTabularCsv/renderTabularXlsx)
+ * — the CSV text and the "Screened Stocks" sheet's cell values are
+ * the generators' own, byte-identical except the renderer's quoting
+ * and the intentional OWASP sanitization on CSV string cells. The
+ * XLSX renderer writes a single-sheet workbook, so its bytes are
+ * read back and the "Formulas & Methodology" sheet (built below
+ * exactly as generateScreenerXlsx built it) is appended; the
+ * workbook keeps both tabs in the same order. One deliberate
+ * formatting-only difference: the "Screened Stocks" sheet carries
+ * no !cols widths (the renderer sets none). At 0 records the
+ * workbook is headers-only on Tab 1 (the old json_to_sheet([])
+ * wrote an empty sheet with no headers — a quirk no test pins).
  */
 export function generateStockTabularBytes(
   format: "xlsx" | "csv",
   dataset: ScreenerRunResult,
 ): { fileName: string; bytes: Uint8Array } {
   if (format === "xlsx") {
-    return { fileName: screenerXlsxFileName(dataset), bytes: generateScreenerXlsx(dataset) };
+    const wb = XLSX.read(renderTabularXlsx(buildScreenerTable(dataset, "xlsx")), {
+      type: "array",
+    });
+    const formulaRows = SCREENER_FORMULA_DOCUMENTATION.map((item) => ({
+      "Column Name": item.columnName,
+      "Field Key": item.fieldKey,
+      "Data Source / Provenance": item.provenance,
+      "Calculation Formula": item.formula,
+      "Description & Interpretation": item.description,
+    }));
+    const wsFormulas = XLSX.utils.json_to_sheet(formulaRows);
+    wsFormulas["!cols"] = [
+      { wch: 18 }, // Column Name
+      { wch: 22 }, // Field Key
+      { wch: 32 }, // Data Source / Provenance
+      { wch: 55 }, // Calculation Formula
+      { wch: 45 }, // Description & Interpretation
+    ];
+    XLSX.utils.book_append_sheet(wb, wsFormulas, "Formulas & Methodology");
+    const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+    return {
+      fileName: screenerXlsxFileName(dataset),
+      bytes: new Uint8Array(buffer),
+    };
   }
   return {
     fileName: screenerCsvFileName(dataset),
-    bytes: new TextEncoder().encode(generateScreenerCsv(dataset)),
+    bytes: new TextEncoder().encode(
+      renderTabularCsv(buildScreenerTable(dataset, "csv")),
+    ),
   };
 }

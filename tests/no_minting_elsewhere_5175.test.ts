@@ -403,7 +403,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     ).toBe(5);
   });
 
-  it("P11 research: namespaces and keys are exactly 9", () => {
+  it("P11 research: namespaces and keys are exactly 10", () => {
     // - src/a2a/resolution.ts:86 — `research:${login}` (DO namespace)
     // - src/agents/orchestrator.ts:948 — `research:${login}` (DO stub)
     // - src/server/routes/platform.ts:205 — `research:${userLogin}`
@@ -418,6 +418,12 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   the facet hosting the turn has throwaway storage, so the
     //   pipeline must run where getLatest() reads it. Count moves
     //   7 -> 9 with these two sites.)
+    // - src/agents/orchestrator/researchPublish.ts:199 — `research:${report.runId}`
+    //   (SupraDoc #7152: the publish leg names the research engine job
+    //   as the SupraDoc step's job id — the SAME job id the run was
+    //   dispatched under, not a new mint; the step needs ctx.jobId and
+    //   the canonical id is `research:<runId>`. Count moves 9 -> 10
+    //   with this site.)
     // One prose mention — a backtick inside a `"..."` MCP tool
     // description string, not a template and not a mint:
     // - src/mcps/openaimp/researchJobCommands.ts:41
@@ -425,7 +431,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`research:/g),
       "research: templates: a new one is a new research-id mint outside the leaf",
-    ).toBe(9);
+    ).toBe(10);
   });
 
   it("P12 saga- family is exactly 7", () => {

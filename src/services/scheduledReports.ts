@@ -1384,6 +1384,19 @@ export async function storeReportAtGeneration(
  * Issue #6101 (step 8): the row is a D1 agent_reports row now; the R2
  * put still precedes the insert, and the pointer still names the R2
  * object holding the body.
+ *
+ * @deprecated SupraDoc (#7152) — superseded by the one writer
+ * (storeReportAtGeneration, over the SupraDoc writer seam
+ * src/supra/supradoc/writer.ts, plus the publishDocument r2-body
+ * target for bodies that must live in R2). Both spellings delegate
+ * to the same storeReportAtGenerationD1(env, input, false|true) —
+ * the boolean is only "put the body to R2 first" — so the spelling
+ * is the duplicate, not the store. Frozen: no new callers. Live
+ * callers at deprecation: src/agents/orchestrator/reportDispatch.ts
+ * (4 sites — outside the consolidation slice's files, migration
+ * is a coordinator follow-up); src/api/huntHonoApp.ts,
+ * src/services/parentScreenReportStore.ts and
+ * src/services/workflowScreenDelivery.ts are migrated.
  */
 export async function storeReportAtGenerationWithR2(
   env: ReportWriterEnv,
@@ -2019,7 +2032,9 @@ export function scheduledReportPdfUrl(source: string, body: unknown): string | u
       // key families, so they serve from the same options route.
       if (source === "options_strategy") return `/api/options/report.pdf?key=${encodeURIComponent(pdfKey)}`;
       // Issue #2167: options research runs serve all three from /api/research.
-      if (source === "options_research") return `/api/research/report.pdf?key=${encodeURIComponent(pdfKey)}`;
+      // SupraDoc #7152: the writer records source "research" (the type);
+      // old rows carry "options_research" — both resolve here.
+      if (source === "options_research" || source === "research") return `/api/research/report.pdf?key=${encodeURIComponent(pdfKey)}`;
       // Issue #2180: discovery run reports serve from /api/discovery.
       if (source === "discovery") return `/api/discovery/report.pdf?key=${encodeURIComponent(pdfKey)}`;
       // Issue #1335: goal-screen PDFs serve from the goal-screen route.

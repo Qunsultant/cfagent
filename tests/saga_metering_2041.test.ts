@@ -64,7 +64,7 @@ function fakeStep(events: Array<Record<string, unknown>>): PaymentWorkflowStep {
   const queue = [...events];
   return {
     waitForEvent: async () => ({ payload: queue.shift()! as never }),
-    do: async (_name: string, fn: () => Promise<never>) => fn(),
+    do: async (_name: string, _config: unknown, fn: () => Promise<never>) => fn(),
   };
 }
 

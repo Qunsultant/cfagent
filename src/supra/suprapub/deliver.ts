@@ -15,14 +15,12 @@
  *
  * No DO dependency: no Durable Object in this module's code path, no DO
  * storage, no DO binding. The durable claim store is D1
- * (`mas_delivery_claims`, migration 0097) when AGENT_DB is bound; when it
- * is not bound, the fallback is a process-shared in-memory claim set
- * (one Worker isolate still cannot double-send; cross-isolate dedup
- * needs the D1 store).
+ * (`mas_delivery_claims`, migration 0097) — the ONLY store. When
+ * AGENT_DB is unbound, the suppressor throws and delivery is refused
+ * (fail closed, #7165).
  */
 
 import {
-  createAsyncDeliverySuppressor,
   deliveryDestinationFor,
   scopedDeliveryClaimRunId,
   type AsyncDeliverySuppressor,
@@ -89,7 +87,21 @@ export async function deliverOnce(
     request.channel,
     request.destination,
   );
-  const claimed = await suppressor.tryClaim(runId, destination);
+  // A claim-store failure (e.g. AGENT_DB unbound — the suppressor fails
+  // closed, #7165) refuses the delivery as a FAILED result, not a throw:
+  // the caller logs it per channel and continues to the next channel
+  // and the skip audit, instead of aborting the whole publish. No
+  // delivery happens, no claim is made, and the refusal is explicit.
+  let claimed: boolean;
+  try {
+    claimed = await suppressor.tryClaim(runId, destination);
+  } catch (err) {
+    return {
+      ok: false,
+      status: "failed",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
   if (!claimed) {
     return { ok: true, status: "already_delivered" };
   }

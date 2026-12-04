@@ -68,7 +68,7 @@ function noWaitStep(): PaymentWorkflowStep {
     async waitForEvent() {
       throw new Error("payment workflow waited for an event on the quota path (must not wait)");
     },
-    async do<T>(_name: string, fn: () => Promise<T>): Promise<T> {
+    async do<T>(_name: string, _config: unknown, fn: () => Promise<T>): Promise<T> {
       return fn();
     },
   };

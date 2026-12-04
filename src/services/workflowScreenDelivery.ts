@@ -33,7 +33,7 @@ import {
   persistWorkflowGoalScreenReport,
   type WorkflowGoalScreenEnvelope,
 } from "../agents/orchestrator/goalScreenDispatch";
-import { storeReportAtGenerationWithR2 } from "./scheduledReports";
+import { storeReportAtGeneration } from "./scheduledReports";
 import { getCanonicalReport } from "./scheduledReports";
 import {
   planDeliveryFollowups,
@@ -214,8 +214,13 @@ function goalDispatchContext(env: Env) {
     env,
     getOrm: () =>
       ({
+        // SupraDoc (#7152): the one writer (storeReportAtGeneration)
+        // replaces the retired R2-body spelling — both delegate to
+        // the same D1 store; the row now carries the body inline
+        // (≤200k chars, the shared cap) instead of an R2 pointer,
+        // and reads resolve both shapes.
         storeCanonicalReport: async (input: never) =>
-          storeReportAtGenerationWithR2(env, input),
+          storeReportAtGeneration(input, env),
       }) as never,
     recordActivity: () => {
       structuredLog.warn("workflowScreenDelivery.activity_skipped", {

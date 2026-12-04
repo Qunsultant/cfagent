@@ -132,8 +132,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  iaaa_permission_denials + 8 indexes. All five tables and
  *  all eight indexes are D1-only (no new overlap). Re-seeded
  *  via computeCombinedUnion. */
+/** #7167 (Synthesized source home, migration 0107) re-seeds it:
+ *  agent_synthesized_source + 2 indexes. The table and both
+ *  indexes are D1-only (no new overlap). Re-seeded
+ *  via computeCombinedUnion. */
 export const COMBINED_FIXTURE_SHA256 =
-  "e55ed5fb312ed1cdc536808e6d478f8db3f636f0161553fe6c48366c1124d4a4";
+  "809157b7399d25c341746f48000fc183e174ef8c579ee1574dd1638a6fd1909e";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

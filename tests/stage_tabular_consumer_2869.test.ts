@@ -147,8 +147,16 @@ describe("stage tabular consumer #2869 slice 3", () => {
       "src/services/shardExecutors.ts",
       "utf8",
     );
-    const start = text.indexOf("async function generateTabular");
-    const end = text.indexOf("async function storeFormat", start);
+    // SupraDoc (#7152): generateTabular is removed — the leg is
+    // inlined in executeShardJob's generate xlsx/csv branch, so
+    // the pin slices that branch (dispatch line to the store
+    // dispatch) instead of the deleted helper.
+    const start = text.indexOf(
+      'if (shard.stage === "generate" && (shard.key === "xlsx" || shard.key === "csv")) {',
+    );
+    const end = text.indexOf('if (shard.stage === "store")', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
     const body = text.slice(start, end);
     expect(body).toContain("consumeTabularGenerate");
     expect(body).toContain("stageTabularConsumer");

@@ -780,7 +780,9 @@ describe("Cross-store consistency pins (#4935, ADR 0033)", () => {
     ).toEqual([]);
   });
 
-  it("P-D: reconcile entry points are referenced only from operator paths", () => {
+  // Issue #7165: repo-wide scan, slow under shard/CI load (15s alone,
+  // 28s+ under load vs the 25s default) — same 120s budget as P-A.
+  it("P-D: reconcile entry points are referenced only from operator paths", { timeout: 120_000 }, () => {
     const { violations, allowed } = scanSrcForReconcile();
     console.log(
       `cross-store-pin P-D: allowed reconcile references ${allowed.length}; violations ${violations.length}`,

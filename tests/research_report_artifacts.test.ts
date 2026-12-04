@@ -8,8 +8,9 @@
  *  - the shared leg line (side from the quantity sign, contract from
  *    strike/expiry/type, price from the mid) — the PDF uses it too, so a
  *    research leg never renders blanks;
- *  - ResearchAgent.generateAndStoreResearchArtifacts: the research key
- *    family, per-format statuses, and per-format failure isolation;
+ *  - SupraDoc generate.apply: the research key family, per-format
+ *    statuses, and per-format failure isolation (the workbook seam,
+ *    off the ResearchAgent DO — #7152);
  *  - the artifact-link mapping onto /api/research/report.*;
  *  - the run-summary read side: an `options_research` row's keys resolve to
  *    the research routes, so Docs and Reports shows all three downloads.
@@ -25,37 +26,15 @@ import {
 } from "../src/trading/researchReportData";
 import { generateResearchReportCsv } from "../src/trading/researchReportCsv";
 import { generateResearchReportXlsx } from "../src/trading/researchReportXlsx";
-import { ResearchAgent } from "../src/agents/research-agent";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { scheduledReportPdfUrl } from "../src/services/scheduledReports";
+import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+import { GenerateJobRegistry } from "../src/services/generateJobs";
+import {
+  GENERATE_APPLY_STEP,
+  registerSupraDocGenerateStep,
+} from "../src/supra/supradoc/generateApply";
 import type { ResearchReport } from "../src/services/researchPipeline";
-
-class FakeStorage {
-  map = new Map<string, unknown>();
-  async get<T>(key: string): Promise<T | undefined> {
-    return this.map.get(key) as T | undefined;
-  }
-  async put(key: string, value: unknown): Promise<void> {
-    this.map.set(key, value);
-  }
-  async delete(key: string): Promise<void> {
-    this.map.delete(key);
-  }
-}
-
-class XlsxFailingStorage extends FakeStorage {
-  async put(key: string, value: unknown): Promise<void> {
-    if (String(key).includes(":xlsx:")) throw new Error("r2 unavailable");
-    return super.put(key, value);
-  }
-}
-
-class CsvFailingStorage extends FakeStorage {
-  async put(key: string, value: unknown): Promise<void> {
-    if (String(key).includes(":csv:")) throw new Error("r2 unavailable");
-    return super.put(key, value);
-  }
-}
 
 function leg(over: Record<string, unknown> = {}) {
   return {
@@ -311,48 +290,101 @@ describe("research report renderers (#2167)", () => {
   });
 });
 
-describe("ResearchAgent research artifact storage (#2167)", () => {
-  function makeAgent(storage: FakeStorage): ResearchAgent {
-    return new ResearchAgent({ storage } as any, {} as any);
+/**
+ * SupraDoc #7152 — the workbook seam, off the ResearchAgent DO: the
+ * research workbook + CSV render in the generate.apply stage body on
+ * Workers, not in ResearchAgent.generateAndStoreResearchArtifacts
+ * (deprecated in place, #2167). The writer is faked here (a recording
+ * put + a canned canonical row); the real writer + real D1 row are
+ * pinned end-to-end in tests/supradoc_ooda_generate.test.ts.
+ */
+describe("SupraDoc research artifact storage (#7152)", () => {
+  const NOW = "2026-12-04T01:00:00.000Z";
+  const GENERATION_ID = `research:manual:${NOW}`;
+
+  function stepWithWriter(put: (key: string, bytes: Uint8Array) => Promise<void>) {
+    const written = new Map<string, { bytes: Uint8Array; fileName: string }>();
+    const registry = new JobStepRegistry();
+    registerSupraDocGenerateStep(registry, {
+      registry: new GenerateJobRegistry(),
+      analyzedStore: null,
+      writer: {
+        putFormat: async (key, bytes, meta) => {
+          await put(key, bytes);
+          written.set(key, { bytes, fileName: meta.fileName });
+        },
+        storeReport: async () => ({ reportId: "rep-1", created: true } as never),
+      },
+    });
+    return { handler: registry.resolve(GENERATE_APPLY_STEP), written };
+  }
+
+  function ctx() {
+    return {
+      jobId: "research:run-1",
+      runId: "run-1",
+      nodePath: "",
+      kind: "generate",
+      stepIndex: 0,
+      item: null,
+      itemIndex: null,
+      items: [],
+      shardKey: null,
+      params: { type: "research", formats: ["pdf", "xlsx", "csv"], userLogin: "tester" },
+      input: report(),
+      now: NOW,
+      trigger: "manual",
+      runKind: "original",
+    } as never;
   }
 
   it("stores the workbook and CSV under the research report family", async () => {
-    const storage = new FakeStorage();
-    const outcome = await makeAgent(storage).generateAndStoreResearchArtifacts(report());
+    const { handler, written } = stepWithWriter(async () => {});
+    const { output, counts } = await handler(ctx());
+    const out = output as Record<string, unknown>;
+    expect(counts).toMatchObject({ requested: 3, received: 3, failed: 0 });
+    expect(out["xlsxKey"]).toBe(`report:xlsx:research:${GENERATION_ID}`);
+    expect(out["csvKey"]).toBe(`report:csv:research:${GENERATION_ID}`);
 
-    expect(outcome.xlsxStatus).toBe("generated");
-    expect(outcome.xlsxKey).toMatch(/^report:xlsx:research:[0-9a-f]{8}$/);
-    expect(outcome.csvStatus).toBe("generated");
-    expect(outcome.csvKey).toMatch(/^report:csv:research:[0-9a-f]{8}$/);
-
-    const csv = storage.map.get(outcome.csvKey!) as { fileName: string; base64: string };
+    const csv = written.get(out["csvKey"] as string)!;
     expect(csv.fileName).toMatch(/^research_manual_.*\.csv$/);
-    const text = Buffer.from(csv.base64, "base64").toString("utf8");
+    const text = new TextDecoder().decode(csv.bytes);
     expect(text.split("\n")[0]).toContain("net_debit");
     expect(text).toContain("NVDA");
 
-    const xlsx = storage.map.get(outcome.xlsxKey!) as { fileName: string; base64: string };
+    const xlsx = written.get(out["xlsxKey"] as string)!;
     expect(xlsx.fileName).toMatch(/^research_manual_.*\.xlsx$/);
-    expect(Buffer.from(xlsx.base64, "base64").subarray(0, 2).toString()).toBe("PK");
+    expect(xlsx.bytes.subarray(0, 2).toString()).toBe("PK");
   });
 
   it("records a failed workbook without losing the CSV", async () => {
-    const outcome = await makeAgent(new XlsxFailingStorage()).generateAndStoreResearchArtifacts(report());
-    expect(outcome.xlsxStatus).toBe("failed");
-    expect(outcome.xlsxKey).toBeUndefined();
-    expect(outcome.xlsxError).toContain("r2 unavailable");
-    expect(outcome.xlsxError).toContain("FAILURE_REPORT_XLSX_GENERATION");
-    expect(outcome.csvStatus).toBe("generated");
-    expect(outcome.csvKey).toBeTruthy();
+    const { handler } = stepWithWriter(async (key) => {
+      if (key.includes(":xlsx:")) throw new Error("r2 unavailable");
+    });
+    const { output, counts } = await handler(ctx());
+    const out = output as Record<string, unknown>;
+    const formats = out["formats"] as Record<string, { status: string; error?: string }>;
+    expect(counts).toMatchObject({ requested: 3, received: 2, failed: 1 });
+    expect(formats["xlsx"].status).toBe("failed");
+    expect(formats["xlsx"].error).toContain("r2 unavailable");
+    expect(out["xlsxKey"]).toBeUndefined();
+    expect(formats["csv"].status).toBe("generated");
+    expect(out["csvKey"]).toBeTruthy();
   });
 
-  it("records a failed CSV from the catalog without losing the workbook (#2255)", async () => {
-    const outcome = await makeAgent(new CsvFailingStorage()).generateAndStoreResearchArtifacts(report());
-    expect(outcome.csvStatus).toBe("failed");
-    expect(outcome.csvKey).toBeUndefined();
-    expect(outcome.csvError).toContain("FAILURE_REPORT_CSV_GENERATION");
-    expect(outcome.xlsxStatus).toBe("generated");
-    expect(outcome.xlsxKey).toBeTruthy();
+  it("records a failed CSV without losing the workbook (#2255)", async () => {
+    const { handler } = stepWithWriter(async (key) => {
+      if (key.includes(":csv:")) throw new Error("r2 unavailable");
+    });
+    const { output, counts } = await handler(ctx());
+    const out = output as Record<string, unknown>;
+    const formats = out["formats"] as Record<string, { status: string; error?: string }>;
+    expect(counts).toMatchObject({ requested: 3, received: 2, failed: 1 });
+    expect(formats["csv"].status).toBe("failed");
+    expect(formats["csv"].error).toContain("r2 unavailable");
+    expect(out["csvKey"]).toBeUndefined();
+    expect(formats["xlsx"].status).toBe("generated");
+    expect(out["xlsxKey"]).toBeTruthy();
   });
 });
 

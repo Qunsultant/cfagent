@@ -596,15 +596,41 @@ async function publishCompleted(
   // The bus publisher and the followup chain both deliver this run; the
   // shared deliveryKey (the event's deliveryId) makes the second
   // invocation a no-op instead of a duplicate. The suppressor is the ONE
-  // SupraPub suppressor (D1 claims when bound, process-shared in-memory
-  // when not) — the same store the followup chain claims through.
-  const suprapubSuppressor = createSupraPubSuppressor(deps.env);
+  // SupraPub suppressor (D1 claims, the only store — no fallback: it
+  // throws when AGENT_DB is unbound and the bus logs the failure).
+  // It is built LAZILY, only when a delivery is actually attempted:
+  // constructing it eagerly would abort the whole publish (including
+  // the skip paths) in an environment without AGENT_DB, even when no
+  // channel is configured and nothing is delivered. When construction
+  // fails (AGENT_DB unbound), the getter returns a REFUSING suppressor
+  // whose tryClaim re-throws the construction error — deliverOnce turns
+  // that into a failed result (logged per channel), so the refusal is
+  // explicit and the publish continues to the next channel and the
+  // skip audit instead of aborting.
+  let suprapubSuppressor: ReturnType<typeof createSupraPubSuppressor> | undefined;
+  const getSupraPubSuppressor = () => {
+    if (!suprapubSuppressor) {
+      try {
+        suprapubSuppressor = createSupraPubSuppressor(deps.env);
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        suprapubSuppressor = {
+          tryClaim: async () => {
+            throw error;
+          },
+          wasClaimed: async () => false,
+          release: async () => {},
+        };
+      }
+    }
+    return suprapubSuppressor;
+  };
   const deliveryKey =
     event.deliveryId ??
     `screener:${event.timestamp}:${event.universe ?? "ALL"}`;
   const tenantId = event.tenantId ?? null;
   if (slackAllowed) {
-    const slackDelivery = await deliverOnce(suprapubSuppressor, {
+    const slackDelivery = await deliverOnce(getSupraPubSuppressor(), {
       deliveryKey,
       channel: "slack",
       destination: slackChannel,
@@ -656,7 +682,7 @@ async function publishCompleted(
       // local fallback) is ONE delivery invocation — claimed once
       // under the run's deliveryKey, so the followup chain's email
       // for the same run does not send a second copy.
-      const emailDelivery = await deliverOnce(suprapubSuppressor, {
+      const emailDelivery = await deliverOnce(getSupraPubSuppressor(), {
         deliveryKey,
         channel: "email",
         destination: emailTo,
@@ -744,7 +770,7 @@ async function publishCompleted(
   // 3. Webhook — one SupraPub invocation per run (issue #7165).
   const { webhookUrl, allowed: webhookAllowed } = await resolveAndVerifyPublisherWebhookUrl(deps, event);
   if (webhookAllowed && webhookUrl) {
-    const webhookDelivery = await deliverOnce(suprapubSuppressor, {
+    const webhookDelivery = await deliverOnce(getSupraPubSuppressor(), {
       deliveryKey,
       channel: "webhook",
       destination: webhookUrl,
@@ -813,14 +839,40 @@ async function publishFailed(
   // Issue #7165 (SupraPub): the failure notice is one delivery
   // invocation per run per channel, like the completed path — the
   // followup chain's failure notification for the same run must not
-  // send a second copy.
-  const suprapubSuppressor = createSupraPubSuppressor(deps.env);
+  // send a second copy. The suppressor is built LAZILY, only when a
+  // delivery is actually attempted: constructing it eagerly would abort
+  // the whole publish (including the #424 skip audit) in an environment
+  // without AGENT_DB, even when no channel is configured and nothing
+  // is delivered. When construction fails (AGENT_DB unbound), the
+  // getter returns a REFUSING suppressor whose tryClaim re-throws the
+  // construction error — deliverOnce turns that into a failed result
+  // (logged per channel), so the refusal is explicit and the publish
+  // continues to the next channel and the skip audit instead of
+  // aborting.
+  let suprapubSuppressor: ReturnType<typeof createSupraPubSuppressor> | undefined;
+  const getSupraPubSuppressor = () => {
+    if (!suprapubSuppressor) {
+      try {
+        suprapubSuppressor = createSupraPubSuppressor(deps.env);
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        suprapubSuppressor = {
+          tryClaim: async () => {
+            throw error;
+          },
+          wasClaimed: async () => false,
+          release: async () => {},
+        };
+      }
+    }
+    return suprapubSuppressor;
+  };
   const deliveryKey =
     event.deliveryId ??
     `screener-failed:${event.timestamp}:${event.universe ?? "ALL"}`;
   const tenantId = event.tenantId ?? null;
   if (slackAllowed) {
-    const result = await deliverOnce(suprapubSuppressor, {
+    const result = await deliverOnce(getSupraPubSuppressor(), {
       deliveryKey,
       channel: "slack",
       destination: resolvedSlackChannel,
@@ -864,7 +916,7 @@ async function publishFailed(
           reason: deliveryConfig.emailMissingReason,
         });
       } else if (cfpay) {
-        const emailDelivery = await deliverOnce(suprapubSuppressor, {
+        const emailDelivery = await deliverOnce(getSupraPubSuppressor(), {
           deliveryKey,
           channel: "email",
           destination: emailTo,
@@ -883,7 +935,7 @@ async function publishFailed(
           error: emailDelivery.error,
         });
       } else {
-        const emailDelivery = await deliverOnce(suprapubSuppressor, {
+        const emailDelivery = await deliverOnce(getSupraPubSuppressor(), {
           deliveryKey,
           channel: "email",
           destination: emailTo,
@@ -920,7 +972,7 @@ async function publishFailed(
   if (webhookAttempted) {
     attempted = true;
     if (webhookAllowed && webhookUrl) {
-      const webhookDelivery = await deliverOnce(suprapubSuppressor, {
+      const webhookDelivery = await deliverOnce(getSupraPubSuppressor(), {
         deliveryKey,
         channel: "webhook",
         destination: webhookUrl,

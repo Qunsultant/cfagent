@@ -122,7 +122,8 @@ display synthesis or a channel log scrape.
   canonical delivery contract (`deliverOnce` — one delivery invocation
   per run per channel, claimed through the ONE suppressor before sending),
   the channel registry (slack, email, webhook), and the claim store (D1
-  `mas_delivery_claims` when bound, process-shared in-memory when not).
+  `mas_delivery_claims`, the ONLY store — no second store: when AGENT_DB
+  is unbound the suppressor throws and delivery is refused, fail closed).
   First slice: the scheduled screen is delivered exactly once — the
   event-bus publisher and the followup chain share the one implementation
   and the run's deliveryId, so the second invocation records

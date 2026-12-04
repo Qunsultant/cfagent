@@ -24,6 +24,7 @@ import {
   refreshCanonicalReportPdfFields,
   resolveCanonicalReportBodyWithBackfill,
   sha256Hex,
+  storeReportAtGeneration,
   storeReportAtGenerationWithR2,
   type CanonicalStoreResult,
   type RefreshCanonicalPdfFieldsResult,
@@ -650,7 +651,7 @@ export async function persistPipelineGenerateReportCanonical(
     });
     return null;
   }
-  const stored = await storeReportAtGenerationWithR2(deps.env, input);
+  const stored = await storeReportAtGeneration(input, deps.env);
   return stored;
 }
 
@@ -739,7 +740,7 @@ export async function persistOptionsServeReportFromEnv(
     {
       orm: {
         storeCanonicalReport: async (input) =>
-          storeReportAtGenerationWithR2(env, input as unknown as ScheduledReportInput),
+          storeReportAtGeneration(input as unknown as ScheduledReportInput, env),
       },
       storage: undefined,
       env,
