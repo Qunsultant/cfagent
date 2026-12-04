@@ -999,12 +999,21 @@ export class ResearchAgent extends PortThink {
    * Keys mirror the PDF's `report:pdf:research:<id>` family, so one run's
    * artifacts sit together in storage. Each format has its own failure
    * domain (#1278): a failed leg is recorded, never fatal.
+   *
+   * @deprecated SupraDoc #7152 — superseded by the generate.apply stage
+   * body (src/supra/supradoc/generateApply.ts): the workbook seam moved
+   * off this agent onto the SupraDoc tabular renderer on Workers (the
+   * CSV renders through renderTabularCsv; the seven-tab workbook renders
+   * through the family builder wrapped in the research content
+   * renderer). The publish leg consumes the stage's output — no
+   * production caller remains. Kept (deprecate, never delete) until
+   * the agent's generate/store surface retires (#7153).
    */
   async generateAndStoreResearchArtifacts(
     report: import("../services/researchPipeline").ResearchReport,
   ): Promise<import("../trading").ResearchWorkbookOutcome> {
     const { withRetry } = await import("../services/resilience");
-    const { resolvePipelinePolicy } = await import("../config/supraflo/pipelinePolicy");
+    const { resolvePipelinePolicy } = await import("../supra/supraflo/config/pipelinePolicy");
     const { putReportPdf } = await import("../services/reportBlobStore");
     const { generateResearchReportXlsx, generateResearchReportCsv, researchReportFileName } = await import(
       "../trading"
@@ -1071,25 +1080,41 @@ export class ResearchAgent extends PortThink {
     return outcome;
   }
 
-  /** Issue #2167: serve a stored research workbook by key. */
+  /**
+   * Issue #2167: serve a stored research workbook by key. SupraDoc
+   * #7152 — served through the one fetch (fetchSupraDocArtifact),
+   * not a second read path.
+   */
   async getResearchXlsxByKey(
     key: string
   ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
-      const { getReportPdf } = await import("../services/reportBlobStore");
-      return await getReportPdf(this.env, this.ctx.storage, key);
+      const { fetchSupraDocArtifact } = await import("../supra/supradoc/fetch");
+      const found = await fetchSupraDocArtifact(
+        { env: this.env, storage: this.ctx.storage },
+        key,
+      );
+      return found ? { bytes: found.bytes, fileName: found.fileName } : null;
     } catch {
       return null;
     }
   }
 
-  /** Issue #2167: serve a stored research CSV by key. */
+  /**
+   * Issue #2167: serve a stored research CSV by key. SupraDoc #7152 —
+   * served through the one fetch (fetchSupraDocArtifact), not a
+   * second read path.
+   */
   async getResearchCsvByKey(
     key: string
   ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
-      const { getReportPdf } = await import("../services/reportBlobStore");
-      return await getReportPdf(this.env, this.ctx.storage, key);
+      const { fetchSupraDocArtifact } = await import("../supra/supradoc/fetch");
+      const found = await fetchSupraDocArtifact(
+        { env: this.env, storage: this.ctx.storage },
+        key,
+      );
+      return found ? { bytes: found.bytes, fileName: found.fileName } : null;
     } catch {
       return null;
     }

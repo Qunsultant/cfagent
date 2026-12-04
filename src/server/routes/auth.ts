@@ -14,13 +14,12 @@
  * handleAuthLoginRoutes with their branches.
  */
 
-import { sessionStore, SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, getUserLoginCounts, d1SessionFamilyPorts } from "../../security/session";
+import { sessionStore, SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, wiredPermissionDenialStore, getUserLoginCounts, d1SessionFamilyPorts } from "../../security/session";
 import { createD1AliasKv } from "../../security/d1AliasKv";
 import { unauthorizedJson } from "./apiRefusals";
 import { createWiredAuditStore } from "../../security/iaaaAuditStore";
 import { listMembershipsFromEntries, grantMembership, readMembershipById, resolveMembershipIndexRepairMode, MEMBERSHIP_INDEX_REPAIR_AUDIT_TYPE } from "../../security/iaaaMembershipStore";
 import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
-import { createKvPermissionDenialStore } from "../../security/iaaaPermissionDenialStore";
 import { resolveIaaaTenant, isLegacyPdpGraceExpired, isPdpEnabled, shouldEnforcePdp, parseBootstrapListWithGenesis } from "../../security/iaaaGithubEndToEnd";
 import { evaluateRoutePep, PEP_GATE_INVENTORY } from "../../security/pepGateway";
 import { handleLogout, renderLoginPage } from "../../oauth";
@@ -210,7 +209,7 @@ export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL
         tenantId: resolveIaaaTenant(env),
         permission: "integration:connect",
         membershipStore: wiredMembershipStore(env),
-        permissionDenialStore: createKvPermissionDenialStore(sessionStore(env)),
+        permissionDenialStore: wiredPermissionDenialStore(env),
         nowMs: Date.now(),
       });
       if (pep.enforced && !pep.allowed) {
@@ -329,7 +328,7 @@ export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL
         tenantId: resolveIaaaTenant(env),
         permission: "integration:connect",
         membershipStore: wiredMembershipStore(env),
-        permissionDenialStore: createKvPermissionDenialStore(sessionStore(env)),
+        permissionDenialStore: wiredPermissionDenialStore(env),
         nowMs: Date.now(),
       });
       if (pep.enforced && !pep.allowed) {
@@ -418,7 +417,7 @@ export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL
         tenantId: resolveIaaaTenant(env),
         permission: "integration:connect",
         membershipStore: wiredMembershipStore(env),
-        permissionDenialStore: createKvPermissionDenialStore(sessionStore(env)),
+        permissionDenialStore: wiredPermissionDenialStore(env),
         nowMs: Date.now(),
       });
       if (pep.enforced && !pep.allowed) {
@@ -488,7 +487,7 @@ export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL
         tenantId: resolveIaaaTenant(env),
         permission: "integration:connect",
         membershipStore: wiredMembershipStore(env),
-        permissionDenialStore: createKvPermissionDenialStore(sessionStore(env)),
+        permissionDenialStore: wiredPermissionDenialStore(env),
         nowMs: Date.now(),
       });
       if (pep.enforced && !pep.allowed) {
@@ -2932,7 +2931,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
           };
           const provider = membershipStoreToAttributeProvider(
             membershipStore,
-            createKvPermissionDenialStore(sessionStore(env)),
+            wiredPermissionDenialStore(env),
           );
           const callerId = session.internalUserId as string;
           const memberships = await provider.getMembershipsByUser(callerId);
@@ -4093,7 +4092,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               { status: 403 },
             );
           }
-          const denialStore = createKvPermissionDenialStore(sessionStore(env));
+          const denialStore = wiredPermissionDenialStore(env);
           const existing = (await denialStore.getDenialsByUser(targetId)).find(
             (d) => d.tenantId === denyTenantId && d.permission === "integration:connect",
           );
@@ -4163,7 +4162,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               { status: 403 },
             );
           }
-          const denialStore = createKvPermissionDenialStore(sessionStore(env));
+          const denialStore = wiredPermissionDenialStore(env);
           const existing = (await denialStore.getDenialsByUser(targetId)).find(
             (d) => d.tenantId === denyTenantId && d.permission === "integration:connect",
           );

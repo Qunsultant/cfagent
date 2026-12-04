@@ -555,7 +555,7 @@ export function parseStoredProposal(value: string): PolicyProposal | null {
   };
 }
 
-/** KV-backed store over an injected KV pair (routes supply sessionStore(env)). */
+/** KV-backed store over an injected KV pair (routes supply the D1 proposals kv). */
 export function createKvPolicyProposalStore(kv: PolicyProposalKv): {
   getProposal(proposalId: string): Promise<PolicyProposal | null>;
   putProposal(proposal: PolicyProposal): Promise<void>;

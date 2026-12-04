@@ -206,7 +206,7 @@ export interface ReportsRouteDeps {
   reportConfirmationTtlMs?(): number;
   /**
    * Issue #7146 (Gap 4b) — the D1 report-confirmation store
-   * (migration 0106). D1 is the single store: every confirmation
+   * (migration 0108). D1 is the single store: every confirmation
    * route (pending list, per-report list, confirm) uses this
    * store whenever it is present, in the Worker AND in the DO
    * mount (creation is D1-first too). The DO ports below are the
@@ -396,7 +396,7 @@ function runConfirmationToItem(row: {
   if (path.endsWith("/trading/reports/pending") && request.method === "GET") {
     try {
       // Issue #7146 (Gap 4b) — the D1 path: the holds read from
-      // the D1 store (migration 0106) whenever it is present —
+      // the D1 store (migration 0108) whenever it is present —
       // creation is D1-first too, so the read must agree with the
       // write or the confirm route finds nothing. Same projection,
       // same TTL expiry, same audit rows as the DO path below; the
@@ -476,7 +476,7 @@ function runConfirmationToItem(row: {
       // Issue #6101 (step 8): the canonical half reads D1
       // agent_reports now (getScheduledReportByRunId). Issue
       // #7146 migrates the confirmations half to D1 too
-      // (migration 0106); the DO half below is the fallback
+      // (migration 0108); the DO half below is the fallback
       // only when AGENT_DB is unbound.
       const { getScheduledReportByRunId } = await import(
         "../../../services/scheduledReports"
@@ -487,7 +487,7 @@ function runConfirmationToItem(row: {
         return Response.json({ confirmations: [] });
       }
       // Issue #7146 (Gap 4b) — the D1 path: the confirmations half
-      // reads the D1 store (migration 0106) whenever it is present
+      // reads the D1 store (migration 0108) whenever it is present
       // (creation is D1-first, so the read must agree with the
       // write). Same projection and order as the DO path.
       if (deps.reportConfirmationStore) {
@@ -731,7 +731,7 @@ function runConfirmationToItem(row: {
     }
     // Issue #7131 — the confirmation store + delivery legs are
     // DO-bound; without them this answers 503 instead of a TypeError.
-    // Issue #7146 — the D1 store (migration 0106) substitutes for
+    // Issue #7146 — the D1 store (migration 0108) substitutes for
     // the two DO confirmation ports: creation is D1-first, so the
     // confirm read/decide must use the same store or the row is
     // "not found" (the DO table is frozen and unread).

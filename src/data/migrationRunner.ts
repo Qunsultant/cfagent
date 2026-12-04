@@ -1962,22 +1962,66 @@ export const MIGRATION_0105_IAAA_CREDENTIALS: DataMigration = {
 };
 
 /**
- * Migration 0106 — the report-confirmation holds on D1 (#7146,
- * Gap 4b). Creates `mas_report_confirmations` (same columns as
- * the DO table) + the created_at and report_id indexes. The table
- * starts EMPTY: no rows are seeded, copied, or backfilled from
- * the DO store — new holds write here natively via the D1
- * adapter, and old DO rows stay where they are, frozen and
- * unread. This is the migration that clears the live
- * pending-queue 503: the list route no longer needs a DO sql
- * handle.
+ * Migration 0106 — the Proposals family on D1 (#7143,
+ * #6803 slice 6). Clean-slate cutover with zero historical
+ * data migration: the tables start empty; the DO proposals
+ * KV paths are retained in place, unread by the proposals
+ * stores. Five tables: `iaaa_grant_proposals` (one row per
+ * grant proposal, tenant_id + status indexed, record_json
+ * the lossless GrantProposal) + 2 indexes;
+ * `iaaa_access_requests` (one row per access request,
+ * tenant_id + status indexed, record_json the lossless
+ * AccessRequest) + 2 indexes; `iaaa_bootstrap_proposals`
+ * (one row per bootstrap-list proposal, status indexed,
+ * record_json the lossless BootstrapProposal) + 1 index;
+ * `iaaa_policy_proposals` (one row per policy proposal
+ * plus the "__active__" sentinel row holding the
+ * PAP-active snapshot, status indexed, record_json the
+ * lossless PolicyProposal / the canonical snapshot JSON)
+ * + 1 index; `iaaa_permission_denials` (one row per
+ * denial, internal_user_id + tenant_id indexed, record_json
+ * the lossless PermissionDenial) + 2 indexes. The CREATEs
+ * are idempotent.
  */
-export const MIGRATION_0106_REPORT_CONFIRMATIONS: DataMigration = {
+export const MIGRATION_0106_IAAA_PROPOSALS: DataMigration = {
   version: 106,
-  name: "0106_report_confirmations",
+  name: "0106_iaaa_proposals",
   sql: d1MigrationSql(106),
 };
 
+/**
+ * Migration 0107 — the synthesized-records source home on D1 (#7167,
+ * #6935 S6 pre-work, D7). Clean-slate cutover with zero historical
+ * data migration: the table starts empty; the DO synthesized-records
+ * KV history is not backfilled (named edge — the D1 home holds rows
+ * written from now on). One table: `agent_synthesized_source` (one row
+ * per record, record_json the lossless SynthesizedSchedule) + 2 indexes.
+ * The CREATEs are idempotent.
+ */
+export const MIGRATION_0107_SYNTHESIZED_SOURCE: DataMigration = {
+  version: 107,
+  name: "0107_synthesized_source",
+  sql: d1MigrationSql(107),
+};
+
+/**
+ * Migration 0108 — the report-confirmation holds on D1 (#7146,
+ * Gap 4b). Renumbered from 0106 at rebase: main's 0106 is #7143's
+ * Proposals family and 0107 is #7167's synthesized source, so
+ * this migration takes the next free number. Creates
+ * `mas_report_confirmations` (same columns as the DO table) +
+ * the created_at and report_id indexes. The table starts EMPTY:
+ * no rows are seeded, copied, or backfilled from the DO store —
+ * new holds write here natively via the D1 adapter, and old DO
+ * rows stay where they are, frozen and unread. This is the
+ * migration that clears the live pending-queue 503: the list
+ * route no longer needs a DO sql handle.
+ */
+export const MIGRATION_0108_REPORT_CONFIRMATIONS: DataMigration = {
+  version: 108,
+  name: "0108_report_confirmations",
+  sql: d1MigrationSql(108),
+};
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2083,7 +2127,9 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0103_FEED_JOB_CONFIG,
   MIGRATION_0104_IAAA_AUDIT_EVENTS,
   MIGRATION_0105_IAAA_CREDENTIALS,
-  MIGRATION_0106_REPORT_CONFIRMATIONS,
+  MIGRATION_0106_IAAA_PROPOSALS,
+  MIGRATION_0107_SYNTHESIZED_SOURCE,
+  MIGRATION_0108_REPORT_CONFIRMATIONS,
 ];
 
 function splitStatements(sqlText: string): string[] {

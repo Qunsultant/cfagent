@@ -32,7 +32,7 @@ import {
   type FollowupLifecycleEvent,
   type ScreenerRunOutcome,
 } from "./screenerFollowups";
-import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "../config/supraflo/pipelinePolicy";
+import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "../supra/supraflo/config/pipelinePolicy";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { Env } from "../types";

@@ -18,9 +18,18 @@ import {
   type UserLoginCounts,
 } from "../data/d1SessionAdapter";
 import { createD1MembershipDb, D1MembershipStore } from "../data/d1MembershipAdapter";
+import {
+  createD1PermissionDenialKv,
+  createD1ProposalsDb,
+  listD1BootstrapProposalEntries,
+  listD1PolicyProposalEntries,
+} from "../data/d1ProposalsAdapter";
 import type { MembershipStore } from "./authorization";
 import type { AccessRequestStore } from "./iaaaAccessRequests";
-import { createAccessRequestStore } from "./iaaaAccessRequests";
+import { createKvPermissionDenialStore } from "./iaaaPermissionDenialStore";
+import type { PermissionDenialStore } from "./permissionDenials";
+import { BOOTSTRAP_PROPOSAL_KEY_PREFIX } from "./bootstrapProposals";
+import { POLICY_PROPOSAL_KEY_PREFIX } from "./policyProposals";
 
 import type {
   ResourceAttribution,
@@ -116,11 +125,12 @@ export function clearSessionCookie(): string {
 
 /**
  * The SessionStore Durable Object handle for the families
- * that have NOT moved to D1 yet (memberships, access
- * requests, delegations, proposals, and the other
- * not-yet-moved stores). Sessions themselves NO LONGER live
- * here (#6989, #6803): the session factories below read and
- * write D1 unconditionally, and an unbound AGENT_DB is a
+ * that have NOT moved to D1 yet (delegations, quotas, and
+ * the other not-yet-moved stores). Sessions themselves NO
+ * LONGER live here (#6989, #6803), nor do memberships
+ * (#7036), access requests (#7143), or proposals/denials
+ * (#7143): the factories below read and write D1
+ * unconditionally, and an unbound AGENT_DB is a
  * configuration error, not a fallback to this handle. This
  * export stays until the last family leaves the DO; its
  * callers are other families' stores, never session records.
@@ -173,8 +183,9 @@ export function sessionFamilyPorts(
  * store — this always returns the D1 adapter, and an
  * unbound AGENT_DB throws (a configuration error, never a
  * silent DO fallback). Sessions/bindings/aliases/login-counts
- * read/write D1; access-requests/kv stay on the DO ports.
- * Memberships and genesis markers also use D1 (#7036).
+ * read/write D1; kv stays on the DO ports. Memberships and
+ * genesis markers also use D1 (#7036); access-requests use
+ * D1 (#7143).
  */
 export function d1SessionFamilyPorts(
   env: Env,
@@ -224,10 +235,29 @@ export function wiredMembershipStore(env: Env): MembershipStore {
   return new D1MembershipStore(createD1MembershipDb(env.AGENT_DB));
 }
 
-/** Access-request store for this env: port-composed when the flag is on. */
+/**
+ * Access-request store for this env. Access requests have
+ * moved to D1 (#7143): the D1 session-family ports carry
+ * the D1 access-request store, and an unbound AGENT_DB is a
+ * configuration error, not a DO fallback.
+ */
 export function wiredAccessRequestStore(env: Env): AccessRequestStore {
-  if (isSessionPortsEnabled(env)) return sessionFamilyPorts(env).accessRequests;
-  return createAccessRequestStore(sessionStore(env));
+  return d1SessionFamilyPorts(env).accessRequests;
+}
+
+/**
+ * Permission-denial store for this env. Denials have moved
+ * to D1 (#7143): the D1 permission-denial kv over
+ * iaaa_permission_denials, and an unbound AGENT_DB is a
+ * configuration error, not a DO fallback.
+ */
+export function wiredPermissionDenialStore(env: Env): PermissionDenialStore {
+  if (!env.AGENT_DB) {
+    throw new Error("AGENT_DB is not bound: the Proposals family lives on D1 (#7143); no DO fallback remains.");
+  }
+  return createKvPermissionDenialStore(
+    createD1PermissionDenialKv(createD1ProposalsDb(env.AGENT_DB)),
+  );
 }
 
 /**
@@ -255,6 +285,20 @@ export async function listSessionFamilyEntries(
       throw new Error("AGENT_DB is not bound: the Memberships family lives on D1 (#7036); no DO fallback remains.");
     }
     const entries = await new D1MembershipStore(createD1MembershipDb(env.AGENT_DB)).listRawEntries();
+    return entries.filter((entry) => entry.key.startsWith(prefix));
+  }
+  if (prefix.startsWith(POLICY_PROPOSAL_KEY_PREFIX)) {
+    if (!env.AGENT_DB) {
+      throw new Error("AGENT_DB is not bound: the Proposals family lives on D1 (#7143); no DO fallback remains.");
+    }
+    const entries = await listD1PolicyProposalEntries(createD1ProposalsDb(env.AGENT_DB));
+    return entries.filter((entry) => entry.key.startsWith(prefix));
+  }
+  if (prefix.startsWith(BOOTSTRAP_PROPOSAL_KEY_PREFIX)) {
+    if (!env.AGENT_DB) {
+      throw new Error("AGENT_DB is not bound: the Proposals family lives on D1 (#7143); no DO fallback remains.");
+    }
+    const entries = await listD1BootstrapProposalEntries(createD1ProposalsDb(env.AGENT_DB));
     return entries.filter((entry) => entry.key.startsWith(prefix));
   }
   if (isSessionPortsEnabled(env)) {

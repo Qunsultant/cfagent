@@ -1,6 +1,6 @@
 /**
  * Issue #7146 (Gap 4b) — the D1 adapter for the report-confirmation
- * holds (`mas_report_confirmations`, migration 0106). The async
+ * holds (`mas_report_confirmations`, migration 0108). The async
  * twin of the DO-SQLite port (DoSqliteReportConfirmationStore):
  * same methods, same projections, same newest-first order — but
  * the rows live in D1, so the Worker can read and write them with
@@ -14,7 +14,7 @@ import { and, desc, eq, lt } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentReportConfirmations } from "./drizzleSchema";
 import {
-  MIGRATION_0106_REPORT_CONFIRMATIONS,
+  MIGRATION_0108_REPORT_CONFIRMATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -34,13 +34,13 @@ export function createD1ReportConfirmationDb(d1: unknown) {
 }
 
 /**
- * Idempotent schema-ensure: applies migration 0106 if unapplied.
+ * Idempotent schema-ensure: applies migration 0108 if unapplied.
  */
 export async function ensureReportConfirmationSchema(
   db: D1ReportConfirmationDb,
 ): Promise<number[]> {
   return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0106_REPORT_CONFIRMATIONS,
+    MIGRATION_0108_REPORT_CONFIRMATIONS,
   ]);
 }
 

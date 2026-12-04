@@ -4,10 +4,11 @@
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
 into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue
-numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-17 (SW-17, the
-replacement way, added 2026-12-03 by #6935 slice 4); the #7131 ways below
-are named here only and are not SW-numbered yet (SW-18+ numbering is a
-follow-up decision, not taken in this PR).
+numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-18 (SW-17, the
+replacement way, added 2026-12-03 by #6935 slice 4; SW-18, the service way,
+added 2026-12-04 by #7167); the #7131 ways below are named here only and
+are not SW-numbered yet (SW-19+ numbering is a follow-up decision, not
+taken in this PR).
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -129,6 +130,25 @@ admin tenant-queues handler's membership and session reads from the
 SessionStore DO to the D1 ports, and the /clear forward stays as a named
 exception because the transcript and messages it clears have no D1 home.
 The name is a draft for the user to correct.
+### The service way (SW-18)
+
+When logic or config lives in a Durable Object — any DO, including an agent's
+isolate — move it into a Worker service backed by D1, and put API and MCP
+layers over that service. The DO keeps only what cannot move: the agent object
+itself, a think wrapper that calls the service over MCP and holds no logic or
+config. Intent: one implementation of every capability, defined once, stored
+once in D1, exposed once through the API and MCP layers; no logic or config
+duplicated between a DO and a service. Determinism: deterministic — the move
+changes where deterministic work executes, never its outcome; the service is
+the one implementation the route and the agent both call. Evidence: the gate
+test that forbids the old call (`tests/unidirectional_do_boundary.test.ts`)
+plus the slice's §15 note on the program issue, which records each move. A
+site that cannot move is named in the gate test as an exception with its
+reason and owner — never silently. Grounded on main by #7167 (the D7
+synthesized-records source home: `saveSynthesized` dual-writes the full
+record set into the D1 `agent_synthesized_source` table while the DO KV stays
+authoritative) and by the #6935 slices, each moving a deterministic site to
+its one D1-backed home. The name is a draft for the user to correct.
 ### Stockscr unification ways (#7131)
 
 Issue #7131 retires the three stockscr implementations — the DO `runScreen`
@@ -465,6 +485,12 @@ The one way to build an API operation and an MCP tool (G1, #7055, programme #643
 
 This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same zod schema produces the same generated outputs on every build. Evidence is the pin test, the generated `/openapi.json`, and the served MCP catalogue (`GET /api/mcp/catalog`).
 
+### Route-building way
+
+The one way to build an API route (G2, #7056, programme #6439): the route is inventoried once in the API endpoint catalog (`API_ENDPOINT_CATALOG` in `src/client/iaaaEndpointCatalog.ts` — method + path + auth, verified from the handler branch, never from a second catalogue), its component schemas live once as zod schemas (`src/api/routeSchemas.ts` — the pilot + stock registry), and the served spec is generated from those two sources by the one generator (`buildOpenApiSpec()`). The explorer catalogue (`REST_APIS_CATALOG`) is a generated view of the same spec joined with a small presentation overlay (`src/client/restEndpointOverlay.ts` — which routes the explorer shows, their titles, and their runner samples) by `src/client/restCatalogGenerator.ts`, written by `scripts/generate-rest-catalog.mjs` (`npm run rest-catalog:gen`). No hand-written route schema or catalogue entry exists for a generated route: a pin test fails the build if a generated component differs from its frozen served shape (`tests/route_schemas_7056.test.ts`), if the checked-in catalogue drifts from the generator, or if an overlay entry names a route the spec does not carry (`tests/rest_catalog_generated_7056.test.ts`). A route the Worker does not serve cannot be inventoried and cannot appear in the explorer — four stale explorer entries retired with the hand-written catalogue for exactly that reason. The hunt stays the chanfana pattern: its routes are defined once in the chanfana app and the whole document is the hunt set (the hand-maintained `HUNT_SPEC_PATHS` gate is gone). The catalog itself cannot become generated without the #1024 router migration, which is out of scope for this slice — the inventory stays hand-read from the handlers, and the generated view is the explorer catalogue + the spec's schemas.
+
+This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same catalog entry and zod schema produce the same spec and explorer catalogue on every build. Evidence is the pin tests, the generated `/openapi.json`, and the generated explorer catalogue.
+
 ## 3. Per-capability ways
 
 | Capability | Way it contributes |
@@ -475,7 +501,7 @@ This way governs build time, not a run, so dispatch, residency, attendance, and 
 | SupraQue | Signal ways: event trigger, stage event, queue/DLQ carriage. |
 | SupraFlo | Execution ways: residency, exec-mode axes, lifecycle controls, replay/resume/re-run. |
 | SupraSet | Value ways: settings/env/default resolution, named refusal on missing config. |
-| SupraReg | Selection ways: catalogue/spec/vocabulary/picker resolution by canonical id. One-schema generation: MCP `inputSchema` and the API spec derived from the same zod schemas (#7055). |
+| SupraReg | Selection ways: catalogue/spec/vocabulary/picker resolution by canonical id. One-schema generation: MCP `inputSchema` and the API spec derived from the same zod schemas (#7055); the explorer catalogue is a generated view of the spec (#7056). |
 | SupraRec | Evidence ways: checkpointed stage record, stamped run detail, malformed-row refusal. |
 | SupraPub | Publishing ways: delivered, failed, not-configured, already-delivered, named skip. |
 | SupraPay | Money ways: approved-price charge, coverage, budget refusal, replacement credit, saga compensation. |
@@ -489,7 +515,8 @@ screen door modes, five dispatch modes, run kinds, attended/unattended money
 gate distinction, R1/R2/R3 residencies, JobExecutionMode axes, agent-backed
 stage guard, paid/saga compositions, the replacement way (SW-17: move a
 deterministic call to its one registered home, delete the old path, pin the
-move with the gate test), one-schema API/MCP generation (#7055, #6439), and
+move with the gate test), one-schema API/MCP generation (#7055, #6439), the
+route-building way (#7056, #6439), and
 SupraRec evidence fields. **#7131
 landed:** residency-agnostic code (directive + ports, proven on R2), full
 deps with no `as never` (rule + #7007 precedent), one implementation
@@ -563,6 +590,7 @@ that reader's validation, not copied into this document as a second list.
 | Job-status way (#7146) | Worker serves GET /api/jobs and /api/jobs/{jobId} from D1; every advertised statusUrl resolves; unknown 404, unbound AGENT_DB 503 | `privacy.ts`, `jobRunRecordReads.ts` |
 | One-confirmation-store way (#7146) | D1 mas_report_confirmations is the single hold store; pending/per-report/confirm all read and decide through it; DO table frozen | `d1ReportConfirmationAdapter.ts`, `reports.ts` |
 | API and MCP generation way | One zod schema per operation; MCP `inputSchema` derived at catalogue build; API spec generated by chanfana; no hand-written schema literals | `buildMcpCatalog()`, `zodSchemaToJsonSchema`, `huntOpenApiDocument()`, #7055 |
+| Route-building way | Route inventoried once in the catalog; component schemas once as zod; spec generated by the one generator; explorer catalogue generated from the spec + overlay; no hand-written route schema or catalogue entry for a generated route | `API_ENDPOINT_CATALOG`, `routeSchemas.ts`, `buildOpenApiSpec()`, `restCatalogGenerator.ts`, #7056 |
 | Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways | §3 above |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive

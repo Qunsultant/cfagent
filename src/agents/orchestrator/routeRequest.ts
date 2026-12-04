@@ -227,7 +227,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     decideReportConfirmation: (id, status, decidedBy) =>
       deps.decideReportConfirmation(id, status, decidedBy),
     // Issue #7146 (Gap 4b) — the D1 confirmation store (migration
-    // 0106) is the single store: creation (reportDispatchContext)
+    // 0108) is the single store: creation (reportDispatchContext)
     // is D1-first, so the read/confirm routes must use the same
     // store or the row is "not found". Null when AGENT_DB is
     // unbound; the DO ports above are then the fallback.

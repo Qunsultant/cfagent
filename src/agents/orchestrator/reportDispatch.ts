@@ -24,6 +24,7 @@ import {
   refreshCanonicalReportPdfFields,
   resolveCanonicalReportBodyWithBackfill,
   sha256Hex,
+  storeReportAtGeneration,
   storeReportAtGenerationWithR2,
   type CanonicalStoreResult,
   type RefreshCanonicalPdfFieldsResult,
@@ -57,7 +58,7 @@ export interface ReportDispatchDeps {
   storage?: AgentContext["storage"];
   /**
    * Issue #7146 (Gap 4b) — the D1 report-confirmation store
-   * (migration 0106). When composed, createReportConfirmation
+   * (migration 0108). When composed, createReportConfirmation
    * writes the hold here (new holds land in D1 from cutover
    * forward); when absent, the DO port is the fallback (old
    * callers/tests that compose no D1 store). The DO table is
@@ -681,7 +682,7 @@ export async function persistPipelineGenerateReportCanonical(
     });
     return null;
   }
-  const stored = await storeReportAtGenerationWithR2(deps.env, input);
+  const stored = await storeReportAtGeneration(input, deps.env);
   return stored;
 }
 
@@ -770,7 +771,7 @@ export async function persistOptionsServeReportFromEnv(
     {
       orm: {
         storeCanonicalReport: async (input) =>
-          storeReportAtGenerationWithR2(env, input as unknown as ScheduledReportInput),
+          storeReportAtGeneration(input as unknown as ScheduledReportInput, env),
       },
       storage: undefined,
       env,

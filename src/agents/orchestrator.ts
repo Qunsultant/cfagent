@@ -1304,7 +1304,7 @@ export class OrchestratorAgent extends PortThink {
       getOrm: () => this.getOrm(),
       storage: this.ctx.storage,
       // Issue #7146 (Gap 4b) — new confirmation holds write to
-      // D1 from cutover forward (migration 0106); null when
+      // D1 from cutover forward (migration 0108); null when
       // AGENT_DB is unbound, in which case the DO port is the
       // fallback inside createReportConfirmation.
       reportConfirmationStore: createReportConfirmationAdapter(this.env),

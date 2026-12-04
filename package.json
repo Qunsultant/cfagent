@@ -26,7 +26,8 @@
     "lint:changed": "node scripts/lint-changed.mjs",
     "lint:audit": "node scripts/lint-changed.mjs --all",
     "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.reporter=json-summary --coverage.reporter=text-summary --coverage.reportsDirectory=coverage",
-    "measure:startup": "node scripts/measure-startup.mjs"
+    "measure:startup": "node scripts/measure-startup.mjs",
+    "rest-catalog:gen": "node scripts/generate-rest-catalog.mjs"
   },
   "dependencies": {
     "@ai-sdk/react": "4.0.126",
@@ -51,6 +52,7 @@
     "agents": "0.32.0",
     "ai": "7.0.123",
     "chanfana": "3.4.0",
+    "csv-stringify": "^6.9.0",
     "drizzle-orm": "^0.45.4",
     "hono": "4.13.19",
     "jose": "6.2.17",

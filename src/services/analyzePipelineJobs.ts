@@ -55,7 +55,7 @@ import type {
   JobStatusView,
 } from "./jobPipelineEngine";
 import { withSchedulePreserved } from "./jobPipelineEngine";
-import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext } from "./jobPipelineSteps";
+import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext, type JobStepResult } from "./jobPipelineSteps";
 
 /** The step name an analyze job's configuration references. */
 export const ANALYZE_APPLY_STEP = "analyze.apply";
@@ -389,14 +389,76 @@ async function executeAnalyzeStepRun(
  * argument); this function exists so a registry built for
  * tests can add the analyze step alone.
  */
+/**
+ * Issue #5827 (#4437 slice 6 — the redefinition): the hand-off
+ * analyze run, shared by the generic `analyze.apply` step (when
+ * the run's params select it with `inputMode: "handOff"`) and the
+ * bespoke `analyze.screener` step (which always runs it in
+ * hand-off mode). The input comes from the parent hand-off (the
+ * gather stage's output) instead of the persisted enriched store,
+ * because the screener's factor grades need the quote fields
+ * (peRatio) the persisted rows do not carry. The hand-off is
+ * refused by name when it is not the gather-output shape: the
+ * mapper's coded error is rethrown in the step family's
+ * `${CODE}: ...` message form, so a caller reading the failure
+ * sees the code without importing the error class.
+ */
+async function executeAnalyzeHandOffRun(
+  deps: AnalyzeStepDeps,
+  def: AnalyzeJobDefinition,
+  ctx: JobStepContext,
+): Promise<JobStepResult> {
+  let handOff;
+  try {
+    handOff = resolveScreenerHandOff(screenerHandOffFor(ctx.input, ctx.shardKey));
+  } catch (e) {
+    if (e instanceof AnalyzeJobError) {
+      throw new Error(`${e.code}: ${e.message}`);
+    }
+    throw e;
+  }
+  const symbols = await shardSymbolsForRun(
+    deps,
+    def,
+    ctx,
+    handOff.rows.map((r) => r.symbol),
+  );
+  return executeAnalyzeStepRun(deps, def, ctx, {
+    ...(symbols ? { symbols } : {}),
+    handOffRows: handOff.rows,
+    handOffLineage: {
+      inputArtifactId: handOff.inputArtifactId,
+      inputRunId: handOff.inputRunId,
+      inputAsOf: handOff.inputAsOf,
+    },
+  });
+}
+
 export function registerAnalyzeStep(
   registry: JobStepRegistry,
   deps: AnalyzeStepDeps,
 ): void {
   registry.register(ANALYZE_APPLY_STEP, async (ctx: JobStepContext) => {
+    // Issue #5886 (6d): the market chain refuses a goalScreen
+    // param by name — a goal run belongs on the goalScreen
+    // definition, never on this step. (Moved here from the
+    // bespoke step in #5827: the market chain's analyze node
+    // is now the generic step.)
+    refuseGoalScreenParam(ctx.params, ANALYZE_APPLY_STEP);
     const def = resolveAnalyzeStepJob(deps, ANALYZE_APPLY_STEP, ctx);
-    if (!deps.enrichedStore) throw analyzeNotConfigured(def.id, "the enriched-dataset store");
     if (!deps.analyzedStore) throw analyzeNotConfigured(def.id, "the analyzed-dataset store");
+
+    // Issue #5827 (#4437 slice 6): the screener chain selects
+    // the hand-off input with the spec's `inputMode: "handOff"`
+    // param, so the factor grades read the quote fields the
+    // persisted rows do not carry. Any other value (or absent)
+    // runs the persisted input, exactly as before — the analyze
+    // family's behavior is unchanged.
+    if (ctx.params.inputMode === "handOff") {
+      return executeAnalyzeHandOffRun(deps, def, ctx);
+    }
+
+    if (!deps.enrichedStore) throw analyzeNotConfigured(def.id, "the enriched-dataset store");
 
     // Sharded shape: this unit analyzes its partition of the
     // PERSISTED input's symbols (the partition is computed from
@@ -452,8 +514,9 @@ function screenerHandOffFor(input: unknown, shardKey: string | null): unknown {
  * like analyze.apply. The hand-off is refused by name when
  * it is not the gather-output shape. The goal branch (3b)
  * and the portfolio modifier (3c) are NOT here — the step
- * runs the market analyze only. Since slice 6b3 (#5884) the
- * screener spec points its analyze node at this step.
+ * runs the market analyze only. Retained for slice 7 (#5828)
+ * to retire: the spec no longer references it since #5827,
+ * and the generic step carries the hand-off (see above).
  */
 export function registerScreenerAnalyzeStep(
   registry: JobStepRegistry,
@@ -481,34 +544,7 @@ export function registerScreenerAnalyzeStep(
       });
     }
 
-    // The hand-off is refused by name: the mapper's coded
-    // error is rethrown in the step family's `${CODE}: ...`
-    // message form, so a caller reading the failure sees the
-    // code without importing the error class.
-    let handOff;
-    try {
-      handOff = resolveScreenerHandOff(screenerHandOffFor(ctx.input, ctx.shardKey));
-    } catch (e) {
-      if (e instanceof AnalyzeJobError) {
-        throw new Error(`${e.code}: ${e.message}`);
-      }
-      throw e;
-    }
-    const symbols = await shardSymbolsForRun(
-      deps,
-      def,
-      ctx,
-      handOff.rows.map((r) => r.symbol),
-    );
-    return executeAnalyzeStepRun(deps, def, ctx, {
-      ...(symbols ? { symbols } : {}),
-      handOffRows: handOff.rows,
-      handOffLineage: {
-        inputArtifactId: handOff.inputArtifactId,
-        inputRunId: handOff.inputRunId,
-        inputAsOf: handOff.inputAsOf,
-      },
-    });
+    return executeAnalyzeHandOffRun(deps, def, ctx);
   });
 }
 

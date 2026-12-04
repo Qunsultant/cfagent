@@ -8,7 +8,7 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 354 statements. The
+ * Contents: 373 statements. The
  * pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7146 adds migration 0106's 3 schema entries (1 table + 2 indexes), 360 → 363.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7146 adds migration 0108's 3 schema entries (1 table + 2 indexes), 376 → 379.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. The one re-create of an
@@ -4711,8 +4711,252 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     form: "literal",
   },
   {
+    // Issue #7143 (#6803 Proposals family) — grant proposals
+    // on D1 (migration 0106). One row per proposal (the
+    // proposalId is the id); tenant_id and status are the
+    // queryable projection (tenant-scoped list, pending
+    // list); record_json is the lossless GrantProposal.
+    // Zero data migration: the table starts empty.
+    code: "schema.d1.iaaa_grant_proposals.create_table",
+    plane: "d1",
+    table: "iaaa_grant_proposals",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_grant_proposals (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  grantee_internal_user_id TEXT NOT NULL,
+  proposer_internal_user_id TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL,
+  record_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_grant_proposals.create_index_iaaa_grant_proposals_tenant_id_idx",
+    plane: "d1",
+    table: "iaaa_grant_proposals",
+    index: "iaaa_grant_proposals_tenant_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_grant_proposals_tenant_id_idx
+  ON iaaa_grant_proposals (tenant_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_grant_proposals.create_index_iaaa_grant_proposals_status_idx",
+    plane: "d1",
+    table: "iaaa_grant_proposals",
+    index: "iaaa_grant_proposals_status_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_grant_proposals_status_idx
+  ON iaaa_grant_proposals (status)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7143 (#6803 Proposals family) — access requests
+    // on D1 (migration 0106). One row per request (the
+    // requestId is the id); tenant_id and status are the
+    // queryable projection; record_json is the lossless
+    // AccessRequest. Zero data migration: the table starts
+    // empty.
+    code: "schema.d1.iaaa_access_requests.create_table",
+    plane: "d1",
+    table: "iaaa_access_requests",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_access_requests (
+  id TEXT PRIMARY KEY,
+  requester_internal_user_id TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL,
+  record_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_access_requests.create_index_iaaa_access_requests_tenant_id_idx",
+    plane: "d1",
+    table: "iaaa_access_requests",
+    index: "iaaa_access_requests_tenant_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_access_requests_tenant_id_idx
+  ON iaaa_access_requests (tenant_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_access_requests.create_index_iaaa_access_requests_status_idx",
+    plane: "d1",
+    table: "iaaa_access_requests",
+    index: "iaaa_access_requests_status_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_access_requests_status_idx
+  ON iaaa_access_requests (status)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7143 (#6803 Proposals family) — bootstrap-list
+    // change proposals on D1 (migration 0106). One row per
+    // proposal (the proposalId is the id); status is the
+    // queryable projection; record_json is the lossless
+    // BootstrapProposal. Zero data migration: the table
+    // starts empty. Genesis is unaffected: the bootstrap
+    // LIST stays in the env var; only the proposals move.
+    code: "schema.d1.iaaa_bootstrap_proposals.create_table",
+    plane: "d1",
+    table: "iaaa_bootstrap_proposals",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_bootstrap_proposals (
+  id TEXT PRIMARY KEY,
+  status TEXT NOT NULL,
+  action TEXT NOT NULL,
+  identifier TEXT NOT NULL,
+  proposer TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL,
+  record_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_bootstrap_proposals.create_index_iaaa_bootstrap_proposals_status_idx",
+    plane: "d1",
+    table: "iaaa_bootstrap_proposals",
+    index: "iaaa_bootstrap_proposals_status_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_bootstrap_proposals_status_idx
+  ON iaaa_bootstrap_proposals (status)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7143 (#6803 Proposals family) — policy-change
+    // proposals on D1 (migration 0106). One row per proposal
+    // (the proposalId is the id) plus one sentinel row (id
+    // "__active__") holding the PAP-active snapshot; status
+    // is the queryable projection ("active" for the
+    // sentinel); record_json is the lossless PolicyProposal
+    // (the sentinel's is the canonical snapshot JSON).
+    // Zero data migration: the table starts empty.
+    code: "schema.d1.iaaa_policy_proposals.create_table",
+    plane: "d1",
+    table: "iaaa_policy_proposals",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_policy_proposals (
+  id TEXT PRIMARY KEY,
+  status TEXT NOT NULL,
+  proposer TEXT,
+  created_at_ms INTEGER NOT NULL,
+  record_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_policy_proposals.create_index_iaaa_policy_proposals_status_idx",
+    plane: "d1",
+    table: "iaaa_policy_proposals",
+    index: "iaaa_policy_proposals_status_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_policy_proposals_status_idx
+  ON iaaa_policy_proposals (status)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7143 (#6803 Proposals family) — per-user
+    // permission denials on D1 (migration 0106). One row per
+    // denial (the denialId is the id); internal_user_id and
+    // tenant_id are the queryable projection (the per-user
+    // read, the tenant-scoped read); record_json is the
+    // lossless PermissionDenial. No expiry: a denial must
+    // not silently vanish; clearing is explicit. Zero data
+    // migration: the table starts empty.
+    code: "schema.d1.iaaa_permission_denials.create_table",
+    plane: "d1",
+    table: "iaaa_permission_denials",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_permission_denials (
+  id TEXT PRIMARY KEY,
+  internal_user_id TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  permission TEXT NOT NULL,
+  denied_by TEXT NOT NULL,
+  denied_at_ms INTEGER NOT NULL,
+  record_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_permission_denials.create_index_iaaa_permission_denials_internal_user_id_idx",
+    plane: "d1",
+    table: "iaaa_permission_denials",
+    index: "iaaa_permission_denials_internal_user_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_permission_denials_internal_user_id_idx
+  ON iaaa_permission_denials (internal_user_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.iaaa_permission_denials.create_index_iaaa_permission_denials_tenant_id_idx",
+    plane: "d1",
+    table: "iaaa_permission_denials",
+    index: "iaaa_permission_denials_tenant_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_permission_denials_tenant_id_idx
+  ON iaaa_permission_denials (tenant_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7167 (#6935 S6 pre-work, D7 source home) — synthesized
+    // records as SOURCE on D1 (migration 0107). One row per record
+    // (the record id is the id); tenant_id and status are the
+    // queryable projection (tenant-scoped list, status list);
+    // record_json is the lossless SynthesizedSchedule. Independent
+    // of agent_chains / agent_synthesized_schedules, which are the
+    // projection TARGETS — using them as source would compare the
+    // projection against itself. Zero data migration: the table
+    // starts empty; the DO KV history is not backfilled.
+    code: "schema.d1.agent_synthesized_source.create_table",
+    plane: "d1",
+    table: "agent_synthesized_source",
+    statement: `CREATE TABLE IF NOT EXISTS agent_synthesized_source (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  workspace_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  cron TEXT,
+  created_at_ms INTEGER NOT NULL,
+  updated_at_ms INTEGER NOT NULL,
+  provenance_writer TEXT NOT NULL,
+  provenance_source_do TEXT NOT NULL,
+  provenance_source_version TEXT NOT NULL,
+  record_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.agent_synthesized_source.create_index_agent_synthesized_source_tenant_id_idx",
+    plane: "d1",
+    table: "agent_synthesized_source",
+    index: "agent_synthesized_source_tenant_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS agent_synthesized_source_tenant_id_idx
+  ON agent_synthesized_source (tenant_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.agent_synthesized_source.create_index_agent_synthesized_source_tenant_status_idx",
+    plane: "d1",
+    table: "agent_synthesized_source",
+    index: "agent_synthesized_source_tenant_status_idx",
+    statement: `CREATE INDEX IF NOT EXISTS agent_synthesized_source_tenant_status_idx
+  ON agent_synthesized_source (tenant_id, status)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
     // Issue #7146 (Gap 4b) — the report-confirmation holds on D1
-    // (migration 0106). Same columns as the DO table
+    // (migration 0108). Renumbered from 0106 at rebase: main's 0106
+    // is #7143's Proposals family and 0107 is #7167's synthesized
+    // source. Same columns as the DO table
     // mas_report_confirmations (id, kind, payload_json, status,
     // created_at, decided_at, decided_by, report_id, created_by);
     // the table starts EMPTY: no rows are seeded, copied, or
@@ -4741,20 +4985,22 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   },
   {
     // Issue #7146 (Gap 4b) — the pending-queue read orders by
-    // created_at newest-first (migration 0106).
+    // created_at newest-first (migration 0108).
     code: "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_created_at_idx",
     plane: "d1",
     table: "mas_report_confirmations",
+    index: "mas_report_confirmations_created_at_idx",
     statement: `CREATE INDEX IF NOT EXISTS mas_report_confirmations_created_at_idx ON mas_report_confirmations (created_at DESC)`,
     kind: "schema",
     form: "literal",
   },
   {
     // Issue #7146 (Gap 4b) — the per-report confirmations join
-    // filters by report_id newest-first (migration 0106).
+    // filters by report_id newest-first (migration 0108).
     code: "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_report_id_idx",
     plane: "d1",
     table: "mas_report_confirmations",
+    index: "mas_report_confirmations_report_id_idx",
     statement: `CREATE INDEX IF NOT EXISTS mas_report_confirmations_report_id_idx ON mas_report_confirmations (report_id, created_at DESC)`,
     kind: "schema",
     form: "literal",
@@ -5312,7 +5558,31 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.iaaa_broker_tokens.create_index_iaaa_broker_tokens_internal_user_id_idx",
     "schema.d1.iaaa_agent_access.create_table",
   ],
+  // Issue #7143 (#6803 Proposals family) — grant proposals,
+  // access requests, bootstrap proposals, policy proposals,
+  // permission denials on D1 (5 tables + 8 indexes):
+  // 13 statements.
   106: [
+    "schema.d1.iaaa_grant_proposals.create_table",
+    "schema.d1.iaaa_grant_proposals.create_index_iaaa_grant_proposals_tenant_id_idx",
+    "schema.d1.iaaa_grant_proposals.create_index_iaaa_grant_proposals_status_idx",
+    "schema.d1.iaaa_access_requests.create_table",
+    "schema.d1.iaaa_access_requests.create_index_iaaa_access_requests_tenant_id_idx",
+    "schema.d1.iaaa_access_requests.create_index_iaaa_access_requests_status_idx",
+    "schema.d1.iaaa_bootstrap_proposals.create_table",
+    "schema.d1.iaaa_bootstrap_proposals.create_index_iaaa_bootstrap_proposals_status_idx",
+    "schema.d1.iaaa_policy_proposals.create_table",
+    "schema.d1.iaaa_policy_proposals.create_index_iaaa_policy_proposals_status_idx",
+    "schema.d1.iaaa_permission_denials.create_table",
+    "schema.d1.iaaa_permission_denials.create_index_iaaa_permission_denials_internal_user_id_idx",
+    "schema.d1.iaaa_permission_denials.create_index_iaaa_permission_denials_tenant_id_idx",
+  ],
+  107: [
+    "schema.d1.agent_synthesized_source.create_table",
+    "schema.d1.agent_synthesized_source.create_index_agent_synthesized_source_tenant_id_idx",
+    "schema.d1.agent_synthesized_source.create_index_agent_synthesized_source_tenant_status_idx",
+  ],
+  108: [
     "schema.d1.mas_report_confirmations.create_table",
     "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_created_at_idx",
     "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_report_id_idx",

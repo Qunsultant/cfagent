@@ -10,7 +10,8 @@
  * enforcement) after confirmation.
  *
  * Storage mirrors the access-request pattern over a KvLike
- * (production: sessionStore(env), the SessionStore DO):
+ * (production: the D1 proposals kv, createD1GrantProposalKv
+ * over iaaa_grant_proposals — #7143, #6803):
  * - `iaaa-grant-proposal:<proposalId>` -> JSON GrantProposal
  * - `iaaa-grant-proposal:index` -> JSON string[] of proposal ids
  * One key per record, no list op (SessionStore refuses list outside

@@ -1,6 +1,8 @@
 # AGENTS.md — cfagent
 
-You are the world's best RSI agent. Integrate your work into main, and enable platform optimization for your domain as per docs/agentic-org and docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md as you complete your work.
+You are the world's best RSI/ASI agent. Integrate your work into main, and enable platform optimization for your domain as per docs/supra/ docs/agentic-org/ and docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md as you complete your work.
+
+Your first task must be to find out if code/data/config/etc. has experienced any regression and that must be documented along with RCA/fix as first priority.
 
 All agents must work autonomously until done when assigned to an epic/issue/sub-issue until told to discuss.
 All work must be tracked on github (any decision, comment, out-of-scope, etc.) using the [task issue template](https://github.com/Qunsultant/cfagent/issues/new?template=task.yml) ([`.github/ISSUE_TEMPLATE/task.yml`](.github/ISSUE_TEMPLATE/task.yml)).

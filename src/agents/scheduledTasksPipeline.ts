@@ -83,11 +83,11 @@ import {
   type JobStagesRead,
   type JobStatusView,
 } from "../services/jobPipelineEngine";
-import { JobPipelineError } from "../config/supraflo/jobPipelineConfig";
+import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import {
   assertExecutionModeSupported,
   resolveExecutionMode,
-} from "../config/supraflo/jobPipelineConfig";
+} from "../supra/supraflo/config/jobPipelineConfig";
 import { buildJobStatusReport, resolveSubJob } from "../services/jobStageStatus";
 import { isJobStageId, jobStageNodePath } from "../workflows/stageRunnerPorts";
 import { resolveWorkflowRunsStageReadLimit } from "../config/workflowRunsStageRead";
@@ -111,7 +111,7 @@ import {
   resolveFeedJobResidency,
   resolveFeedWorkflowPollMs,
   type FeedJobResidency,
-} from "../config/supraflo/feedJobResidency";
+} from "../supra/supraflo/config/feedJobResidency";
 import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
@@ -126,7 +126,7 @@ import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
   withFeedDeadline,
-} from "../config/supraflo/feedJobTimeouts";
+} from "../supra/supraflo/config/feedJobTimeouts";
 import {
   buildFeedJobSurfaceView,
   ensureFeedPipelineJobs,
@@ -549,6 +549,10 @@ export function generateStepDepsForScheduledAgent(
     // Issue #6087: format assets persist to R2 where bound.
     formatAssetStore: createFormatAssetStore(deps.env),
     shardsFor: (jobId) => shardsForPipelineJob(execution, universal, deps, jobId),
+    // SupraDoc #7152 — the one generate.apply handler writes its
+    // canonical row + format blobs through this env (the engine
+    // path's writer); the legacy handler ignores it.
+    supraDocWriter: { env: deps.env },
   };
 }
 

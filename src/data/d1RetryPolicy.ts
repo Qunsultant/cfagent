@@ -19,7 +19,7 @@
  *   per call) and D1 contention is a per-database lock, not a
  *   thundering-herd event.
  * - The shape (maxAttempts / baseDelayMs / maxDelayMs / jitterRatio)
- *   is the pipeline `RetryPolicy` shape (`src/config/supraflo/pipelinePolicy.ts`),
+ *   is the pipeline `RetryPolicy` shape (`src/supra/supraflo/config/pipelinePolicy.ts`),
  *   re-declared here so the data layer does not depend on services.
  *   The resolve function follows the same env + settings pattern with
  *   the same clamp bounds (attempts [1,10], delays [0,120000]ms).
@@ -103,7 +103,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 /**
  * The retry budget shape — the pipeline RetryPolicy shape
- * (`src/config/supraflo/pipelinePolicy.ts`), re-declared in the data layer.
+ * (`src/supra/supraflo/config/pipelinePolicy.ts`), re-declared in the data layer.
  */
 export interface D1RetryPolicy {
   /** Total attempts including the first try (>= 1). */

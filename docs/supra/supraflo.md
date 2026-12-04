@@ -233,3 +233,28 @@ SupraFlo improvements group as: **core** (engine semantics — execution, stage 
 SupraFlo planes: the **control plane** defines, dispatches, claims, settles, and controls stages; the **management plane** administers configuration, catalogue, policy, and UX; the **data plane** executes stages moving datasets and reports through feed → enrich → analyze → generate → store → deliver.
 
 End state: jobs declare specs and parameters; SupraFlo owns execution, control, sharding, journaling, and stage records uniformly for current and future jobs.
+
+## 11. Directory structure
+
+SupraFlo code lives under one capability root, `src/supra/supraflo/` (capability-first, inside the SupraHub boundary; #6900 owns the standalone-deployability proof):
+
+```
+src/supra/supraflo/
+  config/      Capability configuration: policy defaults/resolver, mode validation,
+               timeouts, residency selection, execution-mode defaults.
+               Values are data (SupraSet), seeded to D1 and UX-manageable;
+               executable code holds logic only.
+  engine/      j-stack core: JobPipelineControl, stage runner, journal ports,
+               aspects (retry, pacing, delivery, shape).
+  stages/      Stage contract, stage registries, generic steps
+               (feed/enrich/analyze/generate/store/deliver), stage control ops.
+  residency/   Hosts and residency adapters: R1 sync-host, R2 workflow,
+               R3 in-memory; workflow instance seam.
+  records/     Stage records, checkpoints, run ledger projection (SupraRec
+               interface; D1 canonical, R2 bucket for bodies).
+  doors/       Dispatch doors into the engine: chat, MCP, API, schedule
+               adapters. Doors validate and route; they execute nothing.
+  index.ts     The capability surface other capabilities import.
+```
+
+Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode). `engine/` maps today to `src/services/jobPipelineEngine.ts` and `jobPipelineControlFactory.ts`; `stages/` to `src/services/jobPipelineSteps.ts` and the `*PipelineJobs.ts` families; `residency/` to `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`; `doors/` to the chat/MCP/API dispatch surfaces. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/config/jobDefinitionCatalog.ts`) under SupraReg discipline.

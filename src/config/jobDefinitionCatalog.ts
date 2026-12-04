@@ -20,7 +20,7 @@
  * through the same resolver.
  */
 import type { JobExecutionMode } from "../data/jobPipelinePorts";
-import { assertExecutionModeSupported, resolveExecutionMode } from "../config/supraflo/jobPipelineConfig";
+import { assertExecutionModeSupported, resolveExecutionMode } from "../supra/supraflo/config/jobPipelineConfig";
 import { hasEnumSource, hasParamDerivation } from "./jobDefinitionParamRegistry";
 import { AXES, isAxis, resolveValue, type Axis } from "./vocabulary";
 
@@ -164,15 +164,15 @@ export const JOB_DEFINITION_SPECS: Readonly<Record<string, JobDefinitionSpec>> =
     name: "Stock screener",
     version: 4,
     description:
-      "stockscr — the ten-node generic stock screen: feed → store → enrich → store → analyze → store → generate → store → deliver → store. Each stage is one engine node running a generic family step; the run's parameters ride every stage, and the builder computes the family job ids per command (provider + universe → feed job → derived chain) and injects them into the per-node params. Every producing stage is followed by a real store stage (store.apply, #6833): the store node verifies the stage's persisted output through its D1 dataset port and records its counts/refs as its own checkpointed stage output — recording is a stage, never a display synthesis. The generate → store node records the canonical row id + per-format R2 keys as its refs. The deliver node runs generic deliver.apply with the screener marker (flipped in 6c #5885); the generate node hands it the delivery payload + canonical report id, and the door stamps the id onto the market outcome. The deliver → store node (#6895) verifies the delivery artifact through the delivery-dataset port and records channels delivered/skipped, reports delivered, and suppressed claims as its stage output, so run detail shows delivery evidence from a real stage.",
+      "stockscr — the ten-node generic stock screen: feed → store → enrich → store → analyze → store → generate → store → deliver → store. Each stage is one engine node running a generic family step; the run's parameters ride every stage, and the builder computes the family job ids per command (provider + universe → feed job → derived chain) and injects them into the per-node params. Every producing stage is followed by a real store stage (store.apply, #6833): the store node verifies the stage's persisted output through its D1 dataset port and records its counts/refs as its own checkpointed stage output — recording is a stage, never a display synthesis. The generate → store node records the canonical row id + per-format R2 keys as its refs. The deliver node runs generic deliver.apply with the screener marker (flipped in 6c #5885); the generate node hands it the delivery payload + canonical report id, and the door stamps the id onto the market outcome. The deliver → store node (#6895) verifies the delivery artifact through the delivery-dataset port and records channels delivered/skipped, reports delivered, and suppressed claims as its stage output, so run detail shows delivery evidence from a real stage. The enrich and analyze nodes run the generic steps (flipped in #5827, slice 6): enrich.apply with the hand-off param, analyze.apply with inputMode handOff — the bespoke enrich.screener / analyze.screener steps no longer ride the definition (retired in slice 7, #5828).",
     stages: [
       { kind: "feed", step: "feed.pull" },
       { kind: "store", step: "store.apply", params: { storeOf: "feed" } },
-      { kind: "enrich", step: "enrich.screener" },
+      { kind: "enrich", step: "enrich.apply", params: { handOff: true } },
       { kind: "store", step: "store.apply", params: { storeOf: "enrich" } },
       {
         kind: "analyze",
-        step: "analyze.screener",
+        step: "analyze.apply",
         params: { ruleSets: ["screen", "factors"], inputMode: "handOff" },
       },
       { kind: "store", step: "store.apply", params: { storeOf: "analyze" } },

@@ -7,7 +7,7 @@
  */
 
 import { ACCOUNT_TYPES } from "./accountBindings";
-import { isRetryBucketName, RETRY_BUCKET_NAMES } from "../config/supraflo/pipelinePolicy";
+import { isRetryBucketName, RETRY_BUCKET_NAMES } from "../supra/supraflo/config/pipelinePolicy";
 import type { StageRetryBucket } from "../workflows/stageRunnerPorts";
 
 // Issue #6466 part 4 — re-exported so the execution view (and any other
