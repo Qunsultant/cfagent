@@ -522,7 +522,11 @@ export async function runPaymentWorkflowFlow(
    * The emit is awaited behind a swallow, so a seam failure cannot alter
    * the flow's outcome.
    */
-  const doStep = async <T,>(stageId: PaymentStepId, fn: () => Promise<T>): Promise<T> => {
+  const doStep = async <T,>(
+    stageId: PaymentStepId,
+    fn: () => Promise<T>,
+    rollbackOptions?: { rollback: (ctx: { error: Error; output: T | undefined }) => Promise<void> },
+  ): Promise<T> => {
     const result = await step.do(stageId, paymentStepDurability(stageId), async () => {
       try {
         return await fn();
@@ -532,7 +536,7 @@ export async function runPaymentWorkflowFlow(
         }
         throw err;
       }
-    });
+    }, rollbackOptions);
     try {
       await deps.stageBoundary?.({ stageId });
     } catch {
@@ -622,9 +626,8 @@ export async function runPaymentWorkflowFlow(
       // its rollback handler records the compensation if a later
       // step fails permanently (platform runs rollbacks in reverse
       // step-start order).
-      await step.do(
+      await doStep(
         "record-checkout",
-        paymentStepDurability("record-checkout"),
         () =>
           deps.recordEvent({
             runRequestId: params.runRequestId,

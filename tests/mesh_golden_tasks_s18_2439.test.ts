@@ -668,7 +668,7 @@ function makeTradeHarness() {
     });
     const step = {
       waitForEvent: async () => ({ payload: await eventPromise }),
-      do: async (_name: string, _config: unknown, fn: () => Promise<unknown>) => fn(),
+      do: async (_name: string, fn: () => Promise<unknown>) => fn(),
     };
     const run: TradeRuntimeRun = { params, state: "awaiting", done: Promise.resolve() };
     run.done = runTradeApprovalFlow(env as Env, params, step as never).then(
@@ -816,7 +816,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
       checkout: gateCheckoutPorts,
     });
     const step: PaymentWorkflowStep = {
-      do: async (_name, fn) => fn(),
+      do: async (_name, _config, fn) => fn(),
       waitForEvent: async (name) => {
         if (name === "await-payment-approval") return { payload: { approved: true, approverId: LOGIN } };
         if (name === "await-payment-verified") return { payload: { sessionId: "cs_test_s18" } };
