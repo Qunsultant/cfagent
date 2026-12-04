@@ -584,7 +584,7 @@ export interface Env {
   OUTBOUND_RATE_LIMIT_MAX_WAIT_MS?: string;
   // Issue #6278 — the pipeline policy's per-fetch timeout budget
   // in ms (optional; default 15000 — see
-  // src/config/supraflo/pipelinePolicy.ts resolveFetchTimeoutMs). The
+  // src/supraflo/config/pipelinePolicy.ts resolveFetchTimeoutMs). The
   // provider reads this same knob for the per-request
   // AbortSignal.timeout in throttledFetch; the settings key
   // pipeline.fetchTimeoutMs overrides it where the resolver runs.
@@ -706,7 +706,7 @@ export interface Env {
   // owner-set). FEED_JOB_RESIDENCY: "workflow" (R2, the
   // preferred default) | "host" (R1) | "in-memory" (R3),
   // case-insensitive with padded values accepted. Resolution
-  // lives in src/config/supraflo/feedJobResidency.ts; an undeclared
+  // lives in src/supraflo/config/feedJobResidency.ts; an undeclared
   // value refuses by name. No production value is set here:
   // unset resolves to workflow.
   FEED_JOB_RESIDENCY?: string;

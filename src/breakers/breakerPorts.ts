@@ -34,7 +34,7 @@
  */
 
 import type { MessageEnvelope } from "../messaging/messagingPorts";
-import type { RetryPolicy } from "../config/supraflo/pipelinePolicy";
+import type { RetryPolicy } from "../supraflo/config/pipelinePolicy";
 import { InMemoryCircuitBreaker } from "./inMemoryBreakerAdapter";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

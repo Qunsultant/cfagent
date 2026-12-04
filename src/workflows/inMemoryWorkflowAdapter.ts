@@ -84,7 +84,7 @@ import {
   SCREENER_SERVE_STEP,
   SCREENER_STORE_STEP,
 } from "../services/screenerPipelineJobs";
-import { DEFAULT_PIPELINE_POLICY } from "../config/supraflo/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY } from "../supraflo/config/pipelinePolicy";
 import {
   runScreenOnGenericHost,
   type ScreenerEngineStep,
