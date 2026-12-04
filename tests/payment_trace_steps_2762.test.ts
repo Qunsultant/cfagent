@@ -142,7 +142,7 @@ function fakeStep(script: StepScript = {}): PaymentWorkflowStep {
       if (script.verifiedTimeout) throw new Error("waitForEvent timed out");
       return { payload: script.verified ?? { claimTxHash: "0xabc" } };
     },
-    do: async (_name: string, fn: () => Promise<unknown>) => fn(),
+    do: async (_name: string, _config: unknown, fn: () => Promise<unknown>) => fn(),
   } as PaymentWorkflowStep;
 }
 

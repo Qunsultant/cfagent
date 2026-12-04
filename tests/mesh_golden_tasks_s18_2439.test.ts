@@ -668,7 +668,7 @@ function makeTradeHarness() {
     });
     const step = {
       waitForEvent: async () => ({ payload: await eventPromise }),
-      do: async (_name: string, fn: () => Promise<unknown>) => fn(),
+      do: async (_name: string, _config: unknown, fn: () => Promise<unknown>) => fn(),
     };
     const run: TradeRuntimeRun = { params, state: "awaiting", done: Promise.resolve() };
     run.done = runTradeApprovalFlow(env as Env, params, step as never).then(

@@ -59,7 +59,7 @@ function fakeStep(verified: Record<string, string> = { sessionId: "cs_test_123",
       if (name.includes("approval")) return { payload: { approved: true, approverId: "u1" } };
       return { payload: verified };
     },
-    async do<T>(_name: string, fn: () => Promise<T>): Promise<T> {
+    async do<T>(_name: string, _config: unknown, fn: () => Promise<T>): Promise<T> {
       return fn();
     },
   };
