@@ -304,7 +304,7 @@ describe("flow + native gate + extractCheckoutId", () => {
         if (name.includes("approval")) return { payload: { approved: true } };
         return { payload: { sessionId: "mem_cs_run-1", paymentIntentId: "pi_mem_run-1" } };
       },
-      async do<T>(_name: string, fn: () => Promise<T>): Promise<T> {
+      async do<T>(_name: string, _config: unknown, fn: () => Promise<T>): Promise<T> {
         return fn();
       },
     };

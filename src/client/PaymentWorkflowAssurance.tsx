@@ -219,10 +219,11 @@ export async function runAssuranceScenario(cfg: FakeConfig): Promise<ScenarioRes
       }
       return { payload: { claimTxHash: "0xabc-fake" } };
     },
-    do: async <T,>(name: string, fn: () => Promise<T>): Promise<T> => {
+    do: async <T,>(name: string, _config: unknown, fn: () => Promise<T>): Promise<T> => {
       trace.push(`do ${name}`);
       return fn();
     },
+    sleepUntil: async () => {},
   };
   try {
     const outcome = await runPaymentWorkflowFlow(

@@ -82,7 +82,7 @@ async function harness(approvalPayload: Record<string, unknown>) {
       if (name.includes("approval")) return { payload: approvalPayload };
       return { payload: { claimTxHash: "0xabc" } };
     },
-    async do<T>(_name: string, fn: () => Promise<T>): Promise<T> {
+    async do<T>(_name: string, _config: unknown, fn: () => Promise<T>): Promise<T> {
       return fn();
     },
   };
