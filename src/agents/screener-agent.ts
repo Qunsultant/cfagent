@@ -42,16 +42,10 @@ import {
 import type { FeedSentimentRow } from "../data/feedDatasetPorts";
 import { createScreenRunLockPort } from "../data/createScreenRunLockPorts";
 import type { ScreenRunLockPort } from "../data/screenRunLockPorts";
-import { createUserRequestQuotaPort } from "../data/createUserRequestQuotaPorts";
-import { createD1UserRequestQuotaPort } from "../data/d1UserRequestQuotaAdapter";
-import type {
-  UserRequestQuotaAsyncPort,
-  UserRequestQuotaPort,
-} from "../data/userRequestQuotaPorts";
+import { createD1QuotaPort } from "../data/d1QuotaAdapter";
+import type { UserRequestQuotaAsyncPort } from "../data/userRequestQuotaPorts";
 import {
-  checkAndChargeUserRequestQuota,
   checkAndChargeUserRequestQuotaAsync,
-  getUserRequestQuotaUsage,
   getUserRequestQuotaUsageAsync,
   quotaWindowEndForKey,
   resolveUserRequestQuota,
@@ -1102,24 +1096,6 @@ export class ScreenerAgent extends PortThink {
     return this.screenRunLockCache;
   }
 
-  private userRequestQuotaCache: UserRequestQuotaPort | null = null;
-
-  /**
-   * Issue #2842: the per-user report-run quota counters behind
-   * their port, composed over this instance's own storage —
-   * the same residency as the screen lock (the instance IS the
-   * user partition). The accessor is synchronous and memoized;
-   * composition executes nothing.
-   */
-  private userRequestQuota(): UserRequestQuotaPort {
-    if (!this.userRequestQuotaCache) {
-      this.userRequestQuotaCache = createUserRequestQuotaPort(
-        this.ctx.storage.sql,
-      );
-    }
-    return this.userRequestQuotaCache;
-  }
-
   private userRequestQuotaAsyncCache: UserRequestQuotaAsyncPort | null = null;
 
   /**
@@ -1127,12 +1103,19 @@ export class ScreenerAgent extends PortThink {
    * residency charges the same #2842 pool through the async
    * port. An unbound AGENT_DB fails closed through the gate's
    * unavailable mapping (the port's first call throws).
+   * Issue #7173 — the port is the consolidated D1 quota
+   * adapter (`D1QuotaPort`): the same D1 ledger charge,
+   * plus the consolidated `iaaa_user_quotas` counter
+   * maintained as a derived projection. The DO-backed sync
+   * accessor is retired (its only callers were already the
+   * async path; the sync port is retained in place, unread
+   * by production).
    */
   private userRequestQuotaAsync(): UserRequestQuotaAsyncPort {
     if (!this.userRequestQuotaAsyncCache) {
       const d1 = (this.env as { AGENT_DB?: D1Database }).AGENT_DB;
       this.userRequestQuotaAsyncCache = d1
-        ? createD1UserRequestQuotaPort(d1)
+        ? createD1QuotaPort(d1)
         : {
             ensureSchema: async () => {
               throw new Error("AGENT_DB unbound: user request quota ledger unavailable");

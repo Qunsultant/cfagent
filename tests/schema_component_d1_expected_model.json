@@ -7542,6 +7542,49 @@
         }
       ],
       "constraints": {}
+    },
+    "iaaa_user_quotas": {
+      "columns": [
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "window",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "used",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "limit",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "window_start_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "window_end_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "internal_user_id",
+            "window"
+          ]
+        }
+      }
     }
   },
   "indexes": {

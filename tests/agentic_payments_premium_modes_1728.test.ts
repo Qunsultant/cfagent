@@ -630,8 +630,11 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
     // Issue #2408: the route meters served calls through ctx.sql —
     // the production host always supplies it (makePremiumRouteContext),
     // so this route-level served expectation supplies it too.
+    // #7173: the premium quota gate fails closed without a bound
+    // AGENT_DB — the production host always supplies it, so this
+    // route-level served expectation supplies it too.
     const routeCtx: any = {
-      env: mockEnv,
+      env: { ...mockEnv, AGENT_DB: new MockD1Database() },
       sql: new MockSqlStorage(),
       getOrm: () => orm,
       getScreenerAgent: () => ({}) as any,

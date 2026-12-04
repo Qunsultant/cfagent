@@ -473,7 +473,6 @@ export async function handlePremiumRoutes(
         // unattributable request does not run unaccounted.
         const quota = await chargePremiumQuota({
           env: deps.env,
-          sql: deps.sql,
           userLogin,
           kind: PREMIUM_QUOTA_KINDS.optionsScan,
           runId: crypto.randomUUID(),
@@ -624,7 +623,6 @@ export async function handlePremiumRoutes(
         // budget per payer across the premium routes, never an unaccounted run.
         const quota = await chargePremiumQuota({
           env: deps.env,
-          sql: deps.sql,
           userLogin,
           kind: PREMIUM_QUOTA_KINDS.marketResearch,
           runId: crypto.randomUUID(),

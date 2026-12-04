@@ -125,11 +125,11 @@ export function clearSessionCookie(): string {
 
 /**
  * The SessionStore Durable Object handle for the families
- * that have NOT moved to D1 yet (delegations, quotas, and
- * the other not-yet-moved stores). Sessions themselves NO
- * LONGER live here (#6989, #6803), nor do memberships
- * (#7036), access requests (#7143), or proposals/denials
- * (#7143): the factories below read and write D1
+ * that have NOT moved to D1 yet (delegations, and the other
+ * not-yet-moved stores). Sessions themselves NO LONGER live
+ * here (#6989, #6803), nor do memberships (#7036), access
+ * requests (#7143), proposals/denials (#7143), or quotas
+ * (#7173): the factories below read and write D1
  * unconditionally, and an unbound AGENT_DB is a
  * configuration error, not a fallback to this handle. This
  * export stays until the last family leaves the DO; its
