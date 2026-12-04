@@ -19,7 +19,7 @@ import {
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
-import { ANALYZE_SCREENER_STEP } from "../src/services/analyzePipelineJobs";
+import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
 import {
   buildScreenerJobDefinition,
   createScreenerStepRegistryRetired5828,
@@ -364,7 +364,7 @@ describe("goal definition builder (#5873)", () => {
     );
   });
 
-  it("a market command builds the flipped market spec: ten generic nodes, analyze node is analyze.screener", () => {
+  it("a market command builds the flipped market spec: ten generic nodes, analyze node is analyze.apply", () => {
     const raw = buildScreenerJobDefinition(marketCommand()) as any;
     expect(raw.name).toBe("Screener — screen-manual-5873");
     const kinds: string[] = [];
@@ -378,8 +378,11 @@ describe("goal definition builder (#5873)", () => {
     // The 6b3 flip #5884: the market spec is v2, five generic
     // nodes — the goal branch (3b) pinned the market spec
     // unchanged, and the flip is the change that un-pins it.
+    // Issue #5827 (slice 6): the analyze node is now the
+    // generic analyze.apply — the bespoke analyze.screener
+    // no longer rides the market definition.
     expect(kinds).toEqual(["feed", "store", "enrich", "store", "analyze", "store", "generate", "store", "deliver", "store"]);
-    expect(stepsByKind.get("analyze")).toBe(ANALYZE_SCREENER_STEP);
+    expect(stepsByKind.get("analyze")).toBe(ANALYZE_APPLY_STEP);
   });
 });
 

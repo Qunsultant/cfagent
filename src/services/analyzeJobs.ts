@@ -381,7 +381,8 @@ export const ANALYZE_JOB_DEFAULTS = {
 /** The default rule-set configuration: the four generic sets.
  *  The screener sets ("screen", "factors", #5824 3a) are NOT
  *  default — they run only where the screener application asks
- *  for them (analyze.screener passes ruleSets explicitly),
+ *  for them (the spec's analyze node passes ruleSets explicitly
+ *  to analyze.apply since slice 6, #5827),
  *  because they read screener features no generic dataset
  *  carries. */
 export const ANALYZE_DEFAULT_RULE_SETS: readonly string[] = [

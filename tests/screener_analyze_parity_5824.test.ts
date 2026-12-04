@@ -4,8 +4,13 @@
  * generic analyze application: the "screen" + "factors" rule sets in
  * computeAnalysis, the parent-hand-off input mode (the gather output's
  * quotes mapped to enriched rows — peRatio lives in the quote fields,
- * not as a persisted enrich feature), and the "analyze.screener" step
- * registered alongside analyze.apply.
+ * not as a persisted enrich feature), and the hand-off mode on
+ * analyze.apply (selected with `inputMode: "handOff"`).
+ *
+ * Issue #5827 (slice 6) moved the hand-off onto the generic step:
+ * the bespoke "analyze.screener" step is retained (registered
+ * beside it, for slice 7 #5828 to retire) but no longer rides the
+ * spec — the step tests drive analyze.apply.
  *
  * The parity pin: the bespoke path (screenWithQuotes → buildAllStocks
  * → attachFactorGrades → selectStandouts) and the generic path (the
@@ -26,7 +31,9 @@ import {
   type AnalyzeJobDefinition,
 } from "../src/services/analyzeJobs";
 import {
+  ANALYZE_APPLY_STEP,
   ANALYZE_SCREENER_STEP,
+  registerAnalyzeStep,
   registerScreenerAnalyzeStep,
 } from "../src/services/analyzePipelineJobs";
 import { JobStepRegistry } from "../src/services/jobPipelineSteps";
@@ -300,12 +307,20 @@ describe("screener analyze parity — bespoke vs generic (#5824 3a)", () => {
     );
   });
 
-  it("the analyze.screener step runs the hand-off mode and persists the artifact", async () => {
+  it("the analyze.apply step runs the hand-off mode and persists the artifact", async () => {
     const quotes = universeQuotes();
     const analyzedStore = new InMemoryAnalyzedDatasetStore();
     const registry = new AnalyzeJobRegistry();
     registry.register(def());
     const steps = new JobStepRegistry();
+    registerAnalyzeStep(steps, {
+      registry,
+      enrichedStore: null,
+      analyzedStore,
+    });
+    expect(steps.has(ANALYZE_APPLY_STEP)).toBe(true);
+    // Issue #5827: the bespoke step is retained beside the
+    // generic one (for slice 7 #5828 to retire).
     registerScreenerAnalyzeStep(steps, {
       registry,
       enrichedStore: null,
@@ -314,7 +329,7 @@ describe("screener analyze parity — bespoke vs generic (#5824 3a)", () => {
     expect(steps.has(ANALYZE_SCREENER_STEP)).toBe(true);
     expect(ANALYZE_SCREENER_STEP).toBe("analyze.screener");
 
-    const result = await steps.resolve(ANALYZE_SCREENER_STEP)(
+    const result = await steps.resolve(ANALYZE_APPLY_STEP)(
       stepCtx({
         jobId: JOB,
         params: { analyzeJobId: JOB, inputMode: "handOff", ruleSets: ["screen", "factors"] },
@@ -346,13 +361,13 @@ describe("screener analyze parity — bespoke vs generic (#5824 3a)", () => {
     const registry = new AnalyzeJobRegistry();
     registry.register(def());
     const steps = new JobStepRegistry();
-    registerScreenerAnalyzeStep(steps, {
+    registerAnalyzeStep(steps, {
       registry,
       enrichedStore: null,
       analyzedStore: null,
     });
     await expect(
-      steps.resolve(ANALYZE_SCREENER_STEP)(
+      steps.resolve(ANALYZE_APPLY_STEP)(
         stepCtx({
           jobId: JOB,
           params: { analyzeJobId: JOB, inputMode: "handOff" },
@@ -363,13 +378,13 @@ describe("screener analyze parity — bespoke vs generic (#5824 3a)", () => {
 
     const analyzedStore = new InMemoryAnalyzedDatasetStore();
     const steps2 = new JobStepRegistry();
-    registerScreenerAnalyzeStep(steps2, {
+    registerAnalyzeStep(steps2, {
       registry,
       enrichedStore: null,
       analyzedStore,
     });
     await expect(
-      steps2.resolve(ANALYZE_SCREENER_STEP)(
+      steps2.resolve(ANALYZE_APPLY_STEP)(
         stepCtx({
           jobId: JOB,
           params: { analyzeJobId: JOB, inputMode: "handOff" },

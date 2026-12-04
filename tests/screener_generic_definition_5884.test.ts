@@ -7,9 +7,13 @@
  * broker substitution forbidden by #5517).
  *
  * - Five nodes, 1:1 with the v2 "screener" spec: feed
- *   `feed.pull`, enrich `enrich.screener`, analyze
- *   `analyze.screener`, generate `generate.apply`, deliver
- *   `deliver.apply` (flipped in 6c #5885; bespoke
+ *   `feed.pull`, enrich `enrich.apply` (with the `handOff:
+ *   true` param, flipped in slice 6 #5827 — the bespoke
+ *   `enrich.screener` no longer rides the market
+ *   definition), analyze `analyze.apply` (flipped in slice
+ *   6 #5827 — the bespoke `analyze.screener` no longer
+ *   rides the market definition), generate `generate.apply`,
+ *   deliver `deliver.apply` (flipped in 6c #5885; bespoke
  *   `screener.deliver` no longer rides the market
  *   definition).
  * - Job ids derive per command: provider =
@@ -34,8 +38,8 @@
 import { describe, expect, it } from "vitest";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { FEED_PULL_STEP } from "../src/services/feedPipelineJobs";
-import { ENRICH_SCREENER_STEP } from "../src/services/enrichPipelineJobs";
-import { ANALYZE_SCREENER_STEP } from "../src/services/analyzePipelineJobs";
+import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
+import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
 import { GENERATE_APPLY_STEP } from "../src/services/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "../src/services/deliverPipelineJobs";
 import { STORE_APPLY_STEP } from "../src/services/storePipelineJobs";
@@ -118,9 +122,13 @@ describe("generic definition builder (#5884)", () => {
     expect(nodes.map((n) => n.step)).toEqual([
       FEED_PULL_STEP,
       STORE_APPLY_STEP,
-      ENRICH_SCREENER_STEP,
+      // Issue #5827 (slice 6): the enrich and analyze nodes
+      // are flipped onto the generic steps — the bespoke
+      // enrich.screener / analyze.screener steps no longer
+      // ride the market definition.
+      ENRICH_APPLY_STEP,
       STORE_APPLY_STEP,
-      ANALYZE_SCREENER_STEP,
+      ANALYZE_APPLY_STEP,
       STORE_APPLY_STEP,
       GENERATE_APPLY_STEP,
       STORE_APPLY_STEP,
@@ -140,8 +148,12 @@ describe("generic definition builder (#5884)", () => {
     );
     const byKind = new Map(nodes.map((n) => [n.kind, n.params]));
     expect(byKind.get("feed")).toEqual(expect.objectContaining({ feedJobId: "alpaca-nasdaq100-quotes" }));
+    // Issue #5827 (slice 6): the enrich node carries the
+    // spec's `handOff: true` param — the generic step returns
+    // the gather-shaped hand-off the analyze hand-off mode
+    // consumes, exactly as the bespoke step did.
     expect(byKind.get("enrich")).toEqual(
-      expect.objectContaining({ enrichJobId: "alpaca-nasdaq100-quotes-enrich" }),
+      expect.objectContaining({ enrichJobId: "alpaca-nasdaq100-quotes-enrich", handOff: true }),
     );
     expect(byKind.get("analyze")).toEqual(
       expect.objectContaining({

@@ -15,6 +15,11 @@
  * and the spec-route binder (which already refused undeclared
  * params) is pinned for goalScreen on the "screener" spec, whose
  * declared parameters are universe + deliver only.
+ *
+ * Issue #5827 (slice 6): the market chain's enrich and analyze
+ * nodes are the generic steps (enrich.apply, analyze.apply) — the
+ * refusal moved onto them from the bespoke steps, and this test
+ * drives the generic steps.
  */
 import { describe, expect, it } from "vitest";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
@@ -31,12 +36,12 @@ import {
 } from "../src/services/feedPipelineJobs";
 import {
   registerEnrichStep,
-  ENRICH_SCREENER_STEP,
+  ENRICH_APPLY_STEP,
   type EnrichStepDeps,
 } from "../src/services/enrichPipelineJobs";
 import {
-  registerScreenerAnalyzeStep,
-  ANALYZE_SCREENER_STEP,
+  registerAnalyzeStep,
+  ANALYZE_APPLY_STEP,
   type AnalyzeStepDeps,
 } from "../src/services/analyzePipelineJobs";
 import {
@@ -74,19 +79,19 @@ describe("market refusal of a goalScreen param (#5886)", () => {
   it.each([
     ["feed.pull", () => createFeedStepRegistry({} as unknown as FeedStepDeps).resolve(FEED_PULL_STEP)],
     [
-      "enrich.screener",
+      "enrich.apply",
       () => {
         const registry = createBuiltinStepRegistry();
         registerEnrichStep(registry, {} as unknown as EnrichStepDeps);
-        return registry.resolve(ENRICH_SCREENER_STEP);
+        return registry.resolve(ENRICH_APPLY_STEP);
       },
     ],
     [
-      "analyze.screener",
+      "analyze.apply",
       () => {
         const registry = createBuiltinStepRegistry();
-        registerScreenerAnalyzeStep(registry, {} as unknown as AnalyzeStepDeps);
-        return registry.resolve(ANALYZE_SCREENER_STEP);
+        registerAnalyzeStep(registry, {} as unknown as AnalyzeStepDeps);
+        return registry.resolve(ANALYZE_APPLY_STEP);
       },
     ],
     [
@@ -107,19 +112,19 @@ describe("market refusal of a goalScreen param (#5886)", () => {
   it.each([
     ["feed.pull", () => createFeedStepRegistry({} as unknown as FeedStepDeps).resolve(FEED_PULL_STEP)],
     [
-      "enrich.screener",
+      "enrich.apply",
       () => {
         const registry = createBuiltinStepRegistry();
         registerEnrichStep(registry, {} as unknown as EnrichStepDeps);
-        return registry.resolve(ENRICH_SCREENER_STEP);
+        return registry.resolve(ENRICH_APPLY_STEP);
       },
     ],
     [
-      "analyze.screener",
+      "analyze.apply",
       () => {
         const registry = createBuiltinStepRegistry();
-        registerScreenerAnalyzeStep(registry, {} as unknown as AnalyzeStepDeps);
-        return registry.resolve(ANALYZE_SCREENER_STEP);
+        registerAnalyzeStep(registry, {} as unknown as AnalyzeStepDeps);
+        return registry.resolve(ANALYZE_APPLY_STEP);
       },
     ],
     [
