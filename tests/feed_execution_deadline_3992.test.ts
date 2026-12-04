@@ -53,7 +53,7 @@ import {
   ensureFeedPipelineJobs,
 } from "../src/services/feedPipelineJobs";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { FEED_JOB_TIMEOUTS } from "../src/config/supraflo/feedJobTimeouts";
+import { FEED_JOB_TIMEOUTS } from "../src/supra/supraflo/config/feedJobTimeouts";
 import type {
   DataProvider,
   DataResult,

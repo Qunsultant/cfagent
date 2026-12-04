@@ -153,7 +153,9 @@ export function buildCanonicalIndexText(report: {
   body: string;
 }): string {
   const { source, summary, title } = report;
-  if (source === "options_research") {
+  // SupraDoc #7152: the writer records source "research" (the type);
+  // old rows carry "options_research" — both summarize the same way.
+  if (source === "options_research" || source === "research") {
     const parsed = parseBody(report.body);
     const ideas = Array.isArray(parsed.ideas) ? parsed.ideas : [];
     const ideaText = ideas

@@ -29,7 +29,7 @@ import {
   type WorkflowEventWaitStep,
 } from "./workflowEventWait";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
-import { JobPipelineError } from "../config/supraflo/jobPipelineConfig";
+import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
 import {

@@ -62,8 +62,8 @@ import { createJobPipelineControl } from "../services/jobPipelineControlFactory"
 import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
 import type { JobStepContext } from "../services/jobPipelineSteps";
 import { FEED_PULL_STEP } from "../services/feedPipelineJobs";
-import { ENRICH_SCREENER_STEP } from "../services/enrichPipelineJobs";
-import { ANALYZE_SCREENER_STEP } from "../services/analyzePipelineJobs";
+import { ENRICH_SCREENER_STEP, ENRICH_APPLY_STEP } from "../services/enrichPipelineJobs";
+import { ANALYZE_SCREENER_STEP, ANALYZE_APPLY_STEP } from "../services/analyzePipelineJobs";
 import { GENERATE_APPLY_STEP } from "../services/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "../services/deliverPipelineJobs";
 import { STORE_APPLY_STEP } from "../services/storePipelineJobs";
@@ -84,7 +84,7 @@ import {
   SCREENER_SERVE_STEP,
   SCREENER_STORE_STEP,
 } from "../services/screenerPipelineJobs";
-import { DEFAULT_PIPELINE_POLICY } from "../config/supraflo/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY } from "../supra/supraflo/config/pipelinePolicy";
 import {
   runScreenOnGenericHost,
   type ScreenerEngineStep,
@@ -288,6 +288,11 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
     // is enrich.screener — the same canned pass-through; the
     // market definition no longer names screener.gather.
     registry.register(ENRICH_SCREENER_STEP, gatherHandler);
+    // #5827 (slice 6): the market definition's enrich node is
+    // now the generic enrich.apply — the same canned
+    // pass-through (the bespoke registration above stays for
+    // the goal leg's legacy callers until slice 7 retires it).
+    registry.register(ENRICH_APPLY_STEP, gatherHandler);
 
     const analysisHandler = async (ctx: JobStepContext) => {
       const prior = priorFor<Record<string, unknown>>(ctx.input, ctx.shardKey);
@@ -354,6 +359,11 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
     // market-only runner call; the goal branch never reaches
     // it, exactly as the bespoke analysis never did).
     registry.register(ANALYZE_SCREENER_STEP, analysisHandler);
+    // #5827 (slice 6): the market definition's analyze node is
+    // now the generic analyze.apply — the same canned handler
+    // (the bespoke registration above stays for the goal leg's
+    // legacy callers until slice 7 retires it).
+    registry.register(ANALYZE_APPLY_STEP, analysisHandler);
 
     const goalHandler = async (ctx: JobStepContext) => {
       const prior = priorFor<Record<string, unknown>>(ctx.input, ctx.shardKey);

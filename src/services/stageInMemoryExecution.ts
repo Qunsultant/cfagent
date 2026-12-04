@@ -8,7 +8,7 @@ import {
   type JobExecutionMode,
 } from "../data/jobPipelinePorts";
 import { createJobPipelineControl } from "./jobPipelineControlFactory";
-import { buildEphemeralGuaranteeNotice } from "../config/supraflo/jobPipelineConfig";
+import { buildEphemeralGuaranteeNotice } from "../supra/supraflo/config/jobPipelineConfig";
 import type { JobStepRegistry } from "./jobPipelineSteps";
 
 export interface RunStageInMemoryInput {

@@ -673,7 +673,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_run_aliases: { layer: ["src/data/doSqliteRunRegistryAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_policy_verdicts: { layer: ["src/data/doSqlitePolicyVerdictAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
-  // #7146: migration 0106's CREATE TABLE + indexes live in
+  // #7146: migration 0108's CREATE TABLE + indexes live in
   // d1Catalogue.ts, so it joins the layer (same precedent as
   // mas_opportunity_scans / mas_discovery_runs).
   mas_report_confirmations: { layer: ["src/data/doSqliteReportConfirmationAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
@@ -1134,7 +1134,12 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // DO-backed access-request and generic-family paths. iaaaLogin.ts drops
   // its single sessionFamilyPorts site the same way (it composes
   // the D1 family ports + the D1 alias kv now).
-  ["src/security/session.ts", "sessionFamilyPorts", 4],
+  // #7143: access requests now route to D1 unconditionally too
+  // (wiredAccessRequestStore returns the D1 store, no longer
+  // composing sessionFamilyPorts), leaving three sites: the
+  // sessionStore funnel, the definition, and the generic-family
+  // listing fallback.
+  ["src/security/session.ts", "sessionFamilyPorts", 3],
   ["src/security/session.ts", "wiredAccessRequestStore", 1],
   ["src/security/session.ts", "wiredMembershipStore", 1],
   // Added for issue #3113 (#945 Q5): the rotation env adapter lists

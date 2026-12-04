@@ -100,7 +100,7 @@ import {
   type JobStageView,
 } from "../services/jobPipelineEngine";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
-import { JobPipelineError } from "../config/supraflo/jobPipelineConfig";
+import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
 import {
   buildOptionsChainJobDefinition,

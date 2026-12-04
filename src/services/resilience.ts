@@ -16,7 +16,7 @@
  * assert the schedule without waiting.
  */
 
-import type { RetryPolicy } from "../config/supraflo/pipelinePolicy";
+import type { RetryPolicy } from "../supra/supraflo/config/pipelinePolicy";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 

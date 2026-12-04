@@ -29,7 +29,7 @@
 import type { SqlStorage } from "../orm";
 import type { Env } from "../types";
 import { YahooFinanceProvider } from "../services/marketDataResearch";
-import { DEFAULT_PIPELINE_POLICY, type RetryPolicy } from "../config/supraflo/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY, type RetryPolicy } from "../supra/supraflo/config/pipelinePolicy";
 import { withRetry } from "../services/resilience";
 import { createYahooDataProvider, verifyYahooDataProvider } from "./dataProviders/adapters";
 import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";

@@ -413,12 +413,21 @@ describe("screener-report parity with the bespoke step (#5825)", () => {
     expect(document.rows.map((r) => r.symbol)).toEqual(
       bespokeRows.slice(1).map((r) => r[col("Symbol")]),
     );
+    // SupraDoc (#7152): the bespoke CSV renders through the one
+    // tabular renderer, whose OWASP sanitization prefixes a
+    // formula-like string cell with "'". The MSFT row's negative
+    // composite score is such a cell (leading "-"), so it renders
+    // as "'-20" while the document-model side renders the raw
+    // "-20"; the underlying score is unchanged.
+    expect(bespokeRows[2]![col("Score")]).toBe("'-20");
     for (const [i, row] of document.rows.entries()) {
       const b = bespokeRows[i + 1]!;
       const g = genericRows[i + 1]!;
       expect(g[gcol("symbol")]).toBe(b[col("Symbol")]);
       expect(g[gcol("last_price")]).toBe(b[col("Price")]);
-      expect(g[gcol("composite_score")]).toBe(b[col("Score")]);
+      // The score parity below compares the underlying value, with
+      // the sanitization prefix stripped (see the assertion above).
+      expect(g[gcol("composite_score")]).toBe(b[col("Score")].replace(/^'/, ""));
     }
     // Same opportunities: the top by composite is the bespoke standout.
     expect(document.inputSummary.topByComposite.map((t) => t.symbol)).toEqual(

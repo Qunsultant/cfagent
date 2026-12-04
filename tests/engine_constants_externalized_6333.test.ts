@@ -11,7 +11,7 @@ import {
   PIPELINE_POLICY_SETTING_KEYS,
   resolvePipelinePolicy,
   validatePipelinePolicySetting,
-} from "../src/config/supraflo/pipelinePolicy";
+} from "../src/supra/supraflo/config/pipelinePolicy";
 import { stageMaxParallel, type StageRunnerStage } from "../src/workflows/stageRunnerPorts";
 
 describe("#6333 engine constants externalized through pipeline policy", () => {

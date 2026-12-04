@@ -72,7 +72,7 @@ import {
   type OpportunityScanResult,
 } from "../trading";
 import { getSymbolEventCalendar } from "./eventCalendar";
-import { resolvePipelinePolicy } from "../config/supraflo/pipelinePolicy";
+import { resolvePipelinePolicy } from "../supra/supraflo/config/pipelinePolicy";
 import { SHARD_RETRY_BUCKET } from "./shardJobs";
 import { withRetry } from "./resilience";
 import { getReportPdf, putReportPdf } from "./reportBlobStore";

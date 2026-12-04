@@ -141,7 +141,7 @@ const setHitl = (agent: OrchestratorAgent, enabled: boolean) =>
 /** Canonical rows in D1, newest first (exactly one reportId per store). */
 const reportRows = (env: Env) => listScheduledReports(env as never);
 
-// #7146: confirmation holds live in D1 (migration 0106) when AGENT_DB
+// #7146: confirmation holds live in D1 (migration 0108) when AGENT_DB
 // is bound — the DO SQLite table is frozen and unread. Read the holds
 // from the D1 mock instead of the DO store. The D1 table is created
 // lazily on first adapter use, so a flow that creates no hold (HITL
@@ -317,7 +317,7 @@ describe("Issue #308 — one canonical report copy", () => {
     const emailSend = vi.fn(async () => true);
     const { agent, mock } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     // Insert a legacy-shaped row directly: no report_id, full payload.
-    // #7146: the row lives in D1 (migration 0106) — the DO table is
+    // #7146: the row lives in D1 (migration 0108) — the DO table is
     // frozen and unread, so the legacy SHAPE (embedded payload) is
     // what this pins, not the DO store. Ensure the D1 schema first
     // (it is created lazily on first adapter use).

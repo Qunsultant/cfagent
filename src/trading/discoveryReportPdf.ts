@@ -162,3 +162,56 @@ export async function generateDiscoveryReportPdf(input: DiscoveryReportInput): P
   return doc.save();
 }
 
+/**
+ * SupraDoc content registration (#7152): the discovery
+ * content model is the discovery run input itself
+ * (DiscoveryReportInput) — the run facts the report renders.
+ * generateDiscoveryReportPdf above is the type's PDF format
+ * renderer (wrapped by the engine's contentRenderers.ts);
+ * this function is the registration call site the engine
+ * calls with its content registry.
+ *
+ * Contract note: the design note (supradoc-build-log
+ * 2026-12-03) states the registry as "type → content
+ * renderer" but names no method; this helper binds to a
+ * registerContentRenderer(type, renderer) method structurally.
+ * src/supra/supradoc/registry.ts does not exist yet in this
+ * branch (only pdfConformance.ts has landed) — the engine
+ * subagent confirms or adjusts this one call when wiring
+ * contentRenderers.ts. No second registry is created here:
+ * the registry object is a parameter, never constructed.
+ */
+export function registerDiscoveryContentRenderer(
+  registry: {
+    registerContentRenderer: (
+      type: string,
+      renderer: (input: unknown) => unknown,
+    ) => void;
+  },
+): void {
+  registry.registerContentRenderer("discovery", (input) =>
+    toDiscoveryContentModel(input),
+  );
+}
+
+/**
+ * Validate an engine input into the discovery content model.
+ * A shape that is not a discovery run input is refused by
+ * name — never cast blindly into the renderer.
+ */
+export function toDiscoveryContentModel(input: unknown): DiscoveryReportInput {
+  const report = (input ?? {}) as Partial<DiscoveryReportInput>;
+  if (
+    !report ||
+    typeof report !== "object" ||
+    typeof report.runId !== "string" ||
+    !Array.isArray(report.symbols) ||
+    !Array.isArray(report.outcomes)
+  ) {
+    throw new Error(
+      "SUPRADOC_DISCOVERY_CONTENT_INVALID: the discovery content renderer needs a DiscoveryReportInput (runId, symbols, outcomes) — refusing to render another shape as a discovery report.",
+    );
+  }
+  return report as DiscoveryReportInput;
+}
+
