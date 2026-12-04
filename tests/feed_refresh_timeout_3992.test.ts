@@ -50,7 +50,7 @@ import {
   YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
   YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
 } from "../src/services/feedJobs";
-import { FEED_JOB_TIMEOUTS } from "../src/supraflo/config/feedJobTimeouts";
+import { FEED_JOB_TIMEOUTS } from "../src/supra/supraflo/config/feedJobTimeouts";
 import type {
   DataNewsArticle,
   DataProvider,

@@ -32,7 +32,7 @@ import {
 import {
   JobPipelineError,
   resolveJobDefinition,
-} from "../src/supraflo/config/jobPipelineConfig";
+} from "../src/supra/supraflo/config/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   type JobStepContext,

@@ -36,7 +36,7 @@
 
 import type { ScreenerRunResult } from "../agents/screener-agent";
 import { codedMessage } from "../outcomes/outcomeAspects";
-import { resolvePipelinePolicy } from "../supraflo/config/pipelinePolicy";
+import { resolvePipelinePolicy } from "../supra/supraflo/config/pipelinePolicy";
 import { getReportPdf, putReportPdf } from "./reportBlobStore";
 import { withRetry } from "./resilience";
 import {

@@ -561,7 +561,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/services/optionsAuthFreshness.ts",
   "src/services/optionsRunEmail.ts",
   "src/services/optionsServeRecord.ts",
-  "src/supraflo/config/pipelinePolicy.ts",
+  "src/supra/supraflo/config/pipelinePolicy.ts",
   "src/services/reflection.ts",
   "src/services/refundService.ts",
   "src/services/reportAiSearchIndex.ts",

@@ -11,9 +11,9 @@ const SUPRAFLO_CONFIG_FILES = [
 ];
 
 describe("SupraFlo config directory singularity (#6899)", () => {
-  it("capability config files live only in src/supraflo/config", () => {
+  it("capability config files live only in src/supra/supraflo/config", () => {
     for (const file of SUPRAFLO_CONFIG_FILES) {
-      expect(existsSync(join("src/supraflo/config", file)), file).toBe(true);
+      expect(existsSync(join("src/supra/supraflo/config", file)), file).toBe(true);
       expect(existsSync(join("src/services", file)), file).toBe(false);
       expect(existsSync(join("src/config", file)), file).toBe(false);
       expect(existsSync(join("src/config/supraflo", file)), file).toBe(false);
@@ -29,6 +29,7 @@ describe("SupraFlo config directory singularity (#6899)", () => {
       "../config/screenerExecutionMode\"",
       "../../config/screenerExecutionMode\"",
       "config/supraflo/",
+      "src/supraflo/config/",
     ];
     const scan = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

@@ -49,7 +49,7 @@ import {
   FEED_JOB_TIMEOUTS,
   resolveFeedJobTimeouts,
   type FeedJobTimeouts,
-} from "../supraflo/config/feedJobTimeouts";
+} from "../supra/supraflo/config/feedJobTimeouts";
 import {
   ETF_EXCLUDE_SYMBOLS,
   INDEX_REFRESH_INDICES,

@@ -315,6 +315,27 @@ src/
 └── server.ts               # composition entry: thin router to hub workers over portable contracts (see §5)
 ```
 
+### Standard capability layout (decided 2026-12-04)
+
+Every capability directory uses one standard layout; capability-specific core directories are named for the capability's own semantics and map onto `core/`:
+
+```text
+src/supra/<capability>/
+  config/      Capability configuration as data (SupraSet discipline):
+               definitions, defaults, parameters — seeded to D1,
+               UX-manageable; executable code holds logic only.
+  core/        The capability's semantics (SupraFlo: engine/, stages/,
+               residency/, records/ — see supraflo.md §11).
+  ports/       Named interfaces the capability exposes and consumes.
+  adapters/    Implementations of ports against platform services
+               (D1, R2 bucket, Workflow runtime, providers).
+  doors/       Ingress adapters (API, MCP, chat, schedule, webhook)
+               that validate and route into core; doors execute nothing.
+  index.ts     The capability surface other capabilities and hubs import.
+```
+
+Migration start (owner, 2026-12-04): SupraFlo configuration is the first occupant (`src/supra/supraflo/config/`), ahead of the hub-by-hub cutover; the deferred ruling above stands for domain code and worker cutovers.
+
 Each `src/platforms/<hub>/` holds **only that hub's domain code**: its routes/doors, agents, UX surfaces, composition glue, and tests, plus its worker entry and config (`wrangler.jsonc`: worker name the lowercase hub name, e.g. `orghub`; `main` the hub's entry; route the hub's subdomain). Capability implementations live in `src/supra/<capability>/` and never in a hub directory; a hub that needs a capability imports it from `src/supra/<capability>/` or calls it through the explicit contract (§5). Shared platform resources are **bound by name, not duplicated**: every worker that needs them binds the same D1 `AGENT_DB`, the same R2 `REPORTS_BUCKET`, and the same Analytics Engine dataset.
 
 ### Principles
