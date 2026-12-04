@@ -57,9 +57,14 @@ import {
   type AnalyzeStepDeps,
 } from "./analyzePipelineJobs";
 import {
-  registerGenerateStep,
   type GenerateStepDeps,
 } from "./generatePipelineJobs";
+// SupraDoc #7152 — the ONE generate.apply handler. The composition
+// registers it (not the legacy registerGenerateStep): a step naming
+// a generateJobId delegates to the legacy handler through
+// deps.legacy (the compat path, preserving the generated-dataset
+// contract); a type-only step runs the SupraDoc engine.
+import { registerSupraDocGenerateStep } from "../supra/supradoc/generateApply";
 import {
   registerStoreStep,
   type StoreStepDeps,
@@ -602,7 +607,23 @@ export function createPipelineStepRegistry(
   registerEnrichStep(registry, enrichDeps);
   if (analyzeDeps) registerAnalyzeStep(registry, analyzeDeps);
   if (analyzeDeps) registerScreenerAnalyzeStep(registry, analyzeDeps);
-  if (generateDeps) registerGenerateStep(registry, generateDeps);
+  // SupraDoc #7152 — the ONE generate.apply registration. The
+  // legacy handler is the compat implementation behind it
+  // (deps.legacy): generate-job steps delegate to runGenerateJob
+  // and keep the generated-dataset contract; type-only steps run
+  // the SupraDoc engine; the writer rides generateDeps
+  // (supraDocWriter, env-bound by the host's generate-step deps
+  // builder) so the engine path stores its canonical row + blobs.
+  if (generateDeps)
+    registerSupraDocGenerateStep(registry, {
+      registry: generateDeps.registry,
+      analyzedStore: generateDeps.analyzedStore,
+      shardsFor: generateDeps.shardsFor,
+      legacy: generateDeps,
+      ...(generateDeps.supraDocWriter
+        ? { writer: generateDeps.supraDocWriter }
+        : {}),
+    });
   registerStoreStep(
     registry,
     storeDeps ?? {

@@ -11,8 +11,13 @@ Updated 2026-12-03 (#7107): SupraRes, SupraSoc, SupraSub, SupraRev, and
 SupraMkt seated in the map — §1 to twenty-eight names, §2 definitions
 table to twenty-nine rows. SupraSku's §1 seat remains open.
 Updated 2026-12-03 (#7107): SupraSku seated in §1, the residency table,
-and the §4 availability table — §1 to twenty-nine names; the §1 seat
-flagged open in the previous update is now closed.
+and the §4 availability table — §1 to thirty names (29 ownable
+capabilities + the SupraWay catalogue, which is not a capability); the §1
+seat flagged open in the previous update is now closed.
+Verified 2026-12-03 (#7152): §1 holds 30 names under SupraHub (29 ownable
+capabilities + the SupraWay catalogue); §2, §4, the Capability × W matrix,
+and the Cloudflare-stack mapping each hold 30 rows on the same 30 names;
+SupraDoc is seated in all of them (TekHub, the 29th ownable capability).
 **Owner direction 2026-11-30 (#6947):** name the UX capability **SupraExp** — the UX
 platform, agentic, independently deployable, highly cohesive, loosely coupled,
 composable — and make it prominent in this record. Its account lives in
@@ -65,7 +70,8 @@ SupraLab (the company)
 ```
 
 - **SupraLab** is the company. **SupraHub** is its platform — the boundary containing
-  the thirty capabilities above. SupraHub is not a thirty-first capability and not an
+  the thirty names above (29 ownable capabilities + the SupraWay pattern
+  catalogue, which is not a capability). SupraHub is not a thirty-first capability and not an
   executor.
 - **SupraFlo** is the entire workflow capability: the j-stack core plus the
   residency/host/platform composition around it. **j-stack** names only the core
@@ -331,7 +337,7 @@ Alignment with [`ADD.md`](../architecture/enterprise/ADD.md) is explicit:
 Divergences flagged by name, not silently adopted:
 
 1. **Capability count:** ADD §7.2 follows the fifteen-name map. This record now
-   names thirty capabilities. ADD §7.2/§7.3 need a follow-up crosswalk
+   names thirty names (29 ownable capabilities + the SupraWay catalogue). ADD §7.2/§7.3 need a follow-up crosswalk
    update; this PR does not rewrite ADD.
 2. **Ledger ownership:** ADD §7.2 assigns D1 run-ledger wording to SupraFlo and
    ledger/audit/lineage to SupraLin. #7013 splits ledger ownership to SupraRec;
@@ -439,6 +445,6 @@ capability and sequence views live in [`supraflo.md`](supraflo.md) §1–§2 and
 6. Orchestration Core relationship diagram — SupraTik/SupraQue/SupraFlo directed edges.
 7. SupraHub capability map — the pre-#7013 fifteen-capability snapshot by layer with supports-today status.
 
-Only diagram 7 included all fifteen pre-#7013 capabilities; the current thirty-capability map is §2–§4 above. Diagrams 5–6 show the
+Only diagram 7 included all fifteen pre-#7013 capabilities; the current thirty-name map (29 ownable capabilities + the SupraWay catalogue) is §2–§4 above. Diagrams 5–6 show the
 Orchestration Core trio; diagram 3 names SupraHub/SupraLab/SupraFlo; diagrams 1, 2,
 and 4 carry no Supra capability names.

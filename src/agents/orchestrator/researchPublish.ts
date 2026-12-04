@@ -11,9 +11,6 @@ import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../orm";
 import type { Env } from "../../types";
 import { ETradeEmailTradingService } from "../../trading";
-import { codedMessage } from "../../outcomes/outcomeAspects";
-import { storeReportAtGeneration } from "../../services/scheduledReports";
-import { researchReportToStoreInput } from "../../workflows/researchCanonicalLeg";
 import { deliverGatedSlack } from "../../services/gatedSlackDelivery";
 import {
   evaluateResearchOutcome,
@@ -22,7 +19,7 @@ import {
 import type { ResearchAgent } from "../research-agent";
 import type { ResearchReport } from "../../services/researchPipeline";
 import type { ResearchFeedStageOutput } from "../../services/researchFeedHandoff";
-import type { ResearchReportArtifactOutcome, ResearchWorkbookOutcome } from "../../trading";
+import type { ResearchReportArtifactOutcome } from "../../trading";
 import { resolveCopilotTradingSelection } from "../copilotTradingMode";
 import { resolveTenantBroker } from "../../services/tenantProviders";
 import { resolveSharedTradingEnvironment } from "../../server/routes/handlers/brokerEnvironment";
@@ -78,90 +75,147 @@ export interface ResearchPublishDeps {
 }
 
 /**
- * Issue #2167: generate the run's full document set and store the canonical
- * row that carries it.
- *
- * Parity with every other report path: PDF (via the #1641 generate stage —
- * ReportAssetAgent stays the single PDF owner), XLSX and CSV (via the
- * ResearchAgent workbook seam), each with its own status and error, all
- * recorded on one owner-scoped `options_research` row.
- *
- * The row is written AFTER generation, because the canonical store is
- * insert-only per generation id: writing it first (as before) left the row
- * permanently keyless even though a PDF was delivered.
- *
- * Never throws: a run whose documents all failed still gets its record.
+ * SupraDoc #7152 (named removal): generateAndStoreResearchReport was
+ * removed — it generated the PDF (generateReportStage), the workbook +
+ * CSV (ResearchAgent.generateAndStoreResearchArtifacts) and the
+ * canonical row (storeReportAtGeneration) inside the publish leg's
+ * agent turn. Generation + the canonical row now belong to the
+ * generate.apply stage body (src/supra/supradoc/generateApply.ts);
+ * the publish leg consumes the stage's output through
+ * runSupraDocResearchGenerate below. The deliver leg is untouched.
  */
-export async function generateAndStoreResearchReport(
-  // #6983: the composed pair leads every handler signature. This
-  // function reads no mode values and no identity, so the pair is
-  // unused here.
-  execution: ExecutionContext | undefined,
-  universal: UniversalEnvContext | undefined,
+
+/** The publication shape the publish/deliver legs consume. */
+interface ResearchPublication {
+  reportId: string | null;
+  created: boolean;
+  artifacts: ResearchReportArtifactOutcome;
+}
+
+/**
+ * Map a generate stage's output into the publication shape. Accepts
+ * both shapes the leg can receive: the generate.apply step's raw
+ * output (formats matrix + per-format keys) and an already-mapped
+ * publication (a caller that ran the stage first). Unknown/missing
+ * fields read as failed, never as generated.
+ */
+function publicationFromGenerateStageOutput(output: unknown): ResearchPublication {
+  const out = (output !== null && typeof output === "object" ? output : {}) as Record<
+    string,
+    unknown
+  >;
+  const existing = out.artifacts;
+  if (
+    existing !== null &&
+    typeof existing === "object" &&
+    typeof (existing as Record<string, unknown>).pdfStatus === "string" &&
+    typeof (existing as Record<string, unknown>).xlsxStatus === "string" &&
+    typeof (existing as Record<string, unknown>).csvStatus === "string"
+  ) {
+    return {
+      reportId: typeof out.reportId === "string" ? out.reportId : null,
+      created: out.created === true,
+      artifacts: existing as ResearchReportArtifactOutcome,
+    };
+  }
+  const formats = (out.formats !== null && typeof out.formats === "object" ? out.formats : {}) as Record<
+    string,
+    { status?: unknown; error?: unknown }
+  >;
+  const statusOf = (format: string): "generated" | "failed" =>
+    formats[format]?.status === "generated" ? "generated" : "failed";
+  const pdfKey = typeof out.pdfKey === "string" && out.pdfKey.length > 0 ? out.pdfKey : undefined;
+  const xlsxKey =
+    typeof out.xlsxKey === "string" && out.xlsxKey.length > 0 ? out.xlsxKey : undefined;
+  const csvKey = typeof out.csvKey === "string" && out.csvKey.length > 0 ? out.csvKey : undefined;
+  const errorOf = (format: string): string | undefined => {
+    const error = formats[format]?.error;
+    return typeof error === "string" && error.length > 0 ? error : undefined;
+  };
+  const pdfError = errorOf("pdf");
+  const xlsxError = errorOf("xlsx");
+  const csvError = errorOf("csv");
+  return {
+    reportId: typeof out.reportId === "string" ? out.reportId : null,
+    created: out.created === true,
+    artifacts: {
+      pdfStatus: statusOf("pdf"),
+      xlsxStatus: statusOf("xlsx"),
+      csvStatus: statusOf("csv"),
+      ...(pdfKey ? { pdfKey } : {}),
+      ...(xlsxKey ? { xlsxKey } : {}),
+      ...(csvKey ? { csvKey } : {}),
+      ...(pdfError ? { pdfError } : {}),
+      ...(xlsxError ? { xlsxError } : {}),
+      ...(csvError ? { csvError } : {}),
+    },
+  };
+}
+
+/** The all-failed publication for a generate stage that refused outright. */
+function failedPublication(error: unknown): ResearchPublication {
+  const message = error instanceof Error ? error.message : String(error);
+  return {
+    reportId: null,
+    created: false,
+    artifacts: {
+      pdfStatus: "failed",
+      pdfError: message,
+      xlsxStatus: "failed",
+      xlsxError: message,
+      csvStatus: "failed",
+      csvError: message,
+    },
+  };
+}
+
+/**
+ * SupraDoc #7152 — invoke the generate.apply stage body for a research
+ * report and consume its output as the publication. Generation runs in
+ * the SupraDoc stage body on Workers (deterministic, zero DO), never in
+ * the publish leg's agent turn: the report is the hand-off (the analyze
+ * stage's output), the writer persists blobs + the canonical row from
+ * the leg's env. Throws only when the stage refuses outright (every
+ * requested format failed) — the caller maps that to failed artifacts.
+ */
+async function runSupraDocResearchGenerate(
   deps: ResearchPublishDeps,
-  agent: { generateAndStoreResearchArtifacts: (report: ResearchReport) => Promise<ResearchWorkbookOutcome> },
   report: ResearchReport,
   opts: { trigger: "manual" | "scheduled"; userLogin: string },
-): Promise<{ reportId: string | null; created: boolean; artifacts: ResearchReportArtifactOutcome }> {
-  void execution;
-  void universal;
-  const artifacts: ResearchReportArtifactOutcome = {
-    pdfStatus: "failed",
-    xlsxStatus: "failed",
-    csvStatus: "failed",
-  };
-
-  try {
-    const { generateReportStage } = await import("../../services/unifiedReportPipeline");
-    const staged = await generateReportStage(deps.env as any, {
-      type: "research",
-      trigger: opts.trigger === "scheduled" ? "scheduled" : "manual",
-      result: report,
-      userLogin: opts.userLogin,
-      title: `Options research — ${report.createdAt.slice(0, 10)} (${report.trigger})`,
-      summary: report.summary,
-      timestamp: report.createdAt,
-    });
-    if (staged.pdfStatus === "generated" && staged.pdfKey) {
-      artifacts.pdfKey = staged.pdfKey;
-      artifacts.pdfStatus = "generated";
-    } else {
-      artifacts.pdfError = staged.pdfError ?? codedMessage("FAILURE_REPORT_PDF_GENERATION");
-      structuredLog.warn("researchPublish.research_pdf_stage_failed", {
-        message: "[OrchestratorAgent] Research PDF generation failed:",
-        error: artifacts.pdfError,
-      });
-    }
-  } catch (err) {
-    artifacts.pdfError = codedMessage("FAILURE_REPORT_PDF_GENERATION", err instanceof Error ? err.message : String(err));
-    structuredLog.warn("researchPublish.research_pdf_generation_failed", {
-      message: "[OrchestratorAgent] Research PDF generation failed:",
-      error: err instanceof Error ? err.message : String(err),
-    });
-  }
-
-  try {
-    Object.assign(artifacts, await agent.generateAndStoreResearchArtifacts(report));
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    artifacts.xlsxStatus = "failed";
-    artifacts.xlsxError = codedMessage("FAILURE_REPORT_XLSX_GENERATION", message);
-    artifacts.csvStatus = "failed";
-    artifacts.csvError = codedMessage("FAILURE_REPORT_CSV_GENERATION", message);
-    structuredLog.warn("researchPublish.research_workbook_generation_failed", {
-      message: "[OrchestratorAgent] Research workbook generation failed:",
-      error: message,
-    });
-  }
-
-  const stored = await storeReportAtGeneration(
-    researchReportToStoreInput(report, artifacts, opts.userLogin),
-    deps.env,
+): Promise<ResearchPublication> {
+  const { JobStepRegistry } = await import("../../services/jobPipelineSteps");
+  const { GenerateJobRegistry } = await import("../../services/generateJobs");
+  const { GENERATE_APPLY_STEP, registerSupraDocGenerateStep } = await import(
+    "../../supra/supradoc/generateApply"
   );
-
-  const reportId = stored?.reportId ?? null;
-  const created = stored?.created ?? false;
-  return { reportId, created, artifacts };
+  const registry = new JobStepRegistry();
+  registerSupraDocGenerateStep(registry, {
+    registry: new GenerateJobRegistry(),
+    analyzedStore: null,
+    writer: { env: deps.env },
+  });
+  const step = registry.resolve(GENERATE_APPLY_STEP);
+  const { output } = await step({
+    jobId: `research:${report.runId}`,
+    runId: report.runId,
+    nodePath: "",
+    kind: "generate",
+    stepIndex: 0,
+    item: null,
+    itemIndex: null,
+    items: [],
+    shardKey: null,
+    params: {
+      type: "research",
+      formats: ["pdf", "xlsx", "csv"],
+      userLogin: opts.userLogin,
+    },
+    input: report,
+    now: new Date().toISOString(),
+    trigger: opts.trigger,
+    runKind: "original",
+  });
+  return publicationFromGenerateStageOutput(output);
 }
 
 /**
@@ -173,7 +227,7 @@ export async function generateAndStoreResearchReport(
  * and AI Search read.
  */
 export async function runResearchAndPublish(
-  // #6983: the composed pair leads every handler signature (see generateAndStoreResearchReport).
+  // #6983: the composed pair leads every handler signature (see runResearchAndPublish).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ResearchPublishDeps,
@@ -250,10 +304,18 @@ export async function runResearchAndPublish(
       return { success: false, error: "research_stage_report_missing" };
     }
     if (stage === "generate") {
-      const publication = await generateAndStoreResearchReport(execution, universal, deps, agent, stageReport, {
-        trigger,
-        userLogin: login,
-      });
+      // SupraDoc #7152: the publish leg no longer generates — the
+      // generate.apply stage owns generation + the canonical row.
+      // The leg consumes the stage's output: a caller that already
+      // ran the stage passes its publication; otherwise the leg
+      // invokes the stage body (a Worker service, not the agent
+      // turn) and consumes its output.
+      const publication = selection?.publication
+        ? publicationFromGenerateStageOutput(selection.publication)
+        : await runSupraDocResearchGenerate(deps, stageReport, {
+            trigger,
+            userLogin: login,
+          });
       return {
         success: true,
         reportId: publication.reportId,
@@ -472,10 +534,26 @@ export async function runResearchAndPublish(
     let created = false;
     let artifacts: ResearchReportArtifactOutcome | undefined;
     if (stage !== "analyze") {
-      const publication = await generateAndStoreResearchReport(execution, universal, deps, agent, report, {
-        trigger,
-        userLogin: login,
-      });
+      // SupraDoc #7152: generation runs in the generate.apply stage
+      // body (Worker service), consumed here as the publication. The
+      // leg never throws on a refused stage: a run whose documents
+      // all failed still gets its delivery attempt with failed
+      // artifacts. (The stage writes the canonical row before
+      // refusing on an all-failed render, so the record exists even
+      // when the leg cannot name its id.)
+      let publication: ResearchPublication;
+      try {
+        publication = await runSupraDocResearchGenerate(deps, report, {
+          trigger,
+          userLogin: login,
+        });
+      } catch (err) {
+        structuredLog.warn("researchPublish.research_generation_failed", {
+          message: "[OrchestratorAgent] Research generation failed:",
+          error: err instanceof Error ? err.message : String(err),
+        });
+        publication = failedPublication(err);
+      }
       reportId = publication.reportId;
       created = publication.created;
       artifacts = publication.artifacts;
@@ -636,7 +714,7 @@ export interface ResearchDeliveryOutcome {
  * Best-effort: delivery never fails the run.
  */
 export async function deliverResearchReport(
-  // #6983: the composed pair leads every handler signature (see generateAndStoreResearchReport).
+  // #6983: the composed pair leads every handler signature (see runResearchAndPublish).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ResearchPublishDeps,
@@ -859,7 +937,7 @@ export async function deliverResearchReport(
 
 /** Issue #319: opt-in email delivery of the stored research summary. */
 export async function sendResearchSummaryEmail(
-  // #6983: the composed pair leads every handler signature (see generateAndStoreResearchReport).
+  // #6983: the composed pair leads every handler signature (see runResearchAndPublish).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ResearchPublishDeps,

@@ -51,6 +51,7 @@
     "agents": "0.32.0",
     "ai": "7.0.123",
     "chanfana": "3.4.0",
+    "csv-stringify": "^6.9.0",
     "drizzle-orm": "^0.45.4",
     "hono": "4.13.19",
     "jose": "6.2.17",

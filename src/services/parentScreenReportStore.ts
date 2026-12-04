@@ -2,7 +2,9 @@
  * Issue #6835 (convergence programme #6832, slice 2) — the
  * parent canonical store as a D1 service seam: one canonical
  * mas_reports/agent_reports row per parent screen run, written
- * from env alone through storeReportAtGenerationWithR2. The
+ * from env alone through storeReportAtGeneration (SupraDoc
+ * #7152: the one writer; the retired R2-body spelling is gone —
+ * the row now carries the body inline instead of an R2 pointer).
  * workflow dispatch wires this directly (R2-stays-R2: an
  * R2-started run never crosses to the Orchestrator DO to
  * record its parent row); the Orchestrator door
@@ -17,7 +19,7 @@
 import type { Env } from "../types";
 import type { ParentScreenReportInput } from "../workflows/workflowPorts";
 import { resolveStockReportFormatStatus } from "./stockReportFormatStatus";
-import { storeReportAtGenerationWithR2 } from "./scheduledReports";
+import { storeReportAtGeneration } from "./scheduledReports";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -167,7 +169,12 @@ export async function storeParentScreenReportCanonical(
       },
     },
   ];
-  const stored = await storeReportAtGenerationWithR2(env, {
+  // SupraDoc (#7152): the one writer (storeReportAtGeneration)
+  // replaces the retired R2-body spelling — both delegate to the
+  // same D1 store; the row now carries the body inline (≤200k
+  // chars, the shared cap) instead of an R2 pointer, and reads
+  // resolve both shapes.
+  const stored = await storeReportAtGeneration({
     runId: input.jobId,
     generationId: input.jobId,
     title: input.goalScreen
@@ -232,6 +239,6 @@ export async function storeParentScreenReportCanonical(
       error: c.error,
     },
     createdAt: input.createdAt,
-  });
+  }, env);
   return stored ? { reportId: stored.reportId } : null;
 }

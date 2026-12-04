@@ -61,7 +61,7 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { getReportPdf, r2OnlyBlobMetaStorage } from "../services/reportBlobStore";
 import { runReportPipeline } from "../services/unifiedReportPipeline";
-import { storeReportAtGenerationWithR2 } from "../services/scheduledReports";
+import { storeReportAtGeneration } from "../services/scheduledReports";
 import {
   OpportunityHuntErrorSchema,
   OpportunityHuntReportPdfQuerySchema,
@@ -443,7 +443,12 @@ class HuntReportRoute extends OpenAPIRoute {
       // writer (idempotent on generationId, never throws) replaces
       // the DO storeReportStage call. A missing canonical row never
       // fails a report that already generated.
-      const stored = await storeReportAtGenerationWithR2(c.env, {
+      // SupraDoc (#7152): the one writer (storeReportAtGeneration)
+      // replaces the retired R2-body spelling — both delegate to
+      // the same D1 store; the row now carries the body inline
+      // (≤200k chars, the shared cap) instead of an R2 pointer,
+      // and reads resolve both shapes.
+      const stored = await storeReportAtGeneration({
         runId: `opportunity-hunt:manual:${result.asOf}`,
         generationId,
         userLogin,
@@ -452,7 +457,7 @@ class HuntReportRoute extends OpenAPIRoute {
         summary: result.summary,
         body: result,
         createdAt: new Date().toISOString(),
-      });
+      }, c.env);
       void stored;
       return Response.json({
         ok: true,

@@ -390,7 +390,9 @@ export function buildRunDetail(
   const anyFailed =
     summary.pdfStatus === "failed" || summary.xlsxStatus === "failed" || summary.csvStatus === "failed";
   const isDiscovery = summary.kind === "discovery";
-  const isOodaResearch = summary.source === "options_research";
+  // SupraDoc #7152: the writer records source "research" (the type);
+  // old rows carry "options_research" — both are OODA research here.
+  const isOodaResearch = summary.source === "options_research" || summary.source === "research";
   const analysisStatus: RunDetailStageStatus = isOodaResearch
     ? "unknown"
     : summary.status === "failed"

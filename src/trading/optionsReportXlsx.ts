@@ -19,55 +19,29 @@ import type { OptionScreenResult, ScreenedOptionContractItem } from "../types";
 import type { OpportunityScanResult } from "./options/opportunityScanner";
 import type { StrategyCandidate } from "./options/strategyEngine";
 import { buildNamesByStrategyRows } from "./optionsReportMatrix";
+import { buildOptionsTable } from "./screenerReportCsv";
+import { renderTabularXlsx } from "../supra/supradoc/tabular";
 
-function num(value: number | undefined, digits = 2): number | null {
-  return typeof value === "number" && Number.isFinite(value)
-    ? Number(value.toFixed(digits))
-    : null;
-}
-
+/**
+ * SupraDoc (#7152) — Tab 1 ("Screened Contracts") renders through
+ * the one tabular renderer (renderTabularXlsx over
+ * buildOptionsTable). The renderer writes a single-sheet workbook,
+ * so the rendered bytes are read back and the remaining tabs
+ * (summary, matrix, coverage — built below exactly as before)
+ * are appended to that workbook: every sheet's cell values are
+ * unchanged, in the same order. One deliberate formatting-only
+ * difference on Tab 1: the renderer's sheet carries no !cols
+ * widths (the renderer sets none). The 0-contract placeholder
+ * sheet is unchanged (single "Underlying" header + placeholder
+ * row — see buildOptionsTable).
+ */
 export function generateOptionsXlsx(result: OptionScreenResult): Uint8Array {
-  const wb = XLSX.utils.book_new();
-
-  // Tab 1: Screened Contracts
-  const contracts = Array.isArray(result.contracts) ? result.contracts : [];
-  const rows = contracts.map((c) => ({
-    "Underlying": c.underlyingSymbol || c.symbol || "",
-    "Underlying Price": num(c.underlyingPrice),
-    "Type": c.optionType || "",
-    "Strike": num(c.strikePrice),
-    "Expiration": c.expirationDate || "",
-    "DTE": c.daysToExpiration ?? null,
-    "Moneyness": c.moneyness || "",
-    "Bid": num(c.bid),
-    "Ask": num(c.ask),
-    "Last": num((c as { lastPrice?: number }).lastPrice),
-    "Spread %": num(c.spreadPct, 1),
-    "Volume": c.volume ?? null,
-    "Open Interest": c.openInterest ?? null,
-    "Vol/OI": num(c.volumeOiRatio, 2),
-    "IV %": typeof c.impliedVolatility === "number" ? Number((c.impliedVolatility * 100).toFixed(1)) : null,
-    "Delta": num(c.delta, 3),
-    "Gamma": num(c.gamma, 3),
-    "Theta": num(c.theta, 3),
-    "Vega": num(c.vega, 3),
-    "Quote Freshness": c.quoteFreshness || "",
-    "Technical Signal": c.technicalSignal || "",
-    "Highlight": c.highlightReason || "",
-  }));
-  const wsContracts = XLSX.utils.json_to_sheet(
-    rows.length > 0 ? rows : [{ "Underlying": "(no contracts matched)" }]
-  );
-  wsContracts["!cols"] = [
-    { wch: 11 }, { wch: 13 }, { wch: 7 }, { wch: 10 }, { wch: 12 },
-    { wch: 6 }, { wch: 10 }, { wch: 9 }, { wch: 9 }, { wch: 9 },
-    { wch: 9 }, { wch: 10 }, { wch: 12 }, { wch: 8 }, { wch: 8 },
-    { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 13 },
-    { wch: 18 }, { wch: 40 },
-  ];
-  XLSX.utils.book_append_sheet(wb, wsContracts, "Screened Contracts");
+  const wb = XLSX.read(renderTabularXlsx(buildOptionsTable(result, "xlsx")), {
+    type: "array",
+  });
 
   // Tab 2: Run Summary & Methodology
+  const contracts = Array.isArray(result.contracts) ? result.contracts : [];
   const summaryRows: Array<{ Field: string; Value: string }> = [
     { Field: "Scanned at", Value: result.scannedAt || "" },
     { Field: "Filter summary", Value: result.filterSummary || "" },

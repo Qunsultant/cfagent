@@ -102,7 +102,7 @@ Router: hono is already in your lockfile (transitive). Don't big-bang src/server
 Tables & charts (client): @tanstack/react-table (headless — fits your ui/ primitives and token styling) and lightweight-charts (Apache-2, TradingView) or uPlot (MIT, tiny) for price/IV series. Your current panels hand-roll both.
 Time zones / session boundaries: date-fns + date-fns-tz for the ET midnight token cliff and pre/post-market windows. Temporal is the long-term answer; the polyfill is still heavy for Workers.
 Property-based tests for the parsers you keep: fast-check (MIT). Cron expressions, order-type mapping, and the trigger vocabulary are ideal property targets and would have caught the copilot-into-manual|scheduled break I fixed tonight.
-CSV: csv-stringify for report output, papaparse for inbound. You write both by hand today.
+CSV: csv-stringify for report output, papaparse for inbound. ADOPTED 2026-12-03 (#7152, owner decision: use csv-stringify if needed) — csv-stringify is the SupraDoc CSV renderer; the hand-rolled report CSV writer is replaced, not kept.
 Schema pins / fixture hashes / census — bespoke by design; they're the guard rails that caught three real defects this week.
 Schedule watchdog, saga/workflow orchestration — Cloudflare Workflows + DO alarms are the right substrate; adding a workflow library on top would fight the platform.
 Structured logging + OTel pipeline — consolidated (#5082/#5083) on the module logger seam; no new logging library adopted (FOSS logging duplicates the existing capability — ADR 0034 D4).
@@ -218,7 +218,7 @@ cron-parser (MIT, ~164 KB) — npm Only if you add schedule preview/next-run com
 
 dayjs (MIT, ~2 KB) — npm For DTE/expiry date math if it grows. Current daysUntil is a few UTC lines; a dependency is not justified yet.
 
-papaparse (MIT) — only for parsing arbitrary user CSV. The report CSV writer is simple escaping; keep it.
+papaparse (MIT) — only for parsing arbitrary user CSV. The report CSV writer was simple escaping; it is replaced by csv-stringify (ADOPTED #7152, 2026-12-03 — see the CSV line above), not kept.
 
 Later-adoption after review
 technicalindicators — 5.1 MB unpacked, CJS/stream-oriented; 

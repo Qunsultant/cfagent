@@ -178,7 +178,7 @@ import {
 } from "./screenerFollowups";
 import { createFollowupDeliveryPort } from "./screenerFollowupDelivery";
 import { deliverDiscoveryDirect } from "./screeningDelivery";
-import { storeReportStage } from "./unifiedReportPipeline";
+import { storeReportAtGeneration } from "./scheduledReports";
 import { storeOptionsCanonicalReport } from "./optionsServeRecord";
 import { registerScreenerPublishers } from "../events/screenerPublishers";
 import {
@@ -4564,7 +4564,18 @@ export class ScheduledTasksService {
         storage: (this.platformDeps as { blobStorage?: unknown } | undefined)?.blobStorage as any,
         input: reportInput,
       });
-      const stored = await storeReportStage(this.orm, {
+      // SupraDoc (#7152): the discovery row writes through the one
+      // writer directly (storeReportAtGeneration in D1) instead of
+      // the retired storeReportStage seam — the seam was a thin
+      // wrapper over this same writer through the ORM facade, so
+      // the store is unchanged. The writer never throws (null on
+      // bad input / unbound AGENT_DB / store error), the row is
+      // idempotent on the generation id, and the env still threads
+      // the AI/Vectorize bindings so the seam indexes this
+      // discovery row at write time. The `if (this.orm)` guard
+      // above is kept: without an ORM the old seam returned null
+      // without attempting the write, and this call preserves that.
+      const stored = await storeReportAtGeneration({
         // Issue #5175 slice 3: the discovery run's id is canonical
         // now (the run store mints through the leaf minter), so the
         // report row uses it directly as its run id, with the

@@ -152,6 +152,10 @@ export function generateStepDepsForWorkflow(
     shardsFor: async (jobId) =>
       (await stores.definitions.getDefinition(jobId))?.config.processing
         .shards ?? [],
+    // SupraDoc #7152 — the one generate.apply handler writes its
+    // canonical row + format blobs through this env (the engine
+    // path's writer); the legacy handler ignores it.
+    supraDocWriter: { env },
   };
 }
 
