@@ -32,7 +32,7 @@
  */
 
 import type { StageName } from "../messaging/messagingPorts";
-import type { PipelinePolicy, RetryPolicy } from "../supraflo/config/pipelinePolicy";
+import type { PipelinePolicy, RetryPolicy } from "../supra/supraflo/config/pipelinePolicy";
 import type { StageStatus } from "../services/stageChain";
 import type { PipelineStage } from "../types";
 import type {

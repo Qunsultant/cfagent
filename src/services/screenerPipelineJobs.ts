@@ -72,7 +72,7 @@ import type {
 } from "../workflows/workflowPorts";
 import type { StockScreenDelivery } from "../workflows/stockScreenRunSpec";
 import type { WorkflowGoalScreenEnvelope } from "../agents/orchestrator/goalScreenDispatch";
-import { screenerDefaultExecutionMode } from "../supraflo/config/screenerExecutionMode";
+import { screenerDefaultExecutionMode } from "../supra/supraflo/config/screenerExecutionMode";
 import { jobDefinitionSpec } from "../config/jobDefinitionCatalog";
 import { FEED_PIPELINE_CATALOG } from "./feedPipelineJobs";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
@@ -103,7 +103,7 @@ import type { AnalyzedDatasetArtifact } from "../data/analyzedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
 import { defaultUniverseId } from "../config/defaultUniverse";
 import type { GoalScreenArtifactOutcome } from "./goalScreenReports";
-import { resolveJobDefinition } from "../supraflo/config/jobPipelineConfig";
+import { resolveJobDefinition } from "../supra/supraflo/config/jobPipelineConfig";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
 import {
   OPTIONS_SCREEN_ROOT_STEP,

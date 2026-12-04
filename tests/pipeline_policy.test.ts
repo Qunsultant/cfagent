@@ -11,7 +11,7 @@ import {
   readPipelineSettings,
   resolvePipelinePolicy,
   shouldNotify,
-} from "../src/supraflo/config/pipelinePolicy";
+} from "../src/supra/supraflo/config/pipelinePolicy";
 
 describe("resolvePipelinePolicy", () => {
   it("defaults: 3 acquisition attempts, notifications fully on", () => {

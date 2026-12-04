@@ -46,7 +46,7 @@ import {
 import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
 import { workflowStatusUrl, WorkflowError } from "../../../workflows/workflowPorts";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
-import { readPipelineSettings, resolveManualDelivery } from "../../../supraflo/config/pipelinePolicy";
+import { readPipelineSettings, resolveManualDelivery } from "../../../supra/supraflo/config/pipelinePolicy";
 import { quotaExceededDetails } from "../../../security/userRequestQuota";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";

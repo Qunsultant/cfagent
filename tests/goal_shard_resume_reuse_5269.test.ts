@@ -53,7 +53,7 @@ import {
   type JobPipelineDeps,
   type JobRunRecorder,
 } from "../src/services/jobPipelineEngine";
-import { JobPipelineError } from "../src/supraflo/config/jobPipelineConfig";
+import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,

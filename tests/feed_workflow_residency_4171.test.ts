@@ -46,7 +46,7 @@ import { createFeedRunSettledObserver } from "../src/services/feedJobOutcomes";
 import {
   resolveFeedJobResidency,
   resolveFeedWorkflowPollMs,
-} from "../src/supraflo/config/feedJobResidency";
+} from "../src/supra/supraflo/config/feedJobResidency";
 import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import {
