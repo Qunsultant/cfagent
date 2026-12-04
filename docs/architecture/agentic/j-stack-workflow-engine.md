@@ -109,11 +109,16 @@ One registry does not mean one step signature. Converging the step
 contracts — so every family runs on the generic steps — is the #4437
 decomposition work, not something the registry gives for free. The
 stock screener is redefined onto the generic steps (#5884,
-#4437 slice 6b3, the flip): the `screener` spec (v2,
-`src/config/jobDefinitionCatalog.ts:147`) is five generic nodes
-— `feed.pull`, `enrich.screener`, `analyze.screener`,
+#4437 slice 6b3, the flip; completed in slice 6, #5827): the
+`screener` spec (v4, `src/config/jobDefinitionCatalog.ts:147`)
+is ten nodes — five generic producing nodes plus a store node
+after each (`#6833`) — `feed.pull`, `enrich.apply` (with the
+`handOff: true` param), `analyze.apply` (params `ruleSets:
+["screen", "factors"]`, `inputMode: "handOff"`),
 `generate.apply`, and `deliver.apply` (the deliver node flipped
-onto the generic step in slice 6c, #5885).
+onto the generic step in slice 6c, #5885). The bespoke
+`enrich.screener` / `analyze.screener` steps no longer ride the
+definition (retained for slice 7, #5828, to retire).
 The options-chain family likewise uses bespoke steps; no other
 family has yet been redefined onto the generic steps.
 
@@ -135,7 +140,7 @@ until slice 7 (#5828) retires it; the feed stage is visible as a
 generic feed step in Workflow Runs.
 
 The screener's market analyze likewise runs as a generic analyze
-application (#5824, slice 3a): the `analyze.screener` step
+application (#5824, slice 3a): the `analyze.apply` step
 (`src/services/analyzePipelineJobs.ts`) applies the `screen` and
 `factors` rule sets over the gather output, mapped to enriched rows
 by `resolveScreenerHandOff` (`src/services/analyzeJobs.ts`) — the
@@ -146,7 +151,8 @@ is summary output, and parity with the bespoke analyze is pinned by
 screen signals, momentum scores, factor grades, standouts). The
 spec pointed its analyze node at `screener.analysis` until slice
 6b3 (#5884) re-pointed the whole market spec onto the generic
-chain; the goal branch and the portfolio modifier are separate
+chain, and at the bespoke `analyze.screener` step until slice 6
+(#5827) folded the hand-off mode into `analyze.apply`; the goal branch and the portfolio modifier are separate
 slices (#5873, #5874).
 
 <!-- 5873: goal branch out of the screener analyze node -->
@@ -162,7 +168,7 @@ output — and `screenAnalysisStage` is market-only. The goal leg
 is a dispatch (quota charge, trade client, goal universe deps,
 options leg, production goal screen), not a computation
 expressible as a generic analyze rule set, so it cannot ride
-`analyze.screener`; the flip (slice 6b3, #5884) re-pointed only
+`analyze.apply`; the flip (slice 6b3, #5884) re-pointed only
 the market spec, and the goal definition is untouched. Parity
 is pinned by
 `tests/screener_goal_definition_5873.test.ts` (goal command →
@@ -223,7 +229,9 @@ none (6b0). Goal commands build the untouched `goalScreen` spec
 dropped. The deliver leg is flipped in 6c (#5885, below);
 the collation is taught the generic shape in 6e (#5922,
 below). The flip also fixed
-`analyze.screener`'s hand-off for sharded runs: the engine hands
+`analyze.apply`'s hand-off for sharded runs (then the bespoke
+`analyze.screener` step; the hand-off branch moved onto the
+generic step in slice 6, #5827): the engine hands
 a sharded unit the per-shard map, and the step unwraps its own
 shard's entry (the bespoke `priorFor` idiom) before resolving
 the hand-off — without it a sharded run failed
@@ -236,6 +244,42 @@ param refused) and the moved pins in
 `tests/screener_substrate_4190.test.ts` /
 `tests/stage_visibility_4365.test.ts`.
 <!-- /5884: the flip — screener spec onto the generic chain -->
+
+<!-- 5827: slice 6 — the redefinition onto the generic registries -->
+Slice 6 (#5827) completes the redefinition 6b3 started: the
+`screener` spec's enrich and analyze nodes run the generic steps
+(`enrich.apply` with the `handOff: true` param,
+`analyze.apply` with `inputMode: "handOff"`), and the bespoke
+`enrich.screener` / `analyze.screener` steps no longer ride the
+definition. The change is the spec plus the step bindings — the
+chaining is not rewritten (nested-chain idiom, shards on every
+node, goal leg, execution mode all stay). The folds are
+param-gated so the families are unaffected: `enrich.apply`
+returns the gather-shaped hand-off only when `params.handOff`
+is `true` (otherwise the enrich summary alone, exactly as
+before), and `analyze.apply` takes the hand-off branch only
+when `params.inputMode` is `"handOff"` (otherwise the persisted
+input, exactly as before). The 6d market refusal moved onto
+the generic steps with the nodes. The goal stock leg
+(`goal.stockLeg`) calls the generic steps too — `enrich.apply`
+with `handOff: true`, `analyze.apply` with the leg's
+`stockLegAnalyzeParams` (which carry `inputMode: "handOff"`) —
+and the in-memory adapter registers its canned handlers under
+the generic step names as well. The bespoke steps stay
+registered (for slice 7, #5828, to retire) but ride nothing:
+no `screener.*` step remains in the `screener` spec. Pinned by
+`tests/screener_generic_chain_5827.test.ts` (no `screener.*`
+step in the spec; the generic steps carry the hand-off) and
+the flipped pins in `tests/screener_generic_definition_5884.test.ts`,
+`tests/screener_enrich_handoff_5883.test.ts`,
+`tests/screener_analyze_parity_5824.test.ts`,
+`tests/screener_market_refusal_5886.test.ts`,
+`tests/screener_goal_definition_5873.test.ts`,
+`tests/goal_stock_leg_generic_6073.test.ts`,
+`tests/screener_store_stages_6833.test.ts`,
+`tests/screener_substrate_4190.test.ts`, and
+`tests/stage_runner_seam_c_2601.test.ts`.
+<!-- /5827: slice 6 — the redefinition onto the generic registries -->
 
 <!-- 5885: the deliver flip — generate→deliver payload mapping + sink wiring -->
 Slice 6c (#5885) flips the deliver node onto generic
@@ -308,8 +352,8 @@ param would ride the generic nodes, which silently ignored it, and
 reach the sink's goal path — which reads `payload.result.goalKind`
 from a goal envelope the generic chain never builds. Now every
 market-only generic step refuses the param at its entry, before
-any fetch or compute: `feed.pull`, `enrich.screener`,
-`analyze.screener`, and `generate.apply` each call
+any fetch or compute: `feed.pull`, `enrich.apply`,
+`analyze.apply`, and `generate.apply` each call
 `refuseGoalScreenParam` (`src/services/jobPipelineSteps.ts`) first
 and fail the run with `GOAL_SCREEN_ON_MARKET_CHAIN`. The shared
 `deliver.apply` step does not refuse — it serves the goal outcome
@@ -408,7 +452,7 @@ output — and `screenAnalysisStage` is market-only. The goal leg
 is a dispatch (quota charge, trade client, goal universe deps,
 options leg, production goal screen), not a computation
 expressible as a generic analyze rule set, so it cannot ride
-`analyze.screener`; the flip (slice 6b3) re-points only the
+`analyze.apply`; the flip (slice 6b3) re-points only the
 market spec's analyze node, and the goal definition is
 untouched. Parity is pinned by
 `tests/screener_goal_definition_5873.test.ts` (goal command →
@@ -480,8 +524,8 @@ the re-pointed 4192 / 5873 goal tests.
 <!-- 6072: goal composition onto engine nodes — end -->
 <!-- 6073: goal stock leg on generic nodes — begin -->
 Slice 6d-b (#6073) re-points the goal stock leg onto the generic
-chain: `goal.stockLeg` runs `feed.pull` → `enrich.screener` →
-`analyze.screener` → `generate.apply` in-process on the captured
+chain: `goal.stockLeg` runs `feed.pull` → `enrich.apply` →
+`analyze.apply` → `generate.apply` in-process on the captured
 registry (function calls, not nodes — the composition state
 threads through the leg, and the builder gives every step on a
 node the same params) and maps the analyzed artifact's standouts
@@ -604,21 +648,25 @@ residencies. Parity is pinned by
 
 <!-- 5883: screener enrich hand-off -->
 The screener's enrich application likewise runs as a generic step
-(#5883, #4437 slice 6a): `enrich.screener`
-(`src/services/enrichPipelineJobs.ts`) sits beside `enrich.apply`
-(the `analyze.ooda` / `analyze.screener` precedent — a separate
-step for a different input/output contract) and runs the enrich job
-identically, but returns the gather-shaped hand-off the
-`analyze.screener` hand-off mode consumes
+(#5883, #4437 slice 6a): `enrich.apply`
+(`src/services/enrichPipelineJobs.ts`) returns the gather-shaped
+hand-off the `analyze.apply` hand-off mode consumes
 (`resolveScreenerHandOff`: an object with `acquired.quotes` plus
-`platformRunId` / `taskId` / `timestamp` lineage) instead of the
-enrich summary alone. The hand-off carries the input feed
+`platformRunId` / `taskId` / `timestamp` lineage) when the run's
+params request it with `handOff: true` — the spec's enrich node
+carries that param since slice 6 (#5827), which folded the
+hand-off into the generic step (the bespoke `enrich.screener`
+step, built beside `enrich.apply` in 6a on the
+`analyze.ooda` / `analyze.screener` precedent, is retained for
+slice 7 #5828 to retire). The hand-off carries the input feed
 artifact's quotes verbatim — the same quotes the bespoke gather's
 `acquired.quotes` carries, since the gather stage spreads its feed
 output — shard-filtered under sharding to exactly the partition
 the enrich job enriched, with the enrich summary riding along so
 the recorded output still carries the run's outcome exactly as
-`enrich.apply` records it. The alternative — persisting the quote
+`enrich.apply` records it. Without the param the step returns the
+enrich summary alone — the enrich family's behavior is unchanged.
+The alternative — persisting the quote
 fields as enrich features — was rejected: `rsi` is a history
 element the default enrich job does not request (it needs the
 history element plus the technicals join, not the quote), it
@@ -627,7 +675,7 @@ persisted mode, against the 3a design), and it changes persisted
 rows for every consumer of the enrich job. Parity is pinned by
 `tests/screener_enrich_handoff_5883.test.ts` (same quotes → same
 `acquired.quotes` hand-off as `screener.gather`, and the hand-off
-drives `analyze.screener` to the same standouts).
+drives `analyze.apply` to the same standouts).
 
 Two decisions ride with this slice. The feed node's freshness
 decision: the re-pointed chain fetches once per run (`feed.pull`)

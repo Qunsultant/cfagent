@@ -90,7 +90,7 @@ import type {
   JobStatusView,
 } from "./jobPipelineEngine";
 import { withSchedulePreserved } from "./jobPipelineEngine";
-import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext } from "./jobPipelineSteps";
+import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext, type JobStepResult } from "./jobPipelineSteps";
 
 /** The step name an enrich job's configuration references. */
 export const ENRICH_APPLY_STEP = "enrich.apply";
@@ -471,12 +471,86 @@ async function resolveEnrichHandOffInput(
  * function exists so a registry built for tests can add the
  * enrich step alone.
  */
+/**
+ * Issue #5827 (#4437 slice 6 — the redefinition): the gather-shaped
+ * hand-off the analyze hand-off mode consumes, shared by the generic
+ * `enrich.apply` step (when the run's params request it with
+ * `handOff: true`) and the bespoke `enrich.screener` step (which
+ * always returns it). The hand-off carries the input artifact's
+ * quotes verbatim — the same quotes the bespoke gather's
+ * `acquired.quotes` carries — shard-filtered under sharding,
+ * exactly the partition the enrich job enriched. The lineage names
+ * the run that produced this hand-off (platformRunId = the pipeline
+ * run id, taskId = the job id, timestamp = the step's run
+ * timestamp), matching the bespoke gather run's lineage shape. The
+ * enrich summary rides along, so the recorded output still carries
+ * the run's outcome exactly as `enrich.apply` records it.
+ */
+async function enrichHandOffResult(
+  deps: EnrichStepDeps,
+  def: EnrichJobDefinition,
+  result: EnrichRunResult,
+  symbols: string[] | undefined,
+  ctx: JobStepContext,
+  descriptorSuffix: string,
+): Promise<JobStepResult> {
+  const inputArtifact = await resolveEnrichHandOffInput(
+    deps.datasetStore!,
+    def,
+    result,
+  );
+  const quotes = symbols
+    ? inputArtifact.quotes.filter((q) => {
+        const symbol = (q as { symbol?: unknown }).symbol;
+        return (
+          typeof symbol === "string" &&
+          symbols.some((s) => s.toUpperCase() === symbol.toUpperCase())
+        );
+      })
+    : inputArtifact.quotes;
+  return {
+    output: {
+      // The gather shape the analyze node reads.
+      acquired: { quotes },
+      platformRunId: ctx.runId,
+      taskId: ctx.jobId,
+      timestamp: ctx.now,
+      // The enrich summary, preserved.
+      ...enrichSummaryOutput(def, result),
+    },
+    descriptor: `enrich ${def.sourceId}/${def.dataset}${descriptorSuffix}: ${result.received}/${result.requested} rows persisted (artifact ${result.artifactId}, input run ${result.inputRunId})`,
+    // Issue #6833 — the enrich counts ride the stage record (#6763).
+    counts: {
+      requested: result.requested,
+      received: result.received,
+      failed: result.failed,
+      outputRows: result.received,
+    },
+    ...(result.artifactId ? { refs: { artifactIds: [result.artifactId] } } : {}),
+  };
+}
+
 export function registerEnrichStep(
   registry: JobStepRegistry,
   deps: EnrichStepDeps,
 ): void {
   registry.register(ENRICH_APPLY_STEP, async (ctx: JobStepContext) => {
-    const { def, result } = await runEnrichStepJob(deps, ENRICH_APPLY_STEP, ctx);
+    // Issue #5886 (6d): the market chain refuses a goalScreen
+    // param by name — a goal run belongs on the goalScreen
+    // definition, never on this step. (Moved here from the
+    // bespoke step in #5827: the market chain's enrich node
+    // is now the generic step.)
+    refuseGoalScreenParam(ctx.params, ENRICH_APPLY_STEP);
+    const { def, result, symbols } = await runEnrichStepJob(deps, ENRICH_APPLY_STEP, ctx);
+    // Issue #5827 (#4437 slice 6): the screener chain requests
+    // the gather-shaped hand-off with the spec's `handOff: true`
+    // param, so the analyze hand-off mode consumes it exactly
+    // as it consumed the bespoke step's. Without the param the
+    // step returns the enrich summary alone — the enrich
+    // family's behavior is unchanged.
+    if (ctx.params.handOff === true) {
+      return enrichHandOffResult(deps, def, result, symbols, ctx, " (screener hand-off)");
+    }
     return {
       output: enrichSummaryOutput(def, result),
       descriptor: `enrich ${def.sourceId}/${def.dataset}: ${result.received}/${result.requested} rows persisted (artifact ${result.artifactId}, input run ${result.inputRunId})`,
@@ -489,18 +563,9 @@ export function registerEnrichStep(
    * but the step returns the gather-shaped hand-off the
    * `analyze.screener` hand-off mode consumes
    * (`resolveScreenerHandOff`, analyzeJobs.ts) instead of the
-   * enrich summary alone. The hand-off carries the input
-   * artifact's quotes verbatim — the same quotes the bespoke
-   * gather's `acquired.quotes` carries (the gather stage
-   * spreads its feed output, so its quotes ARE the feed
-   * stage's quotes) — shard-filtered under sharding, exactly
-   * the partition the enrich job enriched. The lineage names
-   * the run that produced this hand-off (platformRunId = the
-   * pipeline run id, taskId = the job id, timestamp = the
-   * step's run timestamp), matching the bespoke gather run's
-   * lineage shape. The enrich summary rides along, so the
-   * recorded output still carries the run's outcome exactly
-   * as `enrich.apply` records it.
+   * enrich summary alone. Retained for slice 7 (#5828) to
+   * retire: the spec no longer references it since #5827,
+   * and the generic step carries the hand-off (see above).
    */
   registry.register(ENRICH_SCREENER_STEP, async (ctx: JobStepContext) => {
     // Issue #5886 (6d): the market chain refuses a goalScreen
@@ -512,40 +577,7 @@ export function registerEnrichStep(
       ENRICH_SCREENER_STEP,
       ctx,
     );
-    const inputArtifact = await resolveEnrichHandOffInput(
-      deps.datasetStore!,
-      def,
-      result,
-    );
-    const quotes = symbols
-      ? inputArtifact.quotes.filter((q) => {
-          const symbol = (q as { symbol?: unknown }).symbol;
-          return (
-            typeof symbol === "string" &&
-            symbols.some((s) => s.toUpperCase() === symbol.toUpperCase())
-          );
-        })
-      : inputArtifact.quotes;
-    return {
-      output: {
-        // The gather shape the analyze node reads.
-        acquired: { quotes },
-        platformRunId: ctx.runId,
-        taskId: ctx.jobId,
-        timestamp: ctx.now,
-        // The enrich summary, preserved.
-        ...enrichSummaryOutput(def, result),
-      },
-      descriptor: `enrich ${def.sourceId}/${def.dataset} (screener hand-off): ${result.received}/${result.requested} rows persisted (artifact ${result.artifactId}, input run ${result.inputRunId})`,
-      // Issue #6833 — the enrich counts ride the stage record (#6763).
-      counts: {
-        requested: result.requested,
-        received: result.received,
-        failed: result.failed,
-        outputRows: result.received,
-      },
-      ...(result.artifactId ? { refs: { artifactIds: [result.artifactId] } } : {}),
-    };
+    return enrichHandOffResult(deps, def, result, symbols, ctx, " (screener hand-off)");
   });
 }
 

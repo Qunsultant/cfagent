@@ -184,17 +184,20 @@ export const SCREENER_NODE_KINDS = [
  * registerScreenerSteps from this module). Drift fails loudly:
  * the #4365-P04 pin holds these equal to the catalog, and the
  * #5884 definition test holds the built nodes' steps equal to
- * the family constants (FEED_PULL_STEP, ENRICH_SCREENER_STEP,
- * ANALYZE_SCREENER_STEP, GENERATE_APPLY_STEP, DELIVER_APPLY_STEP).
+ * the family constants (FEED_PULL_STEP, ENRICH_APPLY_STEP,
+ * ANALYZE_APPLY_STEP, GENERATE_APPLY_STEP, DELIVER_APPLY_STEP).
  * Issue #5885 (6c): the deliver node runs generic deliver.apply,
  * not the bespoke screener.deliver step (which the goalScreen
- * spec still uses).
+ * spec still uses). Issue #5827 (slice 6): the enrich and
+ * analyze nodes run the generic steps, not the bespoke
+ * enrich.screener / analyze.screener steps (retired in slice
+ * 7, #5828).
  */
 export const SCREENER_NODE_STEPS: Record<(typeof SCREENER_NODE_KINDS)[number], string> = {
   feed: "feed.pull",
   store: "store.apply",
-  enrich: "enrich.screener",
-  analyze: "analyze.screener",
+  enrich: "enrich.apply",
+  analyze: "analyze.apply",
   generate: "generate.apply",
   deliver: "deliver.apply",
 };
@@ -646,15 +649,20 @@ interface GoalStockLegQuote {
  * not a market run; the refusal is not triggered and not
  * weakened. The step names are literals, as in the externalized
  * catalog: their canonical constants are FEED_PULL_STEP
- * (feedPipelineJobs), ENRICH_SCREENER_STEP (enrichPipelineJobs),
- * ANALYZE_SCREENER_STEP (analyzePipelineJobs) and
+ * (feedPipelineJobs), ENRICH_APPLY_STEP (enrichPipelineJobs),
+ * ANALYZE_APPLY_STEP (analyzePipelineJobs) and
  * GENERATE_APPLY_STEP (generatePipelineJobs) — imported
  * constants would cycle through enrichPipelineJobs, which
  * imports this module for registerScreenerSteps. The chain is
  * store-mediated (each step reads the previous step's persisted
  * dataset via latestUsable), so no input threading is needed
  * beyond the analyze hand-off, which consumes the enrich output
- * explicitly (its handOff branch).
+ * explicitly (its handOff branch). Issue #5827 (slice 6): the
+ * leg calls the generic steps — enrich.apply with the spec's
+ * handOff param, analyze.apply with inputMode handOff (via the
+ * stock-leg params) — the bespoke enrich.screener /
+ * analyze.screener steps no longer ride the leg (retired in
+ * slice 7, #5828).
  */
 async function runGoalStockLegOnGenericNodes(args: {
   registry: JobStepRegistry;
@@ -717,13 +725,13 @@ async function runGoalStockLegOnGenericNodes(args: {
     },
     input: undefined,
   });
-  const enrich = await registry.resolve("enrich.screener")({
+  const enrich = await registry.resolve("enrich.apply")({
     ...base,
     kind: "enrich",
-    params: { ...legParams, enrichJobId },
+    params: { ...legParams, enrichJobId, handOff: true },
     input: feed.output,
   });
-  const analyze = await registry.resolve("analyze.screener")({
+  const analyze = await registry.resolve("analyze.apply")({
     ...base,
     kind: "analyze",
     params: { ...legParams, analyzeJobId, ...stockLegAnalyzeParams },

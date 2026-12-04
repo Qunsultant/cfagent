@@ -1,13 +1,16 @@
 // @vitest-environment node
 /**
  * Issue #5883 (#4437 slice 6a) — the analyze node's parent
- * hand-off: the `enrich.screener` step registered beside
- * `enrich.apply` (the analyze.ooda / analyze.screener
- * precedent). It runs the enrich job exactly like
- * `enrich.apply` AND returns the gather-shaped hand-off the
- * `analyze.screener` hand-off mode consumes
+ * hand-off: the `enrich.apply` step returns the gather-shaped
+ * hand-off the analyze hand-off mode consumes
  * (`resolveScreenerHandOff`: an object with `acquired.quotes`
- * plus `platformRunId` / `taskId` / `timestamp` lineage).
+ * plus `platformRunId` / `taskId` / `timestamp` lineage) when
+ * the run's params request it with `handOff: true`. Issue
+ * #5827 (slice 6) moved the hand-off onto the generic step:
+ * the bespoke `enrich.screener` step is retained (registered
+ * beside it, for slice 7 #5828 to retire) but no longer rides
+ * the spec — the tests drive the generic step, and pin the
+ * bespoke registration only as retained.
  *
  * The parity pin: the bespoke gather stage spreads its feed
  * output (`screenGatherStage` returns `{...feedOutput,
@@ -18,7 +21,7 @@
  * out: the hand-off's `acquired.quotes` must deep-equal the
  * seeded feed artifact's quotes, the enriched rows must equal
  * `enrich.apply`'s rows for the same input, and the hand-off
- * must drive `analyze.screener` to the same standouts the
+ * must drive `analyze.apply` to the same standouts the
  * bespoke analyze produces ([AAPL, MSFT, META] — the #5824 3a
  * universe).
  *
@@ -30,7 +33,7 @@
  * slice-1 quote-cache gate provided is accepted as a loss for
  * this slice, with a feed-family freshness check filed as a
  * follow-up. This test pins the one-fetch discipline
- * structurally: `enrich.screener` has no provider dep, so it
+ * structurally: `enrich.apply` has no provider dep, so it
  * cannot fetch — the hand-off comes from the persisted feed
  * artifact, never a live call.
  *
@@ -65,8 +68,8 @@ import {
   type AnalyzeJobDefinition,
 } from "../src/services/analyzeJobs";
 import {
-  ANALYZE_SCREENER_STEP,
-  registerScreenerAnalyzeStep,
+  ANALYZE_APPLY_STEP,
+  registerAnalyzeStep,
 } from "../src/services/analyzePipelineJobs";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import type { DataProviderId, IndexId, QuoteResult } from "../src/trading";
@@ -287,8 +290,8 @@ function enrichDeps(
   };
 }
 
-describe("enrich.screener — the analyze node's parent hand-off (#5883 6a)", () => {
-  it("registers beside enrich.apply with the screener step name", () => {
+describe("enrich.apply hand-off — the analyze node's parent hand-off (#5883 6a, #5827 slice 6)", () => {
+  it("registers the generic step with the hand-off, and retains the bespoke step beside it", () => {
     const steps = new JobStepRegistry();
     registerEnrichStep(steps, {
       registry: buildEnrichJobRegistry({}),
@@ -300,19 +303,44 @@ describe("enrich.screener — the analyze node's parent hand-off (#5883 6a)", ()
     expect(steps.has(ENRICH_APPLY_STEP)).toBe(true);
   });
 
-  it("same quotes → same acquired.quotes hand-off as screener.gather", async () => {
+  it("without handOff: true, enrich.apply returns the summary alone", async () => {
     const quotes = universeQuotes();
-    const { datasetStore, enrichedStore, feedArtifact } = await seededStores(quotes);
+    const { datasetStore, enrichedStore } = await seededStores(quotes);
     const steps = new JobStepRegistry();
     registerEnrichStep(steps, enrichDeps(datasetStore, enrichedStore));
 
-    const result = await steps.resolve(ENRICH_SCREENER_STEP)(
+    const result = await steps.resolve(ENRICH_APPLY_STEP)(
       stepCtx({
         jobId: ENRICH_ID,
         params: {
           enrichJobId: ENRICH_ID,
           elements: [...ENRICH_DEFAULT_ELEMENTS],
           enrichFrom: [],
+        },
+      }) as never,
+    );
+    const output = result.output as Record<string, unknown>;
+    // No hand-off requested: the summary alone — the enrich
+    // family's behavior is unchanged by the #5827 fold.
+    expect(output).not.toHaveProperty("acquired");
+    expect(output.status).toBe("completed");
+    expect(output.received).toBe(6);
+  });
+
+  it("same quotes → same acquired.quotes hand-off as screener.gather", async () => {
+    const quotes = universeQuotes();
+    const { datasetStore, enrichedStore, feedArtifact } = await seededStores(quotes);
+    const steps = new JobStepRegistry();
+    registerEnrichStep(steps, enrichDeps(datasetStore, enrichedStore));
+
+    const result = await steps.resolve(ENRICH_APPLY_STEP)(
+      stepCtx({
+        jobId: ENRICH_ID,
+        params: {
+          enrichJobId: ENRICH_ID,
+          elements: [...ENRICH_DEFAULT_ELEMENTS],
+          enrichFrom: [],
+          handOff: true,
         },
       }) as never,
     );
@@ -357,18 +385,18 @@ describe("enrich.screener — the analyze node's parent hand-off (#5883 6a)", ()
     expect(handOff.inputArtifactId).toBe("engine-run-1");
     expect(handOff.inputRunId).toBe(ENRICH_ID);
 
-    // End to end: the hand-off drives analyze.screener to the
+    // End to end: the hand-off drives analyze.apply to the
     // same standouts the bespoke analyze produces.
     const analyzedStore = new InMemoryAnalyzedDatasetStore();
     const analyzeRegistry = new AnalyzeJobRegistry();
     analyzeRegistry.register(analyzeDef());
     const analyzeSteps = new JobStepRegistry();
-    registerScreenerAnalyzeStep(analyzeSteps, {
+    registerAnalyzeStep(analyzeSteps, {
       registry: analyzeRegistry,
       enrichedStore: null,
       analyzedStore,
     });
-    const analyzed = await analyzeSteps.resolve(ANALYZE_SCREENER_STEP)(
+    const analyzed = await analyzeSteps.resolve(ANALYZE_APPLY_STEP)(
       stepCtx({
         jobId: ANALYZE_ID,
         params: { analyzeJobId: ANALYZE_ID, inputMode: "handOff", ruleSets: ["screen", "factors"] },
@@ -390,7 +418,7 @@ describe("enrich.screener — the analyze node's parent hand-off (#5883 6a)", ()
     const steps = new JobStepRegistry();
     registerEnrichStep(steps, enrichDeps(datasetStore, enrichedStore));
 
-    const result = await steps.resolve(ENRICH_SCREENER_STEP)(
+    const result = await steps.resolve(ENRICH_APPLY_STEP)(
       stepCtx({
         jobId: ENRICH_ID,
         shardKey: "0",
@@ -399,6 +427,7 @@ describe("enrich.screener — the analyze node's parent hand-off (#5883 6a)", ()
           elements: [...ENRICH_DEFAULT_ELEMENTS],
           enrichFrom: [],
           shards: ["0", "1"],
+          handOff: true,
         },
       }) as never,
     );
@@ -419,7 +448,7 @@ describe("enrich.screener — the analyze node's parent hand-off (#5883 6a)", ()
     registerEnrichStep(steps, enrichDeps(datasetStore, enrichedStore));
 
     await expect(
-      steps.resolve(ENRICH_SCREENER_STEP)(
+      steps.resolve(ENRICH_APPLY_STEP)(
         stepCtx({
           jobId: ENRICH_ID,
           params: { enrichJobId: "no-such-enrich-job", enrichFrom: [] },
@@ -434,7 +463,7 @@ describe("enrich.screener — the analyze node's parent hand-off (#5883 6a)", ()
       enrichedStore,
     });
     await expect(
-      noDatasetSteps.resolve(ENRICH_SCREENER_STEP)(
+      noDatasetSteps.resolve(ENRICH_APPLY_STEP)(
         stepCtx({
           jobId: ENRICH_ID,
           params: { enrichJobId: ENRICH_ID, enrichFrom: [] },
@@ -445,7 +474,7 @@ describe("enrich.screener — the analyze node's parent hand-off (#5883 6a)", ()
     const noEnrichedSteps = new JobStepRegistry();
     registerEnrichStep(noEnrichedSteps, enrichDeps(datasetStore, null));
     await expect(
-      noEnrichedSteps.resolve(ENRICH_SCREENER_STEP)(
+      noEnrichedSteps.resolve(ENRICH_APPLY_STEP)(
         stepCtx({
           jobId: ENRICH_ID,
           params: { enrichJobId: ENRICH_ID, enrichFrom: [] },
@@ -458,7 +487,7 @@ describe("enrich.screener — the analyze node's parent hand-off (#5883 6a)", ()
     const emptySteps = new JobStepRegistry();
     registerEnrichStep(emptySteps, enrichDeps(emptyDataset, emptyEnriched));
     await expect(
-      emptySteps.resolve(ENRICH_SCREENER_STEP)(
+      emptySteps.resolve(ENRICH_APPLY_STEP)(
         stepCtx({
           jobId: ENRICH_ID,
           params: { enrichJobId: ENRICH_ID, enrichFrom: [] },
