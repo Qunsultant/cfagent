@@ -24,7 +24,6 @@ const read = (relativePath: string) =>
 
 const supradocDoc = read("docs/supra/supradoc.md");
 const unifiedPipeline = read("src/services/unifiedReportPipeline.ts");
-const contentRenderersSrc = read("src/supra/supradoc/contentRenderers.ts");
 
 function section(doc: string, startMarker: string, endMarker: string): string {
   const start = doc.indexOf(startMarker);
@@ -171,7 +170,12 @@ describe("registration completeness", () => {
     expect(() => registries.formatRendererFor("pdf")).toThrowError(/pdf/);
   });
 
-  it("names every existing PDF generator in the registrations — a generator added without registration fails this pin", () => {
+  // #1023 one PDF path: generators are invoked ONLY through the
+  // pipeline's generateReportPdf dispatch, so this pin asserts each
+  // generator name in the dispatch — not in contentRenderers.ts,
+  // which names report types, not generators. A generator added
+  // without a dispatch branch fails this pin.
+  it("names every existing PDF generator in the one dispatch — a generator added without a dispatch branch fails this pin", () => {
     const generatorFiles = [
       "src/trading/screenerReportPdf.ts",
       "src/trading/researchReportPdf.ts",
@@ -192,8 +196,8 @@ describe("registration completeness", () => {
     expect(generators.size).toBeGreaterThan(0);
     for (const name of generators) {
       expect(
-        contentRenderersSrc,
-        `PDF generator ${name} exists but is not registered in contentRenderers.ts`,
+        unifiedPipeline,
+        `PDF generator ${name} exists but has no branch in the one PDF dispatch (generateReportPdf, unifiedReportPipeline.ts)`,
       ).toContain(name);
     }
   });
