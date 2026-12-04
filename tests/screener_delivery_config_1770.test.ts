@@ -7,6 +7,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { checkScreenerDeliveryConfig } from "../src/services/screenerDeliveryConfig";
 import { publishScreenerCompleted, publishScreenerFailed } from "../src/events/screenerPublishers";
+import { MockD1Database } from "./mock-d1";
 import type { ScreenerCompletedEvent, ScreenerFailedEvent } from "../src/events/screenerEvents";
 
 vi.mock("agents", () => ({
@@ -185,6 +186,10 @@ describe("bus publishers surface missing email transport (#1770 slice B)", () =>
     const env = {
       APP_BASE_URL: "https://example.invalid",
       DASHBOARD_API_KEY_IS_A2A_TOKEN: "test-token",
+      // Issue #7165 (SupraPub): delivery claims through the D1 store, so
+      // the cfpay email leg needs AGENT_DB bound — without it delivery is
+      // refused (fail closed) and the email never sends.
+      AGENT_DB: new MockD1Database(),
     } as any;
     await publishScreenerCompleted({ env, userLogin: "trader1" }, completedEvent());
     expect(mockCfpaySendEmail).toHaveBeenCalled();
