@@ -76,7 +76,7 @@ import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts
 import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";
 import { createCaptureWiredFeedProvider } from "../services/feedProviderWiring";
 import { feedRunSettledObserverForEnv } from "../services/feedRunSettledObserverWiring";
-import { resolveFeedJobTimeouts } from "../config/supraflo/feedJobTimeouts";
+import { resolveFeedJobTimeouts } from "../supraflo/config/feedJobTimeouts";
 import type { FeedStepDeps } from "../services/feedPipelineJobs";
 import { createEnrichedDatasetAdapter } from "../data/createEnrichedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
@@ -103,7 +103,7 @@ import type { JobEventSender } from "../services/jobPipelineEngine";
 import type { JobPipelineTerminateRun } from "../services/jobPipelineEngine";
 import type { JobPipelineRestartRun } from "../services/jobPipelineEngine";
 import { sendManagedWorkflowEvent, terminateManagedWorkflowInstance, restartManagedWorkflowInstance, type ManagedWorkflowBinding } from "./workflowInstanceSeam";
-import { JobPipelineError } from "../config/supraflo/jobPipelineConfig";
+import { JobPipelineError } from "../supraflo/config/jobPipelineConfig";
 import {
   runJobPipelineWorkflowFlow,
   type JobPipelineWorkflowPayload,

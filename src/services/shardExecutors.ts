@@ -44,7 +44,7 @@ import {
   SHARD_RETRY_BUCKET,
   shardProvenanceIds,
 } from "./shardJobs";
-import { resolvePipelinePolicy } from "../config/supraflo/pipelinePolicy";
+import { resolvePipelinePolicy } from "../supraflo/config/pipelinePolicy";
 import {
   buildDataProviderPorts,
   type DataProviderPorts,

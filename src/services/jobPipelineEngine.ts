@@ -107,7 +107,7 @@ import {
   mergeJobConfigPatch,
   resolveExecutionMode,
   resolveJobDefinition,
-} from "../config/supraflo/jobPipelineConfig";
+} from "../supraflo/config/jobPipelineConfig";
 import type { JobStepContext, JobStepRegistry } from "./jobPipelineSteps";
 import {
   ASYNC_CAPABILITIES,
@@ -128,13 +128,13 @@ import {
   isRetryBucketName,
   resolvePipelinePolicy,
   type PipelinePolicy,
-} from "../config/supraflo/pipelinePolicy";
+} from "../supraflo/config/pipelinePolicy";
 import { computeBackoffDelayMs } from "./resilience";
 import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
   withFeedDeadline,
-} from "../config/supraflo/feedJobTimeouts";
+} from "../supraflo/config/feedJobTimeouts";
 import { resolveStageTimeoutMsForNode } from "./stageTimeouts";
 import { FEED_JOB_CODES } from "./feedJobCodes";
 

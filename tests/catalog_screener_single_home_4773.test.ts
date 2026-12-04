@@ -29,13 +29,13 @@ import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import {
   screenerDefaultExecutionMode,
   resolveScreenerDefaultExecutionMode,
-} from "../src/config/supraflo/screenerExecutionMode";
+} from "../src/supraflo/config/screenerExecutionMode";
 import { buildScreenerJobDefinition } from "../src/services/screenerPipelineJobs";
 import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
 import {
   mergeJobConfigPatch,
   resolveJobDefinition,
-} from "../src/config/supraflo/jobPipelineConfig";
+} from "../src/supraflo/config/jobPipelineConfig";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {

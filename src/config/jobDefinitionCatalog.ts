@@ -20,7 +20,7 @@
  * through the same resolver.
  */
 import type { JobExecutionMode } from "../data/jobPipelinePorts";
-import { assertExecutionModeSupported, resolveExecutionMode } from "../config/supraflo/jobPipelineConfig";
+import { assertExecutionModeSupported, resolveExecutionMode } from "../supraflo/config/jobPipelineConfig";
 import { hasEnumSource, hasParamDerivation } from "./jobDefinitionParamRegistry";
 import { AXES, isAxis, resolveValue, type Axis } from "./vocabulary";
 

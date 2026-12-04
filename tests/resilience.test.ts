@@ -7,7 +7,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { computeBackoffDelayMs, withRetry } from "../src/services/resilience";
-import type { RetryPolicy } from "../src/config/supraflo/pipelinePolicy";
+import type { RetryPolicy } from "../src/supraflo/config/pipelinePolicy";
 
 const policy: RetryPolicy = { maxAttempts: 3, baseDelayMs: 100, maxDelayMs: 10_000, jitterRatio: 0 };
 const noSleep = async () => {};

@@ -261,7 +261,7 @@ export async function generateAndStoreGoalScreenArtifacts(
   settings?: Record<string, string | undefined>
 ): Promise<GoalScreenArtifactOutcome> {
   const { putReportPdf } = await import("./reportBlobStore");
-  const { resolvePipelinePolicy } = await import("../config/supraflo/pipelinePolicy");
+  const { resolvePipelinePolicy } = await import("../supraflo/config/pipelinePolicy");
   const { withRetry } = await import("./resilience");
   const { codedMessage, hasOutcomeCodePrefix } = await import("../outcomes/outcomeAspects");
   const policy = resolvePipelinePolicy(env as Record<string, unknown>, settings);

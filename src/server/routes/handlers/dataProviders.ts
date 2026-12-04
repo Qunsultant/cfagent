@@ -121,7 +121,7 @@ import {
   FeedJobTimeoutError,
   resolveFeedJobTimeoutMs,
   withFeedDeadline,
-} from "../../../config/supraflo/feedJobTimeouts";
+} from "../../../supraflo/config/feedJobTimeouts";
 import {
   FEED_PIPELINE_CATALOG,
   buildFeedJobSurfaceView,
