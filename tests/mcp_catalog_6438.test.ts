@@ -312,9 +312,9 @@ describe("mcp catalog 6438 — the retired file has zero importers", () => {
   });
 });
 
-describe("mcp catalog 6438 — REST stays static, without a count claim", () => {
-  it("the REST catalogue keeps its 35 entries", () => {
-    expect(REST_APIS_CATALOG.length).toBe(35);
+describe("mcp catalog 6438 — REST catalogue is the generated view (#7056)", () => {
+  it("the REST catalogue keeps its 31 live entries (4 stale retired by #7056)", () => {
+    expect(REST_APIS_CATALOG.length).toBe(31);
   });
 
   it("the list-tables REST entry states no table count", () => {

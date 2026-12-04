@@ -6,17 +6,20 @@
  * derived by reading src/server.ts. The hand-rolled router stays; this
  * module only DESCRIBES it.
  *
- * Honesty rule (same as the catalog): hand-written schemas exist for
- * the pilot set only (GET /api/me, GET /health + /health alias,
+ * Honesty rule (same as the catalog): GENERATED schemas exist for
+ * the pilot set (GET /api/me, GET /health + /health alias,
  * GET /api/iaaa/overview) AND for the stock set (issue #2860 Factor
  * 13: POST/GET /api/market-data/screen, GET /api/reports,
  * GET /api/reports/{id}, POST /api/reports/replay, the
  * /api/screener/presets CRUD, GET /api/screener/report.pdf|xlsx|csv,
- * POST /api/screener/report/regenerate — shapes read from the
- * handlers). Every other path carries an explicit
- * "schema: not yet specified (spike pilot coverage)" marker — never
- * an invented request/response schema. WebSocket routes are listed
- * with an x-transport marker and no invented REST operation.
+ * POST /api/screener/report/regenerate) — generated from the single
+ * zod registry in src/api/routeSchemas.ts (issue #7056 G2), shapes
+ * read from the handlers and frozen by
+ * tests/route_schemas_7056.test.ts. Every other path carries an
+ * explicit "schema: not yet specified (spike pilot coverage)"
+ * marker — never an invented request/response schema. WebSocket
+ * routes are listed with an x-transport marker and no invented REST
+ * operation.
  *
  * Issue #5610 (G-8) — the CBO set: the commercial + platform catalog
  * routes carry GENERATED schemas, from the shared registry
@@ -64,6 +67,7 @@ import {
   cboSchemasFor,
   zodSchemaToJsonSchema,
 } from "../api/commercialSchemas";
+import { routeComponentSchemas } from "../api/routeSchemas";
 import { huntOpenApiDocument } from "../api/huntHonoApp";
 
 export const OPENAPI_NOT_SPECIFIED =
@@ -555,306 +559,6 @@ export function stockPaths(): Record<string, PathItem> {
   };
 }
 
-/** Component schemas for the stock set (shapes read from the handlers). */
-export function stockSchemas(): Record<string, unknown> {
-  return {
-    StockScreenRequest: {
-      type: "object",
-      description:
-        "The market-data screen request body. The body IS the filter object (plus the stripped envelope fields). The full filter vocabulary is StockScreenerFilter (src/types.ts); the fields below are the ones this route reads directly — the shared spec builder validates the rest and rejects unknown/invalid values (400), never silently dropping them.",
-      properties: {
-        sector: { type: "string", description: "Sector filter (ALL when absent)." },
-        search: { type: "string", description: "Symbol/name search text." },
-        universe: {
-          type: "string",
-          enum: ["NASDAQ100", "SP500", "SP100", "RUSSELL2000", "TECH", "ETF", "LEV_ETF", "ALL"],
-          description: "Universe to screen; ALL shards across universes.",
-        },
-        minPrice: { type: "number" },
-        maxPrice: { type: "number" },
-        exchange: { type: "string", enum: ["ALL", "NASDAQ", "NYSE", "AMEX"] },
-        minMarketCap: { type: "number", description: "Minimum market cap (billions or absolute)." },
-        maxPeRatio: { type: "number" },
-        minRsi: { type: "number" },
-        maxRsi: { type: "number" },
-        gainersOnly: { type: "boolean" },
-        losersOnly: { type: "boolean" },
-        async: { type: "boolean", description: "True enqueues the screen as a workflow run (202); stripped before spec building." },
-        checkoutEmail: { type: "string", description: "Checkout contact for the paid path only (monetization ON); stripped like async." },
-        screenMode: { type: "string", enum: ["deterministic", "non-deterministic"], description: "Per-run mode (#2530 dual-mode admission)." },
-        screenIntent: { type: "string", description: "Non-deterministic intent; requires SCREENER_ND_MODE open and a non-blank intent, else 400." },
-      },
-      additionalProperties: true,
-    },
-    StockRow: {
-      type: "object",
-      description:
-        "One screened row as stored (ScreenerRunResult.allStocks) — quotes, enrichment, indicators/scores as persisted. The row vocabulary is the persisted run shape, not a fixed column list, so no required fields are claimed here.",
-      additionalProperties: true,
-    },
-    StockStandout: {
-      type: "object",
-      description: "One standout opportunity as stored (ScreenerRunResult.opportunities).",
-      additionalProperties: true,
-    },
-    StockScreenResponse: {
-      type: "object",
-      required: ["universe", "provider", "totalScanned", "matchedCount", "opportunities", "stocks"],
-      properties: {
-        universe: { type: "string" },
-        provider: { type: "string", example: "yahoo" },
-        totalScanned: { type: "integer" },
-        matchedCount: { type: "integer" },
-        opportunities: { type: "array", items: { $ref: "#/components/schemas/StockStandout" } },
-        stocks: { type: "array", items: { $ref: "#/components/schemas/StockRow" }, description: "The full scanned set." },
-        results: { type: "array", items: { $ref: "#/components/schemas/StockRow" }, description: "Alias of stocks." },
-        filterApplied: { $ref: "#/components/schemas/StockScreenRequest", description: "The filters this run applied." },
-        filterSummary: { type: "string" },
-        discoveryMessage: { type: "string" },
-        scannedAt: { type: "string", format: "date-time" },
-        pdfKey: { type: "string" },
-        pdfStatus: { type: "string" },
-        pdfError: { type: "string" },
-        reportUrl: { type: "string", description: "/api/screener/report.pdf?key=… when a PDF exists." },
-        xlsxKey: { type: "string" },
-        xlsxStatus: { type: "string" },
-        xlsxUrl: { type: "string", description: "/api/screener/report.xlsx?key=… when an XLSX exists." },
-      },
-    },
-    StockScreenUniverseResult: {
-      type: "object",
-      required: ["universe", "totalScanned", "matchedCount", "success"],
-      properties: {
-        universe: { type: "string" },
-        provider: { type: "string", example: "yahoo" },
-        totalScanned: { type: "integer" },
-        matchedCount: { type: "integer" },
-        opportunities: { type: "array", items: { $ref: "#/components/schemas/StockStandout" } },
-        stocks: { type: "array", items: { $ref: "#/components/schemas/StockRow" } },
-        results: { type: "array", items: { $ref: "#/components/schemas/StockRow" }, description: "Alias of stocks." },
-        discoveryMessage: { type: "string" },
-        scannedAt: { type: "string", format: "date-time" },
-        reportUrl: { type: "string" },
-        success: { type: "boolean" },
-        error: { type: "string" },
-      },
-    },
-    ShardedScreenResponse: {
-      type: "object",
-      required: ["sharded", "provider", "universes"],
-      properties: {
-        sharded: { type: "boolean", example: true },
-        provider: { type: "string", example: "yahoo" },
-        universes: { type: "array", items: { $ref: "#/components/schemas/StockScreenUniverseResult" } },
-      },
-    },
-    WorkflowAcceptedResponse: {
-      type: "object",
-      required: ["jobId", "workflowId", "status", "statusUrl"],
-      properties: {
-        jobId: { type: "string" },
-        workflowId: { type: "string" },
-        status: { type: "string", enum: ["queued"] },
-        existing: { type: "boolean", description: "True when the run adopted an existing workflow instance (idempotent retry)." },
-        statusUrl: { type: "string" },
-      },
-    },
-    AlreadyRunningResponse: {
-      type: "object",
-      required: ["error", "retryable"],
-      properties: {
-        error: { type: "string" },
-        message: { type: "string" },
-        retryable: { type: "boolean", example: true },
-        runId: { type: "string", description: "The in-flight run's id (already-running only)." },
-        status: { type: "string", description: "The in-flight run's status (already-running only)." },
-        limit: { type: "number", description: "Quota limit (quota-exceeded only)." },
-        usage: { type: "number", description: "Quota usage (quota-exceeded only)." },
-        window: { type: "string", description: "Quota window (quota-exceeded only)." },
-        resetAt: { type: "string", format: "date-time" },
-        resetAtMs: { type: "number" },
-      },
-    },
-    ReportListItem: {
-      type: "object",
-      required: ["id", "runId", "title", "source", "summary", "createdAt"],
-      properties: {
-        id: { type: "string", description: "Canonical mas_reports row id." },
-        runId: { type: "string", description: "Stored run_id (screener: `screener:<timestamp>` generation)." },
-        title: { type: "string" },
-        source: { type: "string", description: "screener, research_report, options_scanner, iv_collection." },
-        summary: { type: "string" },
-        createdAt: { type: "string", format: "date-time" },
-        reportUrl: { type: "string", description: "Generated PDF download URL when the stored body carries one." },
-      },
-    },
-    ReportsListResponse: {
-      type: "object",
-      required: ["count", "reports", "timestamp"],
-      properties: {
-        count: { type: "integer" },
-        reports: { type: "array", items: { $ref: "#/components/schemas/ReportListItem" } },
-        timestamp: { type: "string", format: "date-time" },
-      },
-    },
-    ReportDetailResponse: {
-      type: "object",
-      required: ["id", "runId", "title", "source", "summary", "createdAt"],
-      properties: {
-        id: { type: "string" },
-        runId: { type: "string" },
-        title: { type: "string" },
-        source: { type: "string" },
-        summary: { type: "string" },
-        createdAt: { type: "string", format: "date-time" },
-        reportUrl: { type: "string" },
-        hasAttachment: { type: "boolean" },
-        body: { type: "object", description: "The stored canonical body (attachmentBase64 blanked when present).", additionalProperties: true },
-      },
-    },
-    ReplayRequest: {
-      type: "object",
-      description: "At least one lookup key is required; reportId wins over runId, runId over symbol.",
-      properties: {
-        reportId: { type: "string", description: "Exact canonical row id (owner-scoped)." },
-        runId: { type: "string", description: "Stored run_id (owner-scoped)." },
-        generationId: { type: "string", description: "Alias of runId." },
-        symbol: { type: "string", description: "Newest stored research report for this symbol." },
-      },
-    },
-    ReplayArtifacts: {
-      type: "object",
-      properties: {
-        pdfKey: { type: "string" },
-        xlsxKey: { type: "string" },
-        csvKey: { type: "string" },
-        reportUrl: { type: "string" },
-      },
-    },
-    ReplayProvenance: {
-      type: "object",
-      required: ["originalRunId", "generationId", "source"],
-      properties: {
-        originalRunId: { type: "string" },
-        generationId: { type: "string" },
-        source: { type: "string", enum: ["persisted canonical report"] },
-      },
-    },
-    StockReplayEnvelope: {
-      type: "object",
-      required: ["kind", "reportKind", "charged", "liveFetch", "originalRunId", "generationId", "replayedAt", "totalScanned", "matchedCount", "rows", "standouts", "artifacts", "partial", "partialReasons", "provenance"],
-      properties: {
-        kind: { type: "string", enum: ["replay"] },
-        reportKind: { type: "string", enum: ["stock-screen"] },
-        charged: { type: "boolean", example: false },
-        liveFetch: { type: "boolean", example: false },
-        originalRunId: { type: "string" },
-        generationId: { type: "string" },
-        replayedAt: { type: "string", format: "date-time" },
-        timestamp: { type: "string", format: "date-time", description: "The original run's timestamp." },
-        universe: { type: "string" },
-        sector: { type: "string" },
-        provider: { type: "string" },
-        trigger: { type: "string" },
-        success: { type: "boolean" },
-        criteria: { type: "object", nullable: true, description: "The run's criteria when recorded; null when not recorded (partial gap).", additionalProperties: true },
-        patternRef: { type: "object", description: "Pinned pattern reference (string legacy form or { patternId, version }).", additionalProperties: true },
-        presetRef: { type: "object", description: "Resolved preset reference (string legacy form or { presetId, resolvedAt }).", additionalProperties: true },
-        patternQualifications: { type: "array", items: { type: "string" } },
-        totalScanned: { type: "integer" },
-        matchedCount: { type: "integer" },
-        rows: { type: "array", items: { $ref: "#/components/schemas/StockRow" }, description: "The full persisted scanned set." },
-        standouts: { type: "array", items: { $ref: "#/components/schemas/StockStandout" } },
-        artifacts: { $ref: "#/components/schemas/ReplayArtifacts" },
-        partial: { type: "boolean" },
-        partialReasons: { type: "array", items: { type: "string" } },
-        provenance: { $ref: "#/components/schemas/ReplayProvenance" },
-      },
-    },
-    ResearchReplayEnvelope: {
-      type: "object",
-      required: ["kind", "reportKind", "charged", "liveFetch", "originalRunId", "generationId", "replayedAt", "body", "partial", "partialReasons", "provenance"],
-      properties: {
-        kind: { type: "string", enum: ["replay"] },
-        reportKind: { type: "string", enum: ["research"] },
-        charged: { type: "boolean", example: false },
-        liveFetch: { type: "boolean", example: false },
-        originalRunId: { type: "string" },
-        generationId: { type: "string" },
-        replayedAt: { type: "string", format: "date-time" },
-        body: { type: "object", description: "The stored research report body, verbatim — never regenerated.", additionalProperties: true },
-        partial: { type: "boolean", example: false },
-        partialReasons: { type: "array", items: { type: "string" }, example: [] },
-        provenance: { $ref: "#/components/schemas/ReplayProvenance" },
-      },
-    },
-    ReplayResponse: {
-      type: "object",
-      required: ["replay"],
-      properties: {
-        replay: {
-          oneOf: [
-            { $ref: "#/components/schemas/StockReplayEnvelope" },
-            { $ref: "#/components/schemas/ResearchReplayEnvelope" },
-          ],
-        },
-      },
-    },
-    ScreenerPreset: {
-      type: "object",
-      required: ["id", "name", "assetClass", "criteria", "createdAt", "updatedAt"],
-      properties: {
-        id: { type: "string" },
-        name: { type: "string", maxLength: 100 },
-        assetClass: { type: "string", enum: ["stocks", "options"] },
-        criteria: { type: "object", description: "Parser-normalized criteria (StockScreenerFilter for stocks).", additionalProperties: true },
-        createdAt: { type: "string", format: "date-time" },
-        updatedAt: { type: "string", format: "date-time" },
-      },
-    },
-    PresetsListResponse: {
-      type: "object",
-      required: ["presets"],
-      properties: {
-        presets: { type: "array", items: { $ref: "#/components/schemas/ScreenerPreset" } },
-      },
-    },
-    PresetCreateRequest: {
-      type: "object",
-      required: ["name", "assetClass", "criteria"],
-      properties: {
-        name: { type: "string", maxLength: 100 },
-        assetClass: { type: "string", enum: ["stocks", "options"] },
-        criteria: { type: "object", description: "Criteria validated by the run path's strict parsers.", additionalProperties: true },
-      },
-    },
-    PresetCreateResponse: {
-      type: "object",
-      required: ["preset"],
-      properties: {
-        preset: { $ref: "#/components/schemas/ScreenerPreset" },
-      },
-    },
-    PresetDeleteResponse: {
-      type: "object",
-      required: ["deleted"],
-      properties: {
-        deleted: { type: "boolean", example: true },
-      },
-    },
-    RegenerateReportResponse: {
-      type: "object",
-      required: ["pdfStatus", "timestamp"],
-      properties: {
-        pdfStatus: { type: "string", description: "\"generated\" on success." },
-        pdfKey: { type: "string" },
-        pdfError: { type: "string" },
-        timestamp: { type: "string", format: "date-time", description: "The regenerated run's timestamp." },
-        reportUrl: { type: "string", description: "/api/screener/report.pdf?key=… when a PDF exists." },
-      },
-    },
-  };
-}
 
 /**
  * Issue #5610 (G-8) — CBO path items generated from the shared schemas
@@ -949,16 +653,14 @@ function catalogOperation(
  * first 24 chars); the path-item description names the generator so
  * the marker rule can tell specified from unspecified.
  */
-export const HUNT_SPEC_PATHS = new Set([
-  "/api/opportunity-hunt/run",
-  "/api/opportunity-hunt/report",
-  "/api/opportunity-hunt/report.pdf",
-]);
-
 export function huntPaths(): Record<string, PathItem> {
   const doc = huntOpenApiDocument();
   const out: Record<string, PathItem> = {};
-  for (const p of HUNT_SPEC_PATHS) {
+  // Issue #7056 (G2): the gate is gone — the chanfana app defines
+  // only hunt routes, so the whole document IS the hunt set. The hunt
+  // was defined 3x (chanfana app, catalogue A, HUNT_SPEC_PATHS); now
+  // it is 2x (chanfana app + catalogue A).
+  for (const p of Object.keys(doc.paths)) {
     const item = (doc.paths[p] ?? {}) as PathItem;
     const entry = API_ENDPOINT_CATALOG.find((e) => e.path === p);
     const authNote =
@@ -978,6 +680,14 @@ export function huntPaths(): Record<string, PathItem> {
   }
   return out;
 }
+
+/**
+ * Issue #7056 (G2) — derived, not maintained: the hunt paths are
+ * whatever the chanfana document carries. Tests that pin the three
+ * paths import this set; a fourth chanfana route lands here
+ * automatically (and the pin tests will say so).
+ */
+export const HUNT_SPEC_PATHS = new Set(Object.keys(huntPaths()));
 
 /**
  * Build the full OpenAPI document. Pure function of the catalog (plus
@@ -1116,11 +826,12 @@ export function buildOpenApiSpec(): Record<string, unknown> {
       version: "1.0.0",
       description:
         "OpenAPI + Swagger spike (issue #1024 Phase 1). Spec generated from the " +
-        "IAAA-UI API catalog; hand-written schemas cover the pilot set " +
+        "IAAA-UI API catalog; generated schemas cover the pilot set " +
         "(/api/me, /health, /api/iaaa/overview) and the stock set " +
         "(#2860 Factor 13: /api/market-data/screen, /api/reports, " +
         "/api/reports/{id}, /api/reports/replay, /api/screener/presets, " +
-        "/api/screener/report.pdf|xlsx|csv, /api/screener/report/regenerate). " +
+        "/api/screener/report.pdf|xlsx|csv, /api/screener/report/regenerate) " +
+        "from the zod registry in src/api/routeSchemas.ts (#7056 G2). " +
         "The hunt set (issue #6731) is generated by chanfana from the zod schemas in src/api/opportunityHuntSchemas.ts " +
         "(POST /api/opportunity-hunt/run, POST /api/opportunity-hunt/report, GET /api/opportunity-hunt/report.pdf). " +
         "The CBO set (issue #5610) is generated from the shared request/response " +
@@ -1143,7 +854,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
         },
       },
       schemas: {
-        ...stockSchemas(),
+        ...routeComponentSchemas(),
         // Issue #6731 — the chanfana-generated component schemas for
         // the hunt set (empty while the zod schemas carry no
         // .openapi() names — the operations inline their schemas).
@@ -1152,125 +863,6 @@ export function buildOpenApiSpec(): Record<string, unknown> {
           type: "object",
           required: ["error"],
           properties: { error: { type: "string" } },
-        },
-        MeResponse: {
-          type: "object",
-          required: ["authenticated"],
-          properties: {
-            authenticated: { type: "boolean" },
-            login: { type: "string", description: "Present only when authenticated." },
-            name: { type: "string", description: "Present only when authenticated." },
-            avatar: { type: "string", description: "Present only when authenticated." },
-            internalUserId: {
-              type: "string",
-              description:
-                "Present only for wired (post-Phase-1) sessions; absent for legacy sessions.",
-            },
-          },
-        },
-        HealthResponse: {
-          type: "object",
-          required: ["status", "service", "version", "timestamp", "environment", "runtime", "telemetry"],
-          properties: {
-            status: { type: "string", example: "healthy" },
-            service: { type: "string", example: "cfagent-multi-agent-studio" },
-            version: { type: "string", example: "1.0.0" },
-            timestamp: { type: "string", format: "date-time" },
-            environment: { type: "string", description: "Worker environment (e.g. PROD)." },
-            runtime: { type: "string", example: "cloudflare-workers" },
-            telemetry: {
-              type: "object",
-              required: ["durableObjects", "mcp", "apiFirst", "fifteenFactorCompliant"],
-              properties: {
-                durableObjects: { type: "string", example: "healthy" },
-                mcp: { type: "string", example: "available" },
-                apiFirst: { type: "boolean" },
-                fifteenFactorCompliant: { type: "boolean" },
-              },
-            },
-          },
-        },
-        RoleBinding: {
-          type: "object",
-          required: ["role", "scope", "grantedBy"],
-          properties: {
-            role: {
-              type: "string",
-              enum: ["platform-admin", "tenant-admin", "store-operator", "workspace-admin", "member", "approver", "auditor"],
-            },
-            scope: { type: "string", enum: ["platform", "tenant", "workspace", "resource"] },
-            workspaceId: { type: "string" },
-            resourceId: { type: "string" },
-            grantedBy: { type: "string" },
-            expiresAtMs: { type: "number" },
-          },
-        },
-        Membership: {
-          type: "object",
-          required: ["membershipId", "internalUserId", "tenantId", "roleBindings", "createdBy", "createdAtMs"],
-          properties: {
-            membershipId: { type: "string" },
-            internalUserId: { type: "string" },
-            tenantId: { type: "string" },
-            workspaceId: { type: "string" },
-            roleBindings: { type: "array", items: { $ref: "#/components/schemas/RoleBinding" } },
-            createdBy: { type: "string" },
-            createdAtMs: { type: "number" },
-            revokedAtMs: { type: "number" },
-          },
-        },
-        AdminAuditEventView: {
-          type: "object",
-          required: [
-            "id",
-            "timestamp",
-            "type",
-            "actorPrincipalId",
-            "initiatingPrincipalId",
-            "action",
-            "decision",
-            "outcome",
-            "correlationId",
-          ],
-          properties: {
-            id: { type: "string" },
-            timestamp: { type: "number", description: "Epoch milliseconds." },
-            type: { type: "string" },
-            actorPrincipalId: { type: "string" },
-            initiatingPrincipalId: { type: "string" },
-            action: { type: "string" },
-            decision: { type: "string" },
-            outcome: { type: "string" },
-            correlationId: { type: "string" },
-            resourceId: { type: "string" },
-            errorCode: { type: "string" },
-          },
-        },
-        IaaaOverviewResponse: {
-          type: "object",
-          required: [
-            "allowed",
-            "tenantId",
-            "callerInternalUserId",
-            "memberships",
-            "genesis",
-            "recentAuditEvents",
-          ],
-          properties: {
-            allowed: { type: "boolean", description: "Always true on the 200 shape." },
-            tenantId: { type: "string" },
-            callerInternalUserId: { type: "string" },
-            memberships: { type: "array", items: { $ref: "#/components/schemas/Membership" } },
-            genesis: {
-              type: "object",
-              required: ["platformGenesisOccurred"],
-              properties: { platformGenesisOccurred: { type: "boolean" } },
-            },
-            recentAuditEvents: {
-              type: "array",
-              items: { $ref: "#/components/schemas/AdminAuditEventView" },
-            },
-          },
         },
       },
     },

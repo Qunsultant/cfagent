@@ -104,7 +104,7 @@ describe("OpenAPI spec document", () => {
     }
   });
 
-  it("carries hand-written schemas for the pilot set only", () => {
+  it("carries generated schemas for the pilot set (zod registry #7056)", () => {
     const spec = buildOpenApiSpec();
     const paths = spec.paths as Record<string, Record<string, any>>;
     const me = paths["/api/me"].get;
@@ -173,7 +173,7 @@ describe("OpenAPI spec document", () => {
     expect(paths["/api/docs"].get.responses["200"].content["text/html"]).toBeDefined();
   });
 
-  it("carries hand-written schemas for the stock set (#2860 Factor 13)", () => {
+  it("carries generated schemas for the stock set (#2860 Factor 13, zod registry #7056)", () => {
     const spec = buildOpenApiSpec();
     const paths = spec.paths as Record<string, Record<string, any>>;
     const components = spec.components as Record<string, Record<string, any>>;
