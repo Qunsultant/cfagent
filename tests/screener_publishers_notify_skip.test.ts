@@ -10,6 +10,7 @@ import { ScreenerEventBus } from "../src/events/screenerEvents";
 import { registerScreenerPublishers } from "../src/events/screenerPublishers";
 import { ETradeWebhookService } from "../src/services/tradingWebhooks";
 import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
 
 const FAILED_EVENT = {
   type: "screener.failed" as const,
@@ -46,8 +47,14 @@ describe("publishFailed notify-skip audit (#424)", () => {
     const create = vi.fn();
     const orm = { events: { create } } as any;
     const bus = new ScreenerEventBus();
+    // Issue #7165 (SupraPub): delivery claims through the D1 store, so
+    // the webhook leg needs AGENT_DB bound — without it delivery is
+    // refused (fail closed) and the webhook never fires.
     registerScreenerPublishers(bus, {
-      env: { OUTBOUND_WEBHOOK_URL: "https://example.com/hook" } as Env,
+      env: {
+        OUTBOUND_WEBHOOK_URL: "https://example.com/hook",
+        AGENT_DB: new MockD1Database(),
+      } as unknown as Env,
       orm,
       userLogin: "trader1",
     });

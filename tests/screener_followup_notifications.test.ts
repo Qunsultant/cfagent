@@ -235,7 +235,11 @@ describe("lifecycle notification chaining (executor)", () => {
     const deliveryRow = sql.rows.find((r) => r.capability === "followup.deliver" && r.channel === "slack");
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveryRow?.job_id) });
     const deliveredNotes = notifyRows(sql, "delivered");
-    expect(deliveredNotes.map((r) => r.channel)).toEqual(["slack", "email"]);
+    // Issue #7165 (SupraPub): the delivered channel (slack) gets NO
+    // "delivered via Slack" notice on itself — the delivery IS the
+    // message there. Only the other channel (email) is told. The
+    // notice still carries detail "via Slack" (how it was delivered).
+    expect(deliveredNotes.map((r) => r.channel)).toEqual(["email"]);
     expect(deliveredNotes[0].parent_job_id).toBe(main.jobId);
     const deliveredPayload = JSON.parse(String(deliveredNotes[0].payload_json)) as { detail?: string };
     expect(deliveredPayload.detail).toBe("via Slack");

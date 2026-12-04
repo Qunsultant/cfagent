@@ -472,8 +472,12 @@ describe("S4-P04 end-to-end chain parity — same graph, same channels, plus lin
     const notices = sql.rows.filter(
       (r) => r.capability === "followup.notify" && payloadOf(r).event === "delivered",
     );
-    // One 'delivered' notice per notification channel, both parented to the main job.
-    expect(notices).toHaveLength(2);
+    // Issue #7165 (SupraPub): the delivered channel gets NO "delivered
+    // via <channel>" notice on that same channel — the delivery IS the
+    // message there. Only the other notification channel is told, so
+    // one notice (email), parented to the main job.
+    expect(notices).toHaveLength(1);
+    expect(notices.map((n) => n.channel)).toEqual(["email"]);
     for (const notice of notices) {
       expect(notice.parent_job_id).toBe(mainJobId);
       expect(linkageOf(notice).asyncJobId).toBe(String(notice.job_id));
