@@ -57,6 +57,17 @@ export interface ReportDispatchDeps {
   getOrm: () => DatabaseORM;
   storage?: AgentContext["storage"];
   /**
+   * Issue #7146 (Gap 4b) — the D1 report-confirmation store
+   * (migration 0108). When composed, createReportConfirmation
+   * writes the hold here (new holds land in D1 from cutover
+   * forward); when absent, the DO port is the fallback (old
+   * callers/tests that compose no D1 store). The DO table is
+   * frozen and unread — the fallback is a composition seam, not
+   * a runtime DO dependency in production, where the context
+   * always composes the D1 store.
+   */
+  reportConfirmationStore?: import("../../data/d1ReportConfirmationAdapter").D1ReportConfirmationAdapter | null;
+  /**
    * The two delivery legs stay class-boundary calls: the class's
    * sendReportEmail is the observed #308 delivery seam (tests spy on
    * it), so deliverStored* reach it through these bound wrappers —
@@ -166,7 +177,7 @@ function ports(
   return createOrchestratorTablePorts(deps.ensureTables() as never);
 }
 
-export function createReportConfirmation(
+export async function createReportConfirmation(
   // #6983: the composed pair leads every handler signature (see settingsPort).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
@@ -177,16 +188,36 @@ export function createReportConfirmation(
   reportId?: string | null,
   /** Issue #2664: the login creating the hold; null for legacy callers. */
   createdBy?: string | null,
-): string {
+): Promise<string> {
   void execution;
   void universal;
-  const confirmations = ports(execution, universal, deps).confirmations;
   const now = new Date().toISOString();
+  const id = `rc_${crypto.randomUUID().slice(0, 8)}`;
+  // Issue #7146 (Gap 4b) — D1-first: a composed D1 store takes
+  // the hold (same sweep + insert as the DO path below). The DO
+  // fallback runs only for callers that compose no D1 store.
+  if (deps.reportConfirmationStore) {
+    const store = deps.reportConfirmationStore;
+    // Lazy sweep: drop confirmations that expired unconfirmed.
+    await store.sweepExpiredPending(
+      new Date(Date.now() - reportConfirmationTtlMs).toISOString(),
+    );
+    await store.insertConfirmation({
+      id,
+      kind,
+      payloadJson,
+      status: "pending",
+      createdAt: now,
+      reportId: reportId ?? null,
+      createdBy: createdBy ?? null,
+    });
+    return id;
+  }
+  const confirmations = ports(execution, universal, deps).confirmations;
   // Lazy sweep: drop confirmations that expired unconfirmed.
   confirmations.sweepExpiredPending(
     new Date(Date.now() - reportConfirmationTtlMs).toISOString()
   );
-  const id = `rc_${crypto.randomUUID().slice(0, 8)}`;
   confirmations.insertConfirmation({
     id,
     kind,

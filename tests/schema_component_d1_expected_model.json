@@ -7542,6 +7542,56 @@
         }
       ],
       "constraints": {}
+    },
+    "mas_report_confirmations": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "payload_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "decided_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "decided_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "report_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_by",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
     }
   },
   "indexes": {
@@ -8418,6 +8468,21 @@
       "columns": [
         "tenant_id",
         "status"
+      ],
+      "unique": false
+    },
+    "mas_report_confirmations_created_at_idx": {
+      "table": "mas_report_confirmations",
+      "columns": [
+        "created_at DESC"
+      ],
+      "unique": false
+    },
+    "mas_report_confirmations_report_id_idx": {
+      "table": "mas_report_confirmations",
+      "columns": [
+        "report_id",
+        "created_at DESC"
       ],
       "unique": false
     }
