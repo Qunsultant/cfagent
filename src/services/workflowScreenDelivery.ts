@@ -411,6 +411,11 @@ export function createWorkflowScreenDeliverService(env: Env): WorkflowScreenDeli
               jobId,
               userLogin,
               `via ${followupChannelLabel(spec.payload.channel as AsyncJobChannel)}`,
+              // Issue #7165 (SupraPub): the delivered channel gets NO
+              // "delivered via <channel>" notification on itself — the
+              // delivery IS the message there. The other channels are
+              // still told.
+              { suppressChannels: [spec.payload.channel as AsyncJobChannel] },
             );
             for (const notifySpec of deliveredSpecs) {
               try {

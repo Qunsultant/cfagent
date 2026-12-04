@@ -274,9 +274,11 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // (Issue #6935 S1 removed the tenth: the publisher's per-owner
     // agent name `screener:${userLogin}` — fetchScreenerPdf reads R2
     // directly now, no instance name is built.)
-    // One literal-segment storage key (1):
-    // - src/agents/orchestrator/scheduledCallbacks.ts:419 —
-    //   `screener:scheduled:last-slot:${universe}`
+    // (Issue #7165 removed the literal-segment storage key
+    // `screener:scheduled:last-slot:${universe}` from the
+    // OrchestratorAgent dedup guard, and added one delivery-key
+    // template `screener:${timestamp}:${universe}` in
+    // src/events/screenerPublishers.ts — the family stays 30.)
     // KNOWN UNMIGRATED chat job ids (2) — the mesh / NLQ chat screen
     // job id, minted with a fresh uuid8 suffix:
     // - src/agents/orchestrator/meshScreenDoor.ts:549

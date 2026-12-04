@@ -48,6 +48,10 @@ import {
 } from "../services/cfpayA2A";
 import { deliverScreenerToSlack } from "../services/screenerSlackDelivery";
 import { deliverGatedSlack } from "../services/gatedSlackDelivery";
+import {
+  createSupraPubSuppressor,
+  deliverOnce,
+} from "../supra/suprapub";
 import { checkScreenerDeliveryConfig } from "../services/screenerDeliveryConfig";
 import {
   getStoredEmailDestination,
@@ -588,19 +592,45 @@ async function publishCompleted(
   const slackBody = pdf || cfpay
     ? plainTextWithDigest
     : `${plainTextWithDigest}${event.pdfKey ? `\n\n📄 PDF report: ${reportUrl}` : ""}`;
+  // Issue #7165 (SupraPub): one delivery invocation per run per channel.
+  // The bus publisher and the followup chain both deliver this run; the
+  // shared deliveryKey (the event's deliveryId) makes the second
+  // invocation a no-op instead of a duplicate. The suppressor is the ONE
+  // SupraPub suppressor (D1 claims when bound, process-shared in-memory
+  // when not) — the same store the followup chain claims through.
+  const suprapubSuppressor = createSupraPubSuppressor(deps.env);
+  const deliveryKey =
+    event.deliveryId ??
+    `screener:${event.timestamp}:${event.universe ?? "ALL"}`;
+  const tenantId = event.tenantId ?? null;
   if (slackAllowed) {
-    const slackDelivery = await deliverScreenerToSlack(deps.env, {
-      text: slackBody,
-      channel: slackChannel,
-      ...(pdf ? {
-        pdf: {
-          ...pdf,
-          title: `Market Screen — ${event.universe || defaultUniverseId()} ${event.timestamp.slice(0, 10)}`,
-          comment: plainTextWithDigest,
-        },
-      } : {}),
+    const slackDelivery = await deliverOnce(suprapubSuppressor, {
+      deliveryKey,
+      channel: "slack",
+      destination: slackChannel,
+      tenantId,
+      send: () =>
+        deliverScreenerToSlack(deps.env, {
+          text: slackBody,
+          channel: slackChannel,
+          ...(pdf
+            ? {
+                pdf: {
+                  ...pdf,
+                  title: `Market Screen — ${event.universe || defaultUniverseId()} ${event.timestamp.slice(0, 10)}`,
+                  comment: plainTextWithDigest,
+                },
+              }
+            : {}),
+        }),
     });
-    if (!slackDelivery.ok) {
+    if (slackDelivery.status === "already_delivered") {
+      log.warn("screenerPublishers.slack_already_delivered", {
+        message:
+          "[ScreenerPublishers] Slack delivery already delivered for this run (SupraPub) — not sent again.",
+        deliveryKey,
+      });
+    } else if (!slackDelivery.ok) {
       log.warn("screenerPublishers.slack_delivery_failed", {
         message: "[ScreenerPublishers] Slack delivery failed:",
         error: slackDelivery.error,
@@ -622,83 +652,130 @@ async function publishCompleted(
         reason: deliveryConfig.emailMissingReason,
       });
     } else {
-      let emailOk = false;
-      if (cfpay) {
-        let r;
-        if (pdf) {
-          let binary = "";
-          for (let i = 0; i < pdf.bytes.length; i += 8192) binary += String.fromCharCode(...pdf.bytes.subarray(i, i + 8192));
-          r = await cfpaySendEmailWithAttachments(cfpay, {
-            to: emailTo,
-            subject: `📊 Market Screen [${event.universe || event.sector}] — ${event.opportunities.length} opportunities`,
-            body: plainText,
-            attachments: [{ filename: pdf.fileName, contentB64: btoa(binary), contentType: "application/pdf" }],
-          });
-        } else {
-          r = await cfpaySendEmail(cfpay, emailTo,
-            `📊 Market Screen [${event.universe || event.sector}] — ${event.opportunities.length} opportunities`, plainText);
-        }
-        emailOk = r.ok;
-        if (!r.ok) {
-          log.warn("screenerPublishers.cfpay_email_failed", {
-            message: "[ScreenerPublishers] cfpay Email failed, falling back to local:",
-            error: r.error,
-          });
-        }
-      }
-      if (!emailOk) {
-        try {
-          const email = new ETradeEmailTradingService(deps.env, deps.orm, deps.userLogin);
-          const sent = await email.sendOutboundEmail(
-            emailTo,
-            `📊 Market Screen [${event.universe || event.sector}] — ${event.opportunities.length} opportunities`,
-            `${html}${pdf ? `<p>Full report attached: ${pdf.fileName}</p>` : ""}`,
-            `${plainText}${reportUrl ? `\n\nPDF report: ${reportUrl}` : ""}`,
-            pdf ? (() => {
+      // Issue #7165 (SupraPub): the whole email attempt (A2A, then
+      // local fallback) is ONE delivery invocation — claimed once
+      // under the run's deliveryKey, so the followup chain's email
+      // for the same run does not send a second copy.
+      const emailDelivery = await deliverOnce(suprapubSuppressor, {
+        deliveryKey,
+        channel: "email",
+        destination: emailTo,
+        tenantId,
+        send: async () => {
+          let emailOk = false;
+          let lastError: string | undefined;
+          if (cfpay) {
+            let r;
+            if (pdf) {
               let binary = "";
               for (let i = 0; i < pdf.bytes.length; i += 8192) binary += String.fromCharCode(...pdf.bytes.subarray(i, i + 8192));
-              return { fileName: pdf.fileName, contentType: "application/pdf", contentBase64: btoa(binary) };
-            })() : undefined
-          );
-          // Issue #1770 (slice B): the local send's false return used
-          // to be dropped silently — a missing EMAIL binding looked
-          // exactly like a delivered email. Name it.
-          if (!sent) {
-            log.warn("screenerPublishers.local_email_send_failed", {
-              message: "[ScreenerPublishers] Local email send failed (env.EMAIL binding is not configured or send failed) — email not delivered.",
-            });
+              r = await cfpaySendEmailWithAttachments(cfpay, {
+                to: emailTo,
+                subject: `📊 Market Screen [${event.universe || event.sector}] — ${event.opportunities.length} opportunities`,
+                body: plainText,
+                attachments: [{ filename: pdf.fileName, contentB64: btoa(binary), contentType: "application/pdf" }],
+              });
+            } else {
+              r = await cfpaySendEmail(cfpay, emailTo,
+                `📊 Market Screen [${event.universe || event.sector}] — ${event.opportunities.length} opportunities`, plainText);
+            }
+            emailOk = r.ok;
+            if (!r.ok) {
+              lastError = r.error;
+              log.warn("screenerPublishers.cfpay_email_failed", {
+                message: "[ScreenerPublishers] cfpay Email failed, falling back to local:",
+                error: r.error,
+              });
+            }
           }
-        } catch (err) {
-          log.warn("screenerPublishers.email_publish_failed", {
-            message: "[ScreenerPublishers] Email publish failed:",
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
+          if (!emailOk) {
+            try {
+              const email = new ETradeEmailTradingService(deps.env, deps.orm, deps.userLogin);
+              const sent = await email.sendOutboundEmail(
+                emailTo,
+                `📊 Market Screen [${event.universe || event.sector}] — ${event.opportunities.length} opportunities`,
+                `${html}${pdf ? `<p>Full report attached: ${pdf.fileName}</p>` : ""}`,
+                `${plainText}${reportUrl ? `\n\nPDF report: ${reportUrl}` : ""}`,
+                pdf ? (() => {
+                  let binary = "";
+                  for (let i = 0; i < pdf.bytes.length; i += 8192) binary += String.fromCharCode(...pdf.bytes.subarray(i, i + 8192));
+                  return { fileName: pdf.fileName, contentType: "application/pdf", contentBase64: btoa(binary) };
+                })() : undefined
+              );
+              // Issue #1770 (slice B): the local send's false return used
+              // to be dropped silently — a missing EMAIL binding looked
+              // exactly like a delivered email. Name it.
+              if (!sent) {
+                lastError = "Local email send failed (env.EMAIL binding is not configured or send failed).";
+                log.warn("screenerPublishers.local_email_send_failed", {
+                  message: "[ScreenerPublishers] Local email send failed (env.EMAIL binding is not configured or send failed) — email not delivered.",
+                });
+              } else {
+                emailOk = true;
+              }
+            } catch (err) {
+              lastError = err instanceof Error ? err.message : String(err);
+              log.warn("screenerPublishers.email_publish_failed", {
+                message: "[ScreenerPublishers] Email publish failed:",
+                error: err instanceof Error ? err.message : String(err),
+              });
+            }
+          }
+          return emailOk
+            ? { ok: true }
+            : { ok: false, error: lastError ?? "Email delivery failed on all transports." };
+        },
+      });
+      if (emailDelivery.status === "already_delivered") {
+        log.warn("screenerPublishers.email_already_delivered", {
+          message:
+            "[ScreenerPublishers] Email delivery already delivered for this run (SupraPub) — not sent again.",
+          deliveryKey,
+        });
+      } else if (!emailDelivery.ok) {
+        log.warn("screenerPublishers.email_delivery_failed", {
+          message: "[ScreenerPublishers] Email delivery failed:",
+          error: emailDelivery.error,
+        });
       }
     }
   }
 
-  // 3. Webhook
+  // 3. Webhook — one SupraPub invocation per run (issue #7165).
   const { webhookUrl, allowed: webhookAllowed } = await resolveAndVerifyPublisherWebhookUrl(deps, event);
   if (webhookAllowed && webhookUrl) {
-    try {
-      const webhook = new ETradeWebhookService(deps.orm, deps.env, deps.userLogin);
-      await webhook.dispatchOutboundWebhook(
-        "screener.completed",
-        {
-          sector: event.sector,
-          totalScanned: event.totalScanned,
-          matchedCount: event.matchedCount,
-          opportunities: event.opportunities,
-          reportUrl: event.pdfKey ? reportUrl : undefined,
-          timestamp: event.timestamp,
-        },
-        webhookUrl
-      );
-    } catch (err) {
-      log.warn("screenerPublishers.webhook_publish_failed", {
-        message: "[ScreenerPublishers] Webhook publish failed:",
-        error: err instanceof Error ? err.message : String(err),
+    const webhookDelivery = await deliverOnce(suprapubSuppressor, {
+      deliveryKey,
+      channel: "webhook",
+      destination: webhookUrl,
+      tenantId,
+      send: async () => {
+        const webhook = new ETradeWebhookService(deps.orm, deps.env, deps.userLogin);
+        await webhook.dispatchOutboundWebhook(
+          "screener.completed",
+          {
+            sector: event.sector,
+            totalScanned: event.totalScanned,
+            matchedCount: event.matchedCount,
+            opportunities: event.opportunities,
+            reportUrl: event.pdfKey ? reportUrl : undefined,
+            timestamp: event.timestamp,
+          },
+          webhookUrl
+        );
+        return { ok: true };
+      },
+    });
+    if (webhookDelivery.status === "already_delivered") {
+      log.warn("screenerPublishers.webhook_already_delivered", {
+        message:
+          "[ScreenerPublishers] Webhook delivery already delivered for this run (SupraPub) — not sent again.",
+        deliveryKey,
+      });
+    } else if (!webhookDelivery.ok) {
+      log.warn("screenerPublishers.webhook_delivery_failed", {
+        message: "[ScreenerPublishers] Webhook delivery failed:",
+        error: webhookDelivery.error,
       });
     }
   }
@@ -733,17 +810,39 @@ async function publishFailed(
   );
   const { slackChannel: resolvedSlackChannel, allowed: slackAllowed } =
     await resolveAndVerifyPublisherSlackChannel(deps, event);
+  // Issue #7165 (SupraPub): the failure notice is one delivery
+  // invocation per run per channel, like the completed path — the
+  // followup chain's failure notification for the same run must not
+  // send a second copy.
+  const suprapubSuppressor = createSupraPubSuppressor(deps.env);
+  const deliveryKey =
+    event.deliveryId ??
+    `screener-failed:${event.timestamp}:${event.universe ?? "ALL"}`;
+  const tenantId = event.tenantId ?? null;
   if (slackAllowed) {
-    const result = await deliverGatedSlack(deps.env, {
-      userLogin: deps.userLogin,
-      text,
-      channel: resolvedSlackChannel,
-      tenantId: event.tenantId,
-      runId: event.deliveryId,
-      scheduleId: event.scheduleId,
-      recipientBinding: event.recipientBinding,
+    const result = await deliverOnce(suprapubSuppressor, {
+      deliveryKey,
+      channel: "slack",
+      destination: resolvedSlackChannel,
+      tenantId,
+      send: () =>
+        deliverGatedSlack(deps.env, {
+          userLogin: deps.userLogin,
+          text,
+          channel: resolvedSlackChannel,
+          tenantId: event.tenantId,
+          runId: event.deliveryId,
+          scheduleId: event.scheduleId,
+          recipientBinding: event.recipientBinding,
+        }),
     });
-    if (!result.ok) log.warn("screenerPublishers.slack_failure_notify_failed", {
+    if (result.status === "already_delivered") {
+      log.warn("screenerPublishers.slack_failure_notify_already_delivered", {
+        message:
+          "[ScreenerPublishers] Slack failure-notify already delivered for this run (SupraPub) — not sent again.",
+        deliveryKey,
+      });
+    } else if (!result.ok) log.warn("screenerPublishers.slack_failure_notify_failed", {
       message: "[ScreenerPublishers] Slack failure-notify failed:",
       error: result.error,
     });
@@ -765,24 +864,48 @@ async function publishFailed(
           reason: deliveryConfig.emailMissingReason,
         });
       } else if (cfpay) {
-        const r = await cfpaySendEmail(cfpay, emailTo, `⚠️ Market Screen FAILED — ${event.universe || defaultUniverseId()}`, text);
-        if (!r.ok) log.warn("screenerPublishers.cfpay_email_failure_notify_failed", {
+        const emailDelivery = await deliverOnce(suprapubSuppressor, {
+          deliveryKey,
+          channel: "email",
+          destination: emailTo,
+          tenantId,
+          send: () =>
+            cfpaySendEmail(cfpay, emailTo, `⚠️ Market Screen FAILED — ${event.universe || defaultUniverseId()}`, text),
+        });
+        if (emailDelivery.status === "already_delivered") {
+          log.warn("screenerPublishers.email_failure_notify_already_delivered", {
+            message:
+              "[ScreenerPublishers] Email failure-notify already delivered for this run (SupraPub) — not sent again.",
+            deliveryKey,
+          });
+        } else if (!emailDelivery.ok) log.warn("screenerPublishers.cfpay_email_failure_notify_failed", {
           message: "[ScreenerPublishers] cfpay Email failure-notify failed:",
-          error: r.error,
+          error: emailDelivery.error,
         });
       } else {
-        try {
-          const email = new ETradeEmailTradingService(deps.env, deps.orm, deps.userLogin);
-          const sent = await email.sendOutboundEmail(emailTo, `⚠️ Market Screen FAILED — ${event.universe || defaultUniverseId()}`, `<p>${text}</p>`, text);
-          if (!sent) {
-            log.warn("screenerPublishers.local_email_failure_notify_failed", {
-              message: "[ScreenerPublishers] Local email failure-notify failed (env.EMAIL binding is not configured or send failed) — notice not delivered.",
-            });
-          }
-        } catch (err) {
-          log.warn("screenerPublishers.email_failure_notify_failed", {
-            message: "[ScreenerPublishers] Email failure-notify failed:",
-            error: err instanceof Error ? err.message : String(err),
+        const emailDelivery = await deliverOnce(suprapubSuppressor, {
+          deliveryKey,
+          channel: "email",
+          destination: emailTo,
+          tenantId,
+          send: async () => {
+            const email = new ETradeEmailTradingService(deps.env, deps.orm, deps.userLogin);
+            const sent = await email.sendOutboundEmail(emailTo, `⚠️ Market Screen FAILED — ${event.universe || defaultUniverseId()}`, `<p>${text}</p>`, text);
+            return sent
+              ? { ok: true }
+              : { ok: false, error: "Local email send failed (env.EMAIL binding is not configured or send failed)." };
+          },
+        });
+        if (emailDelivery.status === "already_delivered") {
+          log.warn("screenerPublishers.email_failure_notify_already_delivered", {
+            message:
+              "[ScreenerPublishers] Email failure-notify already delivered for this run (SupraPub) — not sent again.",
+            deliveryKey,
+          });
+        } else if (!emailDelivery.ok) {
+          log.warn("screenerPublishers.local_email_failure_notify_failed", {
+            message: "[ScreenerPublishers] Local email failure-notify failed (env.EMAIL binding is not configured or send failed) — notice not delivered.",
+            error: emailDelivery.error,
           });
         }
       }
@@ -797,17 +920,31 @@ async function publishFailed(
   if (webhookAttempted) {
     attempted = true;
     if (webhookAllowed && webhookUrl) {
-      try {
-        const webhook = new ETradeWebhookService(deps.orm, deps.env, deps.userLogin);
-        await webhook.dispatchOutboundWebhook(
-          "screener.failed",
-          { sector: event.sector, error: event.error, timestamp: event.timestamp },
-          webhookUrl
-        );
-      } catch (err) {
+      const webhookDelivery = await deliverOnce(suprapubSuppressor, {
+        deliveryKey,
+        channel: "webhook",
+        destination: webhookUrl,
+        tenantId,
+        send: async () => {
+          const webhook = new ETradeWebhookService(deps.orm, deps.env, deps.userLogin);
+          await webhook.dispatchOutboundWebhook(
+            "screener.failed",
+            { sector: event.sector, error: event.error, timestamp: event.timestamp },
+            webhookUrl
+          );
+          return { ok: true };
+        },
+      });
+      if (webhookDelivery.status === "already_delivered") {
+        log.warn("screenerPublishers.webhook_failure_notify_already_delivered", {
+          message:
+            "[ScreenerPublishers] Webhook failure-notify already delivered for this run (SupraPub) — not sent again.",
+          deliveryKey,
+        });
+      } else if (!webhookDelivery.ok) {
         log.warn("screenerPublishers.webhook_failure_notify_failed", {
           message: "[ScreenerPublishers] Webhook failure-notify failed:",
-          error: err instanceof Error ? err.message : String(err),
+          error: webhookDelivery.error,
         });
       }
     }

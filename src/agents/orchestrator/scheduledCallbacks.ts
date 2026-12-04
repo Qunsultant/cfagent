@@ -292,7 +292,6 @@ export interface ScheduledCallbacksDeps {
   getOrm: () => DatabaseORM;
   sessionKey: () => string;
   waitUntilStable: (options: { timeout: number }) => Promise<boolean>;
-  scheduledScreenerSlots: Set<string>;
   scheduledDiscoverySlots: Set<string>;
   /** Issue #1123 S5b: follow-up bridge for scheduled screener runs
    *  (recorded main job + report/delivery/notification chain). */
@@ -541,30 +540,12 @@ export async function autonomousMarketScreen(
       return (outcome = { outcome: "skipped", detail: `dispatch denied (${dispatch.reason})` });
     }
     const resolvedLogin = dispatch.login;
-    if (trigger === "scheduled") {
-      // Old or duplicate cron records can still invoke the same universe
-      // more than once in an hour. Keep the last delivered slot per
-      // universe in DO storage so only one run publishes to Slack.
-      const slot = new Date().toISOString().slice(0, 16);
-      const slotKey = `${universe}:${slot}`;
-      deps.scheduledScreenerSlots ??= new Set<string>();
-      if (deps.scheduledScreenerSlots.has(slotKey)) {
-        return (outcome = { outcome: "skipped", detail: `duplicate minute slot for ${universe} (in-memory)` });
-      }
-      if (deps.scheduledScreenerSlots.size > 32) deps.scheduledScreenerSlots.clear();
-      deps.scheduledScreenerSlots.add(slotKey);
-      const key = `screener:scheduled:last-slot:${universe}`;
-      const last = await deps.agentCtx.storage.get<{ slot: string }>(key);
-      if (last?.slot === slot) {
-        structuredLog.warn("scheduledCallbacks.market_screen_duplicate_suppressed", {
-          message: `[OrchestratorAgent] Suppressing duplicate scheduled screen for ${universe} in ${slot}Z`,
-          universe,
-          slot,
-        });
-        return (outcome = { outcome: "skipped", detail: `duplicate minute slot for ${universe} (persistent)` });
-      }
-      await deps.agentCtx.storage.put(key, { slot });
-    }
+    // Issue #7165 (SupraPub): the per-minute dedup guard that used to
+    // live here is REMOVED, not moved. It suppressed a second RUN to
+    // hide a second DELIVERY; the cause was SupraPub delivering twice
+    // (the event-bus publisher, then the followup chain over A2A).
+    // Delivery is now once, through the one SupraPub implementation
+    // (src/supra/suprapub/), so the guard is extraneous.
     const orm = deps.getOrm();
     // Scheduled callbacks have no authenticated HTTP headers. Use the
     // identity and environment saved from the user's schedules requests.

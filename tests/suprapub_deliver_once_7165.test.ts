@@ -1,0 +1,224 @@
+/**
+ * SupraPub deliver-once pins (issue #7165).
+ *
+ * The one delivery implementation: one delivery invocation per run per
+ * channel. A second invocation for the same (deliveryKey, channel)
+ * returns `already_delivered` WITHOUT calling the sender again. A
+ * failed send releases its claim, so a retry may proceed.
+ *
+ * Also pinned: no DO dependency in src/supra/suprapub/, and the
+ * extraneous per-minute dedup guard is gone from the OrchestratorAgent.
+ */
+import { describe, expect, it, vi } from "vitest";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  createAsyncDeliverySuppressor,
+  type AsyncDeliverySuppressor,
+} from "../src/workflows/screenDeliverySuppression";
+import {
+  deliverOnce,
+  createSupraPubSuppressor,
+  hasDurableClaimStore,
+  SUPRAPUB_CHANNELS,
+  isSupraPubChannel,
+} from "../src/supra/suprapub";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const repoRoot = join(__dirname, "..");
+
+function readSrcFile(relPath: string): string {
+  return readFileSync(join(repoRoot, relPath), "utf-8");
+}
+
+function listSrcFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(join(repoRoot, dir), {
+    withFileTypes: true,
+  })) {
+    const rel = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) out.push(...listSrcFiles(rel));
+    else if (entry.name.endsWith(".ts")) out.push(rel);
+  }
+  return out;
+}
+
+describe("suprapub deliver-once (#7165)", () => {
+  it("delivers once: a second invocation for the same run+channel does not send again", async () => {
+    const suppressor = createAsyncDeliverySuppressor();
+    const send = vi.fn(async () => ({ ok: true }));
+    const req = {
+      deliveryKey: "scheduled:tenant-a:TECH:2026-12-04T06:30",
+      channel: "slack" as const,
+      destination: "#screener",
+      tenantId: "tenant-a",
+      send,
+    };
+    const first = await deliverOnce(suppressor, req);
+    expect(first).toEqual({ ok: true, status: "delivered" });
+    expect(send).toHaveBeenCalledTimes(1);
+    const second = await deliverOnce(suppressor, req);
+    expect(second).toEqual({ ok: true, status: "already_delivered" });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("a failed send releases its claim, so a retry may proceed", async () => {
+    const suppressor = createAsyncDeliverySuppressor();
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, error: "transport down" })
+      .mockResolvedValueOnce({ ok: true });
+    const req = {
+      deliveryKey: "scheduled:tenant-a:TECH:2026-12-04T06:30",
+      channel: "email" as const,
+      destination: "ops@example.com",
+      tenantId: "tenant-a",
+      send,
+    };
+    const first = await deliverOnce(suppressor, req);
+    expect(first.status).toBe("failed");
+    expect(first.ok).toBe(false);
+    const retry = await deliverOnce(suppressor, req);
+    expect(retry).toEqual({ ok: true, status: "delivered" });
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("channels are independent: the same run delivers to each channel once", async () => {
+    const suppressor = createAsyncDeliverySuppressor();
+    const send = vi.fn(async () => ({ ok: true }));
+    const key = "scheduled:tenant-a:TECH:2026-12-04T06:30";
+    for (const channel of ["slack", "email", "webhook"] as const) {
+      const r = await deliverOnce(suppressor, {
+        deliveryKey: key,
+        channel,
+        tenantId: "tenant-a",
+        send,
+      });
+      expect(r.status).toBe("delivered");
+    }
+    expect(send).toHaveBeenCalledTimes(3);
+    // A repeat on slack is suppressed; email is unaffected.
+    const repeat = await deliverOnce(suppressor, {
+      deliveryKey: key,
+      channel: "slack",
+      tenantId: "tenant-a",
+      send,
+    });
+    expect(repeat.status).toBe("already_delivered");
+    expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  it("runs are independent: different delivery keys both send", async () => {
+    const suppressor = createAsyncDeliverySuppressor();
+    const send = vi.fn(async () => ({ ok: true }));
+    for (const key of [
+      "scheduled:tenant-a:TECH:2026-12-04T06:30",
+      "scheduled:tenant-a:TECH:2026-12-04T07:30",
+    ]) {
+      const r = await deliverOnce(suppressor, {
+        deliveryKey: key,
+        channel: "slack",
+        tenantId: "tenant-a",
+        send,
+      });
+      expect(r.status).toBe("delivered");
+    }
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("the channel registry is exactly slack, email, webhook", () => {
+    expect([...SUPRAPUB_CHANNELS]).toEqual(["slack", "email", "webhook"]);
+    expect(isSupraPubChannel("slack")).toBe(true);
+    expect(isSupraPubChannel("sms")).toBe(false);
+  });
+
+  it("createSupraPubSuppressor falls back to a working suppressor without AGENT_DB", async () => {
+    const suppressor: AsyncDeliverySuppressor = createSupraPubSuppressor({});
+    expect(hasDurableClaimStore({})).toBe(false);
+    expect(hasDurableClaimStore({ AGENT_DB: {} })).toBe(true);
+    expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
+    expect(await suppressor.tryClaim("run-1", "slack")).toBe(false);
+  });
+});
+
+describe("suprapub has no DO dependency (#7165)", () => {
+  it("src/supra/suprapub/ exists and contains no DO import, binding, or storage", () => {
+    const dir = "src/supra/suprapub";
+    expect(existsSync(join(repoRoot, dir))).toBe(true);
+    const files = listSrcFiles(dir);
+    expect(files.length).toBeGreaterThan(0);
+    const forbidden: Array<[RegExp, string]> = [
+      [/DurableObject/, "DurableObject"],
+      [/from ["']agents["']/, "agents SDK import"],
+      [/ORCHESTRATOR_AGENT|SCREENER_AGENT/, "agent DO binding"],
+      [/agentCtx\.storage|\.storage\.sql/, "DO storage access"],
+      [/doSqlite|DO SQLite/, "DO SQLite"],
+    ];
+    for (const file of files) {
+      const content = readSrcFile(file);
+      for (const [pattern, label] of forbidden) {
+        expect(
+          content,
+          `${file} must not reference ${label} (no DO dependency)`,
+        ).not.toMatch(pattern);
+      }
+    }
+  });
+});
+
+describe("the dedup guard is gone from the OrchestratorAgent (#7165)", () => {
+  it("no screener:scheduled:last-slot key and no scheduledScreenerSlots in the orchestrator", () => {
+    const files = listSrcFiles("src/agents/orchestrator").concat([
+      "src/agents/orchestrator.ts",
+    ]);
+    for (const file of files) {
+      const content = readSrcFile(file);
+      expect(
+        content,
+        `${file} must not carry the removed dedup guard`,
+      ).not.toContain("screener:scheduled:last-slot");
+      expect(
+        content,
+        `${file} must not carry the removed dedup guard`,
+      ).not.toContain("scheduledScreenerSlots");
+    }
+  });
+});
+
+describe("the delivered notification does not re-post to the delivered channel (#7165)", () => {
+  it("planLifecycleNotifications honors suppressChannels for 'delivered'", async () => {
+    const { planLifecycleNotifications } = await import(
+      "../src/services/screenerFollowups"
+    );
+    const { resolveScreenerFollowupConfig } = await import(
+      "../src/services/screenerFollowups"
+    );
+    const config = resolveScreenerFollowupConfig({
+      SCREENER_SLACK_CHANNEL: "#screener",
+      SCREENER_EMAIL_TO: "ops@example.com",
+    } as unknown as Record<string, unknown>);
+    const outcome = {
+      kind: "stock",
+      trigger: "scheduled",
+      success: true,
+      totalScanned: 25,
+      matchedCount: 5,
+      opportunities: [],
+    } as unknown as Parameters<
+      typeof planLifecycleNotifications
+    >[1];
+    const specs = planLifecycleNotifications(
+      "delivered",
+      outcome,
+      config,
+      "job-1",
+      "alice",
+      "via slack",
+      { suppressChannels: ["slack"] },
+    );
+    // Slack (the delivered channel) gets no "delivered via slack"
+    // notification on itself; email still hears about it.
+    expect(specs.map((s) => s.channel)).toEqual(["email"]);
+  });
+});
