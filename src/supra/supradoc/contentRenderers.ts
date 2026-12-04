@@ -4,9 +4,9 @@
  * Content renderers wrap the EXISTING generators — nothing is
  * reimplemented here:
  * - screener/options/research/opportunity-hunt/discovery PDFs via the
- *   trading PDF generators, imported via the ../trading public surface
- *   (issue #290) with dynamic imports, the generateReportPdf
- *   precedent (unifiedReportPipeline.ts).
+ *   pipeline's generateReportPdf dispatch (unifiedReportPipeline.ts) —
+ *   the ONE PDF path (#1023); the dispatch dynamic-imports the trading
+ *   generators itself, so no renderer calls a generator directly.
  * - goal-screen PDF/CSV/XLSX via goalScreenReports.ts.
  * - json/markdown/csv/pdf/xlsx for the document model via
  *   generateJobs.ts renderReportFormat — reused, not duplicated.
@@ -340,8 +340,8 @@ async function screenerContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (result) => {
-    const { generateScreenerPdf } = await import("../../trading");
-    return generateScreenerPdf(result as never, request.config?.pdfOptions);
+    const { generateReportPdf } = await import("../../services/unifiedReportPipeline");
+    return generateReportPdf("screener", result, request.config?.pdfOptions);
   }));
 }
 
@@ -352,8 +352,8 @@ async function optionsContent(
   void artifact;
   const result = request.result ?? request.analyzedArtifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateOptionsPdf } = await import("../../trading");
-    return generateOptionsPdf(r as never);
+    const { generateReportPdf } = await import("../../services/unifiedReportPipeline");
+    return generateReportPdf("options", r);
   }), {
     renderTabularCsv: async () => {
       const { generateOptionsCsv, optionsCsvFileName } = await import("../../trading");
@@ -378,8 +378,8 @@ async function researchContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateResearchPdf } = await import("../../trading");
-    return generateResearchPdf(r as never);
+    const { generateReportPdf } = await import("../../services/unifiedReportPipeline");
+    return generateReportPdf("research", r);
   }));
 }
 
@@ -389,8 +389,8 @@ async function opportunityHuntContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateOpportunityHuntPdf } = await import("../../trading");
-    return generateOpportunityHuntPdf(r as never);
+    const { generateReportPdf } = await import("../../services/unifiedReportPipeline");
+    return generateReportPdf("opportunity-hunt", r);
   }));
 }
 
@@ -401,8 +401,8 @@ async function goalScreenContent(
   void artifact;
   const result = request.result ?? request.analyzedArtifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateGoalScreenPdf } = await import("../../services/goalScreenReports");
-    return generateGoalScreenPdf(r as never);
+    const { generateReportPdf } = await import("../../services/unifiedReportPipeline");
+    return generateReportPdf("goal-screen", r);
   }), {
     renderTabularCsv: async () => {
       const { generateGoalScreenCsv, goalScreenFileName } = await import(
@@ -431,8 +431,8 @@ async function discoveryContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateDiscoveryReportPdf } = await import("../../trading");
-    return generateDiscoveryReportPdf(r as never);
+    const { generateReportPdf } = await import("../../services/unifiedReportPipeline");
+    return generateReportPdf("discovery", r);
   }));
 }
 
