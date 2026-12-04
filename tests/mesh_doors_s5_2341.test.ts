@@ -7,7 +7,11 @@
  * never mocked away):
  * - dispatch reaches the right instance ("default" for both agents,
  *   the instance production callers use) with the acting identity
- *   intact;
+ *   intact — for the trigger door, which still fires through
+ *   ScheduledAgent; the list/inspect door reads D1 now (slice 5 of
+ *   #6935: `listScheduledGoalsViaDoor` serves the catalogue from the
+ *   D1 goal service, seeded in a MockD1Database — no stub is
+ *   resolved or called for a list);
  * - no acting identity (absent, blank, or the retired "default"
  *   literal) fails closed BEFORE any stub is resolved or called;
  * - the budget check is evaluated against the ledger's orchestrator
@@ -47,6 +51,9 @@ import {
 import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../src/payments/ledger";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
+import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import type { ScheduledGoal, ScheduleTick } from "../src/schedule";
 import type { McpToolContext } from "../src/patterns/interfaces";
 
@@ -153,21 +160,50 @@ function makeDoorEnv() {
   return { env, scheduled, payments, scheduledSeen, paymentsSeen };
 }
 
+// Issue #6935 slice 5 — the goal list/inspect door reads D1 now, not
+// the ScheduledAgent stub: seed the catalogue rows in a MockD1Database
+// (distinct createdAt values, one second apart, preserve the fixture
+// order under the store's created_at ordering) and bind AGENT_DB.
+async function makeD1Env() {
+  const d1 = new MockD1Database();
+  const store = createD1UnifiedSchedulePorts({
+    d1: d1 as unknown as D1Database,
+  }).unifiedSchedules;
+  const baseMs = Date.parse("2026-10-29T06:00:00.000Z");
+  for (let i = 0; i < GOALS.length; i++) {
+    const record = goalToRecord(GOALS[i]);
+    record.createdAt = new Date(baseMs + i * 1000).toISOString();
+    record.updatedAt = record.createdAt;
+    await store.save(record);
+  }
+  return { AGENT_DB: d1 as unknown as D1Database } as any;
+}
+
 // ---------------------------------------------------------------------------
 // Door dispatch
 // ---------------------------------------------------------------------------
 
 describe("mesh doors: ScheduledAgent door (#2341)", () => {
-  it("lists the goal catalogue from the singleton 'default' instance", async () => {
-    const { env, scheduled, scheduledSeen } = makeDoorEnv();
+  it("lists the goal catalogue from the D1 goal service", async () => {
+    const env = await makeD1Env();
     const result = await listScheduledGoalsViaDoor(env, "alice");
-    expect(scheduledSeen).toEqual(["default"]);
-    expect(scheduled.calls).toEqual([{ method: "listGoals", args: [] }]);
-    expect(result.goals.map((g) => g.id)).toEqual(["opportunity-hunt", "daily-qa-sweep"]);
+    // The D1 store carries migration 0092's built-in-goal seed, so
+    // the catalogue is all 7 built-ins: the two fixture rows
+    // (earlier createdAt, so first) overwrite their migration rows,
+    // then the other five by id.
+    expect(result.goals.map((g) => g.id)).toEqual([
+      "opportunity-hunt",
+      "daily-qa-sweep",
+      "autopilot-monthly-evaluation",
+      "daily-social-post",
+      "resource-cap-alert",
+      "resource-daily-rollup",
+      "resource-dashboard-comparison",
+    ]);
   });
 
   it("inspects a single goal by id; an unknown id is an honest typed error", async () => {
-    const { env } = makeDoorEnv();
+    const env = await makeD1Env();
     const one = await listScheduledGoalsViaDoor(env, "alice", "daily-qa-sweep");
     expect(one.goals).toHaveLength(1);
     expect(one.goals[0].id).toBe("daily-qa-sweep");
@@ -288,11 +324,23 @@ function makeCommandContext(env: any, actingLogin?: () => string | undefined): M
 
 describe("mesh door commands (#2341)", () => {
   it("list_scheduled_goals dispatches through the door with the turn's acting identity", async () => {
-    const { env, scheduled } = makeDoorEnv();
+    // Issue #6935 slice 5 — the command reads the D1 goal service
+    // now, so the context needs AGENT_DB (seeded with the fixture
+    // goals over migration 0092's built-in seed); no agent stub is
+    // resolved or called for a list.
+    const env = await makeD1Env();
     const ctx = makeCommandContext(env, () => "alice");
     const result = await new ListScheduledGoalsCommand().execute({}, ctx);
-    expect(result.goals).toHaveLength(2);
-    expect(scheduled.calls).toEqual([{ method: "listGoals", args: [] }]);
+    expect(result.goals).toHaveLength(7);
+    expect(result.goals.map((g: ScheduledGoal) => g.id)).toEqual([
+      "opportunity-hunt",
+      "daily-qa-sweep",
+      "autopilot-monthly-evaluation",
+      "daily-social-post",
+      "resource-cap-alert",
+      "resource-daily-rollup",
+      "resource-dashboard-comparison",
+    ]);
     expect(ctx.audit).toHaveBeenCalledWith(
       "list_scheduled_goals",
       "mcp",
@@ -507,7 +555,12 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
 describe("mesh doors: queued turn call executes through the door (#2341)", () => {
   it("a job stamped with the acting identity completes with the door's real result", async () => {
     const sql = new FakeJobSql();
-    const { env, scheduled } = makeDoorEnv();
+    // Issue #6935 slice 5 — the job's tool call reads the D1 goal
+    // service, so the executor env needs AGENT_DB (seeded with the
+    // fixture goals over migration 0092's built-in seed).
+    const d1Env = await makeD1Env();
+    const { env: doorEnv } = makeDoorEnv();
+    const env = { ...doorEnv, ...d1Env };
     const ctx = makeExecutorCtx(sql, env);
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
@@ -520,8 +573,12 @@ describe("mesh doors: queued turn call executes through the door (#2341)", () =>
     expect(result.goals.map((g: ScheduledGoal) => g.id)).toEqual([
       "opportunity-hunt",
       "daily-qa-sweep",
+      "autopilot-monthly-evaluation",
+      "daily-social-post",
+      "resource-cap-alert",
+      "resource-daily-rollup",
+      "resource-dashboard-comparison",
     ]);
-    expect(scheduled.calls).toEqual([{ method: "listGoals", args: [] }]);
   });
 
   it("a job without an acting identity fails closed and never reaches the agent", async () => {

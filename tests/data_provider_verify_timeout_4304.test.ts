@@ -56,7 +56,7 @@ import {
   FEED_JOB_TIMEOUT_KNOBS,
   resolveFeedJobTimeoutMs,
   resolveFeedJobTimeouts,
-} from "../src/services/feedJobTimeouts";
+} from "../src/config/supraflo/feedJobTimeouts";
 import {
   ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,

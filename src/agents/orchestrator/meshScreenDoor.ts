@@ -128,8 +128,8 @@ import {
   type ScheduledReportHit,
 } from "../../services/scheduledReports";
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
-import { assertExecutionModeSupported, resolveExecutionMode } from "../../services/jobPipelineConfig";
-import { resolveScreenerDefaultExecutionMode } from "../../config/screenerExecutionMode";
+import { assertExecutionModeSupported, resolveExecutionMode } from "../../config/supraflo/jobPipelineConfig";
+import { resolveScreenerDefaultExecutionMode } from "../../config/supraflo/screenerExecutionMode";
 import {
   resolveScreenerNdGateForHost,
   screenerNdConfigErrorEvent,

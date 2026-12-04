@@ -11,6 +11,8 @@ import { describe, it, expect, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
+import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -47,6 +49,24 @@ async function makeEnv() {
   await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
     githubLogin: "octocat-schedule",
   });
+  // Issue #6935 slice 5 — the goal branches read D1 now, not the
+  // ScheduledAgent stub: seed the one live goal row here (the seed
+  // rule plants built-ins only when NO live goal exists, so one
+  // seeded row keeps GET goals at length 1). The fake agent below
+  // serves only the staying branches (ticks, trigger).
+  const store = createD1UnifiedSchedulePorts({
+    d1: d1 as unknown as D1Database,
+  }).unifiedSchedules;
+  await store.save(
+    goalToRecord({
+      id: "g1",
+      name: "Goal One",
+      cron: "0 9 * * 1-5",
+      operation: "social.publish",
+      budgetCents: 1,
+      enabled: true,
+    }),
+  );
   const goals: Record<string, unknown>[] = [
     { id: "g1", name: "Goal One", cron: "0 9 * * 1-5", operation: "social.publish", budgetCents: 1, enabled: true },
   ];
@@ -112,12 +132,16 @@ describe("schedule dashboard routes session gate (#1156)", () => {
     }
   });
 
-  it("authenticated GET goals lists goals, unchanged", async () => {
+  it("authenticated GET goals lists goals from D1", async () => {
     const res = await worker.fetch(req("GET", "/api/schedule/goals", undefined, SESSION_ID), await makeEnv());
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; goals: unknown[] };
+    const body = (await res.json()) as { ok: boolean; goals: { id: string }[] };
     expect(body.ok).toBe(true);
-    expect(body.goals).toHaveLength(1);
+    // Issue #6935 slice 5 — the route reads D1 now, not the fake
+    // agent: the store carries migration 0092's built-in-goal seed,
+    // so the list is the 7 built-ins plus the seeded user goal.
+    expect(body.goals).toHaveLength(8);
+    expect(body.goals.map((g) => g.id)).toContain("g1");
   });
 
   it("authenticated POST goals adds a goal, unchanged", async () => {

@@ -253,7 +253,7 @@ export class ListScheduledGoalsCommand implements IMcpToolCommand<{
 }> {
   readonly name = "list_scheduled_goals";
   readonly description =
-    "List the scheduled-goal catalogue through the ScheduledAgent door, or inspect one goal when goalId is given. Read-only. Requires the chat turn's acting identity; the catalogue is the shared operator catalogue the schedule routes expose to any signed-in user.";
+    "List the scheduled-goal catalogue from the D1 goal service (the catalogue lives in `unified_schedules`, `kind='goal'` rows), or inspect one goal when goalId is given. Read-only. Requires the chat turn's acting identity; the catalogue is the shared operator catalogue the schedule routes expose to any signed-in user.";
   readonly zodSchema = z.object({
     goalId: z.string().min(1).optional().describe("Optional goal id to inspect"),
   });
@@ -263,7 +263,9 @@ export class ListScheduledGoalsCommand implements IMcpToolCommand<{
     context: McpToolContext,
   ): Promise<ScheduledGoalsDoorResult> {
     const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "ScheduledAgent");
+    // Issue #6935 slice 5 — the hop target is the D1 goal service,
+    // not the ScheduledAgent door anymore (the list backend moved).
+    await recordDoorHop(context, this.name, "D1GoalService");
     const result = await listScheduledGoalsViaDoor(context.env, actingLogin, input.goalId);
     context.audit("list_scheduled_goals", "mcp", {
       actingLogin: actingLogin ?? null,

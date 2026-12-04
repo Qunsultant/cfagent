@@ -224,13 +224,19 @@ describe("3122-P22 goals adapter operates on the unified store", () => {
     expect(src).toContain("const created = await this.addGoal(");
     expect(src).toContain("remove: (id) => this.removeGoal(id)");
     expect(src).toContain("setEnabled: (id, enabled) => this.setGoalEnabled(id, enabled)");
-    // The funnel reads/writes the unified store, not the legacy KV key.
-    expect(src).toContain('store.listByKind("goal")');
+    // Issue #6935 slice 5 — the funnel reads/writes the unified
+    // store in the Worker-side goal service now, not in the agent:
+    // the agent's methods delegate to it.
+    const service = readFileSync(
+      join(process.cwd(), "src/services/goalScheduleService.ts"),
+      "utf8",
+    );
+    expect(service).toContain('store.listByKind("goal")');
     // saveGoals converts each goal via goalToRecord into a record
     // and saves the record (the intermediate variable preserves
     // createdAt and sets updatedAt between conversion and save).
-    expect(src).toContain("const record = goalToRecord(goal);");
-    expect(src).toContain("store.save(record);");
+    expect(service).toContain("const record = goalToRecord(goal);");
+    expect(service).toContain("store.save(record);");
   });
 
   it("a goal round-trips goal → unified record → goal through the store", async () => {

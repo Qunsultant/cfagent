@@ -10,8 +10,12 @@
  * gate as the session gate in src/server.ts, applied before the
  * DO stub is resolved; the golden expectation covers both sides
  * of it: unauthenticated → 401 (a refusal is a golden outcome),
- * authenticated → 200 with the catalogue from the ScheduledAgent
- * stub behind its namespace (the binding seam).
+ * authenticated → 200 with the catalogue.
+ *
+ * Issue #6935 slice 5: the route reads the D1 goal service now, so
+ * the fixture catalogue is planted into D1 (and the migration seed
+ * swept, so the list holds exactly the two fixtures) — the old
+ * ScheduledAgent stub behind its namespace is gone.
  */
 import { describe, expect, it, vi } from "vitest";
 import { makeFakeSessionStore } from "./fake-session-store";
@@ -48,6 +52,8 @@ import {
   type GoldenTaskExecution,
 } from "../src/services/meshGoldenTasks";
 import { InMemoryMeshEvalStore } from "../src/data/inMemoryMeshEvalAdapter";
+import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import type { ScheduledGoal } from "../src/schedule";
 
 const LOGIN = "alice";
@@ -78,18 +84,19 @@ async function makeEnv() {
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
-  const scheduledStub = {
-    async listGoals(): Promise<ScheduledGoal[]> {
-      return GOALS.map((g) => ({ ...g }));
-    },
-  };
+  // Issue #6935 slice 5 — GET /api/schedule/goals reads the D1 goal
+  // service: plant the fixture catalogue into D1 and sweep migration
+  // 0092's built-in seed, so the list holds exactly the two fixtures
+  // (the same pattern as the #6503 G3 goals-tick file).
+  const store = createD1UnifiedSchedulePorts({ d1: d1 as unknown as never }).unifiedSchedules;
+  for (const goal of GOALS) await store.save(goalToRecord(goal));
+  const keep = new Set(GOALS.map((g) => g.id));
+  for (const row of await store.listByKind("goal")) {
+    if (!keep.has(row.id)) await store.remove(row.id);
+  }
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
     SESSION_STORE: sessionStoreNs,
-    SCHEDULED_AGENT: {
-      idFromName: (name: string) => name,
-      get: (_id: unknown) => scheduledStub,
-    },
     AI: {},
     VECTOR_MEMORY: {},
   };

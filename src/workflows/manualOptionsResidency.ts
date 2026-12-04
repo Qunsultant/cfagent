@@ -67,7 +67,7 @@ import {
   resolveOptionsRunEmailRecipient,
   sendOptionsRunEmail,
 } from "../services/optionsRunEmail";
-import { JobPipelineError } from "../services/jobPipelineConfig";
+import { JobPipelineError } from "../config/supraflo/jobPipelineConfig";
 import type { CanonicalReportStoreSeam } from "../services/generateJobs";
 import type { Env, OptionScreenerFilter } from "../types";
 import type {
@@ -245,7 +245,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
     } else {
       try {
         const { withRetry } = await import("../services/resilience");
-        const { resolvePipelinePolicy } = await import("../services/pipelinePolicy");
+        const { resolvePipelinePolicy } = await import("../config/supraflo/pipelinePolicy");
         const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry.report;
         const key = `${OPTIONS_XLSX_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
         await withRetry(async () => {
@@ -279,7 +279,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
     } else {
       try {
         const { withRetry } = await import("../services/resilience");
-        const { resolvePipelinePolicy } = await import("../services/pipelinePolicy");
+        const { resolvePipelinePolicy } = await import("../config/supraflo/pipelinePolicy");
         const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry.report;
         const key = `${OPTIONS_CSV_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
         await withRetry(async () => {

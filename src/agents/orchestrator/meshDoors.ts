@@ -105,6 +105,7 @@ import type {
 import type { ScheduledGoal, ScheduleTick } from "../../schedule";
 import type { ScheduledAgent } from "../scheduled-agent";
 import { getPipelineDispatcher } from "../pipelineDispatcher";
+import { createGoalScheduleService } from "../../services/goalScheduleService";
 import {
   AGENTIC_SPEND_AGENT_ID,
   type PaymentRecord,
@@ -125,7 +126,7 @@ import type {
 import type { JobStagesRead, JobStatusView } from "../../services/jobPipelineEngine";
 import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { JobRunProvenance } from "../../data/jobPipelinePorts";
-import { JobPipelineError } from "../../services/jobPipelineConfig";
+import { JobPipelineError } from "../../config/supraflo/jobPipelineConfig";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import {
   resolveFeedJob,
@@ -510,8 +511,18 @@ export async function listScheduledGoalsViaDoor(
   goalId?: string,
 ): Promise<ScheduledGoalsDoorResult> {
   requireActingLogin(actingLogin);
-  const door = getScheduledAgentDoor(env);
-  const goals = await door.listGoals();
+  // Issue #6935 slice 5 — the catalogue is read from D1 through the
+  // Worker-side goal service, not the ScheduledAgent door: the
+  // catalogue already lives in `unified_schedules` (`kind='goal'`
+  // rows). A missing AGENT_DB binding fails honestly
+  // (door_unavailable), never a fabricated result.
+  if (!env.AGENT_DB) {
+    throw new MeshDoorError(
+      "door_unavailable",
+      "Scheduled-goal list is unavailable: AGENT_DB is not bound on this deployment.",
+    );
+  }
+  const goals = await createGoalScheduleService({ env }).listGoals();
   if (goalId === undefined) return { goals };
   const goal = goals.find((g) => g.id === goalId);
   if (!goal) {

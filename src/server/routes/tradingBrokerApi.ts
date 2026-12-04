@@ -43,7 +43,7 @@ export function isTradingBrokerWorkerApiPath(path: string): boolean {
   );
 }
 
-async function loadWorkerSettingsMap(
+export async function loadWorkerSettingsMap(
   env: Env,
   userLogin: string,
 ): Promise<Map<string, string>> {

@@ -83,11 +83,11 @@ import {
   type JobStagesRead,
   type JobStatusView,
 } from "../services/jobPipelineEngine";
-import { JobPipelineError } from "../services/jobPipelineConfig";
+import { JobPipelineError } from "../config/supraflo/jobPipelineConfig";
 import {
   assertExecutionModeSupported,
   resolveExecutionMode,
-} from "../services/jobPipelineConfig";
+} from "../config/supraflo/jobPipelineConfig";
 import { buildJobStatusReport, resolveSubJob } from "../services/jobStageStatus";
 import { isJobStageId, jobStageNodePath } from "../workflows/stageRunnerPorts";
 import { resolveWorkflowRunsStageReadLimit } from "../config/workflowRunsStageRead";
@@ -111,7 +111,7 @@ import {
   resolveFeedJobResidency,
   resolveFeedWorkflowPollMs,
   type FeedJobResidency,
-} from "../services/feedJobResidency";
+} from "../config/supraflo/feedJobResidency";
 import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
@@ -126,7 +126,7 @@ import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
   withFeedDeadline,
-} from "../services/feedJobTimeouts";
+} from "../config/supraflo/feedJobTimeouts";
 import {
   buildFeedJobSurfaceView,
   ensureFeedPipelineJobs,
