@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const SUPRAFLO_CONFIG_FILES = [
+  "pipelinePolicy.ts",
+  "jobPipelineConfig.ts",
+  "feedJobTimeouts.ts",
+  "feedJobResidency.ts",
+  "screenerExecutionMode.ts",
+];
+
+describe("SupraFlo config directory singularity (#6899)", () => {
+  it("capability config files live only in src/config/supraflo", () => {
+    for (const file of SUPRAFLO_CONFIG_FILES) {
+      expect(existsSync(join("src/config/supraflo", file)), file).toBe(true);
+      expect(existsSync(join("src/services", file)), file).toBe(false);
+      expect(existsSync(join("src/config", file)), file).toBe(false);
+    }
+  });
+
+  it("no source file imports the retired config locations", () => {
+    const retired = [
+      "services/pipelinePolicy",
+      "services/jobPipelineConfig",
+      "services/feedJobTimeouts",
+      "services/feedJobResidency",
+      "config/screenerExecutionMode\"",
+    ];
+    const scan = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? scan(join(dir, e.name)) : e.name.endsWith(".ts") ? [join(dir, e.name)] : [],
+      );
+    for (const file of [...scan("src"), ...scan("tests")]) {
+      if (file.endsWith("supraflo_config_directory_6899.test.ts")) continue;
+      const text = readFileSync(file, "utf8");
+      for (const needle of retired) expect(text.includes(needle), `${file}: ${needle}`).toBe(false);
+    }
+  });
+});

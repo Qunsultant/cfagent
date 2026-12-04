@@ -26,11 +26,11 @@ import { resolveEnumSource, resolveParamDerivation } from "../config/jobDefiniti
 import { VOCABULARY_CODES, resolveValue } from "../config/vocabulary";
 import type { JobExecutionMode } from "../data/jobPipelinePorts";
 import type { DataProviderCapability } from "../trading";
-import { assertExecutionModeSupported, resolveExecutionMode } from "./jobPipelineConfig";
+import { assertExecutionModeSupported, resolveExecutionMode } from "../config/supraflo/jobPipelineConfig";
 import type { JobDefinitionPerStage } from "./jobDefinitionSpecBuilder";
 import { dataProviderDeclaredCapabilities } from "./optionsProviderContext";
 import { normalizeSymbolsInput } from "./feedJobs";
-import { RETRY_BUCKET_NAMES, isRetryBucketName } from "./pipelinePolicy";
+import { RETRY_BUCKET_NAMES, isRetryBucketName } from "../config/supraflo/pipelinePolicy";
 import type { StageRetryBucket } from "../workflows/stageRunnerPorts";
 
 export type JobDefinitionParams = Record<string, unknown>;

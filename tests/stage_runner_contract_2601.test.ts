@@ -13,7 +13,7 @@ import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   DEFAULT_SHARD_TIMEOUT_MS,
 } from "../src/workflows/workflowPorts";
-import { DEFAULT_PIPELINE_POLICY } from "../src/services/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY } from "../src/config/supraflo/pipelinePolicy";
 import {
   DEFAULT_STAGE_PACING_TIER,
   RUNNER_STAGE_ORDER,

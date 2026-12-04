@@ -1004,7 +1004,7 @@ export class ResearchAgent extends PortThink {
     report: import("../services/researchPipeline").ResearchReport,
   ): Promise<import("../trading").ResearchWorkbookOutcome> {
     const { withRetry } = await import("../services/resilience");
-    const { resolvePipelinePolicy } = await import("../services/pipelinePolicy");
+    const { resolvePipelinePolicy } = await import("../config/supraflo/pipelinePolicy");
     const { putReportPdf } = await import("../services/reportBlobStore");
     const { generateResearchReportXlsx, generateResearchReportCsv, researchReportFileName } = await import(
       "../trading"

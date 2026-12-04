@@ -59,7 +59,7 @@ import {
   resolveFeedJobTimeouts,
   withFeedDeadline,
   type FeedJobTimeouts,
-} from "./feedJobTimeouts";
+} from "../config/supraflo/feedJobTimeouts";
 import type { IndexListFetchService } from "./indexListProducer";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type {

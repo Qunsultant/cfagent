@@ -32,7 +32,7 @@ import {
   filterTechnologySymbols,
   withRetries,
 } from "./liveScreener";
-import { DEFAULT_PIPELINE_POLICY, type RetryPolicy } from "../services/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY, type RetryPolicy } from "../config/supraflo/pipelinePolicy";
 import { withRetry } from "../services/resilience";
 import {
   getCachedQuoteWithAge,

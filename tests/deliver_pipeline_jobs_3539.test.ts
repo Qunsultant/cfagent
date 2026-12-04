@@ -41,7 +41,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
-import { resolveJobDefinition } from "../src/services/jobPipelineConfig";
+import { resolveJobDefinition } from "../src/config/supraflo/jobPipelineConfig";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";

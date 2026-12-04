@@ -112,7 +112,7 @@ import {
   FeedJobTimeoutError,
   FEED_JOB_TIMEOUTS,
   withFeedDeadline,
-} from "../../services/feedJobTimeouts";
+} from "../../config/supraflo/feedJobTimeouts";
 
 export type ProviderLifecycleAction =
   | "register"

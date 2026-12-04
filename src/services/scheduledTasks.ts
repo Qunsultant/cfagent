@@ -39,7 +39,7 @@ import { resolveTenantProviders } from "./tenantProviders";
 import { scheduledDeliveryIdentity } from "./deliveryIdentity";
 import type { ScreenerTrace } from "./screenerTrace";
 import { withRetry } from "./resilience";
-import { resolvePipelinePolicy } from "./pipelinePolicy";
+import { resolvePipelinePolicy } from "../config/supraflo/pipelinePolicy";
 import { planScheduledScreen } from "../workflows/stockScreenPlanner";
 import {
   runStockScreenViaEngine,
