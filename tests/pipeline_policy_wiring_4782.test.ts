@@ -313,7 +313,7 @@ describe("engine env/settings policy (#4782 S3 — the load-bearing wiring)", ()
       calls += 1;
       throw new Error("transient boom");
     });
-    const { resolvePipelinePolicy } = await import("../src/config/supraflo/pipelinePolicy");
+    const { resolvePipelinePolicy } = await import("../src/supra/supraflo/config/pipelinePolicy");
     const policy = resolvePipelinePolicy();
     policy.retry.report = { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 1, jitterRatio: 0 };
     const control = createJobPipelineControl({

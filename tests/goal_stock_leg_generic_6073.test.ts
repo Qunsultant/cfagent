@@ -4,8 +4,11 @@
  * the generic nodes. The leg resolves its symbols explicit → the ONE
  * shared externalized default (the #5515 default universe, nasdaq100)
  * → named refusal (owner rule 2026-11-22: never a symbol-less run, for
- * ANY run; no leg-local literal), then runs feed.pull → enrich.screener
- * → analyze.screener → generate.apply in-process inside goal.stockLeg
+ * ANY run; no leg-local literal), then runs feed.pull → enrich.apply
+ * → analyze.apply → generate.apply in-process inside goal.stockLeg
+ * (Issue #5827, slice 6: the leg calls the generic steps — the
+ * bespoke enrich.screener / analyze.screener steps no longer ride
+ * the leg, retired in slice 7 #5828)
  * and maps the analyzed artifact's standouts to the ScreeningResult
  * the 6d-a assemble node consumes. The nested dispatch
  * (runGoalStockLegViaWorkflow) never runs on the engine path.

@@ -24,8 +24,8 @@
 import { describe, expect, it } from "vitest";
 import { jobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { FEED_PULL_STEP } from "../src/services/feedPipelineJobs";
-import { ENRICH_SCREENER_STEP } from "../src/services/enrichPipelineJobs";
-import { ANALYZE_SCREENER_STEP } from "../src/services/analyzePipelineJobs";
+import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
+import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
 import { GENERATE_APPLY_STEP } from "../src/services/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "../src/services/deliverPipelineJobs";
 import { STORE_APPLY_STEP, registerStoreStep } from "../src/services/storePipelineJobs";
@@ -107,9 +107,12 @@ describe("screener spec store stages (#6833)", () => {
     expect(spec.stages.map((s) => s.step)).toEqual([
       FEED_PULL_STEP,
       STORE_APPLY_STEP,
-      ENRICH_SCREENER_STEP,
+      // Issue #5827 (slice 6): the enrich and analyze nodes
+      // run the generic steps — the bespoke enrich.screener /
+      // analyze.screener steps no longer ride the definition.
+      ENRICH_APPLY_STEP,
       STORE_APPLY_STEP,
-      ANALYZE_SCREENER_STEP,
+      ANALYZE_APPLY_STEP,
       STORE_APPLY_STEP,
       GENERATE_APPLY_STEP,
       STORE_APPLY_STEP,

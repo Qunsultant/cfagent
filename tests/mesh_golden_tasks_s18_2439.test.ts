@@ -816,7 +816,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
       checkout: gateCheckoutPorts,
     });
     const step: PaymentWorkflowStep = {
-      do: async (_name, fn) => fn(),
+      do: async (_name, _config, fn) => fn(),
       waitForEvent: async (name) => {
         if (name === "await-payment-approval") return { payload: { approved: true, approverId: LOGIN } };
         if (name === "await-payment-verified") return { payload: { sessionId: "cs_test_s18" } };

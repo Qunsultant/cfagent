@@ -164,8 +164,9 @@ describe("4365-P05 stage parameters merge over the run's", () => {
     expect(spec.stages[1].params).toEqual({ channel: "email" });
     // Since the 6b3 flip #5884 the screener's stages DO carry
     // params: analyze carries ruleSets + inputMode, generate
-    // carries reports; feed/enrich carry none. Since the 6c
-    // flip #5885 deliver carries the screener marker. The
+    // carries reports; feed carries none. Since the 6c
+    // flip #5885 deliver carries the screener marker. Since
+    // slice 6 #5827 enrich carries the hand-off param. The
     // run's params still ride as-is underneath.
     const byKind = new Map(
       jobDefinitionSpec("screener").stages.map((s) => [s.kind, s.params]),
@@ -174,6 +175,6 @@ describe("4365-P05 stage parameters merge over the run's", () => {
     expect(byKind.get("generate")).toEqual({ reports: ["screener-report"] });
     expect(byKind.get("deliver")).toEqual({ screener: true });
     expect(byKind.get("feed")).toBeUndefined();
-    expect(byKind.get("enrich")).toBeUndefined();
+    expect(byKind.get("enrich")).toEqual({ handOff: true });
   });
 });

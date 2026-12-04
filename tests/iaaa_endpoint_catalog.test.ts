@@ -37,6 +37,10 @@ describe("API endpoint catalog", () => {
   it("has unique ids, and no (method, path) pair is claimed twice", () => {
     expect(endpointIds.size).toBe(API_ENDPOINT_CATALOG.length);
     expect(API_ENDPOINT_CATALOG.length).toBeGreaterThan(0);
+    // Issue #7056 (G2): 145 + 38 Worker-prefix-router entries (29
+    // explorer routes + 9 schema/etrade/market-data routes). A route
+    // addition updates this count deliberately, with its inventory.
+    expect(API_ENDPOINT_CATALOG.length).toBe(183);
     const seen = new Map<string, string>();
     for (const e of API_ENDPOINT_CATALOG) {
       expect(e.method).toBeTruthy();

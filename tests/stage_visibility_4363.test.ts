@@ -22,9 +22,9 @@ import { fileURLToPath } from "node:url";
 import {
   screenerDefaultExecutionMode,
   resolveScreenerDefaultExecutionMode,
-} from "../src/config/supraflo/screenerExecutionMode";
+} from "../src/supra/supraflo/config/screenerExecutionMode";
 import { buildScreenerJobDefinition } from "../src/services/screenerPipelineJobs";
-import { JobPipelineError } from "../src/config/supraflo/jobPipelineConfig";
+import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
 import type { JobDefinition, JobInstanceRecord } from "../src/data/jobPipelinePorts";
 import type { JobStageView, JobStatusView } from "../src/services/jobPipelineEngine";
 import type { JobRunRecord } from "../src/data/jobRunRecordPorts";

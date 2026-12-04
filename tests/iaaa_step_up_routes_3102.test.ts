@@ -44,9 +44,13 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
-import { sessionStore, wiredMembershipStore } from "../src/security/session";
+import { wiredMembershipStore } from "../src/security/session";
 import { createKvBootstrapProposalStore } from "../src/security/bootstrapProposals";
 import { createBootstrapProposal } from "../src/security/bootstrapProposals";
+import {
+  createD1BootstrapProposalKv,
+  createD1ProposalsDb,
+} from "../src/data/d1ProposalsAdapter";
 
 const NOW = () => Date.now();
 const HOUR = 60 * 60 * 1000;
@@ -55,8 +59,9 @@ async function makeEnv() {
   const { namespace } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — the env binds a working
   // AGENT_DB and seedWired seeds sessions there (the DO fake's
-  // session rows are never read). Memberships / bootstrap
-  // proposals stay in the DO fake: those families have not moved.
+  // session rows are never read). Memberships live on D1 since
+  // #7036, and bootstrap proposals since #7143 — both seed via
+  // their D1 adapters, never the DO fake.
   const d1 = new MockD1Database();
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
@@ -225,7 +230,12 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
       nowMs: now,
     });
     if (!created.ok) throw new Error(`proposal setup failed: ${created.error}`);
-    await createKvBootstrapProposalStore(sessionStore(env)).putProposal(created.proposal);
+    // #7143: bootstrap proposals live on D1 — seed via the D1
+    // adapter (the route loads the proposal from D1 before the
+    // step-up gate, so a DO-fake seed reads as "not found" / 404).
+    await createKvBootstrapProposalStore(
+      createD1BootstrapProposalKv(createD1ProposalsDb(d1 as unknown as D1Database)),
+    ).putProposal(created.proposal);
     const res = await worker.fetch(
       req("/api/iaaa/bootstrap-proposals/approve", {
         method: "POST",

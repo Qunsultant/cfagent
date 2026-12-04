@@ -57,8 +57,8 @@ import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs
 import { STORE_APPLY_STEP } from "../src/services/storePipelineJobs";
 import { ensureDeliverPipelineJobs } from "../src/services/deliverPipelineJobs";
 import { FEED_PULL_STEP } from "../src/services/feedPipelineJobs";
-import { ENRICH_SCREENER_STEP } from "../src/services/enrichPipelineJobs";
-import { ANALYZE_SCREENER_STEP } from "../src/services/analyzePipelineJobs";
+import { ENRICH_APPLY_STEP } from "../src/services/enrichPipelineJobs";
+import { ANALYZE_APPLY_STEP } from "../src/services/analyzePipelineJobs";
 import { GENERATE_APPLY_STEP } from "../src/services/generatePipelineJobs";
 import { DELIVER_APPLY_STEP } from "../src/services/deliverPipelineJobs";
 import {
@@ -443,8 +443,12 @@ describe("job-definition builder (#4190)", () => {
       feed: FEED_PULL_STEP,
       // Issue #6833/#6895: the five store nodes run store.apply.
       store: STORE_APPLY_STEP,
-      enrich: ENRICH_SCREENER_STEP,
-      analyze: ANALYZE_SCREENER_STEP,
+      // Issue #5827 (slice 6): the enrich and analyze nodes
+      // run the generic steps — the bespoke enrich.screener /
+      // analyze.screener steps no longer ride the market
+      // definition.
+      enrich: ENRICH_APPLY_STEP,
+      analyze: ANALYZE_APPLY_STEP,
       generate: GENERATE_APPLY_STEP,
       // Issue #5885 (6c): the deliver node is flipped onto
       // generic deliver.apply — the bespoke screener.deliver

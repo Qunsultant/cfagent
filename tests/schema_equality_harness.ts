@@ -126,8 +126,25 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  iaaa_agent_access + 5 indexes. All four tables and all five
  *  indexes are D1-only (no new overlap). Re-seeded via
  *  computeCombinedUnion. */
+/** #7143 (Proposals family, migration 0106) re-seeds it:
+ *  iaaa_grant_proposals + iaaa_access_requests +
+ *  iaaa_bootstrap_proposals + iaaa_policy_proposals +
+ *  iaaa_permission_denials + 8 indexes. All five tables and
+ *  all eight indexes are D1-only (no new overlap). Re-seeded
+ *  via computeCombinedUnion. */
+/** #7167 (Synthesized source home, migration 0107) re-seeds it:
+ *  agent_synthesized_source + 2 indexes. The table and both
+ *  indexes are D1-only (no new overlap). Re-seeded
+ *  via computeCombinedUnion. */
+/** #7146 (migration 0108) re-seeds it: mas_report_confirmations +
+ *  2 indexes. The table already lived in the union via the DO
+ *  plane, so the table count is unchanged at 214; the 2 indexes
+ *  are D1-only (no new overlap), indexes 148 → 150. Re-seeded
+ *  via computeCombinedUnion — this also re-aligns
+ *  mas_report_confirmations to its D1-plane position, which the
+ *  previous hand-merged seed had left at its DO-plane position. */
 export const COMBINED_FIXTURE_SHA256 =
-  "45856e2de6102d0e716e29caea878e2c2ac2e9d4cdd6b115dd0bac00698d530f";
+  "e18781fbdae13c541595bc4ddae0e3bca99c4d7fa2e64599d5db0a72d3180eeb";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

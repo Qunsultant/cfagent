@@ -116,7 +116,7 @@ describe("automatic failure path issues a credit and has no cash channel (#2549)
       if (name.includes("approval")) return { payload: { approved: true } };
       return { payload: { claimTxHash: "0xabc" } };
     },
-    async do<T>(_name: string, fn: () => Promise<T>): Promise<T> {
+    async do<T>(_name: string, _config: unknown, fn: () => Promise<T>): Promise<T> {
       return fn();
     },
   };

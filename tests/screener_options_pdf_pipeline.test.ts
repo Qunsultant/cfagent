@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { generateOptionsPdf, optionsPdfFileName } from "../src/trading/optionsReportPdf";
 import { generateScreenerPdf, screenerPdfFileName } from "../src/trading/screenerReportPdf";
 import { getPdfAsset } from "../src/agents/report-asset-agent";
+import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
 import { deliverScreenerToSlackA2A } from "../src/services/screenerSlackDelivery";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import type { OptionScreenResult, ScreenerRunResult } from "../src/types";
@@ -174,16 +175,22 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
     });
 
     it("getPdfAsset retrieves stored asset when binding is present", async () => {
+      // SupraDoc (#7152): getPdfAsset reads R2 directly through the one
+      // SupraDoc fetch — no ReportAssetAgent DO. The stub bucket holds
+      // the object under the R2 key the blob store derives from the
+      // storage key; the R2-only meta shim returns no meta, so the
+      // direct-R2 path serves it.
       const mockBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
-      const mockAgent = {
-        getAsset: vi.fn(async (key: string) =>
-          key === "report:pdf:options:123" ? { bytes: mockBytes, fileName: "test.pdf" } : null
-        ),
-      };
       const env = {
-        REPORT_ASSET_AGENT: {
-          idFromName: vi.fn(() => ({ name: "assets:trader1" })),
-          get: vi.fn(() => mockAgent),
+        REPORTS_BUCKET: {
+          get: vi.fn(async (key: string) =>
+            key === r2KeyForStorageKey("report:pdf:options:123")
+              ? {
+                  arrayBuffer: async () => mockBytes.buffer as ArrayBuffer,
+                  customMetadata: { fileName: "test.pdf" },
+                }
+              : null
+          ),
         },
       };
 
@@ -191,7 +198,6 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
       expect(asset).not.toBeNull();
       expect(asset?.fileName).toBe("test.pdf");
       expect(asset?.bytes).toEqual(mockBytes);
-      expect(mockAgent.getAsset).toHaveBeenCalledWith("report:pdf:options:123");
     });
   });
 

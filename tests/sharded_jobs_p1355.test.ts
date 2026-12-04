@@ -29,7 +29,7 @@ import {
   retryAfterMsForError,
   withRetry,
 } from "../src/services/resilience";
-import { resolvePipelinePolicy } from "../src/config/supraflo/pipelinePolicy";
+import { resolvePipelinePolicy } from "../src/supra/supraflo/config/pipelinePolicy";
 import {
   assessFeedGate,
   planAssembleShard,
@@ -169,10 +169,16 @@ describe("CSV generators (issue #1346, mirroring goal-screen CSV + XLSX tabs)", 
 
   it("options rows mirror the XLSX mapping (greeks 3dp, IV% x100)", () => {
     const parsed = parseScreenerCsv(generateOptionsCsv(optionsResult() as any));
+    // SupraDoc (#7152): the CSV renders through the one tabular
+    // renderer, whose OWASP sanitization prefixes a formula-like
+    // string cell with "'". Theta "-0.012" is such a cell (leading
+    // "-"), so the parsed value carries the prefix; every other
+    // cell is byte-identical to before. The XLSX twin keeps the
+    // numeric -0.012 (numbers are never prefixed).
     expect(parsed[1]).toEqual([
       "AAPL", "250.12", "call", "260", "2026-11-21", "28", "OTM",
       "1.2", "1.35", "1.28", "11.8", "120", "1500", "0.08", "23.4",
-      "0.321", "0.046", "-0.012", "0.123", "FRESH", "BULLISH", "High OI",
+      "0.321", "0.046", "'-0.012", "0.123", "FRESH", "BULLISH", "High OI",
     ]);
   });
 

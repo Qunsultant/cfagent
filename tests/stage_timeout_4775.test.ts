@@ -34,7 +34,7 @@ import {
   STAGE_TIMEOUTS,
 } from "../src/services/stageTimeouts";
 import { GOAL_SCREEN_AWAIT_DEADLINE_MS } from "../src/workflows/runGoalScreenViaEngine";
-import { resolveJobDefinition } from "../src/config/supraflo/jobPipelineConfig";
+import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { bindStageOverrides } from "../src/services/jobDefinitionParamBinders";
 import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";

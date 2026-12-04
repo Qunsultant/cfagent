@@ -147,7 +147,7 @@ const setHitl = (agent: OrchestratorAgent, enabled: boolean) =>
   post(agent, "/trading/settings/report-dispatch-hitl", { enabled });
 
 // #7146 (Gap 4b): mas_report_confirmations lives in D1 now (the
-// single store, migration 0106); the DO table is frozen and unread.
+// single store, migration 0108); the DO table is frozen and unread.
 // Read and seed holds through the D1 adapter, never the DO table —
 // a DO read would always come back empty, and a DO seed would never
 // surface in the pending list.

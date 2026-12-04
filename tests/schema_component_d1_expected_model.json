@@ -7293,6 +7293,256 @@
       ],
       "constraints": {}
     },
+    "iaaa_grant_proposals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "grantee_internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "proposer_internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "record_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_access_requests": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "requester_internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "record_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_bootstrap_proposals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "action",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "identifier",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "proposer",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "record_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_policy_proposals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "proposer",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "record_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "iaaa_permission_denials": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "permission",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "denied_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "denied_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "record_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "agent_synthesized_source": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "workspace_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "cron",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "provenance_writer",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "provenance_source_do",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "provenance_source_version",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "record_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "mas_report_confirmations": {
       "columns": [
         {
@@ -8147,6 +8397,77 @@
       "table": "iaaa_broker_tokens",
       "columns": [
         "internal_user_id"
+      ],
+      "unique": false
+    },
+    "iaaa_grant_proposals_tenant_id_idx": {
+      "table": "iaaa_grant_proposals",
+      "columns": [
+        "tenant_id"
+      ],
+      "unique": false
+    },
+    "iaaa_grant_proposals_status_idx": {
+      "table": "iaaa_grant_proposals",
+      "columns": [
+        "status"
+      ],
+      "unique": false
+    },
+    "iaaa_access_requests_tenant_id_idx": {
+      "table": "iaaa_access_requests",
+      "columns": [
+        "tenant_id"
+      ],
+      "unique": false
+    },
+    "iaaa_access_requests_status_idx": {
+      "table": "iaaa_access_requests",
+      "columns": [
+        "status"
+      ],
+      "unique": false
+    },
+    "iaaa_bootstrap_proposals_status_idx": {
+      "table": "iaaa_bootstrap_proposals",
+      "columns": [
+        "status"
+      ],
+      "unique": false
+    },
+    "iaaa_policy_proposals_status_idx": {
+      "table": "iaaa_policy_proposals",
+      "columns": [
+        "status"
+      ],
+      "unique": false
+    },
+    "iaaa_permission_denials_internal_user_id_idx": {
+      "table": "iaaa_permission_denials",
+      "columns": [
+        "internal_user_id"
+      ],
+      "unique": false
+    },
+    "iaaa_permission_denials_tenant_id_idx": {
+      "table": "iaaa_permission_denials",
+      "columns": [
+        "tenant_id"
+      ],
+      "unique": false
+    },
+    "agent_synthesized_source_tenant_id_idx": {
+      "table": "agent_synthesized_source",
+      "columns": [
+        "tenant_id"
+      ],
+      "unique": false
+    },
+    "agent_synthesized_source_tenant_status_idx": {
+      "table": "agent_synthesized_source",
+      "columns": [
+        "tenant_id",
+        "status"
       ],
       "unique": false
     },

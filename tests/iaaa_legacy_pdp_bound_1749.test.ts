@@ -152,11 +152,17 @@ describe("server.ts gate wiring (#1749)", () => {
     // #2450: each gateway call also carries the per-user denial
     // store, so a tenant-admin's per-member connect denial is
     // enforced at the same four gates.
+    // #7143: the denial store is now the wired D1 helper
+    // (wiredPermissionDenialStore) — denials live on D1, and the
+    // DO-backed createKvPermissionDenialStore(sessionStore(env))
+    // composition is gone. The pin's intent is unchanged: each
+    // gate still carries the per-user denial store + its own
+    // explicit clock.
     const gates = server.match(/evaluateRoutePep\(\{/g) ?? [];
     expect(gates.length).toBe(4);
     // Each of the four gateway calls carries its own explicit clock.
     const clocked = server.match(
-      /evaluateRoutePep\(\{\s*env,\s*session,\s*tenantId: resolveIaaaTenant\(env\),\s*permission: "integration:connect",\s*membershipStore: wiredMembershipStore\(env\),\s*permissionDenialStore: createKvPermissionDenialStore\(sessionStore\(env\)\),\s*nowMs: Date\.now\(\),/g,
+      /evaluateRoutePep\(\{\s*env,\s*session,\s*tenantId: resolveIaaaTenant\(env\),\s*permission: "integration:connect",\s*membershipStore: wiredMembershipStore\(env\),\s*permissionDenialStore: wiredPermissionDenialStore\(env\),\s*nowMs: Date\.now\(\),/g,
     ) ?? [];
     expect(clocked.length).toBe(4);
     const denials = server.match(/legacy_pdp_grace_expired/g) ?? [];

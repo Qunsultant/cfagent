@@ -21,9 +21,9 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
-import { JobPipelineError } from "../src/config/supraflo/jobPipelineConfig";
+import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { RETRY_BUCKET_NAMES } from "../src/config/supraflo/pipelinePolicy";
+import { RETRY_BUCKET_NAMES } from "../src/supra/supraflo/config/pipelinePolicy";
 
 const JOB_ID = "retry-job";
 

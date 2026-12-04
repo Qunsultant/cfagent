@@ -25,12 +25,12 @@ import { join } from "node:path";
  *   4. Reports 404: the Worker serves GET /api/runs (merged D1
  *      runs, named storeErrors) and routes /api/trading/reports/*
  *      to the reports handler; the pending queue + per-report
- *      confirmations read the D1 store (migration 0106).
+ *      confirmations read the D1 store (migration 0108).
  *   5. No DO dependency in the screener path: the screener read,
  *      job-status, reports, and confirmation files make zero DO
  *      calls (the #6928 gate's banned identifiers, comment-
  *      stripped); the confirmations store lives on D1 (migration
- *      0106, table + adapter + factory); the screener config
+ *      0108, table + adapter + factory); the screener config
  *      lives in environment.config.json `defaults.screener` and
  *      resolves through getScreenerConfig (file over literal).
  *   6. Monthly schedule (Gap 5): the scheduled leg runs on the
@@ -151,9 +151,9 @@ describe("stockscr #7146 pins", () => {
     expect(dispatch).not.toContain('"/api/trading",');
   });
 
-  it("Gap 4b — the confirmations store lives on D1 (migration 0106) and the reads use it", () => {
-    expect(read("src/data/migrationRunner.ts")).toContain("MIGRATION_0106_REPORT_CONFIRMATIONS");
-    expect(read("src/data/migrationRunner.ts")).toContain("MIGRATION_0106_REPORT_CONFIRMATIONS,");
+  it("Gap 4b — the confirmations store lives on D1 (migration 0108) and the reads use it", () => {
+    expect(read("src/data/migrationRunner.ts")).toContain("MIGRATION_0108_REPORT_CONFIRMATIONS");
+    expect(read("src/data/migrationRunner.ts")).toContain("MIGRATION_0108_REPORT_CONFIRMATIONS,");
     expect(read("src/data/schemaComponent/d1Catalogue.ts")).toContain(
       "schema.d1.mas_report_confirmations.create_table",
     );

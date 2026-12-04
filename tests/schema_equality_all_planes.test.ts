@@ -115,8 +115,18 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7126 adds migration 0105 (Credentials family: 4 tables +
     // 5 indexes, all D1-only — no new overlap): tables 204 → 208,
     // indexes 133 → 138.
-    expect(Object.keys(model.tables).length).toBe(208);
-    expect(Object.keys(model.indexes).length).toBe(138);
+    // #7143 adds migration 0106 (Proposals family: 5 tables +
+    // 8 indexes, all D1-only — no new overlap): tables 208 → 213,
+    // indexes 138 → 146.
+    // #7167 adds migration 0107 (Synthesized source home: 1 table +
+    // 2 indexes, all D1-only — no new overlap): tables 213 → 214,
+    // indexes 146 → 148.
+    // #7146 adds migration 0108 (mas_report_confirmations + 2
+    // indexes): the table already lived in the union via the DO
+    // plane, so tables stay at 214; the 2 indexes are D1-only,
+    // indexes 148 → 150.
+    expect(Object.keys(model.tables).length).toBe(214);
+    expect(Object.keys(model.indexes).length).toBe(150);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
     );
@@ -173,12 +183,18 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7126 adds migration 0105 (Credentials family: 4 tables +
     // 5 indexes): d1 tables 133 → 137, d1 indexes 96 → 101.
     // D1 totals: 137 tables and 101 indexes.
+    // #7143 adds migration 0106 (Proposals family: 5 tables +
+    // 8 indexes): d1 tables 137 → 142, d1 indexes 101 → 109.
+    // D1 totals: 142 tables and 109 indexes.
 
     const counts: Record<string, [number, number]> = {
       // #6799 adds migration 0103 (agent_feed_job_config table): d1 tables 131 → 132, d1 indexes unchanged at 93.
       // #7080 adds migration 0104 (Audit family: iaaa_audit_events + 3 indexes): d1 tables 132 → 133, d1 indexes 93 → 96.
       // #7126 adds migration 0105 (Credentials family: 4 tables + 5 indexes): d1 tables 133 → 137, d1 indexes 96 → 101.
-      d1: [137, 101],
+      // #7143 adds migration 0106 (Proposals family: 5 tables + 8 indexes): d1 tables 137 → 142, d1 indexes 101 → 109.
+      // #7167 adds migration 0107 (Synthesized source home: 1 table + 2 indexes): d1 tables 142 → 143, d1 indexes 109 → 111.
+      // #7146 adds migration 0108 (mas_report_confirmations + 2 indexes): d1 tables 143 → 144, d1 indexes 111 → 113.
+      d1: [144, 113],
       do: [70, 41],
       orm: [13, 14],
       remainder: [19, 15],
@@ -223,6 +239,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7126: migration 0105 puts the four credential tables on D1
     // only — no plane already holds them, so overlaps stay at 27
     // tables / 28 indexes.
+    // #7143: migration 0106 puts the five proposals tables on D1
+    // only — no plane already holds them, so overlaps stay at 27
+    // tables / 28 indexes.
     expect(overlapTables).toBe(27);
     expect(overlapIndexes).toBe(28);
     expect(union).toEqual(combinedExpectedModel());
@@ -252,7 +271,13 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 3 indexes): 577 → 581 entries.
     // #7126 adds migration 0105 (Credentials family: 4 tables +
     // 5 indexes): 581 → 590 entries.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(590);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // #7143 adds migration 0106 (Proposals family: 5 tables +
+    // 8 indexes): 590 → 603 entries.
+    // #7167 adds migration 0107 (Synthesized source home: 1 table +
+    // 2 indexes): 603 → 606 entries.
+    // #7146 adds migration 0108 (mas_report_confirmations: 1 table +
+    // 2 indexes): 606 → 609 entries.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(609);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -346,7 +371,13 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 3 indexes, each one statement): 588 → 592.
     // #7126 adds migration 0105 (Credentials family: 4 tables +
     // 5 indexes, each one statement): 592 → 601.
-    expect(executedStatements).toBe(601);
+    // #7143 adds migration 0106 (Proposals family: 5 tables +
+    // 8 indexes, each one statement): 601 → 614.
+    // #7167 adds migration 0107 (Synthesized source home: 1 table +
+    // 2 indexes, each one statement): 614 → 617.
+    // #7146 adds migration 0108 (mas_report_confirmations: 1 table +
+    // 2 indexes, each one statement): 617 → 620.
+    expect(executedStatements).toBe(620);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(isEmptyDiff(diff)).toBe(true);

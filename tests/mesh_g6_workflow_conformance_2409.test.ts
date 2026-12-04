@@ -249,7 +249,7 @@ async function flushIncarnation(): Promise<void> {
 function paymentStep(journal: StepJournal, plan: EvictionPlan): PaymentWorkflowStep {
   return {
     waitForEvent: (name) => journalWait(journal, plan, name) as never,
-    do: (name, fn) => journalDo(journal, plan, name, fn),
+    do: (name, _config, fn) => journalDo(journal, plan, name, fn),
   };
 }
 

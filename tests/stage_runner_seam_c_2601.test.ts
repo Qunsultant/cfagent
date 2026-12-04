@@ -218,8 +218,11 @@ describe("seam C — workflow fan-out on the stage-runner contract (#2601)", () 
     // record failed), with no deliver entry anywhere; the
     // other shard never reaches analysis. The attempt record
     // is the failed leg rows + the Failed collation.
-    // #5884: the failing step is the generic analyze.screener
-    // step, so the shard error names that step id.
+    // #5884: the failing step is the generic analyze.apply
+    // step, so the shard error names that step id. (Issue
+    // #5827, slice 6: the analyze node is the generic step —
+    // the bespoke analyze.screener no longer rides the
+    // market definition.)
     const b = makeDeps(async (req) => ({
       ...okResult({ success: false, error: "no quotes", universe: req.universe }),
       full: { marker: "full-failed" },
@@ -233,7 +236,7 @@ describe("seam C — workflow fan-out on the stage-runner contract (#2601)", () 
     const collation = b.parentStored[0]?.collation;
     expect(collation.lifecycle).toBe("Failed");
     expect(collation.shards[0]?.status).toBe("failed");
-    expect(collation.shards[0]?.error).toMatch(/analyze\.screener/);
+    expect(collation.shards[0]?.error).toMatch(/analyze\.apply/);
     expect(collation.shards[0]?.error).toMatch(/no quotes/);
     expect(collation.shards[1]?.status).toBe("failed");
     expect(collation.shards[1]?.error).toMatch(/never reached analysis/i);

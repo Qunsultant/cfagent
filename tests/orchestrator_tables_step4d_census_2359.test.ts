@@ -264,7 +264,7 @@ describe("4d family census: writer sets", () => {
       "src/data/doSqlitePolicyVerdictAdapter.ts",
       "src/data/schemaComponent/doCatalogue.ts",
     ]);
-    // #7146 (Gap 4b): migration 0106 moved mas_report_confirmations
+    // #7146 (Gap 4b): migration 0108 moved mas_report_confirmations
     // to D1 as the single store (D1ReportConfirmationAdapter, D1-first),
     // so the D1 catalogue is now also a DDL-only writer for this
     // table alongside the DO catalogue (whose table is frozen and
