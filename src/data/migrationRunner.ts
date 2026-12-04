@@ -2004,6 +2004,23 @@ export const MIGRATION_0107_SYNTHESIZED_SOURCE: DataMigration = {
   sql: d1MigrationSql(107),
 };
 
+/**
+ * Migration 0108 — the Quotas family on D1 (#7173,
+ * #6803 slice 7). Clean-slate cutover with zero historical
+ * data migration: the table starts empty; the DO quota
+ * counters are retained in place, unread by the quota
+ * stores. One table: `iaaa_user_quotas` (one row per
+ * (internal_user_id, window) — the consolidated per-user
+ * quota counter, a derived projection of the charges
+ * ledger refreshed after each charge, never a second
+ * counter). The CREATE is idempotent.
+ */
+export const MIGRATION_0108_IAAA_QUOTAS: DataMigration = {
+  version: 108,
+  name: "0108_iaaa_quotas",
+  sql: d1MigrationSql(108),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2111,6 +2128,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0105_IAAA_CREDENTIALS,
   MIGRATION_0106_IAAA_PROPOSALS,
   MIGRATION_0107_SYNTHESIZED_SOURCE,
+  MIGRATION_0108_IAAA_QUOTAS,
 ];
 
 function splitStatements(sqlText: string): string[] {

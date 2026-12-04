@@ -346,7 +346,10 @@ describe("premium fulfillment for MPP-paid requests (#700 point 3)", () => {
     // Issue #2408: the route meters served calls through ctx.sql —
     // the production host always supplies it (makePremiumRouteContext),
     // so this route-level served expectation supplies it too.
-    const ctx = { env: mockEnv, sql: new MockSqlStorage(), getOrm: () => orm } as unknown as PremiumRouteDeps;
+    // #7173: the premium quota gate fails closed without a bound
+    // AGENT_DB — the production host always supplies it, so this
+    // route-level served expectation supplies it too.
+    const ctx = { env: { ...mockEnv, AGENT_DB: new MockD1Database() }, sql: new MockSqlStorage(), getOrm: () => orm } as unknown as PremiumRouteDeps;
     const url = new URL("https://agent.internal/premium/options-scan");
 
     const res = await handlePremiumRoutes(undefined, undefined, ctx, mppRequest(), url, "/premium/options-scan", "gateway-instance-id");

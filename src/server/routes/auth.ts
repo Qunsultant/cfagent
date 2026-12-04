@@ -45,7 +45,7 @@ import { invalidateSessionCache } from "../../security/sessionCache";
 import { resolveIdleTimeoutMs } from "../../security/sessionPolicy";
 import { rotateUserSessionsForEnv, sessionRotationCookie } from "../../security/sessionRotation";
 import { invalidatePlatformContextForPrincipal } from "../../security/platformContextInvalidate";
-import { createD1UserRequestQuotaPort } from "../../data/d1UserRequestQuotaAdapter";
+import { createD1QuotaPort } from "../../data/d1QuotaAdapter";
 import type { UserRequestQuotaAsyncPort } from "../../data/userRequestQuotaPorts";
 import { getUserRequestQuotaUsageAsync, quotaWindowEndForKey, quotaWindowKey, resolveUserRequestQuota, validateQuotaOverrideInput, type QuotaUsageView } from "../../security/userRequestQuota";
 import type { UserRequestQuotaOverride } from "../../data/userRequestQuotaPorts";
@@ -2286,7 +2286,11 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
           // of RPCing to the agent for data that already lives in
           // D1. An unbound AGENT_DB fails closed: the port throws on
           // first use and the callers below map it to 500, exactly
-          // as the stub's throw did.
+          // as the stub's throw did. Issue #7173 — the port is the
+          // consolidated D1 quota adapter (`D1QuotaPort`): the same
+          // D1 ledger charge, plus the consolidated
+          // `iaaa_user_quotas` counter maintained as a derived
+          // projection.
           const quotaPort = (): UserRequestQuotaAsyncPort => {
             const d1 = env.AGENT_DB;
             if (!d1) {
@@ -2294,7 +2298,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
                 "AGENT_DB unbound: user request quota ledger unavailable",
               );
             }
-            return createD1UserRequestQuotaPort(d1);
+            return createD1QuotaPort(d1);
           };
           const quotaUsage = (
             targetLogin: string,

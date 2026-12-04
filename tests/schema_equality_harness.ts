@@ -136,8 +136,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  agent_synthesized_source + 2 indexes. The table and both
  *  indexes are D1-only (no new overlap). Re-seeded
  *  via computeCombinedUnion. */
+/** #7173 (Quotas family, migration 0108) re-seeds it:
+ *  iaaa_user_quotas. The table is D1-only (no new overlap).
+ *  Re-seeded via computeCombinedUnion. */
 export const COMBINED_FIXTURE_SHA256 =
-  "809157b7399d25c341746f48000fc183e174ef8c579ee1574dd1638a6fd1909e";
+  "b87c150d4c9a04b38497f1ff965d272bcf32efc78a7378cbd74564b236952598";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

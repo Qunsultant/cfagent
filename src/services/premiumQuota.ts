@@ -16,13 +16,14 @@
  * Two halves, deliberately:
  *  - `premiumQuotaGate` is pure over an injected port — the testable half;
  *  - `chargePremiumQuota` is the production wiring (policy from env, tenant
- *    from the account store, port from the route's SQL handle).
+ *    from the account store, port from the bound D1 client).
  *
  * Fail closed on the store: a port throw refuses the request as
- * `quota unavailable` — the same posture stock-signals takes. Tenant
- * attribution is best effort and never a reason to refuse: the payer login is
- * the partition, and an unattributable payer is charged under the explicit
- * `unattributed` segment rather than turned away.
+ * `quota unavailable` — the same posture stock-signals takes. An unbound
+ * AGENT_DB is QUOTA_UNAVAILABLE, never an unenforced proceed (#7173).
+ * Tenant attribution is best effort and never a reason to refuse: the payer
+ * login is the partition, and an unattributable payer is charged under the
+ * explicit `unattributed` segment rather than turned away.
  */
 import {
   checkAndChargeUserRequestQuota,
@@ -33,14 +34,12 @@ import {
   type QuotaExceededDetails,
   type UserRequestQuotaPolicy,
 } from "../security/userRequestQuota";
-import { createD1UserRequestQuotaPort } from "../data/d1UserRequestQuotaAdapter";
+import { createD1QuotaPort } from "../data/d1QuotaAdapter";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import type { OtelMetricsHandle } from "../observability/otelMetricsProvider";
 import type { OtelMetricsRecorder } from "../observability/otelMetricsRecorder";
 import type { UserRequestQuotaPort } from "../data/userRequestQuotaPorts";
-import { createUserRequestQuotaPort } from "../data/createUserRequestQuotaPorts";
 import type { Env } from "../types";
-import type { SqlStorage } from "../orm";
 
 /** The two premium capabilities this gate covers (the #2842 kinds). */
 export const PREMIUM_QUOTA_KINDS = {
@@ -159,11 +158,18 @@ export async function premiumQuotaGateAsync(input: {
 
 /**
  * Production wiring: policy from env, the payer's tenant from the account
- * store, the port from the route's SQL handle, then the gate.
+ * store, the port from the bound D1 client, then the async gate.
+ *
+ * Issue #7173 — the quota ledger's one home is D1 and the
+ * consolidated adapter (`D1QuotaPort`) is the only port:
+ * the DO-backed sync fallback is retired. An unbound
+ * AGENT_DB fails closed as QUOTA_UNAVAILABLE (the async
+ * gate's unavailable mapping) — the request never proceeds
+ * unenforced. The `sql` handle is gone: no quota code reads
+ * DO SQLite anymore.
  */
 export async function chargePremiumQuota(input: {
   env: Env;
-  sql?: SqlStorage;
   userLogin: string;
   kind: PremiumQuotaKind;
   runId: string;
@@ -174,15 +180,19 @@ export async function chargePremiumQuota(input: {
   // `skipped` and the request proceeds (the caller sees ok:true, charged:false).
   if (!policy.enabled) return { ok: true, charged: false, usage: {} };
 
-  // A host with no storage handle cannot enforce a quota at all. Refusing
-  // would take the endpoint down for a capability the host does not have, so
-  // the request proceeds unenforced — stated here rather than pretended. Every
-  // production host passes ctx.sql (the premium routes already use it for the
-  // platform deps), so this branch is the storeless harness/host case only.
-  if (!input.sql) {
-    return { ok: true, charged: false, usage: {} };
+  // Issue #7173 — fail closed: without the D1 binding there
+  // is no quota store to charge, and proceeding unenforced
+  // would let a payer run without a budget. The async gate
+  // maps this to QUOTA_UNAVAILABLE, the same mapping the
+  // screener's unbound-AGENT_DB stub takes.
+  const d1 = (input.env as { AGENT_DB?: D1Database }).AGENT_DB;
+  if (!d1) {
+    return {
+      ok: false,
+      code: "QUOTA_UNAVAILABLE",
+      reason: "AGENT_DB unbound: user request quota ledger unavailable",
+    };
   }
-  const port = createUserRequestQuotaPort(input.sql);
 
   // Tenant attribution is best effort: the payer login is the per-payer
   // partition, so an unattributable request is still charged to that payer
@@ -205,52 +215,18 @@ export async function chargePremiumQuota(input: {
     tenantId = UNATTRIBUTED_PREMIUM_TENANT;
   }
 
-  // Issue #6699 — the quota ledger's one home is D1: when the
-  // deployment binds AGENT_DB the premium gate charges the same
-  // pool as every other residency; the route SQL port remains
-  // only for hosts without the D1 binding.
-  const d1 = (input.env as { AGENT_DB?: D1Database }).AGENT_DB;
-  if (d1) {
-    return premiumQuotaGateAsync({
-      port: createD1UserRequestQuotaPort(d1),
-      policy,
-      tenantId,
-      userLogin: input.userLogin,
-      kind: input.kind,
-      runId: input.runId,
-      nowMs: input.nowMs,
-      onCharge: (charge) => {
-        try {
-          const recorder = premiumQuotaMetricsRecorder(input.env);
-          recorder?.recordQuotaCharge(charge);
-          premiumQuotaMetricsFlush()?.catch(() => {
-            // Best-effort.
-          });
-        } catch {
-          // Best-effort metrics hook.
-        }
-      },
-    });
-  }
-  return premiumQuotaGate({
-    port,
+  return premiumQuotaGateAsync({
+    port: createD1QuotaPort(d1),
     policy,
     tenantId,
     userLogin: input.userLogin,
     kind: input.kind,
     runId: input.runId,
     nowMs: input.nowMs,
-    // Issue #5082 (S2): one quota.report_runs metric per
-    // charged report run, via the module-level cached metrics
-    // handle (one MeterProvider per isolate, not one per
-    // charge). Best-effort (a recorder throw never fails the
-    // gate — the gate wraps the hook in try/catch).
     onCharge: (charge) => {
       try {
         const recorder = premiumQuotaMetricsRecorder(input.env);
         recorder?.recordQuotaCharge(charge);
-        // Flush promptly (fire-and-forget) so the metric
-        // exports instead of waiting for the periodic interval.
         premiumQuotaMetricsFlush()?.catch(() => {
           // Best-effort.
         });

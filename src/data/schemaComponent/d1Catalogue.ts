@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. The one re-create of an
@@ -4952,6 +4952,33 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #7173 (#6803 Quotas family) — the consolidated
+    // per-user quota counter on D1 (migration 0108). One row
+    // per (internal_user_id, window); the window is the full
+    // window identity `<tenantId>:<windowKind>:<windowKey>`,
+    // so the composite PK preserves the #2842 partition.
+    // `used` is the charged runs in the window (a derived
+    // projection of the charges ledger, refreshed after
+    // each charge — never a second counter); `limit` the
+    // tier limit in force; window_start_ms / window_end_ms
+    // the window bounds (UTC, end exclusive). Zero data
+    // migration: the table starts empty.
+    code: "schema.d1.iaaa_user_quotas.create_table",
+    plane: "d1",
+    table: "iaaa_user_quotas",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_user_quotas (
+  internal_user_id TEXT NOT NULL,
+  window TEXT NOT NULL,
+  used INTEGER NOT NULL,
+  "limit" INTEGER NOT NULL,
+  window_start_ms INTEGER NOT NULL,
+  window_end_ms INTEGER NOT NULL,
+  PRIMARY KEY (internal_user_id, window)
+)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -5528,6 +5555,11 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.agent_synthesized_source.create_table",
     "schema.d1.agent_synthesized_source.create_index_agent_synthesized_source_tenant_id_idx",
     "schema.d1.agent_synthesized_source.create_index_agent_synthesized_source_tenant_status_idx",
+  ],
+  // Issue #7173 (#6803 Quotas family) — the consolidated
+  // per-user quota counter on D1 (1 table): 1 statement.
+  108: [
+    "schema.d1.iaaa_user_quotas.create_table",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

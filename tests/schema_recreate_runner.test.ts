@@ -182,7 +182,8 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // 8 indexes, each one step): 600 → 613.
     // #7167 adds migration 0107 (Synthesized source home: 1 table +
     // 2 indexes, each one step): 613 → 616.
-    expect(p.steps).toHaveLength(616);
+    // #7173 adds migration 0108 (Quotas family: 1 table, one step): 616 → 617.
+    expect(p.steps).toHaveLength(617);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -258,7 +259,8 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // 8 indexes, each one step): 600 → 613.
     // #7167 adds migration 0107 (Synthesized source home: 1 table +
     // 2 indexes, each one step): 613 → 616.
-    expect(harness).toHaveLength(616);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    // #7173 adds migration 0108 (Quotas family: 1 table, one step): 616 → 617.
+    expect(harness).toHaveLength(617);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -474,7 +476,8 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // 8 indexes, all selected on a fresh D1 leg): 357 → 370.
     // #7167 adds migration 0107 (Synthesized source home: 1 table +
     // 2 indexes, all selected on a fresh D1 leg): 370 → 373.
-    expect(selected.schema).toHaveLength(373);
+    // #7173 adds migration 0108 (Quotas family: 1 table, all selected on a fresh D1 leg): 373 → 374.
+    expect(selected.schema).toHaveLength(374);
     expect(selected.seeds).toHaveLength(21);
     // #6101's 0093 adds 1 skipped D1 step: the carriers DROP is
     // unselected on a fresh D1 leg (nothing to drop — the CREATE leg

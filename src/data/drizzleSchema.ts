@@ -706,6 +706,42 @@ export const iaaaPermissionDenials = sqliteTable(
 );
 
 /**
+ * Issue #7173 (#6803 Quotas family) — the consolidated
+ * per-user quota counter on D1. Grain: one row per
+ * (internal_user_id, window). The window is the full
+ * window identity `<tenantId>:<windowKind>:<windowKey>`
+ * (e.g. `primary:daily:D:2026-12-04`), so the composite
+ * PK preserves the #2842 (tenant, user, window) partition
+ * while the key itself is the Phase 0 shape
+ * (`internal_user_id` + `window`). `used` is the charged
+ * runs in the window, `limit` the tier limit in force for
+ * it; `window_start_ms` / `window_end_ms` are the window
+ * bounds (UTC, end exclusive). The row is a DERIVED
+ * projection of the charges ledger
+ * (`user_request_quota_charges`, migration 0097): the
+ * consolidated adapter refreshes it from the ledger count
+ * after each charge, so it cannot drift from the ledger
+ * (the #6238 lesson — a derived counter, not a second
+ * counter). The ledger stays authoritative for the gate;
+ * this table is the consolidated per-user usage-against-
+ * limits read model (the IAAA Admin quota view). Zero
+ * data migration: the table starts empty; windows restart
+ * from the D1 ledger at cutover.
+ */
+export const iaaaUserQuotas = sqliteTable(
+  "iaaa_user_quotas",
+  {
+    internalUserId: text("internal_user_id").notNull(),
+    window: text("window").notNull(),
+    used: integer("used").notNull(),
+    limit: integer("limit").notNull(),
+    windowStartMs: integer("window_start_ms").notNull(),
+    windowEndMs: integer("window_end_ms").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.internalUserId, t.window] })],
+);
+
+/**
  * Issue #1688: agent_reports projection table. Grain: one row
  * per (tenant, report, version). Canonical rows are written
  * only by the projection path; deletion happens only via
