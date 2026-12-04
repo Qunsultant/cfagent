@@ -678,12 +678,26 @@ describe("S1-P08 O2 — goal lifecycle audit events (#3121)", () => {
     // route now threads the session actor into the methods; the
     // methods emit. The behavioral proof is S3-P05 (both paths emit
     // through the DO sink); this pin keeps the wiring visible.
+    // Issue #6935 slice 5 — the five events are wired through two
+    // sinks by design: the CRUD events through the D1 goal service's
+    // direct audit write, the firing events through the agent's
+    // poster. S3-P05 proves both paths emit; this pin keeps the
+    // wiring visible.
     const agent = source("src/agents/scheduled-agent.ts");
-    for (const event of GOAL_SCHEDULE_AUDIT_EVENTS) {
+    for (const event of ["schedule.goal.triggered", "schedule.goal.missed_fire"]) {
       expect(agent).toContain(`"${event}"`);
     }
     expect(agent).toContain("postGoalScheduleAuditEvent");
     expect(agent).toContain("private async auditGoalLifecycle");
+    const service = source("src/services/goalScheduleService.ts");
+    for (const event of [
+      "schedule.goal.added",
+      "schedule.goal.enabled",
+      "schedule.goal.removed",
+    ]) {
+      expect(service).toContain(`"${event}"`);
+    }
+    expect(service).toContain("auditEventPort");
     const trading = source("src/server/routes/trading.ts");
     expect(trading).toContain("actor: session.githubLogin");
     expect(trading).not.toContain("postGoalScheduleAuditEvent");

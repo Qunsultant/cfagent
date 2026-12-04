@@ -3,7 +3,7 @@
  *
  * The goal lifecycle (list / add / remove / enable + the builtin-goals
  * read) used to run through the ScheduledAgent DO stub: the route built
- * an `actorGateway.stub(env.SCHEDULED_AGENT, "default")` and called the
+ * a gateway stub for the ScheduledAgent namespace and called the
  * agent's methods, which read/wrote D1 themselves. The goals already live
  * in D1 (`unified_schedules`, `kind='goal'` rows); the stub was pure
  * indirection. This module is that lifecycle extracted ONCE from
