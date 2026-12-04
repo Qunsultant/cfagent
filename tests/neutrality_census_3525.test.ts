@@ -1110,6 +1110,23 @@ function measure(): Map<string, number> {
  * doc; publicOAuth.ts etrade 3->4 — the revoke-audit rule
  * naming the sibling revoke. No other row moves.
  * Baseline totals move 1450/11600 -> 1455/11626.
+ * Baseline update (#7056 G2, 2026-12-03): the API catalogue grows with
+ * the Worker prefix-router routes (145 -> 183) and the explorer
+ * catalogue is generated from the served spec — the new inventory
+ * names the serving provider in its item/source lines, the generated
+ * explorer overlay transcribes the providers its routes serve, and
+ * the zod route schemas carry the provider id as example values,
+ * all dispositioned INTEGRATION (naming the serving provider is
+ * the inventory's job; removing them would falsify the inventory).
+ * The routeSchemas nasdaq row is NOT-PROVIDER: the exchange enum
+ * value names the stock exchange. 1 raise
+ * (iaaaEndpointCatalog.ts/etrade 44 -> 64 — the new etrade
+ * entries' item/source lines) and 6 new rows (routeSchemas.ts
+ * yahoo 3 / nasdaq 1; iaaaEndpointCatalog.ts alpaca 1;
+ * restEndpointOverlay.ts etrade 31 / alpaca 4 / yahoo 3). The
+ * regenerated explorer file's own rows shrink or hold
+ * (restEndpointsData.ts etrade 35 -> 30, alpaca 4, yahoo 3).
+ * Baseline totals move 1455/11629 -> 1461/11692.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -1608,7 +1625,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/executionCard.ts", "etrade", 3],
   ["src/client/firstRunApi.ts", "etrade", 11],
   ["src/client/iaaaAdminApi.ts", "etrade", 1],
-  ["src/client/iaaaEndpointCatalog.ts", "etrade", 44],
+  ["src/client/iaaaEndpointCatalog.ts", "etrade", 64],
   ["src/client/orderPreviewCard.ts", "etrade", 1],
   ["src/client/pollingConfig.ts", "etrade", 1],
   ["src/client/portfolioRiskApi.ts", "alpaca", 1],
@@ -3162,6 +3179,20 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/stock-programme-alignment-audit.md", "etrade", 9],
   ["docs/architecture/survey/stock-programme-alignment-audit.md", "yahoo", 1],
   ["docs/architecture/survey/README.md", "etrade", 2],
+  // #7056 (G2) INTEGRATION: the API catalogue grows with the Worker
+  // prefix-router routes and the explorer catalogue is generated from the
+  // served spec — the new rows name the serving provider in route
+  // inventory data (catalog item/source lines, the generated explorer
+  // overlay's transcribed entries, the zod schemas' provider examples),
+  // not platform framing; removing them would falsify the inventory.
+  // The routeSchemas nasdaq row is NOT-PROVIDER: the exchange enum
+  // value ("NASDAQ" beside NYSE/AMEX) names the stock exchange.
+  ["src/api/routeSchemas.ts", "yahoo", 3],
+  ["src/api/routeSchemas.ts", "nasdaq", 1],
+  ["src/client/iaaaEndpointCatalog.ts", "alpaca", 1],
+  ["src/client/restEndpointOverlay.ts", "etrade", 31],
+  ["src/client/restEndpointOverlay.ts", "alpaca", 4],
+  ["src/client/restEndpointOverlay.ts", "yahoo", 3],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
