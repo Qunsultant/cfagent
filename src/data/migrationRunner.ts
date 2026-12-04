@@ -1989,6 +1989,21 @@ export const MIGRATION_0106_IAAA_PROPOSALS: DataMigration = {
   sql: d1MigrationSql(106),
 };
 
+/**
+ * Migration 0107 — the synthesized-records source home on D1 (#7167,
+ * #6935 S6 pre-work, D7). Clean-slate cutover with zero historical
+ * data migration: the table starts empty; the DO synthesized-records
+ * KV history is not backfilled (named edge — the D1 home holds rows
+ * written from now on). One table: `agent_synthesized_source` (one row
+ * per record, record_json the lossless SynthesizedSchedule) + 2 indexes.
+ * The CREATEs are idempotent.
+ */
+export const MIGRATION_0107_SYNTHESIZED_SOURCE: DataMigration = {
+  version: 107,
+  name: "0107_synthesized_source",
+  sql: d1MigrationSql(107),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2095,6 +2110,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0104_IAAA_AUDIT_EVENTS,
   MIGRATION_0105_IAAA_CREDENTIALS,
   MIGRATION_0106_IAAA_PROPOSALS,
+  MIGRATION_0107_SYNTHESIZED_SOURCE,
 ];
 
 function splitStatements(sqlText: string): string[] {

@@ -4,10 +4,11 @@
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
 into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue
-numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-17 (SW-17, the
-replacement way, added 2026-12-03 by #6935 slice 4); the #7131 ways below
-are named here only and are not SW-numbered yet (SW-18+ numbering is a
-follow-up decision, not taken in this PR).
+numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-18 (SW-17, the
+replacement way, added 2026-12-03 by #6935 slice 4; SW-18, the service way,
+added 2026-12-04 by #7167); the #7131 ways below are named here only and
+are not SW-numbered yet (SW-19+ numbering is a follow-up decision, not
+taken in this PR).
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -129,6 +130,25 @@ admin tenant-queues handler's membership and session reads from the
 SessionStore DO to the D1 ports, and the /clear forward stays as a named
 exception because the transcript and messages it clears have no D1 home.
 The name is a draft for the user to correct.
+### The service way (SW-18)
+
+When logic or config lives in a Durable Object — any DO, including an agent's
+isolate — move it into a Worker service backed by D1, and put API and MCP
+layers over that service. The DO keeps only what cannot move: the agent object
+itself, a think wrapper that calls the service over MCP and holds no logic or
+config. Intent: one implementation of every capability, defined once, stored
+once in D1, exposed once through the API and MCP layers; no logic or config
+duplicated between a DO and a service. Determinism: deterministic — the move
+changes where deterministic work executes, never its outcome; the service is
+the one implementation the route and the agent both call. Evidence: the gate
+test that forbids the old call (`tests/unidirectional_do_boundary.test.ts`)
+plus the slice's §15 note on the program issue, which records each move. A
+site that cannot move is named in the gate test as an exception with its
+reason and owner — never silently. Grounded on main by #7167 (the D7
+synthesized-records source home: `saveSynthesized` dual-writes the full
+record set into the D1 `agent_synthesized_source` table while the DO KV stays
+authoritative) and by the #6935 slices, each moving a deterministic site to
+its one D1-backed home. The name is a draft for the user to correct.
 ### Stockscr unification ways (#7131)
 
 Issue #7131 retires the three stockscr implementations — the DO `runScreen`

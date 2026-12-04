@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. The one re-create of an
@@ -4902,6 +4902,56 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #7167 (#6935 S6 pre-work, D7 source home) — synthesized
+    // records as SOURCE on D1 (migration 0107). One row per record
+    // (the record id is the id); tenant_id and status are the
+    // queryable projection (tenant-scoped list, status list);
+    // record_json is the lossless SynthesizedSchedule. Independent
+    // of agent_chains / agent_synthesized_schedules, which are the
+    // projection TARGETS — using them as source would compare the
+    // projection against itself. Zero data migration: the table
+    // starts empty; the DO KV history is not backfilled.
+    code: "schema.d1.agent_synthesized_source.create_table",
+    plane: "d1",
+    table: "agent_synthesized_source",
+    statement: `CREATE TABLE IF NOT EXISTS agent_synthesized_source (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  workspace_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  cron TEXT,
+  created_at_ms INTEGER NOT NULL,
+  updated_at_ms INTEGER NOT NULL,
+  provenance_writer TEXT NOT NULL,
+  provenance_source_do TEXT NOT NULL,
+  provenance_source_version TEXT NOT NULL,
+  record_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.agent_synthesized_source.create_index_agent_synthesized_source_tenant_id_idx",
+    plane: "d1",
+    table: "agent_synthesized_source",
+    index: "agent_synthesized_source_tenant_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS agent_synthesized_source_tenant_id_idx
+  ON agent_synthesized_source (tenant_id)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    code: "schema.d1.agent_synthesized_source.create_index_agent_synthesized_source_tenant_status_idx",
+    plane: "d1",
+    table: "agent_synthesized_source",
+    index: "agent_synthesized_source_tenant_status_idx",
+    statement: `CREATE INDEX IF NOT EXISTS agent_synthesized_source_tenant_status_idx
+  ON agent_synthesized_source (tenant_id, status)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -5473,6 +5523,11 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.iaaa_permission_denials.create_table",
     "schema.d1.iaaa_permission_denials.create_index_iaaa_permission_denials_internal_user_id_idx",
     "schema.d1.iaaa_permission_denials.create_index_iaaa_permission_denials_tenant_id_idx",
+  ],
+  107: [
+    "schema.d1.agent_synthesized_source.create_table",
+    "schema.d1.agent_synthesized_source.create_index_agent_synthesized_source_tenant_id_idx",
+    "schema.d1.agent_synthesized_source.create_index_agent_synthesized_source_tenant_status_idx",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",
