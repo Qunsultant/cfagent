@@ -25,6 +25,7 @@ import {
   resolveCanonicalReportBodyWithBackfill,
   sha256Hex,
   storeReportAtGeneration,
+  storeReportAtGenerationWithR2,
   type CanonicalStoreResult,
   type RefreshCanonicalPdfFieldsResult,
   type ResolvedRunContext,
@@ -265,9 +266,10 @@ export async function storeResearchReportCanonicalAsync(
     return null;
   }
   const generationId = await sha256Hex(bodyJson);
-  // SupraDoc #7152 — the one writer stores the body inline (the
-  // R2-pointer spelling is deprecated; reads resolve both shapes).
-  const stored = await storeReportAtGeneration({
+  // Issue #338 S2: the canonical body goes to R2 (pointer in the row)
+  // when REPORTS_BUCKET is bound; the store falls back to the legacy
+  // inline shape when it is not, so the seam's contract is unchanged.
+  const stored = await storeReportAtGenerationWithR2(deps.env, {
     runId: generationId,
     generationId,
     title: meta.title,
@@ -276,7 +278,7 @@ export async function storeResearchReportCanonicalAsync(
     body: JSON.parse(bodyJson),
     createdAt: new Date().toISOString(),
     userLogin: meta.userLogin,
-  }, deps.env);
+  });
   return stored ? { reportId: stored.reportId, generationId } : null;
 }
 
@@ -531,9 +533,10 @@ export async function persistScreenerReportCanonical(
           lineage: { ...writerContext.lineage, ...callerContext.lineage },
         }
       : writerContext;
-    // SupraDoc #7152 — the one writer (inline body; the R2-pointer
-    // spelling is deprecated; reads resolve both shapes).
-    const stored = await storeReportAtGeneration({
+    // Issue #338 S2b: store through the R2 seam (pointer row when
+    // REPORTS_BUCKET is bound, inline fallback otherwise) — the same
+    // flip the research path took in S2.
+    const stored = await storeReportAtGenerationWithR2(deps.env, {
       resolvedRunContext,
       runId: generationId,
       generationId,
@@ -589,7 +592,7 @@ export async function persistScreenerReportCanonical(
         error: result.error,
       },
       createdAt: result.timestamp,
-    }, deps.env);
+    });
     // Issue #2869 slice 1 — publish AFTER the canonical row
     // lands, never before: persist-then-publish ordering from
     // the stageMessage contract. Only successful runs with a

@@ -660,8 +660,24 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     expect(src("agents/orchestrator/scheduledCallbacks.ts")).toContain(
       ".ivHistory",
     );
+    // #7152 pin update: the publish leg no longer stores the canonical
+    // row itself — generation + the canonical row moved to the SupraDoc
+    // generate.apply stage, which the leg invokes, and whose writer
+    // still stores through storeReportAtGeneration. The marker's intent
+    // (the publish leg owns the canonical-row write for its reports)
+    // is unchanged; the store form moved behind the stage (same
+    // pattern as the #2337 update above).
     expect(src("agents/orchestrator/researchPublish.ts")).toContain(
-      "storeReportAtGeneration(",
+      "registerSupraDocGenerateStep(",
+    );
+    expect(src("agents/orchestrator/researchPublish.ts")).toContain(
+      "GENERATE_APPLY_STEP",
+    );
+    expect(src("supra/supradoc/writer.ts")).toContain(
+      "storeReportAtGeneration",
+    );
+    expect(src("supra/supradoc/writer.ts")).toContain(
+      "storeReport(storeInput, deps.env)",
     );
   });
 });
