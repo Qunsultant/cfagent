@@ -225,3 +225,11 @@ the capability and sequence views in durable form.
 10. W10 async-job convergence (#5769)
 
 Each item's done test is end-to-end on R2 under the §2 directive.
+
+## 10. Grouping and planes
+
+SupraFlo improvements group as: **core** (engine semantics — execution, stage control, exec modes), **foundations** (substrate the core depends on — configuration, execution context, ledger), **surfaces** (where operators touch it — catalogue/UX editing, delivery, HITL), and **boundary** (codebase/deployability limits).
+
+SupraFlo planes: the **control plane** defines, dispatches, claims, settles, and controls stages; the **management plane** administers configuration, catalogue, policy, and UX; the **data plane** executes stages moving datasets and reports through feed → enrich → analyze → generate → store → deliver.
+
+End state: jobs declare specs and parameters; SupraFlo owns execution, control, sharding, journaling, and stage records uniformly for current and future jobs.

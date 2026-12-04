@@ -37,7 +37,7 @@ import {
   resolveFeedJobTimeouts,
   withFeedDeadline,
   type FeedDeadlineTimers,
-} from "../src/services/feedJobTimeouts";
+} from "../src/config/supraflo/feedJobTimeouts";
 import { FEED_JOB_CODES } from "../src/services/feedJobs";
 
 /** The async executor's backstop: ASYNC_JOB_MAX_RUNTIME_MINUTES,

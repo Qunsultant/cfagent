@@ -25,7 +25,7 @@ import {
   BreakerOpenError,
 } from "./breakerPorts";
 import { withRetry } from "../services/resilience";
-import { DEFAULT_PIPELINE_POLICY } from "../services/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY } from "../config/supraflo/pipelinePolicy";
 
 export interface InMemoryBreakerDeps {
   nowMs?: () => number;

@@ -16,7 +16,7 @@
  * re-invoke a step whose segment was in flight at checkpoint
  * time, and the persisted artifact is simply rewritten.
  */
-import { JobPipelineError } from "./jobPipelineConfig";
+import { JobPipelineError } from "../config/supraflo/jobPipelineConfig";
 import type {
   JobRunKind,
   JobRunTrigger,

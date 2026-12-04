@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import type { PipelineStage } from "../src/types";
 import { PIPELINE_STAGE_ORDER, SHARD_RETRY_BUCKET } from "../src/services/shardJobs";
-import { DEFAULT_PIPELINE_POLICY } from "../src/services/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY } from "../src/config/supraflo/pipelinePolicy";
 import {
   RUNNER_STAGE_ORDER,
   STAGE_RETRY_BUCKET,

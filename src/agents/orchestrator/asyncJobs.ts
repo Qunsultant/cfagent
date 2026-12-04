@@ -150,7 +150,7 @@ import {
   type FollowupReportResult,
   type ScreenerRunOutcome,
 } from "../../services/screenerFollowups";
-import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "../../services/pipelinePolicy";
+import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "../../config/supraflo/pipelinePolicy";
 import {
   recordKeylessOptionsServeWith,
   runFollowupDeliver,

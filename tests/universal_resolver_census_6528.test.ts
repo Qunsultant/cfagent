@@ -100,7 +100,7 @@
  * No other row changes.
  *
  * Phase 3 (#6555, 2026-11-25) raises the baseline 595 → 596 with ONE
- * row: `resolveInstanceScope` (`src/services/jobPipelineConfig.ts`,
+ * row: `resolveInstanceScope` (`src/config/supraflo/jobPipelineConfig.ts`,
  * standalone, CANONICAL) — the run-per-row mode resolver. It answers
  * a NEW question no existing resolver answers (which instance scope
  * a job definition runs under: one row per job, or one row per run),
@@ -178,7 +178,7 @@
  * baseline and the move is net zero on the count.
  *
  * Issue #6761 (2026-11-29) moves the baseline 629 → 630 with ONE new
- * row: `resolveManualDelivery` (`src/services/pipelinePolicy.ts`,
+ * row: `resolveManualDelivery` (`src/config/supraflo/pipelinePolicy.ts`,
  * standalone, CANONICAL) — the single home for a NEW question no
  * existing resolver answers: which channels a manual/panel stock
  * run delivers on (request envelope > `pipeline.delivery.*`
@@ -587,7 +587,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/scheduleStartPaused.ts", "resolveScheduleStartPaused", "standalone", 1, "CANONICAL"],
   ["src/config/scheduledJobAlert.ts", "resolveScheduledJobAlertThreshold", "standalone", 1, "CANONICAL"],
   ["src/config/schemaMigrationModes.ts", "resolveSchemaMigrationMode", "standalone", 1, "CANONICAL"],
-  ["src/config/screenerExecutionMode.ts", "resolveScreenerDefaultExecutionMode", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/screenerExecutionMode.ts", "resolveScreenerDefaultExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGate", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateForHost", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateResolved", "standalone", 1, "CANONICAL"],
@@ -786,8 +786,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/enrichPipelineJobs.ts", "resolveEnrichHandOffInput", "standalone", 1, "CANONICAL"],
   ["src/services/enrichPipelineJobs.ts", "resolveEnrichJob", "standalone", 1, "CANONICAL"],
   ["src/services/etradeExecutionGate.ts", "resolveEtradeAuthorizerDid", "standalone", 1, "CANONICAL"],
-  ["src/services/feedJobTimeouts.ts", "resolveFeedJobTimeoutMs", "standalone", 1, "CANONICAL"],
-  ["src/services/feedJobTimeouts.ts", "resolveFeedJobTimeouts", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/feedJobTimeouts.ts", "resolveFeedJobTimeoutMs", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/feedJobTimeouts.ts", "resolveFeedJobTimeouts", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobConfig.ts", "resolveFeedJobConfig", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobConfig.ts", "resolveFeedJobConfigFromStore", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobs.ts", "resolveFeedJobCadenceMinutes", "standalone", 1, "CANONICAL"],
@@ -807,11 +807,11 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/hedgeProposals.ts", "resolveSpyPutContract", "standalone", 1, "CANONICAL"],
   ["src/services/indexListConsumer.ts", "resolveStoredIndexList", "standalone", 1, "CANONICAL"],
   ["src/services/jobDefinitionParamBinders.ts", "SettingResolver", "resolver-type", 1, "CANONICAL"],
-  ["src/services/jobPipelineConfig.ts", "resolveExecutionMode", "standalone", 1, "CANONICAL"],
-  ["src/services/jobPipelineConfig.ts", "resolveInstanceScope", "standalone", 1, "CANONICAL"],
-  ["src/services/jobPipelineConfig.ts", "resolveJobDefinition", "standalone", 1, "CANONICAL"],
-  ["src/services/jobPipelineConfig.ts", "resolveNode", "standalone", 1, "CANONICAL"],
-  ["src/services/jobPipelineConfig.ts", "resolveSchedule", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/jobPipelineConfig.ts", "resolveExecutionMode", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/jobPipelineConfig.ts", "resolveInstanceScope", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/jobPipelineConfig.ts", "resolveJobDefinition", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/jobPipelineConfig.ts", "resolveNode", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/jobPipelineConfig.ts", "resolveSchedule", "standalone", 1, "CANONICAL"],
   ["src/services/jobPipelineControlFactory.ts", "JobPipelineControlOtelResolver", "resolver-type", 1, "CANONICAL"],
   ["src/services/jobPipelineControlFactory.ts", "resolveWiredObservers", "standalone", 1, "CANONICAL"],
   ["src/services/jobPipelineEngine.ts", "resolveFeedExecutionDeadlineMs", "standalone", 1, "CANONICAL"],
@@ -836,9 +836,9 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/paidScreenSubmission.ts", "resolvePaidScreenAction", "standalone", 1, "CANONICAL"],
   ["src/services/paidScreenSubmission.ts", "resolveTickTenant", "standalone", 1, "CANONICAL"],
   ["src/services/pipelineChains.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/services/pipelinePolicy.ts", "resolveFetchTimeoutMs", "standalone", 1, "CANONICAL"],
-  ["src/services/pipelinePolicy.ts", "resolveManualDelivery", "standalone", 1, "CANONICAL"],
-  ["src/services/pipelinePolicy.ts", "resolvePipelinePolicy", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/pipelinePolicy.ts", "resolveFetchTimeoutMs", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/pipelinePolicy.ts", "resolveManualDelivery", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/pipelinePolicy.ts", "resolvePipelinePolicy", "standalone", 1, "CANONICAL"],
   ["src/services/platformIdentity.ts", "resolveCurrentTenant", "standalone", 1, "CANONICAL"],
   ["src/services/platformIdentity.ts", "resolveEffectiveTenantId", "standalone", 1, "CANONICAL"],
   ["src/services/platformIdentity.ts", "resolvePlatformIdentity", "standalone", 1, "CANONICAL"],
@@ -992,8 +992,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // CANONICAL: each answers a NEW question no existing resolver answers
   // (the feed residency switch, the feed workflow outcome poll bound,
   // and the workflow payload's declared operation).
-  ["src/services/feedJobResidency.ts", "resolveFeedJobResidency", "standalone", 1, "CANONICAL"],
-  ["src/services/feedJobResidency.ts", "resolveFeedWorkflowPollMs", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/feedJobResidency.ts", "resolveFeedJobResidency", "standalone", 1, "CANONICAL"],
+  ["src/config/supraflo/feedJobResidency.ts", "resolveFeedWorkflowPollMs", "standalone", 1, "CANONICAL"],
   ["src/workflows/jobPipelineWorkflowFlow.ts", "resolveWorkflowOperation", "standalone", 1, "CANONICAL"],
   // Issue #6796 — the non-feed pipeline-residency activation's resolvers.
   // CANONICAL: the standalone answers a NEW question no existing

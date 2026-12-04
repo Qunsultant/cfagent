@@ -125,7 +125,7 @@ import type {
 import type { JobStagesRead, JobStatusView } from "../../services/jobPipelineEngine";
 import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { JobRunProvenance } from "../../data/jobPipelinePorts";
-import { JobPipelineError } from "../../services/jobPipelineConfig";
+import { JobPipelineError } from "../../config/supraflo/jobPipelineConfig";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import {
   resolveFeedJob,

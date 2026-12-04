@@ -57,7 +57,7 @@ import {
   type JobStageView,
 } from "../services/jobPipelineEngine";
 import { SCREENER_NODE_KINDS } from "../services/screenerPipelineJobs";
-import { screenerDefaultExecutionMode } from "../config/screenerExecutionMode";
+import { screenerDefaultExecutionMode } from "../config/supraflo/screenerExecutionMode";
 import type { ResolvedRunContext } from "../services/scheduledReports";
 import {
   assertWorkflowJobCommand,

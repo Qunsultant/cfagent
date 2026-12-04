@@ -31,7 +31,7 @@ import {
   jobRunRecorderFromStore,
   type JobPoisonLanding,
 } from "../src/services/jobPipelineEngine";
-import { JobPipelineError } from "../src/services/jobPipelineConfig";
+import { JobPipelineError } from "../src/config/supraflo/jobPipelineConfig";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
 import { poisonLandingToDeadLetter } from "../src/services/jobPipelineDeadLetter";
 

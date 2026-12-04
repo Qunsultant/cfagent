@@ -6,7 +6,7 @@
  * and the collation carrying deliverSkipReason to the parent.
  */
 import { describe, expect, it } from "vitest";
-import { resolveManualDelivery } from "../src/services/pipelinePolicy";
+import { resolveManualDelivery } from "../src/config/supraflo/pipelinePolicy";
 import { buildStockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
 import { collateShards, shardOutcomeFromStageOutputs } from "../src/workflows/screenerCollation";
 

@@ -89,7 +89,7 @@
  * the same named code is thrown on both surfaces (the run record
  * carries the message).
  */
-import { JobPipelineError } from "../services/jobPipelineConfig";
+import { JobPipelineError } from "../config/supraflo/jobPipelineConfig";
 import type { ScanRunStore } from "../data/scanRunPorts";
 import type { Env } from "../types";
 import {

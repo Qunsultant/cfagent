@@ -79,7 +79,7 @@ import {
   FeedJobTimeoutError,
   withFeedDeadline,
   type FeedJobTimeouts,
-} from "./feedJobTimeouts";
+} from "../config/supraflo/feedJobTimeouts";
 // Issue #4068: the coded errors live in the leaf ./feedJobCodes (re-exported
 // here, so every existing importer keeps its path) — jobPipelineEngine
 // imports the leaf directly so the engine never pulls in this module.

@@ -101,7 +101,7 @@
 import { JobPipelineControl } from "../services/jobPipelineEngine";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
 import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
-import { JobPipelineError } from "../services/jobPipelineConfig";
+import { JobPipelineError } from "../config/supraflo/jobPipelineConfig";
 import type { SqlStorage } from "../orm";
 import type { Env } from "../types";
 import type { DynamicOptionsScreener, OptionChainSource } from "../trading";
