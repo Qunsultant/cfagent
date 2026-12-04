@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { generateScreenerPdf, screenerPdfFileName } from "../src/trading/screenerReportPdf";
 import { generateOptionsPdf, optionsPdfFileName } from "../src/trading/optionsReportPdf";
 import { publishScreenerCompleted, publishScreenerFailed } from "../src/events/screenerPublishers";
+import { MockD1Database } from "./mock-d1";
 import type { ScreenerRunResult } from "../src/agents/screener-agent";
 import type { ScreenerCompletedEvent, ScreenerFailedEvent } from "../src/events/screenerEvents";
 import { PDFDocument } from "pdf-lib";
@@ -190,6 +191,10 @@ describe("Complete Screener Reports and Omnichannel Delivery (UI, Slack, Email v
         env: {
           CFPAY_A2A_TOKEN: "cfpay_secret_token_abc",
           REPORTS_BUCKET: bucket,
+          // Issue #7165 (SupraPub): delivery claims through the D1 store,
+          // so the cfpay email leg needs AGENT_DB bound — without it
+          // delivery is refused (fail closed) and the email never sends.
+          AGENT_DB: new MockD1Database(),
         },
         userLogin: "trader1",
       };
@@ -233,6 +238,10 @@ describe("Complete Screener Reports and Omnichannel Delivery (UI, Slack, Email v
       const deps = {
         env: {
           CFPAY_A2A_TOKEN: "cfpay_secret_token_abc",
+          // Issue #7165 (SupraPub): delivery claims through the D1 store,
+          // so the cfpay email leg needs AGENT_DB bound — without it
+          // delivery is refused (fail closed) and the email never sends.
+          AGENT_DB: new MockD1Database(),
         },
         userLogin: "trader1",
       };
