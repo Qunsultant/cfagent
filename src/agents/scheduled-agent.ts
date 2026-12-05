@@ -218,10 +218,10 @@ import {
   type AgentScheduleLoopSettings,
   type AgentScheduleLoopSettingsResolution,
 } from "../services/agentScheduleLoopSettings";
+import { reconcileChainSchedulesFromSource } from "../services/privacyReconcileService";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import {
   DEPLOYMENT_DEFAULT_TENANT_ID,
-  DEPLOYMENT_DEFAULT_WORKSPACE_ID,
 } from "../config/tenantDefaults";
 import { resolveEnvironmentConfig } from "../config/environment";
 import { createSocialStoresFromNamespace } from "./social/durableStores";
@@ -384,18 +384,14 @@ import type { DoNamespaceLike } from "../data/durableKv";
 import { readAgentDbHalt } from "../data/createGovernancePorts";
 import type { HaltReader } from "../data/governancePorts";
 import {
-  createChainScheduleAdapter,
   projectAfterTransition,
 } from "../data/createChainSchedulePorts";
 import { syncSynthesizedSource } from "../data/createSynthesizedSourcePorts";
 import {
-  reconcileChainSchedules,
   type ChainScheduleTransition,
   type ReconcileReport,
 } from "../data/chainScheduleProjection";
-import { ensureChainScheduleSchema } from "../data/d1ChainScheduleAdapter";
 import { projectRunLegs } from "../data/createShardJobPorts";
-import { recordAuditEventBestEffort } from "../data/createAuditReportPorts";
 import {
   claimGoalFiring,
   goalFiringKey,
@@ -4366,56 +4362,29 @@ export class ScheduledAgent extends PortThink {
   /**
    * Issue #1651 (slice 1): operator/maintenance reconciliation
    * of the chain/schedule projection against current DO state.
-   * This is the invocation point for `reconcileChainSchedules`:
-   * it is called deliberately by an operator (via the
-   * admin-gated POST /api/chains/reconcile route), never on
-   * boot, deploy, or tick. Returns the report so the operator
-   * sees exactly what changed. The route threads the operator's
-   * login as `actor` for the audit row (issue #2426); a caller
-   * that supplies none is recorded under SCHEDULED_AGENT_AUDIT_ACTOR.
+   * This method is a thin delegating wrapper: it supplies this
+   * agent's own synthesized records and the agent provenance, and
+   * the Worker-side service (src/services/privacyReconcileService.ts)
+   * runs the reconcile. The route path (POST /api/chains/reconcile)
+   * calls the service directly over the D1 source home instead —
+   * issue #6935 (slice 6, D7). Called deliberately by an operator
+   * (via the admin-gated route), never on boot, deploy, or tick.
+   * Returns the report so the operator sees exactly what changed.
+   * The route threads the operator's login as `actor` for the
+   * audit row (issue #2426); a caller that supplies none is
+   * recorded under SCHEDULED_AGENT_AUDIT_ACTOR.
    */
   async reconcileChainScheduleProjection(
     tenantId: string = DEPLOYMENT_DEFAULT_TENANT_ID,
     actor?: string,
   ): Promise<ReconcileReport> {
-    const adapter = createChainScheduleAdapter(this.env);
-    if (!adapter) {
-      return { checked: 0, reconciled: 0, alreadyCurrent: 0, errors: [] };
-    }
-    // Issue #2426: the audit row names its real actor — the
-    // operator the route threaded in, or this agent's own named
-    // identity when no actor was supplied (never "system").
-    const auditActor =
-      typeof actor === "string" && actor.trim().length > 0
-        ? actor.trim()
-        : SCHEDULED_AGENT_AUDIT_ACTOR;
-    await ensureChainScheduleSchema(adapter.db);
     const records = await this.getSynthesized();
-    const report = await reconcileChainSchedules({
-      store: adapter,
+    return reconcileChainSchedulesFromSource(this.env, {
       tenantId,
-      workspaceId: DEPLOYMENT_DEFAULT_WORKSPACE_ID,
-      nowMs: Date.now(),
+      actor,
       records,
-    });
-    // Issue #1688 (slice 3, R5): a reconcile pass writes one
-    // tenant-wide audit event carrying its report counts.
-    // Best-effort and never blocking: the helper never throws.
-    await recordAuditEventBestEffort(this.env, {
-      tenantId,
-      workspaceId: "primary",
-      chainId: null,
-      eventKind: "reconcile",
-      subjectType: "chain",
-      subjectId: tenantId,
-      actor: auditActor,
-      detailJson: JSON.stringify(report),
-      occurredAtMs: Date.now(),
-      provenanceWriter: "scheduled-agent:reconcileChainScheduleProjection",
       provenanceSourceDo: "ScheduledAgent",
-      provenanceSourceVersion: "1",
-    }, Date.now());
-    return report;
+    });
   }
 
   /**

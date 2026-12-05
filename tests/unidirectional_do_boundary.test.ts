@@ -83,7 +83,7 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     owner: "scheduling redesign / conversational",
   },
   "src/server/routes/privacy.ts:actorGateway": {
-    reason: "Reconcile RPCs (DO projections) + usage_events erasure: the DO fan-out deletes from three legs and throws if any fails; D1-mirror-only delete would leave DO copies (DSAR violation).",
+    reason: "D8/D9 reconcile stubs (shard-job + usage-events projections) + D6 usage_events erasure: the DO fan-out deletes from three legs and throws if any fails; D1-mirror-only delete would leave DO copies (DSAR violation). D7 (chains/reconcile) moved to the D1-backed privacy reconcile service in #6935 slice 6.",
     owner: "#1765 / #3185",
   },
   "src/server/routes/auth.ts:actorGateway": {
@@ -158,7 +158,7 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
     owner: "scheduling redesign / conversational",
   },
   "src/server/routes/privacy.ts:cloudflareActorGateway": {
-    reason: "Same reconcile RPCs + erasure fan-out as the call entry above.",
+    reason: "Same D8/D9 reconcile stubs + erasure fan-out as the call entry above.",
     owner: "#1765 / #3185",
   },
   "src/server/routes/auth.ts:cloudflareActorGateway": {
