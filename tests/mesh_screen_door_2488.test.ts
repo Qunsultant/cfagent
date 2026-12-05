@@ -45,6 +45,7 @@ import {
   resolveChatNlqMode,
 } from "../src/config/chatNlqModes";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
+import { resolveValue } from "../src/config/vocabulary";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import type { MeshScreenDoorSeams } from "../src/agents/orchestrator/meshScreenDoor";
 import {
@@ -565,6 +566,22 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
       driveTurnToolToExecution(drive, "run_stock_screen", { universe: "NASDAQ100" }, { sql: h.sql }),
     ).rejects.toMatchObject({ code: "door_unavailable" });
     expect(h.startedCommands).toHaveLength(0);
+  });
+
+  it("refuses TECH as a universe (#6683): TECH is a sector, not a universe (#5515)", async () => {
+    const h = makeScreenHarness();
+    const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
+    await expect(
+      driveTurnToolToExecution(drive, "run_stock_screen", { universe: "TECH" }, { sql: h.sql, seams: h.seams }),
+    ).rejects.toMatchObject({ code: "door_unavailable" });
+    // No workflow was started — the refusal happens at the door, before any run.
+    expect(h.startedCommands).toHaveLength(0);
+    // The refusal is the vocabulary conflation, not a guess: TECH belongs
+    // on the sector axis, and the pointer names where it lives.
+    const conflation = resolveValue("universe", "TECH");
+    expect(conflation.ok).toBe(false);
+    if (conflation.ok) throw new Error("unreachable");
+    expect(conflation.message).toContain("sector-information-technology");
   });
 });
 

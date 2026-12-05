@@ -109,7 +109,7 @@ function captureDeps(sql: MockSqlStorage, storage: unknown = fakeBlobStorage()):
 function chain() {
   return {
     chainId: "chain-nasdaq-1368",
-    universe: "TECH",
+    universe: "NASDAQ100",
     userLogin: "tester",
     timestamp: "2026-10-24T12:00:00.000Z",
     channels: [] as never,
@@ -332,10 +332,10 @@ describe("feed shard: nasdaq shard result feeds the etrade shard's dependency co
     expect(result).toEqual({ listings: stub });
     // The etrade shard's consumption step: resolveUniverse over the
     // shard's listings must yield the same symbols as over the stub.
-    const fromShard = resolveUniverse("TECH" as never, result.listings).map((s: any) =>
+    const fromShard = resolveUniverse("NASDAQ100", result.listings).map((s: any) =>
       typeof s === "string" ? s : s.symbol
     );
-    const fromStub = resolveUniverse("TECH" as never, stub).map((s: any) =>
+    const fromStub = resolveUniverse("NASDAQ100", stub).map((s: any) =>
       typeof s === "string" ? s : s.symbol
     );
     expect(fromShard).toEqual(fromStub);

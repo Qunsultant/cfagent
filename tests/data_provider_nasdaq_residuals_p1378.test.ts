@@ -365,8 +365,10 @@ describe("(c1) research provider routing", () => {
     // NOTE (correction to the build brief): getUniverseSymbols'
     // `universe as "NASDAQ100"` is a TYPE-ONLY cast — at runtime
     // the passed universe reaches resolveUniverse unchanged. So
-    // parity is against resolveUniverse("TECH", stub), and the
-    // stub needs technology names for a non-vacuous comparison.
+    // parity is against resolveUniverse("NASDAQ100", stub), and the
+    // stub needs NASDAQ-exchange listings for a non-vacuous
+    // comparison. (#6683: TECH was a universe whose selector was
+    // keyword discovery; TECH is a sector, not a universe.)
     const stub = [...techListings(), listing("XLF", "Financial Select ETF", "AMEX", 40, 1e10, "Financial")];
     const adapter = createNasdaqDataProvider(async () => {
       calls += 1;
@@ -379,16 +381,16 @@ describe("(c1) research provider routing", () => {
       bindNasdaqUniverseDeps(adapter, RUN) as never
     );
     const { resolveUniverse } = await import("../src/trading/universes");
-    const symbols = await provider.getUniverseSymbols("TECH");
+    const symbols = await provider.getUniverseSymbols("NASDAQ100");
     expect(symbols.sort()).toEqual(
-      resolveUniverse("TECH", stub).map((l) => l.symbol).sort()
+      resolveUniverse("NASDAQ100", stub).map((l) => l.symbol).sort()
     );
-    expect(symbols.sort()).toEqual(["COMP1", "DATA1", "NET1", "SEMI1", "TECH1"]);
+    expect(symbols.sort()).toEqual(["ACME", "DATA1", "NET1", "TECH1"]);
     const etfs = await provider.etfMap();
     expect(etfs.get("XLF")).toBe(true);
     expect(etfs.get("TECH1")).toBe(false);
     expect(calls).toBe(1);
-    await provider.getUniverseSymbols("TECH");
+    await provider.getUniverseSymbols("NASDAQ100");
     expect(calls).toBe(1);
   });
 
@@ -399,7 +401,7 @@ describe("(c1) research provider routing", () => {
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
       const provider = new PlatformResearchDataProvider({} as Env, "tester");
-      await expect(provider.getUniverseSymbols("TECH")).resolves.toEqual([]);
+      await expect(provider.getUniverseSymbols("NASDAQ100")).resolves.toEqual([]);
       await expect(provider.etfMap()).resolves.toEqual(new Map());
       const events: Array<{ operation: string; level: string; fields: Record<string, unknown> }> = [];
       for (const call of infoSpy.mock.calls) {

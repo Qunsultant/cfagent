@@ -8,6 +8,7 @@
  * the pin asserts the list's *content* (what an operator may choose) rather
  * than a JSX block.
  */
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { universeOptions, withLegacyValue } from "../src/client/vocabularyOptions";
 import { getVocabulary, setVocabulary, type Vocabulary } from "../src/config/vocabulary";
@@ -81,5 +82,20 @@ describe("#5965 universe options come from the vocabulary", () => {
     const option = universeOptions("screener").find((o) => o.label === "S&P 1500");
     expect(option).toBeDefined();
     expect(option?.value).toBe("sp1500");
+  });
+
+  it("P06 the Stock Hub's Universe select offers exactly universeOptions('screener') (#6683)", () => {
+    // The Hub is the last surface that carried its own list (it defaulted
+    // to TECH and offered it first). The pin asserts the source renders
+    // the standard picker — the list's content is pinned by P01, so the
+    // Hub cannot offer a value the picker does not, and TECH cannot return.
+    const source = readFileSync("src/client/StockHub.tsx", "utf8");
+    expect(source).toContain('withLegacyValue(universeOptions("screener"), universe)');
+    expect(source).not.toContain('<option value="TECH">');
+    expect(source).not.toContain('useState("TECH")');
+    // The sector select reads the sector axis the same way (the 11 GICS
+    // sector-* ids), and the hardcoded display-name list is gone.
+    expect(source).toContain('axisOptions("sector"');
+    expect(source).not.toContain('<option value="Semiconductors">');
   });
 });

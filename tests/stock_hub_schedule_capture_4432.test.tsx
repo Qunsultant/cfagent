@@ -186,7 +186,7 @@ describe("stock-hub schedule capture (#4432)", () => {
     const strip = container.querySelector('[aria-label="Confirm scheduled screen"]');
     expect(strip).not.toBeNull();
     expect(strip?.textContent).toContain("Schedule THIS screen:");
-    expect(strip?.textContent).toContain("TECH");
+    expect(strip?.textContent).toContain("NASDAQ100");
     expect(strip?.textContent).toContain("max 100");
     expect(strip?.textContent).toContain("custom thresholds");
     // The default form's merged filter carries one criterion — the
@@ -204,7 +204,7 @@ describe("stock-hub schedule capture (#4432)", () => {
       scheduleType: "interval",
       intervalSeconds: 3600,
       payload: {
-        universe: "TECH",
+        universe: "NASDAQ100",
         sector: "ALL",
         maxItems: 100,
         trigger: "scheduled",
@@ -233,7 +233,10 @@ describe("stock-hub schedule capture (#4432)", () => {
   it("universe All disables scheduling with a named hint", async () => {
     await renderNewScreen();
     const universeSelect = Array.from(container.querySelectorAll("select")).find((s) =>
-      Array.from(s.options).some((o) => o.textContent?.includes("auto-sharded")),
+      // #6683: the Universe select is the one offering NASDAQ100 — the
+      // old "All (auto-sharded, parallel)" label is gone with the
+      // hardcoded options; the vocabulary labels it "All universes".
+      Array.from(s.options).some((o) => o.value === "NASDAQ100"),
     );
     expect(universeSelect).toBeDefined();
     setSelectValue(universeSelect as HTMLSelectElement, "ALL");

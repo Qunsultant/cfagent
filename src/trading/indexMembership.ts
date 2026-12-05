@@ -60,7 +60,7 @@
  */
 import type { NasdaqExchange, NasdaqStockListing } from "../services/nasdaqListings";
 import type { ETradeQuote, StockScreenerFilter } from "../types";
-import { resolveUniverse, type UniverseId } from "./universes";
+import { resolveUniverse } from "./universes";
 import { DynamicMarketScreener } from "./screener";
 import {
   acquireUniverse,
@@ -748,14 +748,33 @@ export function createEtfHoldingsIndexMembershipAdapter(
 /** The listings-directory fetcher: one fetch, all exchanges, cached upstream. */
 export type ListingsFetcher = () => Promise<NasdaqStockListing[]>;
 
-/** IndexId → the screener selector that computes its list. */
+/**
+ * The keyword selector that computes the "tech" list (#6683). TECH was a
+ * screener universe whose selector was keyword discovery over company
+ * names; TECH is a sector, not a universe, so the selector lives here
+ * with the adapter that owns the "tech" list, not in the universe
+ * registry. The keyword set is unchanged from the retired case.
+ */
+function selectTechKeywordListings(
+  allListings: NasdaqStockListing[]
+): NasdaqStockListing[] {
+  const keywords = [
+    "tech", "software", "semiconductor", "computer", "internet",
+    "data", "cloud", "cyber", "chip",
+  ];
+  return allListings.filter((l) =>
+    keywords.some((k) => l.companyName.toLowerCase().includes(k))
+  );
+}
+
+/** IndexId → the selector that computes its list over the listings directory. */
 const LISTINGS_SELECTOR_BY_INDEX: Record<
   "tech" | "etf" | "lev_etf",
-  UniverseId
+  (allListings: NasdaqStockListing[]) => NasdaqStockListing[]
 > = {
-  tech: "TECH",
-  etf: "ETF",
-  lev_etf: "LEV_ETF",
+  tech: selectTechKeywordListings,
+  etf: (allListings) => resolveUniverse("ETF", allListings),
+  lev_etf: (allListings) => resolveUniverse("LEV_ETF", allListings),
 };
 
 /** Human label per listings-derived list (the selector's name, never a fabricated list name). */
@@ -766,12 +785,13 @@ const LISTINGS_SOURCE_LABEL_BY_INDEX: Record<"tech" | "etf" | "lev_etf", string>
 };
 
 /**
- * Adapter 3 — listings-derived lists (#5956). The three screener
- * universes with no published component table or holdings file
- * (TECH / ETF / LEV_ETF) are selectors over the live listings
- * directory; this adapter runs the SAME selectors the bespoke
- * feed runs (`resolveUniverse`) and returns the result as a
- * snapshot-dated index list, so the generic chain screens
+ * Adapter 3 — listings-derived lists (#5956). The three lists with no
+ * published component table or holdings file (tech / etf / lev_etf)
+ * are selectors over the live listings directory; the etf / lev_etf
+ * selectors are the SAME selectors the bespoke feed runs
+ * (`resolveUniverse`), and the tech selector is the keyword filter the
+ * retired TECH universe ran (#6683). The adapter returns the result as
+ * a snapshot-dated index list, so the generic chain screens
  * exactly the list the bespoke feed would have computed. The
  * listings fetch happens here (the refresh), never in the run:
  * the runner still pulls a stored list, and a selector that
@@ -795,7 +815,7 @@ export function createListingsDerivedIndexMembershipAdapter(
         );
       }
       const listings = await fetchListings();
-      const selected = resolveUniverse(selector, listings);
+      const selected = selector(listings);
       const symbols: IndexMember[] = [];
       for (const l of selected) {
         let symbol: string;
