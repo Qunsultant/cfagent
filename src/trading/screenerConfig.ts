@@ -1,3 +1,5 @@
+import defaultConfig from "../config/environment.config.json";
+
 /**
  * Screener configuration (issue #273).
  *
@@ -5,8 +7,10 @@
  * lives here — acquisition, indicators, factor grades, universes, Yahoo
  * history, retries, and agent defaults. One file to tune the whole system.
  *
- * Override via env.SCREENER_CONFIG (JSON) for deployment-specific values;
- * code defaults below are the fallback.
+ * Override via environment.config.json `defaults.screener` (the one
+ * text-config home, issue #7146) and via env.SCREENER_CONFIG (JSON)
+ * for deployment-specific values; code defaults below are the
+ * fallback when neither is present.
  */
 
 export interface ScreenerAcquisitionConfig {
@@ -190,28 +194,59 @@ export const DEFAULT_SCREENER_CONFIG: ScreenerConfig = {
 /**
  * Resolve the effective config: defaults deep-merged with
  * env.SCREENER_CONFIG (JSON) when present.
+ *
+ * Issue #7146 — the cascade is builtin literal →
+ * environment.config.json `defaults.screener` (the one text-config
+ * home; the DO's screener config lives here now, not in a literal)
+ * → env.SCREENER_CONFIG (operator override, wins). A missing or
+ * malformed file section falls back to the literal, never to a
+ * partial config.
  */
-export function getScreenerConfig(env?: { SCREENER_CONFIG?: string }): ScreenerConfig {
-  const raw = env?.SCREENER_CONFIG;
-  if (!raw) return DEFAULT_SCREENER_CONFIG;
+function mergeScreenerConfig(
+  base: ScreenerConfig,
+  override: Partial<ScreenerConfig> | null | undefined,
+): ScreenerConfig {
+  if (!override) return base;
+  return {
+    acquisition: { ...base.acquisition, ...override.acquisition },
+    retry: { ...base.retry, ...override.retry },
+    indicators: { ...base.indicators, ...override.indicators },
+    grades: { ...base.grades, ...override.grades },
+    yahoo: { ...base.yahoo, ...override.yahoo },
+    universes: {
+      ...base.universes,
+      ...override.universes,
+      defaultMaxSymbols: {
+        ...base.universes.defaultMaxSymbols,
+        ...override.universes?.defaultMaxSymbols,
+      },
+    },
+  };
+}
+
+function fileScreenerConfig(): Partial<ScreenerConfig> | null {
+  try {
+    const section = (defaultConfig as { defaults?: { screener?: unknown } })
+      .defaults?.screener;
+    if (!section || typeof section !== "object") return null;
+    return section as Partial<ScreenerConfig>;
+  } catch {
+    return null;
+  }
+}
+
+export function getScreenerConfig(env?: unknown): ScreenerConfig {
+  const fromFile = mergeScreenerConfig(DEFAULT_SCREENER_CONFIG, fileScreenerConfig());
+  const raw =
+    typeof (env as { SCREENER_CONFIG?: unknown } | null | undefined)?.SCREENER_CONFIG ===
+    "string"
+      ? ((env as { SCREENER_CONFIG?: string }).SCREENER_CONFIG as string)
+      : undefined;
+  if (!raw) return fromFile;
   try {
     const override = JSON.parse(raw) as Partial<ScreenerConfig>;
-    return {
-      acquisition: { ...DEFAULT_SCREENER_CONFIG.acquisition, ...override.acquisition },
-      retry: { ...DEFAULT_SCREENER_CONFIG.retry, ...override.retry },
-      indicators: { ...DEFAULT_SCREENER_CONFIG.indicators, ...override.indicators },
-      grades: { ...DEFAULT_SCREENER_CONFIG.grades, ...override.grades },
-      yahoo: { ...DEFAULT_SCREENER_CONFIG.yahoo, ...override.yahoo },
-      universes: {
-        ...DEFAULT_SCREENER_CONFIG.universes,
-        ...override.universes,
-        defaultMaxSymbols: {
-          ...DEFAULT_SCREENER_CONFIG.universes.defaultMaxSymbols,
-          ...override.universes?.defaultMaxSymbols,
-        },
-      },
-    };
+    return mergeScreenerConfig(fromFile, override);
   } catch {
-    return DEFAULT_SCREENER_CONFIG;
+    return fromFile;
   }
 }

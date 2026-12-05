@@ -555,10 +555,11 @@ export async function autonomousMarketScreen(
     if ((res as any).skipped) {
       return (outcome = { outcome: "skipped", detail: "service skipped" });
     }
-    // Issue #212: persist the run for the "last results" UX endpoint.
+    // Issue #7146 (Gap 5) — the `screener:last_runs` DO write is
+    // gone: no reader remains (the Stock Hub reads D1 since
+    // #7131), so the write was a DO dependency with no consumers.
+    // The `run` object below still feeds the canonical summary.
     try {
-      const key = "screener:last_runs";
-      const existing = ((await deps.agentCtx.storage.get(key)) as any[]) || [];
       const run = {
         timestamp: res.timestamp,
         // Issue #2062: the scheduled callback records its own trigger so
@@ -623,7 +624,6 @@ export async function autonomousMarketScreen(
         chainId: res.data?.chainId,
         error: res.success ? undefined : res.error,
       };
-      await deps.agentCtx.storage.put(key, [run, ...existing].slice(0, 20));
       // Issue #278: persist the scheduled run's report durably
       // (mas_reports) so the NextGenTP agent can surface it later.
       // Issue #308: through the single generate→store seam — one

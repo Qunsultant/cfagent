@@ -21,13 +21,15 @@
  *  - The expected-model fixture
  *    (tests/schema_component_d1_expected_model.json): the D1 schema
  *    model built by executing the base runner's migrations, in version
- *    order, through the P0 InMemorySchemaInstance — 150 tables, 151
+ *    order, through the P0 InMemorySchemaInstance — 151 tables, 153
  *    indexes (#6115: migration 0109 adds 6 tables + 40 indexes;
- *    144 → 150 tables, 111 → 151 indexes). The model keys indexes
+ *    144 → 150 tables, 111 → 151 indexes; #7146: migration 0110
+ *    adds 1 table + 2 indexes; 150 → 151 tables, 151 → 153 indexes).
+ *    The model keys indexes
  *    by name, so 0109's 36 preserved-index re-issues (same names as
  *    the pre-existing indexes they restore after the re-creates)
- *    add no new names to the model; real SQLite holds 187 indexes
- *    after 0109 (111 + 40 new + 36 preserved). The fixture cannot
+ *    add no new names to the model; real SQLite holds 189 indexes
+ *    after 0110 (111 + 40 new + 36 preserved + 2 from #7146). The fixture cannot
  *    see a missing preserved index — the FK pin test
  *    (tests/d1_fk_enforcement_6115.test.ts) is the proof: it runs
  *    real node:sqlite and its ON CONFLICT path requires
@@ -241,6 +243,8 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   108: "d89c057d560aa36588802351e58f350e02509f22d4d23828983a05c8ff2707f8",
   // #6115 adds migration 0109 (D1 referential spine: 6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes).
   109: "25d573bf9d532a15e8d3bae3476f6ebec79255a4b282339b7918a11f9cb8f3cd",
+  // #7146 adds migration 0110 (report-confirmation holds: 1 table + 2 indexes).
+  110: "d32eda69d1ccb7526b0d78b594f6595720471b3a71f5d9e498af1ba30228bc6b",
 
 };
 
@@ -405,6 +409,9 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   // #6115 adds migration 0109 (D1 referential spine: 6 new tables +
   // 26 re-creates + 40 indexes + 36 preserved indexes): 186 statements.
   109: 186,
+  // #7146 adds migration 0110 (report-confirmation holds: 1 table +
+  // 2 indexes): 3 statements.
+  110: 3,
 
 };
 
@@ -462,7 +469,7 @@ function expectedD1Model(): SchemaModel {
 }
 
 describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
-  it("catalogues all 563 runner statements: 516 schema + 47 seed", () => {
+  it("catalogues all 566 runner statements: 519 schema + 47 seed", () => {
     const catalogue = buildD1Catalogue();
     // #5086 adds migration 0070 (otel_config_overrides table): 224 → 225.
     // #4767 adds migrations 0071/0072 (4 D1 ALTERs): 225 → 229.
@@ -509,9 +516,10 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #7167 adds migration 0107 (Synthesized source home: 1 table + 2 indexes): 373 → 376.
     // #7173 adds migration 0108 (Quotas family: 1 table): 376 → 377.
     // #6115 adds migration 0109 (D1 referential spine: 6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes): 377 → 563.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(563);
-    expect(catalogue.size()).toBe(563);
-    expect(catalogue.byKind("schema").length).toBe(516);
+    // #7146 adds migration 0110 (report-confirmation holds: 1 table + 2 indexes): 563 → 566.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(566);
+    expect(catalogue.size()).toBe(566);
+    expect(catalogue.byKind("schema").length).toBe(519);
     expect(catalogue.byKind("seed").length).toBe(47);
 
     const verbs = new Map<string, number>();
@@ -545,8 +553,10 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // 26 re-creates): CREATE TABLE 146 → 178, CREATE INDEX 100 → 168
     // (40 new FK indexes + 28 preserved), CREATE UNIQUE INDEX 11 → 19
     // (8 preserved).
-    expect(verbs.get("CREATE TABLE")).toBe(178);
-    expect(verbs.get("CREATE INDEX")).toBe(168);
+    // #7146 adds migration 0110 (report-confirmation holds: 1 table +
+    // 2 indexes): CREATE TABLE 178 → 179, CREATE INDEX 168 → 170.
+    expect(verbs.get("CREATE TABLE")).toBe(179);
+    expect(verbs.get("CREATE INDEX")).toBe(170);
     expect(verbs.get("CREATE UNIQUE INDEX")).toBe(19);
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes): CREATE TABLE 115 → 118, CREATE INDEX 69 → 72.
@@ -573,6 +583,8 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // preserved), CREATE UNIQUE INDEX 11 → 19 (8 preserved), ALTER 96 →
     // 122 (26 renames), DROP 3 → 29 (26 legacy drops), INSERT INTO
     // 2 → 28 (26 copy-INSERTs).
+    // #7146 adds migration 0110 (report-confirmation holds: 1 table +
+    // 2 indexes): CREATE TABLE 178 → 179, CREATE INDEX 168 → 170.
 
     // #6101 adds migration 0093 (run-record identity columns: 5
     // ALTERs + the carrier-table drop): ALTER 88 → 93, DROP 2 → 3.
@@ -614,8 +626,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #7167 adds migration 0107 (Synthesized source home).
     // #7173 adds migration 0108 (Quotas family).
     // #6115 adds migration 0109 (D1 referential spine).
+    // #7146 adds migration 0110 (report-confirmation holds).
     expect(versions).toEqual(
-      Array.from({ length: 109 }, (_, i) => i + 1),
+      Array.from({ length: 110 }, (_, i) => i + 1),
 
     );    const allCodes = new Set<string>();
     for (const version of versions) {

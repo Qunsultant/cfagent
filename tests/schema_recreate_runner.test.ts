@@ -186,7 +186,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // #6115 adds migration 0109 (D1 referential spine: 6 tables +
     // 40 indexes + 36 preserved-index re-issues + 26 re-creates,
     // each one step): 617 → 803.
-    expect(p.steps).toHaveLength(803);
+    // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
+    // 2 indexes, each one step): 803 → 806.
+    expect(p.steps).toHaveLength(806);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -266,7 +268,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // #6115 adds migration 0109 (D1 referential spine: 6 tables +
     // 40 indexes + 36 preserved-index re-issues + 26 re-creates,
     // each one step): 617 → 803.
-    expect(harness).toHaveLength(803);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
+    // 2 indexes, each one step): 803 → 806.
+    expect(harness).toHaveLength(806);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -493,7 +497,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // indexes, all selected on a fresh D1 leg; the 36
     // preserved-index re-issues are skipped — the fresh leg already
     // created them): 374 → 498.
-    expect(selected.schema).toHaveLength(498);
+    // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
+    // 2 indexes, all selected on a fresh D1 leg): 498 → 501.
+    expect(selected.schema).toHaveLength(501);
     // #6115 adds migration 0109 (26 copy-INSERT seeds, one per
     // re-created table; the 2 plan-update seeds + the default-rules
     // seed were already selected pre-0109): 21 → 47.

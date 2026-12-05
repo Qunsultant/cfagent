@@ -205,6 +205,10 @@ export type MeshDoorErrorCode =
   | "budget_denied"
   | "price_unavailable"
   | "checkout_email_required"
+  // Issue #7146 (Gap 3): the approved-free quota cap refusal —
+  // the gate's probe says the run is refused at the approved-free
+  // quota cap (no checkout minted, no email may be demanded).
+  | "approved_free_quota_exhausted"
   // Issue #2530: the screen door's dual-mode refusal codes —
   // nd_mode_unavailable (a non-deterministic run was requested
   // while SCREENER_ND_MODE is off; never a silent downgrade to

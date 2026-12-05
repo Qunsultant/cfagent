@@ -673,7 +673,10 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_run_aliases: { layer: ["src/data/doSqliteRunRegistryAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_policy_verdicts: { layer: ["src/data/doSqlitePolicyVerdictAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
-  mas_report_confirmations: { layer: ["src/data/doSqliteReportConfirmationAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
+  // #7146: migration 0110's CREATE TABLE + indexes live in
+  // d1Catalogue.ts, so it joins the layer (same precedent as
+  // mas_opportunity_scans / mas_discovery_runs).
+  mas_report_confirmations: { layer: ["src/data/doSqliteReportConfirmationAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
   mas_screener_presets: { layer: ["src/data/doSqliteScreenerPresetAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   usage_events: { layer: ["src/data/doSqliteUsageEventAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   research_settings: { layer: ["src/data/doSqliteResearchStoreAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },

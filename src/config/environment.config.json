@@ -260,6 +260,136 @@
       "paperEnabled": true,
       "aroundTheClock": false
     },
+    "screener": {
+      "acquisition": {
+        "defaultMaxSymbols": 50,
+        "quoteConcurrency": 10,
+        "quoteBatchSize": 50,
+        "maxIndividualQuoteRetries": 10,
+        "maxSubrequestsPerRun": 35,
+        "batchPauseMs": 0,
+        "defaultMaxItems": 5,
+        "historyLimit": 20,
+        "defaultSector": "Technology"
+      },
+      "retry": {
+        "maxAttempts": 3,
+        "baseDelayMs": 1000
+      },
+      "indicators": {
+        "sentimentStrongPct": 3,
+        "sentimentMildPct": 0.5,
+        "directionalPct": 2,
+        "rangeOverbought": 0.9,
+        "rangeOversold": 0.1,
+        "valueUndervaluedPe": 15,
+        "valueOvervaluedPe": 30
+      },
+      "grades": {
+        "gradeBoundaries": [
+          {
+            "min": 95,
+            "grade": "A+"
+          },
+          {
+            "min": 87,
+            "grade": "A"
+          },
+          {
+            "min": 80,
+            "grade": "A-"
+          },
+          {
+            "min": 70,
+            "grade": "B+"
+          },
+          {
+            "min": 60,
+            "grade": "B"
+          },
+          {
+            "min": 50,
+            "grade": "B-"
+          },
+          {
+            "min": 40,
+            "grade": "C+"
+          },
+          {
+            "min": 30,
+            "grade": "C"
+          },
+          {
+            "min": 20,
+            "grade": "C-"
+          },
+          {
+            "min": 12,
+            "grade": "D+"
+          },
+          {
+            "min": 5,
+            "grade": "D"
+          },
+          {
+            "min": 0,
+            "grade": "F"
+          }
+        ],
+        "quantBoundaries": [
+          {
+            "min": 80,
+            "rating": "Strong Buy"
+          },
+          {
+            "min": 60,
+            "rating": "Buy"
+          },
+          {
+            "min": 40,
+            "rating": "Hold"
+          },
+          {
+            "min": 20,
+            "rating": "Sell"
+          },
+          {
+            "min": 0,
+            "rating": "Strong Sell"
+          }
+        ],
+        "valuePeWeight": 0.6,
+        "valueRangeWeight": 0.4,
+        "valuePeCap": 60,
+        "minPeers": 3
+      },
+      "yahoo": {
+        "historyRange": "3mo",
+        "fetchConcurrency": 8,
+        "requestTimeoutMs": 10000,
+        "rsiMinBars": 15,
+        "macdMinBars": 27,
+        "gapUpPct": 1,
+        "gapDownPct": -1
+      },
+      "universes": {
+        "defaultMaxSymbols": {
+          "TECH": 50,
+          "NASDAQ100": 100,
+          "SP100": 100,
+          "SP500": 500,
+          "RUSSELL2000": 200,
+          "ETF": 100,
+          "LEV_ETF": 0,
+          "ALL": 0
+        },
+        "nasdaq100Size": 100,
+        "sp100Size": 100,
+        "sp500Size": 500,
+        "russell2000Start": 1000,
+        "russell2000End": 3000
+      }
+    },
     "agent": {
       "capabilitiesDisabled": "",
       "configPins": "",

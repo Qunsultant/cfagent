@@ -72,6 +72,7 @@ import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountB
 import { maskAccountId } from "../config/accountBindings";
 import { accountBindingAuditFields, resolveValidatedExecutionAccountContext, type ExecutionAccountContext } from "../services/accountBindings";
 import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
+import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
 
 import { createOrmPorts } from "../data/createOrmPorts";
@@ -1300,6 +1301,11 @@ export class OrchestratorAgent extends PortThink {
       ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
       storage: this.ctx.storage,
+      // Issue #7146 (Gap 4b) — new confirmation holds write to
+      // D1 from cutover forward (migration 0110); null when
+      // AGENT_DB is unbound, in which case the DO port is the
+      // fallback inside createReportConfirmation.
+      reportConfirmationStore: createReportConfirmationAdapter(this.env),
       sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
         this.sendReportEmail(recipient, title, fileName, attachmentBase64, userLogin),
       sendReportWebhook: (title, query, sheets, userLogin) =>
@@ -2672,12 +2678,13 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (createReportConfirmation);
+  // Issue #7146 (Gap 4b): async — the D1 store write awaits.
   private createReportConfirmation(
     kind: "email" | "webhook" | "screener",
     payloadJson: string,
     reportId?: string | null,
     createdBy?: string | null
-  ): string {
+  ): Promise<string> {
     return createReportConfirmation(undefined, undefined, this.reportDispatchContext(), REPORT_CONFIRMATION_TTL_MS, kind, payloadJson, reportId, createdBy);
   }
 

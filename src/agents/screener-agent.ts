@@ -158,7 +158,7 @@ import {
   type ScreenerTaskEvaluation,
   type ScreenerTaskStore,
 } from "../services/screenerTaskLedger";
-import { DEFAULT_SCREENER_CONFIG } from "../trading";
+import { getScreenerConfig, type ScreenerConfig } from "../trading";
 import type { StockScreenerFilter } from "../types";
 import {
   DynamicOptionsScreener,
@@ -1315,7 +1315,7 @@ export class ScreenerAgent extends PortThink {
    */
   async runScreen(req: ScreenerRunRequest): Promise<ScreenerRunResult> {
     const timestamp = new Date().toISOString();
-    const cfg = DEFAULT_SCREENER_CONFIG;
+    const cfg = getScreenerConfig(this.env);
     // Issue #828: prevent concurrent runs for same user/universe.
     // Multiple clicks were spawning parallel runs that exhausted the
     // Cloudflare subrequest budget and spammed Slack with partials.
@@ -1426,7 +1426,7 @@ export class ScreenerAgent extends PortThink {
     }
   }
 
-  private async runScreenInner(req: ScreenerRunRequest, timestamp: string, cfg: typeof DEFAULT_SCREENER_CONFIG): Promise<ScreenerRunResult> {
+  private async runScreenInner(req: ScreenerRunRequest, timestamp: string, cfg: ScreenerConfig): Promise<ScreenerRunResult> {
     // Issue #706: read active learnings at run start; log which ones applied.
     let appliedLearnings: string[] = [];
     try {
@@ -2819,7 +2819,7 @@ export class ScreenerAgent extends PortThink {
     const bySymbol = new Map(allStocks.map((s) => [s.symbol, s]));
     let opportunities = selectStandouts(
       screenResult.stocks,
-      req.maxItems ?? DEFAULT_SCREENER_CONFIG.acquisition.defaultMaxItems,
+      req.maxItems ?? getScreenerConfig(this.env).acquisition.defaultMaxItems,
     ).map((s) => {
       const opp = toOpportunityStock(s);
       const graded = bySymbol.get(s.symbol);
@@ -4136,7 +4136,7 @@ export class ScreenerAgent extends PortThink {
       (await this.ctx.storage.get<ScreenerRunResult[]>(HISTORY_KEY)) ?? [];
     await this.ctx.storage.put(
       HISTORY_KEY,
-      [result, ...history].slice(0, DEFAULT_SCREENER_CONFIG.acquisition.historyLimit)
+      [result, ...history].slice(0, getScreenerConfig(this.env).acquisition.historyLimit)
     );
     // Issue #783: no report-store write happens here. The #732 block that
     // persisted a second copy into this DO's own report table is removed:
